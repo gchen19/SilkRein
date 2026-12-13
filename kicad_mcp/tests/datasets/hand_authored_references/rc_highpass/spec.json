@@ -1,0 +1,29 @@
+{
+  "_comment": "RC HIGH-PASS / AC-COUPLING (1st-order) motif fixture -- the symmetric twin of rc_lowpass with R and C swapped. The canonical AC-coupled input network: a series Device:C (C1) on the signal path V_IN -> AC_OUT, with a shunt Device:R (R1) hanging from AC_OUT down to GND (sets the DC operating point / input bias to ground). U1 is the downstream consumer (a comparator/amp input stand-in) whose input pin sits on AC_OUT, making the signal-flow direction unambiguous (V_IN is the single-node input port, AC_OUT drives the consumer). The motif must: place C1 horizontal on the L->R signal path, drop R1 vertically to a GND power symbol below the AC_OUT node, and claim only the internal AC_OUT node in handled_nets (NEVER GND -> leave it to the power-symbol router, like decoupler.py). Recognizer: series C straddling two signal nets (NEITHER a rail -- separates it from a decap) + shunt R with one pin on the series-C output net and the other on GND; MID = the net shared by C and R (non-power); IN = C's other net. Pin map: U1 1=AC_OUT (input), 8=GND.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "C1", "value": "100nF",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "afe", "sheet": "main",
+      "at_mm": [104.0, 90.0], "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "AC-coupling series capacitor. V_IN -> AC_OUT on the signal path; horizontal, L->R." },
+    { "ref": "R1", "value": "100k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "afe", "sheet": "main",
+      "at_mm": [114.0, 96.0],
+      "role": "filter",
+      "purpose": "Bias / high-pass shunt resistor. AC_OUT -> GND; hangs vertically below the AC_OUT node to a GND symbol." },
+
+    { "ref": "U1", "value": "CMP",
+      "symbol": "Connector_Generic:Conn_01x08", "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "afe", "sheet": "main",
+      "at_mm": [128.0, 90.0],
+      "purpose": "Downstream consumer (comparator/amp input stand-in). Pin 1=AC_OUT (coupled input), 8=GND." }
+  ],
+  "nets": [
+    { "name": "V_IN",   "nodes": [["C1", "1"]] },
+    { "name": "AC_OUT", "nodes": [["C1", "2"], ["R1", "1"], ["U1", "1"]] },
+    { "name": "GND",    "nodes": [["R1", "2"], ["U1", "8"]] }
+  ]
+}

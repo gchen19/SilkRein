@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "density_grid_4x4_clustered",
+ "spec": "datasets/trace_vs_body/density_grid_4x4_clustered.spec.json",
+ "spec_sha256": "0ff84cb6922734df6a6d7ee3ceb5658ae20affc2f24af78ac9ef370be343d421"
+}

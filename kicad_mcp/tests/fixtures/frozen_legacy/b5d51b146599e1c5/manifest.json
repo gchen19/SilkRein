@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "power_tree_3_ldos_8_consumers",
+ "spec": "datasets/dense_corpus/power_tree_3_ldos_8_consumers.spec.json",
+ "spec_sha256": "587ddc27d251de380eada2a4000eec378bf3663090cd65d3b8d64a28d334d8d1"
+}

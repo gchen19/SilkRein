@@ -1,0 +1,91 @@
+{
+  "part": "tps25810",
+  "source": "genuine TPS25810RVCR (RVC0020A), hand-authored GOOD board",
+  "ic_ref": "U1",
+  "ic_half": 2.0427,
+  "poses": {
+    "C1": {
+      "ref": "C1",
+      "net_role": "IN1",
+      "role": "bulk",
+      "ic_pin": "2",
+      "footprint": "1206",
+      "rel": [
+        -6.15,
+        -2.25
+      ],
+      "angle_deg": 159.9,
+      "radius_norm": 3.2059,
+      "rot_deg": 90.0,
+      "active_pad": "1",
+      "active_gap": 3.55
+    },
+    "C2": {
+      "ref": "C2",
+      "net_role": "IN1",
+      "role": "bulk",
+      "ic_pin": "2",
+      "footprint": "0805",
+      "rel": [
+        -3.95,
+        -1.7
+      ],
+      "angle_deg": 156.71,
+      "radius_norm": 2.1052,
+      "rot_deg": 90.0,
+      "active_pad": "1",
+      "active_gap": 1.55
+    },
+    "C3": {
+      "ref": "C3",
+      "net_role": "OUT",
+      "role": "output",
+      "ic_pin": "14",
+      "footprint": "0805",
+      "rel": [
+        3.9,
+        -1.6
+      ],
+      "angle_deg": 22.31,
+      "radius_norm": 2.0637,
+      "rot_deg": 90.0,
+      "active_pad": "1",
+      "active_gap": 1.5
+    },
+    "R1": {
+      "ref": "R1",
+      "net_role": "REF",
+      "role": "resistor",
+      "ic_pin": "10",
+      "footprint": "0402",
+      "rel": [
+        0.95,
+        3.5
+      ],
+      "angle_deg": 285.19,
+      "radius_norm": 1.7754,
+      "rot_deg": -90.0,
+      "active_pad": "1",
+      "active_gap": 0.5
+    },
+    "R2": {
+      "ref": "R2",
+      "net_role": "FAULT",
+      "role": "pullup",
+      "ic_pin": "1",
+      "footprint": "0402",
+      "rel": [
+        -1.85,
+        -3.25
+      ],
+      "angle_deg": 119.65,
+      "radius_norm": 1.8308,
+      "rot_deg": 90.0,
+      "active_pad": "1",
+      "active_gap": 1.1
+    }
+  },
+  "columns": [],
+  "chains": [],
+  "interchangeable": []
+}

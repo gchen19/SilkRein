@@ -1,0 +1,75 @@
+{
+  "_provenance": "VLM extraction of TI BQ25620/BQ25622 datasheet SLUSEG2D (rev Feb 2025) Figure 11-2 'Layout Example: Top Layer + All-PGND Internal Layer 2', Figure 11-3 (Inner Layer 3: AGND/SW pours), Figure 11-4 (Bottom X-ray: PGND + CBTST), cross-checked against §11.1 Layout Guidelines (the 8 ordered points). Topology is RELATIONAL (pin-relative zones + adjacencies), not absolute mm — so it ports across footprint rotations. Genuine pin map = BQ25622RYKR WQFN-HR-18 (RYK).",
+  "part": "BQ2562[02]",
+  "role": "GOLDEN reference topology — a diagnostic/seed, NOT a fitness function. Per the anti-Goodhart discipline, placement is graded on ELECTRICAL outcomes (loop area, routability); this golden model is for (a) seeding a domain-zoned placement and (b) diagnosing topology divergence. Pixel/figure similarity is never an optimization target.",
+
+  "zones": [
+    {
+      "net_role": "PMID", "companions": ["decouple", "bulk"],
+      "zone": "PMID-pin edge, stacked OUTWARD from the pin",
+      "ordering": "decouple (CPMID1, smaller) innermost; bulk (CPMID2, larger) outboard of it",
+      "ground_return": "capacitor ground terminals to the GND pin via the SHORTEST same-layer copper / on-IC-layer GND (datasheet pt 1) — not only an inner-plane via",
+      "datasheet_point": 1
+    },
+    {
+      "net_role": "VBUS", "companions": ["decouple"],
+      "zone": "VBUS-pin edge (adjacent to the PMID group)",
+      "ground_return": "via'd down to the all-ground inner layer, returns to IC GND under the part",
+      "datasheet_point": 4
+    },
+    {
+      "net_role": "REGN", "companions": ["decouple"],
+      "zone": "REGN-pin edge",
+      "ground_return": "via'd down to the all-ground inner layer",
+      "datasheet_point": 3
+    },
+    {
+      "net_role": "BAT", "companions": ["decouple"],
+      "zone": "BAT-pin edge",
+      "ground_return": "via'd down to the all-ground inner layer",
+      "datasheet_point": 4
+    },
+    {
+      "net_role": "SYS", "companions": ["output", "output"],
+      "zone": "SYS-pin edge, GROUPED TOGETHER (CSYS1 + CSYS2 adjacent, not split across edges)",
+      "ordering": "positive terminals nearest the SYS pin",
+      "ground_return": "grounds via'd down through MULTIPLE vias to the all-ground inner layer, returning to IC GND under the part (datasheet pt 2)",
+      "datasheet_point": 2
+    },
+    {
+      "net_role": "SW", "companions": ["inductor"],
+      "zone": "between the SYS-cap group and the SW pin",
+      "adjacency": "⭐ the inductor's OUTPUT (SYS-side) pin is placed ABUTTING the SYS-cap positive terminals (datasheet pt 5) — the inductor lives WITH the SYS caps, not alone at the SW pin",
+      "sw_terminal": "the inductor's SW-side terminal is via'd DOWN with multiple vias to a second inner layer carrying a wide SW trace back to the SW pin — so the top-layer SW node copper stays SMALL (pt 5)",
+      "datasheet_point": 5
+    },
+    {
+      "net_role": "BTST", "companions": ["boot"],
+      "zone": "BACK side (opposite layer), under the IC near the BTST/SW pins",
+      "connection": "via'd to the BTST pin and the SW node (datasheet pt 6, Figure 11-4)",
+      "datasheet_point": 6
+    }
+  ],
+
+  "ground": {
+    "concept": "PGND is the all-ground INTERNAL layer(s) (KiCad In1.Cu + B.Cu), returning every capacitor ground to the IC GND pin through a VIA FIELD UNDER the IC thermal pad. A separate analog-GND plane is NOT required if non-power R/C are kept away from the power components (pt 7).",
+    "_layer_numbering_warning": "CORRECTED 2026-08-25 (#1178). This field previously read '(In2 + B)', which name-matched the DATASHEET's layer NUMBER to KiCad's layer NAME and is off by one. The datasheet counts Top as layer 1: Fig 11-2's all-PGND 'Internal Layer 2' is board layer 2 = KiCad In1.Cu, and Fig 11-3's 'Inner Layer 3' (AGND/SW pours) is board layer 3 = KiCad In2.Cu. KiCad's In1.Cu IS the datasheet's Internal Layer 2. The recipe's `pours` (PGND on In1.Cu + B.Cu, SW on In2.Cu) were always right; the hand gold followed this wrong gloss, left In1.Cu completely bare and collapsed PGND+SW onto In2.Cu, which graded its commutation loop 1.375 mm above ground instead of 0.100 mm (24.67 nH vs 1.64 nH). Do not 'simplify' In1/In2 back to matching the figure captions' digits.",
+    "per_cap_return_vias": "each decoupling/output cap drops a ground via straight down to the PGND inner layer at its ground pad (the wire-up step) — this is the 'ground terminal via'd down through multiple vias' of pts 2/3/4."
+  },
+
+  "routing_topology": {
+    "i2c_keepout": "SDA/SCL routed AWAY from the SW node (pt 8)",
+    "wide_short_power": "VBUS/PMID/SW/SYS/BAT high-current paths wide + short",
+    "channels": "⭐ component GROUPS are spaced to leave escape CHANNELS off the 0.4 mm-pitch QFN's inner pins — the datasheet figure is routable because the groups are zoned with gaps between them, NOT packed into a tight symmetric ring."
+  },
+
+  "divergence_from_pin_local_ring": {
+    "matches": "per-pin edge zoning (PMID-top, VBUS-top, REGN-left, BAT/SYS-bottom) + CPMID decouple-before-bulk ordering",
+    "misses": [
+      "inductor L1 is laned to its own edge ~5.8 mm out, NOT abutting the SYS caps (breaks pt 5)",
+      "the two SYS output caps are SPLIT (one bottom, one right) instead of grouped at the SYS pin",
+      "CBTST is flung ~6 mm to a free edge instead of backside near BTST/SW (pt 6)",
+      "caps packed at 3-4 mm with NO routing channels -> the QFN inner pins can't escape -> Freerouting leaves ~18 connections unrouted"
+    ]
+  }
+}

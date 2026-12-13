@@ -1,0 +1,96 @@
+{
+ "id": "ne555_pwm_tht",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "builds": [
+  {
+   "n": 0,
+   "kwargs": {
+    "project_name": "ne555_pwm",
+    "place_board": true,
+    "placement": "global"
+   },
+   "eval_s": 64.7,
+   "eval_passes": 42,
+   "steps": [
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 42,
+     "cpu_s": 119.5,
+     "files": 2,
+     "step": "chain",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 2,
+     "cpu_s": 12.3,
+     "files": 2,
+     "step": "chain",
+     "dir": "ref"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "pinned",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 1,
+     "cpu_s": 9.6,
+     "files": 2,
+     "step": "repeat",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 2,
+     "cpu_s": 13.8,
+     "files": 2,
+     "step": "repeat",
+     "dir": "ref"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "pinned",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 1,
+     "cpu_s": 9.8,
+     "files": 2,
+     "step": "repeat, file entries dropped",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "kept",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 0,
+     "cpu_s": 1.5,
+     "files": 2,
+     "step": "repeat again",
+     "dir": "auto"
+    }
+   ],
+   "chain_matches_main": true,
+   "chain_matches_search": true,
+   "repeat_matches_search": true,
+   "pinned_matches_search": true,
+   "kept_matches_search": true,
+   "load": 53.3
+  }
+ ]
+}

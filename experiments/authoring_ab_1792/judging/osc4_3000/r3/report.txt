@@ -1,0 +1,21 @@
+head vs base: head wins 10, ties 2, base wins 2 (of 14 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (5): panel false preferences 0; per judge j1 0
+- b1_pair_01 dp83848 CONTROL: panel TIE [j1=TT]
+- b1_pair_02 enc28j60 head vs base: panel head [j1=LL] — RIGHT has long wires that run across and between parts: the LEDA wire spans the sheet, a wire runs from J1 to the chip, and the TX_CT/R5/L1 
+- b1_pair_03 ft4232h head vs base: panel head [j1=LL] — LEFT draws the crystal and its load capacitors as one wired block at the OSCI/OSCO pins and spaces the decoupling caps more readably. RIGHT 
+- b1_pair_04 fe1_1s base vs head: panel head [j1=RR] — RIGHT draws the crystal next to its load caps and the XIN/XOUT pins, forming a recognisable oscillator block. LEFT isolates Y1 far to the ri
+- b1_pair_05 fe1_1s CONTROL: panel TIE [j1=TT]
+- b1_pair_06 lpc11u24 base vs head: panel head [j1=RR] — RIGHT draws the crystal and its load capacitors right at the XTALIN/XTALOUT pins in the usual form. LEFT puts Y1 far away, uses a long detou
+- b1_pair_07 pcm2902 head vs base: panel head [j1=LL] — LEFT keeps the crystal and its load caps at the XTI/XTO pins and the decoupling caps near their pins. RIGHT moves Y1 far away and routes lon
+- b1_pair_08 ft4232h CONTROL: panel TIE [j1=TT]
+- b1_pair_09 cc2500 base vs head: panel TIE [j1=LR] — Both drawings are cluttered. RIGHT has the more serious faults: the CC2500 value text sits on the VDD_GUARD/AVDD pin names, the J1 ground sy
+- b1_pair_10 ch32v305 base vs head: panel head [j1=RR] — RIGHT draws the crystal circuit in its usual form, with Y1 and its load capacitors C1/C2 wired right at the MCU's OSC pins. LEFT leaves Y1 i
+- b1_pair_11 ksz8081 base vs head: panel base [j1=LL] — RIGHT has long wires crossing the sheet and through other nets (J1/J3 to U1, R2 across the top), and overlapping text such as R3 on PHY_RST 
+- b1_pair_12 rp2350b CONTROL: panel TIE [j1=TT]
+- b1_pair_13 stm32f072 head vs base: panel TIE [j1=LR] — LEFT keeps the crystal and its load caps beside PF0/PF1 and has fewer overlaps. RIGHT puts the crystal far off to the right, joined only by 
+- b1_pair_14 pic18f45k50 head vs base: panel base [j1=RR] — LEFT has serious connectivity confusion and overlaps: J1's D+/D- wires run into the J2 header area, and the USB_DP, USB_DM and VUSB labels p
+- b1_pair_15 dp83848 head vs base: panel head [j1=LL] — LEFT keeps the crystal and its load caps wired at the X1/X2 pins and has tidier power/ground pin connections. RIGHT strands Y1 far away, rea
+- b1_pair_16 mcp25625 base vs head: panel head [j1=RR] — LEFT has more illegible overlaps: the RESET label sits on pin 18, and the J1/SPI area is a jumble of labels over the connector body and the 
+- b1_pair_17 sc16is752 CONTROL: panel TIE [j1=TT]
+- b1_pair_18 sc16is752 base vs head: panel head [j1=RR] — RIGHT places the crystal and its load capacitors next to the XTAL pins, where LEFT strands them far off to the side and joins them by labels
+- b1_pair_19 rp2350b base vs head: panel head [j1=RR] — RIGHT is clearer. Its decoupling caps sit in an orderly row above the MCU and the crystal network is drawn right next to XIN/XOUT. LEFT has 

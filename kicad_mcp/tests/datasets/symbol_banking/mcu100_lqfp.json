@@ -1,0 +1,509 @@
+{
+ "_comment": "Golden pinout fixture for #87 session 2 (banked multi-unit): 100-pin MCU. Expected plan: misc unit (control+analog), two IO units (PA+PB+PC / PD+PE \u2014 whole ports packed to the 48-pin ceiling), power unit last (VDDx5 top / VSSx5 bottom).",
+ "part_number": "MCU100DEMO",
+ "package_family": "LQFP-100",
+ "footprint_catalog_key": "LQFP-100",
+ "pin_count": 100,
+ "pins": [
+  {
+   "number": "1",
+   "name": "PA0",
+   "function": "digital_io"
+  },
+  {
+   "number": "2",
+   "name": "PA1",
+   "function": "digital_io"
+  },
+  {
+   "number": "3",
+   "name": "PA2",
+   "function": "digital_io"
+  },
+  {
+   "number": "4",
+   "name": "PA3",
+   "function": "digital_io"
+  },
+  {
+   "number": "5",
+   "name": "PA4",
+   "function": "digital_io"
+  },
+  {
+   "number": "6",
+   "name": "PA5",
+   "function": "digital_io"
+  },
+  {
+   "number": "7",
+   "name": "PA6",
+   "function": "digital_io"
+  },
+  {
+   "number": "8",
+   "name": "PA7",
+   "function": "digital_io"
+  },
+  {
+   "number": "9",
+   "name": "PA8",
+   "function": "digital_io"
+  },
+  {
+   "number": "10",
+   "name": "PA9",
+   "function": "digital_io"
+  },
+  {
+   "number": "11",
+   "name": "PA10",
+   "function": "digital_io"
+  },
+  {
+   "number": "12",
+   "name": "PA11",
+   "function": "digital_io"
+  },
+  {
+   "number": "13",
+   "name": "PA12",
+   "function": "digital_io"
+  },
+  {
+   "number": "14",
+   "name": "PA13",
+   "function": "digital_io"
+  },
+  {
+   "number": "15",
+   "name": "PA14",
+   "function": "digital_io"
+  },
+  {
+   "number": "16",
+   "name": "PA15",
+   "function": "digital_io"
+  },
+  {
+   "number": "17",
+   "name": "PB0",
+   "function": "digital_io"
+  },
+  {
+   "number": "18",
+   "name": "PB1",
+   "function": "digital_io"
+  },
+  {
+   "number": "19",
+   "name": "PB2",
+   "function": "digital_io"
+  },
+  {
+   "number": "20",
+   "name": "PB3",
+   "function": "digital_io"
+  },
+  {
+   "number": "21",
+   "name": "PB4",
+   "function": "digital_io"
+  },
+  {
+   "number": "22",
+   "name": "PB5",
+   "function": "digital_io"
+  },
+  {
+   "number": "23",
+   "name": "PB6",
+   "function": "digital_io"
+  },
+  {
+   "number": "24",
+   "name": "PB7",
+   "function": "digital_io"
+  },
+  {
+   "number": "25",
+   "name": "PB8",
+   "function": "digital_io"
+  },
+  {
+   "number": "26",
+   "name": "PB9",
+   "function": "digital_io"
+  },
+  {
+   "number": "27",
+   "name": "PB10",
+   "function": "digital_io"
+  },
+  {
+   "number": "28",
+   "name": "PB11",
+   "function": "digital_io"
+  },
+  {
+   "number": "29",
+   "name": "PB12",
+   "function": "digital_io"
+  },
+  {
+   "number": "30",
+   "name": "PB13",
+   "function": "digital_io"
+  },
+  {
+   "number": "31",
+   "name": "PB14",
+   "function": "digital_io"
+  },
+  {
+   "number": "32",
+   "name": "PB15",
+   "function": "digital_io"
+  },
+  {
+   "number": "33",
+   "name": "PC0",
+   "function": "digital_io"
+  },
+  {
+   "number": "34",
+   "name": "PC1",
+   "function": "digital_io"
+  },
+  {
+   "number": "35",
+   "name": "PC2",
+   "function": "digital_io"
+  },
+  {
+   "number": "36",
+   "name": "PC3",
+   "function": "digital_io"
+  },
+  {
+   "number": "37",
+   "name": "PC4",
+   "function": "digital_io"
+  },
+  {
+   "number": "38",
+   "name": "PC5",
+   "function": "digital_io"
+  },
+  {
+   "number": "39",
+   "name": "PC6",
+   "function": "digital_io"
+  },
+  {
+   "number": "40",
+   "name": "PC7",
+   "function": "digital_io"
+  },
+  {
+   "number": "41",
+   "name": "PC8",
+   "function": "digital_io"
+  },
+  {
+   "number": "42",
+   "name": "PC9",
+   "function": "digital_io"
+  },
+  {
+   "number": "43",
+   "name": "PC10",
+   "function": "digital_io"
+  },
+  {
+   "number": "44",
+   "name": "PC11",
+   "function": "digital_io"
+  },
+  {
+   "number": "45",
+   "name": "PC12",
+   "function": "digital_io"
+  },
+  {
+   "number": "46",
+   "name": "PC13",
+   "function": "digital_io"
+  },
+  {
+   "number": "47",
+   "name": "PC14",
+   "function": "digital_io"
+  },
+  {
+   "number": "48",
+   "name": "PC15",
+   "function": "digital_io"
+  },
+  {
+   "number": "49",
+   "name": "PD0",
+   "function": "digital_io"
+  },
+  {
+   "number": "50",
+   "name": "PD1",
+   "function": "digital_io"
+  },
+  {
+   "number": "51",
+   "name": "PD2",
+   "function": "digital_io"
+  },
+  {
+   "number": "52",
+   "name": "PD3",
+   "function": "digital_io"
+  },
+  {
+   "number": "53",
+   "name": "PD4",
+   "function": "digital_io"
+  },
+  {
+   "number": "54",
+   "name": "PD5",
+   "function": "digital_io"
+  },
+  {
+   "number": "55",
+   "name": "PD6",
+   "function": "digital_io"
+  },
+  {
+   "number": "56",
+   "name": "PD7",
+   "function": "digital_io"
+  },
+  {
+   "number": "57",
+   "name": "PD8",
+   "function": "digital_io"
+  },
+  {
+   "number": "58",
+   "name": "PD9",
+   "function": "digital_io"
+  },
+  {
+   "number": "59",
+   "name": "PD10",
+   "function": "digital_io"
+  },
+  {
+   "number": "60",
+   "name": "PD11",
+   "function": "digital_io"
+  },
+  {
+   "number": "61",
+   "name": "PD12",
+   "function": "digital_io"
+  },
+  {
+   "number": "62",
+   "name": "PD13",
+   "function": "digital_io"
+  },
+  {
+   "number": "63",
+   "name": "PD14",
+   "function": "digital_io"
+  },
+  {
+   "number": "64",
+   "name": "PD15",
+   "function": "digital_io"
+  },
+  {
+   "number": "65",
+   "name": "PE0",
+   "function": "digital_io"
+  },
+  {
+   "number": "66",
+   "name": "PE1",
+   "function": "digital_io"
+  },
+  {
+   "number": "67",
+   "name": "PE2",
+   "function": "digital_io"
+  },
+  {
+   "number": "68",
+   "name": "PE3",
+   "function": "digital_io"
+  },
+  {
+   "number": "69",
+   "name": "PE4",
+   "function": "digital_io"
+  },
+  {
+   "number": "70",
+   "name": "PE5",
+   "function": "digital_io"
+  },
+  {
+   "number": "71",
+   "name": "PE6",
+   "function": "digital_io"
+  },
+  {
+   "number": "72",
+   "name": "PE7",
+   "function": "digital_io"
+  },
+  {
+   "number": "73",
+   "name": "PE8",
+   "function": "digital_io"
+  },
+  {
+   "number": "74",
+   "name": "PE9",
+   "function": "digital_io"
+  },
+  {
+   "number": "75",
+   "name": "PE10",
+   "function": "digital_io"
+  },
+  {
+   "number": "76",
+   "name": "PE11",
+   "function": "digital_io"
+  },
+  {
+   "number": "77",
+   "name": "PE12",
+   "function": "digital_io"
+  },
+  {
+   "number": "78",
+   "name": "PE13",
+   "function": "digital_io"
+  },
+  {
+   "number": "79",
+   "name": "PE14",
+   "function": "digital_io"
+  },
+  {
+   "number": "80",
+   "name": "PE15",
+   "function": "digital_io"
+  },
+  {
+   "number": "81",
+   "name": "VDD",
+   "function": "power_in"
+  },
+  {
+   "number": "82",
+   "name": "VDD",
+   "function": "power_in"
+  },
+  {
+   "number": "83",
+   "name": "VDD",
+   "function": "power_in"
+  },
+  {
+   "number": "84",
+   "name": "VDD",
+   "function": "power_in"
+  },
+  {
+   "number": "85",
+   "name": "VDD",
+   "function": "power_in"
+  },
+  {
+   "number": "86",
+   "name": "VSS",
+   "function": "ground"
+  },
+  {
+   "number": "87",
+   "name": "VSS",
+   "function": "ground"
+  },
+  {
+   "number": "88",
+   "name": "VSS",
+   "function": "ground"
+  },
+  {
+   "number": "89",
+   "name": "VSS",
+   "function": "ground"
+  },
+  {
+   "number": "90",
+   "name": "VSS",
+   "function": "ground"
+  },
+  {
+   "number": "91",
+   "name": "NRST",
+   "function": "unclassified"
+  },
+  {
+   "number": "92",
+   "name": "BOOT0",
+   "function": "unclassified"
+  },
+  {
+   "number": "93",
+   "name": "SWDIO",
+   "function": "unclassified"
+  },
+  {
+   "number": "94",
+   "name": "SWCLK",
+   "function": "unclassified"
+  },
+  {
+   "number": "95",
+   "name": "OSC_IN",
+   "function": "unclassified"
+  },
+  {
+   "number": "96",
+   "name": "OSC_OUT",
+   "function": "unclassified"
+  },
+  {
+   "number": "97",
+   "name": "VREF+",
+   "function": "unclassified"
+  },
+  {
+   "number": "98",
+   "name": "ADC_IN0",
+   "function": "unclassified"
+  },
+  {
+   "number": "99",
+   "name": "ADC_IN1",
+   "function": "unclassified"
+  },
+  {
+   "number": "100",
+   "name": "DAC_OUT1",
+   "function": "unclassified"
+  }
+ ]
+}

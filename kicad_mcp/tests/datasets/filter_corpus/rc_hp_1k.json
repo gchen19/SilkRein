@@ -1,0 +1,68 @@
+{
+  "circuit_spec": {
+    "nets": [
+      {
+        "name": "IN",
+        "nodes": [
+          [
+            "C1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "OUT",
+        "nodes": [
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "R1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "R1",
+            "2"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "at_mm": [
+          100.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "R1",
+        "symbol": "Device:R",
+        "value": "10k"
+      },
+      {
+        "at_mm": [
+          108.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "C1",
+        "symbol": "Device:C",
+        "value": "16n"
+      }
+    ]
+  },
+  "meets_spec": true,
+  "name": "rc_hp_1k",
+  "request": {
+    "cutoff_hz": 1000.0,
+    "family": "butterworth",
+    "kind": "highpass",
+    "order": 1,
+    "topology": "rc"
+  }
+}

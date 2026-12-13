@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "filename": "label_at_wire_interior.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "415a05fd-03b3-5eb2-8c75-6ed01c82d00c",
+      "Root"
+    ]
+  ],
+  "board": {
+    "design_settings": {
+      "rule_severities": {
+        "lib_footprint_issues": "ignore",
+        "silk_over_copper": "ignore"
+      }
+    }
+  },
+  "boards": [],
+  "erc": {
+    "rule_severities": {
+      "lib_symbol_issues": "ignore",
+      "footprint_link_issues": "ignore"
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "text_variables": {}
+}

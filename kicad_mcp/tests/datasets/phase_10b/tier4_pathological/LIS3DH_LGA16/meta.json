@@ -1,0 +1,15 @@
+{
+  "part_number": "LIS3DHTR",
+  "manufacturer": "STMicroelectronics",
+  "year": null,
+  "package_family": "LGA-16",
+  "pin_count": 16,
+  "tier": "pathological",
+  "edge_case_tags": [
+    "family_lookalike"
+  ],
+  "datasheet_url_hint": null,
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Land Grid Array \u2014 looks like QFN but has flat lands (no exposed lead tips). Body 3x3x1.0mm. If extractor classifies as QFN, geometry extraction may still pass but family classification fails. Good test for 'is the package LGA or QFN?' logic."
+}

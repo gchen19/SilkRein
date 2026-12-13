@@ -1,0 +1,341 @@
+{
+ "version": 1,
+ "fixed": [
+  {
+   "ref": "C1",
+   "x_mm": 24.0,
+   "y_mm": 17.9,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C10",
+   "x_mm": 63.6,
+   "y_mm": 25.4,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C11",
+   "x_mm": 68.6,
+   "y_mm": 12.4,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C12",
+   "x_mm": 64.0,
+   "y_mm": 12.4,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C2",
+   "x_mm": 61.5,
+   "y_mm": 14.6,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C3",
+   "x_mm": 24.0,
+   "y_mm": 22.1,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C4",
+   "x_mm": 59.4,
+   "y_mm": 14.6,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C5",
+   "x_mm": 46.0,
+   "y_mm": 22.1,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C6",
+   "x_mm": 59.4,
+   "y_mm": 25.4,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C7",
+   "x_mm": 46.0,
+   "y_mm": 17.9,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C8",
+   "x_mm": 61.5,
+   "y_mm": 25.4,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "C9",
+   "x_mm": 29.6,
+   "y_mm": 20.0,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "D1",
+   "x_mm": 58.6,
+   "y_mm": 5.0,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "D2",
+   "x_mm": 21.0,
+   "y_mm": 16.7,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "D3",
+   "x_mm": 21.0,
+   "y_mm": 23.3,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "D4",
+   "x_mm": 49.0,
+   "y_mm": 23.3,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "D5",
+   "x_mm": 49.0,
+   "y_mm": 16.7,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "J1",
+   "x_mm": 6.0,
+   "y_mm": 14.92,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "J2",
+   "x_mm": 72.0,
+   "y_mm": 14.92,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R1",
+   "x_mm": 17.4,
+   "y_mm": 18.73,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R10",
+   "x_mm": 40.2,
+   "y_mm": 23.2,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R11",
+   "x_mm": 43.0,
+   "y_mm": 22.375,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R12",
+   "x_mm": 38.0,
+   "y_mm": 26.6,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R13",
+   "x_mm": 52.6,
+   "y_mm": 18.73,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R14",
+   "x_mm": 40.2,
+   "y_mm": 16.8,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R15",
+   "x_mm": 43.0,
+   "y_mm": 17.625,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R16",
+   "x_mm": 38.0,
+   "y_mm": 13.4,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R17",
+   "x_mm": 55.0,
+   "y_mm": 5.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R18",
+   "x_mm": 67.5,
+   "y_mm": 20.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R19",
+   "x_mm": 67.5,
+   "y_mm": 22.54,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R2",
+   "x_mm": 29.8,
+   "y_mm": 16.8,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R20",
+   "x_mm": 67.5,
+   "y_mm": 25.08,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R3",
+   "x_mm": 27.0,
+   "y_mm": 17.625,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R4",
+   "x_mm": 32.0,
+   "y_mm": 13.4,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R5",
+   "x_mm": 17.4,
+   "y_mm": 21.27,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R6",
+   "x_mm": 29.8,
+   "y_mm": 23.2,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R7",
+   "x_mm": 27.0,
+   "y_mm": 22.375,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R8",
+   "x_mm": 32.0,
+   "y_mm": 26.6,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "R9",
+   "x_mm": 52.6,
+   "y_mm": 21.27,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "U1",
+   "x_mm": 35.0,
+   "y_mm": 20.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "U2",
+   "x_mm": 62.0,
+   "y_mm": 20.0,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  },
+  {
+   "ref": "U3",
+   "x_mm": 66.0,
+   "y_mm": 6.0,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "agent floorplan (arm E)"
+  }
+ ]
+}

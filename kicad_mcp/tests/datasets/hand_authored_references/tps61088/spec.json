@@ -1,0 +1,36 @@
+{
+  "_comment": "TPS61088 10-A synchronous boost (SLVSCN0). Datasheet-faithful typical-application circuit. U1 footprint = HAND-AUTHORED genuine 'RHL0020A' (footprints/RHL0020A.kicad_mod) from the datasheet package outline + land pattern (RHL0020A, 3.5x4.5mm VQFN): UNLIKE a uniform QFN it has only 2 pins per SHORT edge (1,20 bottom; 10,11 top) and 8 per LONG edge (2-9 left, 12-19 right) + center thermal pad 21 (PGND). (An earlier draft used the generic QFN-20 — WRONG body size + uniform 5/side ring; corrected 2026-06-16.) Provenance: datasheet.pdf (co-located), pinout p3, package outline/land pattern p32-33.",
+  "board": { "layers": 2, "fab_profile": "jlcpcb_2layer" },
+  "parts": [
+    { "ref": "U1", "value": "TPS61088", "footprint": "RHL0020A" },
+    { "ref": "L1", "value": "1uH",   "footprint": "1206" },
+    { "ref": "C1", "value": "10uF",  "footprint": "0805" },
+    { "ref": "C2", "value": "22uF",  "footprint": "0805" },
+    { "ref": "C3", "value": "22uF",  "footprint": "0805" },
+    { "ref": "C4", "value": "0.1uF", "footprint": "0402" },
+    { "ref": "C5", "value": "1uF",   "footprint": "0402" },
+    { "ref": "C6", "value": "100pF", "footprint": "0402" },
+    { "ref": "C7", "value": "47nF",  "footprint": "0402" },
+    { "ref": "R1", "value": "100k",  "footprint": "0402" },
+    { "ref": "R2", "value": "30k",   "footprint": "0402" },
+    { "ref": "R3", "value": "10k",   "footprint": "0402" },
+    { "ref": "R4", "value": "100k",  "footprint": "0402" },
+    { "ref": "R5", "value": "100k",  "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["U1","9"], ["U1","2"], ["L1","1"], ["C1","1"]] },
+    { "name": "SW",   "nodes": [["U1","4"], ["U1","5"], ["U1","6"], ["U1","7"], ["L1","2"], ["C4","2"], ["R4","2"]] },
+    { "name": "VOUT", "nodes": [["U1","14"], ["U1","15"], ["U1","16"], ["C2","1"], ["C3","1"], ["R1","1"]] },
+    { "name": "FB",   "nodes": [["U1","17"], ["R1","2"], ["R2","1"]] },
+    { "name": "COMP", "nodes": [["U1","18"], ["R3","1"]] },
+    { "name": "COMP_RC", "nodes": [["R3","2"], ["C6","1"]] },
+    { "name": "BOOT", "nodes": [["U1","8"], ["C4","1"]] },
+    { "name": "VCC",  "nodes": [["U1","1"], ["C5","1"]] },
+    { "name": "SS",   "nodes": [["U1","10"], ["C7","1"]] },
+    { "name": "FSW",  "nodes": [["U1","3"], ["R4","1"]] },
+    { "name": "ILIM", "nodes": [["U1","19"], ["R5","1"]] },
+    { "name": "GND",  "nodes": [["U1","13"], ["U1","11"], ["U1","12"], ["U1","20"], ["U1","21"],
+                                 ["C1","2"], ["C2","2"], ["C3","2"], ["C5","2"], ["C6","2"], ["C7","2"],
+                                 ["R2","2"], ["R5","2"]] }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+ "decision": "posed",
+ "claimed": [
+  "MID"
+ ],
+ "netlist_ok": true,
+ "mirrored": {
+  "D1": "x"
+ },
+ "along_axis": [
+  "D1"
+ ]
+}

@@ -1,0 +1,68 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "3e827f3d-630d-511c-91e8-3a7101e6bad6")
+	(paper "A3")
+	(lib_symbols)
+	(sheet
+		(at 25.0000 25.0000)
+		(size 39.3700 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "b100ab62-536c-5a35-9abb-79f636adf25d")
+		(property "Sheetname" "sheet_a"
+			(at 25.0000 24.2884 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "sheet_a.kicad_sch"
+			(at 25.0000 50.6166 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/3e827f3d-630d-511c-91e8-3a7101e6bad6"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.0000 55.4800)
+		(size 39.3700 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "54c1f8f0-470a-5c04-bd71-068beba6b673")
+		(property "Sheetname" "sheet_b"
+			(at 25.0000 54.7684 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "sheet_b.kicad_sch"
+			(at 25.0000 81.0966 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/3e827f3d-630d-511c-91e8-3a7101e6bad6"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

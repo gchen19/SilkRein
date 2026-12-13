@@ -1,0 +1,471 @@
+{
+ "corpus/ams1117/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    156.845,
+    100.965
+   ],
+   "description": "wire run drawn 26.7 mm between two terminals whose shortest route around the part bodies is 3.8 mm (7.00x, +22.9 mm)"
+  }
+ ],
+ "corpus/bq25622_charger/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    102.87,
+    148.59
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (102.87, 148.59))"
+  }
+ ],
+ "corpus/bq25622_charger/pick": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    102.87,
+    148.59
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (102.87, 148.59))"
+  }
+ ],
+ "corpus/compensation_network/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    165.1,
+    88.9
+   ],
+   "description": "wire run drawn 63.5 mm between two terminals whose shortest route around the part bodies is 38.1 mm (1.67x, +25.4 mm)"
+  }
+ ],
+ "corpus/diff_pair_mirror/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    149.86,
+    91.44
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (149.86, 91.44))"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    161.925,
+    101.6
+   ],
+   "description": "wire run drawn 59.7 mm between two terminals whose shortest route around the part bodies is 29.2 mm (2.04x, +30.5 mm)"
+  }
+ ],
+ "corpus/flasher_astable/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    201.93,
+    132.08
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (201.93, 132.08))"
+  }
+ ],
+ "corpus/flasher_astable/pick": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    201.93,
+    132.08
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (201.93, 132.08))"
+  }
+ ],
+ "corpus/four_sided_chip/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    133.985,
+    123.825
+   ],
+   "description": "wire run drawn 76.2 mm between two terminals whose shortest route around the part bodies is 45.7 mm (1.67x, +30.5 mm)"
+  }
+ ],
+ "corpus/i2c_bidir_ports/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    153.035,
+    118.11
+   ],
+   "description": "wire run drawn 74.9 mm between two terminals whose shortest route around the part bodies is 47.0 mm (1.59x, +27.9 mm)"
+  }
+ ],
+ "corpus/instrumentation_amp/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    104.14,
+    72.39
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (104.14, 72.39))"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    104.14,
+    109.22
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (104.14, 109.22))"
+  }
+ ],
+ "corpus/instrumentation_amp/pick": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    104.14,
+    72.39
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (104.14, 72.39))"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    104.14,
+    109.22
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (104.14, 109.22))"
+  }
+ ],
+ "corpus/lt8640s/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    123.19,
+    103.505
+   ],
+   "description": "wire run drawn 62.2 mm between two terminals whose shortest route around the part bodies is 36.8 mm (1.69x, +25.4 mm)"
+  }
+ ],
+ "corpus/ltm4644/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    270.51,
+    124.46
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (270.51, 124.46))"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    109.22,
+    87.63
+   ],
+   "description": "wire run drawn 40.6 mm between two terminals whose shortest route around the part bodies is 10.2 mm (4.00x, +30.5 mm)"
+  }
+ ],
+ "corpus/ltm4644/pick": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    270.51,
+    124.46
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (270.51, 124.46))"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    109.22,
+    87.63
+   ],
+   "description": "wire run drawn 40.6 mm between two terminals whose shortest route around the part bodies is 10.2 mm (4.00x, +30.5 mm)"
+  }
+ ],
+ "corpus/max38641/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    181.61,
+    99.06
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 3 vertices outside every frame (farthest at (181.61, 99.06)); 1 of its 2 terminals sit outside every frame"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    160.02,
+    112.395
+   ],
+   "description": "wire run drawn 85.1 mm between two terminals whose shortest route around the part bodies is 54.6 mm (1.56x, +30.5 mm)"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    133.985,
+    102.235
+   ],
+   "description": "wire run drawn 63.5 mm between two terminals whose shortest route around the part bodies is 33.0 mm (1.92x, +30.5 mm)"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    166.37,
+    106.68
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (166.37, 106.68)); 1 of its 3 terminals sit outside every frame"
+  }
+ ],
+ "corpus/mcu_quad_decoupling/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    138.43,
+    156.21
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (138.43, 156.21))"
+  }
+ ],
+ "corpus/opamp_buffer/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    157.48,
+    133.35
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (157.48, 133.35))"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    146.685,
+    119.38
+   ],
+   "description": "wire run drawn 81.3 mm between two terminals whose shortest route around the part bodies is 22.9 mm (3.56x, +58.4 mm)"
+  }
+ ],
+ "corpus/opamp_buffer/pick": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    146.685,
+    120.65
+   ],
+   "description": "wire run drawn 81.3 mm between two terminals whose shortest route around the part bodies is 22.9 mm (3.56x, +58.4 mm)"
+  }
+ ],
+ "corpus/opamp_sallen_key/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    133.35,
+    137.16
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 3 vertices outside every frame (farthest at (133.35, 137.16))"
+  }
+ ],
+ "corpus/opamp_sallen_key/pick": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    133.35,
+    137.16
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 3 vertices outside every frame (farthest at (133.35, 137.16))"
+  }
+ ],
+ "corpus/regulator_with_fb_and_indicator/pick": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    142.24,
+    172.72
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (142.24, 172.72))"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    137.16,
+    165.1
+   ],
+   "description": "wire run drawn 40.6 mm between two terminals whose shortest route around the part bodies is 15.2 mm (2.67x, +25.4 mm)"
+  }
+ ],
+ "corpus/same_net_doubled_wire/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    172.72,
+    137.16
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (172.72, 137.16))"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    161.29,
+    116.205
+   ],
+   "description": "wire run drawn 82.5 mm between two terminals whose shortest route around the part bodies is 47.0 mm (1.76x, +35.6 mm)"
+  }
+ ],
+ "corpus/same_net_doubled_wire/pick": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    175.26,
+    132.08
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (175.26, 132.08))"
+  }
+ ],
+ "corpus/timer_555_pwm/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    133.985,
+    92.71
+   ],
+   "description": "wire run drawn 44.4 mm between two terminals whose shortest route around the part bodies is 19.1 mm (2.33x, +25.4 mm)"
+  }
+ ],
+ "corpus/tps546c25/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    186.69,
+    115.57
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (186.69, 115.57))"
+  }
+ ],
+ "corpus/tps61088/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    102.87,
+    135.89
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (102.87, 135.89))"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    125.095,
+    123.19
+   ],
+   "description": "wire run drawn 85.1 mm between two terminals whose shortest route around the part bodies is 54.6 mm (1.56x, +30.5 mm)"
+  }
+ ],
+ "corpus/tps61088/pick": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    115.57,
+    146.685
+   ],
+   "description": "wire run drawn 33.0 mm between two terminals whose shortest route around the part bodies is 10.2 mm (3.25x, +22.9 mm)"
+  }
+ ],
+ "corpus/tps7h4012/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    137.16,
+    168.91
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (137.16, 168.91)); 1 of its 3 terminals sit outside every frame"
+  }
+ ],
+ "corpus/wheatstone_bridge_rail/empty": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    162.56,
+    124.46
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (162.56, 124.46))"
+  }
+ ],
+ "corpus/wheatstone_bridge_rail/pick": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_leaves_subsystem_frame",
+   "location": [
+    162.56,
+    124.46
+   ],
+   "description": "wire run with a terminal inside a subsystem frame draws 2 vertices outside every frame (farthest at (162.56, 124.46))"
+  }
+ ],
+ "hand/tps546c25": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    161.925,
+    90.805
+   ],
+   "description": "wire run drawn 199.4 mm between two terminals whose shortest route around the part bodies is 108.0 mm (1.85x, +91.4 mm)"
+  }
+ ],
+ "hand/tps59124": [
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    170.815,
+    97.79
+   ],
+   "description": "wire run drawn 132.1 mm between two terminals whose shortest route around the part bodies is 68.6 mm (1.93x, +63.5 mm)"
+  },
+  {
+   "tier": "SOFT",
+   "kind": "wire_detour",
+   "location": [
+    168.275,
+    76.2
+   ],
+   "description": "wire run drawn 129.5 mm between two terminals whose shortest route around the part bodies is 68.6 mm (1.89x, +61.0 mm)"
+  }
+ ]
+}

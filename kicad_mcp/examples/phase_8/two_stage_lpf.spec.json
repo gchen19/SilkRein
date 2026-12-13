@@ -1,0 +1,14 @@
+{
+  "parts": [
+    {"ref": "R1", "value": "10k",  "footprint": "0603", "at_mm": [100, 50]},
+    {"ref": "C1", "value": "100n", "footprint": "0603", "at_mm": [106, 50]},
+    {"ref": "R2", "value": "10k",  "footprint": "0603", "at_mm": [112, 50]},
+    {"ref": "C2", "value": "100n", "footprint": "0603", "at_mm": [118, 50]}
+  ],
+  "nets": [
+    {"name": "VIN",    "nodes": [["R1", "1"]]},
+    {"name": "STAGE1", "nodes": [["R1", "2"], ["C1", "1"], ["R2", "1"]]},
+    {"name": "VOUT",   "nodes": [["R2", "2"], ["C2", "1"]]},
+    {"name": "GND",    "nodes": [["C1", "2"], ["C2", "2"]]}
+  ]
+}

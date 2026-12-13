@@ -1,0 +1,72 @@
+{
+  "_comment": "MCU_RESET V0 (#386, cap-only / STM32 style): the MCU's NRST has an internal pull-up, so the network is a single shunt Device:C from the reset node to GND. This variant exists ONLY on the role-anchored arm of por_rc: without a series R the legacy recognizer has no rail to key on, so the #385 pin-role 'reset' on U1.1 (NRST) is the sole anchor. No pin names => this fixture must NOT fire (the DON'T-FIRE contract). Motif claims only NRST, never GND.",
+  "_lib_symbols": {
+    "MCU8_SYM:MCU8": "\t(symbol \"MCU8_SYM:MCU8\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"MCU8\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"MCU8_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 10.16)\n\t\t\t\t(end 7.62 -10.16)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"MCU8_1_1\"\n\t\t\t(pin input line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NRST\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BOOT0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"XTAL1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"XTAL2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 12.7 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDD\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -12.7 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)"
+  },
+  "parts": [
+    {
+      "ref": "C1",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "mcu_reset",
+      "sheet": "main",
+      "at_mm": [
+        112.0,
+        96.0
+      ],
+      "role": "filter",
+      "purpose": "Reset shunt cap NRST -> GND (ST AN4488)."
+    },
+    {
+      "ref": "U1",
+      "value": "MCU8",
+      "symbol": "MCU8_SYM:MCU8",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "mcu_reset",
+      "sheet": "main",
+      "at_mm": [
+        128.0,
+        90.0
+      ],
+      "purpose": "MCU with named pins (NRST/BOOT0/XTAL1/XTAL2/PA0/PA1/VDD/GND). Pin 1 NRST carries #385 pin-role 'reset' \u2014 the mcu_reset anchor."
+    }
+  ],
+  "nets": [
+    {
+      "name": "+3V3",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "NRST",
+      "nodes": [
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "U1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "U1",
+          "8"
+        ]
+      ]
+    }
+  ]
+}

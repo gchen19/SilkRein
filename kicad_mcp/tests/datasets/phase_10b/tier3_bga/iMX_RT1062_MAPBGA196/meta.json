@@ -1,0 +1,16 @@
+{
+  "part_number": "MIMXRT1062DVL6A",
+  "manufacturer": "NXP",
+  "year": null,
+  "package_family": "MAPBGA-196",
+  "pin_count": 196,
+  "tier": "bga",
+  "edge_case_tags": [
+    "multi_power_domain",
+    "alt_function_table"
+  ],
+  "datasheet_url_hint": null,
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Crossover MCU with 7+ power domains (VDD_SOC_IN, VDD_HIGH_IN, VDD_SNVS_IN, NVCC_GPIO, NVCC_SD, NVCC_EMC, DCDC_IN/OUT). Every power pin needs correct rail_hint. Signal pins have alt-function tables similar to STM32."
+}

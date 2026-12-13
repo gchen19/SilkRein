@@ -1,0 +1,8 @@
+{
+  "combo": {
+    "decap_anchor": true,
+    "decap_power_hop": true,
+    "label_outward_justify": true,
+    "open_lanes": "0"
+  }
+}

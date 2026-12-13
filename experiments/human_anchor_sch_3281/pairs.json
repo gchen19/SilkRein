@@ -1,0 +1,749 @@
+{
+ "ballot_id": "sch_anchor_3281",
+ "seed": "3281:schematic-anchor",
+ "source_branch": "fix/3000-sch-gd-the-ufbga-81-fixture-s-single",
+ "source_tip": "bf85b1df528ebc1b215417b6dd2567af5d9e61df",
+ "rounds": {
+  "r2": "experiments/authoring_ab_1792/judging/osc4_3000/report.txt",
+  "r3": "experiments/authoring_ab_1792/judging/osc4_3000/r3/report.txt",
+  "r4": "experiments/authoring_ab_1792/judging/osc4_3000/r4/report.txt"
+ },
+ "pairs": [
+  {
+   "id": "r2_usb3300",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "usb3300",
+   "judge_pair": "b1_pair_02",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/usb3300.png",
+     "sha256": "040748d0d027a03168957b7402ba187e950124c1bfcb3ea06e78a6a9026e21c8"
+    },
+    "head": {
+     "png": "sources/r2/head/usb3300.png",
+     "sha256": "8e5c164bc21626b86b598800be05a0fe1daf5b806c71dd41fbb6826fb2f56df5"
+    }
+   }
+  },
+  {
+   "id": "r2_mcp2515",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "mcp2515",
+   "judge_pair": "b1_pair_05",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/mcp2515.png",
+     "sha256": "99a1e18face75daf61b0ef7b25a983ee06186af3ea42341f3312cba86c19d67a"
+    },
+    "head": {
+     "png": "sources/r2/head/mcp2515.png",
+     "sha256": "d5e959d8f6328ac4a95eaff6879bdae9d0648c1a0c80a6869d295be854d26bd1"
+    }
+   }
+  },
+  {
+   "id": "r2_usb2514b",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "usb2514b",
+   "judge_pair": "b1_pair_06",
+   "judge": "base",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/usb2514b.png",
+     "sha256": "7257f25ee58772f058c7c0e61425f509a77f938b915858eee97d741be9ff9d0b"
+    },
+    "head": {
+     "png": "sources/r2/head/usb2514b.png",
+     "sha256": "84ac9f7d6db43f1ec5fe16041eb2f40f98b875b921d797f51f9cdc435395a34f"
+    }
+   }
+  },
+  {
+   "id": "r2_lan8720a",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "lan8720a",
+   "judge_pair": "b1_pair_07",
+   "judge": "TIE",
+   "j1_orders": "LR",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/lan8720a.png",
+     "sha256": "96d8abcddc34485ac2979441ed73e4b3cc23a5972fb561171f59a8b705b794a5"
+    },
+    "head": {
+     "png": "sources/r2/head/lan8720a.png",
+     "sha256": "7dc524e5e455f89be4da486d2fa4408857329ab99a36f3f227452eb036d8ec19"
+    }
+   }
+  },
+  {
+   "id": "r2_atmega328p",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "atmega328p",
+   "judge_pair": "b1_pair_08",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/atmega328p.png",
+     "sha256": "ff89f8ab427f255eb3d6d08a09807b016dd5c081c5563d839ad37e61f171026d"
+    },
+    "head": {
+     "png": "sources/r2/head/atmega328p.png",
+     "sha256": "054bbc83667890ea5b8510030d91b747de218fe7188460e069353b5266444f93"
+    }
+   }
+  },
+  {
+   "id": "r2_atmega32u4",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "atmega32u4",
+   "judge_pair": "b1_pair_09",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/atmega32u4.png",
+     "sha256": "dcfe03f208086d84bf48de2e2012e2ffd85f40f65dbc3434a3cf9dc3d5529879"
+    },
+    "head": {
+     "png": "sources/r2/head/atmega32u4.png",
+     "sha256": "ed46c7f3f5f0c125200c50bb5f5cbb7862869db0d921407824d030605be26574"
+    }
+   }
+  },
+  {
+   "id": "r2_nrf52832",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "nrf52832",
+   "judge_pair": "b1_pair_10",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/nrf52832.png",
+     "sha256": "df9689354082435e01e81081baf6351a671f78754ea3bf6c9dde3afa4168990c"
+    },
+    "head": {
+     "png": "sources/r2/head/nrf52832.png",
+     "sha256": "184ba308f47ed8648338f45b1b81e15dbb51d5fa0431368661d6dfb199304b35"
+    }
+   }
+  },
+  {
+   "id": "r2_w5500",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "w5500",
+   "judge_pair": "b1_pair_12",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/w5500.png",
+     "sha256": "1a0deb4393aa7aabd261af8ed32875d9821a9dc5e71686a5d06849fedf3c8660"
+    },
+    "head": {
+     "png": "sources/r2/head/w5500.png",
+     "sha256": "49831530288da974c013c2f4080a041bb5d2e7cccc01387779e6bc729936fe4c"
+    }
+   }
+  },
+  {
+   "id": "r2_ch340g",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "ch340g",
+   "judge_pair": "b1_pair_13",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/ch340g.png",
+     "sha256": "bc4d3dee0ef89f86f902624212f4edc218328e655c21f2f8d13bc674eb69d909"
+    },
+    "head": {
+     "png": "sources/r2/head/ch340g.png",
+     "sha256": "aa6eaacff3b83f47007472a78d8e75dc22638a2d8e451efd188a04bf09156c58"
+    }
+   }
+  },
+  {
+   "id": "r2_lpc1768",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "lpc1768",
+   "judge_pair": "b1_pair_14",
+   "judge": "TIE",
+   "j1_orders": "LR",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/lpc1768.png",
+     "sha256": "c39f6d9ac18f3e5525ce61056ba66a6be81739b2b8cca75489663195e42d1afa"
+    },
+    "head": {
+     "png": "sources/r2/head/lpc1768.png",
+     "sha256": "64c766b399e3d48e1a833dc16aee87133799a3b228048e82b2e24106b674f18d"
+    }
+   }
+  },
+  {
+   "id": "r2_rp2350a",
+   "class": "judged",
+   "round": "r2",
+   "circuit": "rp2350a",
+   "judge_pair": "b1_pair_15",
+   "judge": "base",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/rp2350a.png",
+     "sha256": "d365eb0f18ad0a64ff9adad4b8f508a0b85e56ff322c0edc29bef03d04644849"
+    },
+    "head": {
+     "png": "sources/r2/head/rp2350a.png",
+     "sha256": "6c0ac91718b34f2e0fbee03226a6439904fd26d46162a836c616bfabc6149fe5"
+    }
+   }
+  },
+  {
+   "id": "r3_enc28j60",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "enc28j60",
+   "judge_pair": "b1_pair_02",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/enc28j60.png",
+     "sha256": "f3d5d86ec84dd5c2decb405992c300fb6e8ab54d6860b202fa2b17c013f4d58c"
+    },
+    "head": {
+     "png": "sources/r3/head/enc28j60.png",
+     "sha256": "4994bebd94d08d743e33598b70a169f49f9a8742b775ac43fca8fea1ae5aad71"
+    }
+   }
+  },
+  {
+   "id": "r3_ft4232h",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "ft4232h",
+   "judge_pair": "b1_pair_03",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/ft4232h.png",
+     "sha256": "e3da17e327d94a0822166ae85b102814ab84c2d5ae73896a228dad39a7df5a78"
+    },
+    "head": {
+     "png": "sources/r3/head/ft4232h.png",
+     "sha256": "d468b5ad4ef6a6bb8ce9d2f2e2989f2deca95bd08bf2ab3a48ced7ec23d51723"
+    }
+   }
+  },
+  {
+   "id": "r3_fe1_1s",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "fe1_1s",
+   "judge_pair": "b1_pair_04",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/fe1_1s.png",
+     "sha256": "856e5bec2dbb6557abc5b92516fbb30038cfed6c6201e16416da1e8233d03412"
+    },
+    "head": {
+     "png": "sources/r3/head/fe1_1s.png",
+     "sha256": "d4b26814bf7b9b3feb808dde24b7b74da8b8b2a64d388c92de97dff2a6091fb5"
+    }
+   }
+  },
+  {
+   "id": "r3_lpc11u24",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "lpc11u24",
+   "judge_pair": "b1_pair_06",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/lpc11u24.png",
+     "sha256": "970a0377b69a3eff26addc5dbb32c55f443c69871ead0ff73b8fef5f7ba0fdcf"
+    },
+    "head": {
+     "png": "sources/r3/head/lpc11u24.png",
+     "sha256": "76527189a8612cefe96d197e1668ac2971595d053f47af361cf68f2d7ad7c5f3"
+    }
+   }
+  },
+  {
+   "id": "r3_pcm2902",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "pcm2902",
+   "judge_pair": "b1_pair_07",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/pcm2902.png",
+     "sha256": "1a5614d959ae21ac869ec7ea62c1bc7a621d99d0a315761cf849ea0d54c73add"
+    },
+    "head": {
+     "png": "sources/r3/head/pcm2902.png",
+     "sha256": "5b505c9e80447668d5e9e880cea052574152c3f93d47a738466329eb834238da"
+    }
+   }
+  },
+  {
+   "id": "r3_cc2500",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "cc2500",
+   "judge_pair": "b1_pair_09",
+   "judge": "TIE",
+   "j1_orders": "LR",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/cc2500.png",
+     "sha256": "71c3760fea8ce1b5a91d1a27b07a3beed01b3026b22d0cc161b9a1b7a681684a"
+    },
+    "head": {
+     "png": "sources/r3/head/cc2500.png",
+     "sha256": "e671845d27259a9e4d3d052b9d660ec71cac503c8491b9555cc96bff9b9eefe9"
+    }
+   }
+  },
+  {
+   "id": "r3_ch32v305",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "ch32v305",
+   "judge_pair": "b1_pair_10",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/ch32v305.png",
+     "sha256": "ae52106d17d858cc567ad9e781c245cc52889adbe78f3db2ad8cfce33dc58062"
+    },
+    "head": {
+     "png": "sources/r3/head/ch32v305.png",
+     "sha256": "ae074bf2f455ae943aebc8ee153dab627ea79869701791efaa69d74082e6fb43"
+    }
+   }
+  },
+  {
+   "id": "r3_ksz8081",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "ksz8081",
+   "judge_pair": "b1_pair_11",
+   "judge": "base",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/ksz8081.png",
+     "sha256": "d16ccc047a2563d6796b87db3d4210dcac327e99a98d51b207185660392376b7"
+    },
+    "head": {
+     "png": "sources/r3/head/ksz8081.png",
+     "sha256": "51331a78e4354bffbcbbb1144f00a81acac123f96993e676bdca696b1a7c4a75"
+    }
+   }
+  },
+  {
+   "id": "r3_stm32f072",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "stm32f072",
+   "judge_pair": "b1_pair_13",
+   "judge": "TIE",
+   "j1_orders": "LR",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/stm32f072.png",
+     "sha256": "70e2c7c11ef19fc48c49e99d77b8e535c20b38fd3cb91b370daee805e348e208"
+    },
+    "head": {
+     "png": "sources/r3/head/stm32f072.png",
+     "sha256": "b6298009cc9081e80857b4e779f0684ad445c6c219a6928f8bed7fbf680c01d6"
+    }
+   }
+  },
+  {
+   "id": "r3_pic18f45k50",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "pic18f45k50",
+   "judge_pair": "b1_pair_14",
+   "judge": "base",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/pic18f45k50.png",
+     "sha256": "53fc902eb254322e555ca466dc37ec711f818d79784d118e1d3108bb214eaf84"
+    },
+    "head": {
+     "png": "sources/r3/head/pic18f45k50.png",
+     "sha256": "23b10e6e929d3e7cd8e6a30f0b4a3e90b58db1e9885e8b7c716fe773796d0eda"
+    }
+   }
+  },
+  {
+   "id": "r3_dp83848",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "dp83848",
+   "judge_pair": "b1_pair_15",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/dp83848.png",
+     "sha256": "36226ee95f123112a7cb1610fbcfc50a3d9f66dc5be8a28d80fd76154ceeb06c"
+    },
+    "head": {
+     "png": "sources/r3/head/dp83848.png",
+     "sha256": "054afa2279a5592f9275692a79aa2ed08a6120cb738cc7deb9c99efdf1236b89"
+    }
+   }
+  },
+  {
+   "id": "r3_mcp25625",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "mcp25625",
+   "judge_pair": "b1_pair_16",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/mcp25625.png",
+     "sha256": "f04f44dc46583c07185a831dcc9b8d68a4ebef39b255da6ad570bea02b4d8801"
+    },
+    "head": {
+     "png": "sources/r3/head/mcp25625.png",
+     "sha256": "7be117c1c20c1cfe1498535a21dca78c6601d8013d33073298af9a8215b63c4f"
+    }
+   }
+  },
+  {
+   "id": "r3_sc16is752",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "sc16is752",
+   "judge_pair": "b1_pair_18",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/sc16is752.png",
+     "sha256": "0759d60f949ea58c7398c02dec8410c14ff32020628523f7d2fdcd1ad5455925"
+    },
+    "head": {
+     "png": "sources/r3/head/sc16is752.png",
+     "sha256": "2f996be6e1532de4acb061130d3d49c376937e48e3fa8c871186eac489dd8d60"
+    }
+   }
+  },
+  {
+   "id": "r3_rp2350b",
+   "class": "judged",
+   "round": "r3",
+   "circuit": "rp2350b",
+   "judge_pair": "b1_pair_19",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/rp2350b.png",
+     "sha256": "10f9f56ba552c0a75bcac178dbd7c8991806edd1059f422bde92e5a126b74f85"
+    },
+    "head": {
+     "png": "sources/r3/head/rp2350b.png",
+     "sha256": "73e85d685d16be3525ea49ff367f379566d8f97797a7c11f5a201ee764a7fb82"
+    }
+   }
+  },
+  {
+   "id": "r4_sx1276",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "sx1276",
+   "judge_pair": "b1_pair_02",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/sx1276.png",
+     "sha256": "53d769a0e463e2f222dea1bf54c19bb8021ca645e0b1f37ff132ca89e47f8874"
+    },
+    "head": {
+     "png": "sources/r4/head/sx1276.png",
+     "sha256": "0e507da949b4bc6a3c9aeefa4834cad2371a648cafce5643605cafe669e0301b"
+    }
+   }
+  },
+  {
+   "id": "r4_max14830",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "max14830",
+   "judge_pair": "b1_pair_05",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/max14830.png",
+     "sha256": "344a51402e98832487bb4b533a567a7ac45475faecb862052f216f9e4867e8fb"
+    },
+    "head": {
+     "png": "sources/r4/head/max14830.png",
+     "sha256": "36b9be404619ad797619f11870065f918b9ebc62e69c544b6af255f908b51f02"
+    }
+   }
+  },
+  {
+   "id": "r4_stm32g431",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "stm32g431",
+   "judge_pair": "b1_pair_06",
+   "judge": "TIE",
+   "j1_orders": "LR",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/stm32g431.png",
+     "sha256": "37621345721f13db62b552b953770fa8764d4a06ed81e8dce24d96319c9f1d91"
+    },
+    "head": {
+     "png": "sources/r4/head/stm32g431.png",
+     "sha256": "0967278ae4d9c94a108c42cd3c6e24e08a422d1dcf7c1902087a2c03d2a4f8cf"
+    }
+   }
+  },
+  {
+   "id": "r4_dp83825i",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "dp83825i",
+   "judge_pair": "b1_pair_07",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/dp83825i.png",
+     "sha256": "6a6440bd77631121c536ce1635eb20fa2c615d3f97e0db12cfe63b3a9ad1f0fc"
+    },
+    "head": {
+     "png": "sources/r4/head/dp83825i.png",
+     "sha256": "d88c1be5284a13388c5707c7d1563f031cff647584dc9070312604aa920c0426"
+    }
+   }
+  },
+  {
+   "id": "r4_atmega1284p",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "atmega1284p",
+   "judge_pair": "b1_pair_08",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/atmega1284p.png",
+     "sha256": "1b3237aa3a211b23319753934907c1f3f0a89eaec148b4d291fa1c49127779bc"
+    },
+    "head": {
+     "png": "sources/r4/head/atmega1284p.png",
+     "sha256": "ec602f97be98d6bc4d615f6bc3f9c6a86c503391fce7c6079d180ca640baf8fa"
+    }
+   }
+  },
+  {
+   "id": "r4_atsamd21e",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "atsamd21e",
+   "judge_pair": "b1_pair_09",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/atsamd21e.png",
+     "sha256": "18ecb9ec259daacfd6e741739db79fbb5cad4ce2209b47c84733c05062c8f55e"
+    },
+    "head": {
+     "png": "sources/r4/head/atsamd21e.png",
+     "sha256": "24715302414b2ce456fd56559a237d35fc7cce0119be3826921f703f946a4b83"
+    }
+   }
+  },
+  {
+   "id": "r4_mcp2517fd",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "mcp2517fd",
+   "judge_pair": "b1_pair_10",
+   "judge": "base",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/mcp2517fd.png",
+     "sha256": "81e3d9704a6171cda48e20e22690ce5ac686270326ee0310dab578a35737d69b"
+    },
+    "head": {
+     "png": "sources/r4/head/mcp2517fd.png",
+     "sha256": "7c0b961d77c82a72c74be7362813e837849b09d0e14e7df12fecec13d1f41bfc"
+    }
+   }
+  },
+  {
+   "id": "r4_tusb2036",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "tusb2036",
+   "judge_pair": "b1_pair_12",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/tusb2036.png",
+     "sha256": "ff11033e6992558c5cef9d011599e7fa72fe08fd6e865179cbb877c970856c25"
+    },
+    "head": {
+     "png": "sources/r4/head/tusb2036.png",
+     "sha256": "da922b1b67513be20de24c6a4f00fec58dc5c8944447025f8a1b3a26d1041375"
+    }
+   }
+  },
+  {
+   "id": "r4_cy7c68013a",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "cy7c68013a",
+   "judge_pair": "b1_pair_13",
+   "judge": "head",
+   "j1_orders": "RR",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/cy7c68013a.png",
+     "sha256": "fe4867f8a293f5dd8f9cb13fd8ad44cd6a451fcb0e755f9a01a57271662ed0bc"
+    },
+    "head": {
+     "png": "sources/r4/head/cy7c68013a.png",
+     "sha256": "6efa777007b08683df59820ced0097d5427e5dfea4309f424e7b157ae63c2b37"
+    }
+   }
+  },
+  {
+   "id": "r4_esp32c3",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "esp32c3",
+   "judge_pair": "b1_pair_14",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/esp32c3.png",
+     "sha256": "2c5edb1ecd26d75ceaf48a9e82bbdeb9bfdddc196bb11d2073710ac32314737a"
+    },
+    "head": {
+     "png": "sources/r4/head/esp32c3.png",
+     "sha256": "403172fc15d72e6433e84c6b9f5cdef02f437e0c07b9f360481a674fa16558f0"
+    }
+   }
+  },
+  {
+   "id": "r4_nrf52810",
+   "class": "judged",
+   "round": "r4",
+   "circuit": "nrf52810",
+   "judge_pair": "b1_pair_15",
+   "judge": "head",
+   "j1_orders": "LL",
+   "sides": {
+    "base": {
+     "png": "sources/r4/base/nrf52810.png",
+     "sha256": "cdaf10c3d11601f6454ca67107a25e529771edbda3fe27091d43a6521a34b1dd"
+    },
+    "head": {
+     "png": "sources/r4/head/nrf52810.png",
+     "sha256": "dc7f047b61cbdf08e59c8c1b94935707aa62bfbbb6246f272401bda114683176"
+    }
+   }
+  },
+  {
+   "id": "ctl_r3_rp2350b_base",
+   "class": "control",
+   "round": "r3",
+   "circuit": "rp2350b",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/r3/base/rp2350b.png",
+     "sha256": "10f9f56ba552c0a75bcac178dbd7c8991806edd1059f422bde92e5a126b74f85"
+    }
+   }
+  },
+  {
+   "id": "ctl_r3_ch32v305_head",
+   "class": "control",
+   "round": "r3",
+   "circuit": "ch32v305",
+   "judge": "TIE",
+   "sides": {
+    "head": {
+     "png": "sources/r3/head/ch32v305.png",
+     "sha256": "ae074bf2f455ae943aebc8ee153dab627ea79869701791efaa69d74082e6fb43"
+    }
+   }
+  },
+  {
+   "id": "ctl_r2_lpc1768_base",
+   "class": "control",
+   "round": "r2",
+   "circuit": "lpc1768",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/r2/base/lpc1768.png",
+     "sha256": "c39f6d9ac18f3e5525ce61056ba66a6be81739b2b8cca75489663195e42d1afa"
+    }
+   }
+  },
+  {
+   "id": "ctl_r2_lan8720a_head",
+   "class": "control",
+   "round": "r2",
+   "circuit": "lan8720a",
+   "judge": "TIE",
+   "sides": {
+    "head": {
+     "png": "sources/r2/head/lan8720a.png",
+     "sha256": "7dc524e5e455f89be4da486d2fa4408857329ab99a36f3f227452eb036d8ec19"
+    }
+   }
+  }
+ ]
+}

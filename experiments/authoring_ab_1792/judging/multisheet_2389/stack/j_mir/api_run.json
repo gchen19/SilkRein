@@ -1,0 +1,224 @@
+{
+ "ballots": [
+  {
+   "batch": "msgbatch_014QHddejG2uUeuVASiBoDQg",
+   "failure": null,
+   "image": "b1_pair_03_m.png",
+   "images": 1,
+   "input_tokens": 3704,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 591,
+   "pair": "b1_pair_03",
+   "px_disk": [
+    1770,
+    5223
+   ],
+   "px_sent": [
+    872,
+    2576
+   ],
+   "usd": 0.013318,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_014QHddejG2uUeuVASiBoDQg",
+   "failure": null,
+   "image": "b1_pair_09_m.png",
+   "images": 1,
+   "input_tokens": 1585,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 372,
+   "pair": "b1_pair_09",
+   "px_disk": [
+    686,
+    921
+   ],
+   "px_sent": [
+    686,
+    921
+   ],
+   "usd": 0.00689,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_014QHddejG2uUeuVASiBoDQg",
+   "failure": null,
+   "image": "b1_pair_02_m.png",
+   "images": 1,
+   "input_tokens": 1585,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 386,
+   "pair": "b1_pair_02",
+   "px_disk": [
+    686,
+    921
+   ],
+   "px_sent": [
+    686,
+    921
+   ],
+   "usd": 0.00703,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_014QHddejG2uUeuVASiBoDQg",
+   "failure": null,
+   "image": "b1_pair_04_m.png",
+   "images": 1,
+   "input_tokens": 1684,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 808,
+   "pair": "b1_pair_04",
+   "px_disk": [
+    772,
+    921
+   ],
+   "px_sent": [
+    772,
+    921
+   ],
+   "usd": 0.011448,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_014QHddejG2uUeuVASiBoDQg",
+   "failure": null,
+   "image": "b1_pair_07_m.png",
+   "images": 1,
+   "input_tokens": 1804,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 382,
+   "pair": "b1_pair_07",
+   "px_disk": [
+    786,
+    995
+   ],
+   "px_sent": [
+    786,
+    995
+   ],
+   "usd": 0.007428,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_014QHddejG2uUeuVASiBoDQg",
+   "failure": null,
+   "image": "b1_pair_05_m.png",
+   "images": 1,
+   "input_tokens": 1600,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 488,
+   "pair": "b1_pair_05",
+   "px_disk": [
+    560,
+    1165
+   ],
+   "px_sent": [
+    560,
+    1165
+   ],
+   "usd": 0.00808,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_014QHddejG2uUeuVASiBoDQg",
+   "failure": null,
+   "image": "b1_pair_08_m.png",
+   "images": 1,
+   "input_tokens": 1580,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 217,
+   "pair": "b1_pair_08",
+   "px_disk": [
+    560,
+    1138
+   ],
+   "px_sent": [
+    560,
+    1138
+   ],
+   "usd": 0.00533,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_014QHddejG2uUeuVASiBoDQg",
+   "failure": null,
+   "image": "b1_pair_06_m.png",
+   "images": 1,
+   "input_tokens": 1684,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 658,
+   "pair": "b1_pair_06",
+   "px_disk": [
+    772,
+    921
+   ],
+   "px_sent": [
+    772,
+    921
+   ],
+   "usd": 0.009948,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_014QHddejG2uUeuVASiBoDQg",
+   "failure": null,
+   "image": "b1_pair_01_m.png",
+   "images": 1,
+   "input_tokens": 1804,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 404,
+   "pair": "b1_pair_01",
+   "px_disk": [
+    786,
+    995
+   ],
+   "px_sent": [
+    786,
+    995
+   ],
+   "usd": 0.007648,
+   "worst_case_usd": 0.092418
+  }
+ ],
+ "runs": [
+  {
+   "ask": "Compare LEFT and RIGHT in this image. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_014QHddejG2uUeuVASiBoDQg",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j1_mirrored": "claude-opus-5-5"
+   },
+   "max_tokens": 8000,
+   "requests": 9,
+   "system_sha256": {
+    "schematic": "36dff9da6bf3fa7f818ffc86e8afed6b575593ae7695c529b0dfc2a0929294d1"
+   },
+   "tiles": false,
+   "worst_case_usd": 0.831762
+  }
+ ],
+ "usd_by_judge": {
+  "j1_mirrored": 0.07712
+ },
+ "usd_total": 0.07712
+}

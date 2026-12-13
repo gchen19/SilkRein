@@ -1,0 +1,46 @@
+{
+  "part_number": "LM2662",
+  "manufacturer": "Texas Instruments",
+  "package": "SOIC-8 (D)",
+  "topology": "charge_pump",
+  "application_variant": "voltage_inverter",
+  "primary_part": "U1",
+  "source_pages": [1, 3],
+  "primary_part_pinmap": {
+    "FC": "1",
+    "CAP+": "2",
+    "GND": "3",
+    "CAP-": "4",
+    "OUT": "5",
+    "LV": "6",
+    "OSC": "7",
+    "V+": "8"
+  },
+  "parts": [
+    {"ref": "U1", "type": "LM2662", "role": "charge_pump"},
+    {"ref": "C1", "type": "capacitor", "role": "flying_cap"},
+    {"ref": "C2", "type": "capacitor", "role": "reservoir_output_cap"}
+  ],
+  "nets": [
+    {"name": "VIN",    "nodes": [["U1", "V+"], ["U1", "FC"]], "confidence": "high"},
+    {"name": "N_CAPP", "nodes": [["U1", "CAP+"], ["C1", "1"]], "confidence": "high"},
+    {"name": "N_CAPM", "nodes": [["U1", "CAP-"], ["C1", "2"]], "confidence": "high"},
+    {"name": "VOUT",   "nodes": [["U1", "OUT"], ["C2", "1"]], "confidence": "high"},
+    {"name": "GND",    "nodes": [["U1", "GND"], ["U1", "LV"], ["C2", "2"]], "confidence": "high"}
+  ],
+  "recommended_values": {
+    "C1": "10uF",
+    "C2": "10uF"
+  },
+  "design_dependent_values": [],
+  "io_ports": ["VIN", "VOUT", "GND"],
+  "notes": "Switched-capacitor voltage converter, transcribed as the headline VOLTAGE INVERTER application (the datasheet also shows Positive Voltage Doubler and Splitting-VIN-in-Half on p1 -- multi-figure, so an application_hint is required to pick the inverter). KEY ANTI-HALLUCINATION CASE: this topology has NO INDUCTOR -- only a flying cap C1 (between CAP+ and CAP-) and a reservoir/output cap C2 (OUT to GND). The output VOUT is the NEGATIVE of the input (-VIN); OUT is a power pin, not a switch node. Pin ties: V+ (pin 8) = input; FC (pin 1) selects oscillator frequency (open = 20 kHz, tied to V+ = 150 kHz) -- tied to V+ here for 150 kHz / smaller caps; LV (pin 6) tied to GND (required for VIN < 3.5 V, safe across the full 1.5-5.5 V range); OSC (pin 7) left open (uses the internal 15 pF cap). A future extractor must NOT invent an inductor or a Schottky diode here.",
+  "quirks": [
+    "charge_pump_NO_INDUCTOR_flying_plus_reservoir_cap_only",
+    "negative_output_voltage_minus_vin",
+    "multi_application_figures_needs_hint",
+    "fc_selects_oscillator_frequency",
+    "lv_tied_to_gnd",
+    "osc_left_open_internal_cap"
+  ]
+}

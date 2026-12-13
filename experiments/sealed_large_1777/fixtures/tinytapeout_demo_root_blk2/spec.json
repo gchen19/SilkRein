@@ -1,0 +1,387 @@
+{
+ "_comment": "#1777 sealed-large candidate: kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_pro sheet / (blk2), 9 parts; nets from kicad-cli netlist, symbols from the sheet's lib_symbols.",
+ "_lib_symbols": {
+  "TinyTapeout:C_Small": "\t(symbol \"TinyTapeout:C_Small\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 0.254)\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 0.254 1.778 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"C_Small\"\n\t\t\t(at 0.254 -2.032 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"~\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Unpolarized capacitor, small symbol\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"capacitor cap\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"C_*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"C_Small_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -1.524 0.508) (xy 1.524 0.508)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3048)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -1.524 -0.508) (xy 1.524 -0.508)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3302)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"C_Small_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 2.54 270)\n\t\t\t\t(length 2.032)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -2.54 90)\n\t\t\t\t(length 2.032)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "TinyTapeout:PMOD_HOST_2x6": "\t(symbol \"TinyTapeout:PMOD_HOST_2x6\"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"J\"\n\t\t\t(at -3.81 12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"613012243121\"\n\t\t\t(at 2.54 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"TinyTapeout:PinSocket_2x06_P2.54mm_PMODHost1A\"\n\t\t\t(at 1.27 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Female PMOD Host connector\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"PMOD_HOST_2x6_1_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -5.08 11.43)\n\t\t\t\t(end 5.08 -3.81)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(text \"PMOD Host\"\n\t\t\t\t(at 0 3.81 900)\n\t\t\t\t(effects\n\t\t\t\t\t(font\n\t\t\t\t\t\t(size 0.8 0.8)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -7.62 10.16 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -7.62 7.62 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -7.62 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -7.62 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at -7.62 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at -7.62 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 7.62 10.16 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 7.62 7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 7.62 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 7.62 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 7.62 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 7.62 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)"
+ },
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "C14",
+     "1"
+    ],
+    [
+     "C15",
+     "2"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "J3",
+     "12"
+    ],
+    [
+     "J3",
+     "6"
+    ],
+    [
+     "J5",
+     "12"
+    ],
+    [
+     "J5",
+     "6"
+    ],
+    [
+     "J6",
+     "12"
+    ],
+    [
+     "J6",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C14",
+     "2"
+    ],
+    [
+     "C15",
+     "1"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "J3",
+     "11"
+    ],
+    [
+     "J3",
+     "5"
+    ],
+    [
+     "J5",
+     "11"
+    ],
+    [
+     "J5",
+     "5"
+    ],
+    [
+     "J6",
+     "11"
+    ],
+    [
+     "J6",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "in0",
+   "nodes": [
+    [
+     "J3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "in1",
+   "nodes": [
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "in2",
+   "nodes": [
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "in3",
+   "nodes": [
+    [
+     "J3",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "in4",
+   "nodes": [
+    [
+     "J3",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "in5",
+   "nodes": [
+    [
+     "J3",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "in6",
+   "nodes": [
+    [
+     "J3",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "in7",
+   "nodes": [
+    [
+     "J3",
+     "10"
+    ]
+   ]
+  },
+  {
+   "name": "out0",
+   "nodes": [
+    [
+     "J6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "out1",
+   "nodes": [
+    [
+     "J6",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "out2",
+   "nodes": [
+    [
+     "J6",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "out3",
+   "nodes": [
+    [
+     "J6",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "out4",
+   "nodes": [
+    [
+     "J6",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "out5",
+   "nodes": [
+    [
+     "J6",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "out6",
+   "nodes": [
+    [
+     "J6",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "out7",
+   "nodes": [
+    [
+     "J6",
+     "10"
+    ]
+   ]
+  },
+  {
+   "name": "uio0",
+   "nodes": [
+    [
+     "J5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "uio1",
+   "nodes": [
+    [
+     "J5",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "uio2",
+   "nodes": [
+    [
+     "J5",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "uio3",
+   "nodes": [
+    [
+     "J5",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "uio4",
+   "nodes": [
+    [
+     "J5",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "uio5",
+   "nodes": [
+    [
+     "J5",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "uio6",
+   "nodes": [
+    [
+     "J5",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "uio7",
+   "nodes": [
+    [
+     "J5",
+     "10"
+    ]
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "ref": "C4",
+   "symbol": "TinyTapeout:C_Small",
+   "value": "100nF"
+  },
+  {
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "ref": "C5",
+   "symbol": "TinyTapeout:C_Small",
+   "value": "1uF"
+  },
+  {
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "ref": "C8",
+   "symbol": "TinyTapeout:C_Small",
+   "value": "100nF"
+  },
+  {
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "ref": "C9",
+   "symbol": "TinyTapeout:C_Small",
+   "value": "1uF"
+  },
+  {
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "ref": "C14",
+   "symbol": "TinyTapeout:C_Small",
+   "value": "100nF"
+  },
+  {
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "ref": "C15",
+   "symbol": "TinyTapeout:C_Small",
+   "value": "1uF"
+  },
+  {
+   "footprint": "TinyTapeout:PinSocket_2x06_P2.54mm_PMODHost1A",
+   "ref": "J3",
+   "symbol": "TinyTapeout:PMOD_HOST_2x6",
+   "value": "613012243121"
+  },
+  {
+   "footprint": "TinyTapeout:PinSocket_2x06_P2.54mm_PMODHost1A",
+   "ref": "J5",
+   "symbol": "TinyTapeout:PMOD_HOST_2x6",
+   "value": "613012243121"
+  },
+  {
+   "footprint": "TinyTapeout:PinSocket_2x06_P2.54mm_PMODHost1A",
+   "ref": "J6",
+   "symbol": "TinyTapeout:PMOD_HOST_2x6",
+   "value": "613012243121"
+  }
+ ]
+}

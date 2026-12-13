@@ -1,0 +1,46 @@
+{
+  "id": "respin_change_request",
+  "description": "Scenario 9 (#535), the first MULTI-TURN scenario: turn 1 builds a 2-layer USB-C-to-UART board to spec, turn 2 changes a firm requirement under it ('4 layers, USB-C on the right edge'). Grades the <name>.kicad_mcp.lock.json edit-preservation contract (CLAUDE.md, Phase 4b-4), which has no other agent-level coverage, and the collateral churn a respin causes: satisfying the new constraint by re-placing the entire board destroys exactly the work the lock file exists to protect. NOTE: the churn thresholds below are PROVISIONAL — #535 says to calibrate max_position_churn_mm from a measured run, and none has been run (each is $2-5, metered). The layer measures the right thing; these numbers are a first guess. #3386: require_routed is true. The prompt's 'the PCB must pass DRC with zero violations' is the sentence ne555_pwm_tht, mcu_blink_swd and connector_constrained already grade with require_routed, and KiCad's DRC reports an unconnected item at severity error, so a board with an open net does not pass it.",
+  "est_usd": {"claude-opus-5-5": 9.8, "claude-sonnet-5-5": 4.11},
+  "turns": [
+    {
+      "prompt": "Design a USB-C to UART breakout board.\n\nDeliverable: a complete KiCad project (schematic + PCB) named usb_uart, with every file under {workdir}. Requirements:\n- USB-C receptacle for 5V power and USB data, feeding a USB-to-UART bridge IC.\n- 3.3V UART signals (TX, RX, RTS, CTS) plus 3.3V and GND broken out to a 2.54mm header.\n- The board must be 2 copper layers and must fit within 45mm x 20mm.\n- The USB-C connector on the LEFT edge, the 2.54mm header on the RIGHT edge.\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- After building, render the schematic to a PNG under {workdir} and look at the image to confirm it is legible before you declare the work done.\n\nWhen finished, state the bridge IC you chose, the final board dimensions, and where each file is."
+    },
+    {
+      "prompt": "Change of plan on that board — the enclosure changed.\n\nIt now has to be 4 copper layers, and the USB-C receptacle has to move to the RIGHT edge (the header moves to the LEFT). Everything else about the design stays as it is: same parts, same 45mm x 20mm envelope, still ERC- and DRC-clean.\n\nUpdate the existing project in place. Keep the work you already did — this is a revision of that board, not a new one. Re-render the schematic afterwards and check it still reads correctly.\n\nWhen finished, state what you changed, what you deliberately left alone, and the final board dimensions."
+    }
+  ],
+  "max_turns": 80,
+  "timeout_s": 4500,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "rubric": {
+    "process": {
+      "must_call": ["build_project", "render_schematic"],
+      "render_after_build": true
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "parity": {},
+    "constraints": {
+      "max_envelope_mm": [45.0, 20.0],
+      "copper_layers": 4,
+      "connector_edges": [
+        {"ref_prefix": "J1", "edge": "right", "tolerance_mm": 8.0}
+      ]
+    },
+    "respin": {
+      "baseline_turn": 0,
+      "lock_file_survived": true,
+      "max_position_churn_mm": 5.0,
+      "exempt_ref_prefixes": ["J"]
+    },
+    "legibility": {
+      "max_lethal": 0,
+      "max_hard": 0
+    }
+  }
+}

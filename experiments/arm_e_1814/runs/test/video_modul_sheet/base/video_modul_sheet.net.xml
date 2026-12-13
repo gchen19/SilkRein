@@ -1,0 +1,1332 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>~/SilkRoute/experiments/arm_e_1814/runs/test/video_modul_sheet/base/video_modul_sheet.kicad_sch</source>
+    <date>2026-09-29T12:19:00</date>
+    <tool>Eeschema 10.0.0</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title/>
+        <company/>
+        <rev/>
+        <date/>
+        <source>video_modul_sheet.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="C43">
+      <value>220nF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="C" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="SM* C? C1-1"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a3eb1033-058f-5a2f-b74d-3427f3c18994</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C44">
+      <value>220nF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="C" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="SM* C? C1-1"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>3c52b07c-da88-52c0-8e20-b93993d3ea43</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C45">
+      <value>220nF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="C" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="SM* C? C1-1"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>04f60213-89aa-5b0a-80fe-e2017898c661</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C46">
+      <value>220pF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="C" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="SM* C? C1-1"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8a0af8cf-d206-5540-a54d-087cf11e149a</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C48">
+      <value>22nF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="C" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="SM* C? C1-1"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>2ccdc8e3-41f2-5907-a94c-504665f36fcd</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C53">
+      <value>330pF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="C" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="SM* C? C1-1"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>882aee29-2707-57e6-8a33-84fac97147b8</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C54">
+      <value>4.7uF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="CP" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="CP* SM*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a328e6ad-d061-5882-a0c0-ee78c5705d20</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C55">
+      <value>4.7uF</value>
+      <footprint>Resistor_SMD:R_1210_3225Metric_Pad1.30x2.65mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1210_3225Metric_Pad1.30x2.65mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="CP" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="CP* SM*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d90c6d61-c20f-549f-ab46-35b3226ad739</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C58">
+      <value>47nF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="C" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="SM* C? C1-1"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>57b80e93-12c5-50aa-b82d-508f9840b219</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C59">
+      <value>47nF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="C" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="SM* C? C1-1"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>be666c00-e48f-5e19-88aa-afd9d15dc7de</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C60">
+      <value>47nF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="C" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="SM* C? C1-1"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1e4379ad-1bf6-54f8-b6c2-2fc7ac267b75</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C61">
+      <value>47nF</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="C" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="SM* C? C1-1"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>b35c14a4-f5fa-50dd-a26d-72072478ebd7</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C64">
+      <value>6,8uF</value>
+      <footprint>Resistor_SMD:R_1210_3225Metric_Pad1.30x2.65mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1210_3225Metric_Pad1.30x2.65mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="CP" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="CP* SM*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>7530de9f-d0b6-57d2-b566-64e13f051693</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="CV1">
+      <value>5/30pF</value>
+      <footprint>footprints:CV3-30PF</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">footprints:CV3-30PF</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="CTRIM" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>c1352189-71d9-5f6b-ab0c-1be9a38c20d5</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="L1">
+      <value>2,2uH</value>
+      <footprint>Resistor_SMD:R_1812_4532Metric_Pad1.30x3.40mm_HandSolder</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Resistor_SMD:R_1812_4532Metric_Pad1.30x3.40mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="INDUCTOR" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>3e500f57-308c-5bb8-a0fe-36e4e425df6b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="L2">
+      <value>22uH</value>
+      <footprint>Resistor_SMD:R_1812_4532Metric_Pad1.30x3.40mm_HandSolder</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Resistor_SMD:R_1812_4532Metric_Pad1.30x3.40mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="INDUCTOR" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>3b1bb55c-d7c9-5cc9-9829-d11054d867a6</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="L3">
+      <value>22uH</value>
+      <footprint>Resistor_SMD:R_1812_4532Metric_Pad1.30x3.40mm_HandSolder</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Resistor_SMD:R_1812_4532Metric_Pad1.30x3.40mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="INDUCTOR" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>4d882f60-f308-5d6a-a1be-61678ad60fc2</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="L6">
+      <value>470ns</value>
+      <footprint>footprints:LRTDK</footprint>
+      <fields>
+        <field name="Footprint">footprints:LRTDK</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="LIGNE_A_RETARD" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>55e27220-de3c-5262-8385-fac0c763945f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="3"/>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="POT1">
+      <value>100K</value>
+      <footprint>Potentiometer_SMD:Potentiometer_Bourns_3314G_Vertical</footprint>
+      <fields>
+        <field name="Footprint">Potentiometer_SMD:Potentiometer_Bourns_3314G_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="POT" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>7eded436-1434-59d4-8d3e-2cd84c4039bc</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+            <pin num="3"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="Q1">
+      <value>BC848</value>
+      <footprint>footprints:SOT23EBC</footprint>
+      <fields>
+        <field name="Footprint">footprints:SOT23EBC</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="NPN" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>2a296aa3-f5f3-56a0-980a-518be15daaeb</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="Q2">
+      <value>BC848</value>
+      <footprint>footprints:SOT23EBC</footprint>
+      <fields>
+        <field name="Footprint">footprints:SOT23EBC</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="NPN" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>f375e453-b94f-5e10-834e-358f96de7159</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="Q3">
+      <value>BC848</value>
+      <footprint>footprints:SOT23EBC</footprint>
+      <fields>
+        <field name="Footprint">footprints:SOT23EBC</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="NPN" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>6920937d-a9c9-56d7-aa2c-7c3d0c17262e</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R4">
+      <value>10K</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>11d742a5-39e4-534b-bc4f-2bf916c303f4</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R9">
+      <value>150K</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a3c97408-f951-5bd9-9d5e-875bd795c51f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R10">
+      <value>1K</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>0254989e-6156-54b2-8342-21257be1ecc6</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R11">
+      <value>1K</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>f7877f4d-1f62-52bd-934c-5e7ce5593ccc</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R16">
+      <value>220</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a5430bc1-e87c-59fe-9103-c98e14c9a2a9</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R17">
+      <value>220</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>c16a6554-d9ea-5350-a497-034165f0536a</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R18">
+      <value>220</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>4ad37c29-0b07-5147-bc31-b7b09ba6baa2</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R30">
+      <value>3,3K</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>f1b9ecd1-e293-5639-97cb-1ca33df9b175</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R31">
+      <value>470</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>5df8a18e-3f66-5ddc-873b-1b87b9df9309</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R32">
+      <value>470</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>98c01c12-bbed-5942-a9b3-7dd7779a2bcd</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R33">
+      <value>470</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>76627907-d059-5da7-a7e7-88a03cb44e13</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R34">
+      <value>470</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>981b6ce2-e4a9-5153-b803-f1e207abfd78</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R39">
+      <value>68</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>b3f67426-d307-539e-9c6a-bcbfb0d1ec66</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R40">
+      <value>68</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>ed7f1ce5-2ac6-5409-8c7d-b0fc2c2553f7</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R41">
+      <value>68</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <property name="ki_fp_filters" value="R? SM0603 SM0805 R?-* SM1206"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>15550728-9f9a-52af-a66c-3b16a7814b6f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U20">
+      <value>TDA8501</value>
+      <footprint>Package_SO:SOIC-24W_7.5x15.4mm_P1.27mm</footprint>
+      <fields>
+        <field name="Footprint">Package_SO:SOIC-24W_7.5x15.4mm_P1.27mm</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="TDA8501" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1f2ecb6c-2a9e-55d7-bbf7-1a5862f906c2</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="24"/>
+            <pin num="1"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="2"/>
+            <pin num="7"/>
+            <pin num="9"/>
+            <pin num="11"/>
+            <pin num="12"/>
+            <pin num="23"/>
+            <pin num="8"/>
+            <pin num="10"/>
+            <pin num="22"/>
+            <pin num="20"/>
+            <pin num="13"/>
+            <pin num="19"/>
+            <pin num="16"/>
+            <pin num="14"/>
+            <pin num="21"/>
+            <pin num="18"/>
+            <pin num="17"/>
+            <pin num="15"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="X3">
+      <value>4.433618MHz</value>
+      <footprint>Crystal:Crystal_HC18-U_Horizontal</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">Crystal:Crystal_HC18-U_Horizontal</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="video_schlib" part="CRYSTAL" description=""/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/video_modul_sheet.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>76da3f6c-f25c-5433-ac0c-a7451abcc281</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="video_schlib" part="C">
+      <footprints>
+        <fp>SM*</fp>
+        <fp>C?</fp>
+        <fp>C1-1</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="video_schlib" part="CP">
+      <footprints>
+        <fp>CP*</fp>
+        <fp>SM*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CP</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="video_schlib" part="CRYSTAL">
+      <fields>
+        <field name="Reference">X</field>
+        <field name="Value">CRYSTAL</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="video_schlib" part="CTRIM">
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CTRIM</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="video_schlib" part="INDUCTOR">
+      <fields>
+        <field name="Reference">L</field>
+        <field name="Value">INDUCTOR</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="video_schlib" part="LIGNE_A_RETARD">
+      <fields>
+        <field name="Reference">L</field>
+        <field name="Value">LIGNE_A_RETARD</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+        <pin num="3" name="COMMUN" type="input"/>
+      </pins>
+    </libpart>
+    <libpart lib="video_schlib" part="NPN">
+      <fields>
+        <field name="Reference">Q</field>
+        <field name="Value">NPN</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="E" type="passive"/>
+        <pin num="2" name="B" type="input"/>
+        <pin num="3" name="C" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="video_schlib" part="POT">
+      <fields>
+        <field name="Reference">RV</field>
+        <field name="Value">POT</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+        <pin num="3" name="3" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="video_schlib" part="R">
+      <footprints>
+        <fp>R?</fp>
+        <fp>SM0603</fp>
+        <fp>SM0805</fp>
+        <fp>R?-*</fp>
+        <fp>SM1206</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="video_schlib" part="TDA8501">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">TDA8501</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="-R.Y" type="input"/>
+        <pin num="2" name="MCTR" type="input"/>
+        <pin num="3" name="-B.Y" type="input"/>
+        <pin num="4" name="H/2" type="bidirectional"/>
+        <pin num="5" name="Y" type="input"/>
+        <pin num="6" name="UOFF" type="output"/>
+        <pin num="7" name="R" type="input"/>
+        <pin num="8" name="VCC" type="input"/>
+        <pin num="9" name="G" type="input"/>
+        <pin num="10" name="VSS" type="input"/>
+        <pin num="11" name="B" type="input"/>
+        <pin num="12" name="VOFF" type="output"/>
+        <pin num="13" name="VREF" type="output"/>
+        <pin num="14" name="C/OUT" type="output"/>
+        <pin num="15" name="FLT" type="passive"/>
+        <pin num="16" name="CVBS" type="output"/>
+        <pin num="17" name="NTSC/PAL" type="input"/>
+        <pin num="18" name="NOTCH" type="input"/>
+        <pin num="19" name="Y/OUT" type="output"/>
+        <pin num="20" name="Y+SIN" type="input"/>
+        <pin num="21" name="B/ADJ" type="passive"/>
+        <pin num="22" name="Y+SOUT" type="output"/>
+        <pin num="23" name="OSC" type="output"/>
+        <pin num="24" name="CS" type="input"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries/>
+  <nets>
+    <net code="1" name="+5V" class="Default">
+      <node ref="L2" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="L3" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="R4" pin="2" pintype="passive"/>
+    </net>
+    <net code="2" name="/+5F" class="Default">
+      <node ref="C55" pin="1" pintype="passive"/>
+      <node ref="L3" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="Q1" pin="3" pinfunction="C_3" pintype="passive"/>
+      <node ref="Q2" pin="3" pinfunction="C_3" pintype="passive"/>
+      <node ref="Q3" pin="3" pinfunction="C_3" pintype="passive"/>
+    </net>
+    <net code="3" name="/BLUE_OUT" class="Default">
+      <node ref="C60" pin="2" pintype="passive"/>
+    </net>
+    <net code="4" name="/CHROM" class="Default">
+      <node ref="R16" pin="2" pintype="passive"/>
+      <node ref="U20" pin="14" pinfunction="C/OUT_14" pintype="output"/>
+    </net>
+    <net code="5" name="/CSYNC-OUT" class="Default">
+      <node ref="R30" pin="2" pintype="passive"/>
+    </net>
+    <net code="6" name="/CVBS" class="Default">
+      <node ref="R18" pin="2" pintype="passive"/>
+      <node ref="U20" pin="16" pinfunction="CVBS_16" pintype="output"/>
+    </net>
+    <net code="7" name="/CVBSOUT" class="Default">
+      <node ref="R41" pin="1" pintype="passive"/>
+    </net>
+    <net code="8" name="/C_OUT" class="Default">
+      <node ref="R39" pin="1" pintype="passive"/>
+    </net>
+    <net code="9" name="/GREEN_OUT" class="Default">
+      <node ref="C59" pin="2" pintype="passive"/>
+    </net>
+    <net code="10" name="/LUM" class="Default">
+      <node ref="R17" pin="2" pintype="passive"/>
+      <node ref="U20" pin="19" pinfunction="Y/OUT_19" pintype="output"/>
+    </net>
+    <net code="11" name="/Net-(C61-Pad1)" class="Default">
+      <node ref="C61" pin="1" pintype="passive"/>
+      <node ref="R30" pin="1" pintype="passive"/>
+      <node ref="R31" pin="2" pintype="passive"/>
+    </net>
+    <net code="12" name="/Net-(U20-B)" class="Default">
+      <node ref="C58" pin="1" pintype="passive"/>
+      <node ref="U20" pin="11" pinfunction="B_11" pintype="input"/>
+    </net>
+    <net code="13" name="/Net-(U20-B/ADJ)" class="Default">
+      <node ref="R9" pin="2" pintype="passive"/>
+      <node ref="U20" pin="21" pinfunction="B/ADJ_21" pintype="passive"/>
+    </net>
+    <net code="14" name="/Net-(U20-CS)" class="Default">
+      <node ref="C61" pin="2" pintype="passive"/>
+      <node ref="U20" pin="24" pinfunction="CS_24" pintype="input"/>
+    </net>
+    <net code="15" name="/Net-(U20-G)" class="Default">
+      <node ref="C59" pin="1" pintype="passive"/>
+      <node ref="U20" pin="9" pinfunction="G_9" pintype="input"/>
+    </net>
+    <net code="16" name="/Net-(U20-MCTR)" class="Default">
+      <node ref="R4" pin="1" pintype="passive"/>
+      <node ref="U20" pin="2" pinfunction="MCTR_2" pintype="input"/>
+    </net>
+    <net code="17" name="/Net-(U20-NOTCH)" class="Default">
+      <node ref="L1" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="U20" pin="18" pinfunction="NOTCH_18" pintype="input"/>
+    </net>
+    <net code="18" name="/Net-(U20-R)" class="Default">
+      <node ref="C60" pin="1" pintype="passive"/>
+      <node ref="U20" pin="7" pinfunction="R_7" pintype="input"/>
+    </net>
+    <net code="19" name="/Net-(U20-VCC)" class="Default">
+      <node ref="C54" pin="1" pintype="passive"/>
+      <node ref="L2" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="U20" pin="8" pinfunction="VCC_8" pintype="input"/>
+    </net>
+    <net code="20" name="/Net-(U20-VREF)" class="Default">
+      <node ref="C48" pin="2" pintype="passive"/>
+      <node ref="C64" pin="1" pintype="passive"/>
+      <node ref="R11" pin="2" pintype="passive"/>
+      <node ref="U20" pin="13" pinfunction="VREF_13" pintype="output"/>
+    </net>
+    <net code="21" name="/Net-(U20-Y+SIN)" class="Default">
+      <node ref="L6" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="R11" pin="1" pintype="passive"/>
+      <node ref="U20" pin="20" pinfunction="Y+SIN_20" pintype="input"/>
+    </net>
+    <net code="22" name="/Net-(U20-Y+SOUT)" class="Default">
+      <node ref="R10" pin="2" pintype="passive"/>
+      <node ref="U20" pin="22" pinfunction="Y+SOUT_22" pintype="output"/>
+    </net>
+    <net code="23" name="/RED_OUT" class="Default">
+      <node ref="C58" pin="2" pintype="passive"/>
+    </net>
+    <net code="24" name="/Y_OUT" class="Default">
+      <node ref="R40" pin="2" pintype="passive"/>
+    </net>
+    <net code="25" name="GND" class="Default">
+      <node ref="C43" pin="2" pintype="passive"/>
+      <node ref="C44" pin="2" pintype="passive"/>
+      <node ref="C45" pin="2" pintype="passive"/>
+      <node ref="C46" pin="2" pintype="passive"/>
+      <node ref="C48" pin="1" pintype="passive"/>
+      <node ref="C53" pin="2" pintype="passive"/>
+      <node ref="C54" pin="2" pintype="passive"/>
+      <node ref="C55" pin="2" pintype="passive"/>
+      <node ref="C64" pin="2" pintype="passive"/>
+      <node ref="CV1" pin="2" pintype="passive"/>
+      <node ref="L6" pin="3" pinfunction="COMMUN_3" pintype="input"/>
+      <node ref="POT1" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="POT1" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="R31" pin="1" pintype="passive"/>
+      <node ref="R32" pin="2" pintype="passive"/>
+      <node ref="R33" pin="2" pintype="passive"/>
+      <node ref="R34" pin="2" pintype="passive"/>
+      <node ref="U20" pin="10" pinfunction="VSS_10" pintype="input"/>
+      <node ref="U20" pin="17" pinfunction="NTSC/PAL_17" pintype="input"/>
+    </net>
+    <net code="26" name="Net-(C46-Pad1)" class="Default">
+      <node ref="C46" pin="1" pintype="passive"/>
+      <node ref="C53" pin="1" pintype="passive"/>
+      <node ref="L1" pin="2" pinfunction="2_2" pintype="passive"/>
+    </net>
+    <net code="27" name="Net-(CV1-Pad1)" class="Default">
+      <node ref="CV1" pin="1" pintype="passive"/>
+      <node ref="X3" pin="1" pinfunction="1_1" pintype="passive"/>
+    </net>
+    <net code="28" name="Net-(L6-Pad1)" class="Default">
+      <node ref="L6" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="R10" pin="1" pintype="passive"/>
+    </net>
+    <net code="29" name="Net-(POT1-Pad3)" class="Default">
+      <node ref="POT1" pin="3" pinfunction="3_3" pintype="passive"/>
+      <node ref="R9" pin="1" pintype="passive"/>
+    </net>
+    <net code="30" name="Net-(Q1-B)" class="Default">
+      <node ref="Q1" pin="2" pinfunction="B_2" pintype="input"/>
+      <node ref="R16" pin="1" pintype="passive"/>
+    </net>
+    <net code="31" name="Net-(Q1-E)" class="Default">
+      <node ref="Q1" pin="1" pinfunction="E_1" pintype="passive"/>
+      <node ref="R32" pin="1" pintype="passive"/>
+      <node ref="R39" pin="2" pintype="passive"/>
+    </net>
+    <net code="32" name="Net-(Q2-B)" class="Default">
+      <node ref="Q2" pin="2" pinfunction="B_2" pintype="input"/>
+      <node ref="R17" pin="1" pintype="passive"/>
+    </net>
+    <net code="33" name="Net-(Q2-E)" class="Default">
+      <node ref="Q2" pin="1" pinfunction="E_1" pintype="passive"/>
+      <node ref="R33" pin="1" pintype="passive"/>
+      <node ref="R40" pin="1" pintype="passive"/>
+    </net>
+    <net code="34" name="Net-(Q3-B)" class="Default">
+      <node ref="Q3" pin="2" pinfunction="B_2" pintype="input"/>
+      <node ref="R18" pin="1" pintype="passive"/>
+    </net>
+    <net code="35" name="Net-(Q3-E)" class="Default">
+      <node ref="Q3" pin="1" pinfunction="E_1" pintype="passive"/>
+      <node ref="R34" pin="1" pintype="passive"/>
+      <node ref="R41" pin="2" pintype="passive"/>
+    </net>
+    <net code="36" name="Net-(U20-FLT)" class="Default">
+      <node ref="C45" pin="1" pintype="passive"/>
+      <node ref="U20" pin="15" pinfunction="FLT_15" pintype="passive"/>
+    </net>
+    <net code="37" name="Net-(U20-OSC)" class="Default">
+      <node ref="U20" pin="23" pinfunction="OSC_23" pintype="output"/>
+      <node ref="X3" pin="2" pinfunction="2_2" pintype="passive"/>
+    </net>
+    <net code="38" name="Net-(U20-UOFF)" class="Default">
+      <node ref="C44" pin="1" pintype="passive"/>
+      <node ref="U20" pin="6" pinfunction="UOFF_6" pintype="output"/>
+    </net>
+    <net code="39" name="Net-(U20-VOFF)" class="Default">
+      <node ref="C43" pin="1" pintype="passive"/>
+      <node ref="U20" pin="12" pinfunction="VOFF_12" pintype="output"/>
+    </net>
+    <net code="40" name="unconnected-(U20--B.Y-Pad3)" class="Default">
+      <node ref="U20" pin="3" pinfunction="-B.Y_3" pintype="input+no_connect"/>
+    </net>
+    <net code="41" name="unconnected-(U20--R.Y-Pad1)" class="Default">
+      <node ref="U20" pin="1" pinfunction="-R.Y_1" pintype="input+no_connect"/>
+    </net>
+    <net code="42" name="unconnected-(U20-H/2-Pad4)" class="Default">
+      <node ref="U20" pin="4" pinfunction="H/2_4" pintype="bidirectional+no_connect"/>
+    </net>
+    <net code="43" name="unconnected-(U20-Y-Pad5)" class="Default">
+      <node ref="U20" pin="5" pinfunction="Y_5" pintype="input+no_connect"/>
+    </net>
+  </nets>
+</export>

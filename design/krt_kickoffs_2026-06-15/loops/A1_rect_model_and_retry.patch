@@ -1,0 +1,275 @@
+diff --git a/qfp_dogbone_fanout.py b/qfp_dogbone_fanout.py
+index 1cf14f2..b6d63bb 100644
+--- a/qfp_dogbone_fanout.py
++++ b/qfp_dogbone_fanout.py
+@@ -79,51 +79,109 @@ def _pad_radial_half(pad, side) -> float:
+     return (pad.size_y if side in ('top', 'bottom') else pad.size_x) / 2.0
+ 
+ 
++def _pad_corner_radius(pad) -> float:
++    """Pad rounded-corner radius — mirrors check_drc.check_pad_via_overlap so the
++    dogbone gate uses the same geometry the final DRC enforces."""
++    if pad.shape in ('circle', 'oval'):
++        return min(pad.size_x, pad.size_y) / 2.0
++    if pad.shape == 'roundrect':
++        return pad.roundrect_rratio * min(pad.size_x, pad.size_y)
++    return 0.0
++
++
++def _pt_rect_dist(px, py, cx, cy, half_x, half_y, corner_radius=0.0) -> float:
++    """Distance from a point to an axis-aligned (optionally rounded) rectangle.
++    Byte-for-byte the same math as check_drc.point_to_rect_distance — the parser
++    pre-rotates size_x/size_y into board axes, so axis-aligned is exact here."""
++    rel_x = abs(px - cx)
++    rel_y = abs(py - cy)
++    if corner_radius > 0:
++        inner_half_x = half_x - corner_radius
++        inner_half_y = half_y - corner_radius
++        if rel_x > inner_half_x and rel_y > inner_half_y:
++            dx = rel_x - inner_half_x
++            dy = rel_y - inner_half_y
++            return max(0.0, math.hypot(dx, dy) - corner_radius)
++    dx = max(0.0, rel_x - half_x)
++    dy = max(0.0, rel_y - half_y)
++    return math.hypot(dx, dy)
++
++
++def _rot(ux, uy, deg) -> Tuple[float, float]:
++    """Rotate a unit escape vector by deg degrees (for retry angular nudges)."""
++    a = math.radians(deg)
++    c, s = math.cos(a), math.sin(a)
++    return ux * c - uy * s, ux * s + uy * c
++
++
+ # --------------------------------------------------------------------------- #
+ # clearance gate (a dogbone must not collide with foreign copper / each other)
+ # --------------------------------------------------------------------------- #
+ class _Obstacles:
+-    """Foreign-net (and same-net through-hole) copper for a coarse clearance
+-    check around dogbone vias/stubs. Cheap grid bucket over points + holes."""
++    """Foreign-net (and same-net through-hole) copper for a clearance check around
++    dogbone vias/stubs. Pads are modelled as RECTANGLES (matching the real DRC),
++    not max-dimension circles — a 0.3x1.6 mm fine-pitch power pad as a 0.8 mm-radius
++    disk would falsely reject every laterally-adjacent signal via. Cheap grid
++    bucket over the cells each pad/via spans."""
+ 
+     def __init__(self, pcb, cell=1.0):
+         self.cell = cell
+-        self.pads = []     # (x, y, copper_r, drill_r, net_id)
+-        self.vias = []     # (x, y, copper_r, drill_r, net_id)
+         self.grid = defaultdict(list)
+         for fp in pcb.footprints.values():
+             for p in fp.pads:
+-                cr = max(p.size_x, p.size_y) / 2.0
+-                self._add('pad', p.global_x, p.global_y, cr, p.drill / 2.0, p.net_id)
++                # ('P', x, y, half_x, half_y, corner_r, drill_r, net)
++                self._add_rect(('P', p.global_x, p.global_y, p.size_x / 2.0,
++                                p.size_y / 2.0, _pad_corner_radius(p),
++                                p.drill / 2.0, p.net_id),
++                               p.global_x, p.global_y, p.size_x / 2.0, p.size_y / 2.0)
+         for v in pcb.vias:
+-            self._add('via', v.x, v.y, v.size / 2.0, v.drill / 2.0, v.net_id)
+-        # track endpoints (coarse: treat as points of half-width radius)
++            # ('V', x, y, copper_r, drill_r, net)
++            r = v.size / 2.0
++            self._add_rect(('V', v.x, v.y, r, v.drill / 2.0, v.net_id),
++                           v.x, v.y, r, r)
++        # track bodies (segment + half-width)
+         self.segs = [(s.start_x, s.start_y, s.end_x, s.end_y, s.width / 2.0, s.net_id)
+                      for s in pcb.segments]
+ 
+-    def _add(self, kind, x, y, cr, dr, net):
+-        rec = (x, y, cr, dr, net)
+-        (self.pads if kind == 'pad' else self.vias).append(rec)
+-        self.grid[(int(x / self.cell), int(y / self.cell))].append(rec)
++    def _add_rect(self, rec, x, y, hx, hy):
++        """Bucket a record into every grid cell its bounding box touches, so a long
++        pad is found from a via near its far end."""
++        c = self.cell
++        for cx in range(int((x - hx) / c), int((x + hx) / c) + 1):
++            for cy in range(int((y - hy) / c), int((y + hy) / c) + 1):
++                self.grid[(cx, cy)].append(rec)
+ 
+     def _near(self, x, y, reach):
+         cx, cy = int(x / self.cell), int(y / self.cell)
+         span = int(reach / self.cell) + 1
++        seen = set()
+         for dx in range(-span, span + 1):
+             for dy in range(-span, span + 1):
+-                yield from self.grid.get((cx + dx, cy + dy), ())
++                for rec in self.grid.get((cx + dx, cy + dy), ()):
++                    if id(rec) not in seen:
++                        seen.add(id(rec))
++                        yield rec
+ 
+     def via_ok(self, x, y, copper_r, drill_r, net_id, clearance, hole_clear,
+                extra_vias):
+         """True if a via at (x,y) clears foreign copper, all drills, and the
+         already-placed dogbone vias in extra_vias."""
+         reach = copper_r + 1.6
+-        for (ox, oy, ocr, odr, onet) in self._near(x, y, reach):
+-            d = math.hypot(x - ox, y - oy)
+-            if onet != net_id and d < copper_r + ocr + clearance:
+-                return False
+-            if odr > 0 and d < drill_r + odr + hole_clear:   # hole-to-hole, any net
+-                return False
++        for rec in self._near(x, y, reach):
++            if rec[0] == 'P':
++                _, ox, oy, ohx, ohy, ocr, odr, onet = rec
++                if onet != net_id and \
++                        _pt_rect_dist(x, y, ox, oy, ohx, ohy, ocr) < copper_r + clearance:
++                    return False
++                if odr > 0 and math.hypot(x - ox, y - oy) < drill_r + odr + hole_clear:
++                    return False
++            else:  # 'V'
++                _, ox, oy, ocr, odr, onet = rec
++                d = math.hypot(x - ox, y - oy)
++                if onet != net_id and d < copper_r + ocr + clearance:
++                    return False
++                if odr > 0 and d < drill_r + odr + hole_clear:
++                    return False
+         for (vx, vy, vcr, vdr, vnet) in extra_vias:
+             d = math.hypot(x - vx, y - vy)
+             if d < copper_r + vcr + clearance:
+@@ -138,6 +196,40 @@ class _Obstacles:
+                 return False
+         return True
+ 
++    def seg_clear(self, x1, y1, x2, y2, half_w, net_id, clearance):
++        """True if an escape stub (x1,y1)->(x2,y2) clears foreign copper. The via
++        end is gated by via_ok; this guards the STUB body, which a retry angular
++        nudge can sweep across a neighbour pad. Point-sampled every ~0.05 mm —
++        the same method check_drc.segment_to_rect_distance uses, so a stub this
++        accepts is one the final DRC also accepts. (The own-pad overlap near the
++        start is same-net and correctly ignored.)"""
++        L = math.hypot(x2 - x1, y2 - y1)
++        n = max(2, int(L / 0.05) + 1)
++        need = half_w + clearance
++        for k in range(n + 1):
++            t = k / n
++            px, py = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
++            for rec in self._near(px, py, need + 1.0):
++                if rec[0] == 'P':
++                    _, ox, oy, ohx, ohy, ocr, _odr, onet = rec
++                    if onet != net_id and \
++                            _pt_rect_dist(px, py, ox, oy, ohx, ohy, ocr) < need:
++                        return False
++                else:  # 'V'
++                    _, ox, oy, ocr, _odr, onet = rec
++                    if onet != net_id and math.hypot(px - ox, py - oy) < need + ocr:
++                        return False
++        # foreign track bodies (segment-to-segment, coarse via the sampled points)
++        for (sx, sy, ex, ey, hw, snet) in self.segs:
++            if snet == net_id:
++                continue
++            for k in range(n + 1):
++                t = k / n
++                px, py = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
++                if _pt_seg_dist(px, py, sx, sy, ex, ey) < need + hw:
++                    return False
++        return True
++
+ 
+ def _pt_seg_dist(px, py, ax, ay, bx, by) -> float:
+     dx, dy = bx - ax, by - ay
+@@ -151,9 +243,31 @@ def _pt_seg_dist(px, py, ax, ay, bx, by) -> float:
+ # --------------------------------------------------------------------------- #
+ # planning
+ # --------------------------------------------------------------------------- #
++# Retry candidates: (extra_depth, angle_deg) tried in order, first clean wins.
++# The default is parity*stagger at angle 0 (the original single-attempt spot).
++# Retry then sweeps deeper rows and angular nudges to dodge a foreign-copper
++# collision — the dominant kit skip cause is a signal via landing on a nearby
++# power-net pad (decap / the chip's own GND/+3V3 pads), not dogbone-via crowding.
++_RETRY_ROWS = 4
++_RETRY_ANGLES = (0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0)
++
++
++def _escape_candidates(parity, stagger, retry):
++    default = (parity * stagger, 0.0)
++    if not retry:
++        return [default]
++    out = [default]
++    for row in range(_RETRY_ROWS):
++        for ang in _RETRY_ANGLES:
++            c = ((parity + row) * stagger, ang)
++            if c not in out:
++                out.append(c)
++    return out
++
++
+ def plan_dogbones(pcb, components, nets, exclude_nets, inner_layer,
+                   via_size, via_drill, stub_width, clearance, hole_clear,
+-                  stagger, surface='F.Cu', verbose=False):
++                  stagger, surface='F.Cu', verbose=False, retry=True):
+     """Return list of dict dogbones: {pad, net_id, side, stub_end, via_xy}."""
+     obst = _Obstacles(pcb)
+     placed_vias: List[Tuple[float, float, float, float, int]] = []
+@@ -186,23 +300,37 @@ def plan_dogbones(pcb, components, nets, exclude_nets, inner_layer,
+         for (side, udir), pads in by_side.items():
+             key = (lambda q: q.global_x) if side in ('top', 'bottom') else (lambda q: q.global_y)
+             pads.sort(key=key)
++            vr, dr = via_size / 2.0, via_drill / 2.0
+             for i, p in enumerate(pads):
+                 parity = i % 2
+                 rhalf = _pad_radial_half(p, side)
+-                base = rhalf + clearance + via_size / 2.0
+-                depth = base + parity * stagger
+-                vx = p.global_x + udir[0] * depth
+-                vy = p.global_y + udir[1] * depth
+-                if not obst.via_ok(vx, vy, via_size / 2.0, via_drill / 2.0,
+-                                   p.net_id, clearance, hole_clear, placed_vias):
++                base = rhalf + clearance + vr
++                chosen = None
++                for extra, ang in _escape_candidates(parity, stagger, retry):
++                    ux, uy = _rot(udir[0], udir[1], ang)
++                    depth = base + extra
++                    vx = p.global_x + ux * depth
++                    vy = p.global_y + uy * depth
++                    if not obst.via_ok(vx, vy, vr, dr, p.net_id,
++                                       clearance, hole_clear, placed_vias):
++                        continue
++                    # the stub body must also clear foreign copper (matters once
++                    # the escape is angled away from the clean radial lane)
++                    if not obst.seg_clear(p.global_x, p.global_y, vx, vy,
++                                          stub_width / 2.0, p.net_id, clearance):
++                        continue
++                    chosen = (vx, vy, ux, uy)
++                    break
++                if chosen is None:
+                     skipped += 1
+                     if verbose:
+                         print(f"    skip {ref}.{p.pad_number} ({p.net_name}) — via collision")
+                     continue
+-                placed_vias.append((vx, vy, via_size / 2.0, via_drill / 2.0, p.net_id))
+-                # stub from pad tip to via centre
+-                stub_x = p.global_x + udir[0] * rhalf
+-                stub_y = p.global_y + udir[1] * rhalf
++                vx, vy, ux, uy = chosen
++                placed_vias.append((vx, vy, vr, dr, p.net_id))
++                # stub from pad tip to via centre (along the chosen escape dir)
++                stub_x = p.global_x + ux * rhalf
++                stub_y = p.global_y + uy * rhalf
+                 plan.append({
+                     'ref': ref, 'pad': p.pad_number, 'net_id': p.net_id,
+                     'net_name': p.net_name, 'side': side,
+@@ -267,6 +395,9 @@ def main():
+     ap.add_argument('--clearance', type=float, default=0.2)
+     ap.add_argument('--hole-to-hole-clearance', type=float, default=0.2)
+     ap.add_argument('--stagger', type=float, default=0.5)
++    ap.add_argument('--no-retry', action='store_true',
++                    help='disable retry-before-skip (single placement attempt per '
++                         'pad, the pre-#A1 behaviour) — for control comparisons')
+     ap.add_argument('--verbose', '-v', action='store_true')
+     args = ap.parse_args()
+ 
+@@ -283,7 +414,8 @@ def main():
+     plan, skipped = plan_dogbones(
+         pcb, components, nets, set(args.exclude_nets), args.inner_layer,
+         args.via_size, args.via_drill, args.stub_width, args.clearance,
+-        args.hole_to_hole_clearance, args.stagger, args.surface, args.verbose)
++        args.hole_to_hole_clearance, args.stagger, args.surface, args.verbose,
++        retry=not args.no_retry)
+ 
+     print(f"\nDogbone escape fanout:")
+     print(f"  dogbones placed: {len(plan)}")

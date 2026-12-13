@@ -1,0 +1,130 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "max14830",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "sx1276",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "atsamd21e",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "sx1276",
+  "modality": "schematic",
+  "left": "base",
+  "right": "base",
+  "control": true
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "max14830",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "stm32g431",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "dp83825i",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "atmega1284p",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "atsamd21e",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_10": {
+  "batch": 1,
+  "fixture": "mcp2517fd",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_11": {
+  "batch": 1,
+  "fixture": "esp32c3",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_12": {
+  "batch": 1,
+  "fixture": "tusb2036",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_13": {
+  "batch": 1,
+  "fixture": "cy7c68013a",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_14": {
+  "batch": 1,
+  "fixture": "esp32c3",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_15": {
+  "batch": 1,
+  "fixture": "nrf52810",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_16": {
+  "batch": 1,
+  "fixture": "cy7c68013a",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ }
+}

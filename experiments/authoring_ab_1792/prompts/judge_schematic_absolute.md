@@ -1,0 +1,8 @@
+You are judging a schematic drawing for an engineering review. The image shows ONE circuit drawing (a design may span several stacked pages). It is electrically correct; judge only how well the drawing communicates the circuit to an engineer reading it.
+
+Priorities, in order:
+1. Misleading connectivity — anything that makes a reader believe two things are (or are not) connected when they aren't (or are): wires through pins or across a part's body, ambiguous junctions, labels/power symbols that look attached to the wrong pin.
+2. Illegible text — reference, value, pin names, net labels overlapping each other, another part's body, or a wire of a different net. Text that only touches its own symbol (a power symbol's name against its own arrow, a value against its own part's lead) is a minor flaw, not an overlap. A reference and value belong next to the part they name: text moved clear but far from its part is worse than text sitting close to it.
+3. Flow and organisation — recognisable functional blocks, common circuits drawn in their usual form (an LED with its resistor, a divider, a decoupling capacitor at its pin), signal flow (inputs left, outputs right), supplies up and ground down, connections drawn as wires where a short wire would do rather than net labels standing in for them, related parts near each other, no long detours or scatter.
+
+Score each priority from 1 (unacceptable) to 10 (nothing to improve), and give an overall score 1-10 that weighs the priorities in order. Do not reward density or sparseness for its own sake. Use the whole scale: a drawing with one clear connectivity error should not score above 4 overall.

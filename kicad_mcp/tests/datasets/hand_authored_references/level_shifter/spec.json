@@ -1,0 +1,29 @@
+{
+  "_comment": "Discrete bidirectional MOSFET logic level-shifter (research note bjt_mosfet_stages.md §3 — the canonical Philips AN97055 / SparkFun BSS138 cell). One N-FET Q1 straddles two supply domains: its SOURCE is the low-voltage bus SDA_LV (pulled up to the lower rail +3V3 by Rpu_L), its DRAIN is the high-voltage bus SDA_HV (pulled up to the higher rail +5V by Rpu_H), and its GATE ties to the LOWER rail +3V3 (same rail as the source-side pull-up). When SDA_LV is pulled low the FET conducts and clamps SDA_HV low; when released, each side floats up to its own rail — translating the logic level in both directions. The defining signature (vs a load switch): the FET's two power terminals are SIGNAL buses each pulled up to a DISTINCT rail, and the gate sits on the LOWER of those two rails — neither source nor drain touches GND. Real stock symbols (NOT Conn_01x03 stand-ins): Device:Q_NMOS uses LETTER pads G/S/D; the emitter resolves terminals by NET ROLE (gate->lower rail, source->pull-up to that same rail, drain->pull-up to the higher rail), never by pad string. Idiomatic: FET HORIZONTAL, gate DOWN to its +3V3 glyph, source LEFT on the LV bus, drain RIGHT on the HV bus, one pull-up rising to each rail.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "Q1", "value": "BSS138",
+      "symbol": "Device:Q_NMOS", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "level_shifter", "sheet": "main",
+      "at_mm": [120.0, 100.0],
+      "purpose": "Bidirectional level-shift N-FET. Terminals by net role: gate->+3V3 (lower rail), source->SDA_LV (pulled up to +3V3), drain->SDA_HV (pulled up to +5V). Pads are letters G/S/D." },
+
+    { "ref": "Rpu_L", "value": "10k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "level_shifter", "sheet": "main",
+      "at_mm": [112.0, 88.0], "rotation_deg": 0.0,
+      "purpose": "LV-side pull-up: SDA_LV -> +3V3. Holds the low-voltage bus high when released." },
+
+    { "ref": "Rpu_H", "value": "10k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "level_shifter", "sheet": "main",
+      "at_mm": [128.0, 88.0], "rotation_deg": 0.0,
+      "purpose": "HV-side pull-up: SDA_HV -> +5V. Holds the high-voltage bus high when released." }
+  ],
+  "nets": [
+    { "name": "SDA_LV", "nodes": [["Q1", "S"], ["Rpu_L", "2"]], "driver": "Q1/S" },
+    { "name": "SDA_HV", "nodes": [["Q1", "D"], ["Rpu_H", "2"]], "driver": "Q1/D" },
+    { "name": "+3V3",   "nodes": [["Q1", "G"], ["Rpu_L", "1"]] },
+    { "name": "+5V",    "nodes": [["Rpu_H", "1"]] }
+  ]
+}

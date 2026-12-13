@@ -1,0 +1,5 @@
+{
+ "b1_pair_01": "Both layouts appear essentially identical in placement, routing, vias and layer usage, with no meaningful functional or craft difference visible.",
+ "b1_pair_02": "Both layouts appear identical in placement, routing and pours, and they share the same flaws, including J2 hanging off the board edge, so neither is better.",
+ "b1_pair_04": "The two layouts look essentially identical in placement, routing, vias and pours on both copper layers. No meaningful difference in manufacturability, electrical quality or craft is visible."
+}

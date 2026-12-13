@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "LEFT has extremely long diagonal wires crossing the whole sheet, scattered parts (op-amps, caps, resistors far from each other) and a chaotic layout; RIGHT groups power, MCU, flash and the four amplifier/ADC channels into compact, recognisable blocks with short local wiring.",
+ "b1_pair_02": "The two drawings are essentially identical in placement, wiring, labelling and text overlaps (e.g. the same C10/4.7k and D2-D5 BAT54S text collisions appear in both), with no discernible difference in connectivity clarity or organisation.",
+ "b1_pair_03": "LEFT has many illegible overlaps (4.7k over SCL label on R19, C10/4.7k/100nF pile-up, AIN*_F labels stacked over wires, vertical ADC labels over R4/R8 etc.) and leaves I2C pullups and the HOST connector floating on labels, while RIGHT is more compact, wires the pullups and HOST connector to the ADS1115 directly and has only minor value/reference crowding near C1/R3.",
+ "b1_pair_04": "RIGHT shows the +1V1 power symbols on C11\u2013C13 clearly with capacitor values placed beside them, whereas in LEFT the '100nF'/'1uF' values sit on top of the C12/C13 power-symbol names, obscuring which rail those decoupling caps hang on; otherwise the drawings are identical.",
+ "b1_pair_05": "RIGHT has rotated net labels crammed between the RP2040 GPIO pins and J3 crossing/overlapping the bus wires, the USBLC6 labels overlapping each other, and components scattered (regulator and LED pushed to the bottom corner, J4 detached); LEFT keeps blocks grouped, labels legible and the decoupling caps in a clean row.",
+ "b1_pair_06": "Both drawings appear essentially identical in layout, labeling, and connectivity with no discernible difference in clarity."
+}

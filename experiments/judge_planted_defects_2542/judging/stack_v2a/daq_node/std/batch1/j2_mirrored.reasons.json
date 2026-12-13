@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "The LEFT and RIGHT layouts look identical in every panel: same placement, same tracks on F.Cu and B.Cu, same inner layers and same silkscreen, so neither has an advantage.",
+ "b1_pair_02": "The two boards are almost identical, but in the RIGHT layout the SW2 (RUN) switch and R5 area on F.Cu has no tracks, so those pads look unrouted. LEFT routes them with short tracks, so LEFT is more complete.",
+ "b1_pair_03": "The LEFT and RIGHT boards look identical in every panel: same placement, same tracks on F.Cu and B.Cu, same inner layers and same silkscreen, so neither has an advantage.",
+ "b1_pair_04": "Both boards have the same placement and nearly identical routing on F.Cu and B.Cu. The only differences are a few stray thin lines on RIGHT (green-looking traces in the front view and short diagonal lines on In1.Cu), which look like minor unrouted or ratsnest-style artifacts and do not change the layout quality.",
+ "b1_pair_05": "The LEFT and RIGHT layouts look identical in every panel: same placement, same routing on F.Cu, In1/In2 and B.Cu, same vias and silkscreen, so there is no meaningful difference to rank.",
+ "b1_pair_06": "The LEFT and RIGHT layouts look identical in every panel: same placement, same routing on F.Cu and B.Cu, same inner layers and same silkscreen, so neither has an advantage.",
+ "b1_pair_07": "Placement and routing on F.Cu and B.Cu look identical on both sides. The one real difference is In1.Cu: RIGHT has a solid ground pour, which gives a continuous return plane under the signals, while LEFT's In1.Cu is nearly empty. Both have a pour on In2.Cu, so RIGHT has the stronger ground return and is a little better electrically.",
+ "b1_pair_08": "The two boards look identical in placement and routing, but LEFT's In1.Cu ground plane has an unexplained rectangular void that breaks the return path, while RIGHT's plane is solid.",
+ "b1_pair_09": "The LEFT and RIGHT layouts look identical in every panel: same placement, same tracking on F.Cu and B.Cu, and the same inner-layer pours. I found no difference in routing, vias, silkscreen or manufacturability.",
+ "b1_pair_10": "The LEFT and RIGHT layouts look identical in every panel: same placement, routing, vias, inner layers and silkscreen, so neither has an advantage.",
+ "b1_pair_11": "The LEFT and RIGHT layouts look identical in placement, routing, vias and silkscreen on every panel, so neither has a real advantage.",
+ "b1_pair_12": "The LEFT and RIGHT layouts look identical in placement, routing, vias and inner-layer pours across every panel, so neither has a visible advantage.",
+ "b1_pair_13": "The two boards are nearly identical, but LEFT keeps the 12MHz crystal and its caps right next to U1. RIGHT moves the crystal down by SW2, about 60-70 px from the MCU. That needs long crystal tracks, including extra diagonal runs on B.Cu, which is worse for a sensitive oscillator."
+}

@@ -1,0 +1,7 @@
+{
+ "decision": "declined",
+ "claimed": [],
+ "netlist_ok": true,
+ "declined": 2,
+ "decline_reason": "cycle"
+}

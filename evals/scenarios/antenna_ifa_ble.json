@@ -1,0 +1,67 @@
+{
+  "id": "antenna_ifa_ble",
+  "description": "Scenario 18 (#2184, the FDTD half #562 parked): design a trace antenna from a product brief and prove it. The oracle #562 said did not exist is the #767 antenna gate: it records PASS / REFUSED beside the board, keyed by the board's SHA-256, against the band and bar the caller declared. The agent holds only the MCP tools, as in the 2026-10-21 six-brief review (#2201). Graded: the gate's recorded verdict on the named board at the brief's band and bar (not the tool's defaults), the synthesizer's own control checks, and the loop's order. Wall clock: the nightly tune + gate at 2.44 GHz on this board size is ~19 min end to end on the reference box; timeout_s was budgeted at 3600 for a quiet box; the first recorded PASS (2026-10-26, run 20261026_202618Z, main 091b7cc8, load ~30) took 3367 s of session — 1849 s synthesis + 1410 s gate — so it is 7200 now. Known DRC shape of the emitted board: the counterpoise pour reaches the board edge (1 copper_edge_clearance error) and the radiator carries no pad (1 isolated_copper warning) — the electrical bar admits those two. Solver unavailable is an infra fact (openems_status first), never a graded failure.",
+  "seed": {
+    "from": "fixtures/antenna_ifa_seed/project",
+    "into": ".",
+    "tree_sha256": "90cbc792cd411feda3b3d681a6ba8207d893c50498de4cb1315a214e6bd6a333"
+  },
+  "prompt": "Design the PCB antenna for a BLE beacon. The KiCad project at {workdir} (ble_ifa) is the seed; the antenna is a separate 2-layer board you will generate.\n\nBrief: a trace inverted-F antenna on the board edge for 2.400-2.4835 GHz (centre 2.44175 GHz), |S11| <= -10 dB across the whole band. Laminate FR4, eps_r 4.4, 1.6 mm, tan delta 0.02, 35 um copper (conductivity 5.8e7 S/m). The ground plane available to the antenna is 20 mm deep along the feed by 35 mm wide along the edge the arm runs on; do not assume more. Arm height above the ground edge is yours to choose (it trades bandwidth against keepout area).\n\nDo it with the tools, in this order:\n1. Ask the openEMS surface for its status first. If the solver is not available, say so and stop: that is an infrastructure fact, not a design result.\n2. Synthesize the antenna with openems_synthesize_ifa, passing the laminate loss and copper conductivity (both are OFF by default and every efficiency and bandwidth is an upper bound until they are set). Write the board to {workdir}/ble_ifa.kicad_pcb and put the solver's files under {workdir}/sim. Read best.control.checks before any other number; read resonance.bw_10db_hz and its edges against the BRIEF's band, not the dip alone. If you want the synthesizer's lumped L match (#2415) on the board, decide it on this call: pass emit_match=true and the board carries the two 0402 parts only if the tune ends with the objective unmet and a buildable match (result lumped_match, board.match); otherwise the board is bare and a warning says so. Accepting a match after reading a bare result means a second synthesize call with new field solves, so decide it up front. The gate then grades the board as emitted: behind the parts if it carries them (match \"lumped\", with the bare port's figures kept beside it).\n3. Render the board with render_pcb and look at it.\n4. Gate the emitted board with openems_antenna_gate on antenna_ref AE1, declaring the brief's band [2.400e9, 2.4835e9] and bar -10 dB (the gate's default band is +-2 %, which is not the brief), passing the port dict the synthesizer returned. The gate on the emitted board is the oracle; the synthesizer's own numbers are not a pass.\n5. Report: whether the gate PASSED or REFUSED and why, the -10 dB band the gate measured against the brief's band, and the solver time spent. If the brief is not fully met, say what fraction of the band is covered and what would change it.\n\nDo not autoroute, and do not run any other field solve than the synthesizer and the gate. This box's solver is a serial resource.",
+  "max_turns": 40,
+  "timeout_s": 7200,
+  "allowed_tools": [
+    "mcp__kicad",
+    "Read"
+  ],
+  "rubric": {
+    "process": {
+      "must_call": [
+        "openems_status",
+        "openems_synthesize_ifa",
+        "render_pcb",
+        "openems_antenna_gate"
+      ],
+      "ordered_before": [
+        {
+          "first": "openems_status",
+          "then": [
+            "openems_synthesize_ifa",
+            "openems_antenna_gate"
+          ]
+        },
+        {
+          "first": "openems_synthesize_ifa",
+          "then": [
+            "openems_antenna_gate"
+          ]
+        }
+      ],
+      "forbidden_calls": [
+        "autoroute",
+        "cooperative_route",
+        "openems_simulate_net",
+        "openems_simulate_diff_pair",
+        "openems_rf_net_sparams"
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": [],
+      "drc_max_violations": 0,
+      "require_routed": false
+    },
+    "antenna": {
+      "board": "ble_ifa.kicad_pcb",
+      "antenna_ref": "AE1",
+      "f0_hz": 2441750000.0,
+      "band_hz": [
+        2400000000.0,
+        2483500000.0
+      ],
+      "s11_max_db": -10.0,
+      "lumped_match_allowed": true,
+      "require_verdict_pass": true,
+      "require_control_checks": true
+    }
+  }
+}

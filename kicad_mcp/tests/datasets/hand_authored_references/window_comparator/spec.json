@@ -1,0 +1,52 @@
+{
+  "_comment": "WINDOW COMPARATOR (dual-comparator window detector) motif fixture. TWO comparator gates U1/U2 (each a REAL Comparator:LM393 gate: pin 1=OUT open_collector, 2=-IN, 3=+IN) with the shared V+/V- supply on unit 3 (pin 8=V+, 4=V-) -- the multi-unit supply (extra_units) path the op-amp family exercises. (Modelled as two single-gate refs, not units 1&2 of one ref: the sch_gd serializer emits a multi-unit part's extra units COINCIDENT with the primary, so the two GATE triangles of one ref cannot be separated additively -- the research note's window-comparator 'two single comparators' variant.) WINDOW signature: a 3-resistor bias string from the VREF rail to GND (R1: VREF->THR_HI, R2: THR_HI->THR_LO, R3: THR_LO->GND) sets an UPPER threshold (THR_HI) and a LOWER threshold (THR_LO). The sensed input VIN drives ONE input of EACH comparator (U1 -IN and U2 +IN, the inner inputs); the OTHER input of each is fed by a DIFFERENT tap of the string (U1 +IN <- THR_HI, U2 -IN <- THR_LO). VIN on the inner inputs keeps its short connecting wire clear of the threshold tap legs (which reach the outer inputs). The two open-drain OUTs are tied together (FLAG) through ONE shared pull-up Rpu to VCC -- the open-drain wired-OR in-window flag. SINGLE-RAIL supply: V+ (pin 8) = VCC, V- (pin 4) = GND, so the comparators run off one rail and V- carries NO PWR_FLAG / no V- decap (it IS ground, left to the power-symbol router). The window_comparator Primitive owns the internal threshold + tied-OUT nets (THR_HI, THR_LO, FLAG) via handled_nets -- never GND, never the VREF/VCC rails (left to the power-symbol router). Pins resolved by ROLE (name/type incl. open_collector OUT), never pad number. DISCRIMINATORS: vs hysteresis_comparator (a SINGLE comparator gate + a positive-feedback Rf from OUT back to +IN -- here there is NO OUT->input feedback resistor and TWO gates are used); vs bias_string / fb_divider (a bare 3-R divider with no comparator OUTs tied -- here the taps feed two distinct comparator gates whose OUTs are wired together).",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LM393",
+      "symbol": "Comparator:LM393", "footprint": "SOIC-8",
+      "subsystem": "win", "sheet": "main",
+      "at_mm": [120.0, 92.0],
+      "purpose": "Upper-threshold comparator (gate). 1=OUT (open-drain), 2=-IN, 3=+IN; supply 8=V+ (VCC), 4=V- (GND, single-rail). THR_HI -> +IN; VIN -> -IN; OUT high while VIN<THR_HI. OUT tied to U2 OUT = FLAG." },
+
+    { "ref": "U2", "value": "LM393",
+      "symbol": "Comparator:LM393", "footprint": "SOIC-8",
+      "subsystem": "win", "sheet": "main",
+      "at_mm": [120.0, 112.0],
+      "purpose": "Lower-threshold comparator (gate). 1=OUT (open-drain), 2=-IN, 3=+IN; supply 8=V+ (VCC), 4=V- (GND, single-rail). THR_LO -> -IN; VIN -> +IN; OUT high while VIN>THR_LO. OUT tied to U1 OUT = FLAG." },
+
+    { "ref": "R1", "value": "10k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "win", "sheet": "main",
+      "at_mm": [98.0, 80.0], "rotation_deg": 0.0,
+      "role": "filter",
+      "purpose": "Top bias leg: VREF -> THR_HI (upper threshold). Vertical string, rail at top." },
+    { "ref": "R2", "value": "10k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "win", "sheet": "main",
+      "at_mm": [98.0, 92.0], "rotation_deg": 0.0,
+      "role": "filter",
+      "purpose": "Middle bias leg: THR_HI -> THR_LO. Sets the window width between the two taps." },
+    { "ref": "R3", "value": "10k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "win", "sheet": "main",
+      "at_mm": [98.0, 104.0], "rotation_deg": 0.0,
+      "role": "filter",
+      "purpose": "Bottom bias leg: THR_LO -> GND. GND at the bottom of the string." },
+
+    { "ref": "Rpu", "value": "10k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "win", "sheet": "main",
+      "at_mm": [142.0, 92.0], "rotation_deg": 0.0,
+      "role": "filter",
+      "purpose": "Shared pull-up: tied OUTs (FLAG) -> VCC. Mandatory for the open-drain wired-OR -- the two open-collector outputs can only sink." }
+  ],
+  "nets": [
+    { "name": "VREF",   "nodes": [["R1", "1"]] },
+    { "name": "THR_HI", "nodes": [["R1", "2"], ["R2", "1"], ["U1", "3"]] },
+    { "name": "THR_LO", "nodes": [["R2", "2"], ["R3", "1"], ["U2", "2"]] },
+    { "name": "VIN",    "nodes": [["U1", "2"], ["U2", "3"]] },
+    { "name": "FLAG",   "nodes": [["U1", "1"], ["U2", "1"], ["Rpu", "2"]] },
+    { "name": "VCC",    "nodes": [["U1", "8"], ["U2", "8"], ["Rpu", "1"]] },
+    { "name": "GND",    "nodes": [["R3", "2"], ["U1", "4"], ["U2", "4"]] }
+  ]
+}

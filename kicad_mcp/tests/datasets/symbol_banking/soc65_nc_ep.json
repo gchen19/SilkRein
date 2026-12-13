@@ -1,0 +1,334 @@
+{
+ "_comment": "Golden pinout fixture for #87 session 2: 64-pin SoC + thermal EP (65 pins, just over the 64-pin auto threshold). Mixed banks: ports PA/PB/PC, USB_P/USB_N diff pair in 'other', TXD/RXD signal banks, NC + EP -> power unit.",
+ "part_number": "SOC65DEMO",
+ "package_family": "QFN-64",
+ "footprint_catalog_key": "QFN-64",
+ "pin_count": 64,
+ "pins": [
+  {
+   "number": "1",
+   "name": "PA0",
+   "function": "digital_io"
+  },
+  {
+   "number": "2",
+   "name": "PA1",
+   "function": "digital_io"
+  },
+  {
+   "number": "3",
+   "name": "PA2",
+   "function": "digital_io"
+  },
+  {
+   "number": "4",
+   "name": "PA3",
+   "function": "digital_io"
+  },
+  {
+   "number": "5",
+   "name": "PA4",
+   "function": "digital_io"
+  },
+  {
+   "number": "6",
+   "name": "PA5",
+   "function": "digital_io"
+  },
+  {
+   "number": "7",
+   "name": "PA6",
+   "function": "digital_io"
+  },
+  {
+   "number": "8",
+   "name": "PA7",
+   "function": "digital_io"
+  },
+  {
+   "number": "9",
+   "name": "PA8",
+   "function": "digital_io"
+  },
+  {
+   "number": "10",
+   "name": "PA9",
+   "function": "digital_io"
+  },
+  {
+   "number": "11",
+   "name": "PA10",
+   "function": "digital_io"
+  },
+  {
+   "number": "12",
+   "name": "PA11",
+   "function": "digital_io"
+  },
+  {
+   "number": "13",
+   "name": "PA12",
+   "function": "digital_io"
+  },
+  {
+   "number": "14",
+   "name": "PA13",
+   "function": "digital_io"
+  },
+  {
+   "number": "15",
+   "name": "PA14",
+   "function": "digital_io"
+  },
+  {
+   "number": "16",
+   "name": "PA15",
+   "function": "digital_io"
+  },
+  {
+   "number": "17",
+   "name": "PB0",
+   "function": "digital_io"
+  },
+  {
+   "number": "18",
+   "name": "PB1",
+   "function": "digital_io"
+  },
+  {
+   "number": "19",
+   "name": "PB2",
+   "function": "digital_io"
+  },
+  {
+   "number": "20",
+   "name": "PB3",
+   "function": "digital_io"
+  },
+  {
+   "number": "21",
+   "name": "PB4",
+   "function": "digital_io"
+  },
+  {
+   "number": "22",
+   "name": "PB5",
+   "function": "digital_io"
+  },
+  {
+   "number": "23",
+   "name": "PB6",
+   "function": "digital_io"
+  },
+  {
+   "number": "24",
+   "name": "PB7",
+   "function": "digital_io"
+  },
+  {
+   "number": "25",
+   "name": "PB8",
+   "function": "digital_io"
+  },
+  {
+   "number": "26",
+   "name": "PB9",
+   "function": "digital_io"
+  },
+  {
+   "number": "27",
+   "name": "PB10",
+   "function": "digital_io"
+  },
+  {
+   "number": "28",
+   "name": "PB11",
+   "function": "digital_io"
+  },
+  {
+   "number": "29",
+   "name": "PB12",
+   "function": "digital_io"
+  },
+  {
+   "number": "30",
+   "name": "PB13",
+   "function": "digital_io"
+  },
+  {
+   "number": "31",
+   "name": "PB14",
+   "function": "digital_io"
+  },
+  {
+   "number": "32",
+   "name": "PB15",
+   "function": "digital_io"
+  },
+  {
+   "number": "33",
+   "name": "PC0",
+   "function": "digital_io"
+  },
+  {
+   "number": "34",
+   "name": "PC1",
+   "function": "digital_io"
+  },
+  {
+   "number": "35",
+   "name": "PC2",
+   "function": "digital_io"
+  },
+  {
+   "number": "36",
+   "name": "PC3",
+   "function": "digital_io"
+  },
+  {
+   "number": "37",
+   "name": "PC4",
+   "function": "digital_io"
+  },
+  {
+   "number": "38",
+   "name": "PC5",
+   "function": "digital_io"
+  },
+  {
+   "number": "39",
+   "name": "VDD",
+   "function": "power_in"
+  },
+  {
+   "number": "40",
+   "name": "VDD",
+   "function": "power_in"
+  },
+  {
+   "number": "41",
+   "name": "VDD",
+   "function": "power_in"
+  },
+  {
+   "number": "42",
+   "name": "VDD",
+   "function": "power_in"
+  },
+  {
+   "number": "43",
+   "name": "VDDA",
+   "function": "power_in"
+  },
+  {
+   "number": "44",
+   "name": "VSS",
+   "function": "ground"
+  },
+  {
+   "number": "45",
+   "name": "VSS",
+   "function": "ground"
+  },
+  {
+   "number": "46",
+   "name": "VSS",
+   "function": "ground"
+  },
+  {
+   "number": "47",
+   "name": "VSS",
+   "function": "ground"
+  },
+  {
+   "number": "48",
+   "name": "NRST",
+   "function": "unclassified"
+  },
+  {
+   "number": "49",
+   "name": "EN",
+   "function": "unclassified"
+  },
+  {
+   "number": "50",
+   "name": "XTAL1",
+   "function": "unclassified"
+  },
+  {
+   "number": "51",
+   "name": "XTAL2",
+   "function": "unclassified"
+  },
+  {
+   "number": "52",
+   "name": "SWDIO",
+   "function": "unclassified"
+  },
+  {
+   "number": "53",
+   "name": "SWCLK",
+   "function": "unclassified"
+  },
+  {
+   "number": "54",
+   "name": "ADC0",
+   "function": "unclassified"
+  },
+  {
+   "number": "55",
+   "name": "ADC1",
+   "function": "unclassified"
+  },
+  {
+   "number": "56",
+   "name": "VREF+",
+   "function": "unclassified"
+  },
+  {
+   "number": "57",
+   "name": "USB_P",
+   "function": "unclassified"
+  },
+  {
+   "number": "58",
+   "name": "USB_N",
+   "function": "unclassified"
+  },
+  {
+   "number": "59",
+   "name": "TXD",
+   "function": "digital_out"
+  },
+  {
+   "number": "60",
+   "name": "RXD",
+   "function": "digital_in"
+  },
+  {
+   "number": "61",
+   "name": "NC",
+   "function": "nc"
+  },
+  {
+   "number": "62",
+   "name": "NC",
+   "function": "nc"
+  },
+  {
+   "number": "63",
+   "name": "NC",
+   "function": "nc"
+  },
+  {
+   "number": "64",
+   "name": "NC",
+   "function": "nc"
+  },
+  {
+   "number": "65",
+   "name": "EP",
+   "function": "ground"
+  }
+ ]
+}

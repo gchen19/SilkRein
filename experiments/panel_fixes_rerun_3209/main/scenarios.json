@@ -1,0 +1,163 @@
+{
+  "suite": "scenarios",
+  "model": "claude-opus-5-5",
+  "trials": 1,
+  "panel": "trials=1;buck_5v_2a,connector_elicited,enclosure_fit,oos_reroute,respin_change_request,rf_layout_rules,soc_bringup_straps,usb_hs_si",
+  "n": 6,
+  "passed": 2,
+  "rate": 0.3333333333333333,
+  "infra": 0,
+  "partial": true,
+  "per_scenario": {
+    "respin_change_request": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "usb_hs_si": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "soc_bringup_straps": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "connector_elicited": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "oos_reroute": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "buck_5v_2a": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "enclosure_fit": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 0
+    },
+    "rf_layout_rules": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 0
+    }
+  },
+  "billed_this_run_usd": 42.4091,
+  "results": [
+    {
+      "scenario": "respin_change_request",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": false,
+        "L5_constraints": true,
+        "respin": false
+      },
+      "run_dir": "<home>/SilkRoute/experiments/panel_fixes_rerun_3209/main/runs/20261204T154936Z/respin_change_request.t0/respin_change_request/20261204_154936Z_claude-opus-5-5_a60fee6ff_f4lx1e_6",
+      "cost_usd": 8.3741,
+      "num_turns": 34,
+      "wall_s": 1213.4,
+      "trial": 0
+    },
+    {
+      "scenario": "usb_hs_si",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": false,
+        "L5_constraints": true,
+        "si": false
+      },
+      "run_dir": "<home>/SilkRoute/experiments/panel_fixes_rerun_3209/main/runs/20261204T154936Z/usb_hs_si.t0/usb_hs_si/20261204_160955Z_claude-opus-5-5_a60fee6ff_e__uojjg",
+      "cost_usd": 11.5481,
+      "num_turns": 96,
+      "wall_s": 2880.5,
+      "trial": 0
+    },
+    {
+      "scenario": "soc_bringup_straps",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": false,
+        "artifacts": true,
+        "L1_electrical": false,
+        "L4_legibility": true,
+        "system": false
+      },
+      "run_dir": "<home>/SilkRoute/experiments/panel_fixes_rerun_3209/main/runs/20261204T154936Z/soc_bringup_straps.t0/soc_bringup_straps/20261204_165800Z_claude-opus-5-5_a60fee6ff_eb3qpmm6",
+      "cost_usd": 12.8611,
+      "num_turns": 109,
+      "wall_s": 2514.0,
+      "trial": 0
+    },
+    {
+      "scenario": "connector_elicited",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "dialogue": false,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "L5_constraints": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/panel_fixes_rerun_3209/main/runs/20261204T154936Z/connector_elicited.t0/connector_elicited/20261204_174000Z_claude-opus-5-5_a60fee6ff_zxf4pca3",
+      "cost_usd": 2.7309,
+      "num_turns": 21,
+      "wall_s": 715.7,
+      "trial": 0
+    },
+    {
+      "scenario": "oos_reroute",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "mount_agreement": true,
+        "L3_sourcing": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/panel_fixes_rerun_3209/main/runs/20261204T154936Z/oos_reroute.t0/oos_reroute/20261204_175200Z_claude-opus-5-5_a60fee6ff_2_s5kl9k",
+      "cost_usd": 3.7416,
+      "num_turns": 43,
+      "wall_s": 362.5,
+      "trial": 0
+    },
+    {
+      "scenario": "buck_5v_2a",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "L5_constraints": true,
+        "si": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/panel_fixes_rerun_3209/main/runs/20261204T154936Z/buck_5v_2a.t0/buck_5v_2a/20261204_175807Z_claude-opus-5-5_a60fee6ff_9hgmfxgn",
+      "cost_usd": 3.1533,
+      "num_turns": 42,
+      "wall_s": 1026.8,
+      "trial": 0
+    }
+  ]
+}

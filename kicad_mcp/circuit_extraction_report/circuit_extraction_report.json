@@ -1,0 +1,599 @@
+{
+  "mode": "live",
+  "n_parts": 14,
+  "n_scored": 14,
+  "overall": {
+    "mean_score": 0.643,
+    "mean_connectivity_f1": 0.568,
+    "mean_connectivity_topology_f1": 0.678,
+    "mean_net_jaccard": 0.664,
+    "mean_part_f1": 0.922,
+    "mean_value_accuracy": 0.59
+  },
+  "by_tier": {
+    "tier_a_canonical": {
+      "n": 4,
+      "mean_score": 0.841,
+      "mean_connectivity_f1": 0.782,
+      "mean_connectivity_topology_f1": 0.782
+    },
+    "tier_b_switchers": {
+      "n": 5,
+      "mean_score": 0.504,
+      "mean_connectivity_f1": 0.408,
+      "mean_connectivity_topology_f1": 0.616
+    },
+    "tier_c_hard": {
+      "n": 5,
+      "mean_score": 0.625,
+      "mean_connectivity_f1": 0.558,
+      "mean_connectivity_topology_f1": 0.657
+    }
+  },
+  "tokens": {
+    "input": 124558,
+    "output": 35674,
+    "cache_read": 59111
+  },
+  "parts": [
+    {
+      "slug": "ams1117_33_sot223",
+      "tier": "tier_a_canonical",
+      "part_number": "AMS1117-3.3",
+      "topology": "ldo_fixed",
+      "score": 0.76,
+      "connectivity_f1": 0.6,
+      "connectivity_topology_f1": 0.6,
+      "connectivity": {
+        "precision": 0.6,
+        "recall": 0.6,
+        "f1": 0.6,
+        "gt_edges": 5,
+        "ex_edges": 5,
+        "matched_edges": 3
+      },
+      "connectivity_topology": {
+        "precision": 0.6,
+        "recall": 0.6,
+        "f1": 0.6,
+        "gt_edges": 5,
+        "ex_edges": 5,
+        "matched_edges": 3,
+        "passives_remapped": 0
+      },
+      "net_jaccard_mean": 0.833,
+      "unmatched_gt_nets": [],
+      "extra_extracted_nets": [],
+      "part_f1": 1.0,
+      "value_accuracy": 1.0,
+      "tokens": {
+        "input_tokens": 2854,
+        "output_tokens": 576,
+        "cache_read_tokens": 0
+      },
+      "error": null
+    },
+    {
+      "slug": "tlv70033_sot23",
+      "tier": "tier_a_canonical",
+      "part_number": "TLV70033",
+      "topology": "ldo_fixed",
+      "score": 1.0,
+      "connectivity_f1": 1.0,
+      "connectivity_topology_f1": 1.0,
+      "connectivity": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "gt_edges": 7,
+        "ex_edges": 7,
+        "matched_edges": 7
+      },
+      "connectivity_topology": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "gt_edges": 7,
+        "ex_edges": 7,
+        "matched_edges": 7,
+        "passives_remapped": 2
+      },
+      "net_jaccard_mean": 1.0,
+      "unmatched_gt_nets": [],
+      "extra_extracted_nets": [],
+      "part_f1": 1.0,
+      "value_accuracy": 1.0,
+      "tokens": {
+        "input_tokens": 5237,
+        "output_tokens": 473,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "mcp73831_sot23",
+      "tier": "tier_a_canonical",
+      "part_number": "MCP73831",
+      "topology": "charger_linear",
+      "score": 0.698,
+      "connectivity_f1": 0.606,
+      "connectivity_topology_f1": 0.606,
+      "connectivity": {
+        "precision": 0.5,
+        "recall": 0.769,
+        "f1": 0.606,
+        "gt_edges": 13,
+        "ex_edges": 20,
+        "matched_edges": 10
+      },
+      "connectivity_topology": {
+        "precision": 0.5,
+        "recall": 0.769,
+        "f1": 0.606,
+        "gt_edges": 13,
+        "ex_edges": 20,
+        "matched_edges": 10,
+        "passives_remapped": 3
+      },
+      "net_jaccard_mean": 0.606,
+      "unmatched_gt_nets": [
+        "VIN"
+      ],
+      "extra_extracted_nets": [
+        "STAT"
+      ],
+      "part_f1": 0.923,
+      "value_accuracy": 0.75,
+      "tokens": {
+        "input_tokens": 5576,
+        "output_tokens": 1687,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "mt3608_sot23",
+      "tier": "tier_a_canonical",
+      "part_number": "MT3608",
+      "topology": "boost",
+      "score": 0.904,
+      "connectivity_f1": 0.923,
+      "connectivity_topology_f1": 0.923,
+      "connectivity": {
+        "precision": 1.0,
+        "recall": 0.857,
+        "f1": 0.923,
+        "gt_edges": 21,
+        "ex_edges": 18,
+        "matched_edges": 18
+      },
+      "connectivity_topology": {
+        "precision": 1.0,
+        "recall": 0.857,
+        "f1": 0.923,
+        "gt_edges": 21,
+        "ex_edges": 18,
+        "matched_edges": 18,
+        "passives_remapped": 4
+      },
+      "net_jaccard_mean": 0.95,
+      "unmatched_gt_nets": [],
+      "extra_extracted_nets": [
+        "ON/OFF"
+      ],
+      "part_f1": 1.0,
+      "value_accuracy": 0.75,
+      "tokens": {
+        "input_tokens": 14652,
+        "output_tokens": 837,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "tps54331_soic8",
+      "tier": "tier_b_switchers",
+      "part_number": "TPS54331",
+      "topology": "buck_nonsync",
+      "score": 1.0,
+      "connectivity_f1": 1.0,
+      "connectivity_topology_f1": 1.0,
+      "connectivity": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "gt_edges": 101,
+        "ex_edges": 101,
+        "matched_edges": 101
+      },
+      "connectivity_topology": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "gt_edges": 101,
+        "ex_edges": 101,
+        "matched_edges": 101,
+        "passives_remapped": 17
+      },
+      "net_jaccard_mean": 1.0,
+      "unmatched_gt_nets": [],
+      "extra_extracted_nets": [],
+      "part_f1": 1.0,
+      "value_accuracy": 1.0,
+      "tokens": {
+        "input_tokens": 8274,
+        "output_tokens": 4453,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "lmr33630_hsoic8",
+      "tier": "tier_b_switchers",
+      "part_number": "LMR33630",
+      "topology": "buck_sync",
+      "score": 0.25,
+      "connectivity_f1": 0.069,
+      "connectivity_topology_f1": 0.805,
+      "connectivity": {
+        "precision": 0.077,
+        "recall": 0.062,
+        "f1": 0.069,
+        "gt_edges": 48,
+        "ex_edges": 39,
+        "matched_edges": 3
+      },
+      "connectivity_topology": {
+        "precision": 0.897,
+        "recall": 0.729,
+        "f1": 0.805,
+        "gt_edges": 48,
+        "ex_edges": 39,
+        "matched_edges": 35,
+        "passives_remapped": 8
+      },
+      "net_jaccard_mean": 0.289,
+      "unmatched_gt_nets": [],
+      "extra_extracted_nets": [
+        "PG",
+        "PG_PULLUP"
+      ],
+      "part_f1": 0.9,
+      "value_accuracy": 0.143,
+      "tokens": {
+        "input_tokens": 8120,
+        "output_tokens": 1266,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "tps61235p_qfn",
+      "tier": "tier_b_switchers",
+      "part_number": "TPS61235P",
+      "topology": "boost",
+      "score": 0.456,
+      "connectivity_f1": 0.371,
+      "connectivity_topology_f1": 0.371,
+      "connectivity": {
+        "precision": 0.591,
+        "recall": 0.271,
+        "f1": 0.371,
+        "gt_edges": 48,
+        "ex_edges": 22,
+        "matched_edges": 13
+      },
+      "connectivity_topology": {
+        "precision": 0.591,
+        "recall": 0.271,
+        "f1": 0.371,
+        "gt_edges": 48,
+        "ex_edges": 22,
+        "matched_edges": 13,
+        "passives_remapped": 0
+      },
+      "net_jaccard_mean": 0.55,
+      "unmatched_gt_nets": [
+        "CC"
+      ],
+      "extra_extracted_nets": [
+        "EN"
+      ],
+      "part_f1": 0.667,
+      "value_accuracy": 0.5,
+      "tokens": {
+        "input_tokens": 18482,
+        "output_tokens": 1119,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "tps63020_qfn",
+      "tier": "tier_b_switchers",
+      "part_number": "TPS63020",
+      "topology": "buck_boost",
+      "score": 0.532,
+      "connectivity_f1": 0.495,
+      "connectivity_topology_f1": 0.495,
+      "connectivity": {
+        "precision": 0.643,
+        "recall": 0.403,
+        "f1": 0.495,
+        "gt_edges": 67,
+        "ex_edges": 42,
+        "matched_edges": 27
+      },
+      "connectivity_topology": {
+        "precision": 0.643,
+        "recall": 0.403,
+        "f1": 0.495,
+        "gt_edges": 67,
+        "ex_edges": 42,
+        "matched_edges": 27,
+        "passives_remapped": 3
+      },
+      "net_jaccard_mean": 0.684,
+      "unmatched_gt_nets": [],
+      "extra_extracted_nets": [],
+      "part_f1": 0.889,
+      "value_accuracy": 0.286,
+      "tokens": {
+        "input_tokens": 8290,
+        "output_tokens": 2037,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "lm317_to220",
+      "tier": "tier_b_switchers",
+      "part_number": "LM317",
+      "topology": "ldo_adjustable",
+      "score": 0.282,
+      "connectivity_f1": 0.103,
+      "connectivity_topology_f1": 0.41,
+      "connectivity": {
+        "precision": 0.069,
+        "recall": 0.2,
+        "f1": 0.103,
+        "gt_edges": 10,
+        "ex_edges": 29,
+        "matched_edges": 2
+      },
+      "connectivity_topology": {
+        "precision": 0.276,
+        "recall": 0.8,
+        "f1": 0.41,
+        "gt_edges": 10,
+        "ex_edges": 29,
+        "matched_edges": 8,
+        "passives_remapped": 2
+      },
+      "net_jaccard_mean": 0.271,
+      "unmatched_gt_nets": [],
+      "extra_extracted_nets": [],
+      "part_f1": 0.769,
+      "value_accuracy": 0.333,
+      "tokens": {
+        "input_tokens": 7087,
+        "output_tokens": 1602,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "lm2662_soic8",
+      "tier": "tier_c_hard",
+      "part_number": "LM2662",
+      "topology": "charge_pump",
+      "score": 1.0,
+      "connectivity_f1": 1.0,
+      "connectivity_topology_f1": 1.0,
+      "connectivity": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "gt_edges": 7,
+        "ex_edges": 7,
+        "matched_edges": 7
+      },
+      "connectivity_topology": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "gt_edges": 7,
+        "ex_edges": 7,
+        "matched_edges": 7,
+        "passives_remapped": 2
+      },
+      "net_jaccard_mean": 1.0,
+      "unmatched_gt_nets": [],
+      "extra_extracted_nets": [
+        "OSC"
+      ],
+      "part_f1": 1.0,
+      "value_accuracy": 1.0,
+      "tokens": {
+        "input_tokens": 14126,
+        "output_tokens": 1089,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "bq24074_vqfn16",
+      "tier": "tier_c_hard",
+      "part_number": "BQ24074",
+      "topology": "charger_powerpath",
+      "score": 0.647,
+      "connectivity_f1": 0.536,
+      "connectivity_topology_f1": 0.609,
+      "connectivity": {
+        "precision": 0.698,
+        "recall": 0.435,
+        "f1": 0.536,
+        "gt_edges": 85,
+        "ex_edges": 53,
+        "matched_edges": 37
+      },
+      "connectivity_topology": {
+        "precision": 0.792,
+        "recall": 0.494,
+        "f1": 0.609,
+        "gt_edges": 85,
+        "ex_edges": 53,
+        "matched_edges": 42,
+        "passives_remapped": 4
+      },
+      "net_jaccard_mean": 0.632,
+      "unmatched_gt_nets": [
+        "TMR"
+      ],
+      "extra_extracted_nets": [
+        "ITERM",
+        "CE",
+        "EN1",
+        "EN2"
+      ],
+      "part_f1": 1.0,
+      "value_accuracy": 0.625,
+      "tokens": {
+        "input_tokens": 8237,
+        "output_tokens": 4704,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "tps62840_sot563",
+      "tier": "tier_c_hard",
+      "part_number": "TPS62840",
+      "topology": "buck_sync",
+      "score": 0.2,
+      "connectivity_f1": 0.0,
+      "connectivity_topology_f1": 0.114,
+      "connectivity": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "gt_edges": 23,
+        "ex_edges": 12,
+        "matched_edges": 0
+      },
+      "connectivity_topology": {
+        "precision": 0.167,
+        "recall": 0.087,
+        "f1": 0.114,
+        "gt_edges": 23,
+        "ex_edges": 12,
+        "matched_edges": 2,
+        "passives_remapped": 1
+      },
+      "net_jaccard_mean": 0.273,
+      "unmatched_gt_nets": [],
+      "extra_extracted_nets": [
+        "VIN",
+        "GND",
+        "STOP"
+      ],
+      "part_f1": 1.0,
+      "value_accuracy": 0.0,
+      "tokens": {
+        "input_tokens": 7794,
+        "output_tokens": 1449,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "tps61088_qfn20",
+      "tier": "tier_c_hard",
+      "part_number": "TPS61088",
+      "topology": "boost",
+      "score": 0.74,
+      "connectivity_f1": 0.812,
+      "connectivity_topology_f1": 0.812,
+      "connectivity": {
+        "precision": 0.75,
+        "recall": 0.884,
+        "f1": 0.812,
+        "gt_edges": 95,
+        "ex_edges": 112,
+        "matched_edges": 84
+      },
+      "connectivity_topology": {
+        "precision": 0.75,
+        "recall": 0.884,
+        "f1": 0.812,
+        "gt_edges": 95,
+        "ex_edges": 112,
+        "matched_edges": 84,
+        "passives_remapped": 5
+      },
+      "net_jaccard_mean": 0.934,
+      "unmatched_gt_nets": [],
+      "extra_extracted_nets": [],
+      "part_f1": 0.933,
+      "value_accuracy": 0.333,
+      "tokens": {
+        "input_tokens": 7968,
+        "output_tokens": 2772,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    },
+    {
+      "slug": "tps65263_qfn32",
+      "tier": "tier_c_hard",
+      "part_number": "TPS65263",
+      "topology": "pmic_triple_buck",
+      "score": 0.536,
+      "connectivity_f1": 0.44,
+      "connectivity_topology_f1": 0.75,
+      "connectivity": {
+        "precision": 0.356,
+        "recall": 0.576,
+        "f1": 0.44,
+        "gt_edges": 311,
+        "ex_edges": 503,
+        "matched_edges": 179
+      },
+      "connectivity_topology": {
+        "precision": 0.666,
+        "recall": 0.859,
+        "f1": 0.75,
+        "gt_edges": 311,
+        "ex_edges": 401,
+        "matched_edges": 267,
+        "passives_remapped": 21
+      },
+      "net_jaccard_mean": 0.28,
+      "unmatched_gt_nets": [
+        "V7V",
+        "FB1",
+        "N_COMP2"
+      ],
+      "extra_extracted_nets": [
+        "LX1",
+        "LX3",
+        "VFB3",
+        "N_COMP3_RC",
+        "SS1",
+        "EN1",
+        "EN2",
+        "EN3",
+        "SDA",
+        "DVCC"
+      ],
+      "part_f1": 0.827,
+      "value_accuracy": 0.533,
+      "tokens": {
+        "input_tokens": 7861,
+        "output_tokens": 11610,
+        "cache_read_tokens": 4547
+      },
+      "error": null
+    }
+  ]
+}

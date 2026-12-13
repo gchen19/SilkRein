@@ -1,0 +1,7 @@
+{
+ "b1_pair_01": "The two layouts are essentially identical in placement, decoupling, crystal/USB routing and copper, differing only in a few trivially rerouted bottom-layer segments with no meaningful electrical or manufacturability impact.",
+ "b1_pair_02": "Both layouts appear identical in placement, routing on both copper layers, via count and silkscreen, with no discernible electrical or craft difference.",
+ "b1_pair_04": "Both layouts appear identical in placement, top/bottom routing, ground pour and silkscreen with no discernible difference in manufacturability or electrical quality.",
+ "b1_pair_19": "Both drawings are identical: a single J1 connector with the ANT label on pin 2 and no connectivity, text, or layout differences.",
+ "b1_pair_21": "Drawings are otherwise identical, but on RIGHT the GPIO16\u2013GPIO29/RUN labels at header J4 appear floated slightly off the pin ends (visible stray anchor dots), making their attachment less clear than LEFT's cleanly attached labels."
+}

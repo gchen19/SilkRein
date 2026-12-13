@@ -1,0 +1,291 @@
+{
+  "lex": [
+    0,
+    7,
+    6,
+    7
+  ],
+  "violations": [
+    {
+      "tier": "hard",
+      "kind": "label_over_annotation",
+      "items": [
+        "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3/prop/value",
+        "5b700fff-1a0a-56f4-99c3-b46e764117f5"
+      ],
+      "overlap_area_mm2": 1.1896,
+      "location": [
+        181.01100000000002,
+        100.75425
+      ],
+      "description": "power_symbol 'GND' overlaps annotation '[Value] 1uF' (1.19 mm\u00b2)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "2973585c-5d5f-5064-a097-5f3c01d4a2d2",
+        "d5cc3821-8bde-5e8f-a8e5-fb872bdeb9c7/0"
+      ],
+      "overlap_area_mm2": 0.13,
+      "location": [
+        173.34,
+        99.06
+      ],
+      "description": "wire '' runs 1.30 mm through power symbol 'VBUS' glyph body (penetrates 1.27 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "2973585c-5d5f-5064-a097-5f3c01d4a2d2",
+        "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0"
+      ],
+      "overlap_area_mm2": 0.273,
+      "location": [
+        173.99,
+        97.695
+      ],
+      "description": "wire '' runs 2.13 mm through power symbol 'VBUS' glyph body (penetrates 3.40 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "2973585c-5d5f-5064-a097-5f3c01d4a2d2",
+        "40fe480a-7896-55da-937f-540666ffee93/0"
+      ],
+      "overlap_area_mm2": 0.13,
+      "location": [
+        173.34,
+        99.06
+      ],
+      "description": "wire '' runs 1.30 mm through power symbol 'VBUS' glyph body (penetrates 1.27 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "2973585c-5d5f-5064-a097-5f3c01d4a2d2",
+        "102c152c-c20f-5d01-a356-45a7248717c9/0"
+      ],
+      "overlap_area_mm2": 0.127,
+      "location": [
+        173.99,
+        99.695
+      ],
+      "description": "wire '' runs 1.27 mm through power symbol 'VBUS' glyph body (penetrates 1.27 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "c2e45d3b-5ca7-586c-b96c-b07beebe9f8d",
+        "bcb3b984-bf35-5f5f-aca9-2220748f4482/0"
+      ],
+      "overlap_area_mm2": 0.304,
+      "location": [
+        173.99,
+        106.43
+      ],
+      "description": "wire '' runs 3.04 mm through power symbol 'PMID' glyph body (penetrates 3.04 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "dense_anchor_cluster",
+      "items": [
+        "b5392fd6-4b9b-5317-a805-f057bc6c75c6",
+        "311521fd-8571-576b-8f4a-10980e15f9a4",
+        "2973585c-5d5f-5064-a097-5f3c01d4a2d2"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        173.99,
+        95.25
+      ],
+      "description": "3 power_symbol 'VBUS' anchors chain-clustered within 15 mm of (174.0, 95.2) \u2014 visually stacked (cluster 0.0\u00d77.6 mm)"
+    },
+    {
+      "tier": "soft",
+      "kind": "annotation_over_annotation",
+      "items": [
+        "c002b36e-43fe-5b59-8e52-c82c798d147b",
+        "728a7180-be0a-508c-80a2-de56eb53f07d/prop/value"
+      ],
+      "overlap_area_mm2": 6.0048,
+      "location": [
+        176.18075000000002,
+        87.678
+      ],
+      "description": "annotation 'charger' overlaps annotation '[Value] 1uF' (6.00 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "a5c56e29-d85a-5dbb-864f-268b1baaecba/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        125.4125,
+        101.6
+      ],
+      "description": "wire '' crosses pin_text 'REGN' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/8",
+        "db058b31-8470-55b2-bab4-d9bfed019fb6/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        125.4125,
+        119.38
+      ],
+      "description": "wire '' crosses pin_text 'SYS' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9",
+        "d5cc3821-8bde-5e8f-a8e5-fb872bdeb9c7/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        171.76749999999998,
+        99.06
+      ],
+      "description": "wire '' crosses pin_text 'VBUS' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9",
+        "40fe480a-7896-55da-937f-540666ffee93/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        171.76749999999998,
+        99.06
+      ],
+      "description": "wire '' crosses pin_text 'VBUS' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10",
+        "f6b49a21-a2da-5f21-bf7e-dd434f32a480/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        171.76749999999998,
+        101.6
+      ],
+      "description": "wire '' crosses pin_text 'PMID' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "c002b36e-43fe-5b59-8e52-c82c798d147b",
+        "b5392fd6-4b9b-5317-a805-f057bc6c75c6"
+      ],
+      "overlap_area_mm2": 0.39,
+      "location": [
+        173.99,
+        88.785
+      ],
+      "description": "free_text 'charger' grazes power_symbol 'VBUS' (0.390 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "728a7180-be0a-508c-80a2-de56eb53f07d/prop/reference",
+        "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3"
+      ],
+      "overlap_area_mm2": 0.2668,
+      "location": [
+        177.49400000000003,
+        98.44425000000001
+      ],
+      "description": "free_text '[Reference] C1' grazes body 'Device:C' (0.267 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3/prop/reference",
+        "ad51d1ec-1eed-5ddd-ab9f-50a73a24d2b4"
+      ],
+      "overlap_area_mm2": 0.2668,
+      "location": [
+        177.49400000000003,
+        106.06425
+      ],
+      "description": "free_text '[Reference] C2' grazes body 'Device:C' (0.267 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3/prop/reference",
+        "c2e45d3b-5ca7-586c-b96c-b07beebe9f8d"
+      ],
+      "overlap_area_mm2": 0.0182,
+      "location": [
+        175.498,
+        105.56025
+      ],
+      "description": "free_text '[Reference] C2' grazes power_symbol 'PMID' (0.018 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "same_net_power_symbol_overlap",
+      "items": [
+        "b5392fd6-4b9b-5317-a805-f057bc6c75c6",
+        "311521fd-8571-576b-8f4a-10980e15f9a4"
+      ],
+      "overlap_area_mm2": 7.904,
+      "location": [
+        173.99,
+        91.19
+      ],
+      "description": "two power_symbols on net 'VBUS' overlap (7.90 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "832f77cb-4a0d-52ff-b4f2-43114068125c",
+        "e505cbcf-e506-5c3e-b9af-567acdaa3095"
+      ],
+      "overlap_area_mm2": 0.1638,
+      "location": [
+        172.72,
+        109.315
+      ],
+      "description": "power_symbol 'PMID' grazes power_symbol 'GND' (0.164 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "c2e45d3b-5ca7-586c-b96c-b07beebe9f8d",
+        "e505cbcf-e506-5c3e-b9af-567acdaa3095"
+      ],
+      "overlap_area_mm2": 0.3492,
+      "location": [
+        172.6125,
+        107.315
+      ],
+      "description": "power_symbol 'PMID' grazes power_symbol 'GND' (0.349 mm\u00b2)"
+    }
+  ]
+}

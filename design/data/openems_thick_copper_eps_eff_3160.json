@@ -1,0 +1,901 @@
+{
+ "issue": 3160,
+ "solved": "2026-12-10",
+ "rig": "kicad_mcp/tests/_thick_microstrip_rig_3160.py",
+ "case": {
+  "width_mm": 0.175,
+  "height_mm": 0.0994,
+  "thickness_mm": 0.035,
+  "eps_r": 4.1
+ },
+ "references": {
+  "thin_strip_hammerstad": 3.10442,
+  "hj_thick": 2.92593,
+  "hj_sheet": 3.10561,
+  "oracle_2d_thick": 2.9391,
+  "oracle_2d_sheet": 3.10118
+ },
+ "ladder": [
+  {
+   "cells_in_thickness": 2,
+   "cell_at_corner_um": 17.5,
+   "mesh_cells": 382720,
+   "fdtd_thick": 2.98,
+   "fdtd_sheet": 3.13094,
+   "thick_minus_sheet": -0.15094,
+   "thick": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": true,
+    "cells_in_thickness": 2,
+    "cell_at_corner_um": 17.5,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 46,
+     "nz": 26,
+     "cells": 382720,
+     "cells_under_trace": 5,
+     "cells_across_width": 8
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 2.98,
+     "three_probe_band_min_max": [
+      2.97872,
+      2.9826
+     ],
+     "three_probe_at_ghz": {
+      "5": 2.97872,
+      "10": 2.97959,
+      "15": 2.9826
+     },
+     "three_probe_triplet_spread": 0.000784,
+     "phase_slope": 2.9825,
+     "msl_port": 2.98827
+    },
+    "z0_port_ohm": 80.229,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 6.239995136340283e-06,
+    "samples": 94,
+    "t_end_ns": 0.5803,
+    "wall_s": 35.2,
+    "threads": 4
+   },
+   "sheet": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": false,
+    "cells_in_thickness": 2,
+    "cell_at_corner_um": 17.5,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 46,
+     "nz": 26,
+     "cells": 382720,
+     "cells_under_trace": 5,
+     "cells_across_width": 8
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 3.13094,
+     "three_probe_band_min_max": [
+      3.12975,
+      3.1333
+     ],
+     "three_probe_at_ghz": {
+      "5": 3.12976,
+      "10": 3.13061,
+      "15": 3.1333
+     },
+     "three_probe_triplet_spread": 0.000534,
+     "phase_slope": 3.13356,
+     "msl_port": 3.13032
+    },
+    "z0_port_ohm": 52.007,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 7.833289521199591e-06,
+    "samples": 107,
+    "t_end_ns": 0.6614,
+    "wall_s": 21.0,
+    "threads": 4
+   }
+  },
+  {
+   "cells_in_thickness": 3,
+   "cell_at_corner_um": 11.667,
+   "mesh_cells": 499200,
+   "fdtd_thick": 2.96685,
+   "fdtd_sheet": 3.1252,
+   "thick_minus_sheet": -0.15835,
+   "thick": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": true,
+    "cells_in_thickness": 3,
+    "cell_at_corner_um": 11.667,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 52,
+     "nz": 30,
+     "cells": 499200,
+     "cells_under_trace": 6,
+     "cells_across_width": 10
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 2.96685,
+     "three_probe_band_min_max": [
+      2.96563,
+      2.96946
+     ],
+     "three_probe_at_ghz": {
+      "5": 2.96563,
+      "10": 2.96643,
+      "15": 2.96946
+     },
+     "three_probe_triplet_spread": 0.000777,
+     "phase_slope": 2.96936,
+     "msl_port": 2.97377
+    },
+    "z0_port_ohm": 84.221,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 9.220739164844197e-06,
+    "samples": 96,
+    "t_end_ns": 0.5924,
+    "wall_s": 62.3,
+    "threads": 4
+   },
+   "sheet": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": false,
+    "cells_in_thickness": 3,
+    "cell_at_corner_um": 11.667,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 52,
+     "nz": 30,
+     "cells": 499200,
+     "cells_under_trace": 6,
+     "cells_across_width": 10
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 3.1252,
+     "three_probe_band_min_max": [
+      3.12411,
+      3.12754
+     ],
+     "three_probe_at_ghz": {
+      "5": 3.12411,
+      "10": 3.12487,
+      "15": 3.12754
+     },
+     "three_probe_triplet_spread": 0.000537,
+     "phase_slope": 3.12782,
+     "msl_port": 3.12376
+    },
+    "z0_port_ohm": 52.748,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 4.080688182158388e-06,
+    "samples": 94,
+    "t_end_ns": 0.5799,
+    "wall_s": 56.8,
+    "threads": 4
+   }
+  },
+  {
+   "cells_in_thickness": 4,
+   "cell_at_corner_um": 8.75,
+   "mesh_cells": 573440,
+   "fdtd_thick": 2.9628,
+   "fdtd_sheet": 3.12498,
+   "thick_minus_sheet": -0.16218,
+   "thick": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": true,
+    "cells_in_thickness": 4,
+    "cell_at_corner_um": 8.75,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 56,
+     "nz": 32,
+     "cells": 573440,
+     "cells_under_trace": 6,
+     "cells_across_width": 12
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 2.9628,
+     "three_probe_band_min_max": [
+      2.96163,
+      2.96538
+     ],
+     "three_probe_at_ghz": {
+      "5": 2.96163,
+      "10": 2.9624,
+      "15": 2.96538
+     },
+     "three_probe_triplet_spread": 0.000784,
+     "phase_slope": 2.9653,
+     "msl_port": 2.96863
+    },
+    "z0_port_ohm": 86.339,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 7.918991812706002e-06,
+    "samples": 89,
+    "t_end_ns": 0.5484,
+    "wall_s": 62.2,
+    "threads": 4
+   },
+   "sheet": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": false,
+    "cells_in_thickness": 4,
+    "cell_at_corner_um": 8.75,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 56,
+     "nz": 32,
+     "cells": 573440,
+     "cells_under_trace": 6,
+     "cells_across_width": 12
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 3.12498,
+     "three_probe_band_min_max": [
+      3.12359,
+      3.12731
+     ],
+     "three_probe_at_ghz": {
+      "5": 3.12359,
+      "10": 3.12465,
+      "15": 3.12731
+     },
+     "three_probe_triplet_spread": 0.000521,
+     "phase_slope": 3.1276,
+     "msl_port": 3.12278
+    },
+    "z0_port_ohm": 53.036,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 5.789197562959299e-06,
+    "samples": 86,
+    "t_end_ns": 0.5297,
+    "wall_s": 57.6,
+    "threads": 4
+   }
+  },
+  {
+   "cells_in_thickness": 5,
+   "cell_at_corner_um": 7.0,
+   "mesh_cells": 609280,
+   "fdtd_thick": 2.95818,
+   "fdtd_sheet": 3.1225,
+   "thick_minus_sheet": -0.16432,
+   "thick": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": true,
+    "cells_in_thickness": 5,
+    "cell_at_corner_um": 7.0,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 56,
+     "nz": 34,
+     "cells": 609280,
+     "cells_under_trace": 7,
+     "cells_across_width": 12
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 2.95818,
+     "three_probe_band_min_max": [
+      2.95694,
+      2.96076
+     ],
+     "three_probe_at_ghz": {
+      "5": 2.95694,
+      "10": 2.95776,
+      "15": 2.96076
+     },
+     "three_probe_triplet_spread": 0.000773,
+     "phase_slope": 2.96068,
+     "msl_port": 2.96517
+    },
+    "z0_port_ohm": 87.903,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 2.53147266997763e-06,
+    "samples": 92,
+    "t_end_ns": 0.5676,
+    "wall_s": 62.6,
+    "threads": 4
+   },
+   "sheet": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": false,
+    "cells_in_thickness": 5,
+    "cell_at_corner_um": 7.0,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 56,
+     "nz": 34,
+     "cells": 609280,
+     "cells_under_trace": 7,
+     "cells_across_width": 12
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 3.1225,
+     "three_probe_band_min_max": [
+      3.12141,
+      3.12481
+     ],
+     "three_probe_at_ghz": {
+      "5": 3.12141,
+      "10": 3.12216,
+      "15": 3.12481
+     },
+     "three_probe_triplet_spread": 0.000526,
+     "phase_slope": 3.12511,
+     "msl_port": 3.12078
+    },
+    "z0_port_ohm": 53.244,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 5.165737598993983e-06,
+    "samples": 86,
+    "t_end_ns": 0.5302,
+    "wall_s": 68.8,
+    "threads": 4
+   }
+  },
+  {
+   "cells_in_thickness": 6,
+   "cell_at_corner_um": 5.833,
+   "mesh_cells": 710400,
+   "fdtd_thick": 2.95429,
+   "fdtd_sheet": 3.12043,
+   "thick_minus_sheet": -0.16614,
+   "thick": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": true,
+    "cells_in_thickness": 6,
+    "cell_at_corner_um": 5.833,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 60,
+     "nz": 37,
+     "cells": 710400,
+     "cells_under_trace": 8,
+     "cells_across_width": 14
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 2.95429,
+     "three_probe_band_min_max": [
+      2.953,
+      2.95684
+     ],
+     "three_probe_at_ghz": {
+      "5": 2.953,
+      "10": 2.95388,
+      "15": 2.95684
+     },
+     "three_probe_triplet_spread": 0.000776,
+     "phase_slope": 2.95678,
+     "msl_port": 2.96292
+    },
+    "z0_port_ohm": 89.181,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 4.8882048151115545e-06,
+    "samples": 93,
+    "t_end_ns": 0.5743,
+    "wall_s": 113.3,
+    "threads": 4
+   },
+   "sheet": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": false,
+    "cells_in_thickness": 6,
+    "cell_at_corner_um": 5.833,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 60,
+     "nz": 37,
+     "cells": 710400,
+     "cells_under_trace": 8,
+     "cells_across_width": 14
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 3.12043,
+     "three_probe_band_min_max": [
+      3.11926,
+      3.12274
+     ],
+     "three_probe_at_ghz": {
+      "5": 3.11926,
+      "10": 3.1201,
+      "15": 3.12274
+     },
+     "three_probe_triplet_spread": 0.000522,
+     "phase_slope": 3.12305,
+     "msl_port": 3.11908
+    },
+    "z0_port_ohm": 53.436,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 5.5346116349196465e-06,
+    "samples": 90,
+    "t_end_ns": 0.5556,
+    "wall_s": 101.5,
+    "threads": 4
+   }
+  },
+  {
+   "cells_in_thickness": 7,
+   "cell_at_corner_um": 5.0,
+   "mesh_cells": 773760,
+   "fdtd_thick": 2.95316,
+   "fdtd_sheet": 3.12047,
+   "thick_minus_sheet": -0.16731,
+   "thick": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": true,
+    "cells_in_thickness": 7,
+    "cell_at_corner_um": 5.0,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 62,
+     "nz": 39,
+     "cells": 773760,
+     "cells_under_trace": 8,
+     "cells_across_width": 14
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 2.95316,
+     "three_probe_band_min_max": [
+      2.95186,
+      2.9557
+     ],
+     "three_probe_at_ghz": {
+      "5": 2.95186,
+      "10": 2.95274,
+      "15": 2.9557
+     },
+     "three_probe_triplet_spread": 0.000775,
+     "phase_slope": 2.95564,
+     "msl_port": 2.96234
+    },
+    "z0_port_ohm": 89.996,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 5.1162007122475355e-06,
+    "samples": 94,
+    "t_end_ns": 0.5806,
+    "wall_s": 120.9,
+    "threads": 4
+   },
+   "sheet": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": false,
+    "cells_in_thickness": 7,
+    "cell_at_corner_um": 5.0,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 62,
+     "nz": 39,
+     "cells": 773760,
+     "cells_under_trace": 8,
+     "cells_across_width": 14
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 3.12047,
+     "three_probe_band_min_max": [
+      3.11929,
+      3.12278
+     ],
+     "three_probe_at_ghz": {
+      "5": 3.11929,
+      "10": 3.12014,
+      "15": 3.12278
+     },
+     "three_probe_triplet_spread": 0.000518,
+     "phase_slope": 3.12309,
+     "msl_port": 3.11918
+    },
+    "z0_port_ohm": 53.517,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 6.377587348696574e-06,
+    "samples": 89,
+    "t_end_ns": 0.5494,
+    "wall_s": 130.0,
+    "threads": 4
+   }
+  },
+  {
+   "cells_in_thickness": 8,
+   "cell_at_corner_um": 4.375,
+   "mesh_cells": 819200,
+   "fdtd_thick": 2.95242,
+   "fdtd_sheet": 3.12067,
+   "thick_minus_sheet": -0.16825,
+   "thick": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": true,
+    "cells_in_thickness": 8,
+    "cell_at_corner_um": 4.375,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 64,
+     "nz": 40,
+     "cells": 819200,
+     "cells_under_trace": 8,
+     "cells_across_width": 16
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 2.95242,
+     "three_probe_band_min_max": [
+      2.95113,
+      2.95495
+     ],
+     "three_probe_at_ghz": {
+      "5": 2.95113,
+      "10": 2.95198,
+      "15": 2.95495
+     },
+     "three_probe_triplet_spread": 0.000785,
+     "phase_slope": 2.9549,
+     "msl_port": 2.96257
+    },
+    "z0_port_ohm": 90.589,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 7.1657883255855115e-06,
+    "samples": 94,
+    "t_end_ns": 0.5808,
+    "wall_s": 162.3,
+    "threads": 4
+   },
+   "sheet": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": false,
+    "cells_in_thickness": 8,
+    "cell_at_corner_um": 4.375,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 64,
+     "nz": 40,
+     "cells": 819200,
+     "cells_under_trace": 8,
+     "cells_across_width": 16
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 3.12067,
+     "three_probe_band_min_max": [
+      3.11939,
+      3.12297
+     ],
+     "three_probe_at_ghz": {
+      "5": 3.11939,
+      "10": 3.12034,
+      "15": 3.12297
+     },
+     "three_probe_triplet_spread": 0.000513,
+     "phase_slope": 3.12328,
+     "msl_port": 3.12022
+    },
+    "z0_port_ohm": 53.566,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 5.8131429600134495e-06,
+    "samples": 88,
+    "t_end_ns": 0.5434,
+    "wall_s": 154.7,
+    "threads": 4
+   }
+  },
+  {
+   "cells_in_thickness": 10,
+   "cell_at_corner_um": 3.5,
+   "mesh_cells": 957440,
+   "fdtd_thick": 2.94963,
+   "fdtd_sheet": 3.11924,
+   "thick_minus_sheet": -0.16961,
+   "thick": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": true,
+    "cells_in_thickness": 10,
+    "cell_at_corner_um": 3.5,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 68,
+     "nz": 44,
+     "cells": 957440,
+     "cells_under_trace": 9,
+     "cells_across_width": 18
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 2.94963,
+     "three_probe_band_min_max": [
+      2.94831,
+      2.95216
+     ],
+     "three_probe_at_ghz": {
+      "5": 2.94831,
+      "10": 2.9492,
+      "15": 2.95216
+     },
+     "three_probe_triplet_spread": 0.000781,
+     "phase_slope": 2.95211,
+     "msl_port": 2.95967
+    },
+    "z0_port_ohm": 91.743,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 4.361324245708572e-06,
+    "samples": 114,
+    "t_end_ns": 0.7057,
+    "wall_s": 287.5,
+    "threads": 4
+   },
+   "sheet": {
+    "case": {
+     "width_mm": 0.175,
+     "height_mm": 0.0994,
+     "thickness_mm": 0.035,
+     "eps_r": 4.1
+    },
+    "thick": false,
+    "cells_in_thickness": 10,
+    "cell_at_corner_um": 3.5,
+    "length_mm": 16.0,
+    "dx_mm": 0.05,
+    "margin_mm": 2.0,
+    "probe_spacing_mm": 3.0,
+    "mesh": {
+     "nx": 320,
+     "ny": 68,
+     "nz": 44,
+     "cells": 957440,
+     "cells_under_trace": 9,
+     "cells_across_width": 18
+    },
+    "f_band_ghz": [
+     5.0,
+     15.0
+    ],
+    "eps_eff": {
+     "three_probe": 3.11924,
+     "three_probe_band_min_max": [
+      3.11797,
+      3.12154
+     ],
+     "three_probe_at_ghz": {
+      "5": 3.11797,
+      "10": 3.11891,
+      "15": 3.12154
+     },
+     "three_probe_triplet_spread": 0.000511,
+     "phase_slope": 3.12185,
+     "msl_port": 3.11863
+    },
+    "z0_port_ohm": 53.704,
+    "measurement_plane_distance_mm": 10.7,
+    "tail_over_peak": 6.933200739755403e-06,
+    "samples": 87,
+    "t_end_ns": 0.5371,
+    "wall_s": 207.6,
+    "threads": 4
+   }
+  }
+ ],
+ "extrapolation": {
+  "thick": {
+   "zero_cell_intercept": 2.94252,
+   "slope_per_um": 0.002161,
+   "max_residual": 0.001369
+  },
+  "sheet": {
+   "zero_cell_intercept": 3.11673,
+   "slope_per_um": 0.000789,
+   "max_residual": 0.001349
+  }
+ },
+ "pass_rule": {
+  "fdtd_thick_finest": 2.94963,
+  "abs_diff_to_hj_thick": 0.0237,
+  "abs_diff_to_thin_strip": 0.15479,
+  "spread_of_two_finest_thick_rungs": 0.00279,
+  "spread_of_all_thick_rungs_n3_up": 0.01722,
+  "rule_1_hj_diff_under_a_third_of_thin_diff": true,
+  "rule_2_margin_over_twice_the_spread": true,
+  "confirmed": true
+ },
+ "cross_checks": {
+  "two_length_thick_n5_16_vs_24mm": 2.95553,
+  "two_length_sheet_n5_16_vs_24mm": 3.12212,
+  "three_probe_thick_n5_L24": 2.95746,
+  "three_probe_sheet_n5_L24": 3.12204,
+  "three_probe_thick_n5_dx025": 2.95785,
+  "three_probe_thick_n5_m4": 2.95338,
+  "three_probe_sheet_n5_m4": 3.11885,
+  "three_probe_thick_n5": 2.95818,
+  "three_probe_sheet_n5": 3.1225
+ }
+}

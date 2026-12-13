@@ -1,0 +1,15 @@
+active: true
+derived: false
+header: ''
+kind: pdn
+level: 1.2
+links: []
+normative: true
+parameters:
+  ripple_mv: 50
+ref: ''
+reviewed: 8x08djFqRATapIRBunq282SOb36VXkZ0sWnhkiGnkj8=
+text: |
+  Ripple shall stay below 50 mV
+  at full load (§3).
+verification_method: analysis

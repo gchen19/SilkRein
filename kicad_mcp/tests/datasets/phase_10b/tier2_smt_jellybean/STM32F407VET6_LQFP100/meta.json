@@ -1,0 +1,17 @@
+{
+  "part_number": "STM32F407VET6",
+  "manufacturer": "STMicroelectronics",
+  "year": null,
+  "package_family": "LQFP-100",
+  "pin_count": 100,
+  "tier": "smt_jellybean",
+  "edge_case_tags": [
+    "multi_function_pins",
+    "alt_function_table",
+    "multi_power_domain"
+  ],
+  "datasheet_url_hint": null,
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Every GPIO has 4+ alternate functions (TIM/I\u00b2C/SPI/USART/ADC). Base function is always digital_io; alt functions are properties of the pin, not the pin's primary classification. Multi-domain power: VDD / VDDA / VBAT / VREF+. Canonical stress test for the 'how do we classify multi-function pins' question."
+}

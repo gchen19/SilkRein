@@ -1,0 +1,66 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "rp2040_min__mcu",
+  "modality": "schematic",
+  "left": "whole",
+  "right": "whole",
+  "control": true
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "rp2040_min__flash_debug",
+  "modality": "schematic",
+  "left": "split",
+  "right": "whole",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "rp2040_flash_gpio__flash_debug",
+  "modality": "schematic",
+  "left": "split",
+  "right": "whole",
+  "control": false
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "rp2040_min__flash_debug",
+  "modality": "schematic",
+  "left": "split",
+  "right": "split",
+  "control": true
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "rp2040_flash_gpio__flash_debug",
+  "modality": "schematic",
+  "left": "split",
+  "right": "split",
+  "control": true
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "rp2040_min__usb_power",
+  "modality": "schematic",
+  "left": "split",
+  "right": "split",
+  "control": true
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "rp2040_min__mcu",
+  "modality": "schematic",
+  "left": "split",
+  "right": "whole",
+  "control": false
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "rp2040_min__usb_power",
+  "modality": "schematic",
+  "left": "split",
+  "right": "whole",
+  "control": false
+ }
+}

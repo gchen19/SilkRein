@@ -1,0 +1,534 @@
+{
+ "_comment": "ESP32-C3 (QFN-32) core: 40 MHz crystal beside U0RXD/U0TXD, external SPI flash, CHIP_EN RC, BOOT strap, LNA_IN pi match.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "ESP32-C3",
+   "symbol": "MCU_Espressif:ESP32-C3",
+   "footprint": "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.7x3.7mm"
+  },
+  {
+   "ref": "U2",
+   "value": "W25Q32JVSS",
+   "symbol": "Memory_Flash:W25Q32JVSS",
+   "footprint": "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm"
+  },
+  {
+   "ref": "Y1",
+   "value": "40MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "C1",
+   "value": "10pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "10pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.2"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.31"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.11"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.17"
+  },
+  {
+   "ref": "C7",
+   "value": "1uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "decouples": "U1.18"
+  },
+  {
+   "ref": "C8",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "R1",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C9",
+   "value": "1uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "SW1",
+   "value": "BOOT",
+   "symbol": "Switch:SW_Push",
+   "footprint": "Button_Switch_SMD:SW_SPST_TL3342"
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C10",
+   "value": "1.2pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "L1",
+   "value": "2.7nH",
+   "symbol": "Device:L",
+   "footprint": "Inductor_SMD:L_0402_1005Metric"
+  },
+  {
+   "ref": "C11",
+   "value": "1.8pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "J1",
+   "value": "U.FL",
+   "symbol": "Connector:Conn_Coaxial",
+   "footprint": "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J2",
+   "value": "UART_USB",
+   "symbol": "Connector_Generic:Conn_01x06",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "U1",
+     "31"
+    ],
+    [
+     "U1",
+     "32"
+    ],
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VDD_SPI",
+   "nodes": [
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "C7",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "33"
+    ],
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "C11",
+     "2"
+    ],
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "J2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "XTAL_P",
+   "nodes": [
+    [
+     "U1",
+     "30"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XTAL_N",
+   "nodes": [
+    [
+     "U1",
+     "29"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CHIP_EN",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "C9",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BOOT",
+   "nodes": [
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "SW1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GPIO8",
+   "nodes": [
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "R2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "U0RXD",
+   "nodes": [
+    [
+     "U1",
+     "27"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "U0TXD",
+   "nodes": [
+    [
+     "U1",
+     "28"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DM",
+   "nodes": [
+    [
+     "U1",
+     "25"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DP",
+   "nodes": [
+    [
+     "U1",
+     "26"
+    ],
+    [
+     "J2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "RF_IN",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "C10",
+     "1"
+    ],
+    [
+     "L1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "FL_CS",
+   "nodes": [
+    [
+     "U1",
+     "21"
+    ],
+    [
+     "U2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "FL_CLK",
+   "nodes": [
+    [
+     "U1",
+     "22"
+    ],
+    [
+     "U2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "FL_D",
+   "nodes": [
+    [
+     "U1",
+     "23"
+    ],
+    [
+     "U2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "FL_Q",
+   "nodes": [
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "U2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "FL_WP",
+   "nodes": [
+    [
+     "U1",
+     "20"
+    ],
+    [
+     "U2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "FL_HD",
+   "nodes": [
+    [
+     "U1",
+     "19"
+    ],
+    [
+     "U2",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "ANT",
+   "nodes": [
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "C11",
+     "1"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  }
+ ]
+}

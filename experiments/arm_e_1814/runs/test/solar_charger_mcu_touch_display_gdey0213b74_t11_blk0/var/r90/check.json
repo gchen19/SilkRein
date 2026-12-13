@@ -1,0 +1,180 @@
+{
+ "sch": "var/r90/r90.kicad_sch",
+ "seconds": 2.2,
+ "parity": true,
+ "total": 13,
+ "matched": 13,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {
+  "pin_to_pin": 1
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "user_pose",
+    "anchor_ref": "J6",
+    "owns_refs": [
+     "J6"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J5",
+    "owns_refs": [
+     "J5"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U7",
+    "owns_refs": [
+     "U7"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C27",
+    "owns_refs": [
+     "C27"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C29",
+    "owns_refs": [
+     "C29"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "Q1",
+    "owns_refs": [
+     "Q1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L4",
+    "owns_refs": [
+     "L4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D3",
+    "owns_refs": [
+     "D3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R17",
+    "owns_refs": [
+     "R17"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R4",
+    "owns_refs": [
+     "R4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C26",
+    "owns_refs": [
+     "C26"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C33",
+    "owns_refs": [
+     "C33"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D3",
+    "owns_refs": [
+     "C28",
+     "D1",
+     "D2",
+     "L4",
+     "Q1"
+    ],
+    "owns_nets": [
+     "Net-(D1-K)",
+     "Net-(D3-A)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J6",
+    "owns_refs": [
+     "C25"
+    ],
+    "owns_nets": [
+     "Net-(J6-Pin_5)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J6",
+    "owns_refs": [
+     "C30"
+    ],
+    "owns_nets": [
+     "Net-(J6-Pin_18)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J6",
+    "owns_refs": [
+     "C31"
+    ],
+    "owns_nets": [
+     "Net-(J6-Pin_20)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J6",
+    "owns_refs": [
+     "C32"
+    ],
+    "owns_nets": [
+     "Net-(J6-Pin_22)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J6",
+    "owns_refs": [
+     "C34"
+    ],
+    "owns_nets": [
+     "Net-(J6-Pin_24)"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 2
+ }
+}

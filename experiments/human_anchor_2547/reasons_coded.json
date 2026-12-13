@@ -1,0 +1,219 @@
+{
+ "ballot_id": "pcb_anchor2_2547",
+ "exported_at": "2026-11-29T13:26:45.095Z",
+ "note": "Coded after the ballot, with the key open: not blind (PREREGISTRATION.md, analysis item 5). `human` is the engineer's answer in the pair's side names (sealed/key.json); `reason` is verbatim; `codes` are defined in RESULTS.md. The raw answers file (with seconds per pair) is not committed.",
+ "pairs": [
+  {
+   "pid": "p01",
+   "pair": "afe4ch__E6_fable~E7_fable",
+   "human": "E6",
+   "reason": "compact and more organized layout",
+   "codes": [
+    "ORDER"
+   ]
+  },
+  {
+   "pid": "p02",
+   "pair": "rp2040_min__A_fable~A_opus",
+   "human": "y",
+   "reason": "better use of 45 degree angling to reduce impedance inconsistency and more compact. BUT would be good to have more ground fill.",
+   "codes": [
+    "TRACE",
+    "ORDER",
+    "POUR"
+   ]
+  },
+  {
+   "pid": "p03",
+   "pair": "rp2040_min__A_fable~E7_fable",
+   "human": "E7",
+   "reason": "better usage of trace sizing to match current usages",
+   "codes": [
+    "WIDTH"
+   ]
+  },
+  {
+   "pid": "p04",
+   "pair": "rp2040_min__planted__open_net__long",
+   "human": "clean",
+   "reason": "SW2 connections are missing in B",
+   "codes": [
+    "OPEN"
+   ]
+  },
+  {
+   "pid": "p05",
+   "pair": "daq_node__planted__signal_on_plane__4_tracks",
+   "human": "clean",
+   "reason": "minor usage of In1.Cu as a trace path is fine, BUT preferable to not be.",
+   "codes": [
+    "PLANE"
+   ]
+  },
+  {
+   "pid": "p06",
+   "pair": "daq_node__E6_fable~E5_fable",
+   "human": "ref",
+   "reason": "human placement could result in same output, but SWD header pin is exposed on side for possible better access. HOWEVER, it would be preferred to have EMS numbers to identify which board performs better.",
+   "codes": [
+    "ACCESS",
+    "NUM"
+   ]
+  },
+  {
+   "pid": "p07",
+   "pair": "daq_node__E6_opus~E7_opus",
+   "human": "TIE",
+   "reason": "placement of SWD pins on side of board is preferred (so A would be better). BUT it would be ideal to have the board be compact (so B would be better). it would be better to have EMS data to identify which board behaves better instead of the aesthetics.",
+   "codes": [
+    "ACCESS",
+    "ORDER",
+    "NUM"
+   ]
+  },
+  {
+   "pid": "p08",
+   "pair": "daq_node__A~E7_opus",
+   "human": "E7",
+   "reason": "more compact, and enough ground pour. Typically, ground pour helps in reducing emissions and noise, but would be preferred to have an EMS assessment first before coming up with a conclusion",
+   "codes": [
+    "ORDER",
+    "POUR",
+    "NUM"
+   ]
+  },
+  {
+   "pid": "p09",
+   "pair": "afe4ch__A_opus~E7_opus",
+   "human": "A",
+   "reason": "looks cleaner, though it would be preferred to use 45 degree angle or rounded traces for impedance consistency.",
+   "codes": [
+    "ORDER",
+    "TRACE"
+   ]
+  },
+  {
+   "pid": "p10",
+   "pair": "daq_node__E5_fable~E7_opus",
+   "human": "E5_fable",
+   "reason": "compact is more preferred IF there isn't a mechanical housing constraint.",
+   "codes": [
+    "ORDER",
+    "MECH"
+   ]
+  },
+  {
+   "pid": "p11",
+   "pair": "rp2040_min__planted__gnd_pour_removed__all",
+   "human": "clean",
+   "reason": "ideal to have ground pour to potentially reduce emissions and noise - though EMS numbers are needed to confirm. The need for thieving should be considered with designs that have limited copper.",
+   "codes": [
+    "POUR",
+    "NUM",
+    "THIEV"
+   ]
+  },
+  {
+   "pid": "p12",
+   "pair": "daq_node__planted__extra_vias__12",
+   "human": "clean",
+   "reason": "unnecessary usage of via traces to the SWD header pad.",
+   "codes": [
+    "VIAS"
+   ]
+  },
+  {
+   "pid": "p13",
+   "pair": "rp2040_min__identical",
+   "human": "TIE",
+   "reason": "",
+   "codes": []
+  },
+  {
+   "pid": "p14",
+   "pair": "daq_node__planted__gnd_cut_usb__slot",
+   "human": "clean",
+   "reason": "In1.Cu gap in A might be a concern - what's needed are EMS numbers to justify why that copper was not poured in.",
+   "codes": [
+    "PLANE",
+    "NUM"
+   ]
+  },
+  {
+   "pid": "p15",
+   "pair": "daq_node__planted__decap_far__20mm",
+   "human": "TIE",
+   "reason": "near visually indistinguishable to human eye - this should require EMS results to determine if better.",
+   "codes": [
+    "SAME",
+    "NUM"
+   ]
+  },
+  {
+   "pid": "p16",
+   "pair": "rp2040_min__planted__decap_far__10mm",
+   "human": "clean",
+   "reason": "jagged connection on B.Cu to connect C15 decoupling cap on B is not good design",
+   "codes": [
+    "ROUTE"
+   ]
+  },
+  {
+   "pid": "p17",
+   "pair": "rp2040_min__A_fable~A_sonnet",
+   "human": "TIE",
+   "reason": "decoupling caps placed on bottom or top is relative - what should be considered in EMS results on which performs better electrically.",
+   "codes": [
+    "DSIDE",
+    "NUM"
+   ]
+  },
+  {
+   "pid": "p18",
+   "pair": "daq_node__E6_fable~E7_fable",
+   "human": "TIE",
+   "reason": "styling is fine; artwork looks OK, whether decaps are put on bottom or top is irrelevant - what is important is an EMS PDN analysis determining which one behaves better.",
+   "codes": [
+    "DSIDE",
+    "NUM"
+   ]
+  },
+  {
+   "pid": "p19",
+   "pair": "afe4ch__A_opus~A_sonnet",
+   "human": "x",
+   "reason": "compact design is preferred if no mechanical constraints are put in .",
+   "codes": [
+    "ORDER",
+    "MECH"
+   ]
+  },
+  {
+   "pid": "p20",
+   "pair": "daq_node__planted__open_net__short",
+   "human": "TIE",
+   "reason": "artwork is near visually indistinguishable.",
+   "codes": [
+    "SAME"
+   ]
+  },
+  {
+   "pid": "p21",
+   "pair": "daq_node__identical",
+   "human": "TIE",
+   "reason": "",
+   "codes": []
+  },
+  {
+   "pid": "p22",
+   "pair": "daq_node__E7_fable~E7_opus",
+   "human": "x",
+   "reason": "compact layouts are preferred if no mechanical constraints. EMS/PDN data should be used in this decision instead of artwork",
+   "codes": [
+    "ORDER",
+    "MECH",
+    "NUM"
+   ]
+  }
+ ]
+}

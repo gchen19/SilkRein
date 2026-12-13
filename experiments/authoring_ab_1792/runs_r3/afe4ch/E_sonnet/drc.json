@@ -1,0 +1,1847 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-09-29T12:12:27",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "key": "silk_over_copper"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "schematic_parity": [
+        {
+            "description": "Pad net (AIN1_F) doesn't match net given by schematic (/AIN1_F)",
+            "items": [
+                {
+                    "description": "Pad 1 [AIN1_F] of C1 on F.Cu",
+                    "pos": {
+                        "x": 36.0,
+                        "y": 11.975
+                    },
+                    "uuid": "c7ad6ab8-1f5d-4901-9bf4-61cfd1a2494e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC1) doesn't match net given by schematic (/ADC1)",
+            "items": [
+                {
+                    "description": "Pad 1 [ADC1] of C2 on F.Cu",
+                    "pos": {
+                        "x": 43.4,
+                        "y": 15.375
+                    },
+                    "uuid": "54aea090-0f36-4037-9368-0332b046da2f"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN2_F) doesn't match net given by schematic (/AIN2_F)",
+            "items": [
+                {
+                    "description": "Pad 1 [AIN2_F] of C3 on F.Cu",
+                    "pos": {
+                        "x": 28.0,
+                        "y": 11.975
+                    },
+                    "uuid": "57470cbc-ddfd-4de3-b304-75d60010851b"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC2) doesn't match net given by schematic (Net-(U2-AIN1))",
+            "items": [
+                {
+                    "description": "Pad 1 [ADC2] of C4 on F.Cu",
+                    "pos": {
+                        "x": 20.6,
+                        "y": 15.375
+                    },
+                    "uuid": "6b001b41-ac23-4e0f-8ff1-d5d15b304e17"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN3_F) doesn't match net given by schematic (/AIN3_F)",
+            "items": [
+                {
+                    "description": "Pad 1 [AIN3_F] of C5 on F.Cu",
+                    "pos": {
+                        "x": 28.0,
+                        "y": 34.025
+                    },
+                    "uuid": "7610b1ab-f580-4d9d-ad0c-72bd4206d44c"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC3) doesn't match net given by schematic (/ADC3)",
+            "items": [
+                {
+                    "description": "Pad 1 [ADC3] of C6 on F.Cu",
+                    "pos": {
+                        "x": 20.6,
+                        "y": 30.625
+                    },
+                    "uuid": "ba074578-abd5-4ba4-89d0-48f62e2be660"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN4_F) doesn't match net given by schematic (/AIN4_F)",
+            "items": [
+                {
+                    "description": "Pad 1 [AIN4_F] of C7 on F.Cu",
+                    "pos": {
+                        "x": 36.0,
+                        "y": 34.025
+                    },
+                    "uuid": "bf98e5b7-71ac-45cc-98c4-f720395fa522"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC4) doesn't match net given by schematic (/ADC4)",
+            "items": [
+                {
+                    "description": "Pad 1 [ADC4] of C8 on F.Cu",
+                    "pos": {
+                        "x": 43.4,
+                        "y": 30.625
+                    },
+                    "uuid": "674493d7-6228-49fd-8fbc-3899fd8fdf13"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (LED_PWR) doesn't match net given by schematic (Net-(D1-A))",
+            "items": [
+                {
+                    "description": "Pad 2 [LED_PWR] of D1 on F.Cu",
+                    "pos": {
+                        "x": 54.2125,
+                        "y": 40.0
+                    },
+                    "uuid": "afd80245-9504-49c4-9c6a-559898ebe379"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN1_F) doesn't match net given by schematic (/AIN1_F)",
+            "items": [
+                {
+                    "description": "Pad 3 [AIN1_F] of D2 on F.Cu",
+                    "pos": {
+                        "x": 33.6625,
+                        "y": 14.8
+                    },
+                    "uuid": "32fe4490-c95d-4cc4-89ce-a8940038aafe"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN2_F) doesn't match net given by schematic (/AIN2_F)",
+            "items": [
+                {
+                    "description": "Pad 3 [AIN2_F] of D3 on F.Cu",
+                    "pos": {
+                        "x": 30.3375,
+                        "y": 14.8
+                    },
+                    "uuid": "da253891-ae01-4036-ba34-4746c7b9ec40"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN3_F) doesn't match net given by schematic (/AIN3_F)",
+            "items": [
+                {
+                    "description": "Pad 3 [AIN3_F] of D4 on F.Cu",
+                    "pos": {
+                        "x": 30.3375,
+                        "y": 31.2
+                    },
+                    "uuid": "a94301a1-9c70-43c1-9e68-9061b41dccf1"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN4_F) doesn't match net given by schematic (/AIN4_F)",
+            "items": [
+                {
+                    "description": "Pad 3 [AIN4_F] of D5 on F.Cu",
+                    "pos": {
+                        "x": 33.6625,
+                        "y": 31.2
+                    },
+                    "uuid": "5ff1bf4f-a5d5-4e52-b7c0-c789b0eb1e20"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 3.0,
+                        "y": 18.0
+                    },
+                    "uuid": "f35bcf8a-de2e-5122-b124-292c06e499b1"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (AIN1_RAW) doesn't match net given by schematic (/AIN1_RAW)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [AIN1_RAW] of J1",
+                    "pos": {
+                        "x": 3.0,
+                        "y": 18.0
+                    },
+                    "uuid": "348f999c-434d-4508-a23b-e6772b94bcda"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN2_RAW) doesn't match net given by schematic (/AIN2_RAW)",
+            "items": [
+                {
+                    "description": "PTH pad 2 [AIN2_RAW] of J1",
+                    "pos": {
+                        "x": 3.0,
+                        "y": 20.54
+                    },
+                    "uuid": "642ac052-afce-4950-a140-0c607f3bc82a"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN3_RAW) doesn't match net given by schematic (/AIN3_RAW)",
+            "items": [
+                {
+                    "description": "PTH pad 3 [AIN3_RAW] of J1",
+                    "pos": {
+                        "x": 3.0,
+                        "y": 23.08
+                    },
+                    "uuid": "136ef7c1-74ca-4276-85c9-95c70dc279ed"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN4_RAW) doesn't match net given by schematic (/AIN4_RAW)",
+            "items": [
+                {
+                    "description": "PTH pad 4 [AIN4_RAW] of J1",
+                    "pos": {
+                        "x": 3.0,
+                        "y": 25.62
+                    },
+                    "uuid": "baf1dfaa-0fbf-4104-9533-2b92ab229c5c"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 66.0,
+                        "y": 13.0
+                    },
+                    "uuid": "9cc49f9a-01fb-5503-9da8-a7f437024dd0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (SDA) doesn't match net given by schematic (/SDA)",
+            "items": [
+                {
+                    "description": "PTH pad 3 [SDA] of J2",
+                    "pos": {
+                        "x": 66.0,
+                        "y": 18.08
+                    },
+                    "uuid": "37578533-e6a5-4747-b3c6-14190515ad4f"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (SCL) doesn't match net given by schematic (/SCL)",
+            "items": [
+                {
+                    "description": "PTH pad 4 [SCL] of J2",
+                    "pos": {
+                        "x": 66.0,
+                        "y": 20.62
+                    },
+                    "uuid": "018c1f4a-070f-4a2b-87d9-0133d492bc81"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ALERT) doesn't match net given by schematic (/ALERT)",
+            "items": [
+                {
+                    "description": "PTH pad 5 [ALERT] of J2",
+                    "pos": {
+                        "x": 66.0,
+                        "y": 23.16
+                    },
+                    "uuid": "63cb7420-4455-4dd1-8535-9edad8821f00"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN1_RAW) doesn't match net given by schematic (/AIN1_RAW)",
+            "items": [
+                {
+                    "description": "Pad 1 [AIN1_RAW] of R1 on F.Cu",
+                    "pos": {
+                        "x": 33.66,
+                        "y": 10.375
+                    },
+                    "uuid": "6142d154-9a1b-4aa1-b864-069fe5ceb67b"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN1_F) doesn't match net given by schematic (/AIN1_F)",
+            "items": [
+                {
+                    "description": "Pad 2 [AIN1_F] of R1 on F.Cu",
+                    "pos": {
+                        "x": 33.66,
+                        "y": 12.025
+                    },
+                    "uuid": "28779e61-c2d1-4d9d-8122-9c0e8e2f343d"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP1) doesn't match net given by schematic (Net-(R2-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 1 [AMP1] of R2 on F.Cu",
+                    "pos": {
+                        "x": 40.225,
+                        "y": 17.3
+                    },
+                    "uuid": "e9f39479-f6eb-488c-b73a-088faa7f0cbf"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB1) doesn't match net given by schematic (Net-(U1A--))",
+            "items": [
+                {
+                    "description": "Pad 2 [FB1] of R2 on F.Cu",
+                    "pos": {
+                        "x": 38.575,
+                        "y": 17.3
+                    },
+                    "uuid": "1635b27f-e42a-4d11-8b2e-c022a0dff9ea"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB1) doesn't match net given by schematic (Net-(U1A--))",
+            "items": [
+                {
+                    "description": "Pad 1 [FB1] of R3 on F.Cu",
+                    "pos": {
+                        "x": 37.2,
+                        "y": 15.425
+                    },
+                    "uuid": "87beccc3-25bb-4585-a4f8-f28af2de1246"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP1) doesn't match net given by schematic (Net-(R2-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 1 [AMP1] of R4 on F.Cu",
+                    "pos": {
+                        "x": 41.775,
+                        "y": 17.3
+                    },
+                    "uuid": "7ee90c5c-0407-4348-a0ca-72c43d2fc449"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC1) doesn't match net given by schematic (/ADC1)",
+            "items": [
+                {
+                    "description": "Pad 2 [ADC1] of R4 on F.Cu",
+                    "pos": {
+                        "x": 43.425,
+                        "y": 17.3
+                    },
+                    "uuid": "deb36fe6-4795-47a8-8847-182ea12fde9e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN2_RAW) doesn't match net given by schematic (/AIN2_RAW)",
+            "items": [
+                {
+                    "description": "Pad 1 [AIN2_RAW] of R5 on F.Cu",
+                    "pos": {
+                        "x": 30.34,
+                        "y": 10.375
+                    },
+                    "uuid": "f90a882c-9cb9-4937-bd21-441c55b53549"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN2_F) doesn't match net given by schematic (/AIN2_F)",
+            "items": [
+                {
+                    "description": "Pad 2 [AIN2_F] of R5 on F.Cu",
+                    "pos": {
+                        "x": 30.34,
+                        "y": 12.025
+                    },
+                    "uuid": "e5fc75c1-4730-4b29-8e52-f877df7b83e4"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP2) doesn't match net given by schematic (Net-(R6-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 1 [AMP2] of R6 on F.Cu",
+                    "pos": {
+                        "x": 23.775,
+                        "y": 17.3
+                    },
+                    "uuid": "0e9cd048-d8f9-4a39-95a2-c42509fa285c"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB2) doesn't match net given by schematic (Net-(U1B--))",
+            "items": [
+                {
+                    "description": "Pad 2 [FB2] of R6 on F.Cu",
+                    "pos": {
+                        "x": 25.425,
+                        "y": 17.3
+                    },
+                    "uuid": "82b8dc92-1ed7-45a5-b159-867c2237dda5"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB2) doesn't match net given by schematic (Net-(U1B--))",
+            "items": [
+                {
+                    "description": "Pad 1 [FB2] of R7 on F.Cu",
+                    "pos": {
+                        "x": 26.8,
+                        "y": 15.425
+                    },
+                    "uuid": "f3824830-58ca-4cb5-9556-c8d50f3a9f71"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP2) doesn't match net given by schematic (Net-(R6-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 1 [AMP2] of R8 on F.Cu",
+                    "pos": {
+                        "x": 22.225,
+                        "y": 17.3
+                    },
+                    "uuid": "8a3d4a96-7753-4ccb-b881-d695212ef389"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC2) doesn't match net given by schematic (Net-(U2-AIN1))",
+            "items": [
+                {
+                    "description": "Pad 2 [ADC2] of R8 on F.Cu",
+                    "pos": {
+                        "x": 20.575,
+                        "y": 17.3
+                    },
+                    "uuid": "b4b326c5-59ce-46b9-94ed-6959cbb73441"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN3_RAW) doesn't match net given by schematic (/AIN3_RAW)",
+            "items": [
+                {
+                    "description": "Pad 1 [AIN3_RAW] of R9 on F.Cu",
+                    "pos": {
+                        "x": 30.34,
+                        "y": 35.625
+                    },
+                    "uuid": "ec007cdb-1e37-42f6-9fe7-dfe8bbecbc95"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN3_F) doesn't match net given by schematic (/AIN3_F)",
+            "items": [
+                {
+                    "description": "Pad 2 [AIN3_F] of R9 on F.Cu",
+                    "pos": {
+                        "x": 30.34,
+                        "y": 33.975
+                    },
+                    "uuid": "74c6dc3f-e869-47b5-be97-add52da416d0"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP3) doesn't match net given by schematic (Net-(R10-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 1 [AMP3] of R10 on F.Cu",
+                    "pos": {
+                        "x": 23.775,
+                        "y": 28.7
+                    },
+                    "uuid": "3bce9c98-27d8-4c92-b301-da8581895972"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB3) doesn't match net given by schematic (Net-(U1C--))",
+            "items": [
+                {
+                    "description": "Pad 2 [FB3] of R10 on F.Cu",
+                    "pos": {
+                        "x": 25.425,
+                        "y": 28.7
+                    },
+                    "uuid": "2caaa1cf-702a-44ee-a3e7-939625c64685"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB3) doesn't match net given by schematic (Net-(U1C--))",
+            "items": [
+                {
+                    "description": "Pad 1 [FB3] of R11 on F.Cu",
+                    "pos": {
+                        "x": 26.8,
+                        "y": 30.575
+                    },
+                    "uuid": "63c5b8b3-baa5-49a4-a4f5-72cebf8ba99b"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP3) doesn't match net given by schematic (Net-(R10-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 1 [AMP3] of R12 on F.Cu",
+                    "pos": {
+                        "x": 22.225,
+                        "y": 28.7
+                    },
+                    "uuid": "bef802b1-cd41-4de8-b930-25fd461d24e5"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC3) doesn't match net given by schematic (/ADC3)",
+            "items": [
+                {
+                    "description": "Pad 2 [ADC3] of R12 on F.Cu",
+                    "pos": {
+                        "x": 20.575,
+                        "y": 28.7
+                    },
+                    "uuid": "feb7c730-0725-4c92-9753-394c187d0dad"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN4_RAW) doesn't match net given by schematic (/AIN4_RAW)",
+            "items": [
+                {
+                    "description": "Pad 1 [AIN4_RAW] of R13 on F.Cu",
+                    "pos": {
+                        "x": 33.66,
+                        "y": 35.625
+                    },
+                    "uuid": "79610a55-099b-4cb0-9ab1-6d03e03eec1e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN4_F) doesn't match net given by schematic (/AIN4_F)",
+            "items": [
+                {
+                    "description": "Pad 2 [AIN4_F] of R13 on F.Cu",
+                    "pos": {
+                        "x": 33.66,
+                        "y": 33.975
+                    },
+                    "uuid": "90e8adb2-7eba-4702-b7ae-39d4dc8a166b"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP4) doesn't match net given by schematic (Net-(R14-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 1 [AMP4] of R14 on F.Cu",
+                    "pos": {
+                        "x": 40.225,
+                        "y": 28.7
+                    },
+                    "uuid": "99724467-f337-463e-9991-ef07d24b1e96"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB4) doesn't match net given by schematic (Net-(U1D--))",
+            "items": [
+                {
+                    "description": "Pad 2 [FB4] of R14 on F.Cu",
+                    "pos": {
+                        "x": 38.575,
+                        "y": 28.7
+                    },
+                    "uuid": "0c598197-77d7-4980-8362-20cf540c00dd"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB4) doesn't match net given by schematic (Net-(U1D--))",
+            "items": [
+                {
+                    "description": "Pad 1 [FB4] of R15 on F.Cu",
+                    "pos": {
+                        "x": 37.2,
+                        "y": 30.575
+                    },
+                    "uuid": "e49f5401-c2e8-4b88-a956-8ec5939d33ff"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP4) doesn't match net given by schematic (Net-(R14-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 1 [AMP4] of R16 on F.Cu",
+                    "pos": {
+                        "x": 41.775,
+                        "y": 28.7
+                    },
+                    "uuid": "7f80c887-e7e1-4c5f-8019-528ab7f6ec14"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC4) doesn't match net given by schematic (/ADC4)",
+            "items": [
+                {
+                    "description": "Pad 2 [ADC4] of R16 on F.Cu",
+                    "pos": {
+                        "x": 43.425,
+                        "y": 28.7
+                    },
+                    "uuid": "07dfeefb-3b84-4368-b5d6-1140eb6aef88"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R17",
+                    "pos": {
+                        "x": 52.0,
+                        "y": 40.0
+                    },
+                    "uuid": "f2a96e4d-acf0-58c8-9c4f-a8ee120b4ab0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (LED_PWR) doesn't match net given by schematic (Net-(D1-A))",
+            "items": [
+                {
+                    "description": "Pad 2 [LED_PWR] of R17 on F.Cu",
+                    "pos": {
+                        "x": 52.825,
+                        "y": 40.0
+                    },
+                    "uuid": "dbd4c8ef-19ff-4450-98b1-1d19e4f23134"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (SDA) doesn't match net given by schematic (/SDA)",
+            "items": [
+                {
+                    "description": "Pad 2 [SDA] of R18 on F.Cu",
+                    "pos": {
+                        "x": 57.825,
+                        "y": 29.5
+                    },
+                    "uuid": "76d82025-abb1-48ae-9449-9388c1aac40e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (SCL) doesn't match net given by schematic (/SCL)",
+            "items": [
+                {
+                    "description": "Pad 2 [SCL] of R19 on F.Cu",
+                    "pos": {
+                        "x": 57.825,
+                        "y": 31.8
+                    },
+                    "uuid": "323d5abe-85d4-40b1-b2e2-bb61c21d6a7e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ALERT) doesn't match net given by schematic (/ALERT)",
+            "items": [
+                {
+                    "description": "Pad 2 [ALERT] of R20 on F.Cu",
+                    "pos": {
+                        "x": 57.825,
+                        "y": 17.5
+                    },
+                    "uuid": "5875424d-433c-4e0c-b0c6-110ed64e69bf"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP1) doesn't match net given by schematic (Net-(R2-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 1 [AMP1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.81,
+                        "y": 20.525
+                    },
+                    "uuid": "e0074f11-1663-494b-b3a9-e697dcd67cf2"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB1) doesn't match net given by schematic (Net-(U1A--))",
+            "items": [
+                {
+                    "description": "Pad 2 [FB1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 34.54,
+                        "y": 20.525
+                    },
+                    "uuid": "698a1a4d-0c60-48e5-b2ab-450b2d44cf7b"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN1_F) doesn't match net given by schematic (/AIN1_F)",
+            "items": [
+                {
+                    "description": "Pad 3 [AIN1_F] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.27,
+                        "y": 20.525
+                    },
+                    "uuid": "1ccd9e55-2898-4476-8501-a61fdd775894"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN2_F) doesn't match net given by schematic (/AIN2_F)",
+            "items": [
+                {
+                    "description": "Pad 5 [AIN2_F] of U1 on F.Cu",
+                    "pos": {
+                        "x": 30.73,
+                        "y": 20.525
+                    },
+                    "uuid": "5916d398-5113-4a84-8beb-81bc63fe4d25"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB2) doesn't match net given by schematic (Net-(U1B--))",
+            "items": [
+                {
+                    "description": "Pad 6 [FB2] of U1 on F.Cu",
+                    "pos": {
+                        "x": 29.46,
+                        "y": 20.525
+                    },
+                    "uuid": "f287f196-eb88-4a3e-b61d-948e8c01291b"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP2) doesn't match net given by schematic (Net-(R6-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 7 [AMP2] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.19,
+                        "y": 20.525
+                    },
+                    "uuid": "a16b53a7-df4c-4934-8fa1-2a7bbdb4bb65"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP3) doesn't match net given by schematic (Net-(R10-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 8 [AMP3] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.19,
+                        "y": 25.475
+                    },
+                    "uuid": "c4aea7e9-1c6f-4801-813a-a096ac3848aa"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB3) doesn't match net given by schematic (Net-(U1C--))",
+            "items": [
+                {
+                    "description": "Pad 9 [FB3] of U1 on F.Cu",
+                    "pos": {
+                        "x": 29.46,
+                        "y": 25.475
+                    },
+                    "uuid": "457fc250-8b83-49c6-bb61-4f99e373476c"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN3_F) doesn't match net given by schematic (/AIN3_F)",
+            "items": [
+                {
+                    "description": "Pad 10 [AIN3_F] of U1 on F.Cu",
+                    "pos": {
+                        "x": 30.73,
+                        "y": 25.475
+                    },
+                    "uuid": "f1157eaf-4e5d-4b8c-bc89-d453e0eb0c3e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AIN4_F) doesn't match net given by schematic (/AIN4_F)",
+            "items": [
+                {
+                    "description": "Pad 12 [AIN4_F] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.27,
+                        "y": 25.475
+                    },
+                    "uuid": "096042ef-cf2c-4752-845c-8ab8b386f43e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (FB4) doesn't match net given by schematic (Net-(U1D--))",
+            "items": [
+                {
+                    "description": "Pad 13 [FB4] of U1 on F.Cu",
+                    "pos": {
+                        "x": 34.54,
+                        "y": 25.475
+                    },
+                    "uuid": "4e18f3de-62a1-4f84-b4c4-39c5699e0f4c"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (AMP4) doesn't match net given by schematic (Net-(R14-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 14 [AMP4] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.81,
+                        "y": 25.475
+                    },
+                    "uuid": "02f32142-ce32-455f-bf0a-44e9a55fb551"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ALERT) doesn't match net given by schematic (/ALERT)",
+            "items": [
+                {
+                    "description": "Pad 2 [ALERT] of U2 on F.Cu",
+                    "pos": {
+                        "x": 52.5,
+                        "y": 20.85
+                    },
+                    "uuid": "cb7e4236-5e85-449f-aad2-d2ba7a1e4392"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC1) doesn't match net given by schematic (/ADC1)",
+            "items": [
+                {
+                    "description": "Pad 4 [ADC1] of U2 on F.Cu",
+                    "pos": {
+                        "x": 51.5,
+                        "y": 20.85
+                    },
+                    "uuid": "76651316-0c07-4331-a656-2a35bf388190"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC2) doesn't match net given by schematic (Net-(U2-AIN1))",
+            "items": [
+                {
+                    "description": "Pad 5 [ADC2] of U2 on F.Cu",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 20.85
+                    },
+                    "uuid": "8da704ef-3025-43a4-b773-b2ecdc2b875c"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC3) doesn't match net given by schematic (/ADC3)",
+            "items": [
+                {
+                    "description": "Pad 6 [ADC3] of U2 on F.Cu",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 25.15
+                    },
+                    "uuid": "21f8fa40-1a54-453c-beb7-2d72dceea782"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (ADC4) doesn't match net given by schematic (/ADC4)",
+            "items": [
+                {
+                    "description": "Pad 7 [ADC4] of U2 on F.Cu",
+                    "pos": {
+                        "x": 51.5,
+                        "y": 25.15
+                    },
+                    "uuid": "ad47ef6f-383b-4e5b-a5e6-e0fc796c6a07"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (SDA) doesn't match net given by schematic (/SDA)",
+            "items": [
+                {
+                    "description": "Pad 9 [SDA] of U2 on F.Cu",
+                    "pos": {
+                        "x": 52.5,
+                        "y": 25.15
+                    },
+                    "uuid": "2b4c9e93-c5e8-4675-a9f4-75cd5eb9a2a0"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (SCL) doesn't match net given by schematic (/SCL)",
+            "items": [
+                {
+                    "description": "Pad 10 [SCL] of U2 on F.Cu",
+                    "pos": {
+                        "x": 53.0,
+                        "y": 25.15
+                    },
+                    "uuid": "1ce9a27f-8246-45db-8d67-9cc5d877934b"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        }
+    ],
+    "source": "afe4ch.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint U3",
+                    "pos": {
+                        "x": 58.0,
+                        "y": 6.0
+                    },
+                    "uuid": "2dd0120e-93d3-56c0-876c-119e2ea2d8ee"
+                },
+                {
+                    "description": "Footprint C12",
+                    "pos": {
+                        "x": 62.0,
+                        "y": 10.5
+                    },
+                    "uuid": "564c77d0-ba0f-5666-b86c-6866ec2e3870"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint D3",
+                    "pos": {
+                        "x": 29.4,
+                        "y": 14.8
+                    },
+                    "uuid": "33b562e3-036f-5a51-9675-b47f58a2246e"
+                },
+                {
+                    "description": "Footprint R7",
+                    "pos": {
+                        "x": 26.8,
+                        "y": 14.6
+                    },
+                    "uuid": "7467bc2b-d8b3-5af3-a760-3ca41cef6956"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint R3",
+                    "pos": {
+                        "x": 37.2,
+                        "y": 14.6
+                    },
+                    "uuid": "4b4a982a-a9d0-5a26-b8b1-b96fb23b3a9b"
+                },
+                {
+                    "description": "Footprint D2",
+                    "pos": {
+                        "x": 34.6,
+                        "y": 14.8
+                    },
+                    "uuid": "ed972a09-b25f-5e30-9008-305f46e8f7e7"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint D5",
+                    "pos": {
+                        "x": 34.6,
+                        "y": 31.2
+                    },
+                    "uuid": "75c49ce3-ddb8-5a66-9f09-e85f70038349"
+                },
+                {
+                    "description": "Footprint R15",
+                    "pos": {
+                        "x": 37.2,
+                        "y": 31.4
+                    },
+                    "uuid": "9314ede3-de58-5462-983f-a3017cda0a0e"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint D4",
+                    "pos": {
+                        "x": 29.4,
+                        "y": 31.2
+                    },
+                    "uuid": "a2961e5c-fdb3-552c-8c2d-350b031d785a"
+                },
+                {
+                    "description": "Footprint R11",
+                    "pos": {
+                        "x": 26.8,
+                        "y": 31.4
+                    },
+                    "uuid": "b697b604-afe3-50e2-b894-2492321f82f0"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of U2 on F.Silkscreen",
+                    "pos": {
+                        "x": 53.61,
+                        "y": 21.39
+                    },
+                    "uuid": "acbd7170-cea2-46d8-ad99-4716c6e881a2"
+                },
+                {
+                    "description": "Reference field of U2",
+                    "pos": {
+                        "x": 54.45,
+                        "y": 23.0
+                    },
+                    "uuid": "ced19405-6e10-4ca5-9c28-ae34e6cb03d0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C9 on F.Silkscreen",
+                    "pos": {
+                        "x": 31.49,
+                        "y": 17.04058
+                    },
+                    "uuid": "4d60f1c1-e42e-4c91-804d-abd5b742022f"
+                },
+                {
+                    "description": "Reference field of C9",
+                    "pos": {
+                        "x": 30.57,
+                        "y": 16.9
+                    },
+                    "uuid": "80537f9a-ce3a-475b-b240-e0fa095dcdaa"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C9",
+                    "pos": {
+                        "x": 30.57,
+                        "y": 16.9
+                    },
+                    "uuid": "80537f9a-ce3a-475b-b240-e0fa095dcdaa"
+                },
+                {
+                    "description": "Segment of D3 on F.Silkscreen",
+                    "pos": {
+                        "x": 30.16,
+                        "y": 15.36
+                    },
+                    "uuid": "d1298262-6534-4af7-ab51-4e1dca13b4c8"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C1",
+                    "pos": {
+                        "x": 34.57,
+                        "y": 11.2
+                    },
+                    "uuid": "6e517632-6217-4140-8413-6cb074c7bb53"
+                },
+                {
+                    "description": "Reference field of R1",
+                    "pos": {
+                        "x": 35.09,
+                        "y": 11.2
+                    },
+                    "uuid": "e1fbcd49-77aa-4804-9887-77ad75aeaf51"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C1 on F.Silkscreen",
+                    "pos": {
+                        "x": 35.49,
+                        "y": 11.34058
+                    },
+                    "uuid": "cb99b6d8-3c7e-454b-a187-3e95b50cd10c"
+                },
+                {
+                    "description": "Reference field of R1",
+                    "pos": {
+                        "x": 35.09,
+                        "y": 11.2
+                    },
+                    "uuid": "e1fbcd49-77aa-4804-9887-77ad75aeaf51"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C3 on F.Silkscreen",
+                    "pos": {
+                        "x": 27.49,
+                        "y": 11.34058
+                    },
+                    "uuid": "8caa8577-132e-48ee-b7ba-5de183f82713"
+                },
+                {
+                    "description": "Reference field of C3",
+                    "pos": {
+                        "x": 26.57,
+                        "y": 11.2
+                    },
+                    "uuid": "c11f5449-c183-4c9c-a9a6-558824712de4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of R3",
+                    "pos": {
+                        "x": 35.77,
+                        "y": 14.6
+                    },
+                    "uuid": "780e3f66-908a-4d37-a88f-38574db9b9d8"
+                },
+                {
+                    "description": "Segment of D2 on F.Silkscreen",
+                    "pos": {
+                        "x": 35.36,
+                        "y": 14.41
+                    },
+                    "uuid": "86bf6333-8951-42eb-9371-37eb715255c5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Polygon of D2 on F.Silkscreen",
+                    "pos": {
+                        "x": 35.9,
+                        "y": 15.18
+                    },
+                    "uuid": "1b20ef01-cb12-463e-b301-5b843c1b51a5"
+                },
+                {
+                    "description": "Reference field of R3",
+                    "pos": {
+                        "x": 35.77,
+                        "y": 14.6
+                    },
+                    "uuid": "780e3f66-908a-4d37-a88f-38574db9b9d8"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C5 on F.Silkscreen",
+                    "pos": {
+                        "x": 28.51,
+                        "y": 34.65942
+                    },
+                    "uuid": "b727f236-fec3-4506-b9fe-51a653c428dc"
+                },
+                {
+                    "description": "Reference field of R9",
+                    "pos": {
+                        "x": 28.91,
+                        "y": 34.8
+                    },
+                    "uuid": "fc1e1dea-5b5e-42be-a98b-ddcf8f3547c4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C5 on F.Silkscreen",
+                    "pos": {
+                        "x": 28.51,
+                        "y": 34.65942
+                    },
+                    "uuid": "b727f236-fec3-4506-b9fe-51a653c428dc"
+                },
+                {
+                    "description": "Reference field of C5",
+                    "pos": {
+                        "x": 29.43,
+                        "y": 34.8
+                    },
+                    "uuid": "ea966726-ba28-4824-98ce-86b63c7c1dd0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C5",
+                    "pos": {
+                        "x": 29.43,
+                        "y": 34.8
+                    },
+                    "uuid": "ea966726-ba28-4824-98ce-86b63c7c1dd0"
+                },
+                {
+                    "description": "Reference field of R9",
+                    "pos": {
+                        "x": 28.91,
+                        "y": 34.8
+                    },
+                    "uuid": "fc1e1dea-5b5e-42be-a98b-ddcf8f3547c4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R11 on F.Silkscreen",
+                    "pos": {
+                        "x": 27.3225,
+                        "y": 31.162742
+                    },
+                    "uuid": "56c7d9f2-f513-44df-b999-09c8ad84c1b8"
+                },
+                {
+                    "description": "Reference field of R11",
+                    "pos": {
+                        "x": 28.23,
+                        "y": 31.4
+                    },
+                    "uuid": "86b318e0-649a-480e-8b61-e433c763a58d"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C6 on F.Silkscreen",
+                    "pos": {
+                        "x": 21.11,
+                        "y": 31.25942
+                    },
+                    "uuid": "04d35960-2c79-475f-ae49-72cb405600f0"
+                },
+                {
+                    "description": "Reference field of C6",
+                    "pos": {
+                        "x": 22.03,
+                        "y": 31.4
+                    },
+                    "uuid": "9a214b5b-8308-447b-90cd-19651888fa9c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Polygon of D4 on F.Silkscreen",
+                    "pos": {
+                        "x": 28.1,
+                        "y": 30.82
+                    },
+                    "uuid": "18fc3475-1730-4667-a18a-319f59fe163c"
+                },
+                {
+                    "description": "Reference field of R11",
+                    "pos": {
+                        "x": 28.23,
+                        "y": 31.4
+                    },
+                    "uuid": "86b318e0-649a-480e-8b61-e433c763a58d"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C8",
+                    "pos": {
+                        "x": 44.83,
+                        "y": 31.4
+                    },
+                    "uuid": "53441329-0eda-45fc-a1f7-22bf4e9f1721"
+                },
+                {
+                    "description": "Segment of C8 on F.Silkscreen",
+                    "pos": {
+                        "x": 43.91,
+                        "y": 31.25942
+                    },
+                    "uuid": "b4471e8e-6c13-4984-820b-5665227d0574"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R18 on F.Silkscreen",
+                    "pos": {
+                        "x": 56.762742,
+                        "y": 30.0225
+                    },
+                    "uuid": "90028361-74eb-4c96-a487-8e8a26f0d010"
+                },
+                {
+                    "description": "Reference field of R19",
+                    "pos": {
+                        "x": 57.0,
+                        "y": 30.37
+                    },
+                    "uuid": "b2c14b9f-ac29-4788-aaf6-01b1b6cdf062"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of U1",
+                    "pos": {
+                        "x": 37.28,
+                        "y": 23.0
+                    },
+                    "uuid": "1bd0b49d-46f1-4890-b17b-6f4c1135f311"
+                },
+                {
+                    "description": "Segment of U1 on F.Silkscreen",
+                    "pos": {
+                        "x": 36.435,
+                        "y": 20.94
+                    },
+                    "uuid": "db14a783-2cce-47b9-9ac2-65255e7cd1f7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R3 on F.Silkscreen",
+                    "pos": {
+                        "x": 36.6775,
+                        "y": 14.837258
+                    },
+                    "uuid": "46e02268-9c2c-4815-8430-6ef262f06e96"
+                },
+                {
+                    "description": "Reference field of R3",
+                    "pos": {
+                        "x": 35.77,
+                        "y": 14.6
+                    },
+                    "uuid": "780e3f66-908a-4d37-a88f-38574db9b9d8"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R9 on F.Silkscreen",
+                    "pos": {
+                        "x": 29.8175,
+                        "y": 35.037258
+                    },
+                    "uuid": "892fe76b-5700-4fcf-8b2e-9b5e4085c767"
+                },
+                {
+                    "description": "Reference field of C5",
+                    "pos": {
+                        "x": 29.43,
+                        "y": 34.8
+                    },
+                    "uuid": "ea966726-ba28-4824-98ce-86b63c7c1dd0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R9 on F.Silkscreen",
+                    "pos": {
+                        "x": 29.8175,
+                        "y": 35.037258
+                    },
+                    "uuid": "892fe76b-5700-4fcf-8b2e-9b5e4085c767"
+                },
+                {
+                    "description": "Reference field of R9",
+                    "pos": {
+                        "x": 28.91,
+                        "y": 34.8
+                    },
+                    "uuid": "fc1e1dea-5b5e-42be-a98b-ddcf8f3547c4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R13 on F.Silkscreen",
+                    "pos": {
+                        "x": 33.1375,
+                        "y": 35.037258
+                    },
+                    "uuid": "f786608e-05c3-424c-9e30-3949ce2d66ba"
+                },
+                {
+                    "description": "Reference field of R13",
+                    "pos": {
+                        "x": 32.23,
+                        "y": 34.8
+                    },
+                    "uuid": "fb49d603-d6f7-4aa2-bbd0-78db1470eea5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C7 on F.Silkscreen",
+                    "pos": {
+                        "x": 36.51,
+                        "y": 34.65942
+                    },
+                    "uuid": "12b19bd9-bd1f-466e-a69b-a345d6670920"
+                },
+                {
+                    "description": "Reference field of C7",
+                    "pos": {
+                        "x": 37.43,
+                        "y": 34.8
+                    },
+                    "uuid": "ee2a5f84-be9e-42f7-8861-6f872c5bf335"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R15 on F.Silkscreen",
+                    "pos": {
+                        "x": 37.7225,
+                        "y": 31.162742
+                    },
+                    "uuid": "3ce2f244-c88a-45e0-931d-e041370d028a"
+                },
+                {
+                    "description": "Reference field of R15",
+                    "pos": {
+                        "x": 38.63,
+                        "y": 31.4
+                    },
+                    "uuid": "debe8771-6c69-4e9a-9411-70d3d6d5bb0f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C9",
+                    "pos": {
+                        "x": 30.57,
+                        "y": 16.9
+                    },
+                    "uuid": "80537f9a-ce3a-475b-b240-e0fa095dcdaa"
+                },
+                {
+                    "description": "Segment of D3 on F.Silkscreen",
+                    "pos": {
+                        "x": 30.16,
+                        "y": 16.36
+                    },
+                    "uuid": "c0c54951-15af-421f-8a9f-a42f1da8ecbf"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C4 on F.Silkscreen",
+                    "pos": {
+                        "x": 20.09,
+                        "y": 14.74058
+                    },
+                    "uuid": "aee3febb-9b56-4c0d-92a6-e58548e4502d"
+                },
+                {
+                    "description": "Reference field of C4",
+                    "pos": {
+                        "x": 19.17,
+                        "y": 14.6
+                    },
+                    "uuid": "fa836ce6-8cbb-4106-a7a0-4417359962f6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        }
+    ]
+}

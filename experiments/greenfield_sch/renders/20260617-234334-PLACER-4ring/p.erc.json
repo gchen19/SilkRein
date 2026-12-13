@@ -1,0 +1,162 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-06-17T23:43:42",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Library symbol issue",
+            "key": "lib_symbol_issues"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/eb674777-2d44-5d30-8c94-4e4cf0ede0e8",
+            "violations": [
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 13 [IO_L1, Passive, Line]",
+                            "pos": {
+                                "x": 1.3843,
+                                "y": 0.9906
+                            },
+                            "uuid": "6112e8bd-8561-5c74-ad72-4362140816a1"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                },
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 12 [IO_T2, Passive, Line]",
+                            "pos": {
+                                "x": 1.4478,
+                                "y": 0.9271
+                            },
+                            "uuid": "37d3b80e-583b-5751-aadd-c9a3fe72b702"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                },
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 16 [IO_L2, Passive, Line]",
+                            "pos": {
+                                "x": 1.3843,
+                                "y": 1.0668
+                            },
+                            "uuid": "180ec1e3-319e-5293-bd11-2bae6d6e3e6f"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                },
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 9 [IO_T1, Passive, Line]",
+                            "pos": {
+                                "x": 1.524,
+                                "y": 0.9271
+                            },
+                            "uuid": "ed0c4f18-2d0f-5774-a593-531c20f2ae95"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                },
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 1 [IO_B1, Passive, Line]",
+                            "pos": {
+                                "x": 1.4478,
+                                "y": 1.1303
+                            },
+                            "uuid": "f89dcfd1-f7ad-5ecf-8f16-72953223b5b1"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                },
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 8 [IO_R2, Passive, Line]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 0.9906
+                            },
+                            "uuid": "2a833528-08ff-5fda-a5f2-19a8828ca8c5"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                },
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 4 [IO_B2, Passive, Line]",
+                            "pos": {
+                                "x": 1.524,
+                                "y": 1.1303
+                            },
+                            "uuid": "355bdea7-e823-5851-a52f-fdf7a88403f9"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                },
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 5 [IO_R1, Passive, Line]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 1.0668
+                            },
+                            "uuid": "e0d29c99-22de-5ca2-b745-cb596e3bba8c"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                }
+            ]
+        }
+    ],
+    "source": "p.kicad_sch"
+}

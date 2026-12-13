@@ -1,0 +1,24 @@
+"""Import an SES onto solar's pre board and grade it (refill + DRC). usage: gradeses.py <ses> <outdir>"""
+import json, shutil, sys, re, collections
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd() / "scripts"))
+import router_bench as rb
+from kicad_mcp.autorouter import dsn as _dsn
+from kicad_mcp.cli import KiCadCli
+SRC = Path("/tmp/scratch")
+ses, out = Path(sys.argv[1]), Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+pre = out / "pre.kicad_pcb"
+for ext in (".kicad_pcb", ".kicad_pro", ".kicad_prl"):
+    shutil.copy(SRC / f"pre{ext}", out / f"pre{ext}")
+b = out / "imp.kicad_pcb"; shutil.copy(pre, b); shutil.copy(pre.with_suffix(".kicad_pro"), b.with_suffix(".kicad_pro"))
+print(_dsn.import_ses(b, ses, b).get("ok"))
+cli = KiCadCli()
+ctx = {"pre": pre, "recipe": None, "circuit": None, "baseline": rb._drc_census(cli, pre, pre)}
+row = rb.grade(b, ctx, cli)
+c = collections.Counter()
+for v in json.load(open(b.with_suffix(".drc.json"))).get("unconnected_items", []):
+    for n in set(re.findall(r"\[([^\]]+)\]", " ".join(i.get("description", "") for i in v["items"]))):
+        c[n.split("/")[-1]] += 1
+row["target_open"] = {n: c[n] for n in ("MCU_RESET", "SWDIO", "DISPLAY_RESET")}
+row["open_nets"] = len(c)
+print(json.dumps({k: row.get(k) for k in ("unconnected","net_new_errors","drc_kinds","vias","track_mm","target_open","open_nets")}))

@@ -1,0 +1,148 @@
+{
+ "board": {
+  "name": "to_gate_unit_pin_1861"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "MCP6004",
+   "symbol": "Amplifier_Operational:MCP6004",
+   "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm",
+   "unit": 1
+  },
+  {
+   "ref": "U1",
+   "value": "MCP6004",
+   "symbol": "Amplifier_Operational:MCP6004",
+   "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm",
+   "unit": 2
+  },
+  {
+   "ref": "U1",
+   "value": "MCP6004",
+   "symbol": "Amplifier_Operational:MCP6004",
+   "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm",
+   "unit": 3
+  },
+  {
+   "ref": "U1",
+   "value": "MCP6004",
+   "symbol": "Amplifier_Operational:MCP6004",
+   "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm",
+   "unit": 4
+  },
+  {
+   "ref": "U1",
+   "value": "MCP6004",
+   "symbol": "Amplifier_Operational:MCP6004",
+   "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm",
+   "unit": 5
+  },
+  {
+   "ref": "R1",
+   "symbol": "Device:R",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "J1",
+   "symbol": "Connector_Generic:Conn_01x04",
+   "value": "J",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+  }
+ ],
+ "nets": [
+  {
+   "name": "OUTA",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "INNB",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "INPA",
+   "nodes": [
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "J1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "VCC",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "J1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "J1",
+     "4"
+    ]
+   ]
+  }
+ ],
+ "draw": [
+  {
+   "place": "U1#u2",
+   "relative_to": "U1#u1",
+   "side": "below",
+   "gap_mm": 5.08
+  },
+  {
+   "anchor": "U1#u1.1",
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "series": "R1"
+    },
+    {
+     "to": "U1#u2.6",
+     "corner": "vh"
+    }
+   ]
+  }
+ ]
+}

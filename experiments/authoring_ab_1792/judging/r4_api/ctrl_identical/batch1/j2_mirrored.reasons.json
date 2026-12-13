@@ -1,0 +1,7 @@
+{
+ "b1_pair_01": "The two layouts look essentially identical: same component placement, same fan-out routing on F.Cu, and the same B.Cu ground and power routing. I found no visible differences in routing, decoupling, crystal placement or silkscreen.",
+ "b1_pair_02": "LEFT and RIGHT look identical in placement, F.Cu and B.Cu routing, vias, ground pours and silkscreen, so there is no meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_04": "The two layouts look essentially identical: same component placement, same F.Cu and B.Cu routing, same power trunk, same vias and silkscreen, with no visible differences in manufacturability or electrical quality.",
+ "b1_pair_19": "In LEFT the ANT label sits clear of the pin 2 number, so it reads as a net label for the pin 1 stub. In RIGHT it sits right beside the \"2\", so it reads as \"2 ANT\" and looks attached to pin 2. The difference is small.",
+ "b1_pair_21": "The two drawings look essentially identical in block placement, component positions, wiring, labels and text legibility. The only differences are slight scale or offset, with no meaningful gain in connectivity clarity or organisation for either side."
+}

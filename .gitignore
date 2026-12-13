@@ -1,0 +1,121 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+# #1443: NO trailing slash. A worktree's venv is a SYMLINK to the main
+# checkout's (that is how they are wired here — `ln -sfn`, no second
+# pip install), and `.venv/` is a directory-only pattern, so git did not
+# ignore it. Every worktree then carried one permanent untracked entry,
+# which `claim.py --adopt` counts as "work that exists nowhere else" and
+# refuses on — and the only ways past that refusal are `git worktree
+# remove` (which git also refuses, for the same symlink) or `--force`,
+# which breaks the refs/silkroute-claims lock (#1141). A guard that can
+# only be cleared by breaking a lock trains people to break locks.
+.venv
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# easyeda2kicad's per-LCSC API response cache — regenerates on demand
+# when the LCSCBackend's use_cache=True (default for the tier-4 fallback).
+.easyeda_cache/
+
+# KiCad transient / user-local
+*.kicad_pro.lck
+~*.lck
+*.kicad_prl
+*-backups/
+fp-info-cache
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+.history/
+.claude/
+
+# Reference corpus (local-only, 340MB of third-party KiCad demos)
+kicad_demos/
+
+# Phase 8 example — transient artifacts regenerated on every
+# build_example.py run. ngspice leaves its .cir/.log in .spice_tmp; the
+# routed copy is overwritten onto two_stage_lpf.kicad_pcb during autoroute,
+# but the sibling .routed.kicad_pcb that older runs produced is obsolete.
+kicad_mcp/examples/*/.spice_tmp/
+kicad_mcp/examples/*/*.routed.kicad_pcb
+
+# kicad-cli erc/drc drop JSON reports next to the input when the caller
+# doesn't override the output path — produced by the perf baseline's
+# verify() probe. Regenerated on every run; not interesting to commit.
+solar_charger/solar_charger.erc.json
+solar_charger/solar_charger.drc.json
+
+# Local render history — visual iteration scratchpad. Contents are
+# transient; only the directory + README + .gitkeep are tracked. See
+# renders/README.md for the layout convention.
+renders/**
+!renders/.gitkeep
+!renders/README.md
+
+# Per-fixture autoplacer scratch — trial schematics from
+# optimize_cluster_multirestart, regenerated on every run.
+kicad_mcp/tests/datasets/hand_authored_references/**/_autoplacer_work/
+
+# Categorized render tree (see the render-outputs skill). Content is gitignored;
+# the category dirs + their .gitkeep + the README are tracked so the
+# convention's structure survives a fresh checkout.
+kicad_mcp/renders/**
+!kicad_mcp/renders/README.md
+!kicad_mcp/renders/pcb/
+!kicad_mcp/renders/pcb/.gitkeep
+!kicad_mcp/renders/schematic/
+!kicad_mcp/renders/schematic/.gitkeep
+!kicad_mcp/renders/footprint/
+!kicad_mcp/renders/footprint/.gitkeep
+
+# Phase-0 verification test scratch — kicad-cli netlist/golden work dirs the
+# netlist-equivalence + negative-control tests serialize into on each run.
+kicad_mcp/tests/_work_netlist/
+kicad_mcp/tests/_work_negctl/
+
+# Local dev scratch — smoke/probe harnesses + their build outputs (the
+# committed place->route->DRC test, test_board_autoroute.py, is the durable
+# version). Kept on disk for fast manual iteration, never committed.
+kicad_mcp/scratch/
+
+# Dev/investigation scratch — dated one-off scripts (investigate/measure/score/
+# render probes), never shipped. These live at the OUTER kicad_mcp/ project dir
+# and in scripts/, NOT inside the importable package kicad_mcp/kicad_mcp/ (whose
+# files sit one level deeper, so this glob can't shadow them). The scripts/ glob
+# is intentionally narrowed to the _investigate_ prefix so it leaves durable
+# helpers like scripts/_orient_*.py tracked.
+kicad_mcp/_*.py
+scripts/_investigate_*.py
+
+# Transient run logs — Freerouting (and other CLI subprocesses) drop logs here
+# on each invocation; sch_gd gate-train (scripts/sch_gd_gate_train.sh) writes
+# per-run pytest output under a timestamped dir here too. Regenerated every run.
+kicad_mcp/logs/
+
+# Third-party TI EVM User's Guides + their layer-artwork crops — copyrighted
+# (don't redistribute) + heavy (~6.7 MB). Kept locally as the rubric-calibration
+# source; the durable record is evm_measured_findings_*.md (text). Same policy as
+# the datasheets under tests/datasets (untracked).
+design/ground_truth_rubrics_2026-06-08/evm_user_guides/
+# transient kicad-cli DRC reports the runner writes next to a graded board
+design/ground_truth_rubrics_2026-06-08/**/*.drc.json
+design/ground_truth_rubrics_2026-06-08/**/*.kicad_mcp.reuse.json
+.venv-wt/
+# Vendor EVM / eval design-file bundles (Gerbers, BOM, fab artwork) kept locally
+# as gold-board references — copyrighted (don't redistribute) + heavy. Same
+# untracked policy as the EVM User's Guides + the datasheets under tests/datasets.
+kicad_mcp/tests/datasets/lt7826/
+
+# Isolated pip-install-e gate venv (sch_gd_gate_train) — local-only.
+.venv-gate/
+
+# e2e agent-eval run outputs (evals/README.md) — append-only, local-only
+evals/runs/

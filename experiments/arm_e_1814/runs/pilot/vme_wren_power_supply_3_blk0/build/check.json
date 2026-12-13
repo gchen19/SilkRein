@@ -1,0 +1,78 @@
+{
+ "sch": "build/vme_wren_power_supply_3_blk0.kicad_sch",
+ "seconds": 10.7,
+ "parity": true,
+ "total": 7,
+ "matched": 7,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {},
+ "layer2": {
+  "engaged": [
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC24",
+    "owns_refs": [
+     "C132"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC24",
+    "owns_refs": [
+     "C136",
+     "R125",
+     "R127"
+    ],
+    "owns_nets": [
+     "Net-(IC24-REFIN)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R125",
+    "owns_refs": [
+     "C135"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC24",
+    "owns_refs": [
+     "C140"
+    ],
+    "owns_nets": [
+     "Net-(IC24-REFOUT)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R134",
+    "owns_refs": [
+     "C126",
+     "IC24"
+    ],
+    "owns_nets": [
+     "Net-(IC24-VOSNS)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC24",
+    "owns_refs": [
+     "C133",
+     "C134",
+     "R134"
+    ],
+    "owns_nets": [
+     "VTT_DDR4-PS"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 2
+ }
+}

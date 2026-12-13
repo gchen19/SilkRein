@@ -1,0 +1,836 @@
+{
+ "issue": 2270,
+ "mpn": "2450AT18A0100001E",
+ "entry_id": "johanson-2450at18a0100001e",
+ "eps_r_block": 33.846,
+ "base_params": {
+  "limb_mm": 1.6,
+  "limb2_mm": 1.6,
+  "limb3_mm": 0.0,
+  "stub_len_mm": 3.2,
+  "eps_r_block": 33.846
+ },
+ "matching": "catalog",
+ "end_criteria": 0.0001,
+ "bars": {
+  "width_6db_hz": 60000000.0,
+  "matched_in_band_max_db": -9.5,
+  "slack_db": 2.0
+ },
+ "runs": {
+  "ladder": {
+   "recorded_at": "2026-10-30T00:23:07Z",
+   "wall_s": 12463.0,
+   "points": [
+    "record (2251-v1)",
+    "tand",
+    "strip",
+    "gap"
+   ]
+  },
+  "ladder2": {
+   "recorded_at": "2026-10-30T00:58:30Z",
+   "wall_s": 4902.3,
+   "points": [
+    "tand01",
+    "tand02"
+   ]
+  },
+  "ladder3": {
+   "recorded_at": "2026-10-30T01:32:15Z",
+   "wall_s": 2950.4,
+   "points": [
+    "gap10"
+   ]
+  }
+ },
+ "rows": [
+  {
+   "name": "record (2251-v1)",
+   "knobs": {},
+   "solved": false,
+   "params": {
+    "limb_mm": 1.6,
+    "limb2_mm": 1.6,
+    "limb3_mm": 0.0,
+    "stub_len_mm": 3.2,
+    "load_nh": 0.0,
+    "eps_r_block": 33.846,
+    "tan_d_block": 0.0,
+    "strip_width_mm": 0.3,
+    "gcpw_gap_mm": null
+   },
+   "raw_f_res_mhz": 2427.95,
+   "raw_detuning_pct": -0.9,
+   "raw_f_res_from": "argmin_s11_fallback",
+   "raw_r_at_res_ohm": 30.976,
+   "raw_dip_6db": {
+    "level_db": -6.0,
+    "width_hz": 36735.6,
+    "lo_hz": 2424792265.0,
+    "hi_hz": 2424829000.6,
+    "min_db": -6.0,
+    "f_min_hz": 2424800000.0,
+    "z_at_lo_ohm": [
+     28.07,
+     -37.45
+    ],
+    "z_at_hi_ohm": [
+     28.07,
+     -37.45
+    ]
+   },
+   "raw_dip_3db": {
+    "level_db": -3.0,
+    "width_hz": 29788968.0,
+    "lo_hz": 2410156347.5,
+    "hi_hz": 2439945315.5,
+    "min_db": -6.0,
+    "f_min_hz": 2424800000.0,
+    "z_at_lo_ohm": [
+     13.97,
+     -32.32
+    ],
+    "z_at_hi_ohm": [
+     27.18,
+     -59.96
+    ]
+   },
+   "raw_dip_6db_width_mhz": 0.04,
+   "raw_dip_3db_width_mhz": 29.79,
+   "z_at_band_mhz": {
+    "2400": [
+     7.4,
+     -36.4
+    ],
+    "2450": [
+     9.0,
+     -62.0
+    ],
+    "2500": [
+     2.5,
+     -48.8
+    ]
+   },
+   "raw_in_band_max_db": -0.39,
+   "matched_f_res_mhz": 2435.3,
+   "matched_in_band_max_db": -0.22,
+   "matched_tracked": 2427950000.0,
+   "tuned_elements": [
+    "9.1nH",
+    "6.8nH"
+   ],
+   "tuned_in_band_max_db": -1.32,
+   "tuned_bw_10db_mhz": 0.0,
+   "eta_rad": null,
+   "eta_rad_at_res": null,
+   "engine_health": null,
+   "cells": 1406790,
+   "wall_s": 4873.1,
+   "nr_timesteps": 90000,
+   "meets": {
+    "width_6db": false,
+    "matched_bar_within_2db": false
+   }
+  },
+  {
+   "name": "tand",
+   "knobs": {
+    "tan_d_block": 0.05
+   },
+   "solved": true,
+   "params": {
+    "limb_mm": 1.6,
+    "limb2_mm": 1.6,
+    "limb3_mm": 0.0,
+    "stub_len_mm": 3.2,
+    "load_nh": 0.0,
+    "eps_r_block": 33.846,
+    "tan_d_block": 0.05,
+    "strip_width_mm": 0.3,
+    "gcpw_gap_mm": 0.263
+   },
+   "raw_f_res_mhz": 2420.6,
+   "raw_detuning_pct": -1.2,
+   "raw_f_res_from": "argmin_s11_fallback",
+   "raw_r_at_res_ohm": 7.652,
+   "raw_dip_6db": {
+    "level_db": -6.0,
+    "width_hz": 0.0,
+    "lo_hz": null,
+    "hi_hz": null,
+    "min_db": -1.45,
+    "f_min_hz": 2421650000.0,
+    "z_at_lo_ohm": null,
+    "z_at_hi_ohm": null
+   },
+   "raw_dip_3db": {
+    "level_db": -3.0,
+    "width_hz": 0.0,
+    "lo_hz": null,
+    "hi_hz": null,
+    "min_db": -1.45,
+    "f_min_hz": 2421650000.0,
+    "z_at_lo_ohm": null,
+    "z_at_hi_ohm": null
+   },
+   "raw_dip_6db_width_mhz": 0.0,
+   "raw_dip_3db_width_mhz": 0.0,
+   "z_at_band_mhz": {
+    "2400": [
+     7.3,
+     -44.9
+    ],
+    "2450": [
+     7.2,
+     -46.7
+    ],
+    "2500": [
+     4.9,
+     -46.8
+    ]
+   },
+   "raw_in_band_max_db": -0.94,
+   "matched_f_res_mhz": 2427.95,
+   "matched_in_band_max_db": -0.46,
+   "matched_tracked": 2420600000.0,
+   "tuned_elements": [
+    "7.5nH",
+    "4.7nH"
+   ],
+   "tuned_in_band_max_db": -16.08,
+   "tuned_bw_10db_mhz": 205.8,
+   "eta_rad": 0.20511,
+   "eta_rad_at_res": 0.22545,
+   "engine_health": "decayed",
+   "cells": 1406790,
+   "wall_s": 585.5,
+   "nr_timesteps": 90000,
+   "meets": {
+    "width_6db": false,
+    "matched_bar_within_2db": false
+   }
+  },
+  {
+   "name": "strip",
+   "knobs": {
+    "strip_width_mm": 0.6
+   },
+   "solved": true,
+   "params": {
+    "limb_mm": 1.6,
+    "limb2_mm": 1.6,
+    "limb3_mm": 0.0,
+    "stub_len_mm": 3.2,
+    "load_nh": 0.0,
+    "eps_r_block": 33.846,
+    "tan_d_block": 0.0,
+    "strip_width_mm": 0.6,
+    "gcpw_gap_mm": 0.263
+   },
+   "raw_f_res_mhz": 2633.75,
+   "raw_detuning_pct": 7.5,
+   "raw_f_res_from": "argmin_s11_fallback",
+   "raw_r_at_res_ohm": 2.331,
+   "raw_dip_6db": {
+    "level_db": -6.0,
+    "width_hz": 0.0,
+    "lo_hz": null,
+    "hi_hz": null,
+    "min_db": -0.49,
+    "f_min_hz": 2635850000.0,
+    "z_at_lo_ohm": null,
+    "z_at_hi_ohm": null
+   },
+   "raw_dip_3db": {
+    "level_db": -3.0,
+    "width_hz": 0.0,
+    "lo_hz": null,
+    "hi_hz": null,
+    "min_db": -0.49,
+    "f_min_hz": 2635850000.0,
+    "z_at_lo_ohm": null,
+    "z_at_hi_ohm": null
+   },
+   "raw_dip_6db_width_mhz": 0.0,
+   "raw_dip_3db_width_mhz": 0.0,
+   "z_at_band_mhz": {
+    "2400": [
+     2.4,
+     -46.0
+    ],
+    "2450": [
+     2.4,
+     -44.7
+    ],
+    "2500": [
+     2.4,
+     -43.5
+    ]
+   },
+   "raw_in_band_max_db": -0.46,
+   "matched_f_res_mhz": 1634.15,
+   "matched_in_band_max_db": -0.2,
+   "matched_tracked": 2633750000.0,
+   "tuned_elements": [
+    "3.3e-13F",
+    "2.4nH"
+   ],
+   "tuned_in_band_max_db": -6.81,
+   "tuned_bw_10db_mhz": 58.8,
+   "eta_rad": 0.65395,
+   "eta_rad_at_res": 0.15143,
+   "engine_health": "decayed",
+   "cells": 1399860,
+   "wall_s": 211.1,
+   "nr_timesteps": 90000,
+   "meets": {
+    "width_6db": false,
+    "matched_bar_within_2db": false
+   }
+  },
+  {
+   "name": "gap",
+   "knobs": {
+    "gcpw_gap_mm": 0.6
+   },
+   "solved": true,
+   "params": {
+    "limb_mm": 1.6,
+    "limb2_mm": 1.6,
+    "limb3_mm": 0.0,
+    "stub_len_mm": 3.2,
+    "load_nh": 0.0,
+    "eps_r_block": 33.846,
+    "tan_d_block": 0.0,
+    "strip_width_mm": 0.3,
+    "gcpw_gap_mm": 0.6
+   },
+   "raw_f_res_mhz": 2420.6,
+   "raw_detuning_pct": -1.2,
+   "raw_f_res_from": "s11_minimum",
+   "raw_r_at_res_ohm": 40.377,
+   "raw_dip_6db": {
+    "level_db": -6.0,
+    "width_hz": 15230207.6,
+    "lo_hz": 2412871431.0,
+    "hi_hz": 2428101638.5,
+    "min_db": -7.38,
+    "f_min_hz": 2421650000.0,
+    "z_at_lo_ohm": [
+     31.13,
+     -36.67
+    ],
+    "z_at_hi_ohm": [
+     50.22,
+     -57.61
+    ]
+   },
+   "raw_dip_3db": {
+    "level_db": -3.0,
+    "width_hz": 37107320.0,
+    "lo_hz": 2401056409.4,
+    "hi_hz": 2438163729.4,
+    "min_db": -7.38,
+    "f_min_hz": 2421650000.0,
+    "z_at_lo_ohm": [
+     15.26,
+     -38.19
+    ],
+    "z_at_hi_ohm": [
+     38.57,
+     -83.78
+    ]
+   },
+   "raw_dip_6db_width_mhz": 15.23,
+   "raw_dip_3db_width_mhz": 37.11,
+   "z_at_band_mhz": {
+    "2400": [
+     12.9,
+     -39.7
+    ],
+    "2450": [
+     11.4,
+     -82.2
+    ],
+    "2500": [
+     3.0,
+     -62.6
+    ]
+   },
+   "raw_in_band_max_db": -0.4,
+   "matched_f_res_mhz": 2442.65,
+   "matched_in_band_max_db": -0.42,
+   "matched_tracked": 2420600000.0,
+   "tuned_elements": [
+    "11nH",
+    "10nH"
+   ],
+   "tuned_in_band_max_db": -1.06,
+   "tuned_bw_10db_mhz": 0.0,
+   "eta_rad": 0.02917,
+   "eta_rad_at_res": 0.06721,
+   "engine_health": "ringing",
+   "cells": 1450240,
+   "wall_s": 1589.0,
+   "nr_timesteps": 90000,
+   "meets": {
+    "width_6db": false,
+    "matched_bar_within_2db": false
+   }
+  },
+  {
+   "name": "tand01",
+   "knobs": {
+    "tan_d_block": 0.01
+   },
+   "solved": true,
+   "params": {
+    "limb_mm": 1.6,
+    "limb2_mm": 1.6,
+    "limb3_mm": 0.0,
+    "stub_len_mm": 3.2,
+    "load_nh": 0.0,
+    "eps_r_block": 33.846,
+    "tan_d_block": 0.01,
+    "strip_width_mm": 0.3,
+    "gcpw_gap_mm": 0.263
+   },
+   "raw_f_res_mhz": 2427.95,
+   "raw_detuning_pct": -0.9,
+   "raw_f_res_from": "argmin_s11_fallback",
+   "raw_r_at_res_ohm": 17.871,
+   "raw_dip_6db": {
+    "level_db": -6.0,
+    "width_hz": 0.0,
+    "lo_hz": null,
+    "hi_hz": null,
+    "min_db": -3.36,
+    "f_min_hz": 2424800000.0,
+    "z_at_lo_ohm": null,
+    "z_at_hi_ohm": null
+   },
+   "raw_dip_3db": {
+    "level_db": -3.0,
+    "width_hz": 21104378.7,
+    "lo_hz": 2413816311.8,
+    "hi_hz": 2434920690.4,
+    "min_db": -3.36,
+    "f_min_hz": 2424800000.0,
+    "z_at_lo_ohm": [
+     14.85,
+     -40.31
+    ],
+    "z_at_hi_ohm": [
+     17.56,
+     -49.03
+    ]
+   },
+   "raw_dip_6db_width_mhz": 0.0,
+   "raw_dip_3db_width_mhz": 21.1,
+   "z_at_band_mhz": {
+    "2400": [
+     9.4,
+     -38.9
+    ],
+    "2450": [
+     11.7,
+     -54.4
+    ],
+    "2500": [
+     3.5,
+     -48.8
+    ]
+   },
+   "raw_in_band_max_db": -0.64,
+   "matched_f_res_mhz": 2435.3,
+   "matched_in_band_max_db": -0.35,
+   "matched_tracked": 2427950000.0,
+   "tuned_elements": [
+    "1.8nH",
+    "2.2nH"
+   ],
+   "tuned_in_band_max_db": -3.91,
+   "tuned_bw_10db_mhz": 22.1,
+   "eta_rad": 0.0795,
+   "eta_rad_at_res": 0.13501,
+   "engine_health": "decayed",
+   "cells": 1406790,
+   "wall_s": 1064.0,
+   "nr_timesteps": 90000,
+   "meets": {
+    "width_6db": false,
+    "matched_bar_within_2db": false
+   }
+  },
+  {
+   "name": "tand02",
+   "knobs": {
+    "tan_d_block": 0.02
+   },
+   "solved": true,
+   "params": {
+    "limb_mm": 1.6,
+    "limb2_mm": 1.6,
+    "limb3_mm": 0.0,
+    "stub_len_mm": 3.2,
+    "load_nh": 0.0,
+    "eps_r_block": 33.846,
+    "tan_d_block": 0.02,
+    "strip_width_mm": 0.3,
+    "gcpw_gap_mm": 0.263
+   },
+   "raw_f_res_mhz": 2420.6,
+   "raw_detuning_pct": -1.2,
+   "raw_f_res_from": "argmin_s11_fallback",
+   "raw_r_at_res_ohm": 12.52,
+   "raw_dip_6db": {
+    "level_db": -6.0,
+    "width_hz": 0.0,
+    "lo_hz": null,
+    "hi_hz": null,
+    "min_db": -2.42,
+    "f_min_hz": 2424800000.0,
+    "z_at_lo_ohm": null,
+    "z_at_hi_ohm": null
+   },
+   "raw_dip_3db": {
+    "level_db": -3.0,
+    "width_hz": 0.0,
+    "lo_hz": null,
+    "hi_hz": null,
+    "min_db": -2.42,
+    "f_min_hz": 2424800000.0,
+    "z_at_lo_ohm": null,
+    "z_at_hi_ohm": null
+   },
+   "raw_dip_6db_width_mhz": 0.0,
+   "raw_dip_3db_width_mhz": 0.0,
+   "z_at_band_mhz": {
+    "2400": [
+     9.5,
+     -41.6
+    ],
+    "2450": [
+     10.5,
+     -50.3
+    ],
+    "2500": [
+     3.8,
+     -48.1
+    ]
+   },
+   "raw_in_band_max_db": -0.71,
+   "matched_f_res_mhz": 2435.3,
+   "matched_in_band_max_db": -0.37,
+   "matched_tracked": 2420600000.0,
+   "tuned_elements": [
+    "1.6nH",
+    "2nH"
+   ],
+   "tuned_in_band_max_db": -6.44,
+   "tuned_bw_10db_mhz": 51.5,
+   "eta_rad": 0.11626,
+   "eta_rad_at_res": 0.14969,
+   "engine_health": "decayed",
+   "cells": 1406790,
+   "wall_s": 971.6,
+   "nr_timesteps": 90000,
+   "meets": {
+    "width_6db": false,
+    "matched_bar_within_2db": false
+   }
+  },
+  {
+   "name": "gap10",
+   "knobs": {
+    "gcpw_gap_mm": 1.0
+   },
+   "solved": true,
+   "params": {
+    "limb_mm": 1.6,
+    "limb2_mm": 1.6,
+    "limb3_mm": 0.0,
+    "stub_len_mm": 3.2,
+    "load_nh": 0.0,
+    "eps_r_block": 33.846,
+    "tan_d_block": 0.0,
+    "strip_width_mm": 0.3,
+    "gcpw_gap_mm": 1.0
+   },
+   "raw_f_res_mhz": 2435.3,
+   "raw_detuning_pct": -0.6,
+   "raw_f_res_from": "s11_minimum",
+   "raw_r_at_res_ohm": 50.284,
+   "raw_dip_6db": {
+    "level_db": -6.0,
+    "width_hz": 18142456.1,
+    "lo_hz": 2423570348.5,
+    "hi_hz": 2441712804.6,
+    "min_db": -8.15,
+    "f_min_hz": 2434250000.0,
+    "z_at_lo_ohm": [
+     28.87,
+     -35.55
+    ],
+    "z_at_hi_ohm": [
+     59.32,
+     -58.36
+    ]
+   },
+   "raw_dip_3db": {
+    "level_db": -3.0,
+    "width_hz": 38892122.0,
+    "lo_hz": 2412101956.6,
+    "hi_hz": 2450994078.5,
+    "min_db": -8.15,
+    "f_min_hz": 2434250000.0,
+    "z_at_lo_ohm": [
+     14.6,
+     -40.74
+    ],
+    "z_at_hi_ohm": [
+     46.7,
+     -91.71
+    ]
+   },
+   "raw_dip_6db_width_mhz": 18.14,
+   "raw_dip_3db_width_mhz": 38.89,
+   "z_at_band_mhz": {
+    "2400": [
+     10.1,
+     -47.3
+    ],
+    "2450": [
+     46.7,
+     -91.7
+    ],
+    "2500": [
+     4.3,
+     -70.5
+    ]
+   },
+   "raw_in_band_max_db": -0.55,
+   "matched_f_res_mhz": 2450.0,
+   "matched_in_band_max_db": -0.85,
+   "matched_tracked": 2435300000.0,
+   "tuned_elements": [
+    "3.6e-13F",
+    "6.8nH"
+   ],
+   "tuned_in_band_max_db": -1.47,
+   "tuned_bw_10db_mhz": 7.3,
+   "eta_rad": 0.11045,
+   "eta_rad_at_res": null,
+   "engine_health": "ringing",
+   "cells": 1417955,
+   "wall_s": 1976.6,
+   "nr_timesteps": 90000,
+   "meets": {
+    "width_6db": false,
+    "matched_bar_within_2db": false
+   }
+  }
+ ],
+ "winner": {
+  "name": "gap10",
+  "knobs": {
+   "gcpw_gap_mm": 1.0
+  },
+  "reason": "deepest raw dip (-8.15 dB), R at the dip 50 ohm, widest -6 dB band (18.1 MHz); block mode -0.6 % at the cached eps_r so the secant converges on the replayed point with no new solve"
+ },
+ "stopped": {
+  "tand02": "left to finish (16 min) after being judged uninformative",
+  "recal slot 0.6 eps_r 33.034": "killed by hand at 01:35Z, ~3 min into the solve, once slot 1.0 landed inside +-1 % on its own"
+ },
+ "recalibration": {
+  "ok": true,
+  "converged": true,
+  "params": {
+   "limb_mm": 1.6,
+   "limb2_mm": 1.6,
+   "limb3_mm": 0.0,
+   "stub_len_mm": 3.2,
+   "load_nh": 0.0,
+   "eps_r_block": 33.846,
+   "tan_d_block": 0.0,
+   "strip_width_mm": 0.3,
+   "gcpw_gap_mm": 1.0
+  },
+  "residual_pct": -0.6,
+  "residual_matched_pct": 0.0,
+  "meets": {
+   "f_res": true,
+   "return_loss": false
+  },
+  "stop_reason": "converged",
+  "n_solves": 1,
+  "rig": {
+   "rig_version": "2270-v1",
+   "matching": {
+    "applied": true,
+    "source": "catalog matching.evb_values",
+    "topology": "tee",
+    "elements": [
+     "1.0 pF series",
+     "2.7 nH shunt",
+     "3.9 nH series"
+    ]
+   },
+   "res_fine_mm": 0.3,
+   "res_bg_mm": 1.5,
+   "boundary": [
+    "PML_8",
+    "PML_8",
+    "PML_8",
+    "PML_8",
+    "PML_8",
+    "PML_8"
+   ],
+   "end_criteria": 0.0001,
+   "loss_model": {
+    "loss_tangent": 0.02,
+    "dielectric_model": "constant_kappa",
+    "copper_conductivity_s_per_m": 58000000.0,
+    "pec_conductor": false
+   }
+  },
+  "calibrated_at": "2026-10-30T01:35:19Z"
+ },
+ "recalibration_measured": {
+  "f_res_hz": 2450000000.0,
+  "detuning_pct": 0.0,
+  "f_res_from": "s11_minimum",
+  "r_at_res_ohm": 35.407,
+  "bw_10db_hz": 0.0,
+  "eta_rad": 0.11045,
+  "eta_rad_at_res": null,
+  "in_band": {
+   "lo_hz": 2400000000.0,
+   "hi_hz": 2500000000.0,
+   "max_db": -0.85,
+   "bar_db": -9.5,
+   "meets_bar": false,
+   "bandwidth_at_bar_hz": 4627162.887820721
+  },
+  "unmatched": {
+   "f_res_hz": 2435300000.0,
+   "detuning_pct": -0.6,
+   "f_res_from": "s11_minimum",
+   "r_at_res_ohm": 50.284,
+   "bw_10db_hz": 0.0,
+   "z_at_f0_ohm": [
+    46.7,
+    -91.71
+   ],
+   "in_band": {
+    "max_db": -0.55,
+    "bar_db": -9.5,
+    "meets_bar": false,
+    "bandwidth_at_bar_hz": null
+   },
+   "s11": {
+    "in_band_max_db": -0.55,
+    "at_f0_db": -3.24,
+    "min_db": -8.15,
+    "f_min_hz": 2434250000.0,
+    "bandwidth_at_bar_hz": null,
+    "passive_ok": true,
+    "max_db": -0.138,
+    "f_max_db_hz": 1353800000.0
+   }
+  },
+  "raw_dip_6db": {
+   "level_db": -6.0,
+   "width_hz": 18142598.3,
+   "lo_hz": 2423570297.1,
+   "hi_hz": 2441712895.3,
+   "min_db": -8.15,
+   "f_min_hz": 2434250000.0,
+   "z_at_lo_ohm": [
+    28.87,
+    -35.55
+   ],
+   "z_at_hi_ohm": [
+    59.32,
+    -58.36
+   ]
+  },
+  "raw_dip_3db": {
+   "level_db": -3.0,
+   "width_hz": 38892682.5,
+   "lo_hz": 2412101433.5,
+   "hi_hz": 2450994116.0,
+   "min_db": -8.15,
+   "f_min_hz": 2434250000.0,
+   "z_at_lo_ohm": [
+    14.6,
+    -40.74
+   ],
+   "z_at_hi_ohm": [
+    46.7,
+    -91.71
+   ]
+  },
+  "regraded": {
+   "from": "port_sweep",
+   "matching": "catalog",
+   "previous_f_res_hz": 2450000000.0
+  },
+  "farfield_at": {
+   "freq_hz": 2450000000.0,
+   "is_resonance": true,
+   "detuning_pct": 0.0
+  }
+ },
+ "recalibration_matching": {
+  "z_port_at_f0_ohm": [
+   46.7,
+   -91.71
+  ],
+  "z_in_at_f0_ohm": [
+   35.41,
+   -30.89
+  ],
+  "s11_at_f0_db": -8.49,
+  "tuned": {
+   "ok": true,
+   "source": "L-section synthesized for Z_port(f0) (E24)",
+   "order": "source_to_antenna",
+   "topology": "l",
+   "elements": [
+    {
+     "role": "shunt",
+     "kind": "C",
+     "value_si": 3.6e-13,
+     "label": "3.6e-13F",
+     "mpn": null
+    },
+    {
+     "role": "series",
+     "kind": "L",
+     "value_si": 6.8e-09,
+     "label": "6.8nH",
+     "mpn": null
+    }
+   ],
+   "z_port_at_f0_ohm": [
+    46.7,
+    -91.71
+   ],
+   "z_in_at_f0_ohm": [
+    50.3,
+    -0.06
+   ],
+   "in_band_max_db": -1.47,
+   "meets_bar": false,
+   "bandwidth_at_bar_hz": 17798987.907161236,
+   "f_res_hz": 2450000000.0,
+   "f_res_from": "s11_minimum",
+   "detuning_pct": 0.0,
+   "bw_10db_hz": 7350000.0,
+   "r_at_res_ohm": 50.296,
+   "synth_return_loss_db_at_f0": 50.44
+  }
+ }
+}

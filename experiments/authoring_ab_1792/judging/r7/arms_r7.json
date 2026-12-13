@@ -1,0 +1,35 @@
+{
+ "rp2040_min": {
+  "E7_fable": "<home>/tmp/judge_r7/arms/rp2040_min/E7_fable",
+  "E6_fable": "<home>/tmp/judge_r7/arms/rp2040_min/E6_fable",
+  "A_fable": "<home>/tmp/judge_r7/arms/rp2040_min/A",
+  "E7_opus": "<home>/tmp/judge_r7/arms/rp2040_min/E7_opus",
+  "E6_opus": "<home>/tmp/judge_r7/arms/rp2040_min/E6_opus",
+  "A_opus": "<home>/tmp/judge_r7/arms/rp2040_min/A_opus",
+  "E7_sonnet": "<home>/tmp/judge_r7/arms/rp2040_min/E7_sonnet",
+  "E6_sonnet": "<home>/tmp/judge_r7/arms/rp2040_min/E6_sonnet",
+  "A_sonnet": "<home>/tmp/judge_r7/arms/rp2040_min/A_sonnet"
+ },
+ "afe4ch": {
+  "E7_fable": "<home>/tmp/judge_r7/arms/afe4ch/E7_fable",
+  "E6_fable": "<home>/tmp/judge_r7/arms/afe4ch/E6_fable",
+  "A_fable": "<home>/tmp/judge_r7/arms/afe4ch/A",
+  "E7_opus": "<home>/tmp/judge_r7/arms/afe4ch/E7_opus",
+  "E6_opus": "<home>/tmp/judge_r7/arms/afe4ch/E6_opus",
+  "A_opus": "<home>/tmp/judge_r7/arms/afe4ch/A_opus",
+  "E7_sonnet": "<home>/tmp/judge_r7/arms/afe4ch/E7_sonnet",
+  "E6_sonnet": "<home>/tmp/judge_r7/arms/afe4ch/E6_sonnet",
+  "A_sonnet": "<home>/tmp/judge_r7/arms/afe4ch/A_sonnet"
+ },
+ "daq_node": {
+  "E7_fable": "<home>/tmp/judge_r7/arms/daq_node/E7_fable",
+  "E6_fable": "<home>/tmp/judge_r7/arms/daq_node/E6_fable",
+  "A_fable": "<home>/tmp/judge_r7/arms/daq_node/A",
+  "E7_opus": "<home>/tmp/judge_r7/arms/daq_node/E7_opus",
+  "E6_opus": "<home>/tmp/judge_r7/arms/daq_node/E6_opus",
+  "A_opus": "<home>/tmp/judge_r7/arms/daq_node/A",
+  "E7_sonnet": "<home>/tmp/judge_r7/arms/daq_node/E7_sonnet",
+  "E6_sonnet": "<home>/tmp/judge_r7/arms/daq_node/E6_sonnet",
+  "A_sonnet": "<home>/tmp/judge_r7/arms/daq_node/A"
+ }
+}

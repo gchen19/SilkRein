@@ -1,0 +1,819 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>~/SilkRoute/experiments/arm_e_1814/runs/test/vme_wren_ddr4_ps_blk1/exp/E/E.kicad_sch</source>
+    <date>2026-09-29T13:00:30</date>
+    <tool>Eeschema 10.0.0</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title/>
+        <company/>
+        <rev/>
+        <date/>
+        <source>E.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="C150">
+      <value>CC0402_4.7UF_6.3V_20%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_4.7UF_6.3V_20%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>b8983c9c-4b68-5e47-ae66-f1dc2708f4fa</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C153">
+      <value>CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>47462353-f111-5a52-a209-e33bbd42fcc6</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C155">
+      <value>CC0402_4.7UF_6.3V_20%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_4.7UF_6.3V_20%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8c04f16a-b1b5-5618-942c-0c0d22380240</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C156">
+      <value>CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d30f880b-11b7-5da0-a67a-13b35ed5a2d5</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C174">
+      <value>CC0402_4.7UF_6.3V_20%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_4.7UF_6.3V_20%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>5df49a37-7d96-5607-a6d6-1a81eaa312d5</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C175">
+      <value>CC0402_4.7UF_6.3V_20%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_4.7UF_6.3V_20%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>9e30b0af-2cf6-531f-a635-11415b46e6ad</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C178">
+      <value>CC0402_470NF_6.3V_10%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_470NF_6.3V_10%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>4de3341f-491e-5246-9039-1dc9a6d0c7cf</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C179">
+      <value>CC0402_470NF_6.3V_10%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_470NF_6.3V_10%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>5e8b0edc-c832-532b-b59b-362a23668259</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C180">
+      <value>CC0402_68NF_16V_10%_X7R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_68NF_16V_10%_X7R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>83a35848-afac-5287-8628-d6c45a018229</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C181">
+      <value>CC0402_68NF_16V_10%_X7R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_68NF_16V_10%_X7R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>cc2f46a1-74cd-5d68-b885-4d2841614efd</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C182">
+      <value>CC0402_470NF_6.3V_10%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_470NF_6.3V_10%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>6c8cff25-1ac9-54e6-963d-fe22dd08f803</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C183">
+      <value>CC0402_470NF_6.3V_10%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_470NF_6.3V_10%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a294ddd5-f008-5e8d-a9d8-4e12781fc70a</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C184">
+      <value>CC0402_68NF_16V_10%_X7R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_68NF_16V_10%_X7R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>2634a37b-9a0a-5a75-b2ab-afb981a0e555</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C185">
+      <value>CC0402_68NF_16V_10%_X7R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_68NF_16V_10%_X7R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a5ca27e0-9889-5380-a1c4-14e9ce8795b1</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C194">
+      <value>CC0402_4.7UF_6.3V_20%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_4.7UF_6.3V_20%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>0d6f5e97-513f-561d-9988-0acf26ac9cbf</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C195">
+      <value>CC0402_4.7UF_6.3V_20%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_4.7UF_6.3V_20%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>82c40eaf-a741-5994-bdea-8b6f6cf3be68</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C198">
+      <value>CC0402_470NF_6.3V_10%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_470NF_6.3V_10%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d8dfe7fc-542e-5086-8d1d-2a7b6b606e2d</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C199">
+      <value>CC0402_470NF_6.3V_10%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_470NF_6.3V_10%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>f98ff6a9-93ae-5b1e-995e-ff8d7ce6c141</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C200">
+      <value>CC0402_68NF_16V_10%_X7R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_68NF_16V_10%_X7R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>89860695-c4c3-5ed8-997b-b900fba11a7f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C201">
+      <value>CC0402_68NF_16V_10%_X7R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_68NF_16V_10%_X7R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8fb62c02-e510-5a2c-ad4f-569efdd0fceb</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C202">
+      <value>CC0402_470NF_6.3V_10%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_470NF_6.3V_10%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>550c6f34-5f17-570f-9b95-b8b8a9a3a4ef</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C203">
+      <value>CC0402_470NF_6.3V_10%_X5R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_470NF_6.3V_10%_X5R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>aefbdb78-77e3-543e-9c87-2b2950455f30</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C204">
+      <value>CC0402_68NF_16V_10%_X7R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_68NF_16V_10%_X7R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e13f55e6-5c52-5229-857e-6bbfeda30a59</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C205">
+      <value>CC0402_68NF_16V_10%_X7R</value>
+      <footprint>Capacitors SMD:CAPC1005X55N</footprint>
+      <fields>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Capacitors SMD" part="CC0402_68NF_16V_10%_X7R" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="exp/E/E.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>4ad16e47-443b-53cb-86fb-7ed6a58f38b8</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="Capacitors SMD" part="CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF">
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF</field>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+        <field name="Val">100nF</field>
+        <field name="Part Number">CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF</field>
+        <field name="Library Ref">Capacitor - non polarized</field>
+        <field name="Library Path">SchLib\Capacitors.SchLib</field>
+        <field name="Comment">100nF</field>
+        <field name="Component Kind">Standard</field>
+        <field name="Component Type">Standard</field>
+        <field name="Pin Count">2</field>
+        <field name="Footprint Path">PcbLib\Capacitors SMD.PcbLib</field>
+        <field name="Footprint Ref">CAPC1005X55N</field>
+        <field name="PackageDescription"> </field>
+        <field name="Status">Not Recommended</field>
+        <field name="Status Comment"> </field>
+        <field name="Voltage">25V</field>
+        <field name="TC">X7R</field>
+        <field name="Tolerance">±10%</field>
+        <field name="Part Description">SMD Multilayer Chip Ceramic Capacitor (High Dielectric Type) for Automotive / Industrial Applications</field>
+        <field name="Manufacturer">TAIYO YUDEN</field>
+        <field name="Manufacturer Part Number">TMK105B7104KVHF</field>
+        <field name="Case">0402</field>
+        <field name="Mounted">Yes</field>
+        <field name="Socket">No</field>
+        <field name="SMD">Yes</field>
+        <field name="PressFit"> </field>
+        <field name="Sense">No</field>
+        <field name="Sense Comment"> </field>
+        <field name="ComponentHeight">0.55mm</field>
+        <field name="Manufacturer1 Example"> </field>
+        <field name="Manufacturer1 Part Number"> </field>
+        <field name="Manufacturer1 ComponentHeight"> </field>
+        <field name="HelpURL"/>
+        <field name="Author">CERN DEM JLC</field>
+        <field name="CreateDate">05/10/17 00:00:00</field>
+        <field name="LatestRevisionDate">05/10/17 00:00:00</field>
+        <field name="Database Table Name">Capacitors</field>
+        <field name="Library Name">Capacitors SMD</field>
+        <field name="Footprint Library">Capacitors SMD</field>
+        <field name="License">CC-BY-SA 4.0</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Capacitors SMD" part="CC0402_4.7UF_6.3V_20%_X5R">
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CC0402_4.7UF_6.3V_20%_X5R</field>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+        <field name="Val">4.7uF</field>
+        <field name="Part Number">CC0402_4.7UF_6.3V_20%_X5R</field>
+        <field name="Library Ref">Capacitor - non polarized</field>
+        <field name="Library Path">SchLib\Capacitors.SchLib</field>
+        <field name="Comment">4.7uF</field>
+        <field name="Component Kind">Standard</field>
+        <field name="Component Type">Standard</field>
+        <field name="Pin Count">2</field>
+        <field name="Footprint Path">PcbLib\Capacitors SMD.PcbLib</field>
+        <field name="Footprint Ref">CAPC1005X55N</field>
+        <field name="PackageDescription"> </field>
+        <field name="Status">Preferred</field>
+        <field name="Status Comment"> </field>
+        <field name="Voltage">6.3V</field>
+        <field name="TC">X5R</field>
+        <field name="Tolerance">±20%</field>
+        <field name="Part Description">SMD Multilayer Chip Ceramic Capacitor</field>
+        <field name="Manufacturer">GENERIC</field>
+        <field name="Manufacturer Part Number">CC0402_4.7UF_6.3V_20%_X5R</field>
+        <field name="Case">0402</field>
+        <field name="Mounted">Yes</field>
+        <field name="Socket">No</field>
+        <field name="SMD">Yes</field>
+        <field name="PressFit"> </field>
+        <field name="Sense">No</field>
+        <field name="Sense Comment"> </field>
+        <field name="ComponentHeight"> </field>
+        <field name="Manufacturer1 Example">TDK</field>
+        <field name="Manufacturer1 Part Number">C1005X5R0J475M050</field>
+        <field name="Manufacturer1 ComponentHeight">0.65mm</field>
+        <field name="HelpURL"/>
+        <field name="Author">CERN DEM JLC</field>
+        <field name="CreateDate">03/03/15 00:00:00</field>
+        <field name="LatestRevisionDate">03/03/15 00:00:00</field>
+        <field name="Database Table Name">Capacitors</field>
+        <field name="Library Name">Capacitors SMD</field>
+        <field name="Footprint Library">Capacitors SMD</field>
+        <field name="License">CC-BY-SA 4.0</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Capacitors SMD" part="CC0402_470NF_6.3V_10%_X5R">
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CC0402_470NF_6.3V_10%_X5R</field>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+        <field name="Val">470nF</field>
+        <field name="Part Number">CC0402_470NF_6.3V_10%_X5R</field>
+        <field name="Library Ref">Capacitor - non polarized</field>
+        <field name="Library Path">SchLib\Capacitors.SchLib</field>
+        <field name="Comment">470nF</field>
+        <field name="Component Kind">Standard</field>
+        <field name="Component Type">Standard</field>
+        <field name="Pin Count">2</field>
+        <field name="Footprint Path">PcbLib\Capacitors SMD.PcbLib</field>
+        <field name="Footprint Ref">CAPC1005X55N</field>
+        <field name="PackageDescription"> </field>
+        <field name="Status">Preferred</field>
+        <field name="Status Comment"> </field>
+        <field name="Voltage">6.3V</field>
+        <field name="TC">X5R</field>
+        <field name="Tolerance">±10%</field>
+        <field name="Part Description">SMD Multilayer Chip Ceramic Capacitor</field>
+        <field name="Manufacturer">GENERIC</field>
+        <field name="Manufacturer Part Number">CC0402_470NF_6.3V_10%_X5R</field>
+        <field name="Case">0402</field>
+        <field name="Mounted">Yes</field>
+        <field name="Socket">No</field>
+        <field name="SMD">Yes</field>
+        <field name="PressFit"> </field>
+        <field name="Sense">No</field>
+        <field name="Sense Comment"> </field>
+        <field name="ComponentHeight"> </field>
+        <field name="Manufacturer1 Example">KEMET</field>
+        <field name="Manufacturer1 Part Number">C0402C474K9PACTU</field>
+        <field name="Manufacturer1 ComponentHeight">0.55mm</field>
+        <field name="HelpURL"/>
+        <field name="Author">CERN DEM JLC</field>
+        <field name="CreateDate">04/22/10 00:00:00</field>
+        <field name="LatestRevisionDate">03/18/21 00:00:00</field>
+        <field name="Database Table Name">Capacitors</field>
+        <field name="Library Name">Capacitors SMD</field>
+        <field name="Footprint Library">Capacitors SMD</field>
+        <field name="License">CC-BY-SA 4.0</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Capacitors SMD" part="CC0402_68NF_16V_10%_X7R">
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CC0402_68NF_16V_10%_X7R</field>
+        <field name="Footprint">Capacitors SMD:CAPC1005X55N</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+        <field name="Val">68nF</field>
+        <field name="Part Number">CC0402_68NF_16V_10%_X7R</field>
+        <field name="Library Ref">Capacitor - non polarized</field>
+        <field name="Library Path">SchLib\Capacitors.SchLib</field>
+        <field name="Comment">68nF</field>
+        <field name="Component Kind">Standard</field>
+        <field name="Component Type">Standard</field>
+        <field name="Pin Count">2</field>
+        <field name="Footprint Path">PcbLib\Capacitors SMD.PcbLib</field>
+        <field name="Footprint Ref">CAPC1005X55N</field>
+        <field name="PackageDescription"> </field>
+        <field name="Status">Not Recommended</field>
+        <field name="Status Comment"> </field>
+        <field name="Voltage">16V</field>
+        <field name="TC">X7R</field>
+        <field name="Tolerance">±10%</field>
+        <field name="Part Description">SMD Multilayer Chip Ceramic Capacitor</field>
+        <field name="Manufacturer">GENERIC</field>
+        <field name="Manufacturer Part Number">CC0402_68NF_16V_10%_X7R</field>
+        <field name="Case">0402</field>
+        <field name="Mounted">Yes</field>
+        <field name="Socket">No</field>
+        <field name="SMD">Yes</field>
+        <field name="PressFit"> </field>
+        <field name="Sense">No</field>
+        <field name="Sense Comment"> </field>
+        <field name="ComponentHeight"> </field>
+        <field name="Manufacturer1 Example">PHYCOMP</field>
+        <field name="Manufacturer1 Part Number">223878715647</field>
+        <field name="Manufacturer1 ComponentHeight">0.55mm</field>
+        <field name="HelpURL"/>
+        <field name="Author">CERN DEM JLC</field>
+        <field name="CreateDate">12/03/07 00:00:00</field>
+        <field name="LatestRevisionDate">12/03/07 00:00:00</field>
+        <field name="Database Table Name">Capacitors</field>
+        <field name="Library Name">Capacitors SMD</field>
+        <field name="Footprint Library">Capacitors SMD</field>
+        <field name="License">CC-BY-SA 4.0</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries/>
+  <nets>
+    <net code="1" name="/P1V2" class="Default">
+      <node ref="C174" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C175" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C178" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C179" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C180" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C181" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C182" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C183" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C184" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C185" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C194" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C195" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C198" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C199" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C200" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C201" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C202" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C203" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C204" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C205" pin="2" pinfunction="2_2" pintype="passive"/>
+    </net>
+    <net code="2" name="/P2V5" class="Default">
+      <node ref="C150" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C153" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C155" pin="2" pinfunction="2_2" pintype="passive"/>
+      <node ref="C156" pin="2" pinfunction="2_2" pintype="passive"/>
+    </net>
+    <net code="3" name="GND" class="Default">
+      <node ref="C150" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C153" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C155" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C156" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C174" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C175" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C178" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C179" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C180" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C181" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C182" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C183" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C184" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C185" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C194" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C195" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C198" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C199" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C200" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C201" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C202" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C203" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C204" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="C205" pin="1" pinfunction="1_1" pintype="passive"/>
+    </net>
+  </nets>
+</export>

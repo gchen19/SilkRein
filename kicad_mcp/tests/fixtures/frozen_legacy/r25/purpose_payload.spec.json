@@ -1,0 +1,81 @@
+{
+ "nets": [
+  {
+   "consumers": [
+    "R1/1"
+   ],
+   "driver": "U1/3",
+   "length_class": "short",
+   "name": "CLK",
+   "nodes": [
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "U1",
+     "3"
+    ]
+   ],
+   "purpose": "ZQXPRP7719"
+  },
+  {
+   "consumers": [
+    "R2/1"
+   ],
+   "name": "MID",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "U1",
+     "8"
+    ]
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "at_mm": [
+    100,
+    50
+   ],
+   "footprint": "SOIC-8",
+   "ref": "U1",
+   "value": "MCU"
+  },
+  {
+   "at_mm": [
+    120,
+    50
+   ],
+   "footprint": "0603",
+   "ref": "R1",
+   "value": "10k"
+  },
+  {
+   "at_mm": [
+    130,
+    50
+   ],
+   "footprint": "0603",
+   "ref": "R2",
+   "value": "10k"
+  }
+ ]
+}

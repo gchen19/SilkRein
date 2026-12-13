@@ -1,0 +1,18 @@
+{
+  "board": "bq25622_planes",
+  "source_path": "references/KiCadRoutingTools/bench/boards/bq25622_planes.kicad_pcb",
+  "origin": {
+    "corpus": "KiCadRoutingTools bench corpus",
+    "fork": "gchen19/KiCadRoutingTools (branch silkroute)",
+    "upstream": "drandyhaas/KiCadRoutingTools"
+  },
+  "parts": 12,
+  "nets": 11,
+  "pinfunction_pins": 0,
+  "custom_symbols": 0,
+  "layers": 4,
+  "fidelity": "placement-only",
+  "extractor": "kicad_mcp.authoring.sch_gd.pcb_to_spec.extract_spec",
+  "extracted": "2026-07-08",
+  "note": "HELD-OUT TEST SET. Never tune a lever or record a golden against this fixture (see held_out/README.md)."
+}

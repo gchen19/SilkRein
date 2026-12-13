@@ -1,0 +1,16 @@
+{
+  "_comment": "Toy B2 — One 8-pin connector with eight distinct single-pin nets. All eight labels anchor at adjacent pin tips on the connector's left side (2.54 mm vertical spacing). The annotation_collisions resolver must spread them along Y or rotate them so no two labels overlap. This is the same failure mode that shows up at the Conn_01x24 area on solar_charger.",
+  "parts": [
+    { "ref": "J1", "value": "HEADER", "footprint": "SOIC-8", "symbol": "Connector_Generic:Conn_01x08", "at_mm": [76.20, 76.20] }
+  ],
+  "nets": [
+    { "name": "SIG_A", "nodes": [["J1", "1"]] },
+    { "name": "SIG_B", "nodes": [["J1", "2"]] },
+    { "name": "SIG_C", "nodes": [["J1", "3"]] },
+    { "name": "SIG_D", "nodes": [["J1", "4"]] },
+    { "name": "SIG_E", "nodes": [["J1", "5"]] },
+    { "name": "SIG_F", "nodes": [["J1", "6"]] },
+    { "name": "SIG_G", "nodes": [["J1", "7"]] },
+    { "name": "SIG_H", "nodes": [["J1", "8"]] }
+  ]
+}

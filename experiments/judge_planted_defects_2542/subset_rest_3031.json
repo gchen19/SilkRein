@@ -1,0 +1,42 @@
+{
+ "afe4ch": [
+  "open_net__long",
+  "open_net__short",
+  "decap_far__5mm",
+  "decap_far__10mm",
+  "decap_far__20mm",
+  "decap_far_open__10mm",
+  "gnd_pour_removed__all",
+  "power_narrowed__one_net",
+  "power_narrowed__all",
+  "ortho_jogs__3_nets",
+  "ortho_jogs__all_nets",
+  "extra_vias__4",
+  "extra_vias__12",
+  "connector_inboard__one"
+ ],
+ "rp2040_min": [
+  "decap_far__5mm",
+  "decap_far__20mm",
+  "decap_far_open__10mm",
+  "xtal_far__far",
+  "gnd_cut_usb__slot",
+  "power_narrowed__one_net",
+  "power_narrowed__all",
+  "ortho_jogs__3_nets",
+  "ortho_jogs__all_nets",
+  "extra_vias__4",
+  "extra_vias__12",
+  "connector_inboard__one"
+ ],
+ "daq_node": [
+  "decap_far__5mm",
+  "decap_far_open__10mm",
+  "power_narrowed__one_net",
+  "power_narrowed__all",
+  "ortho_jogs__3_nets",
+  "ortho_jogs__all_nets",
+  "extra_vias__4",
+  "connector_inboard__one"
+ ]
+}

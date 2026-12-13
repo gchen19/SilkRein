@@ -1,0 +1,456 @@
+{
+ "ok": true,
+ "engine": "sch_gd",
+ "strict_defaults": {
+  "strict_wire_on_pin": true,
+  "strict_visual_short": false,
+  "strict_wire_on_body": false,
+  "strict_net_merge": true
+ },
+ "isolation_ok": true,
+ "isolation": {
+  "checked": false,
+  "ok": true,
+  "strict": true,
+  "standard": "iec60601-1",
+  "topology": {
+   "checked": false,
+   "ok": true,
+   "reason": "no isolation domains declared in the spec"
+  },
+  "derived": null,
+  "emitted": {
+   "verified": false,
+   "reason": "no isolation domains declared in the spec"
+  }
+ },
+ "out_dir": "/tmp/scratch",
+ "sheet_uuid": "9d49cba5-3acd-58c0-8cfe-f2760dd2572e",
+ "files": {
+  "pro": "/tmp/scratch",
+  "sch": "/tmp/scratch",
+  "pcb": "/tmp/scratch",
+  "lock": "/tmp/scratch",
+  "dru": null
+ },
+ "part_count": 40,
+ "net_count": 55,
+ "preserved_refs": [],
+ "placed_refs": [
+  "C1",
+  "C10",
+  "C11",
+  "C12",
+  "C13",
+  "C14",
+  "C15",
+  "C16",
+  "C17",
+  "C2",
+  "C3",
+  "C4",
+  "C5",
+  "C6",
+  "C7",
+  "C8",
+  "C9",
+  "D1",
+  "D2",
+  "J1",
+  "J2",
+  "J3",
+  "J4",
+  "R1",
+  "R10",
+  "R2",
+  "R3",
+  "R4",
+  "R5",
+  "R6",
+  "R7",
+  "R8",
+  "R9",
+  "SW1",
+  "SW2",
+  "U1",
+  "U2",
+  "U3",
+  "U4",
+  "Y1"
+ ],
+ "lethal_wire_on_pin": [],
+ "lethal_net_merge": {
+  "total": 0,
+  "items": []
+ },
+ "lethal_visual_short": {
+  "overlay": 2,
+  "crossing": 0,
+  "total": 2,
+  "items": [
+   {
+    "sheet": "rp2040_min.kicad_sch",
+    "kind": "overlay",
+    "violation": "power_glyph_on_body",
+    "description": "power_symbol '+3V3' glyph overlaps body 'Device:C' (0.62 mm\u00b2) \u2014 reads as the rail bonded to the part",
+    "location": [
+     225.4885,
+     254.159
+    ]
+   },
+   {
+    "sheet": "rp2040_min.kicad_sch",
+    "kind": "overlay",
+    "violation": "inter_net_power_symbol_overlap",
+    "description": "power_symbol 'GND' glyph overlaps power_symbol 'VBUS' (different nets, 6.60 mm\u00b2) \u2014 reads as a rail-to-rail short",
+    "location": [
+     312.42,
+     240.03
+    ]
+   }
+  ]
+ },
+ "lethal_wire_on_body": {
+  "wire_through_body": 0,
+  "wire_on_body": 0,
+  "cross": 0,
+  "total": 0,
+  "items": []
+ },
+ "layout_recipes": {},
+ "silk_pin_labels": 0,
+ "auto_split": {
+  "applied": true,
+  "skipped_reason": null,
+  "split_report": {
+   "_flat": [
+    "_flat"
+   ]
+  },
+  "warnings": []
+ },
+ "warnings": [
+  "pin/pad mismatch on U3: Regulator_Linear:AMS1117-3.3 has 3 pins but footprint Package_TO_SOT_SMD:SOT-223-3_TabPin2 has 4 pads (more pads than pins)",
+  "pin/pad mismatch on J1: Connector:USB_C_Receptacle_USB2.0_16P has 17 pins but footprint Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal has 20 pads (more pads than pins)",
+  "pin/pad mismatch on SW1: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads than pins)",
+  "pin/pad mismatch on SW2: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads than pins)",
+  "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen room)"
+ ],
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "C1",
+    "owns_refs": [
+     "C1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C10",
+    "owns_refs": [
+     "C10"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C11",
+    "owns_refs": [
+     "C11"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C12",
+    "owns_refs": [
+     "C12"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C13",
+    "owns_refs": [
+     "C13"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C14",
+    "owns_refs": [
+     "C14"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C15",
+    "owns_refs": [
+     "C15"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C16",
+    "owns_refs": [
+     "C16"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C17",
+    "owns_refs": [
+     "C17"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C2",
+    "owns_refs": [
+     "C2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C3",
+    "owns_refs": [
+     "C3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C4",
+    "owns_refs": [
+     "C4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C5",
+    "owns_refs": [
+     "C5"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C6",
+    "owns_refs": [
+     "C6"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C7",
+    "owns_refs": [
+     "C7"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C8",
+    "owns_refs": [
+     "C8"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C9",
+    "owns_refs": [
+     "C9"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "Y1",
+    "owns_refs": [
+     "C2",
+     "R1"
+    ],
+    "owns_nets": [
+     "XTAL_R"
+    ]
+   },
+   {
+    "template": "led_indicator",
+    "anchor_ref": "U1",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "qspi_flash",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R6",
+     "R7",
+     "SW1"
+    ],
+    "owns_nets": [
+     "BOOTSEL",
+     "QSPI_SCLK",
+     "QSPI_SD0",
+     "QSPI_SD1",
+     "QSPI_SD2",
+     "QSPI_SD3",
+     "QSPI_SS"
+    ]
+   },
+   {
+    "template": "usb_front_end",
+    "anchor_ref": "J1",
+    "owns_refs": [
+     "R2",
+     "R3"
+    ],
+    "owns_nets": [
+     "CC1",
+     "CC2"
+    ]
+   },
+   {
+    "template": "usb_front_end",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R4",
+     "R5"
+    ],
+    "owns_nets": [
+     "USB_CONN_DM",
+     "USB_CONN_DP",
+     "USB_DM",
+     "USB_DP"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [
+   "D1",
+   "D2",
+   "J1",
+   "J2",
+   "J3",
+   "J4",
+   "R10",
+   "R8",
+   "R9",
+   "SW2",
+   "U1",
+   "U2",
+   "U3",
+   "U4",
+   "Y1"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 5
+ },
+ "lever_selection": {
+  "ran": false,
+  "reason": "size_gate",
+  "parts": 40,
+  "max_parts": 30,
+  "combo": null
+ },
+ "placement": {
+  "clusters": {
+   "misc": [
+    "U1",
+    "U2",
+    "U3",
+    "U4",
+    "Y1",
+    "SW1",
+    "SW2",
+    "D1",
+    "D2",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8",
+    "R9",
+    "R10",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9",
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17"
+   ]
+  },
+  "cluster_order": [
+   "misc"
+  ],
+  "connectors": [
+   "J1",
+   "J2",
+   "J3",
+   "J4"
+  ],
+  "decouplers_snapped": [
+   "C1",
+   "C11",
+   "C12",
+   "C13"
+  ],
+  "decouples_inferred": {
+   "C1": "U1.20",
+   "C11": "U1.45",
+   "C12": "U1.45",
+   "C13": "U1.45"
+  },
+  "orphans_pulled_to_ic": [],
+  "relative_anchors_placed": [],
+  "relative_anchors": {},
+  "locked_anchors": {},
+  "soft_anchors": {},
+  "regions": {},
+  "routing_channel_mm": 0.25,
+  "global_place": {
+   "enabled": false
+  },
+  "refine": {
+   "enabled": false
+  },
+  "outline_bbox": [
+   0.405,
+   -4.505,
+   48.025,
+   226.725
+  ],
+  "pad_short_notes": [],
+  "cluster_clearance_notes": [],
+  "between_pins_notes": [],
+  "hpwl": {
+   "before": null,
+   "after": 5279.747
+  }
+ },
+ "_wall_s": 998.6
+}

@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "LEFT has many overlapping, illegible labels: GPIO labels stacked vertically near the J3 wires, a cluttered USBLC6 block, overlapping USB_CONN labels near the USB-C connector, and R4/R5 jammed together. RIGHT is also busy, with crowded labels at the U4 ESD part and a long run of decoupling caps. Even so, its GPIO fan-out to the headers, flash wiring, crystal and USB path are much clearer, and its decoupling caps sit in a neat row.",
+ "b1_pair_02": "The two drawings look essentially identical in layout, labelling and overlaps, with no meaningful difference in connectivity clarity, text legibility or organisation.",
+ "b1_pair_03": "The two drawings look essentially the same. No clear difference shows up in connectivity clarity, text legibility or block organisation; both share the same dense label clutter around the MCU and op-amp sections.",
+ "b1_pair_04": "LEFT has long diagonal wires crossing the sheet and passing through parts. Its op-amp blocks are scattered, with feedback resistors far from their amplifiers, and many labels overlap. RIGHT groups each block compactly with short wires and clear labels.",
+ "b1_pair_05": "LEFT has some text crowding, such as 10k values on resistor bodies and AIN2_RAW near the J1 wire. RIGHT is worse: BAT54S labels sit on the diodes, 100nF values on resistors, AIN_F labels collide with parts and the pull-up resistor labels are jumbled. RIGHT's support parts are also scattered and lean heavily on net labels, while LEFT keeps the channels, ADC and regulator organised and wired.",
+ "b1_pair_06": "Both drawings are effectively identical in layout, labeling, and connectivity. They share the same overlapping-text and label issues, so neither communicates the circuit better than the other."
+}

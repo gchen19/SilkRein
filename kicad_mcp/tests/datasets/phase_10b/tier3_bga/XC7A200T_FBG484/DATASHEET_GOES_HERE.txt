@@ -1,0 +1,1 @@
+Drop XC7A200T_FBG484's manufacturer datasheet PDF in this directory as 'datasheet.pdf'. Then delete this placeholder.

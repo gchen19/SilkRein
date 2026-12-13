@@ -1,0 +1,12 @@
+{
+  "_comment": "Toy A1 — Two SOIC-8 ICs side-by-side, three nets connecting them (power, ground, one signal). Baseline: trace solver should route clean orthogonal segments between adjacent pins, with zero body crossings. If this fails, the MST or the elbow chooser is broken on the simplest case.",
+  "parts": [
+    { "ref": "U1", "value": "DRV_A", "footprint": "SOIC-8", "at_mm": [76.20, 76.20] },
+    { "ref": "U2", "value": "DRV_B", "footprint": "SOIC-8", "at_mm": [127.00, 76.20] }
+  ],
+  "nets": [
+    { "name": "VCC",  "nodes": [["U1", "8"], ["U2", "8"]] },
+    { "name": "GND",  "nodes": [["U1", "4"], ["U2", "4"]] },
+    { "name": "DATA", "nodes": [["U1", "1"], ["U2", "1"]] }
+  ]
+}

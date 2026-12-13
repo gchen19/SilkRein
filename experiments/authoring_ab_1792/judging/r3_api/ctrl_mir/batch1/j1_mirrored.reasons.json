@@ -1,0 +1,7 @@
+{
+ "b1_pair_01": "Both drawings appear essentially identical in placement, wiring and labelling, with the same overlaps and long wire runs, so neither communicates the circuit better.",
+ "b1_pair_06": "Both layouts show the same placement, the same routing and the same ground pour, with no visible difference in connectivity or quality.",
+ "b1_pair_10": "The two layouts look identical. Placement, top and bottom copper routing, vias and silkscreen match on every side, so neither one is better.",
+ "b1_pair_14": "In RIGHT, the ADC3 and ADC4 routes into the ADS1115 swap columns, so one AIN feed crosses the other's vertical wire right at the pins and invites a junction misread. LEFT routes them without crossing.",
+ "b1_pair_16": "The two layouts look identical in placement, routing and via usage on all layers, so there is no meaningful difference to separate them."
+}

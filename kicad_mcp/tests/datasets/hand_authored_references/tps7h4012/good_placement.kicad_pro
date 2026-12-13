@@ -1,0 +1,107 @@
+{
+  "meta": {
+    "filename": "good_placement.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "851fb52e-e156-5b05-984d-03bd76b2cac4",
+      "Root"
+    ]
+  ],
+  "board": {
+    "design_settings": {
+      "rule_severities": {
+        "lib_footprint_issues": "ignore",
+        "silk_over_copper": "ignore"
+      }
+    }
+  },
+  "boards": [],
+  "erc": {
+    "rule_severities": {
+      "lib_symbol_issues": "ignore"
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "text_variables": {},
+  "net_settings": {
+    "meta": {
+      "version": 4
+    },
+    "classes": [
+      {
+        "name": "Default",
+        "clearance": 0.15,
+        "track_width": 0.2,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "wire_width": 6,
+        "bus_width": 12,
+        "line_style": 0,
+        "priority": 2147483647,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)"
+      },
+      {
+        "name": "Ground",
+        "clearance": 0.15,
+        "track_width": 0.4,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "wire_width": 6,
+        "bus_width": 12,
+        "line_style": 0,
+        "priority": 10,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)"
+      },
+      {
+        "name": "Power",
+        "clearance": 0.15,
+        "track_width": 0.3,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "wire_width": 6,
+        "bus_width": 12,
+        "line_style": 0,
+        "priority": 10,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)"
+      }
+    ],
+    "netclass_patterns": [
+      {
+        "pattern": "GND",
+        "netclass": "Ground"
+      },
+      {
+        "pattern": "VIN",
+        "netclass": "Power"
+      },
+      {
+        "pattern": "VOUT",
+        "netclass": "Power"
+      },
+      {
+        "pattern": "VSNS",
+        "netclass": "Power"
+      }
+    ],
+    "netclass_assignments": null,
+    "net_colors": null
+  }
+}

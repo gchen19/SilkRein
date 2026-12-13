@@ -1,0 +1,687 @@
+"""SR-2586 — check_pinmux: is the function each MCU net needs available on the
+pin it was given?
+
+Input is SR-2585's pin table (KiCad's own netlist of the schematic). What a net
+REQUIRES is read the way SR-2585 reads it — :func:`zephyr.net_signal` on the net
+name, UART direction from the pin name at the far end — and what a pin can
+CARRY comes from a :class:`pin_functions.PinFunctionTable`, whose provenance
+is reported per MCU. The function names in a table are parsed with that same
+``net_signal``: one reader for both sides, so ``USART1_TX`` means one thing.
+
+Every checked pin gets exactly one status:
+
+``ok``            the required function is determined and the pin has it
+``violation``     it is determined and the pin does not have it, or two pins
+                  claim one peripheral signal, or one bus is split across
+                  peripheral instances
+``undetermined``  the net names a peripheral but not enough to check, or the
+                  table cannot answer — NEVER counted as passing
+``not_named``     the net name names no peripheral signal (``LED1``); nothing
+                  was checked, and that is what the row says
+
+Two things ``net_signal`` does not read are added here, both without
+guessing: a net that spells one of THIS MCU's own function names token for
+token (``TIM1_CH2``, ``ADC1_IN5``, ``AIN3``), and an analog input (``AIN``).
+Since SR-2675 a third (:mod:`pinmux_kind`): a net that names only the KIND
+(``MOTOR_PWM``, ``VBAT_SENSE``, ``CAN_TX``) is checked against the pin's
+functions of that kind, and resolved when the pin has exactly one.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from silkroute.firmware.firmware.extraction_trust import WARNING as _EXTRACTION_WARNING
+from silkroute.firmware.firmware.extraction_trust import demote_unconfirmed, gated_reason
+from silkroute.firmware.firmware.pin_map import (
+    _FAMILY_PATTERNS,
+    PinMapError,
+    _natural,
+    build_pin_map,
+    load_netlist,
+    root_schematic,
+)
+from silkroute.firmware.firmware.rp2040_functions import builtin_table
+from silkroute.firmware.firmware.zephyr import (
+    _OPPOSITE,
+    _peer_uart_signal,
+    far_note,
+    gpio_of,
+    net_signal,
+)
+from silkroute.parts.firmware import pin_functions as PF
+
+__all__ = ["check_mcu", "check_pinmux", "required_function"]
+
+_UART_WORDS = {"UART": ("UART", "USART", "LPUART"), "USART": ("USART",),
+               "LPUART": ("LPUART",)}
+_ANALOG_FN = re.compile(r"AIN\d+|ADC\d*(?:_IN[NP]?\d+)?|AN\d+")
+_AIN_TOKEN = re.compile(r"AIN\d*")
+_ADC_TOKEN = re.compile(r"ADC\d*")
+
+# Nordic serial instances per SoC (product specification, "Instances" tables).
+# Only the parts transcribed here are checked; any other nRF reports the
+# instance as not checked rather than assuming it exists.
+_NRF_INSTANCES = {
+    "NRF52832": {"uart": {0}, "i2c": {0, 1}, "spi": {0, 1, 2}},
+    "NRF52833": {"uart": {0, 1}, "i2c": {0, 1}, "spi": {0, 1, 2, 3}},
+    "NRF52840": {"uart": {0, 1}, "i2c": {0, 1}, "spi": {0, 1, 2, 3}},
+}
+# nRF52: SPIn and TWIn share one peripheral ID for n = 0, 1 — only one of the
+# two can be enabled. nRF53 / nRF91: UARTEn, SPIMn and TWIMn all share.
+_NRF_SHARED = ((re.compile(r"NRF52"), ("i2c", "spi"), (0, 1)),
+               (re.compile(r"NRF(53|54L|91)"), ("uart", "i2c", "spi"), (0, 1, 2, 3)))
+# "GPIO located near the radio" / "low frequency I/O only" (≤ 10 kHz) in the
+# product specifications' pin tables (docs.nordicsemi.com ps_nrf52832 and
+# ps_nrf52840, "Pin assignments"; read 2026-11-10). A recommendation, hence
+# an advisory and never a violation — and raised for SPI only: Nordic's own
+# DK puts I2C on P0.26/P0.27.
+_NRF_LOW_FREQ = {
+    "NRF52832": {f"P0.{n:02d}" for n in range(22, 32)},
+    "NRF52840": ({"P0.02", "P0.03", "P0.09", "P0.10", "P0.28", "P0.29", "P0.30",
+                  "P0.31"} | {f"P1.{n:02d}" for n in (1, 2, 3, 4, 5, 6, 7, 10, 11,
+                                                      12, 13, 14, 15)}),
+}
+
+
+def _tokens(text: str) -> list[str]:
+    return [t for t in re.split(r"[^A-Z0-9]+", text.rsplit("/", 1)[-1].upper()) if t]
+
+
+def _parse_function(fn: str) -> list[dict]:
+    """A table's function name read with the net-name reader; ``a/b`` is two.
+    ST datasheets print the shared RTS / driver-enable pin as
+    ``USART2_RTS_DE`` (SR-2617), which the net reader does not see as RTS.
+
+    Two readings only a TABLE's name gets (SR-2667), never a net's:
+    ``SPIn_RX`` / ``SPIn_TX`` (RP2040's PL022 data pins) are MISO / MOSI —
+    true with the MCU as SPI controller, so the reading carries
+    ``controller_mode`` — and a chip select (``SPIn_CSn``, ``SPIn_NSS``) is
+    signal ``cs``, which no net requirement asks for (a CS net is a GPIO).
+    A net called ``SPI_TX`` stays unread: whose TX it is, is not in the name."""
+    out = []
+    for part in re.sub(r"_RTS_DE(?:_CK)?\b", "_RTS", fn).split("/"):
+        sig = net_signal(part)
+        if not sig or not sig.get("kind"):
+            continue
+        if sig.get("signal") is None and sig["kind"] == "spi":
+            last = _tokens(part)[-1]
+            role = {"RX": "miso", "TX": "mosi"}.get(last)
+            if role:
+                sig = {**sig, "signal": role, "controller_mode": last}
+            elif "chip select" in sig.get("why", ""):
+                sig = {**sig, "signal": "cs"}
+            sig.pop("why", None)
+        if sig.get("signal"):
+            out.append(sig)
+    return out
+
+
+def _soc(mcu: dict) -> str | None:
+    m = re.search(r"NRF\d{2}[0-9L]\d{2,3}|NRF\d{4}", (mcu.get("value") or "").upper()
+                  + " " + (mcu.get("lib_id") or "").upper())
+    return m.group(0) if m else None
+
+
+# --------------------------------------------------------------------------
+# what the net requires
+# --------------------------------------------------------------------------
+
+def _literal(net: str, vocabulary: list[str]) -> list[str]:
+    """Function names of this MCU that the net name spells token for token.
+    A one-token name must carry a digit (``AIN3``), so ``RESET`` or ``GPIO``
+    in a net name is not read as a demand for that function. Longest wins."""
+    toks = _tokens(net)
+    best: list[str] = []
+    size = 0
+    for fn in vocabulary:
+        ft = [t for t in re.split(r"[^A-Z0-9]+", fn.upper()) if t]
+        if not ft or (len(ft) == 1 and not any(c.isdigit() for c in ft[0])):
+            continue
+        if any(toks[i:i + len(ft)] == ft for i in range(len(toks) - len(ft) + 1)):
+            if len(ft) > size:
+                best, size = [fn], len(ft)
+            elif len(ft) == size:
+                best.append(fn)
+    return best
+
+
+def required_function(row: dict, parts: dict, vocabulary: list[str],
+                      series: dict | None = None) -> dict | None:
+    """What the net on this pin row needs from the pin, or ``None`` when its
+    name names no peripheral signal. ``type`` is ``serial`` | ``literal`` |
+    ``analog`` | ``gpio`` | ``undetermined``. ``series`` (SR-2597) lets a UART's
+    far end be read through one series resistor."""
+    net = row["net"]
+    sig = net_signal(net)
+    if sig is not None and sig["kind"] is None:
+        return {"type": "undetermined", "reason": sig["why"]}
+    if sig is not None and sig["signal"] is not None:
+        req = {"type": "serial", "kind": sig["kind"], "word": sig["word"],
+               "instance": sig["instance"], "named": sig["signal"],
+               "signals": [sig["signal"]], "basis": f"net name {net!r}"}
+        if sig["kind"] == "uart":
+            seen, evidence = _peer_uart_signal(row["peers"], parts, series)
+            if len(seen) == 1 and next(iter(seen)) in _OPPOSITE:
+                req["signals"] = [_OPPOSITE[next(iter(seen))]]
+                req["basis"] += f"; direction from the far end ({evidence[0]})"
+            else:
+                req["signals"] = sorted({sig["signal"], _OPPOSITE[sig["signal"]]})
+                req["direction_unknown"] = (
+                    f"peers disagree ({'; '.join(evidence)})" if seen else
+                    "no pin at the other end of the net is named TX/RX/RTS/CTS"
+                    + far_note(row["peers"], series))
+        return req
+    if sig is not None and "chip select" in sig.get("why", ""):
+        return {"type": "gpio", "basis": sig["why"]}
+    return _required_non_serial(net, sig, vocabulary)
+
+
+def _required_non_serial(net: str | None, sig: dict | None,
+                         vocabulary: list[str]) -> dict | None:
+    """The two readings ``net_signal`` does not make: this MCU's own function
+    name spelled in the net, and an analog input."""
+    names = _literal(net or "", vocabulary) if net else []
+    if names:
+        return {"type": "literal", "names": names,
+                "basis": f"net name {net!r} spells this MCU's function name"}
+    toks = _tokens(net or "")
+    ain = [t for t in toks if _AIN_TOKEN.fullmatch(t)]
+    if ain:
+        return {"type": "analog", "hard": True,
+                "channel": ain[0] if any(c.isdigit() for c in ain[0]) else None,
+                "basis": f"net name {net!r} says {ain[0]} (analog input)"}
+    if sig is None and any(_ADC_TOKEN.fullmatch(t) for t in toks):
+        return {"type": "analog", "hard": False,
+                "basis": f"net name {net!r} says ADC"}
+    if sig is not None:
+        return {"type": "undetermined", "reason": sig["why"]}
+    return _kind_only(net)
+
+
+def _kind_only(net: str | None) -> dict | None:
+    """SR-2675: ``MOTOR_PWM``, ``VBAT_SENSE``, ``CAN_TX`` — the kind only."""
+    from silkroute.firmware.firmware.pinmux_kind import read
+    return read(net)
+
+
+# --------------------------------------------------------------------------
+# one pin against the table
+# --------------------------------------------------------------------------
+
+def _word_ok(req: dict, parsed: dict) -> bool:
+    if req["kind"] != "uart":
+        return True
+    return parsed["word"] in _UART_WORDS.get(req["word"], (req["word"],))
+
+
+def _candidates(req: dict, signal: str, funcs: list[str]) -> list[str]:
+    out = []
+    for fn in funcs:
+        for p in _parse_function(fn):
+            if (p["kind"] == req["kind"] and p["signal"] == signal and _word_ok(req, p)
+                    and (req["instance"] is None or p["instance"] == req["instance"])):
+                out.append(fn)
+                break
+    return out
+
+
+def _spell(req: dict, signal: str | None = None) -> str:
+    inst = "" if req["instance"] is None else str(req["instance"])
+    return f"{req['word']}{inst}_{(signal or req['named']).upper()}"
+
+
+def _check_serial(req: dict, funcs: list[str], table: PF.PinFunctionTable,
+                  mcu: dict) -> dict:
+    out: dict = {"required": _spell(req, req["signals"][0] if len(req["signals"]) == 1
+                                    else None), "basis": req["basis"]}
+    if table.any_pin:
+        soc = _soc(mcu)
+        known = _NRF_INSTANCES.get(soc or "")
+        if req["instance"] is not None and known is not None \
+                and req["instance"] not in known[req["kind"]]:
+            have = ", ".join(f"{req['word']}{n}" for n in sorted(known[req["kind"]]))
+            return {**out, "status": "violation", "kind": "function_unavailable",
+                    "detail": (f"{soc} has no {req['word']}{req['instance']} "
+                               f"(it has {have}); no pin can carry it")}
+        out["status"] = "ok"
+        out["basis"] += "; Nordic routes this signal to any GPIO"
+        if req["instance"] is not None and known is None:
+            out["note"] = (f"that {soc or 'this part'} has a "
+                           f"{req['word']}{req['instance']} was not checked")
+        if req["instance"] is not None and "direction_unknown" not in req:
+            out["resolved"] = _spell(req, req["signals"][0])
+        return out
+    vocab_kind = [p for fn in table.vocabulary() for p in _parse_function(fn)
+                  if p["kind"] == req["kind"]]
+    if not vocab_kind:
+        return {**out, "status": "undetermined", "reason": (
+            f"the table names no {req['kind'].upper()} signal on any pin in a form "
+            f"this tool reads (e.g. {_spell(req)}); its vocabulary differs")}
+    per_signal = {s: _candidates(req, s, funcs) for s in req["signals"]}
+    serial_here = sorted(fn for fn in funcs if _parse_function(fn))
+    if not any(per_signal.values()):
+        wanted = " or ".join(_spell(req, s) for s in req["signals"])
+        return {**out, "status": "violation", "kind": "function_unavailable",
+                "available": serial_here, "detail": (
+                    f"pin cannot carry {wanted}"
+                    + (f"; serial functions it has: {', '.join(serial_here)}"
+                       if serial_here else "; it has no UART/I2C/SPI function at all"))}
+    if "direction_unknown" in req:
+        can = sorted(fn for fns in per_signal.values() for fn in fns)
+        as_named = bool(per_signal[req["named"]])
+        return {**out, "status": "undetermined", "candidates": can,
+                "as_named_from_the_mcu": "available" if as_named else "unavailable",
+                "reason": (
+                    f"the net is called {req['named'].upper()} but not whose: "
+                    f"{req['direction_unknown']}. The pin can be {', '.join(can)}"
+                    + ("" if as_named else
+                       f" and NOT {_spell(req)} — a mismatch if the net is named "
+                         f"from the MCU's side")
+                    + "; which end the name describes is not in the schematic")}
+    cands = per_signal[req["signals"][0]]
+    out.update(status="ok", candidates=cands)
+    if len(cands) == 1:
+        out["resolved"] = cands[0]
+        if req["instance"] is None:
+            out["basis"] += "; instance read from the pin's only matching function"
+    return out
+
+
+def _check_row(row: dict, mcu: dict, parts: dict, table: PF.PinFunctionTable,
+               vocabulary: list[str], series: dict | None = None) -> dict:
+    base = {"pin": row["pin"], "name": row["name"], "net": row["net"],
+            "peers": row["peers"]}
+    funcs = table.functions(row["pin"], row["name"])
+    req = required_function(row, parts, vocabulary, series)
+    without_table = {
+        None: {"status": "not_named"},
+        "undetermined": {"status": "undetermined", "reason": (req or {}).get("reason")},
+        "gpio": {"status": "ok", "required": "GPIO", "basis": (req or {}).get("basis")},
+    }.get(req and req["type"])
+    if without_table is not None:
+        return {**base, **without_table}
+    if funcs is None:
+        return {**base, "status": "undetermined",
+                "reason": f"pin {row['name']} is not in the pin-function table"}
+    if req["type"] == "serial":
+        return _spi_role_caveat({**base, "_req": req, **_check_serial(req, funcs, table, mcu)},
+                                req, funcs)
+    if req["type"] == "literal":
+        return _check_literal(base, req, funcs)
+    if req["type"] == "kind":
+        from silkroute.firmware.firmware.pinmux_kind import check
+        return check(base, req, funcs, table.any_pin, _soc(mcu))
+    return _check_analog(base, req, funcs, vocabulary)
+
+
+def _spi_role_caveat(out: dict, req: dict, funcs: list[str]) -> dict:
+    """A MISO / MOSI verdict read off ``SPIn_RX`` / ``SPIn_TX`` names (SR-2667)
+    holds for the MCU as SPI controller; say so on the row."""
+    if req["kind"] != "spi" or not {"miso", "mosi"} & set(req["signals"]):
+        return out
+    named = sorted({f for f in funcs for p in _parse_function(f)
+                    if p.get("controller_mode")})
+    if named:
+        note = (f"this table names SPI data pins RX / TX ({', '.join(named)} here); "
+                f"read as RX = MISO, TX = MOSI, which holds with this MCU as the "
+                f"SPI controller — as a peripheral RX is MOSI and TX is MISO")
+        out["note"] = f"{out['note']}; {note}" if out.get("note") else note
+    return out
+
+
+def _check_literal(base: dict, req: dict, funcs: list[str]) -> dict:
+    hit = [n for n in req["names"] if n in funcs]
+    if hit:
+        return {**base, "status": "ok", "required": hit[0], "resolved": hit[0],
+                "basis": req["basis"]}
+    return {**base, "status": "violation", "kind": "function_unavailable",
+            "required": " or ".join(req["names"]), "available": funcs,
+            "basis": req["basis"],
+            "detail": (f"pin does not carry {' / '.join(req['names'])}; it has "
+                       f"{', '.join(funcs) or 'no listed function'}")}
+
+
+def _check_analog(base: dict, req: dict, funcs: list[str],
+                  vocabulary: list[str]) -> dict:
+    analog = [f for f in funcs if any(_ANALOG_FN.fullmatch(p) for p in f.split("/"))]
+    out = {**base, "required": "analog input", "basis": req["basis"]}
+    channel = req.get("channel")
+    if channel and any(_AIN_TOKEN.fullmatch(f) for f in vocabulary):
+        # The table numbers its inputs AINn and the net asks for one that is
+        # not on this pin (were it on this pin, the literal reading had it).
+        return {**out, "required": channel, "status": "violation",
+                "kind": "function_unavailable", "available": funcs,
+                "detail": (f"pin does not carry {channel}; it has "
+                           f"{', '.join(funcs) or 'no listed function'}")}
+    if analog:
+        return {**out, "status": "ok", "candidates": analog}
+    if not any(_ANALOG_FN.fullmatch(p) for f in vocabulary for p in f.split("/")):
+        return {**out, "status": "undetermined", "reason": (
+            "the table lists no analog input on any pin, so it cannot say this "
+            "pin lacks one")}
+    if req["hard"]:
+        return {**out, "status": "violation", "kind": "function_unavailable",
+                "available": funcs,
+                "detail": "pin has no analog input (AINn / ADCn_INm)"}
+    return {**out, "status": "undetermined", "reason": (
+        "net name says ADC and the pin has no analog input, but the name does "
+        "not say whether this is an analog input or a digital line of an "
+        "external ADC")}
+
+
+# --------------------------------------------------------------------------
+# across pins: split buses, double claims, Nordic's extras
+# --------------------------------------------------------------------------
+
+def _instance_of(fn: str, req: dict) -> str | None:
+    for p in _parse_function(fn):
+        if p["kind"] == req["kind"] and p["instance"] is not None:
+            return f"{p['word']}{p['instance']}"
+    return None
+
+
+def _violate(row: dict, kind: str, detail: str) -> None:
+    row.update(status="violation", kind=kind, detail=detail)
+    row.pop("resolved", None)
+
+
+def _bus_groups(rows: list[dict]) -> None:
+    """Nets that name one bus without numbering it (``SENSOR_I2C_SCL`` /
+    ``SENSOR_I2C_SDA``) must land on ONE peripheral instance."""
+    groups: dict[tuple, list[dict]] = {}
+    for r in rows:
+        req = r.get("_req")
+        if (r["status"] != "ok" or req is None or req["instance"] is not None
+                or "candidates" not in r):
+            continue
+        toks = _tokens(r["net"])
+        stem = "_".join(toks[:-1]) if len(toks) > 1 else ""
+        groups.setdefault((r["net"].rsplit("/", 1)[0] if "/" in r["net"] else "",
+                           stem, req["kind"]), []).append(r)
+    for (_, stem, kind), members in groups.items():
+        if len(members) < 2:
+            continue
+        per = [{i for i in (_instance_of(c, m["_req"]) for c in m["candidates"]) if i}
+               for m in members]
+        if not all(per):
+            continue
+        common = set.intersection(*per)
+        if not common:
+            said = "; ".join(f"{m['name']} ({m['net']}) can be {', '.join(m['candidates'])}"
+                             for m in members)
+            for m in members:
+                _violate(m, "bus_split", (
+                    f"the {kind.upper()} bus {stem or '(bare signal names)'} is spread "
+                    f"over pins with no peripheral instance in common: {said}"))
+        elif len(common) == 1:
+            inst = next(iter(common))
+            for m in members:
+                keep = [c for c in m["candidates"] if _instance_of(c, m["_req"]) == inst]
+                if len(keep) == 1 and m.get("resolved") != keep[0]:
+                    m["resolved"] = keep[0]
+                    m["basis"] += f"; instance {inst} is the only one the whole bus shares"
+
+
+def _conflicts(rows: list[dict]) -> None:
+    """Two pins claiming one peripheral signal. A UART claim whose direction
+    is unknown is compared only with other such claims, by the name the net
+    gives it — mixing the two classes would invent conflicts."""
+    claims: dict[tuple, list[dict]] = {}
+    for r in rows:
+        req = r.get("_req")
+        if r["status"] == "ok" and r.get("resolved"):
+            claims.setdefault(("resolved", r["resolved"]), []).append(r)
+        elif (r["status"] in ("ok", "undetermined") and req
+              and req["instance"] is not None and "direction_unknown" in req):
+            claims.setdefault(("as named", _spell(req)), []).append(r)
+    for (how, name), members in claims.items():
+        if len(members) < 2:
+            continue
+        for m in members:
+            others = [o for o in members if o is not m]
+            _violate(m, "signal_conflict", (
+                f"{name} is claimed by {len(members)} pins: this one and "
+                + ", ".join(f"pin {o['pin']} {o['name']} (net {o['net']})" for o in others)
+                + ("" if how == "resolved" else
+                   " — by net name; whose TX/RX each is is not in the schematic")))
+            m["conflicts_with"] = [{"pin": o["pin"], "name": o["name"], "net": o["net"]}
+                                   for o in others]
+            m["required"] = name
+
+
+def _nordic_extras(rows: list[dict], mcu: dict, parts: dict) -> list[dict]:
+    """Shared peripheral IDs (a violation) and the pins that are a GPIO only
+    under a condition (advisories)."""
+    soc = _soc(mcu) or ""
+    for rx, kinds, numbers in _NRF_SHARED:
+        if not rx.match(soc):
+            continue
+        used: dict[int, dict[str, list[dict]]] = {}
+        for r in rows:
+            req = r.get("_req")
+            if (r["status"] == "ok" and req and req["kind"] in kinds
+                    and req["instance"] in numbers):
+                used.setdefault(req["instance"], {}).setdefault(req["kind"], []).append(r)
+        for n, by_kind in used.items():
+            if len(by_kind) < 2:
+                continue
+            names = " and ".join(f"{k.upper()}{n}" for k in sorted(by_kind))
+            for members in by_kind.values():
+                for m in members:
+                    _violate(m, "shared_instance", (
+                        f"{names} are one peripheral on {soc} (shared ID): only one "
+                        f"of them can be enabled, and both are wired"))
+        break
+    advisories = []
+    low = _NRF_LOW_FREQ.get(soc, set())
+    for r in rows:
+        segs = {s for s in re.split(r"[^A-Z0-9.]+", r["name"].upper()) if s}
+        toks = set(_tokens(r["net"] or ""))
+
+        def note(kind: str, detail: str, r=r) -> None:
+            advisories.append({"kind": kind, "pin": r["pin"], "name": r["name"],
+                               "net": r["net"], "detail": detail})
+
+        if segs & {"NFC1", "NFC2"} and not any(t.startswith(("NFC", "ANT")) for t in toks):
+            note("nfc_pin_as_gpio", (
+                "an NFC antenna pin by default: GPIO use needs the NFC pins "
+                "released in UICR (Zephyr: nfct-pins-as-gpios) and is low "
+                "frequency only"))
+        if segs & {"XL1", "XL2"}:
+            crystal = any(
+                p.rpartition(".")[0][:1] in ("Y", "X")
+                or "crystal" in (parts.get(p.rpartition(".")[0], {}).get("lib_id") or "").lower()
+                for p in r["peers"])
+            if not crystal:
+                note("lfxo_pin_as_gpio", (
+                    "a 32.768 kHz crystal pin: usable as GPIO only when the "
+                    "LFXO is not used (LFCLK from RC or synth)"))
+        if "RESET" in segs and not toks & {"RESET", "RST", "NRST", "NRESET", "RESETN"}:
+            note("reset_pin_as_gpio", (
+                "the pin-reset pin: GPIO use requires pin reset to be left "
+                "unconfigured (UICR PSELRESET)"))
+        req = r.get("_req")
+        if req and req["kind"] == "spi" and _pad_low(r["name"], low):
+            note("low_frequency_pin", (
+                f"{soc} lists this GPIO as low drive, low frequency I/O only "
+                f"(near the radio); an SPI signal on it may cost sensitivity"))
+    return advisories
+
+
+def _pad_low(name: str, low: set[str]) -> bool:
+    return bool(PF.pad_keys(name) & low)
+
+
+# --------------------------------------------------------------------------
+# one MCU, then the project
+# --------------------------------------------------------------------------
+
+_ROW_KEYS = ("pin", "name", "net", "peers", "status", "kind", "required",
+             "resolved", "candidates", "available", "conflicts_with",
+             "as_named_from_the_mcu", "basis",
+             "detail", "reason", "note")
+
+
+def check_mcu(mcu: dict, pin_map: dict, table: PF.PinFunctionTable) -> dict:
+    """Check one MCU entry of :func:`pin_map.build_pin_map` against a table."""
+    parts = pin_map.get("parts", {})
+    vocabulary = table.vocabulary()
+    family = mcu["family"]
+    rows, skipped = [], {"unconnected": 0, "power": 0, "fixed_function": []}
+    for row in mcu["pins"]:
+        if row["kind"] != "signal":
+            skipped["power"] += 1
+            continue
+        if row["status"] in ("unconnected", "no_connect"):
+            skipped["unconnected"] += 1
+            continue
+        in_table = table.functions(row["pin"], row["name"]) is not None
+        is_gpio = (gpio_of(family, row["name"]) is not None
+                   if family in ("nrf", "stm32") else in_table)
+        if not is_gpio:
+            skipped["fixed_function"].append(f"{row['pin']} {row['name']}")
+            continue
+        rows.append(_check_row(row, mcu, parts, table, vocabulary,
+                               pin_map.get("series")))
+    _bus_groups(rows)
+    _conflicts(rows)
+    demote_unconfirmed(rows, table)
+    advisories = _nordic_extras(rows, mcu, parts) if table.any_pin else []
+    summary = {"checked_pins": len(rows)}
+    for r in rows:
+        summary[r["status"]] = summary.get(r["status"], 0) + 1
+    clean = [{k: r[k] for k in _ROW_KEYS if k in r} for r in rows]
+    ref = mcu["ref"]
+    return {
+        "ref": ref, "value": mcu["value"], "lib_id": mcu["lib_id"],
+        "family": family, "checked": True, "data_source": table.describe(),
+        "summary": summary,
+        "violations": [{"ref": ref, **r} for r in clean if r["status"] == "violation"],
+        "undetermined": [{"ref": ref, **r} for r in clean
+                         if r["status"] == "undetermined"],
+        "advisories": [{"ref": ref, **a} for a in advisories],
+        "pins": clean, "skipped": skipped,
+    }
+
+
+_STM_LINE = re.compile(r"STM32[A-Z]{1,2}\d[0-9A-Z]{2}")
+
+
+def _table_fits(table: PF.PinFunctionTable, mcu: dict) -> str | None:
+    """Why a caller-supplied file cannot be this MCU's table, or ``None``.
+
+    Pad names alone cannot tell: every STM32 LQFP48 has a PA9. So the part
+    the file names is compared first — the vendor family, and for STM32 the
+    product line (``STM32F103`` vs ``STM32L451``); a file for another package
+    of the same line is fine, since pins are matched by pad name."""
+    file_name = Path(table.file or "?").name
+    named = (table.part or "").upper()
+    mine = f"{mcu.get('value') or ''} {mcu.get('lib_id') or ''}".upper()
+    for family, rx in _FAMILY_PATTERNS:
+        if rx.search(named) and family != mcu["family"]:
+            return (f"{file_name} is for {table.part} (family {family}); "
+                    f"{mcu['ref']} is {mcu['value']} (family {mcu['family']})")
+    theirs, ours = _STM_LINE.search(named), _STM_LINE.search(mine)
+    if theirs and ours and theirs.group(0) != ours.group(0):
+        return (f"{file_name} is for {table.part} ({theirs.group(0)}); "
+                f"{mcu['ref']} is {mcu['value']} ({ours.group(0)}) — a different "
+                f"product line has different alternate functions on the same pads")
+    gpios = [r for r in mcu["pins"] if r["kind"] == "signal"
+             and PF._PAD.fullmatch(next(iter(sorted(PF.pad_keys(r["name"]))), ""))]
+    if not gpios:
+        return None
+    hit = sum(1 for r in gpios if table.functions(r["pin"], r["name"]) is not None)
+    if hit * 2 < len(gpios):
+        return (f"{Path(table.file or '?').name} ({table.part or 'part ?'}) names "
+                f"only {hit} of this symbol's {len(gpios)} GPIO pads — it "
+                f"describes a different part")
+    return None
+
+
+def _vendor_file(path, mcu: dict) -> tuple:
+    try:
+        table = PF.load_pin_data(path)
+    except PF.PinFunctionError as e:
+        return None, f"pin_data file refused: {e}"
+    misfit = _table_fits(table, mcu)
+    return (None, f"pin_data file refused: {misfit}") if misfit else (table, None)
+
+
+def _source_for(mcu: dict, sch: Path, pin_data: dict, datasheets: dict,
+                cache_dir: Path | None, extractor,
+                allow_extraction: bool = True) -> tuple:
+    """``(table, None)`` or ``(None, reason)`` — vendor file the caller names,
+    then the symbol's own alternates, then a built-in table (RP2040, SR-2667),
+    then Nordic's model, then a datasheet
+    extraction the caller asked for."""
+    ref = mcu["ref"]
+    tried = []
+    if ref in pin_data:
+        return _vendor_file(pin_data[ref], mcu)
+    table = PF.symbol_alternates_table(sch, ref)
+    if table is not None:
+        return table, None
+    tried.append("its symbol carries no (alternate …) function list")
+    table = builtin_table(mcu)
+    if table is not None:
+        return table, None
+    if mcu["family"] == "nrf":
+        return PF.nordic_table(mcu), None
+    if ref in datasheets and not allow_extraction:
+        tried.append(gated_reason(ref))
+    elif ref in datasheets:
+        from silkroute.parts.extraction.pin_function_extractor import datasheet_table
+        table, err = datasheet_table(datasheets[ref], part=mcu["value"],
+                                     cache_dir=cache_dir, extractor=extractor)
+        if table is not None:
+            return table, None
+        tried.append(f"datasheet extraction failed: {err}")
+    else:
+        tried.append("no datasheet was given for extraction")
+    return None, (
+        "; ".join(tried) + f". To check it, pass pin_data={{'{ref}': <vendor "
+        f"file or pin-function JSON>}} or datasheets={{'{ref}': <datasheet PDF>}}")
+
+
+def check_pinmux(project_path: Path | str, ref: str | None = None,
+                 pin_data: dict | None = None, datasheets: dict | None = None,
+                 cache_dir: Path | str | None = None, cli=None,
+                 extractor=None, allow_datasheet_extraction: bool = True) -> dict:
+    """See the ``check_pinmux`` MCP tool for the contract."""
+    pin_data, datasheets = dict(pin_data or {}), dict(datasheets or {})
+    sch = root_schematic(project_path)
+    pin_map = build_pin_map(load_netlist(sch, cli=cli), ref=ref)
+    known = {m["ref"] for m in pin_map["mcus"]}
+    for label, given in (("pin_data", pin_data), ("datasheets", datasheets)):
+        stray = sorted(set(given) - known, key=_natural)
+        if stray:
+            msg = (f"{label} names {', '.join(stray)}, which "
+                   f"{'is' if len(stray) == 1 else 'are'} not among the MCUs "
+                   f"checked ({', '.join(sorted(known, key=_natural))})")
+            raise PinMapError(msg)
+    mcus, unchecked = [], []
+    for mcu in pin_map["mcus"]:
+        table, why = _source_for(mcu, sch, pin_data, datasheets,
+                                 Path(cache_dir) if cache_dir else None, extractor,
+                                 allow_datasheet_extraction)
+        if table is None:
+            unchecked.append({"ref": mcu["ref"], "value": mcu["value"],
+                              "lib_id": mcu["lib_id"], "family": mcu["family"],
+                              "checked": False, "reason": why})
+            continue
+        mcus.append(check_mcu(mcu, pin_map, table))
+    violations = [v for m in mcus for v in m["violations"]]
+    undetermined = sum(len(m["undetermined"]) for m in mcus)
+    verdict = ("violations" if violations else
+               "incomplete" if unchecked or undetermined else "clean")
+    unconfirmed = any(m["data_source"].get("confirmed") is False for m in mcus)
+    return {
+        "ok": True, "verdict": verdict, "source": str(sch),
+        **({"warnings": [_EXTRACTION_WARNING]} if unconfirmed else {}),
+        "netlist": "kicad-cli sch export netlist --format kicadxml",
+        "summary": {"mcus_checked": len(mcus), "mcus_unchecked": len(unchecked),
+                    "violations": len(violations), "undetermined": undetermined,
+                    "advisories": sum(len(m["advisories"]) for m in mcus)},
+        "violations": violations, "unchecked": unchecked, "mcus": mcus,
+    }

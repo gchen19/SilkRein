@@ -1,0 +1,68 @@
+{
+  "_comment": "TYPE-II LOOP COMPENSATION motif fixture (#405). An externally compensated buck controller (U1) with the classic type-II network on its COMP pin: series Rc (R1) from COMP into the internal node COMP_RC, then Cc (C1) from that node down to GND. The motif must draw the R-then-C as a vertical column under the COMP pin with the tap taken horizontally and the GND symbol beneath the cap, claiming COMP + COMP_RC in handled_nets but NEVER GND (that goes to the power-symbol router, like decoupler.py). THE DISCRIMINATOR vs rc_lowpass, which has an identical R->node->C->GND shape, is the DANGLING MID NODE: COMP_RC has degree exactly 2 ({R1, C1}) and goes nowhere else, whereas an rc_lowpass's mid node has degree >=3 because the filtered signal continues on to a consumer. R2/C2 are that negative control: a genuine anti-alias RC on the sense path whose mid node AIN also carries U1's sense pin (degree 3), which compensation_network must NOT claim. Pin map: U1 1=COMP, 2=VSNS(AIN), 3=VIN, 4=GND.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "BUCK_CTRL",
+      "symbol": "Connector_Generic:Conn_01x04",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "power",
+      "sheet": "main",
+      "at_mm": [110.0, 100.0],
+      "purpose": "Externally compensated buck controller. COMP (pin 1) carries the type-II network; VSNS (pin 2) is the negative-control sense input behind its own anti-alias RC."
+    },
+    {
+      "ref": "R1",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "power",
+      "sheet": "main",
+      "at_mm": [122.0, 106.0],
+      "role": "power_mgmt",
+      "purpose": "Type-II compensation series resistor Rc. COMP -> COMP_RC; the upper element of the column under the COMP pin."
+    },
+    {
+      "ref": "C1",
+      "value": "3.3nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "power",
+      "sheet": "main",
+      "at_mm": [122.0, 114.0],
+      "role": "power_mgmt",
+      "purpose": "Type-II compensation capacitor Cc. COMP_RC -> GND; the lower element of the column, with the GND symbol beneath it."
+    },
+    {
+      "ref": "R2",
+      "value": "1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "power",
+      "sheet": "main",
+      "at_mm": [96.0, 100.0],
+      "role": "filter",
+      "purpose": "NEGATIVE CONTROL. Anti-alias series R on the sense path VSENSE -> AIN. Same R->node->C->GND shape as the compensation network; distinguished only by AIN's degree (3, because U1.2 sits on it)."
+    },
+    {
+      "ref": "C2",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "power",
+      "sheet": "main",
+      "at_mm": [96.0, 108.0],
+      "role": "filter",
+      "purpose": "NEGATIVE CONTROL. Anti-alias shunt cap AIN -> GND. compensation_network must not claim this."
+    }
+  ],
+  "nets": [
+    { "name": "COMP",    "nodes": [["U1", "1"], ["R1", "1"]] },
+    { "name": "COMP_RC", "nodes": [["R1", "2"], ["C1", "1"]] },
+    { "name": "AIN",     "nodes": [["U1", "2"], ["R2", "2"], ["C2", "1"]] },
+    { "name": "VSENSE",  "nodes": [["R2", "1"]] },
+    { "name": "VIN",     "nodes": [["U1", "3"]] },
+    { "name": "GND",     "nodes": [["U1", "4"], ["C1", "2"], ["C2", "2"]] }
+  ]
+}

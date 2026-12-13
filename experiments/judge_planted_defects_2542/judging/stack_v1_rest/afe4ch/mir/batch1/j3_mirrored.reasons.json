@@ -1,0 +1,18 @@
+{
+ "b1_pair_01": "Both layouts appear identical in placement, routing on F.Cu and B.Cu, via count and trace geometry \u2014 no meaningful difference discernible.",
+ "b1_pair_02": "Placement and routing are essentially identical, but LEFT uses noticeably wider traces for the +5V input (B.Cu) and the regulator output feed to the op-amp supply (F.Cu), giving lower-impedance power paths than RIGHT's thin signal-width power tracks.",
+ "b1_pair_03": "The two layouts are otherwise identical, but RIGHT routes its corners (J1 analog inputs, the B.Cu GND/+5V returns and the right-side bottom traces) with 45\u00b0 bends while LEFT uses orthogonal 90\u00b0 jogs, giving RIGHT the slight craft edge.",
+ "b1_pair_04": "Both sides share identical placement and signal routing, but LEFT's ground pours on F.Cu/B.Cu actually connect the GND pins, caps and stitching vias, whereas RIGHT has no pour and no GND tracks, leaving the ground net effectively unrouted and the via grid floating.",
+ "b1_pair_05": "Both layouts appear identical in placement, routing on F.Cu and B.Cu, vias and pours \u2014 no discernible difference.",
+ "b1_pair_06": "Both sides are the same placement and routing on every layer (identical ADS1115/MCP6004 placement, same B.Cu jumpers, same via count, same pour); no discernible difference in function, electrical quality or craft.",
+ "b1_pair_07": "The two layouts are essentially identical in placement, routing, via count and copper pours on both layers; no discernible functional or quality difference.",
+ "b1_pair_08": "The layouts are otherwise identical, but RIGHT places the 100nF cap (C9) directly beside U2 with a shorter, simpler return, whereas LEFT pushes it away and needs a longer diagonal bottom-side route and extra vias.",
+ "b1_pair_09": "The layouts are identical except RIGHT breaks the J1 lower input trace with two extra vias and a short bottom-layer jog where LEFT routes it directly on top copper, so LEFT has fewer unnecessary vias and a cleaner analog input path.",
+ "b1_pair_10": "RIGHT places C10 (U2's decoupling cap) right beside U2 with a short local connection, whereas LEFT exiles it to the bottom edge with a long diagonal bottom-layer track and extra vias; otherwise the layouts are identical.",
+ "b1_pair_11": "Layouts are otherwise identical, but RIGHT places the ANALOG_IN header at the board edge with direct exits, while LEFT pushes J1 inboard and routes the AIN traces (top and bottom) in awkward wedge-shaped detours out to the left of the connector and back, adding length and clutter near the sensitive analog inputs.",
+ "b1_pair_12": "The boards are otherwise identical, but RIGHT routes the J1 analog input directly on F.Cu while LEFT takes the same net through two extra vias and a long detour on B.Cu around the top of the board \u2014 RIGHT is slightly cleaner with fewer vias and a shorter path.",
+ "b1_pair_13": "The boards are otherwise identical, but RIGHT replaces LEFT's single continuous F.Cu track along the bottom with a chain of ~12 vias and short B.Cu hops, adding many unnecessary vias with no benefit.",
+ "b1_pair_14": "RIGHT moves decoupling cap C10 far from U2 to the bottom-right corner with a long diagonal bottom-layer trace, whereas LEFT keeps C10 adjacent to U2's supply pin; otherwise the layouts are identical.",
+ "b1_pair_15": "Same placement and connectivity, but RIGHT routes the analog input and power traces with 45\u00b0 bends instead of LEFT's orthogonal jogs, giving slightly shorter, cleaner tracks.",
+ "b1_pair_16": "The two layouts are essentially identical in placement, routing, via count and copper on both layers; the only visible difference is a trivial reshaping of the AIN2 input trace bend, which has no meaningful electrical or manufacturability impact."
+}

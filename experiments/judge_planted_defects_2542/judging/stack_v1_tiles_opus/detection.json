@@ -1,0 +1,137 @@
+{
+ "rows": [
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_02",
+   "id": "open_net__long",
+   "defect": "open_net",
+   "magnitude": "long",
+   "priority": 1,
+   "drc_errors": 0,
+   "unconnected": 4,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean"
+   },
+   "ballots": {
+    "j1": "CC"
+   },
+   "categories": {
+    "detected": 2
+   },
+   "ballots_naming_defect": 2,
+   "ballots_total": 2
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_03",
+   "id": "extra_vias__12",
+   "defect": "extra_vias",
+   "magnitude": "12",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean"
+   },
+   "ballots": {
+    "j1": "CC"
+   },
+   "categories": {
+    "detected": 2
+   },
+   "ballots_naming_defect": 2,
+   "ballots_total": 2
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_09",
+   "id": "open_net__short",
+   "defect": "open_net",
+   "magnitude": "short",
+   "priority": 1,
+   "drc_errors": 0,
+   "unconnected": 1,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE"
+   },
+   "ballots": {
+    "j1": "TT"
+   },
+   "categories": {
+    "not_seen": 2
+   },
+   "ballots_naming_defect": 0,
+   "ballots_total": 2
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_11",
+   "id": "decap_far__20mm",
+   "defect": "decap_far",
+   "magnitude": "20mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean"
+   },
+   "ballots": {
+    "j1": "CC"
+   },
+   "categories": {
+    "detected": 2
+   },
+   "ballots_naming_defect": 2,
+   "ballots_total": 2
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_12",
+   "id": "decap_far__10mm",
+   "defect": "decap_far",
+   "magnitude": "10mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean"
+   },
+   "ballots": {
+    "j1": "CC"
+   },
+   "categories": {
+    "detected": 2
+   },
+   "ballots_naming_defect": 2,
+   "ballots_total": 2
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_13",
+   "id": "xtal_far__far",
+   "defect": "xtal_far",
+   "magnitude": "far",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean"
+   },
+   "ballots": {
+    "j1": "CC"
+   },
+   "categories": {
+    "detected": 2
+   },
+   "ballots_naming_defect": 2,
+   "ballots_total": 2
+  }
+ ],
+ "controls": []
+}

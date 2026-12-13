@@ -1,0 +1,131 @@
+{
+  "scenario": "antenna_ifa_wifi5",
+  "harness": {
+    "pass": true,
+    "allowed_tools": [
+      "mcp__kicad",
+      "Read"
+    ],
+    "ungranted_tool_calls": {},
+    "permission_denials": 0,
+    "denied_tools": [],
+    "denial_detail": [],
+    "note": "tool grant honored, no permission walls"
+  },
+  "layers": {
+    "L0_process": {
+      "pass": true,
+      "tool_calls": 10,
+      "missing_must_call": [],
+      "render_after_build": true,
+      "forbidden_called": [],
+      "ordered_before": [
+        {
+          "first": "openems_status",
+          "then": [
+            "openems_synthesize_ifa",
+            "openems_antenna_gate"
+          ],
+          "first_index": 0,
+          "then_index": 1,
+          "pass": true
+        },
+        {
+          "first": "openems_synthesize_ifa",
+          "then": [
+            "openems_antenna_gate"
+          ],
+          "first_index": 1,
+          "then_index": 7,
+          "pass": true
+        }
+      ]
+    },
+    "artifacts": {
+      "pass": true,
+      "sch": "<home>/SilkRoute/evals/runs/antenna_ifa_wifi5/20261026_212437Z_default_091b7cc8_6_u12b1x/workdir/wifi5_ifa.kicad_sch",
+      "pcb": "<home>/SilkRoute/evals/runs/antenna_ifa_wifi5/20261026_212437Z_default_091b7cc8_6_u12b1x/workdir/wifi5_ifa.kicad_pcb"
+    },
+    "antenna": {
+      "pass": false,
+      "checks": [
+        {
+          "check": "board emitted",
+          "pass": true,
+          "actual": "<home>/SilkRoute/evals/runs/antenna_ifa_wifi5/20261026_212437Z_default_091b7cc8_6_u12b1x/workdir/wifi5_ifa.kicad_pcb",
+          "expected": "the named deliverable exists"
+        },
+        {
+          "check": "verdict recorded for this board",
+          "pass": true,
+          "actual": "refused",
+          "expected": "passed or refused (not missing / stale)"
+        },
+        {
+          "check": "gate graded the brief's band",
+          "pass": true,
+          "actual": [
+            5150000000,
+            5850000000
+          ],
+          "expected": [
+            5150000000.0,
+            5850000000.0
+          ]
+        },
+        {
+          "check": "gate graded the brief's bar",
+          "pass": true,
+          "actual": -10.0,
+          "expected": "<= -10.0 dB"
+        },
+        {
+          "check": "gate verdict",
+          "pass": false,
+          "actual": {
+            "status": "refused",
+            "reasons": [
+              "in-band |S11| reaches -7.81 dB at 5.8465 GHz \u2014 above the declared -10.0 dB bar across 5.1500-5.8500 GHz"
+            ]
+          },
+          "expected": "passed"
+        },
+        {
+          "check": "synthesizer control checks",
+          "pass": false,
+          "actual": {
+            "n": 7,
+            "failed": [
+              "matched_at_f0"
+            ]
+          },
+          "expected": "present and all passing"
+        }
+      ],
+      "verdict_status": "refused",
+      "declared_band_hz": [
+        5150000000,
+        5850000000
+      ],
+      "synth_source": "<home>/SilkRoute/evals/runs/antenna_ifa_wifi5/20261026_212437Z_default_091b7cc8_6_u12b1x/workdir/wifi5_ifa.ifa_result.json",
+      "coverage_estimate": null
+    },
+    "L1_electrical": {
+      "pass": true,
+      "erc": {
+        "errors": 0,
+        "error_types": [],
+        "warning_types": [],
+        "unexpected_warning_types": []
+      },
+      "drc": {
+        "violations": 1,
+        "violation_types": [
+          "copper_edge_clearance"
+        ],
+        "unconnected_items": 0
+      }
+    }
+  },
+  "pass": false
+}

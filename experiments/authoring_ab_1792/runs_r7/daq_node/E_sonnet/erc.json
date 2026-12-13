@@ -1,0 +1,494 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-11-02T20:39:12",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Local and global labels have same name",
+            "key": "same_local_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Library symbol issue",
+            "key": "lib_symbol_issues"
+        },
+        {
+            "description": "Footprint link issue",
+            "key": "footprint_link_issues"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/f4d63e41-10de-5e66-a1f2-0a089f76901e",
+            "violations": [
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol R33 Pin 2 [Passive, Line]",
+                            "pos": {
+                                "x": 6.0325,
+                                "y": 5.4102
+                            },
+                            "uuid": "3ab07e10-23d5-5cbc-868d-989455a8ab68"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                },
+                {
+                    "description": "Label connects more than one wire at 5905500, 2451100",
+                    "items": [
+                        {
+                            "description": "Label 'QSPI_SS'",
+                            "pos": {
+                                "x": 5.9055,
+                                "y": 2.4511
+                            },
+                            "uuid": "9df840bd-cfa7-5193-926a-361429c9774b"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 4648200, 5562600",
+                    "items": [
+                        {
+                            "description": "Label 'FB4'",
+                            "pos": {
+                                "x": 4.6482,
+                                "y": 5.5626
+                            },
+                            "uuid": "26c7641a-3436-5223-9719-2028540bcfcc"
+                        },
+                        {
+                            "description": "Wire, length 1.7915 mm",
+                            "pos": {
+                                "x": 4.445,
+                                "y": 7.0866
+                            },
+                            "uuid": "0357b2bf-6d86-5b82-97e4-2d20325b28f4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 5118100, 5397500",
+                    "items": [
+                        {
+                            "description": "Label 'AIN2_F'",
+                            "pos": {
+                                "x": 5.1181,
+                                "y": 5.3975
+                            },
+                            "uuid": "fb9a2c5f-1357-5c0f-95ca-8f0529d0164c"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 4635500, 5842000",
+                    "items": [
+                        {
+                            "description": "Label 'FB4'",
+                            "pos": {
+                                "x": 4.6355,
+                                "y": 5.842
+                            },
+                            "uuid": "947eb1ea-ba34-5e78-947b-c5e04470b84a"
+                        },
+                        {
+                            "description": "Wire, length 1.7915 mm",
+                            "pos": {
+                                "x": 4.445,
+                                "y": 7.0866
+                            },
+                            "uuid": "0357b2bf-6d86-5b82-97e4-2d20325b28f4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 4711700, 5842000",
+                    "items": [
+                        {
+                            "description": "Label 'AMP4'",
+                            "pos": {
+                                "x": 4.7117,
+                                "y": 5.842
+                            },
+                            "uuid": "211f35c7-b024-5b00-8062-926b4f258fb4"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 4686300, 6007100",
+                    "items": [
+                        {
+                            "description": "Label 'AIN1_F'",
+                            "pos": {
+                                "x": 4.6863,
+                                "y": 6.0071
+                            },
+                            "uuid": "2519c8a5-4905-5a8b-a709-171811bda309"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 5334000, 5473700",
+                    "items": [
+                        {
+                            "description": "Label 'FB2'",
+                            "pos": {
+                                "x": 5.334,
+                                "y": 5.4737
+                            },
+                            "uuid": "638ac959-567e-5317-8c74-92ab9605ac05"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 5334000, 5753100",
+                    "items": [
+                        {
+                            "description": "Label 'FB2'",
+                            "pos": {
+                                "x": 5.334,
+                                "y": 5.7531
+                            },
+                            "uuid": "43a309f0-0dd1-59f1-839a-a169fb224a1f"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 4686300, 6464300",
+                    "items": [
+                        {
+                            "description": "Label 'AIN2_F'",
+                            "pos": {
+                                "x": 4.6863,
+                                "y": 6.4643
+                            },
+                            "uuid": "c0050c96-afc4-56b1-beb0-61228589a033"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 5956300, 5410200",
+                    "items": [
+                        {
+                            "description": "Label 'AMP1'",
+                            "pos": {
+                                "x": 5.9563,
+                                "y": 5.4102
+                            },
+                            "uuid": "fe518b7b-88d8-58dd-9eef-78492647763d"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 5956300, 5435600",
+                    "items": [
+                        {
+                            "description": "Label 'AMP2'",
+                            "pos": {
+                                "x": 5.9563,
+                                "y": 5.4356
+                            },
+                            "uuid": "d03a439e-a7c2-5c2f-a402-e449bbc63eab"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 5956300, 5461000",
+                    "items": [
+                        {
+                            "description": "Label 'AMP3'",
+                            "pos": {
+                                "x": 5.9563,
+                                "y": 5.461
+                            },
+                            "uuid": "53d7cea0-8500-51b7-892d-b5dce3674dbf"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 5956300, 5486400",
+                    "items": [
+                        {
+                            "description": "Label 'AMP4'",
+                            "pos": {
+                                "x": 5.9563,
+                                "y": 5.4864
+                            },
+                            "uuid": "e5782f73-bea1-50cf-a8c6-cf3054126cbc"
+                        },
+                        {
+                            "description": "Wire, length 4.8410 mm",
+                            "pos": {
+                                "x": 5.9944,
+                                "y": 2.2606
+                            },
+                            "uuid": "86a615fc-c13d-5478-b320-66d91df61e82"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Global Label 'ADC2'",
+                            "pos": {
+                                "x": 6.2103,
+                                "y": 5.4356
+                            },
+                            "uuid": "2f63a595-f4f5-5b2d-a448-c0cfe766ad74"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connects more than one wire at 4686300, 6921500",
+                    "items": [
+                        {
+                            "description": "Label 'AIN3_F'",
+                            "pos": {
+                                "x": 4.6863,
+                                "y": 6.9215
+                            },
+                            "uuid": "e17828b5-9f06-5a17-b034-494af47be917"
+                        },
+                        {
+                            "description": "Wire, length 0.6546 mm",
+                            "pos": {
+                                "x": 4.6863,
+                                "y": 6.4643
+                            },
+                            "uuid": "48e107fc-4afd-50d2-93a0-ca84692274bf"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 4686300, 7378700",
+                    "items": [
+                        {
+                            "description": "Label 'AIN4_F'",
+                            "pos": {
+                                "x": 4.6863,
+                                "y": 7.3787
+                            },
+                            "uuid": "75a46dc1-381e-5109-a227-26716ba8c2cd"
+                        },
+                        {
+                            "description": "Wire, length 0.6546 mm",
+                            "pos": {
+                                "x": 4.6863,
+                                "y": 6.9215
+                            },
+                            "uuid": "85391afc-9a18-53c9-8aa2-c4258970dc8e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 5753100, 7124700",
+                    "items": [
+                        {
+                            "description": "Label 'SCL'",
+                            "pos": {
+                                "x": 5.7531,
+                                "y": 7.1247
+                            },
+                            "uuid": "d9392bf3-4ab2-519f-aeb6-44be57c6b306"
+                        },
+                        {
+                            "description": "Wire, length 5.4848 mm",
+                            "pos": {
+                                "x": 4.7371,
+                                "y": 7.6962
+                            },
+                            "uuid": "b3c0fd2b-6a45-5b8d-86ca-ccd895d4b821"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 5753100, 7150100",
+                    "items": [
+                        {
+                            "description": "Label 'SDA'",
+                            "pos": {
+                                "x": 5.7531,
+                                "y": 7.1501
+                            },
+                            "uuid": "b4e82027-3bec-510b-b74a-6821350eaf27"
+                        },
+                        {
+                            "description": "Wire, length 5.4848 mm",
+                            "pos": {
+                                "x": 4.7371,
+                                "y": 7.6962
+                            },
+                            "uuid": "b3c0fd2b-6a45-5b8d-86ca-ccd895d4b821"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 5969000, 7150100",
+                    "items": [
+                        {
+                            "description": "Label 'SDA'",
+                            "pos": {
+                                "x": 5.969,
+                                "y": 7.1501
+                            },
+                            "uuid": "d70ca38a-3c30-5127-a304-119e6cc0d7c5"
+                        },
+                        {
+                            "description": "Wire, length 5.4848 mm",
+                            "pos": {
+                                "x": 4.7371,
+                                "y": 7.6962
+                            },
+                            "uuid": "b3c0fd2b-6a45-5b8d-86ca-ccd895d4b821"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                }
+            ]
+        }
+    ],
+    "source": "daq_node.kicad_sch"
+}

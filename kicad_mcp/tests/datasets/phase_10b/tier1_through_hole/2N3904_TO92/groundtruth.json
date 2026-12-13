@@ -1,0 +1,73 @@
+{
+  "part_number": "2N3904",
+  "package_family": "TO-92",
+  "pin_count": 3,
+  "body_mm": {
+    "width": 4.76,
+    "length": 4.825,
+    "height": 4.83
+  },
+  "pitch_mm": 1.27,
+  "pads": [
+    {
+      "number": "1",
+      "position_mm": [-1.27, 0.0],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 0.8,
+      "layers": ["*.Cu", "*.Mask"]
+    },
+    {
+      "number": "2",
+      "position_mm": [0.0, 0.0],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 0.8,
+      "layers": ["*.Cu", "*.Mask"]
+    },
+    {
+      "number": "3",
+      "position_mm": [1.27, 0.0],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 0.8,
+      "layers": ["*.Cu", "*.Mask"]
+    }
+  ],
+  "exposed_pad": null,
+  "ball_grid": null,
+  "courtyard_mm": null,
+  "pins": [
+    {
+      "number": "1",
+      "name": "E",
+      "function": "analog_io",
+      "evidence": "ON Semi 2N3904 datasheet pinout, NPN BJT — pin 1 = Emitter when viewed from the flat side of the TO-92 package.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "2",
+      "name": "B",
+      "function": "analog_io",
+      "evidence": "ON Semi 2N3904 datasheet pinout, NPN BJT — pin 2 = Base (control signal input).",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "3",
+      "name": "C",
+      "function": "analog_io",
+      "evidence": "ON Semi 2N3904 datasheet pinout, NPN BJT — pin 3 = Collector when viewed from the flat side.",
+      "confidence": "high",
+      "power_rail_hint": null
+    }
+  ],
+  "source_citations": [
+    {"dim": "body_mm.width",  "page": 7, "figure": "Mechanical Case Outline CASE 135AN"},
+    {"dim": "body_mm.length", "page": 7, "figure": "Mechanical Case Outline CASE 135AN"},
+    {"dim": "pitch_mm",       "page": 7, "figure": "Mechanical Case Outline CASE 135AN"},
+    {"dim": "pads",           "page": 7, "figure": "Mechanical Case Outline CASE 135AN"}
+  ],
+  "notes": "TO-92 case 135AN per ON Semi mechanical drawing. Body dims are typical (avg of min/max in min/max stack). Pad size 1.6mm round / 0.8mm drill is the JEDEC TO-92 industry-standard footprint (matches KiCad's Package_TO_SOT_THT:TO-92 library). Lead diameter from datasheet is 0.52/0.30mm; 0.8mm drill clears the max lead with reasonable solder fillet."
+}

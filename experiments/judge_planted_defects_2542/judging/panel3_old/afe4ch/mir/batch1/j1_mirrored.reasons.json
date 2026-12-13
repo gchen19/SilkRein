@@ -1,0 +1,20 @@
+{
+ "b1_pair_01": "RIGHT moves connector J1 in from the board edge, and its traces now run off the board outline to reach the input pins, which looks broken and unbuildable. LEFT keeps J1 on the edge with clean, contained routing.",
+ "b1_pair_02": "The two layouts are otherwise identical, but LEFT routes one net along the bottom edge through a chain of about a dozen vias with short bottom-layer hops. RIGHT does the same connection as a single clean top-copper track, so it has far fewer unnecessary vias.",
+ "b1_pair_03": "Both sides show the same placement, routing, via count and pours, with no visible difference in connectivity, decoupling placement or craft.",
+ "b1_pair_04": "Both layouts appear functionally identical, with the same placement, routing, vias and pours, so neither shows a meaningful advantage.",
+ "b1_pair_05": "Both layouts look equally complete and buildable, with nearly identical placement. The deciding difference is power routing: RIGHT uses wide tracks for the regulator input/output path and the +5V bottom-layer feed, whereas LEFT runs these power nets in thin signal-width tracks.",
+ "b1_pair_06": "Both sides show essentially the same placement, routing, via usage and bottom-layer jumpers, with no meaningful electrical or manufacturability difference visible.",
+ "b1_pair_07": "Both boards look equally routed and buildable. The deciding difference is C10, the ADS1115 decoupling cap: RIGHT places it right beside U2's supply pins, while LEFT puts it far below the IC, which needs longer tracks and extra vias.",
+ "b1_pair_08": "The placement and routing are essentially identical, but RIGHT has no ground pour. Its GND pads and stitching vias are left floating, so the ground net looks unrouted. LEFT ties all ground connections into solid planes on both layers, giving a complete, working return.",
+ "b1_pair_09": "The two layouts look essentially identical: same placement, routing, via count and pour, with no meaningful difference in function, electrical quality or craft.",
+ "b1_pair_10": "Placement and connectivity are essentially the same on both boards. RIGHT routes its tracks with 45\u00b0 bends (the AIN2/AIN3 paths, the bottom ground trace and the power trace), where LEFT uses orthogonal jogs, so RIGHT shows slightly better craft.",
+ "b1_pair_11": "In LEFT, the ADS1115 decoupling cap C10 sits right beside U2's supply pins. In RIGHT it is moved further away and connected through a longer bottom-layer track with extra vias, which weakens decoupling.",
+ "b1_pair_12": "RIGHT is missing the AIN4 route: LEFT runs it on a bottom-layer trace up from J1, then along the top edge on F.Cu to the amplifier input. RIGHT has neither trace, so that channel appears unconnected. The rest of the two layouts is essentially identical.",
+ "b1_pair_13": "The two layouts are nearly identical, but in LEFT the lower-left analog trace hops through several vias and short bottom-layer segments. RIGHT routes that same trace directly on top copper, giving fewer vias and a cleaner path.",
+ "b1_pair_14": "The two layouts are nearly identical, but RIGHT routes the regulator output to the ADC/analog section with a wide power trace, while LEFT uses a thin signal-width track for the same supply path.",
+ "b1_pair_15": "The two layouts look essentially the same: identical placement, the same routing on both layers, matching via usage and the same connector positions on the board edge. No meaningful electrical or manufacturing difference is visible.",
+ "b1_pair_16": "LEFT places decoupling cap C10 far away in the bottom-right corner and reaches it with a long diagonal bottom-layer track. RIGHT puts C10 right beside the ADS1115 supply pin, giving a short, clean route.",
+ "b1_pair_17": "RIGHT places C10 right beside the ADS1115 supply pin. LEFT puts it far below the IC and reaches it through a long diagonal bottom-layer trace and extra vias, which makes for poor decoupling.",
+ "b1_pair_18": "Both layouts look essentially identical in placement, routing, via use and ground pour, with no meaningful difference in manufacturability or electrical quality."
+}

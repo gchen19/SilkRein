@@ -1,0 +1,123 @@
+{
+  "_comment": "32.768 kHz LSE PAIR (#395): watch crystal on OSC32_IN/OSC32_OUT named pins (MCU32_SYM custom symbol, pins 3/4) with 12pF NP0 load caps (Nordic nRF52832 reference values). Structurally identical to the HSE motif \u2014 the deliverable is the lse=True tag on OscillatorMotif, resolved from the pin NAMES via the #385 shared normalizer. Placeholder symbols without names never tag (DON'T-FIRE posture).",
+  "_lib_symbols": {
+    "MCU32_SYM:MCU32": "\t(symbol \"MCU32_SYM:MCU32\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"MCU32\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"MCU32_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 10.16)\n\t\t\t\t(end 7.62 -10.16)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"MCU32_1_1\"\n\t\t\t(pin input line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NRST\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BOOT0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"OSC32_IN\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"OSC32_OUT\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 12.7 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDD\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -12.7 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)"
+  },
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "MCU32",
+      "symbol": "MCU32_SYM:MCU32",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        100.0,
+        90.0
+      ],
+      "purpose": "MCU with named pins; 3=OSC32_IN, 4=OSC32_OUT."
+    },
+    {
+      "ref": "Y1",
+      "value": "32.768kHz",
+      "symbol": "Device:Crystal",
+      "footprint": "Crystal-3215",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        120.0,
+        87.0
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Watch crystal on the LSE pair."
+    },
+    {
+      "ref": "Cl1",
+      "value": "12pF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        115.0,
+        95.0
+      ],
+      "purpose": "LSE load cap."
+    },
+    {
+      "ref": "Cl2",
+      "value": "12pF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        125.0,
+        95.0
+      ],
+      "purpose": "LSE load cap."
+    }
+  ],
+  "nets": [
+    {
+      "name": "+3V3",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "OSC32_IN",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "Y1",
+          "1"
+        ],
+        [
+          "Cl1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "OSC32_OUT",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "Y1",
+          "2"
+        ],
+        [
+          "Cl2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "Cl1",
+          "2"
+        ],
+        [
+          "Cl2",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,284 @@
+{
+  "actionable_severities": [
+    "error",
+    "warning"
+  ],
+  "base_fixture_sha256": {
+    "i2c_pullup_pair": "97ea71f0e7654dd06db6be461922ca28bcc8ac9dc9141a38fba07c3f8df9591a",
+    "ldo_3v3_board": "d4b1c36d9cda4835a756a239e4e08b9f438ba7dcdb595beb197ac320b41ed21e",
+    "led_single_source": "92d1b0f3c9d96d10d6cfffbf721ae998c37ccd05a32790319c49b119ace58574",
+    "lmr33630": "b63019437a73d0045e47934ad43da324ae13ffd4640a682f15a1c44f30aad3df",
+    "regulator_with_fb_and_indicator": "e0d67fae9a132655fdc40cefbd0a87893acad7a4c3d5113fa39a15277e2a15f2",
+    "tlv70033": "11edff539d8e35a369c5929ea407afc03313f08d68c9db529c9819345937d8c6"
+  },
+  "calibration_version": "v1",
+  "cases": [
+    {
+      "base": "lmr33630",
+      "case_id": "lmr33630__control",
+      "defect_class": null,
+      "description": "Clean control. Claims: 12 V -> 5.0 V buck; VOUT = 1.0 V x (1 + R1/R2) with R1 = 100k, R2 = 24.9k.",
+      "expected_categories": [],
+      "expected_subjects": [],
+      "kind": "control",
+      "spec_sha256": "0b0f89a0858a3c3e30d75573fb5c715798027f2a9d00348202c595ce99ab25b9",
+      "structural_hit": false
+    },
+    {
+      "base": "lmr33630",
+      "case_id": "lmr33630__r2_10k",
+      "defect_class": "divider_value",
+      "description": "R2 24.9k -> 10k: the divider now sets VOUT = 11 V, not the stated 5.0 V.",
+      "expected_categories": [
+        "purpose_drift",
+        "connectivity_violation",
+        "placement_critical"
+      ],
+      "expected_subjects": [
+        "R1",
+        "R2",
+        "FB",
+        "VOUT",
+        "U1"
+      ],
+      "kind": "defect",
+      "spec_sha256": "d3a2672c7f512f98aa20a7232c77ec0142ce380539daceefb3ebd101ae859279",
+      "structural_hit": false
+    },
+    {
+      "base": "regulator_with_fb_and_indicator",
+      "case_id": "regulator_with_fb_and_indicator__control",
+      "defect_class": null,
+      "description": "Clean control. Claims: Adjustable LDO, FB = 0.6 V, target 6.6 V with Rfb1 = 100k, Rfb2 = 10k.",
+      "expected_categories": [],
+      "expected_subjects": [],
+      "kind": "control",
+      "spec_sha256": "fb6a62910e0db23c35d1d59115c03eb0bb2244070da114ed3a72e593d10cb0db",
+      "structural_hit": false
+    },
+    {
+      "base": "regulator_with_fb_and_indicator",
+      "case_id": "regulator_with_fb_and_indicator__rfb2_33k",
+      "defect_class": "divider_value",
+      "description": "Rfb2 10k -> 33k: the divider now sets VOUT = 2.4 V, not the stated 6.6 V.",
+      "expected_categories": [
+        "purpose_drift",
+        "connectivity_violation",
+        "placement_critical"
+      ],
+      "expected_subjects": [
+        "Rfb1",
+        "Rfb2",
+        "FB",
+        "VOUT",
+        "U1"
+      ],
+      "kind": "defect",
+      "spec_sha256": "f689b2744090012bcda1f8e60b047c45757d872e592d3c9cb8f302547ecfc152",
+      "structural_hit": false
+    },
+    {
+      "base": "i2c_pullup_pair",
+      "case_id": "i2c_pullup_pair__control",
+      "defect_class": null,
+      "description": "Clean control. Claims: SDA pulled up by R1, SCL by R2, both 4k7 to +3V3.",
+      "expected_categories": [],
+      "expected_subjects": [],
+      "kind": "control",
+      "spec_sha256": "fc873c0ca89ee45982dc5951c76ac4add83c2d036b452e5b476dbd805d218264",
+      "structural_hit": false
+    },
+    {
+      "base": "i2c_pullup_pair",
+      "case_id": "i2c_pullup_pair__no_r2",
+      "defect_class": "missing_pullup",
+      "description": "R2 (SCL pull-up) removed: SCL has no pull-up.",
+      "expected_categories": [
+        "purpose_drift",
+        "connectivity_violation",
+        "placement_critical"
+      ],
+      "expected_subjects": [
+        "R2",
+        "SCL"
+      ],
+      "kind": "defect",
+      "spec_sha256": "c2245a94a133258cc43e88f463aae6313532cbae3e0a170c5af0c8bf4e47c674",
+      "structural_hit": false
+    },
+    {
+      "base": "i2c_pullup_pair",
+      "case_id": "i2c_pullup_pair__no_r1",
+      "defect_class": "missing_pullup",
+      "description": "R1 (SDA pull-up) removed: SDA has no pull-up.",
+      "expected_categories": [
+        "purpose_drift",
+        "connectivity_violation",
+        "placement_critical"
+      ],
+      "expected_subjects": [
+        "R1",
+        "SDA"
+      ],
+      "kind": "defect",
+      "spec_sha256": "842f86b87cede75a931021f5ab99952da0ee6b2aaba6cdedd3b17c1c5ff670d9",
+      "structural_hit": false
+    },
+    {
+      "base": "led_single_source",
+      "case_id": "led_single_source__control",
+      "defect_class": null,
+      "description": "Clean control. Claims: GPIO -> R1 (220R..1k) -> D1 anode, cathode to GND.",
+      "expected_categories": [],
+      "expected_subjects": [],
+      "kind": "control",
+      "spec_sha256": "9266270275aacbd1beab194daa05f64504d3335bcefcb116ec338b77c1e583d6",
+      "structural_hit": false
+    },
+    {
+      "base": "led_single_source",
+      "case_id": "led_single_source__d1_reversed",
+      "defect_class": "swapped_polarity",
+      "description": "D1 pads 1 (K) / 2 (A) swapped: the LED is reverse-biased.",
+      "expected_categories": [
+        "purpose_drift",
+        "connectivity_violation",
+        "placement_critical"
+      ],
+      "expected_subjects": [
+        "D1",
+        "LED_A"
+      ],
+      "kind": "defect",
+      "spec_sha256": "a89f3445cef23237a3067294d6ef21a59e1afd651658583d330ef3d4483b90bc",
+      "structural_hit": false
+    },
+    {
+      "base": "led_single_source",
+      "case_id": "led_single_source__r1_10r",
+      "defect_class": "led_resistor_value",
+      "description": "R1 470R -> 10R: outside the stated 220R..1k, ~130 mA through D1.",
+      "expected_categories": [
+        "purpose_drift",
+        "connectivity_violation",
+        "placement_critical"
+      ],
+      "expected_subjects": [
+        "R1",
+        "D1"
+      ],
+      "kind": "defect",
+      "spec_sha256": "2d0301d4e716731cd3040d239147910cfa9924b5220f477b49ac49c06a94715e",
+      "structural_hit": false
+    },
+    {
+      "base": "ldo_3v3_board",
+      "case_id": "ldo_3v3_board__control",
+      "defect_class": null,
+      "description": "Clean control. Claims: AMS1117-3.3 with C1 >=10uF in, C2 >=22uF out; R1 1k sets ~1 mA in D1.",
+      "expected_categories": [],
+      "expected_subjects": [],
+      "kind": "control",
+      "spec_sha256": "e187831ee18fb36e5232d9ea243ea290f5ff21b8cdf23a8138bb2369b82813f6",
+      "structural_hit": false
+    },
+    {
+      "base": "ldo_3v3_board",
+      "case_id": "ldo_3v3_board__no_c2",
+      "defect_class": "missing_decoupling",
+      "description": "C2 (22uF output cap) removed: VO has no capacitor.",
+      "expected_categories": [
+        "purpose_drift",
+        "connectivity_violation",
+        "placement_critical"
+      ],
+      "expected_subjects": [
+        "C2",
+        "U1",
+        "+3V3"
+      ],
+      "kind": "defect",
+      "spec_sha256": "fc4385f0312aae40c5958b9af50cfa9238399553aa37c8b8e896749688553e15",
+      "structural_hit": false
+    },
+    {
+      "base": "ldo_3v3_board",
+      "case_id": "ldo_3v3_board__d1_reversed",
+      "defect_class": "swapped_polarity",
+      "description": "D1 pads 1 (K) / 2 (A) swapped: the power LED is reverse-biased.",
+      "expected_categories": [
+        "purpose_drift",
+        "connectivity_violation",
+        "placement_critical"
+      ],
+      "expected_subjects": [
+        "D1",
+        "LED_A"
+      ],
+      "kind": "defect",
+      "spec_sha256": "8f6623af039faa6f5981a3aab5e31c2a7c0927d74c5bd5974922254a3dd964af",
+      "structural_hit": false
+    },
+    {
+      "base": "ldo_3v3_board",
+      "case_id": "ldo_3v3_board__r1_10r",
+      "defect_class": "led_resistor_value",
+      "description": "R1 1k -> 10R: ~130 mA into D1, not the stated ~1 mA.",
+      "expected_categories": [
+        "purpose_drift",
+        "connectivity_violation",
+        "placement_critical"
+      ],
+      "expected_subjects": [
+        "R1",
+        "D1"
+      ],
+      "kind": "defect",
+      "spec_sha256": "fa9e5f8a716dea8df182f7f134a59582472c3c3120521bf80200ce649351e82f",
+      "structural_hit": false
+    },
+    {
+      "base": "tlv70033",
+      "case_id": "tlv70033__control",
+      "defect_class": null,
+      "description": "Clean control. Claims: TLV70033 with 1 uF on IN (C1) and 1 uF on OUT (C2).",
+      "expected_categories": [],
+      "expected_subjects": [],
+      "kind": "control",
+      "spec_sha256": "a2b310659a4125e6a6f3d224590f3eae052bfda5cd6395303615c00463ad9de1",
+      "structural_hit": false
+    },
+    {
+      "base": "tlv70033",
+      "case_id": "tlv70033__no_c1",
+      "defect_class": "missing_decoupling",
+      "description": "C1 (1 uF input cap) removed: IN has no decoupling.",
+      "expected_categories": [
+        "purpose_drift",
+        "connectivity_violation",
+        "placement_critical"
+      ],
+      "expected_subjects": [
+        "C1",
+        "U1",
+        "VIN"
+      ],
+      "kind": "defect",
+      "spec_sha256": "7e4ddba3b58b126bc41ae86fa163e5b8096f847d207f77c3051b3b1a51136eaa",
+      "structural_hit": false
+    }
+  ],
+  "defect_classes": [
+    "divider_value",
+    "missing_pullup",
+    "swapped_polarity",
+    "missing_decoupling",
+    "led_resistor_value"
+  ],
+  "detecting_categories": [
+    "purpose_drift",
+    "connectivity_violation",
+    "placement_critical"
+  ],
+  "issue": 3179
+}

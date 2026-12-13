@@ -1,0 +1,15 @@
+#1813 — the EMISSION-deciding frame, diagnose(..., ink_overlaps=False)
+=====================================================================
+
+Every path that can change the shipped sheet scores through this frame:
+  registry_rescue._final_frame_legibility   (the #102 legibility rescue ladder)
+  registry_frames                           (selection frame pinned)
+  glue_divider / glue_occupancy             (the in-_run_once refine guards)
+  ship_guard.shipped_diag_lex               (ink = selection_lens_kwargs(), OFF)
+
+Digest = sha256 over the whole violation list (tier, kind, sorted item uuids,
+area to 1e-6, description), so it moves if ANY verdict moves.
+
+101 routine goldens at their recorded combos: 101/101 identical, 0 moved.
+
+Both #1813 rules are behind detect_ink_overlaps, which this frame pins False.

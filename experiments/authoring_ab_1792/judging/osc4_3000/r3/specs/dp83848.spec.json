@@ -1,0 +1,552 @@
+{
+ "_comment": "DP83848C RMII PHY: 25 MHz crystal at the foot of a 22-pin edge, RBIAS and PFB caps, 49.9R terminations.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "DP83848C",
+   "symbol": "Interface_Ethernet:DP83848C",
+   "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm"
+  },
+  {
+   "ref": "Y1",
+   "value": "25MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "C1",
+   "value": "22pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "22pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.32"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.22"
+  },
+  {
+   "ref": "C5",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.18"
+  },
+  {
+   "ref": "R1",
+   "value": "4.87k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R2",
+   "value": "2.2k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R3",
+   "value": "1.5k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R4",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R5",
+   "value": "49.9",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R6",
+   "value": "49.9",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R7",
+   "value": "49.9",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R8",
+   "value": "49.9",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "J1",
+   "value": "RMII",
+   "symbol": "Connector_Generic:Conn_01x09",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x09_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J2",
+   "value": "MGMT",
+   "symbol": "Connector_Generic:Conn_01x04",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J3",
+   "value": "MDI",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U1",
+     "32"
+    ],
+    [
+     "U1",
+     "48"
+    ],
+    [
+     "U1",
+     "22"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "R6",
+     "1"
+    ],
+    [
+     "R7",
+     "1"
+    ],
+    [
+     "R8",
+     "1"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "35"
+    ],
+    [
+     "U1",
+     "47"
+    ],
+    [
+     "U1",
+     "36"
+    ],
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "U1",
+     "19"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "J2",
+     "4"
+    ],
+    [
+     "J3",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "X1",
+   "nodes": [
+    [
+     "U1",
+     "34"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "X2",
+   "nodes": [
+    [
+     "U1",
+     "33"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RBIAS",
+   "nodes": [
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PFB",
+   "nodes": [
+    [
+     "U1",
+     "23"
+    ],
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "U1",
+     "37"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "TXD0",
+   "nodes": [
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "J1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "TXD1",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "J1",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "TX_EN",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "J1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "RXD0",
+   "nodes": [
+    [
+     "U1",
+     "43"
+    ],
+    [
+     "J1",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "RXD1",
+   "nodes": [
+    [
+     "U1",
+     "44"
+    ],
+    [
+     "J1",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "CRS_DV",
+   "nodes": [
+    [
+     "U1",
+     "40"
+    ],
+    [
+     "J1",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "MII_MODE",
+   "nodes": [
+    [
+     "U1",
+     "39"
+    ],
+    [
+     "R2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "MDC",
+   "nodes": [
+    [
+     "U1",
+     "31"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "MDIO",
+   "nodes": [
+    [
+     "U1",
+     "30"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PHY_RST",
+   "nodes": [
+    [
+     "U1",
+     "29"
+    ],
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "CLK25",
+   "nodes": [
+    [
+     "U1",
+     "25"
+    ],
+    [
+     "J1",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "TDP",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "J3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "TDM",
+   "nodes": [
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "RDP",
+   "nodes": [
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "R7",
+     "2"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "RDM",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "R8",
+     "2"
+    ],
+    [
+     "J3",
+     "4"
+    ]
+   ]
+  }
+ ]
+}

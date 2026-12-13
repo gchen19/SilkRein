@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "LEFT has clean boxed functional blocks and wired connections. RIGHT has many text collisions: vertical USB_CONN labels cross the ESD area, and the D2/D1 and crystal labels overlap parts and wires. RIGHT's scattered layout also leans on net labels.",
+ "b1_pair_02": "The two drawings look essentially identical in layout, labelling and block organisation. I could find no meaningful difference in connectivity clarity, text legibility or flow between them.",
+ "b1_pair_03": "Both drawings use the same layout, labels and routing. The only difference is that the ADC and host block in RIGHT sits slightly farther right, which does not change readability.",
+ "b1_pair_04": "LEFT draws each channel as a clean, readable chain with clear wiring to the ADC. In RIGHT, the clamp diodes are crammed against the input capacitors with overlapping text, and the J2 SDA/SCL/ALERT labels sit tightly stacked and crowded."
+}

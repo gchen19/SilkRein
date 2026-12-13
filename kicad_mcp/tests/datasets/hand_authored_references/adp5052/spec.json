@@ -1,0 +1,701 @@
+{
+  "_comment": "ADP5052 (Analog Devices) QUAD synchronous-buck (CH1/CH2 4 A, CH3/CH4 1.2 A) + 200 mA LDO (CH5), 48-lead LFCSP-WD (exposed pad = GND). Datasheet-faithful multi-rail typical-application circuit: per channel PVINx input caps, SWx inductor, VOUTx output cap, BSTx boot cap, FBx divider; CH5 LDO + shared VREG/VDD decouplers + RT freq-set resistor. Pinout from datasheet Figure 3 (TOP VIEW). Emitted on the synthetic QFN-48 catalog footprint with REAL pin numbers (stand-in land pattern). Net names match the recipe roles.",
+  "_status": "DRAFT 2026-06-17 \u2014 cold NO-GOLD generalisation fixture (no hand gold board, no borrowed recipe). Footprints are synthetic catalog stand-ins (QFN-48); every recipe field traces to the ADP5052 datasheet text (library/adp5052.json). Promoted from tests/test_adp5052_genuine._spec() to a first-class corpus spec.",
+  "board": {
+    "layers": 4,
+    "fab_profile": "jlcpcb_4layer"
+  },
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "ADP5052",
+      "footprint": "QFN-48"
+    },
+    {
+      "ref": "C1",
+      "value": "10uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C2",
+      "value": "10uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "L1",
+      "value": "4.7uH",
+      "footprint": "1206"
+    },
+    {
+      "ref": "C3",
+      "value": "100nF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C4",
+      "value": "47uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "R1",
+      "value": "100k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C5",
+      "value": "10uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C6",
+      "value": "10uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "L2",
+      "value": "4.7uH",
+      "footprint": "1206"
+    },
+    {
+      "ref": "C7",
+      "value": "100nF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C8",
+      "value": "47uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "R3",
+      "value": "100k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R4",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C9",
+      "value": "10uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "L3",
+      "value": "1uH",
+      "footprint": "1206"
+    },
+    {
+      "ref": "C10",
+      "value": "100nF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C11",
+      "value": "47uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "R5",
+      "value": "100k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R6",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C12",
+      "value": "10uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "L4",
+      "value": "1uH",
+      "footprint": "1206"
+    },
+    {
+      "ref": "C13",
+      "value": "100nF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C14",
+      "value": "47uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "R7",
+      "value": "100k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R8",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C15",
+      "value": "10uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C16",
+      "value": "10uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R9",
+      "value": "100k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R10",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C17",
+      "value": "1uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C18",
+      "value": "1uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R11",
+      "value": "100k",
+      "footprint": "0402"
+    }
+  ],
+  "nets": [
+    {
+      "name": "PVIN1",
+      "nodes": [
+        [
+          "U1",
+          "35"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "C2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SW1",
+      "nodes": [
+        [
+          "U1",
+          "33"
+        ],
+        [
+          "L1",
+          "1"
+        ],
+        [
+          "C3",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "BST1",
+      "nodes": [
+        [
+          "U1",
+          "32"
+        ],
+        [
+          "C3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VOUT1",
+      "nodes": [
+        [
+          "L1",
+          "2"
+        ],
+        [
+          "C4",
+          "1"
+        ],
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "FB1",
+      "nodes": [
+        [
+          "U1",
+          "40"
+        ],
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "PVIN2",
+      "nodes": [
+        [
+          "U1",
+          "24"
+        ],
+        [
+          "C5",
+          "1"
+        ],
+        [
+          "C6",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SW2",
+      "nodes": [
+        [
+          "U1",
+          "26"
+        ],
+        [
+          "L2",
+          "1"
+        ],
+        [
+          "C7",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "BST2",
+      "nodes": [
+        [
+          "U1",
+          "28"
+        ],
+        [
+          "C7",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VOUT2",
+      "nodes": [
+        [
+          "L2",
+          "2"
+        ],
+        [
+          "C8",
+          "1"
+        ],
+        [
+          "R3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "FB2",
+      "nodes": [
+        [
+          "U1",
+          "21"
+        ],
+        [
+          "R3",
+          "2"
+        ],
+        [
+          "R4",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "PVIN3",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "C9",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SW3",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "L3",
+          "1"
+        ],
+        [
+          "C10",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "BST3",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "C10",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VOUT3",
+      "nodes": [
+        [
+          "L3",
+          "2"
+        ],
+        [
+          "C11",
+          "1"
+        ],
+        [
+          "R5",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "FB3",
+      "nodes": [
+        [
+          "U1",
+          "45"
+        ],
+        [
+          "R5",
+          "2"
+        ],
+        [
+          "R6",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "PVIN4",
+      "nodes": [
+        [
+          "U1",
+          "9"
+        ],
+        [
+          "C12",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SW4",
+      "nodes": [
+        [
+          "U1",
+          "10"
+        ],
+        [
+          "L4",
+          "1"
+        ],
+        [
+          "C13",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "BST4",
+      "nodes": [
+        [
+          "U1",
+          "12"
+        ],
+        [
+          "C13",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VOUT4",
+      "nodes": [
+        [
+          "L4",
+          "2"
+        ],
+        [
+          "C14",
+          "1"
+        ],
+        [
+          "R7",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "FB4",
+      "nodes": [
+        [
+          "U1",
+          "16"
+        ],
+        [
+          "R7",
+          "2"
+        ],
+        [
+          "R8",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "PVIN5",
+      "nodes": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "C15",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VOUT5",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "C16",
+          "1"
+        ],
+        [
+          "R9",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "FB5",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "R9",
+          "2"
+        ],
+        [
+          "R10",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VREG",
+      "nodes": [
+        [
+          "U1",
+          "44"
+        ],
+        [
+          "C17",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VDD",
+      "nodes": [
+        [
+          "U1",
+          "42"
+        ],
+        [
+          "C18",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "RT",
+      "nodes": [
+        [
+          "U1",
+          "41"
+        ],
+        [
+          "R11",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "49"
+        ],
+        [
+          "U1",
+          "13"
+        ],
+        [
+          "U1",
+          "17"
+        ],
+        [
+          "U1",
+          "18"
+        ],
+        [
+          "U1",
+          "19"
+        ],
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "U1",
+          "11"
+        ],
+        [
+          "U1",
+          "30"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C4",
+          "2"
+        ],
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "C5",
+          "2"
+        ],
+        [
+          "C6",
+          "2"
+        ],
+        [
+          "C8",
+          "2"
+        ],
+        [
+          "R4",
+          "2"
+        ],
+        [
+          "C9",
+          "2"
+        ],
+        [
+          "C11",
+          "2"
+        ],
+        [
+          "R6",
+          "2"
+        ],
+        [
+          "C12",
+          "2"
+        ],
+        [
+          "C14",
+          "2"
+        ],
+        [
+          "R8",
+          "2"
+        ],
+        [
+          "C15",
+          "2"
+        ],
+        [
+          "C16",
+          "2"
+        ],
+        [
+          "R10",
+          "2"
+        ],
+        [
+          "C17",
+          "2"
+        ],
+        [
+          "C18",
+          "2"
+        ],
+        [
+          "R11",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

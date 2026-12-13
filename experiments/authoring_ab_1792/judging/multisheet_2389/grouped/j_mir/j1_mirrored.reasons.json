@@ -1,0 +1,19 @@
+{
+ "b1_pair_01": "LEFT's MCU decoupling area is a pile-up: +3V3/+1V1 symbols, capacitor references and values overlap each other and the pin stubs near pins 43, 1 and 44. RIGHT spreads those capacitors out more legibly and wires C1 directly to the crystal net. RIGHT still has flaws, including the XTAL_R label over R1, a long +3V3 bus running past the capacitors, and an offset GPIO16 label, but it is the easier drawing to read overall.",
+ "b1_pair_02": "LEFT is badly cramped: R9 sits on top of the LED_STAT label, QSPI_SS overlaps the 330 value, and wires run through labels and part areas, making connectivity hard to read. RIGHT has a few flaws of its own (RUN overlapping R8's 10k, 1k against BOOTSEL, an odd capacitor orientation), but its separate flash and ui blocks are far more legible.",
+ "b1_pair_03": "The two drawings look identical. Both share the same overlapping labels (GPIO15 and RUN over the pins) and the same VBUS wire that loops outside the frame, so neither communicates the circuit better.",
+ "b1_pair_04": "LEFT has heavy text collisions: the USB_CONN labels stack on each other and on wires around R4/R5, and AMS1117-3.3 overlaps C4's 10uF. RIGHT is laid out with clear separation, and the LED/resistor sits in its own block, despite a few minor label-over-wire spots.",
+ "b1_pair_05": "The LEFT and RIGHT drawings look identical: same connectivity, same label placement and same layout, so neither communicates the circuit better.",
+ "b1_pair_06": "The two drawings are essentially identical. Both route the LOAD_B wire down through the SIG label at the same spot, and both use the same part, label and text placement.",
+ "b1_pair_07": "The two drawings look identical. Both have the same flaw: the pin-2 wire runs up through the SIG_AB label, so it reads as if it touches pin 1's net. Neither drawing is clearer than the other.",
+ "b1_pair_08": "The two drawings look identical: same placement, wiring, labels and flaws, including the wire running past R1 into SIG_BUS. Neither communicates the circuit better.",
+ "b1_pair_09": "The two drawings appear identical: same layout, same wire routing past R3's body and the SIG_BUS label, and the same label placement, so neither communicates the circuit better.",
+ "b1_pair_10": "The two drawings are visually identical: the same placement of the connector, the +3V3 and ground symbols, the no-connect markers, and the reference and value text, with no difference in clarity.",
+ "b1_pair_11": "Both drawings are the same, including the SIG_LOCAL_A wire that runs through the SIG_AB label body to pin 2, so neither communicates the circuit better.",
+ "b1_pair_12": "Both drawings are identical in connectivity, text placement, and layout, so neither communicates the circuit better.",
+ "b1_pair_13": "The two drawings look identical. Both share the same flaw: the wire from U1's second pin runs up through the SIG label, and the placement of U1, R1, the labels and the ground symbols is the same in each.",
+ "b1_pair_14": "The two drawings are identical, with the same layout and the same wire routing through the SIG_AB label, so neither communicates the circuit better.",
+ "b1_pair_15": "The two drawings are identical: the +3V3 symbol, the ground symbol, the no-connect markers and the U2/DRV_B labels all sit in the same places, so neither communicates the circuit better.",
+ "b1_pair_16": "Both drawings are identical: the same symbol placement, the same +3V3 and ground connections, and the same no-connect markers, so neither communicates the circuit better.",
+ "b1_pair_17": "I could find no meaningful difference between the two drawings. Part placement, wiring, labels and text overlaps (for example the AMS1117/10uF text and the USB_CONN_DP/USB_DM labels) appear the same in both."
+}

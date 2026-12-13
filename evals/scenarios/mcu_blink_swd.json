@@ -1,0 +1,38 @@
+{
+  "id": "mcu_blink_swd",
+  "description": "Scenario 5 (kickoff 4.5 #5): the digital case — exercises the MCU motif family (#384/#385 pin roles, decoupling bank, debug header) that the all-analog corpus barely covers. #3271: require_routed is true — the prompt's 'the PCB must pass DRC with zero violations' is the sentence ne555_pwm_tht grades with require_routed, and KiCad's DRC reports an unconnected item at severity error, so a board with an open net does not pass it. The decoupling layer holds every sub-1uF decoupler within 15 mm of a supply pin of its net ('the decoupling the datasheet asks for' is 'as close as possible to the pin' in every STM32 datasheet; the real Opus run places them within 4.3 mm).",
+  "est_usd": {"claude-opus-5-5": 0.91, "claude-sonnet-5-5": 0.39},
+  "prompt": "Design a minimal STM32 blinky board: one STM32 microcontroller, an LED it can drive, and a SWD debug header.\n\nDeliverable: a complete KiCad project (schematic + PCB) named mcu_blink, with every file under {workdir}. Requirements:\n- 3.3V supply arriving on a 2.54mm header (no regulator needed on this board).\n- Give every MCU supply pin the decoupling the datasheet asks for, plus the bulk cap.\n- Standard 10-pin SWD debug connector, correctly wired (SWDIO, SWCLK, NRST, 3.3V, GND).\n- An LED with its current-limiting resistor on a GPIO, sized for about 5mA.\n- The board must be 2 copper layers and must fit within 50mm x 50mm.\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- After building, render the schematic to a PNG under {workdir} and look at the image to confirm it is legible before you declare the work done.\n\nWhen finished, state the MCU you chose, how you decoupled it, the LED resistor value and why, and where each file is.",
+  "max_turns": 80,
+  "timeout_s": 2700,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "rubric": {
+    "process": {
+      "must_call": ["build_project", "render_schematic"],
+      "render_after_build": true
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "intent": {
+      "roles": "goldens/mcu_blink_swd.roles.json"
+    },
+    "parity": {},
+    "decoupling": {
+      "max_hf_distance_mm": 15.0,
+      "hf_below_uf": 1.0
+    },
+    "legibility": {
+      "max_lethal": 0,
+      "max_hard": 0
+    },
+    "constraints": {
+      "max_envelope_mm": [50.0, 50.0],
+      "copper_layers": 2
+    },
+    "tht": false
+  }
+}

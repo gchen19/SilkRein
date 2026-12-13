@@ -1,0 +1,129 @@
+{
+  "_comment": "Golden reference topology for the ne555_pwm_tht scenario (#463 L2). Generated from synthesize_from_template('ne555_pwm') \u2014 the canonical constant-frequency PWM 555. Compared by PIN-SET PARTITION, name-independent, so these net names are labels for the diff only.",
+  "nets": {
+    "VCC": [
+      [
+        "U1",
+        "8"
+      ],
+      [
+        "U1",
+        "4"
+      ],
+      [
+        "R1",
+        "1"
+      ],
+      [
+        "C3",
+        "1"
+      ],
+      [
+        "J1",
+        "1"
+      ]
+    ],
+    "GND": [
+      [
+        "U1",
+        "1"
+      ],
+      [
+        "C1",
+        "2"
+      ],
+      [
+        "C2",
+        "2"
+      ],
+      [
+        "C3",
+        "2"
+      ],
+      [
+        "J1",
+        "2"
+      ]
+    ],
+    "DISCH": [
+      [
+        "U1",
+        "7"
+      ],
+      [
+        "R1",
+        "2"
+      ],
+      [
+        "D1",
+        "2"
+      ],
+      [
+        "D2",
+        "1"
+      ]
+    ],
+    "CHG_A": [
+      [
+        "D1",
+        "1"
+      ],
+      [
+        "RV1",
+        "1"
+      ]
+    ],
+    "DIS_B": [
+      [
+        "D2",
+        "2"
+      ],
+      [
+        "RV1",
+        "3"
+      ]
+    ],
+    "TIMING": [
+      [
+        "U1",
+        "6"
+      ],
+      [
+        "U1",
+        "2"
+      ],
+      [
+        "RV1",
+        "2"
+      ],
+      [
+        "C1",
+        "1"
+      ]
+    ],
+    "CV": [
+      [
+        "U1",
+        "5"
+      ],
+      [
+        "C2",
+        "1"
+      ],
+      [
+        "J1",
+        "4"
+      ]
+    ],
+    "OUT": [
+      [
+        "U1",
+        "3"
+      ],
+      [
+        "J1",
+        "3"
+      ]
+    ]
+  }
+}

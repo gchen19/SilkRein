@@ -1,0 +1,47 @@
+{
+  "_comment": "Inverting op-amp amplifier (research note opamp_circuits.md Rank 2). U1 is a REAL dual op-amp (Amplifier_Operational:LM358, multi-unit + derived: extends LM2904). Gate A = unit 1 (pin 1=OUT, 2=-IN, 3=+IN); the shared V+/V- supply lives on unit 3 (pin 8=V+, 4=V-). Inverting signature: Rin from the signal net V_IN to -IN (virtual ground), Rf from OUT back to -IN (the feedback bridge), and +IN tied to GND (the reference). The -IN net NINV is exactly {Rin, U1.-IN, Rf}. Gain = -Rf/Rin = -10. The opamp_inverting Primitive keeps KiCad's default gate orientation (+IN-up/-IN-down) and DRAWS the feedback Rf as a wire (NOT a label) on a run below the body back to -IN -- the W1 wire-vs-label win, owned via handled_nets (routing below keeps the over-the-top feedback clear of the V- bypass cap the decoupler re-snaps). Pins resolved by ROLE (name/type), never number. GND / V+ / V- are NEVER claimed (left to the power-symbol router).",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LM358",
+      "symbol": "Amplifier_Operational:LM358", "footprint": "SOIC-8",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 90.0],
+      "purpose": "Op-amp wired as an inverting amplifier. Gate A (unit 1): pin 1=OUT, 2=-IN, 3=+IN. Supply (unit 3): pin 8=V+, 4=V-. -IN is the virtual ground; +IN is grounded; OUT exits right." },
+
+    { "ref": "Rin", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [94.0, 87.0],
+      "rotation_deg": 90.0,
+      "purpose": "Input resistor: V_IN -> -IN (pin 2 of U1). Sets the inverting gain numerator." },
+
+    { "ref": "Rf", "value": "100k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 76.0],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback resistor: OUT (pin 1) -> -IN (pin 2). Gain = -Rf/Rin = -10. THE TEST: drawn as a wire over the top of the mirrored gate, owned in handled_nets, never label-routed." },
+
+    { "ref": "Cvp", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [124.0, 96.0],
+      "role": "decoupling",
+      "purpose": "V+ supply bypass cap (pin 8)." },
+
+    { "ref": "Cvn", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [124.0, 84.0],
+      "role": "decoupling",
+      "purpose": "V- supply bypass cap (pin 4)." }
+  ],
+  "nets": [
+    { "name": "V_IN", "nodes": [["Rin", "1"]] },
+    { "name": "NINV", "nodes": [["Rin", "2"], ["U1", "2"], ["Rf", "1"]] },
+    { "name": "OUT",  "nodes": [["U1", "1"], ["Rf", "2"]] },
+    { "name": "GND",  "nodes": [["U1", "3"], ["Cvp", "2"], ["Cvn", "2"]] },
+    { "name": "V+",   "nodes": [["U1", "8"], ["Cvp", "1"]] },
+    { "name": "V-",   "nodes": [["U1", "4"], ["Cvn", "1"]] }
+  ]
+}

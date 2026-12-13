@@ -1,0 +1,1 @@
+Drop LM7805_TO220's manufacturer datasheet PDF in this directory as 'datasheet.pdf'. Then delete this placeholder.

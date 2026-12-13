@@ -1,0 +1,18 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": null,
+  "part_number": "BQ24074",
+  "manufacturer": "Texas Instruments",
+  "package_family": "VQFN-16",
+  "pin_count": 16,
+  "topology": "charger_powerpath",
+  "edge_case_tags": [
+    "power_path",
+    "multi_status",
+    "set_resistors"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Denser than MCP73831: ISET/ILIM/TMR resistors, power-path, multiple status pins.",
+  "tier": "hard"
+}

@@ -1,0 +1,56 @@
+"""#2733: compare the KRT oracle's kicad-cli DRC calls across runs, call by call.
+
+For each teed call N in each run dir: the copper hash of the board KiCad graded, a hash of
+its stored zone fills (every filled_polygon, uuids dropped), the raw unconnected list's hash
+(as KiCad wrote it, and sorted), and the #2692 canonical list's hash (canonicalize re-run
+on the raw report + graded board). The first column that differs is where the runs fork.
+usage: teecmp.py RUN_DIR...
+"""
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import copper  # noqa: E402
+from kicad_mcp.drc_anchor_canon import canonicalize  # noqa: E402
+
+
+def _h(x):
+    return hashlib.sha256(json.dumps(x, sort_keys=True).encode()).hexdigest()[:10]
+
+
+def fills(path):
+    t = Path(path).read_text()
+    polys = sorted(re.sub(r"\s+", " ", m) for m in re.findall(r"\(filled_polygon.*?\)\s*\)\s*\)", t, re.S))
+    return _h(polys), len(polys)
+
+
+def unc(rep):
+    return [[i.get("description") for i in e.get("items", [])] for e in rep.get("unconnected_items", [])]
+
+
+def row(raw, board):
+    rep = json.loads(Path(raw).read_text())
+    can = canonicalize(json.loads(json.dumps(rep)), board)
+    st = can.get("kicad_mcp_anchor_canon") or {}
+    return {"copper": copper.sha(board)[0], "fills": fills(board)[0], "n_unc": len(rep.get("unconnected_items", [])),
+            "raw": _h(unc(rep)), "raw_sorted": _h(sorted(unc(rep))), "canon": _h(unc(can)),
+            "canon_raw_left": st.get("raw") if isinstance(st, dict) else None}
+
+
+if __name__ == "__main__":
+    runs = [Path(p) for p in sys.argv[1:]]
+    n = max(len(list((r / "tee").glob("*.raw.json"))) for r in runs)
+    out = []
+    for i in range(n):
+        tag = f"{i:03d}"
+        for r in runs:
+            raw, board = r / "tee" / f"{tag}.raw.json", r / "tee" / f"{tag}.graded.kicad_pcb"
+            if raw.exists() and board.exists():
+                d = {"call": tag, "run": r.name, **row(raw, board)}
+            else:
+                d = {"call": tag, "run": r.name, "missing": True}
+            out.append(d)
+            print(json.dumps(d, default=str), flush=True)

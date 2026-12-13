@@ -1,0 +1,412 @@
+{
+  "cases": {
+    "coarse_n4_a8": {
+      "arm_steps": [
+        {
+          "arm_mm": 77.19459260000001,
+          "bisected": false,
+          "bracket": [
+            null,
+            80.0237
+          ],
+          "clamped_short": false,
+          "detail": "arm 80.024 -> 77.195 mm on f_res 831.5 -> 868.0 MHz via quarter-wave law (m=1.000, hiding 17.66 mm of limb copper, bracket=[None, 80.0237])",
+          "f_measured_hz": 864528000.0,
+          "f_predicted_hz": 867999999.9999999,
+          "hidden_mm": 17.664,
+          "how": "quarter-wave law",
+          "law_ratio": 1.004,
+          "m": 1.0,
+          "step_capped": false
+        }
+      ],
+      "converged": true,
+      "final": {
+        "arm_mm": 77.1946,
+        "bw_10db_hz": 5208000.0,
+        "connectivity": {
+          "feed": true,
+          "short": true,
+          "tap_moved_mm": -13.649275
+        },
+        "controls": {
+          "arm_within_synthesis_bracket": true,
+          "directivity_physical_for_a_finite_counterpoise": true,
+          "feed_and_short_touch_the_radiator": true,
+          "matched_at_f0": true,
+          "no_dropped_primitives": true,
+          "radiation_efficiency_high_on_lossless_substrate": true
+        },
+        "detuning_pct": -0.4,
+        "engine_verdict": "decayed",
+        "f_res_hz": 864528000.0,
+        "feed_arc_mm": 5.649325,
+        "r_at_res_ohm": 28.478,
+        "s11_at_f0_db": -10.04,
+        "span_mm": 45.1946
+      },
+      "history": [
+        {
+          "arm_mm": 80.0237,
+          "bw_10db_hz": 0.0,
+          "detuning_pct": -4.2,
+          "f_res_from": "s11_minimum",
+          "f_res_hz": 831544000.0,
+          "feed_arc_mm": 6.002963,
+          "feed_connected": true,
+          "feed_frac": 0.25,
+          "iter": 0,
+          "passive_ok": true,
+          "r_at_res_ohm": 25.665,
+          "resonance_in_window": true,
+          "s11_at_f0_db": -3.82,
+          "s11_min_db": -8.76
+        },
+        {
+          "arm_mm": 77.1946,
+          "bw_10db_hz": 5208000.0,
+          "detuning_pct": -0.4,
+          "f_res_from": "s11_minimum",
+          "f_res_hz": 864528000.0,
+          "feed_arc_mm": 5.649325,
+          "feed_connected": true,
+          "feed_frac": 0.25,
+          "iter": 1,
+          "passive_ok": true,
+          "r_at_res_ohm": 28.478,
+          "resonance_in_window": true,
+          "s11_at_f0_db": -10.04,
+          "s11_min_db": -10.13
+        }
+      ],
+      "meander": {
+        "amplitude_mm": 8.0,
+        "n_limbs": 4
+      },
+      "name": "coarse_n4_a8",
+      "ok": true,
+      "scaling_law": {
+        "detail": "f_res x (L_eff+H) varies 0.40 % across 2 solves (quarter-wave law: constant; <= 5 % is the bar); L_eff discounts 17.66 mm of limb copper (eta=0.448)",
+        "dropped_points": 0,
+        "mean_product_mm_hz": 55900532466.8,
+        "meander_hidden_mm": 17.664,
+        "n_points": 2,
+        "ok": true,
+        "product_spread_pct": 0.401
+      },
+      "solves": 2,
+      "stop_reason": "on frequency",
+      "wall_s": 506.0
+    },
+    "fine_n12_a2667": {
+      "arm_steps": [
+        {
+          "arm_mm": 93.2262012,
+          "bisected": false,
+          "bracket": [
+            80.0237,
+            null
+          ],
+          "clamped_short": false,
+          "detail": "arm 80.024 -> 93.226 mm on f_res 1038.1 -> 868.0 MHz via quarter-wave law (m=1.000, hiding 17.66 mm of limb copper, bracket=[80.0237, None])",
+          "f_measured_hz": 900982450.9062693,
+          "f_predicted_hz": 868000000.0,
+          "hidden_mm": 17.664,
+          "how": "quarter-wave law",
+          "law_ratio": 1.038,
+          "m": 1.0,
+          "step_capped": false
+        },
+        {
+          "arm_mm": 97.11232805514089,
+          "bisected": false,
+          "bracket": [
+            93.2262,
+            null
+          ],
+          "clamped_short": false,
+          "detail": "arm 93.226 -> 97.112 mm on f_res 901.0 -> 868.0 MHz via exponent fitted over 2 points (m=0.792, hiding 17.66 mm of limb copper, bracket=[93.2262, None])",
+          "f_measured_hz": 865714594.1110066,
+          "f_predicted_hz": 868000000.0000001,
+          "hidden_mm": 17.664,
+          "how": "exponent fitted over 2 points",
+          "law_ratio": 1.003,
+          "m": 0.7916,
+          "step_capped": false
+        }
+      ],
+      "converged": true,
+      "final": {
+        "arm_mm": 97.1123,
+        "bw_10db_hz": 0.0,
+        "connectivity": {
+          "feed": true,
+          "short": true,
+          "tap_moved_mm": 5.379654
+        },
+        "controls": {
+          "arm_within_synthesis_bracket": true,
+          "directivity_physical_for_a_finite_counterpoise": true,
+          "feed_and_short_touch_the_radiator": true,
+          "matched_at_f0": false,
+          "no_dropped_primitives": true,
+          "radiation_efficiency_high_on_lossless_substrate": true
+        },
+        "detuning_pct": -0.26,
+        "engine_verdict": "decayed",
+        "f_res_hz": 865714594.1110066,
+        "feed_arc_mm": 29.657754,
+        "r_at_res_ohm": 3.568,
+        "s11_at_f0_db": -1.27,
+        "span_mm": 65.1123
+      },
+      "history": [
+        {
+          "arm_mm": 80.0237,
+          "bw_10db_hz": 0.0,
+          "detuning_pct": 19.6,
+          "f_res_from": "s11_minimum",
+          "f_res_hz": 1038128000.0,
+          "feed_arc_mm": 15.338271,
+          "feed_connected": true,
+          "feed_frac": 0.25,
+          "iter": 0,
+          "passive_ok": true,
+          "r_at_res_ohm": 53.824,
+          "resonance_in_window": true,
+          "s11_at_f0_db": -0.92,
+          "s11_min_db": -6.64
+        },
+        {
+          "arm_mm": 93.2262,
+          "bw_10db_hz": 0.0,
+          "detuning_pct": 3.8,
+          "f_res_from": "im_z_series_crossing",
+          "f_res_hz": 900982450.9062693,
+          "feed_arc_mm": 28.524308,
+          "feed_connected": true,
+          "feed_frac": 0.25,
+          "iter": 1,
+          "passive_ok": true,
+          "r_at_res_ohm": 3.975,
+          "resonance_in_window": true,
+          "s11_at_f0_db": -0.94,
+          "s11_min_db": -4.58
+        },
+        {
+          "arm_mm": 97.1123,
+          "bw_10db_hz": 0.0,
+          "detuning_pct": -0.26,
+          "f_res_from": "im_z_series_crossing",
+          "f_res_hz": 865714594.1110066,
+          "feed_arc_mm": 29.657754,
+          "feed_connected": true,
+          "feed_frac": 0.25,
+          "iter": 2,
+          "passive_ok": true,
+          "r_at_res_ohm": 3.568,
+          "resonance_in_window": true,
+          "s11_at_f0_db": -1.27,
+          "s11_min_db": -3.49
+        }
+      ],
+      "meander": {
+        "amplitude_mm": 2.6666666666666665,
+        "n_limbs": 12
+      },
+      "name": "fine_n12_a2667",
+      "ok": true,
+      "scaling_law": {
+        "detail": "f_res x (L_eff+H) varies 4.42 % across 3 solves (quarter-wave law: constant; <= 5 % is the bar); L_eff discounts 17.66 mm of limb copper (eta=0.448)",
+        "dropped_points": 0,
+        "mean_product_mm_hz": 71873748268.62186,
+        "meander_hidden_mm": 17.664,
+        "n_points": 3,
+        "ok": true,
+        "product_spread_pct": 4.425
+      },
+      "solves": 3,
+      "stop_reason": "on frequency",
+      "wall_s": 437.2
+    },
+    "fine_n8_a4": {
+      "arm_steps": [
+        {
+          "arm_mm": 96.863625,
+          "bisected": false,
+          "bracket": [
+            80.0237,
+            null
+          ],
+          "clamped_short": false,
+          "detail": "arm 80.024 -> 96.864 mm on f_res 1085.0 -> 868.0 MHz via quarter-wave law (m=1.000, hiding 17.66 mm of limb copper, bracket=[80.0237, None])",
+          "f_measured_hz": 806298813.9722235,
+          "f_predicted_hz": 868000000.0,
+          "hidden_mm": 17.664,
+          "how": "quarter-wave law",
+          "law_ratio": 1.077,
+          "m": 1.0,
+          "step_capped": false
+        },
+        {
+          "arm_mm": 92.3239798244366,
+          "bisected": false,
+          "bracket": [
+            80.0237,
+            96.8636
+          ],
+          "clamped_short": false,
+          "detail": "arm 96.864 -> 92.324 mm on f_res 806.3 -> 868.0 MHz via exponent fitted over 2 points (m=1.330, hiding 17.66 mm of limb copper, bracket=[80.0237, 96.8636])",
+          "f_measured_hz": 840512024.48546,
+          "f_predicted_hz": 868000000.0,
+          "hidden_mm": 17.664,
+          "how": "exponent fitted over 2 points",
+          "law_ratio": 1.033,
+          "m": 1.3304,
+          "step_capped": false
+        },
+        {
+          "arm_mm": 90.48137599001149,
+          "bisected": false,
+          "bracket": [
+            80.0237,
+            92.324
+          ],
+          "clamped_short": false,
+          "detail": "arm 92.324 -> 90.481 mm on f_res 840.5 -> 868.0 MHz via exponent fitted over 3 points (m=1.375, hiding 17.66 mm of limb copper, bracket=[80.0237, 92.324])",
+          "f_measured_hz": 855317472.6102841,
+          "f_predicted_hz": 868000000.0,
+          "hidden_mm": 17.664,
+          "how": "exponent fitted over 3 points",
+          "law_ratio": 1.015,
+          "m": 1.3751,
+          "step_capped": false
+        }
+      ],
+      "converged": true,
+      "final": {
+        "arm_mm": 90.4814,
+        "bw_10db_hz": 0.0,
+        "connectivity": {
+          "feed": true,
+          "short": true,
+          "tap_moved_mm": 0.0
+        },
+        "controls": {
+          "arm_within_synthesis_bracket": true,
+          "directivity_physical_for_a_finite_counterpoise": true,
+          "feed_and_short_touch_the_radiator": true,
+          "matched_at_f0": false,
+          "no_dropped_primitives": true,
+          "radiation_efficiency_high_on_lossless_substrate": true
+        },
+        "detuning_pct": -1.46,
+        "engine_verdict": "decayed",
+        "f_res_hz": 855317472.6102841,
+        "feed_arc_mm": 22.6203,
+        "r_at_res_ohm": 4.616,
+        "s11_at_f0_db": -1.9,
+        "span_mm": 58.4814
+      },
+      "history": [
+        {
+          "arm_mm": 80.0237,
+          "bw_10db_hz": 0.0,
+          "detuning_pct": 25.0,
+          "f_res_from": "s11_minimum",
+          "f_res_hz": 1085000000.0,
+          "feed_arc_mm": 20.0059,
+          "feed_connected": true,
+          "feed_frac": 0.25,
+          "iter": 0,
+          "passive_ok": true,
+          "r_at_res_ohm": 72.165,
+          "resonance_in_window": true,
+          "s11_at_f0_db": -0.78,
+          "s11_min_db": -8.16
+        },
+        {
+          "arm_mm": 96.8636,
+          "bw_10db_hz": 0.0,
+          "detuning_pct": -7.11,
+          "f_res_from": "im_z_series_crossing",
+          "f_res_hz": 806298813.9722235,
+          "feed_arc_mm": 24.2159,
+          "feed_connected": true,
+          "feed_frac": 0.25,
+          "iter": 1,
+          "passive_ok": true,
+          "r_at_res_ohm": 3.64,
+          "resonance_in_window": true,
+          "s11_at_f0_db": -2.53,
+          "s11_min_db": -2.64
+        },
+        {
+          "arm_mm": 92.324,
+          "bw_10db_hz": 0.0,
+          "detuning_pct": -3.17,
+          "f_res_from": "im_z_series_crossing",
+          "f_res_hz": 840512024.48546,
+          "feed_arc_mm": 23.081,
+          "feed_connected": true,
+          "feed_frac": 0.25,
+          "iter": 2,
+          "passive_ok": true,
+          "r_at_res_ohm": 4.227,
+          "resonance_in_window": true,
+          "s11_at_f0_db": -2.15,
+          "s11_min_db": -3.37
+        },
+        {
+          "arm_mm": 90.4814,
+          "bw_10db_hz": 0.0,
+          "detuning_pct": -1.46,
+          "f_res_from": "im_z_series_crossing",
+          "f_res_hz": 855317472.6102841,
+          "feed_arc_mm": 22.6203,
+          "feed_connected": true,
+          "feed_frac": 0.25,
+          "iter": 3,
+          "passive_ok": true,
+          "r_at_res_ohm": 4.616,
+          "resonance_in_window": true,
+          "s11_at_f0_db": -1.9,
+          "s11_min_db": -3.75
+        }
+      ],
+      "meander": {
+        "amplitude_mm": 4.0,
+        "n_limbs": 8
+      },
+      "name": "fine_n8_a4",
+      "ok": true,
+      "scaling_law": {
+        "detail": "f_res x (L_eff+H) varies 9.51 % across 4 solves (quarter-wave law: constant; <= 5 % is the bar); L_eff discounts 17.66 mm of limb copper (eta=0.448)",
+        "dropped_points": 0,
+        "mean_product_mm_hz": 68622270470.137726,
+        "meander_hidden_mm": 17.664,
+        "n_points": 4,
+        "ok": false,
+        "product_spread_pct": 9.511
+      },
+      "solves": 4,
+      "stop_reason": "on frequency",
+      "wall_s": 591.1
+    }
+  },
+  "common": {
+    "band_span": 0.45,
+    "eps_r": 4.4,
+    "f0_hz": 868000000.0,
+    "gnd_len_mm": 60.0,
+    "gnd_width_mm": 90.0,
+    "h_mm": 0.8,
+    "height_mm": 5.0,
+    "max_iter": 6,
+    "n_band": 451,
+    "tol_pct": 1.5,
+    "trace_width_mm": 0.6
+  },
+  "issue": 836,
+  "schema": 1
+}

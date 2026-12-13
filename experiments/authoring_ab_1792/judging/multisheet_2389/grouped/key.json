@@ -1,0 +1,138 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "rp2040_min__mcu",
+  "modality": "schematic",
+  "left": "head",
+  "right": "nosplit",
+  "control": false
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "rp2040_min__flash_debug",
+  "modality": "schematic",
+  "left": "head",
+  "right": "nosplit",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "rp2040_min__gpio_headers",
+  "modality": "schematic",
+  "left": "head",
+  "right": "nosplit",
+  "control": false
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "rp2040_min__usb_power",
+  "modality": "schematic",
+  "left": "head",
+  "right": "nosplit",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "cs_power_rail__sheet_aa",
+  "modality": "schematic",
+  "left": "nosplit",
+  "right": "nosplit",
+  "control": true
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "cs_two_sheet__sheet_b",
+  "modality": "schematic",
+  "left": "nosplit",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "cs_mixed__sheet_b",
+  "modality": "schematic",
+  "left": "nosplit",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "cs_local_routing__sheet_a",
+  "modality": "schematic",
+  "left": "nosplit",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "cs_local_routing__sheet_b",
+  "modality": "schematic",
+  "left": "head",
+  "right": "nosplit",
+  "control": false
+ },
+ "b1_pair_10": {
+  "batch": 1,
+  "fixture": "cs_power_rail__sheet_bb",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_11": {
+  "batch": 1,
+  "fixture": "cs_mixed__sheet_a",
+  "modality": "schematic",
+  "left": "nosplit",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_12": {
+  "batch": 1,
+  "fixture": "cs_power_rail__sheet_aa",
+  "modality": "schematic",
+  "left": "nosplit",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_13": {
+  "batch": 1,
+  "fixture": "cs_two_sheet__sheet_a",
+  "modality": "schematic",
+  "left": "nosplit",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_14": {
+  "batch": 1,
+  "fixture": "cs_mixed__sheet_a",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_15": {
+  "batch": 1,
+  "fixture": "cs_power_rail__sheet_bb",
+  "modality": "schematic",
+  "left": "head",
+  "right": "nosplit",
+  "control": false
+ },
+ "b1_pair_16": {
+  "batch": 1,
+  "fixture": "cs_power_rail__sheet_cc",
+  "modality": "schematic",
+  "left": "head",
+  "right": "nosplit",
+  "control": false
+ },
+ "b1_pair_17": {
+  "batch": 1,
+  "fixture": "rp2040_min__usb_power",
+  "modality": "schematic",
+  "left": "nosplit",
+  "right": "nosplit",
+  "control": true
+ }
+}

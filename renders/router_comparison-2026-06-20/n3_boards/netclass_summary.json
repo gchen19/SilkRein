@@ -1,0 +1,40 @@
+{
+  "bq25622.kicad_pcb": {
+    "FR-only": {
+      "routed_nets": 5,
+      "unrouted_nets": 6,
+      "drc": {
+        "violations": 1,
+        "unconnected": 10
+      }
+    },
+    "cooperative": {
+      "routed_nets": 1,
+      "unrouted_nets": 9,
+      "drc": {
+        "violations": 1,
+        "unconnected": 10
+      },
+      "stage": "krt_finished",
+      "closed": []
+    },
+    "netclass": {
+      "routed_nets": 1,
+      "unrouted_nets": 9,
+      "drc": {
+        "violations": 1,
+        "unconnected": 10
+      },
+      "stage": "no_fp_routed_fell_back:krt_finished",
+      "gate": {
+        "with_fanout_fp_unrouted": 3,
+        "fp_total": 3,
+        "used_fanout": false,
+        "no_fanout_fp_unrouted": 3,
+        "fp_routed": 0
+      },
+      "fine_pitch_nets": 3,
+      "closed": []
+    }
+  }
+}

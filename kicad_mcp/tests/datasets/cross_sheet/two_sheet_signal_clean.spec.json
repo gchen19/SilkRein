@@ -1,0 +1,15 @@
+{
+  "_comment": "Toy E1 — two sheets, one cross-sheet signal. sheet_a holds U1 (SOIC-8 source); sheet_b holds U2 (SOIC-8 consumer). Net SIG connects U1.pin1 ↔ U2.pin1 across sheets; cross-sheet detection auto-promotes SIG to global_label on each sheet (4c-3a default). Each sheet also has a local 2-pin Device:R as a load so the trace-vs-body solver actually runs (a sheet with only a labelled signal pin emits no wires and the audit is vacuous). Hard bars: per-sheet body × wire == 0, body × global_label == 0, ERC clean. Verifies cross-sheet glyph keepout + receiving-sheet local routing.",
+  "parts": [
+    { "ref": "U1", "value": "SRC_A", "footprint": "SOIC-8", "sheet": "sheet_a", "at_mm": [76.20, 76.20] },
+    { "ref": "R1", "value": "10k",   "footprint": "0603",   "sheet": "sheet_a", "at_mm": [101.60, 76.20] },
+    { "ref": "U2", "value": "SNK_B", "footprint": "SOIC-8", "sheet": "sheet_b", "at_mm": [76.20, 76.20] },
+    { "ref": "R2", "value": "10k",   "footprint": "0603",   "sheet": "sheet_b", "at_mm": [101.60, 76.20] }
+  ],
+  "nets": [
+    { "name": "SIG",   "nodes": [["U1", "1"], ["U2", "1"]] },
+    { "name": "LOAD_A","nodes": [["U1", "2"], ["R1", "1"]] },
+    { "name": "LOAD_B","nodes": [["U2", "2"], ["R2", "1"]] },
+    { "name": "GND",   "nodes": [["U1", "3"], ["U2", "3"], ["R1", "2"], ["R2", "2"]] }
+  ]
+}

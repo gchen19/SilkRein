@@ -1,0 +1,5 @@
+{
+ "afe4ch/decap_far__5mm": {"j1/m": true, "j2/o": false},
+ "afe4ch/decap_far__10mm": {"j3/m": true},
+ "rp2040_min/decap_far_open__10mm": {"j2/m": true, "j3/m": true, "j3/o": true}
+}

@@ -1,0 +1,10 @@
+{
+  "combo": {
+    "connection_aware_orient": true,
+    "label_outward_justify": true,
+    "open_lanes": "0",
+    "pin_anchor": true,
+    "pin_pose": "U1.2=down.C2:58.42;U1.3=down.C1:68.58;U1.5=up.R1:10.16,down.R2:38.1;U1.6=down.C4:38.1;U1.7=down.C3:27.94;U1.8=series.L1:10.16",
+    "port_labels": true
+  }
+}

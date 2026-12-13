@@ -1,0 +1,588 @@
+{
+  "_comment": "BLE asset tag, antenna variant=int",
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "ANNA-B112",
+      "footprint": "C2931350:C2931350",
+      "symbol": "AssetTag:ANNA-B112-00B",
+      "subsystem": "radio",
+      "role": "mcu",
+      "at_mm": [
+        127.0,
+        101.6
+      ],
+      "properties": {
+        "Manufacturer": "u-blox",
+        "MPN": "ANNA-B112-00B",
+        "LCSC": "C2931350"
+      },
+      "purpose": "nRF52832 BLE SiP, pre-certified module. Internal (in-SiP) antenna: ANT shorted to ANT_INT, module in PCB corner.",
+      "sheet": "radio"
+    },
+    {
+      "ref": "BT1",
+      "value": "CR2032",
+      "footprint": "Battery:BatteryHolder_Keystone_3002_1x2032",
+      "symbol": "Device:Battery_Cell",
+      "subsystem": "power",
+      "role": "connector",
+      "layer": "B.Cu",
+      "at_mm": [
+        95.0,
+        101.6
+      ],
+      "purpose": "Coin cell on the BACK side so the top side is free for RF + parts.",
+      "sheet": "radio"
+    },
+    {
+      "ref": "C1",
+      "value": "100n",
+      "footprint": "0402",
+      "subsystem": "power",
+      "role": "decoupling",
+      "decouples": "U1",
+      "at_mm": [
+        118.0,
+        92.0
+      ],
+      "sheet": "radio"
+    },
+    {
+      "ref": "C2",
+      "value": "4u7",
+      "footprint": "0805",
+      "subsystem": "power",
+      "role": "decoupling",
+      "at_mm": [
+        112.0,
+        92.0
+      ],
+      "sheet": "radio"
+    },
+    {
+      "ref": "R1",
+      "value": "10K",
+      "footprint": "0402",
+      "subsystem": "debug",
+      "at_mm": [
+        112.0,
+        112.0
+      ],
+      "sheet": "debug"
+    },
+    {
+      "ref": "J1",
+      "value": "SWD",
+      "footprint": "Connector_PinHeader_1.27mm:PinHeader_1x05_P1.27mm_Vertical_SMD_Pin1Right",
+      "symbol": "Connector_Generic:Conn_01x05",
+      "subsystem": "debug",
+      "role": "connector",
+      "at_mm": [
+        100.0,
+        112.0
+      ],
+      "purpose": "SWD + power: 1=VCC 2=SWDIO 3=SWDCLK 4=RESET_N 5=GND.",
+      "sheet": "debug"
+    },
+    {
+      "ref": "SW1",
+      "value": "SW_Push",
+      "footprint": "Button_Switch_SMD:SW_SPST_PTS810",
+      "symbol": "Switch:SW_Push",
+      "subsystem": "ui",
+      "at_mm": [
+        150.0,
+        112.0
+      ],
+      "sheet": "ui"
+    },
+    {
+      "ref": "BZ1",
+      "value": "PKMCS0909E",
+      "footprint": "Buzzer_Beeper:Buzzer_Murata_PKMCS0909E",
+      "symbol": "Device:Buzzer",
+      "subsystem": "buzzer",
+      "at_mm": [
+        112.0,
+        124.0
+      ],
+      "purpose": "Murata piezo sounder; PWM the gate at its ~4 kHz resonance for max SPL.",
+      "sheet": "buzzer"
+    },
+    {
+      "ref": "Q1",
+      "value": "2N7002",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "symbol": "Transistor_FET:Q_NMOS_GSD",
+      "subsystem": "buzzer",
+      "at_mm": [
+        124.0,
+        124.0
+      ],
+      "purpose": "Low-side switch for the sounder: SOT-23 1=G 2=S 3=D.",
+      "sheet": "buzzer"
+    },
+    {
+      "ref": "R3",
+      "value": "100R",
+      "footprint": "0402",
+      "subsystem": "buzzer",
+      "at_mm": [
+        131.0,
+        124.0
+      ],
+      "sheet": "buzzer"
+    },
+    {
+      "ref": "R4",
+      "value": "100K",
+      "footprint": "0402",
+      "subsystem": "buzzer",
+      "at_mm": [
+        131.0,
+        130.0
+      ],
+      "sheet": "buzzer"
+    },
+    {
+      "ref": "D1",
+      "value": "RED",
+      "footprint": "0603",
+      "symbol": "Device:LED",
+      "subsystem": "ui",
+      "at_mm": [
+        138.0,
+        124.0
+      ],
+      "sheet": "ui"
+    },
+    {
+      "ref": "D2",
+      "value": "GREEN",
+      "footprint": "0603",
+      "symbol": "Device:LED",
+      "subsystem": "ui",
+      "at_mm": [
+        144.0,
+        124.0
+      ],
+      "sheet": "ui"
+    },
+    {
+      "ref": "D3",
+      "value": "BLUE",
+      "footprint": "0603",
+      "symbol": "Device:LED",
+      "subsystem": "ui",
+      "at_mm": [
+        150.0,
+        124.0
+      ],
+      "sheet": "ui"
+    },
+    {
+      "ref": "R5",
+      "value": "1K",
+      "footprint": "0402",
+      "subsystem": "ui",
+      "at_mm": [
+        138.0,
+        118.0
+      ],
+      "sheet": "ui"
+    },
+    {
+      "ref": "R6",
+      "value": "1K",
+      "footprint": "0402",
+      "subsystem": "ui",
+      "at_mm": [
+        144.0,
+        118.0
+      ],
+      "sheet": "ui"
+    },
+    {
+      "ref": "R7",
+      "value": "1K",
+      "footprint": "0402",
+      "subsystem": "ui",
+      "at_mm": [
+        150.0,
+        118.0
+      ],
+      "sheet": "ui"
+    }
+  ],
+  "nets": [
+    {
+      "name": "+3V0",
+      "nodes": [
+        [
+          "BT1",
+          "1"
+        ],
+        [
+          "U1",
+          "9"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "BZ1",
+          "1"
+        ],
+        [
+          "J1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "BT1",
+          "2"
+        ],
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "U1",
+          "10"
+        ],
+        [
+          "U1",
+          "11"
+        ],
+        [
+          "U1",
+          "32"
+        ],
+        [
+          "U1",
+          "33"
+        ],
+        [
+          "U1",
+          "41"
+        ],
+        [
+          "U1",
+          "42"
+        ],
+        [
+          "U1",
+          "43"
+        ],
+        [
+          "U1",
+          "44"
+        ],
+        [
+          "U1",
+          "46"
+        ],
+        [
+          "U1",
+          "47"
+        ],
+        [
+          "U1",
+          "48"
+        ],
+        [
+          "U1",
+          "49"
+        ],
+        [
+          "U1",
+          "50"
+        ],
+        [
+          "U1",
+          "51"
+        ],
+        [
+          "U1",
+          "52"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "Q1",
+          "2"
+        ],
+        [
+          "R4",
+          "2"
+        ],
+        [
+          "D1",
+          "1"
+        ],
+        [
+          "D2",
+          "1"
+        ],
+        [
+          "D3",
+          "1"
+        ],
+        [
+          "SW1",
+          "2"
+        ],
+        [
+          "J1",
+          "5"
+        ],
+        [
+          "U1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "RESET_N",
+      "nodes": [
+        [
+          "U1",
+          "12"
+        ],
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "J1",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "SWDIO",
+      "nodes": [
+        [
+          "U1",
+          "40"
+        ],
+        [
+          "J1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "SWDCLK",
+      "nodes": [
+        [
+          "U1",
+          "39"
+        ],
+        [
+          "J1",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "BUZZ_PWM",
+      "nodes": [
+        [
+          "U1",
+          "13"
+        ],
+        [
+          "R3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "BUZZ_GATE",
+      "nodes": [
+        [
+          "R3",
+          "2"
+        ],
+        [
+          "Q1",
+          "1"
+        ],
+        [
+          "R4",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "BUZZ_DRV",
+      "nodes": [
+        [
+          "Q1",
+          "3"
+        ],
+        [
+          "BZ1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "LED_R",
+      "nodes": [
+        [
+          "U1",
+          "14"
+        ],
+        [
+          "R5",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "LED_R_A",
+      "nodes": [
+        [
+          "R5",
+          "2"
+        ],
+        [
+          "D1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "LED_G",
+      "nodes": [
+        [
+          "U1",
+          "15"
+        ],
+        [
+          "R6",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "LED_G_A",
+      "nodes": [
+        [
+          "R6",
+          "2"
+        ],
+        [
+          "D2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "LED_B",
+      "nodes": [
+        [
+          "U1",
+          "34"
+        ],
+        [
+          "R7",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "LED_B_A",
+      "nodes": [
+        [
+          "R7",
+          "2"
+        ],
+        [
+          "D3",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "BTN",
+      "nodes": [
+        [
+          "U1",
+          "29"
+        ],
+        [
+          "SW1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "ANT_FEED",
+      "nodes": [
+        [
+          "U1",
+          "5"
+        ],
+        [
+          "U1",
+          "6"
+        ]
+      ]
+    }
+  ],
+  "board": {
+    "layers": 2,
+    "fab_profile": "jlcpcb_2layer",
+    "size_mm": [
+      40.0,
+      34.0
+    ],
+    "origin_mm": [
+      0.0,
+      0.0
+    ],
+    "mounting_holes": [
+      {
+        "at_mm": [
+          37.0,
+          3.0
+        ],
+        "diameter_mm": 2.2
+      }
+    ],
+    "design_rules": {
+      "default_track_width_mm": 0.25
+    }
+  }
+}

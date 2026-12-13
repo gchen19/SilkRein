@@ -1,0 +1,50 @@
+{
+  "_comment": "TPS61235P / TPS61236P boost converter — the 2-LAYER datasheet-faithful variant (Phase 19 S2). The SLVSCK4A Figure 39 'Layout Recommendation' is a TWO-layer board: top = signals + power copper, bottom = a solid GND plane connected by vias ('The bottom layer is a large GND plane connected by vias'). This variant emulates that directly, unlike the 4-layer tps61235.json which drops SW to In2 (the SW-inner-layer feature — an over-engineering beyond the datasheet; per the user, a 4-layer board would simply add GROUND-pour inner layers, not move SW). Differences from tps61235.json: (1) GND/PGND poured on B.Cu only (the single bottom plane), no In1/In2; (2) SW stays on F.Cu (wide trace, no inner_layer drop) — the switch node copper of Fig 39's top layer; (3) VOUT migrates from a build-time F.Cu island pour to the post-route local_power_pours mechanism, joined by the VIN input island — the BQ Fig-11-2 'top power islands' move generalized (here the islands sit on top over the bottom GND plane, NOT carved from a top flood). The companion datasheet circuit (test_tps61235_2layer._spec) keeps the control pins OFF the power rails — FB is a feedback-divider tap (VOUT->R->FB->R->GND) and EN a pull-up — so the VOUT/VIN power islands stay compact power clusters (local_power_pour_specs excludes the high-Z resistor taps). See design/phase19_s2_tps61235_2layer_2026-06-13.md.",
+  "name": "TPS61235P/TPS61236P boost converter (2-layer datasheet)",
+  "part_match": { "value_regex": "TPS6123[56]" },
+  "_intent_note": "intent_ref ships the B0 datasheet-faithful placement (distilled from the GOOD board). intent_gap_mm=2.0 is the SELECTIVE tightness knob: it loosens ONLY the high-Z taps (FB/EN/CC resistors that crowd the IC pin routes) so the board routes to floor 0 (verified FR 2.2.4), while the inductor + hot-loop/decoupler caps stay tight (L1 SW trace 3.6mm, not the 5.6mm a uniform loosening gave). Result beats D1 on the full suite (M1 1.49/M2 3.64 vs D1 2.66/5.15, M3/M4 1.0) AND routes. intent_ref takes precedence over datasheet_ref for PLACEMENT; datasheet_ref stays for the D1 angle-oracle GRADE + extraction tests.",
+  "datasheet_ref": "tps61235_fig39",
+  "intent_ref": "tps61235",
+  "intent_gap_mm": 2.0,
+  "pin_map": {
+    "VIN": "3",
+    "SW": "2",
+    "VOUT": "9",
+    "PGND": "1",
+    "AGND": "5",
+    "FB": "6",
+    "CC": "4",
+    "EN": "7",
+    "INACT": "8"
+  },
+  "companions": [
+    { "net_role": "VOUT", "role": "output", "side": "near", "max_dist_mm": 1.5, "order": 0, "gnd_stitch": true, "side_hint": "N" },
+    { "net_role": "VOUT", "role": "bulk",   "side": "near", "max_dist_mm": 2.0, "order": 1, "gnd_stitch": true, "side_hint": "N" },
+    { "net_role": "VIN",  "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "SW" },
+    { "net_role": "SW",   "role": "inductor", "side": "near", "max_dist_mm": 2.0, "side_hint": "W" },
+    { "net_role": "CC",   "role": "decouple", "side": "near", "max_dist_mm": 1.5, "side_hint": "S" },
+    { "net_role": "CC",   "role": "resistor", "side": "near", "max_dist_mm": 1.5, "side_hint": "S" },
+    { "net_role": "FB",   "role": "resistor", "side": "near", "max_dist_mm": 2.0, "order": 0, "side_hint": "S" },
+    { "net_role": "EN",   "role": "pullup",   "side": "near", "max_dist_mm": 1.5, "side_hint": "SE" }
+  ],
+  "hot_loop": ["VOUT", "PGND"],
+  "wide_nets": [
+    { "net_role": "SW",   "inner_layer": false, "width_mm": 0.4 },
+    { "net_role": "VOUT", "inner_layer": false, "width_mm": 0.6 }
+  ],
+  "keepout": { "aggressor": "SW", "victims": ["FB", "CC"] },
+  "pours": [
+    { "net_role": "PGND", "layers": ["B.Cu"] }
+  ],
+  "_local_power_pours_note": "VOUT + VIN as local F.Cu power islands over the bottom GND plane (Fig 39's top-layer power copper). Stamped POST-route via hot_loop.local_power_pour_specs, which scopes each island to the power cluster (IC pin + caps + inductor) and excludes high-Z taps (the FB divider / EN pull-up resistors), so the islands stay compact and pour clean.",
+  "local_power_pours": ["VOUT", "VIN"],
+  "_layout_considerations_note": "SLVSCK4A §11.1/§11.2 made machine-scorable (score_layout_considerations; design/switcher_considerations_calibration_2026-06-23). Validated: the hand gold scores placement_mean=0.970, every placement rule >=0.93. PER-PART CALIBRATION + APPLICABILITY FINDINGS for the BOOST archetype (the generic non-switcher budgets ranked it 0.712): (1) loop_min on the OUTPUT loop (VOUT/PGND) — §11.1 names the critical boost path as FET->sync FET->COUT->FET GND, so for a boost the hot caps are the OUTPUT caps (graded by the loop-AREA regime — no switching electricals). RE-BASED 2026-08-23 (#1118): the verdict budget is now max(flat 15 mm2 IntentThresholds.loop_area_good_mm2, GEOMETRY-DERIVED achievability floor) — see considerations_grader._loop_area_floor_mm2. The flat band alone charged this part for its own package: the quad area is ~0.5*(pin_separation + cap pad span)*(pin->cap distance), the VQFN-HR puts VOUT 1.62 mm from PGND (against the bq25622 QFN's 0.80 mm), and three chained output caps cannot stack — so this datasheet-faithful gold read 18.31 mm2 vs tau 15 mm2, i.e. the rule was UNSATISFIABLE, not the board bad. Its geometric floor is 28.97 mm2, so tau rises to 28.97 and the gold reads ok at 0.63 of it. This is the ONLY corpus part whose budget moves (max38641/lmr33630/tps25810 floors are 3.03/10.42/11.75 mm2, all below 15, so their flat band stands unchanged). NO per-part lever was added, no gold measurement enters the budget, and the loop MARGIN is left on the flat soft ramp so the placer's candidate selection is byte-unchanged. (2) isolation FB/CC<->SW min_clearance=1.0 mm: §11.1 text is SILENT on a clearance number; the rule is figure-derived (Fig 39 + the recipe keepout SW->{FB,CC}), so the gold's clearance (1.12/1.33 mm) is the ground truth, vs the generic 2.0 that ranked the gold 0.27/0.44. (3) node_min on SW APPLIES here (the gold keeps SW on the top layer — unlike bq's inner-dropped SW — so the top-surface span 2.96 mm IS the node). (4) decouple is NOT scored: for a boost the input current is smoothed by the inductor, so CIN (VIN) and the CC compensation cap are SOFT secondary bypasses (the gold places CIN 4.79 mm out -> 0.47, CC 2.21 mm -> 0.76 under the hot-decoupler metric); they remain datasheet-cited companions ('input cap... as close as possible') but the hot-decoupler proximity metric does not fit them — the hot caps are the OUTPUT caps already graded by loop_min.",
+  "layout_considerations": [
+    { "rule": 1, "type": "loop_min",   "nets": ["VOUT", "PGND"], "cite": "SLVSCK4A §11.1 — the most critical boost path is FET->sync FET->output caps->back to FET GND; place COUT on the IC layer as close as possible between VOUT and PGND pins" },
+    { "rule": 2, "type": "isolation",  "sensitive": "FB", "noisy": "SW", "min_clearance_mm": 1.0, "cite": "Fig 39 layout + general boost FB-noise practice (recipe keepout SW->FB); clearance from the gold (datasheet text is silent on a number)" },
+    { "rule": 3, "type": "isolation",  "sensitive": "CC", "noisy": "SW", "min_clearance_mm": 1.0, "cite": "Fig 39 layout + recipe keepout SW->CC; clearance from the gold" },
+    { "rule": 4, "type": "node_min",   "net": "SW", "cite": "SLVSCK4A §11.1 — wide/short SW traces; small switch-node copper (SW kept on the top layer, not inner-dropped)" },
+    { "rule": 5, "type": "path_short", "nets": ["VOUT", "VIN"], "cite": "SLVSCK4A §11.1 — wide and short traces for the main current paths and power ground" },
+    { "rule": 6, "type": "plane",      "net": "PGND", "cite": "SLVSCK4A §11.2 — the bottom layer is a large GND plane connected by vias" }
+  ]
+}

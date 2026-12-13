@@ -1,0 +1,93 @@
+{
+  "circuit_spec": {
+    "board": {
+      "design_rules": {
+        "default_clearance_mm": 0.2,
+        "default_track_width_mm": 0.25,
+        "min_clearance_mm": 0.15,
+        "min_track_width_mm": 0.15
+      },
+      "fab_profile": "generic_2layer",
+      "layers": 2,
+      "size_mm": [
+        18.0,
+        16.0
+      ]
+    },
+    "nets": [
+      {
+        "name": "A",
+        "nodes": [
+          [
+            "R1",
+            "1"
+          ],
+          [
+            "R4",
+            "2"
+          ]
+        ]
+      },
+      {
+        "name": "B",
+        "nodes": [
+          [
+            "R2",
+            "2"
+          ],
+          [
+            "R3",
+            "1"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "footprint": "0603",
+        "pcb_at_mm": [
+          1.8,
+          1.0
+        ],
+        "pcb_rotation_deg": 0,
+        "ref": "R1",
+        "value": "1k"
+      },
+      {
+        "footprint": "0603",
+        "pcb_at_mm": [
+          16.2,
+          1.0
+        ],
+        "pcb_rotation_deg": 0,
+        "ref": "R2",
+        "value": "1k"
+      },
+      {
+        "footprint": "0603",
+        "pcb_at_mm": [
+          1.8,
+          15.0
+        ],
+        "pcb_rotation_deg": 0,
+        "ref": "R3",
+        "value": "1k"
+      },
+      {
+        "footprint": "0603",
+        "pcb_at_mm": [
+          16.2,
+          15.0
+        ],
+        "pcb_rotation_deg": 0,
+        "ref": "R4",
+        "value": "1k"
+      }
+    ]
+  },
+  "isolates": "minimal via count on 2 unavoidable crossings",
+  "name": "crossing_2l",
+  "placed": false,
+  "recipe": null,
+  "tag": "T7"
+}

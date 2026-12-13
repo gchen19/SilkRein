@@ -1,0 +1,6 @@
+{
+ "q07": "Both appear fully routed with ground pours, but RIGHT has an orderly left-to-right signal flow (input header \u2192 op-amp block \u2192 regulators/HOST), a less fragmented bottom ground pour, and more legible silkscreen, whereas LEFT crams parts into a diagonal cluster with heavily overlapping reference designators and more cut-up copper.",
+ "q08": "Same placement and essentially the same routing, but RIGHT runs several signal tracks on the In1.Cu ground plane, slotting the return path under the MCU/analog signals, whereas LEFT keeps the inner ground plane unbroken and routes those nets on the outer layers.",
+ "q09": "The two layouts are otherwise identical; the only visible difference is one top-copper track at the upper right (U1 toward the RUN switch) which LEFT routes as a short direct 45\u00b0 diagonal while RIGHT takes a longer orthogonal detour out to the board's right edge and back down, a minor craft loss for RIGHT.",
+ "q21": "Boards are otherwise identical, but LEFT omits C15 (100nF) entirely while RIGHT has it placed and routed; RIGHT's C15 sits far from the IC with a long bottom-layer stub and an acute-angle jog (poor decoupling placement and craft), yet a placed-and-connected part beats a missing one."
+}

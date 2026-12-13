@@ -1,0 +1,48 @@
+{
+  "parts": [
+    {
+      "ref": "R1",
+      "value": "1k",
+      "footprint": "0603"
+    },
+    {
+      "ref": "C1",
+      "value": "10nF",
+      "footprint": "0603",
+      "symbol": "Device:C"
+    }
+  ],
+  "nets": [
+    {
+      "name": "SIG_IN",
+      "nodes": [
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SIG_OUT",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "C1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "C1",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "_comment": "USB MICRO-B FRONT END (#392 sub-block (a) ALONE). A micro-B port has no CC pins and this fixture carries no ESD array, so it pins the sub-blocks as INDEPENDENT: the data-pair match must fire on its own. J1's stock D+/D- pin names carry the #385 'usb' role; the ID pin is deliberately left floating (an OTG-less device port) and must not perturb the match. R1/R2 are the equal-valued 22R pair into U1's PA12/USB_DP + PA11/USB_DM.",
+  "_lib_symbols": {
+    "MCUU_SYM:MCUU": "\t(symbol \"MCUU_SYM:MCUU\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"MCUU\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"MCUU_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 10.16)\n\t\t\t\t(end 7.62 -10.16)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"MCUU_1_1\"\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA12/USB_DP\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"44\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA11/USB_DM\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"45\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"46\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"58\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 12.7 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDD\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -12.7 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VSS\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)"
+  },
+  "parts": [
+    {
+      "ref": "C1",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "usb",
+      "sheet": "main",
+      "at_mm": [
+        158.0,
+        84.0
+      ],
+      "purpose": "U1 VDD decap (decoupler-owned)."
+    },
+    {
+      "ref": "C2",
+      "value": "4.7uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "subsystem": "usb",
+      "sheet": "main",
+      "at_mm": [
+        112.0,
+        96.0
+      ],
+      "purpose": "VBUS bulk."
+    },
+    {
+      "ref": "J1",
+      "value": "USB_B_Micro",
+      "symbol": "Connector:USB_B_Micro",
+      "footprint": "Connector_USB:USB_Micro-B_Molex-105017-0001",
+      "subsystem": "usb",
+      "sheet": "main",
+      "at_mm": [
+        108.0,
+        96.0
+      ],
+      "purpose": "micro-B receptacle; stock pin names carry D+/D-, no CC pins."
+    },
+    {
+      "ref": "R1",
+      "value": "22R",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "usb",
+      "sheet": "main",
+      "at_mm": [
+        128.0,
+        108.0
+      ],
+      "purpose": "D+ series."
+    },
+    {
+      "ref": "R2",
+      "value": "22R",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "usb",
+      "sheet": "main",
+      "at_mm": [
+        128.0,
+        112.0
+      ],
+      "purpose": "D- series, same value as R1."
+    },
+    {
+      "ref": "U1",
+      "value": "MCUU",
+      "symbol": "MCUU_SYM:MCUU",
+      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+      "subsystem": "usb",
+      "sheet": "main",
+      "at_mm": [
+        152.0,
+        112.0
+      ],
+      "purpose": "MCU; pads 44/45 carry #385 role usb by name."
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBUS",
+      "nodes": [
+        [
+          "J1",
+          "1"
+        ],
+        [
+          "C2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "J1",
+          "5"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "U1",
+          "8"
+        ]
+      ]
+    },
+    {
+      "name": "+3V3",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "C1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "USB_DP_CONN",
+      "nodes": [
+        [
+          "J1",
+          "3"
+        ],
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "USB_DM_CONN",
+      "nodes": [
+        [
+          "J1",
+          "2"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "USB_DP",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "U1",
+          "44"
+        ]
+      ]
+    },
+    {
+      "name": "USB_DM",
+      "nodes": [
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "U1",
+          "45"
+        ]
+      ]
+    }
+  ]
+}

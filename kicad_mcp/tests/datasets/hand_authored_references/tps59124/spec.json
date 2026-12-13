@@ -1,0 +1,76 @@
+{
+  "_comment": "TPS59124 (SLUSA58) DUAL adaptive-on-time D-CAP synchronous buck CONTROLLER — datasheet-faithful two-channel typical-application circuit. CONTROLLER, not converter: the power stage of each channel is EXTERNAL (a high-side FET, a low-side FET, an inductor). CH1 = 1.05V/10A (Q1 HS / Q2 LS / L1), CH2 = 1.5V/10A (Q3 HS / Q4 LS / L2) per the p1 figure. There is NO IC VIN pin — the 3-28V conversion input is the HS-FET DRAIN (net VIN_PWR). The IC's only supply is the 4.5-5.5V control rail (V5IN/V5FILT). FOOTPRINTS ARE PLACEHOLDERS for the scaffold so the spec parses against the minimal catalog: U1='QFN-24' is the generic 4x4 catalog stand-in (24 pins + EPAD = pad 25) for the genuine RGE VQFN-24; the fab-exact RGE land pattern remains a registration TODO (see README). FETs are 'SOT-23-6' placeholders for the datasheet's power MOSFETs (IRF7821 HS / IRF8113 LS — really PowerPAK/SO-8 class parts); inductors '1206'. FET pin model (placeholder): pad 1=source, pad 2=gate, pad 3=drain. THERMAL-PAD TRAP: U1 pin 25 (EPAD) ties to GND for heat sinking but PGND1/PGND2 are kept OFF the pad (datasheet p17(4)) — modeled here as PGNDx being their OWN nets, distinct from GND. Provenance: datasheet.pdf (co-located), pinout p1, layout p17.",
+  "_status": "DRAFT 2026-06-16 — first dual-channel / first external-FET-controller fixture. Topology is datasheet-faithful but footprints + the FET pin model are placeholders; mark uncertain. See README.md.",
+  "board": { "layers": 2, "fab_profile": "jlcpcb_2layer" },
+  "parts": [
+    { "ref": "U1", "value": "TPS59124RGER", "footprint": "QFN-24" },
+
+    { "ref": "Q1", "value": "IRF7821", "footprint": "SOT-23-6" },
+    { "ref": "Q2", "value": "IRF8113", "footprint": "SOT-23-6" },
+    { "ref": "Q3", "value": "IRF7821", "footprint": "SOT-23-6" },
+    { "ref": "Q4", "value": "IRF8113", "footprint": "SOT-23-6" },
+
+    { "ref": "L1", "value": "1uH", "footprint": "1206" },
+    { "ref": "L2", "value": "1uH", "footprint": "1206" },
+
+    { "ref": "C1", "value": "10uF",  "footprint": "0805" },
+    { "ref": "C2", "value": "100uF", "footprint": "1206" },
+    { "ref": "C3", "value": "100uF", "footprint": "1206" },
+    { "ref": "C4", "value": "100uF", "footprint": "1206" },
+
+    { "ref": "C5", "value": "0.1uF", "footprint": "0402" },
+    { "ref": "C6", "value": "0.1uF", "footprint": "0402" },
+
+    { "ref": "C7", "value": "1uF",   "footprint": "0603" },
+    { "ref": "C8", "value": "0.1uF", "footprint": "0402" },
+
+    { "ref": "R5", "value": "10k",  "footprint": "0402" },
+    { "ref": "R2", "value": "26.7k", "footprint": "0402" },
+    { "ref": "R6", "value": "10k",  "footprint": "0402" },
+    { "ref": "R4", "value": "13.7k", "footprint": "0402" },
+
+    { "ref": "R1", "value": "75k", "footprint": "0402" },
+    { "ref": "R3", "value": "75k", "footprint": "0402" },
+
+    { "ref": "R7", "value": "6.8", "footprint": "0402" },
+
+    { "ref": "R8", "value": "100k", "footprint": "0402" },
+    { "ref": "R9", "value": "100k", "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "VIN_PWR", "nodes": [["Q1","3"], ["Q3","3"], ["C1","1"]] },
+
+    { "name": "V5IN",   "nodes": [["U1","16"], ["R7","1"], ["C8","1"], ["R8","1"], ["R9","1"]] },
+    { "name": "V5FILT", "nodes": [["U1","15"], ["R7","2"], ["C7","1"]] },
+
+    { "name": "GND",    "nodes": [["U1","3"], ["U1","25"],
+                                   ["C7","2"], ["C8","2"],
+                                   ["R2","2"], ["R4","2"],
+                                   ["R1","2"], ["R3","2"],
+                                   ["C1","2"], ["C2","2"], ["C3","2"], ["C4","2"]] },
+
+    { "name": "LL1",   "nodes": [["U1","20"], ["Q1","1"], ["Q2","3"], ["L1","1"], ["C5","2"]] },
+    { "name": "DRVH1", "nodes": [["U1","21"], ["Q1","2"]] },
+    { "name": "DRVL1", "nodes": [["U1","19"], ["Q2","2"]] },
+    { "name": "VBST1", "nodes": [["U1","22"], ["C5","1"]] },
+    { "name": "PGND1", "nodes": [["U1","18"], ["Q2","1"]] },
+    { "name": "VOUT1", "nodes": [["L1","2"], ["C2","1"], ["U1","1"], ["R5","1"]] },
+    { "name": "VFB1",  "nodes": [["U1","2"], ["R5","2"], ["R2","1"]] },
+    { "name": "EN1",    "nodes": [["U1","23"], ["R8","2"]] },
+    { "name": "PGOOD1", "nodes": [["U1","24"]] },
+    { "name": "TRIP1",  "nodes": [["U1","17"], ["R1","1"]] },
+
+    { "name": "LL2",   "nodes": [["U1","11"], ["Q3","1"], ["Q4","3"], ["L2","1"], ["C6","2"]] },
+    { "name": "DRVH2", "nodes": [["U1","10"], ["Q3","2"]] },
+    { "name": "DRVL2", "nodes": [["U1","12"], ["Q4","2"]] },
+    { "name": "VBST2", "nodes": [["U1","9"], ["C6","1"]] },
+    { "name": "PGND2", "nodes": [["U1","13"], ["Q4","1"]] },
+    { "name": "VOUT2", "nodes": [["L2","2"], ["C3","1"], ["C4","1"], ["U1","6"], ["R6","1"]] },
+    { "name": "VFB2",  "nodes": [["U1","5"], ["R6","2"], ["R4","1"]] },
+    { "name": "EN2",    "nodes": [["U1","8"], ["R9","2"]] },
+    { "name": "PGOOD2", "nodes": [["U1","7"]] },
+    { "name": "TRIP2",  "nodes": [["U1","14"], ["R3","1"]] },
+
+    { "name": "TONSEL", "nodes": [["U1","4"]] }
+  ]
+}

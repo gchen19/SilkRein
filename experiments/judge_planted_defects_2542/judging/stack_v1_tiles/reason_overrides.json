@@ -1,0 +1,4 @@
+{
+ "daq_node/open_net__short": {"j1/o": false},
+ "daq_node/decap_far__10mm": {"j3/m": true}
+}

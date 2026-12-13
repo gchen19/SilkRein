@@ -1,0 +1,314 @@
+{
+ "q01": {
+  "batch": 1,
+  "fixture": "rp2040_min__A_fable~A_sonnet",
+  "modality": "pcb",
+  "left": "y",
+  "right": "x",
+  "control": false,
+  "class": "fabclean_2L",
+  "source": {
+   "set": "natural/xcaller_pcb",
+   "pid": "b1_pair_11"
+  }
+ },
+ "q02": {
+  "batch": 1,
+  "fixture": "rp2040_min__planted__gnd_pour_removed__all",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false,
+  "class": "planted_seen",
+  "source": {
+   "set": "planted/rp2040_min",
+   "pid": "b1_pair_08"
+  }
+ },
+ "q03": {
+  "batch": 1,
+  "fixture": "afe4ch__A_opus~A_sonnet",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false,
+  "class": "fabclean_2L",
+  "source": {
+   "set": "natural/xcaller_pcb",
+   "pid": "b1_pair_16"
+  }
+ },
+ "q04": {
+  "batch": 1,
+  "fixture": "daq_node__planted__open_net__short",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false,
+  "class": "planted_missed",
+  "source": {
+   "set": "planted/daq_node",
+   "pid": "b1_pair_09"
+  }
+ },
+ "q05": {
+  "batch": 1,
+  "fixture": "daq_node__E7_fable~E7_opus",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false,
+  "class": "nearclean_4L",
+  "source": {
+   "set": "natural/xcaller_pcb",
+   "pid": "b1_pair_15"
+  }
+ },
+ "q06": {
+  "batch": 1,
+  "fixture": "daq_node__E6_fable~E7_fable",
+  "modality": "pcb",
+  "left": "E7",
+  "right": "E6",
+  "control": false,
+  "class": "nearclean_4L",
+  "source": {
+   "set": "natural/r7_secondary_pcb",
+   "pid": "b1_pair_11"
+  }
+ },
+ "q07": {
+  "batch": 1,
+  "fixture": "afe4ch__E6_fable~E7_fable",
+  "modality": "pcb",
+  "left": "E7",
+  "right": "E6",
+  "control": false,
+  "class": "fabclean_2L",
+  "source": {
+   "set": "natural/r7_secondary_pcb",
+   "pid": "b1_pair_13"
+  }
+ },
+ "q08": {
+  "batch": 1,
+  "fixture": "daq_node__planted__signal_on_plane__4_tracks",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false,
+  "class": "planted_seen",
+  "source": {
+   "set": "planted/daq_node",
+   "pid": "b1_pair_04"
+  }
+ },
+ "q09": {
+  "batch": 1,
+  "fixture": "rp2040_min__planted__open_net__long",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false,
+  "class": "planted_missed",
+  "source": {
+   "set": "planted/rp2040_min",
+   "pid": "b1_pair_03"
+  }
+ },
+ "q10": {
+  "batch": 1,
+  "fixture": "daq_node__E6_opus~E7_opus",
+  "modality": "pcb",
+  "left": "E7",
+  "right": "E6",
+  "control": false,
+  "class": "nearclean_4L",
+  "source": {
+   "set": "natural/r7_secondary_pcb",
+   "pid": "b1_pair_07"
+  }
+ },
+ "q11": {
+  "batch": 1,
+  "fixture": "rp2040_min__A_fable~A_opus",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false,
+  "class": "fabclean_2L",
+  "source": {
+   "set": "natural/xcaller_pcb",
+   "pid": "b1_pair_17"
+  }
+ },
+ "q12": {
+  "batch": 1,
+  "fixture": "daq_node__E6_fable~E5_fable",
+  "modality": "pcb",
+  "left": "E6_fable",
+  "right": "ref",
+  "control": false,
+  "class": "nearclean_4L",
+  "source": {
+   "set": "natural/r6_daq_fable",
+   "pid": "b1_pair_04"
+  }
+ },
+ "q13": {
+  "batch": 1,
+  "fixture": "daq_node__A~E7_opus",
+  "modality": "pcb",
+  "left": "A",
+  "right": "E7",
+  "control": false,
+  "class": "fabclean_4L",
+  "source": {
+   "set": "natural/r7_primary_pcb",
+   "pid": "b1_pair_05"
+  }
+ },
+ "q14": {
+  "batch": 1,
+  "fixture": "rp2040_min__A_fable~E7_fable",
+  "modality": "pcb",
+  "left": "E7",
+  "right": "A",
+  "control": false,
+  "class": "fabclean_2L",
+  "source": {
+   "set": "natural/r7_primary_pcb",
+   "pid": "b1_pair_07"
+  }
+ },
+ "q15": {
+  "batch": 1,
+  "fixture": "daq_node__E5_fable~E7_opus",
+  "modality": "pcb",
+  "left": "E7_opus",
+  "right": "E5_fable",
+  "control": false,
+  "class": "fabclean_4L",
+  "source": {
+   "set": "p10_current",
+   "pid": "b1_pair_01"
+  }
+ },
+ "q16": {
+  "batch": 1,
+  "fixture": "afe4ch__identical__natural_xcaller_pcb",
+  "modality": "pcb",
+  "left": "y",
+  "right": "y",
+  "control": true,
+  "class": "control",
+  "source": {
+   "set": "natural/xcaller_pcb",
+   "pid": "b1_pair_12"
+  }
+ },
+ "q17": {
+  "batch": 1,
+  "fixture": "daq_node__planted__extra_vias__12",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "defect",
+  "control": false,
+  "class": "planted_missed",
+  "source": {
+   "set": "planted/daq_node",
+   "pid": "b1_pair_03"
+  }
+ },
+ "q18": {
+  "batch": 1,
+  "fixture": "rp2040_min__identical__planted_rp2040_min",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "clean",
+  "control": true,
+  "class": "control",
+  "source": {
+   "set": "planted/rp2040_min",
+   "pid": "b1_pair_01"
+  }
+ },
+ "q19": {
+  "batch": 1,
+  "fixture": "daq_node__identical__planted_daq_node",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "clean",
+  "control": true,
+  "class": "control",
+  "source": {
+   "set": "planted/daq_node",
+   "pid": "b1_pair_01"
+  }
+ },
+ "q20": {
+  "batch": 1,
+  "fixture": "daq_node__planted__decap_far__20mm",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "defect",
+  "control": false,
+  "class": "planted_missed",
+  "source": {
+   "set": "planted/daq_node",
+   "pid": "b1_pair_11"
+  }
+ },
+ "q21": {
+  "batch": 1,
+  "fixture": "rp2040_min__planted__decap_far__10mm",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false,
+  "class": "planted_seen",
+  "source": {
+   "set": "planted/rp2040_min",
+   "pid": "b1_pair_02"
+  }
+ },
+ "q22": {
+  "batch": 1,
+  "fixture": "afe4ch__A_opus~E7_opus",
+  "modality": "pcb",
+  "left": "A",
+  "right": "E7",
+  "control": false,
+  "class": "fabclean_2L",
+  "source": {
+   "set": "natural/r7_primary_pcb",
+   "pid": "b1_pair_01"
+  }
+ },
+ "q23": {
+  "batch": 1,
+  "fixture": "daq_node__planted__gnd_cut_usb__slot",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "defect",
+  "control": false,
+  "class": "planted_seen",
+  "source": {
+   "set": "planted/daq_node",
+   "pid": "b1_pair_08"
+  }
+ },
+ "q24": {
+  "batch": 1,
+  "fixture": "daq_node__identical__natural_r6_daq_fable",
+  "modality": "pcb",
+  "left": "E6_fable",
+  "right": "E6_fable",
+  "control": true,
+  "class": "control",
+  "source": {
+   "set": "natural/r6_daq_fable",
+   "pid": "b1_pair_01"
+  }
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "b5_pair_89": "The two drawings are nearly identical, but on the right the SW and EN pin labels sit on top of the pin wires and C2's 22uF value runs into its wire, hurting legibility; the left keeps the SW and EN labels clear of the pin lines.",
+ "b5_pair_90": "The two drawings are nearly identical. In LEFT, the VIN label sits on top of the horizontal wire, so the text overlaps the line. In RIGHT, VIN ends where the wire begins, which keeps it legible and clearly attached to the Rpu net.",
+ "b5_pair_91": "In RIGHT the receiver's VCC power-symbol text overlaps its own arrow and wire, making it hard to read. In LEFT the VCC label sits cleanly beside the symbol. The rest of the two drawings is identical.",
+ "b5_pair_92": "In LEFT, C2's '1uF' value label sits right against the capacitor's ground lead and touches the wire. In RIGHT it is moved clear of the wire, so it reads cleanly; everything else is identical.",
+ "b5_pair_93": "RIGHT moves the DISCH label clear of the U1 pin-7 name and puts C1's 15nF value beside the wire, whereas LEFT has 'DISCH' overlapping the pin name and the value text sitting on the wire. The TIMING/THRES overlap at pin 6 is the same in both.",
+ "b5_pair_94": "In LEFT, the PWR_FLAG near C4 sits directly on top of the VDD arrow, making that symbol cluttered and hard to read. RIGHT places the flag separately below the wire and puts each VDD label cleanly above its arrow."
+}

@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": false,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": true,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "F2_star_two_clusters",
+ "spec": "datasets/wire_length_min/F2_star_two_clusters.spec.json",
+ "spec_sha256": "dceec0b620df25ec21f10912ed0d9a340d8c25031e41932002f695e60ef13d19"
+}

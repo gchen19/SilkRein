@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "phase_10b/meta.schema.json",
+  "title": "Phase 10b corpus part metadata",
+  "description": "Non-extractable facts about a corpus part — used by the test harness to group/filter parts and to record which edge cases each one exercises.",
+  "type": "object",
+  "required": [
+    "part_number",
+    "manufacturer",
+    "package_family",
+    "tier",
+    "edge_case_tags"
+  ],
+  "properties": {
+    "part_number": {
+      "type": "string",
+      "description": "Canonical manufacturer part number."
+    },
+    "manufacturer": {"type": "string"},
+    "year": {
+      "type": ["integer", "null"],
+      "description": "Original release year (estimate OK). Used to tag 'scanned bitmap' eras."
+    },
+    "package_family": {
+      "type": "string",
+      "description": "SOIC / QFN / BGA / TO-92 / DIP / LGA / WLCSP / TSSOP / LQFP / SOT-23 / ...",
+      "examples": ["SOIC-8", "QFN-16-EP", "BGA-256", "TO-220", "DIP-8"]
+    },
+    "pin_count": {
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["through_hole", "smt_jellybean", "bga", "pathological"]
+    },
+    "edge_case_tags": {
+      "type": "array",
+      "description": "What this part is intended to stress. Aggregated across corpus to build a coverage matrix.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "scanned_bitmap",
+          "imperial_units",
+          "mixed_units",
+          "dims_in_table",
+          "no_land_pattern",
+          "exposed_pad",
+          "thermal_via_notes",
+          "multi_function_pins",
+          "alt_function_table",
+          "depopulated_balls",
+          "fine_pitch",
+          "chip_scale",
+          "multi_power_domain",
+          "no_pin_function_labels",
+          "adversarial_pin_names",
+          "family_lookalike",
+          "min_max_only_no_nominal",
+          "tolerance_implicit",
+          "mixed_body_lead_dims",
+          "heat_tab",
+          "mounting_hole",
+          "connector_unclassifiable",
+          "passive_array"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "datasheet_url_hint": {
+      "type": ["string", "null"],
+      "description": "Suggested source URL. Not required; collection step is manual."
+    },
+    "source_citations": {
+      "type": "array",
+      "description": "Per-dimension page/figure citations. Populate as you fill groundtruth.",
+      "items": {
+        "type": "object",
+        "required": ["dim", "page"],
+        "properties": {
+          "dim": {"type": "string", "description": "Which dim this cites (e.g. pad_w, pitch, body_w)."},
+          "page": {"type": "integer"},
+          "figure": {"type": "string"}
+        }
+      }
+    },
+    "ultralibrarian_available": {
+      "type": "boolean",
+      "description": "Whether ultralibrarian/ has been populated. Test harness uses this to enable the UL cross-check."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Free-form notes about this part (why it was picked, known gotchas)."
+    }
+  }
+}

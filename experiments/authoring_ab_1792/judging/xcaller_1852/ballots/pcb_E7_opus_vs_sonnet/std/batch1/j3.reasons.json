@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "Both layouts appear identical in placement, routing, vias and pours with no discernible functional or craft difference.",
+ "b1_pair_02": "The two layouts appear identical in placement, routing, via count and trace widths; no discernible difference in manufacturability, electrical quality or craft.",
+ "b1_pair_03": "The two layouts appear pixel-for-pixel identical in placement, routing, vias and silkscreen, so there is no basis to prefer either.",
+ "b1_pair_04": "LEFT is compact with decoupling, crystal and flash tight to the RP2040, power section clustered and all connectors on the board edge; RIGHT sprawls across a much larger board with long orthogonal 90\u00b0-bent traces, analog section and SWD/RUN/ANALOG_IN connectors stranded mid-board, and generally longer, messier routing.",
+ "b1_pair_05": "RIGHT keeps all parts within the outline with USB/SWD on edges, tidy 45\u00b0 routing and decoupling clustered at the RP2040; LEFT is congested with orthogonal jogs, pour voids, and the regulator/USB connector appear to hang off the left board edge.",
+ "b1_pair_06": "RIGHT has a more orderly grid-like placement, wider power traces from the regulator, connectors on board edges and decoupling closer to U1/U2, whereas LEFT uses thin tracks with chaotic diagonal routing through the IC areas, scattered rotated parts and heavily overlapping unreadable silkscreen."
+}

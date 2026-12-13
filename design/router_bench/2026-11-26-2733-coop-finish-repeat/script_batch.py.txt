@@ -1,0 +1,101 @@
+"""#2733: the #2478 batch arm — the orchestrator's whole-residual cooperative finish
+(krt_finish_residual + judge_finish_off_planes) on ONE saved Freerouting solar board.
+No Freerouting runs here, so the memo cannot reach it; state() is recorded anyway.
+Every KRT-side `pcb drc` is teed (TEE2733_DIR, see teecli.sh) so the oracle's raw report
+and the refilled board it graded can be compared run against run.
+usage (from <tree>/kicad_mcp, PYTHONPATH=$PWD): batch.py <fr_board> <pre_dir> <outdir>
+"""
+import json
+import os
+import shutil
+import sys
+import threading
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import copper  # noqa: E402
+from gradelib import grade_canon  # noqa: E402
+from kicad_mcp.autorouter import finish_adoption as fa  # noqa: E402
+from kicad_mcp.autorouter import fr_pass_cap  # noqa: E402
+from kicad_mcp.autorouter import krt_run as _kr  # noqa: E402
+from kicad_mcp.autorouter import plane_layers as pl  # noqa: E402
+from kicad_mcp.autorouter.cooperative import krt_finish_residual, poured_plane_nets  # noqa: E402
+from kicad_mcp.cli import KiCadCli  # noqa: E402
+
+fr_in, pre_dir, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]).resolve()
+out.mkdir(parents=True, exist_ok=True)
+tee = out / "tee"
+tee.mkdir(exist_ok=True)
+os.environ["TEE2733_DIR"] = str(tee)
+os.environ["SILKROUTE_REAL_KICAD_CLI"] = str(Path(__file__).resolve().parent / "teecli.sh")
+pre = out / "pre.kicad_pcb"
+for ext in (".kicad_pcb", ".kicad_pro", ".kicad_prl", ".kicad_dru"):
+    if (pre_dir / f"pre{ext}").exists():
+        shutil.copy(pre_dir / f"pre{ext}", out / f"pre{ext}")
+b = out / "fr.kicad_pcb"
+shutil.copy(fr_in, b)
+shutil.copy(pre.with_suffix(".kicad_pro"), b.with_suffix(".kicad_pro"))
+calls = []
+_orig = _kr.run_streamed
+
+
+def _rec(cmd, **kw):
+    t0 = time.time()
+    r = _orig(cmd, **kw)
+    (out / f"krt_call{len(calls)}.stdout").write_text(r.stdout or "")
+    calls.append({"cmd": [str(c) for c in cmd], "secs": round(time.time() - t0, 1),
+                  "timed_out": r.timed_out, "rc": r.returncode})
+    return r
+
+
+_kr.run_streamed = _rec
+import kicad_mcp.autorouter.routability_backend as _rb  # noqa: E402
+_rb._krt_run.run_streamed = _rec
+cli = KiCadCli()
+gi = [0]
+
+
+def grade(board):
+    gi[0] += 1
+    probe = out / f"g{gi[0]}_{Path(board).stem}.kicad_pcb"
+    shutil.copy(board, probe)
+    cli.refill_zones(probe, rules_from=pre)
+    return cli.drc(probe, schematic_parity=False, rules_from=pre).report or {}
+
+
+loads = []
+stop = threading.Event()
+threading.Thread(target=lambda: [loads.append(round(os.getloadavg()[0], 2))
+                                 for _ in iter(lambda: not stop.wait(20), False)], daemon=True).start()
+load_start = round(os.getloadavg()[0], 2)
+t0 = time.time()
+fr_rep = grade(b)
+planes = poured_plane_nets(b)
+rn = (["*"] + [f"!{n}" for n in planes]) if planes else None
+fin = krt_finish_residual(b, out_pcb=out / "fin.kicad_pcb", route_nets=rn, sidecar_src=pre, cli=cli,
+                          timeout_s=float(os.environ.get("BATCH_TIMEOUT", "1800")))
+t_batch = round(time.time() - t0, 1)
+adopt, judged = fa.judge_finish_off_planes(b, Path(fin["pcb_out"]), fr_report=fr_rep, grade=grade,
+                                           workdir=out, plane_info=pl.detect_plane_layers(pre))
+shipped = Path(adopt) if adopt is not None else b
+shutil.copy(shipped, out / "shipped.kicad_pcb")
+stop.set()
+row = {"memo": fr_pass_cap.state(), "shim": os.environ.get("SILKROUTE_DRC_ANCHOR_CANON", "1"),
+       "hashseed": os.environ.get("PYTHONHASHSEED"), "load_start": load_start,
+       "load_end": round(os.getloadavg()[0], 2),
+       "load_mean": round(sum(loads) / len(loads), 2) if loads else None,
+       "load_max": max(loads) if loads else None,
+       "secs_batch": t_batch, "secs_total": round(time.time() - t0, 1), "route_nets": rn,
+       "fin_stage": fin.get("stage"), "fin_timed_out": fin.get("timed_out"),
+       "diagnosis": (fin.get("classification") or {}).get("diagnosis"),
+       "finish_nets": (fin.get("classification") or {}).get("finish"),
+       "needs_placement": fin.get("needs_placement"), "closed": fin.get("closed"),
+       "adopted": adopt is not None,
+       "fr_copper": copper.sha(b), "fin_copper": copper.sha(out / "fin.kicad_pcb"),
+       "shipped_copper": copper.sha(out / "shipped.kicad_pcb"),
+       "judged": judged, "krt_calls": calls,
+       "grade": grade_canon(out / "shipped.kicad_pcb", pre, out / "grade", cli)}
+(out / "row.json").write_text(json.dumps(row, indent=1, default=str))
+print(json.dumps({k: row[k] for k in ("load_start", "load_end", "secs_total", "adopted",
+                                      "fin_copper", "shipped_copper", "grade")}, default=str))

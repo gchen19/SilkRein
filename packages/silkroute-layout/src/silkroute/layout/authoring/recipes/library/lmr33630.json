@@ -1,0 +1,78 @@
+{
+  "_thermal_via_field": true,
+  "_thermal_lever_note": "Enabled 2026-07-01 (issue #119). The HSOIC PowerPAD (pin 9 = AGND, an EXPOSED GND thermal pad, 3.0x3.0 mm) was isolated from the ground plane in the gallery build — 0 under-IC vias — despite _thermal_note documenting the datasheet mandate (§10.1.1: 'minimum 4x3 array of 10-mil thermal vias evenly distributed under the PAD'). Turning on thermal_via_field stamps the DRC-filtered under-IC GND via field so the exposed pad is tied to the GND plane (its own thermal + analog-ground reference). GND is excluded from the gallery route (route_nets=[*,!GND]). FR-CONFIRMED (2026-07-02, gallery ×3): routes to 0 unrouted (the floor) WITH the field — no routing regression (before->after 18->0 each run). The datasheet EPAD tie is free here.",
+  "_status": "DRAFT 2026-06-16 — provenance + recipe + spec + scaffold (generic catalog SOIC-8-EP). NO gold board yet; real DDA0008J land pattern is a fab follow-up. For review. See design/datasheet_corpus_expansion_2026-06-16.md (gap #2).",
+  "_comment": "LMR33630 — 3.8-36V input, 3A fully-integrated SYNCHRONOUS BUCK, 8-pin HSOIC (DDA) with a centre PowerPAD exposed thermal pad. Fills corpus gap #2: the canonical PLAIN BUCK (we had boost/buck-boost/switch/charge-pump/LDO, but no jellybean buck), AND an SO-package CENTRE PowerPAD (vs the QFN exposed pads, and distinct from TPS56A37's HotRod exposed-POWER-PIN lands). For a BUCK the high-di/dt loop is the INPUT loop (Cin -> VIN -> internal HS FET -> SW -> internal LS FET -> PGND -> back to Cin), so hot_loop = VIN/PGND. The PowerPAD = AGND (pin 9 on the HSOIC) and 'must be soldered to a ground plane' (p5) — it is BOTH the analog-ground reference AND the heat-sink. Provenance: SNVSAN3F datasheet, Pin Functions Table 6-1 (p5) + Layout §10.1/§10.1.1 (p33-34) + Layout Example Fig 10-2 (p35, HSOIC).",
+  "name": "LMR33630 synchronous buck (HSOIC PowerPAD)",
+  "tight_decaps": true,
+  "part_match": { "value_regex": "LMR3363[0-9]" },
+  "_provenance": {
+    "datasheet_pdf": "tests/datasets/hand_authored_references/lmr33630/datasheet.pdf (= tests/datasets/phase_11/tier_b_switchers/lmr33630_hsoic8/datasheet.pdf), TI SNVSAN3F (Rev F, Nov 2020)",
+    "pinout": "p5 Table 6-1 (HSOIC column): PGND=1, VIN=2, EN=3, PG=4, FB=5, VCC=6, BOOT=7, SW=8; THERMAL PAD = AGND (mapped to pad 9 on the SOIC-8-EP catalog footprint). VERIFIED against the table, not just the seed pinmap.",
+    "thermal_pad_role": "p5 Table 6-1 (AGND / THERMAL PAD row): 'For the HSOIC package, the pad on the bottom of the device serves as both the AGND connection and a thermal connection to the heat sink ground plane. This pad must be soldered to a ground plane to achieve good electrical and thermal performance.' — the PowerPAD is AGND AND the heat sink, NOT a separate power pad.",
+    "input_loop": "p33 §10.1: 'In a buck converter, the most critical PCB feature is the loop formed by the input capacitor or input capacitors, and power ground, as shown in Figure 10-1. This loop carries large transient currents ... the traces in this loop must be wide and short, and the loop area as small as possible to reduce the parasitic inductance.' (Fig 10-1 = the INPUT loop Cin->VIN->SW->GND.)",
+    "input_cap": "p33 §10.1 pt 1: 'Place the input capacitor or capacitors as close as possible to the VIN and GND terminals. VIN and GND pins are adjacent, simplifying the input capacitor placement.' (HSOIC VIN=2, PGND=1 are adjacent.)",
+    "vcc_cap": "p33 §10.1 pt 2: 'Place bypass capacitor for VCC close to the VCC pin. This capacitor must be placed close to the device and routed with short, wide traces to the VCC and GND pins.'",
+    "boot_cap": "p33 §10.1 pt 3: 'Use wide traces for the CBOOT capacitor. Place CBOOT close to the device with short/wide traces to the BOOT and SW pins.'",
+    "fb_divider": "p33 §10.1 pt 4: 'Place the feedback divider as close as possible to the FB pin of the device. ... The connection to VOUT can be somewhat longer. However, this latter trace must not be routed near any noise source (such as the SW node) that can capacitively couple into the feedback path of the regulator.' (FB-away-from-SW.)",
+    "ground_plane": "p33 §10.1 pt 5: 'Use at least one ground plane in one of the middle layers. This plane acts as a noise shield and also act as a heat dissipation path.' + §10.1.1 (p34): 'TI recommends using one of the middle layers as a solid ground plane. ... The AGND and PGND pins must be connected to the ground planes using vias next to the bypass capacitors.'",
+    "thermal_pad_to_plane": "p33 §10.1 pt 6: 'Connect the thermal pad to the ground plane. The SOIC package has a thermal pad (PAD) connection that must be soldered down to the PCB ground plane. This pad acts as a heat-sink connection and an electrical ground connection for the regulator.'",
+    "thermal_vias": "p33 §10.1 pt 8 + §10.1.1 (p34): 'With the SOIC package, use an array of heat-sinking vias to connect the thermal pad (PAD) to the ground plane on the bottom PCB layer. If the PCB design uses multiple copper layers (recommended), thermal vias can also be connected to the inner layer heat-spreading ground planes.' + §10.1.1: 'Use a minimum 4 x 3 array of 10-mil thermal vias to connect the PAD to the system ground plane heat sink. The vias must be evenly distributed under the PAD.'",
+    "wide_power": "p33 §10.1 pt 7: 'Provide wide paths for VIN, VOUT, and GND. Making these paths as wide and direct as possible reduces any voltage drops on the input or output paths of the converter and maximizes efficiency.'",
+    "sw_node": "p33 §10.1 pt 9: 'Keep switch area small. Keep the copper area connecting the SW pin to the inductor as short and wide as possible. At the same time the total area of this node should be minimized to help reduce radiated EMI.'",
+    "noise_side": "§10.1.1 (p34): 'The PGND trace, as well as the VIN and SW traces, must be constrained to one side of the ground planes. The other side of the ground plane contains much less noise and must be used for sensitive routes.'",
+    "stackup": "§10.1.1 (p34): 'Use a four-layer board with the copper thickness for the four layers, starting from the top as: 2 oz / 1 oz / 1 oz / 2 oz.' — four-layer recommended; this recipe pours a middle-layer inner GND plane accordingly.",
+    "values": "12V->5V @ 400 kHz design example (p21-23, ground_truth.json): Cin 4.7uF + 220nF HF, Cboot 100nF, Cvcc 1uF, Cout 22uF x2, L 8uH, RFBT 100k / RFBB 24.9k. Internally compensated (no COMP network) and synchronous (no external catch diode).",
+    "figure_only": "Fig 10-2 (p35, HSOIC layout example) shows: input cap CIN + CHF near VIN/GND, output caps COUT cluster on VOUT, inductor on SW, FB divider RFBT/RFBB by FB, CVCC, CBOOT, with the PowerPAD via field labelled 'GND HEATSINK'. The figure corroborates the numbered text guidelines above; no recipe field is asserted from the figure alone."
+  },
+  "pin_map": {
+    "PGND": "1",
+    "VIN": "2",
+    "EN": "3",
+    "PG": "4",
+    "FB": "5",
+    "VCC": "6",
+    "BOOT": "7",
+    "SW": "8",
+    "AGND": "9",
+    "EP": "9"
+  },
+  "companions": [
+    { "net_role": "VIN",  "role": "decouple", "side": "near", "max_dist_mm": 1.0, "order": 0, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "VIN",  "role": "bulk",     "side": "near", "max_dist_mm": 2.0, "order": 1, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "SW",   "role": "inductor", "side": "near", "max_dist_mm": 2.0, "side_hint": "N" },
+    { "net_role": "VOUT", "role": "output",   "side": "near", "max_dist_mm": 2.0, "order": 0, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "VOUT", "role": "bulk",     "side": "near", "max_dist_mm": 3.0, "order": 1, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "BOOT", "role": "boot",     "side": "near", "max_dist_mm": 1.0, "side_hint": "NE" },
+    { "net_role": "VCC",  "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "FB",   "role": "resistor", "side": "near", "max_dist_mm": 1.5, "order": 0, "side_hint": "E" },
+    { "net_role": "FB",   "role": "resistor", "side": "near", "max_dist_mm": 2.0, "order": 1, "gnd_stitch": true, "side_hint": "S" }
+  ],
+  "hot_loop": ["VIN", "PGND"],
+  "wide_nets": [
+    { "net_role": "VIN",  "inner_layer": false, "width_mm": 0.6 },
+    { "net_role": "SW",   "inner_layer": false, "width_mm": 0.4 },
+    { "net_role": "VOUT", "inner_layer": false, "width_mm": 0.6 }
+  ],
+  "keepout": { "aggressor": "SW", "victims": ["FB"] },
+  "pours": [
+    { "net_role": "PGND", "layers": ["In1.Cu", "B.Cu"] }
+  ],
+  "_hot_loop_note": "hot_loop = VIN/PGND (the INPUT loop). p33 §10.1 names it verbatim as 'the most critical PCB feature ... the loop formed by the input capacitor or input capacitors, and power ground' (Fig 10-1). For a buck the high-di/dt path is Cin -> VIN -> internal high-side FET -> SW -> internal low-side FET -> PGND -> back to Cin: it is on the INPUT side (SW only sees half the loop, the output current is smoothed by L). This deliberately differs from the corpus boost recipes (tps61088) whose hot_loop = VOUT/PGND.",
+  "_thermal_note": "The centre PowerPAD (HSOIC pin 9 = AGND) fires BOTH via gates of the §1b split on a FOUR-LAYER board (this recipe's pours = In1.Cu inner GND plane + B.Cu, per §10.1.1's four-layer recommendation): (1) THERMAL-via gate (gate C exposed PowerPAD x gate D dissipation, up to ~3A): p33 pt 8 / §10.1.1 'minimum 4x3 array of 10-mil thermal vias ... evenly distributed under the PAD' to the bottom + inner GND planes; (2) LOOP-via gate (gate A inner GND plane x gate B buck commutation loop): the same PowerPAD via field returns the SW/PGND commutation loop into the inner plane by the shortest vertical path, collapsing loop area / inductance. GATING-NOTE per §1b: the THERMAL gate fires from the exposed PowerPAD regardless of layer count (B.Cu is a valid heat-sink plane); the LOOP gate fires ONLY because we spec an inner GND plane (4-layer). On a 2-LAYER variant (B.Cu GND only) ONLY the thermal gate fires — the loop gate is N/A (no inner plane to return into). Same generate_thermal_via_field mechanism serves both; see design/strategic_via_stamping_scoping_2026-06-16.md §1b.",
+  "_trap_notes": "(1) PowerPAD = AGND, NOT PGND and NOT a power pin — p5 says it is BOTH the AGND electrical reference AND the heat-sink (distinct from TPS56A37's HotRod exposed-POWER-PIN lands and from the boost parts' PGND thermal pad). It must tie to the system ground plane along with PGND (p34 'AGND and PGND pins must be connected to the ground planes using vias'); in this DRAFT spec AGND/PGND/EP are merged into one GND net for buildability. (2) BOOT cap (Cboot 100nF) bridges BOOT(7)-SW(8), wide/short traces (p33 pt 3). (3) FB-away-from-SW: the VOUT->FB-divider trace must not run near the SW node (p33 pt 4) — captured by keepout {SW -> FB}. (4) SYNCHRONOUS + internally compensated: no external catch diode, no COMP network (unlike TPS54331). (5) EN tied directly to VIN (p5: 'Can be connected directly to VIN; Do not float' — datasheet-endorsed, not a quirk). (6) PG (pin 4) open-drain power-good, left open here. (7) VCC is the internal 5V LDO output: needs a 1uF cap to GND, must NOT drive external loads.",
+  "_status_followups": "Footprint = generic catalog SOIC-8-EP (parameterised for DDA0008J: pad_len 1.55 / pad_w 0.6 / pitch 1.27 / span 5.4 match the land pattern p55 exactly; EP modelled as 3.0x3.0mm vs the real ~2.6x3.1mm thermal pad with up to 2.95x4.9 solder-mask opening — topology-faithful, NOT fab-exact). Real DDA land pattern + gold board are USER follow-ups.",
+  "local_power_pours": ["VIN", "VOUT"],
+  "_layout_considerations_note": "The §10.1 numbered layout guidelines made machine-scorable (one metric per consideration TYPE; score_layout_considerations). Supersedes the free-text _provenance FOR SCORING — provenance stays the human citation. Validated: the hand gold (good_placement.kicad_pcb) scores placement_mean≈0.999, every placement-tier rule ≥0.987. plane present (1.0); thermal (rule 6/8) is the EP via-array FAB follow-up not in the placement gold (copper tier, N/A until the routed/fab board). Rule 7 GND is the poured plane (rule 5), so path_short grades the VIN+VOUT power paths.",
+  "layout_considerations": [
+    { "rule": 1, "type": "loop_min",   "nets": ["VIN", "PGND"], "cite": "§10.1 p33 — input loop Cin→VIN→FET→SW→FET→PGND, most critical, smallest area" },
+    { "rule": 1, "type": "decouple",   "net_role": "VIN", "role": "decouple", "max_dist_mm": 1.0, "cite": "§10.1 pt1 — input cap close to VIN/GND (adjacent pins)" },
+    { "rule": 2, "type": "decouple",   "net_role": "VCC", "role": "decouple", "max_dist_mm": 1.0, "cite": "§10.1 pt2 — VCC bypass cap close, short wide traces to VCC/GND" },
+    { "rule": 3, "type": "decouple",   "net_role": "BOOT", "role": "boot", "max_dist_mm": 1.0, "cite": "§10.1 pt3 — CBOOT close, wide traces to BOOT/SW" },
+    { "rule": 4, "type": "isolation",  "sensitive": "FB", "noisy": "SW", "min_clearance_mm": 2.0, "cite": "§10.1 pt4 — VOUT→FB trace not near the SW node (capacitive coupling into FB)" },
+    { "rule": 5, "type": "plane",      "net": "PGND", "cite": "§10.1 pt5 / §10.1.1 — solid inner ground plane (noise shield + heat path)" },
+    { "rule": 6, "type": "thermal",    "pad": "EP", "cite": "§10.1 pt6/8 / §10.1.1 — 4×3 thermal-via array under the PowerPAD to the ground plane" },
+    { "rule": 7, "type": "path_short", "nets": ["VOUT", "VIN"], "cite": "§10.1 pt7 — wide DIRECT VIN/VOUT/GND paths (GND is the plane, rule 5)" },
+    { "rule": 9, "type": "node_min",   "net": "SW", "cite": "§10.1 pt9 — keep the SW-pin→inductor copper area small (radiated EMI)" }
+  ]
+}

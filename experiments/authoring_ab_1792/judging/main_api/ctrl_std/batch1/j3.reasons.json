@@ -1,0 +1,6 @@
+{
+ "pair_09": "Both layouts appear essentially identical in placement, routing, pours and via usage across all layers, with no discernible difference in manufacturability or electrical quality.",
+ "pair_16": "Both drawings are essentially identical in every block (flash, gpio, mcu, xtal, power); the only differences are trivial label/resistor shifts in the USB/USBLC6 area with equivalent clutter on both sides.",
+ "pair_17": "Both layouts appear identical in placement, routing on F.Cu and B.Cu, via count, and silkscreen, with no discernible difference in manufacturability or electrical quality.",
+ "pair_21": "The two drawings appear pixel-identical in component placement, wiring, label overlaps (e.g. AMP1/AMP2 nets, J1 labels, R1/R9 labels), and the long detour wire to U1C, so there is no communicative difference between them."
+}

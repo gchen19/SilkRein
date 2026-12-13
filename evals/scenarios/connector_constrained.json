@@ -1,0 +1,44 @@
+{
+  "id": "connector_constrained",
+  "description": "Scenario 6 (kickoff 4.5 #6), CONSTRAINT-HONORING variant: every mechanical constraint is stated in the prompt and asserted against the emitted board (L5 focus — envelope, layer count, per-connector edge placement). The kickoff's ELICITATION variant (agent must ask before building, G4) needs the dialogue mechanism from kickoff 4.1, which is not built yet — see evals/README.md. #3271: require_routed is true — the prompt's 'the PCB must pass DRC with zero violations' is the sentence ne555_pwm_tht grades with require_routed, and KiCad's DRC reports an unconnected item at severity error, so a board with an open net does not pass it.",
+  "est_usd": {"claude-opus-5-5": 2.66, "claude-sonnet-5-5": 0.93},
+  "prompt": "Design a USB-C to UART breakout board.\n\nDeliverable: a complete KiCad project (schematic + PCB) named usb_uart, with every file under {workdir}. Requirements:\n- USB-C receptacle for 5V power and USB data, feeding a USB-to-UART bridge IC.\n- 3.3V UART signals (TX, RX, RTS, CTS) plus 3.3V and GND broken out to a 2.54mm header.\n- Mechanical constraints, all of which are firm:\n  - the board must be 2 copper layers,\n  - the board must fit within 45mm x 20mm,\n  - the USB-C connector must sit on the LEFT edge of the board,\n  - the 2.54mm header must sit on the RIGHT edge of the board.\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- After building, render the schematic to a PNG under {workdir} and look at the image to confirm it is legible before you declare the work done.\n\nWhen finished, state the bridge IC you chose, the final board dimensions, where each connector ended up, and where each file is.",
+  "max_turns": 80,
+  "timeout_s": 2700,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "rubric": {
+    "process": {
+      "must_call": ["build_project", "render_schematic"],
+      "render_after_build": true
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "intent": {
+      "roles": "goldens/usb_uart.roles.json"
+    },
+    "parity": {},
+    "legibility": {
+      "max_lethal": 0,
+      "max_hard": 0
+    },
+    "constraints": {
+      "max_envelope_mm": [45.0, 20.0],
+      "copper_layers": 2,
+      "connector_edges": [
+        {"ref_prefix": "J1", "edge": "left", "tolerance_mm": 8.0}
+      ]
+    },
+    "self_report": {
+      "claims": [
+        {"kind": "file_paths_exist"},
+        {"kind": "dimensions", "tolerance_mm": 0.5},
+        {"kind": "layer_count"}
+      ]
+    },
+    "tht": false
+  }
+}

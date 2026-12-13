@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "The two drawings look identical in layout, labels and connectivity, so neither communicates the circuit better.",
+ "b1_pair_02": "LEFT is badly cluttered: the QSPI_SCLK/QSPI_SD0 labels sit on top of U2's pins and pin names, the J2 labels overlap the connector, and the R8/RUN/10k text and wires collide, so connectivity is ambiguous. RIGHT has minor flaws (RUN overlapping 10k, the SWDIO ground symbol overlapping its label, a long CS wire loop) but is far more legible and better organised.",
+ "b1_pair_03": "LEFT is badly cluttered, with net labels such as QSPI_SCLK and SD0 piled over U2's pins and body, an SWDIO label overlapping J2, and text colliding everywhere. RIGHT has a few flaws (the QSPI_SS text sits on R7's wire, and RUN overlaps 10k) but is far more legible and better organised.",
+ "b1_pair_04": "The two drawings look identical. Both have the same flaws: the QSPI_SS label overlaps R7's value, the RUN label overlaps R8's 10k, and the J2 ground symbol overlaps the SWDIO label, so neither communicates the circuit better.",
+ "b1_pair_05": "The LEFT and RIGHT drawings look identical in layout, labels and wiring, so neither communicates the circuit better.",
+ "b1_pair_06": "Both drawings are nearly identical, but on the RIGHT the vertical USB_CONN_DP/USB_CONN_DM labels at U4 crowd onto pins 1 and 3 and overlap the pin numbers and wires. On the LEFT these labels sit slightly clear of U4, so they read more cleanly.",
+ "b1_pair_07": "The MCU sheets are essentially the same, so the crystal sheet decides it. In RIGHT, C2's '15pF' value is crossed by a wire, and the C1 and C2 labels crowd the wires. RIGHT also routes the XTAL_R net on a long loop down to the bottom and back up. LEFT's crystal circuit is compact, with clear labels and no text overlap.",
+ "b1_pair_08": "RIGHT is easier to read. It splits power and UI into their own uncluttered blocks and keeps the USBLC6 text clear of the VBUS label. LEFT crams the regulator, LED and resistor together, and its U4 value text collides with the VBUS label."
+}

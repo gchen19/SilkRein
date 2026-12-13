@@ -1,0 +1,2322 @@
+{
+  "part_number": "DIN41612-C096",
+  "package_family": "DIN-41612-3x32",
+  "pin_count": 96,
+  "body_mm": {
+    "width": "TODO",
+    "length": "TODO"
+  },
+  "pitch_mm": 2.54,
+  "pads": [
+    {
+      "number": "1",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "2",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "3",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "4",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "5",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "6",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "7",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "8",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "9",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "10",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "11",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "12",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "13",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "14",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "15",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "16",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "17",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "18",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "19",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "20",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "21",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "22",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "23",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "24",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "25",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "26",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "27",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "28",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "29",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "30",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "31",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "32",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "33",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "34",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "35",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "36",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "37",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "38",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "39",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "40",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "41",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "42",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "43",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "44",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "45",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "46",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "47",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "48",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "49",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "50",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "51",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "52",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "53",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "54",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "55",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "56",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "57",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "58",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "59",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "60",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "61",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "62",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "63",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "64",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "65",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "66",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "67",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "68",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "69",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "70",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "71",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "72",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "73",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "74",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "75",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "76",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "77",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "78",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "79",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "80",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "81",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "82",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "83",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "84",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "85",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "86",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "87",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "88",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "89",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "90",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "91",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "92",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "93",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "94",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "95",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "96",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    }
+  ],
+  "exposed_pad": null,
+  "ball_grid": null,
+  "pins": [
+    {
+      "number": "A1",
+      "name": "A1",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A2",
+      "name": "A2",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A3",
+      "name": "A3",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A4",
+      "name": "A4",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A5",
+      "name": "A5",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A6",
+      "name": "A6",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A7",
+      "name": "A7",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A8",
+      "name": "A8",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A9",
+      "name": "A9",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A10",
+      "name": "A10",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A11",
+      "name": "A11",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A12",
+      "name": "A12",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A13",
+      "name": "A13",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A14",
+      "name": "A14",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A15",
+      "name": "A15",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A16",
+      "name": "A16",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A17",
+      "name": "A17",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A18",
+      "name": "A18",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A19",
+      "name": "A19",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A20",
+      "name": "A20",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A21",
+      "name": "A21",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A22",
+      "name": "A22",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A23",
+      "name": "A23",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A24",
+      "name": "A24",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A25",
+      "name": "A25",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A26",
+      "name": "A26",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A27",
+      "name": "A27",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A28",
+      "name": "A28",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A29",
+      "name": "A29",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A30",
+      "name": "A30",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A31",
+      "name": "A31",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "A32",
+      "name": "A32",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B1",
+      "name": "B1",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B2",
+      "name": "B2",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B3",
+      "name": "B3",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B4",
+      "name": "B4",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B5",
+      "name": "B5",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B6",
+      "name": "B6",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B7",
+      "name": "B7",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B8",
+      "name": "B8",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B9",
+      "name": "B9",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B10",
+      "name": "B10",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B11",
+      "name": "B11",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B12",
+      "name": "B12",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B13",
+      "name": "B13",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B14",
+      "name": "B14",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B15",
+      "name": "B15",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B16",
+      "name": "B16",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B17",
+      "name": "B17",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B18",
+      "name": "B18",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B19",
+      "name": "B19",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B20",
+      "name": "B20",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B21",
+      "name": "B21",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B22",
+      "name": "B22",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B23",
+      "name": "B23",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B24",
+      "name": "B24",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B25",
+      "name": "B25",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B26",
+      "name": "B26",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B27",
+      "name": "B27",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B28",
+      "name": "B28",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B29",
+      "name": "B29",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B30",
+      "name": "B30",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B31",
+      "name": "B31",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "B32",
+      "name": "B32",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C1",
+      "name": "C1",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C2",
+      "name": "C2",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C3",
+      "name": "C3",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C4",
+      "name": "C4",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C5",
+      "name": "C5",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C6",
+      "name": "C6",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C7",
+      "name": "C7",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C8",
+      "name": "C8",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C9",
+      "name": "C9",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C10",
+      "name": "C10",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C11",
+      "name": "C11",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C12",
+      "name": "C12",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C13",
+      "name": "C13",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C14",
+      "name": "C14",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C15",
+      "name": "C15",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C16",
+      "name": "C16",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C17",
+      "name": "C17",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C18",
+      "name": "C18",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C19",
+      "name": "C19",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C20",
+      "name": "C20",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C21",
+      "name": "C21",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C22",
+      "name": "C22",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C23",
+      "name": "C23",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C24",
+      "name": "C24",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C25",
+      "name": "C25",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C26",
+      "name": "C26",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C27",
+      "name": "C27",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C28",
+      "name": "C28",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C29",
+      "name": "C29",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C30",
+      "name": "C30",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C31",
+      "name": "C31",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    },
+    {
+      "number": "C32",
+      "name": "C32",
+      "function": "unclassified",
+      "evidence": "Generic backplane connector; function determined by host system, not part datasheet.",
+      "confidence": "high"
+    }
+  ],
+  "source_citations": [],
+  "notes": ""
+}

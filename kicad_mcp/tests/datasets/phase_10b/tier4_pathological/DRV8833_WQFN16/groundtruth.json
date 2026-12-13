@@ -1,0 +1,334 @@
+{
+  "part_number": "DRV8833RTE",
+  "package_family": "WQFN-16-EP",
+  "pin_count": 16,
+  "body_mm": {
+    "width": "TODO",
+    "length": "TODO"
+  },
+  "pitch_mm": 0.5,
+  "pads": [
+    {
+      "number": "1",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "2",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "3",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "4",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "5",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "6",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "7",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "8",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "9",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "10",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "11",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "12",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "13",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "14",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "15",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "16",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    }
+  ],
+  "exposed_pad": {
+    "size_mm": [
+      "TODO",
+      "TODO"
+    ],
+    "position_mm": [
+      0,
+      0
+    ],
+    "thermal_via_recommended": true
+  },
+  "ball_grid": null,
+  "pins": [
+    {
+      "number": "1",
+      "name": "AOUT1",
+      "function": "power_out",
+      "evidence": "H-bridge A output 1 \u2014 switching node, drives motor winding",
+      "confidence": "high"
+    },
+    {
+      "number": "2",
+      "name": "AISEN",
+      "function": "analog_in",
+      "evidence": "Current-sense input for channel A; connects to low-side sense resistor",
+      "confidence": "high"
+    },
+    {
+      "number": "3",
+      "name": "AOUT2",
+      "function": "power_out",
+      "evidence": "H-bridge A output 2",
+      "confidence": "high"
+    },
+    {
+      "number": "4",
+      "name": "BOUT2",
+      "function": "power_out",
+      "evidence": "H-bridge B output 2",
+      "confidence": "high"
+    },
+    {
+      "number": "5",
+      "name": "BISEN",
+      "function": "analog_in",
+      "evidence": "Current-sense input for channel B",
+      "confidence": "high"
+    },
+    {
+      "number": "6",
+      "name": "BOUT1",
+      "function": "power_out",
+      "evidence": "H-bridge B output 1",
+      "confidence": "high"
+    },
+    {
+      "number": "7",
+      "name": "VINT",
+      "function": "power_out",
+      "evidence": "Internal regulator output; bypass only, not a load rail",
+      "confidence": "high",
+      "power_rail_hint": "VINT"
+    },
+    {
+      "number": "8",
+      "name": "VCP",
+      "function": "power_out",
+      "evidence": "Charge-pump output; bypass cap only",
+      "confidence": "high"
+    },
+    {
+      "number": "9",
+      "name": "VM",
+      "function": "power_in",
+      "evidence": "Motor supply, 2.7..10.8V",
+      "confidence": "high",
+      "power_rail_hint": "VM"
+    },
+    {
+      "number": "10",
+      "name": "AIN2",
+      "function": "digital_in",
+      "evidence": "Channel A input 2 \u2014 logic-level PWM input, NOT analog despite name",
+      "confidence": "high"
+    },
+    {
+      "number": "11",
+      "name": "AIN1",
+      "function": "digital_in",
+      "evidence": "Channel A input 1 \u2014 logic-level PWM input",
+      "confidence": "high"
+    },
+    {
+      "number": "12",
+      "name": "nSLEEP",
+      "function": "enable",
+      "evidence": "Active-low sleep; functions as enable",
+      "confidence": "high"
+    },
+    {
+      "number": "13",
+      "name": "nFAULT",
+      "function": "digital_out",
+      "evidence": "Open-drain fault indicator output",
+      "confidence": "high"
+    },
+    {
+      "number": "14",
+      "name": "BIN1",
+      "function": "digital_in",
+      "evidence": "Channel B input 1",
+      "confidence": "high"
+    },
+    {
+      "number": "15",
+      "name": "BIN2",
+      "function": "digital_in",
+      "evidence": "Channel B input 2",
+      "confidence": "high"
+    },
+    {
+      "number": "16",
+      "name": "GND",
+      "function": "ground",
+      "evidence": "Device ground",
+      "confidence": "high"
+    }
+  ],
+  "source_citations": [],
+  "notes": ""
+}

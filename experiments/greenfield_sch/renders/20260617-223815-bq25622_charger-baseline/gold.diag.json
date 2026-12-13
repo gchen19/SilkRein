@@ -1,0 +1,206 @@
+{
+  "lex": [
+    0,
+    0,
+    11,
+    3
+  ],
+  "violations": [
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "026883a5-2c60-4e3d-86a9-56852737aa63/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/8"
+      ],
+      "overlap_area_mm2": 0.0699,
+      "location": [
+        100.01249999999999,
+        100.32499999999999
+      ],
+      "description": "wire '' crosses pin_text 'SYS' (0.07 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "0c7d26ac-ded1-4395-b1f8-a029509f82e6/0",
+        "b3abd3b9-eb33-5238-81fe-a2ed555753cd/pin/1"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        156.21,
+        122.23750000000001
+      ],
+      "description": "wire '' crosses pin_text 'A' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "26bec554-343a-4d29-a46c-8deee185a653/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/17"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        146.05,
+        79.6925
+      ],
+      "description": "wire '' crosses pin_text 'VBUS' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "2e1bb84d-0871-4912-b133-5fba6aff4bc6/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        146.3675,
+        100.33
+      ],
+      "description": "wire '' crosses pin_text 'STAT' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "2f261628-5533-5356-83c2-d635d4e9df42/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/16"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        146.3675,
+        82.55
+      ],
+      "description": "wire '' crosses pin_text 'PMID' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "4817219b-2a36-4ae6-9530-fd252ea93f7a/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/11"
+      ],
+      "overlap_area_mm2": 0.0698,
+      "location": [
+        146.3675,
+        95.245
+      ],
+      "description": "wire '' crosses pin_text 'SDA' (0.07 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "5eae01d4-f3dc-42e3-99ed-04f8375b8043/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1"
+      ],
+      "overlap_area_mm2": 0.0698,
+      "location": [
+        100.01249999999999,
+        82.545
+      ],
+      "description": "wire '' crosses pin_text 'REGN' (0.07 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "5ff57af9-6da1-40d6-94fb-135751799e68/0",
+        "b3abd3b9-eb33-5238-81fe-a2ed555753cd/pin/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        156.21,
+        113.98249999999999
+      ],
+      "description": "wire '' crosses pin_text 'K' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "b9a46da4-3dd3-51e0-8892-d9bbaf653200/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        146.3675,
+        87.63
+      ],
+      "description": "wire '' crosses pin_text 'GND' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "c50e6390-f642-438e-a6b7-bb6b4d0e3c36/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/12"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        146.3675,
+        92.71
+      ],
+      "description": "wire '' crosses pin_text 'SCL' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "b3abd3b9-eb33-5238-81fe-a2ed555753cd/pin/0",
+        "b3abd3b9-eb33-5238-81fe-a2ed555753cd/pin/1"
+      ],
+      "overlap_area_mm2": 2.399,
+      "location": [
+        156.21,
+        118.11
+      ],
+      "description": "pin_text 'K' overlaps pin_text 'A' (2.40 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "0eeed7e6-046d-4282-a14f-8b4dc135a080/0",
+        "1518cf40-ead8-5c03-939b-bdaaa5088cd5"
+      ],
+      "overlap_area_mm2": 0.0055,
+      "location": [
+        95.225,
+        100.32499999999999
+      ],
+      "description": "wire_segment '' grazes label 'SYS' (0.005 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "5ff57af9-6da1-40d6-94fb-135751799e68/0",
+        "b3abd3b9-eb33-5238-81fe-a2ed555753cd"
+      ],
+      "overlap_area_mm2": 0.0762,
+      "location": [
+        156.21,
+        113.919
+      ],
+      "description": "wire '' is body 'Device:LED's own wiring (structural \u2014 endpoint at one of its pins)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "d04d1177-657e-5409-8249-06ff7d85a531",
+        "ffb0705a-a2d3-5640-8cd9-c718028d1788/prop/value"
+      ],
+      "overlap_area_mm2": 0.1833,
+      "location": [
+        164.88925,
+        91.22925000000001
+      ],
+      "description": "label 'SCL' grazes free_text '[Value] 10K' (0.183 mm\u00b2)"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Drop DIN41612_96pin's manufacturer datasheet PDF in this directory as 'datasheet.pdf'. Then delete this placeholder.

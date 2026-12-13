@@ -1,0 +1,17 @@
+bq25622_charger +3V3 182.88 143.51 0  [('text', 'C3', -0.25)
+      ('text', 'C3', -0.25)]
+bus_with_third_consumer VCC 92.71 107.95 0  [('nc', '', -0.02)]
+debug_header_bdm26 +3V3 165.1 109.22 90  [('wire', '', 0)]
+debug_header_bdm26 +3V3 149.86 115.57 180  [('text', '10k', -0.16)
+      ('text', '10k', -0.16)]
+debug_header_updi3 +3V3 153.67 110.49 90  [('wire', '', 0)]
+diff_pair_mirror VCC 185.42 100.33 0  [('text', 'Crcv', 0.23)
+      ('text', 'Crcv', 0.23)]
+flasher_astable VCC 185.42 102.87 270  [('text', '1', -0.45)
+      ('text', '1', -0.45)]
+i2c_bidir_ports +3V3 148.59 130.81 90  [('wire', '', 0)]
+mcu_decoupling_congestion +3V3 140.97 139.7 0  [('nc', '', 0.25)
+      ('nc', '', -0.26)]
+mcu_decoupling_congestion +3V3 140.97 162.56 0  [('nc', '', 0.25)
+mcu_decoupling_congestion +3V3 140.97 180.34 0  [('nc', '', 0.25)
+rails 147, touching 11, sheets 8

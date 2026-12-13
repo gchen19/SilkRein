@@ -1,0 +1,130 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "mcp2515",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "usb3300",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "atmega32u4",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "usb3300",
+  "modality": "schematic",
+  "left": "base",
+  "right": "base",
+  "control": true
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "mcp2515",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "usb2514b",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "lan8720a",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "atmega328p",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "atmega32u4",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_10": {
+  "batch": 1,
+  "fixture": "nrf52832",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_11": {
+  "batch": 1,
+  "fixture": "lpc1768",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_12": {
+  "batch": 1,
+  "fixture": "w5500",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_13": {
+  "batch": 1,
+  "fixture": "ch340g",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_14": {
+  "batch": 1,
+  "fixture": "lpc1768",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_15": {
+  "batch": 1,
+  "fixture": "rp2350a",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_16": {
+  "batch": 1,
+  "fixture": "ch340g",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ }
+}

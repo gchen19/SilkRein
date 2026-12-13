@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "mismatches": [],
+  "raw_count": 0,
+  "error": null,
+  "meta": {
+    "project_path": "/tmp/claude-1000/pytest-of-user/pytest-123/test_solar_charger_review_base0/solar_charger",
+    "project_name": "solar_charger",
+    "model": "claude-opus-4-7",
+    "rubric_version": "v1",
+    "strictness": "medium",
+    "base_threshold": 0.7,
+    "input_tokens": 3084,
+    "output_tokens": 14,
+    "cache_read_tokens": 0,
+    "cache_creation_tokens": 2565,
+    "wall_seconds": 11.88,
+    "png_present": true
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "_comment": "Pin-role assertions (#3256, evals/intent_roles.py) for buck_5v_2a: 'pick a real buck regulator IC and design around its datasheet'. The regulator is the agent's choice, so the anchors are structural (IC - inductor - output capacitor) and the feedback / bootstrap pins are found by name and skipped when the part names them some other way.",
+  "assertions": [
+    {
+      "id": "inductor_on_switch_node",
+      "check": "connected",
+      "quantifier": "any",
+      "from": {
+        "kind": "inductor"
+      },
+      "to": {
+        "kind": "ic"
+      },
+      "why": "'… inductor …': one end of the inductor on an IC pin (the switch node)."
+    },
+    {
+      "id": "output_capacitor",
+      "check": "tied",
+      "kinds": [
+        "capacitor"
+      ],
+      "to": "ground",
+      "quantifier": "any",
+      "pin": {
+        "kind": "inductor"
+      },
+      "why": "'… output capacitors …': a capacitor to ground on the inductor's far end."
+    },
+    {
+      "id": "ic_supply_pins_decoupled",
+      "check": "tied",
+      "kinds": [
+        "capacitor"
+      ],
+      "to": "ground",
+      "pin": {
+        "kind": "ic",
+        "pin_type": [
+          "power_in",
+          "power_out"
+        ],
+        "not_ground": true
+      },
+      "if_absent": "skip",
+      "why": "Every IC supply pin (KiCad pin type power_in / power_out, not on ground) has a capacitor from its net to ground."
+    },
+    {
+      "id": "input_pins_decoupled_by_name",
+      "check": "tied",
+      "kinds": [
+        "capacitor"
+      ],
+      "to": "ground",
+      "if_absent": "skip",
+      "pin": {
+        "kind": "ic",
+        "pin": "(?i)^(P?VIN\\d?|VCC|VDD|IN)$",
+        "not_ground": true
+      },
+      "why": "'input … capacitors', for a part whose symbol types its pins passive."
+    },
+    {
+      "id": "feedback_divider_bottom",
+      "check": "tied",
+      "kinds": [
+        "resistor"
+      ],
+      "to": "ground",
+      "pin": {
+        "kind": "ic",
+        "pin": "(?i)^(V?FB\\w*|VSENSE|VSNS|SENSE|ADJ)$"
+      },
+      "if_absent": "skip",
+      "why": "'feedback divider set for 5.0V': a resistor from FB to ground."
+    },
+    {
+      "id": "feedback_divider_top_on_output",
+      "check": "connected",
+      "from": {
+        "kind": "ic",
+        "pin": "(?i)^(V?FB\\w*|VSENSE|VSNS|SENSE|ADJ)$"
+      },
+      "to": {
+        "kind": "inductor"
+      },
+      "through": {
+        "kinds": [
+          "resistor"
+        ],
+        "max": 2
+      },
+      "if_absent": "skip",
+      "why": "… and a resistor from FB to the output (the inductor's far end): FB is the divider midpoint, not tied to a rail or left on SW."
+    },
+    {
+      "id": "bootstrap_capacitor_to_switch_node",
+      "check": "connected",
+      "from": {
+        "kind": "ic",
+        "pin": "(?i)^(C?BOOT|BST|BS|CB|BOOST)\\d*$"
+      },
+      "to": {
+        "kind": "inductor"
+      },
+      "through": {
+        "kinds": [
+          "capacitor",
+          "resistor"
+        ],
+        "max": 2
+      },
+      "if_absent": "skip",
+      "why": "'the compensation/bootstrap parts the part actually needs'."
+    }
+  ]
+}

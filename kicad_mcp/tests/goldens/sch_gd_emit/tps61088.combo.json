@@ -1,0 +1,9 @@
+{
+  "combo": {
+    "decap_anchor": true,
+    "derake_body_ride": true,
+    "open_lanes": "R4:-38.1,-33.02",
+    "port_labels": true,
+    "slide_salvage": true
+  }
+}

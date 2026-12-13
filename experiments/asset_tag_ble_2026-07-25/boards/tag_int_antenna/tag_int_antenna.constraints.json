@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "fixed": [
+    {
+      "ref": "U1",
+      "x_mm": 5.0,
+      "y_mm": 5.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "internal antenna at a PCB corner (UBX-18009821 sec 3.2.1)"
+    },
+    {
+      "ref": "BZ1",
+      "x_mm": 30.0,
+      "y_mm": 7.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "Q1",
+      "x_mm": 14.0,
+      "y_mm": 13.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R3",
+      "x_mm": 19.0,
+      "y_mm": 12.6,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R4",
+      "x_mm": 19.0,
+      "y_mm": 15.4,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "C1",
+      "x_mm": 4.5,
+      "y_mm": 12.6,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "C2",
+      "x_mm": 9.0,
+      "y_mm": 12.6,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R1",
+      "x_mm": 24.0,
+      "y_mm": 13.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "SW1",
+      "x_mm": 5.5,
+      "y_mm": 20.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "J1",
+      "x_mm": 12.5,
+      "y_mm": 19.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "D1",
+      "x_mm": 19.0,
+      "y_mm": 20.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R5",
+      "x_mm": 23.0,
+      "y_mm": 20.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "D2",
+      "x_mm": 27.0,
+      "y_mm": 20.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R6",
+      "x_mm": 31.0,
+      "y_mm": 20.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "D3",
+      "x_mm": 19.0,
+      "y_mm": 24.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R7",
+      "x_mm": 23.0,
+      "y_mm": 24.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "MH1",
+      "x_mm": 37.8,
+      "y_mm": 3.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "BT1",
+      "x_mm": 20.0,
+      "y_mm": 22.0,
+      "rotation_deg": 0.0,
+      "layer": "B.Cu",
+      "lock": true,
+      "reason": "coin cell on the back, clear of the antenna near-field"
+    }
+  ]
+}

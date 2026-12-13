@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "LEFT is much more compact, with the connectors on the board edges and short, direct tracks around U1/U2. Its drawbacks are overlapping silkscreen and a large central ground area, but nothing looks unrouted or shorted. RIGHT has long looping tracks around the board, a large empty area, and a very long bottom-layer trace running from U1 to U2. Its parts are crowded around U1 with several cramped via/track clusters, and its routing has more orthogonal jogs.",
+ "b1_pair_02": "RIGHT is a compact, orderly RP2040 board with the USB connector on the edge, a regulator and caps clustered nearby, and fanned-out tracks at consistent 45\u00b0 angles. LEFT is a larger, messier layout: decoupling caps and labels pile up around the MCU, silkscreen is illegible, the regulator sits far from the MCU, and long orthogonal tracks wander across the board with many jogs.",
+ "b1_pair_03": "The two layouts look identical in placement, routing, vias and silkscreen. I found no visible difference in manufacturability, electrical quality or craft.",
+ "b1_pair_04": "The two layouts look identical in placement, routing, vias and silkscreen. I can't find any meaningful difference in manufacturability, electrical quality or craft."
+}

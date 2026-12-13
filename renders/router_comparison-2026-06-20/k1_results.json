@@ -1,0 +1,24 @@
+{
+  "_doc": "K1 fanout-first re-measurement (2026-06-20). Honest loop: route -> refill zones -> KRT check_connected + kicad-cli DRC. See design/k1_fanout_prepass_2026-06-20.md.",
+  "bq25622": {
+    "_note": "24-pin QFN + EP charger; residual is power-PLANE nets, not fine-pitch escape -> escape-insensitive at every rule size",
+    "fat_rules": {
+      "FR_only":   {"unrouted_nets": 6, "drc_violations": 1, "drc_unconnected": 10},
+      "fanout_FR": {"unrouted_nets": 6, "drc_violations": 4, "drc_unconnected": 10, "dogbones": 3, "k1_drc_delta": "3 via_dangling (escape vias FR did not need)"}
+    },
+    "fine_0p15": {
+      "FR_only":   {"unrouted_nets": 6, "drc_violations": 1, "drc_unconnected": 10},
+      "fanout_FR": {"unrouted_nets": 6, "drc_violations": 6, "drc_unconnected": 10, "dogbones": 5, "k1_drc_delta": "5 via_dangling + 1 silk"}
+    }
+  },
+  "kit_dev_coldfire_xilinx_5213": {
+    "_note": "160 parts, 1095 nets, fine-pitch U102+U301; canonical K1 board (KRT 121->184). 76 dogbones placed. No project file -> default-rules DRC is noisy; connectivity is the clean metric.",
+    "KRT_only_default":        {"check_connected_routed": 120, "check_connected_unrouted": 89, "route_py_single_ended": "96 routed / 113 failed"},
+    "KRT_from_fanout_default": {"check_connected_routed": 174, "check_connected_unrouted": 35, "delta_unrouted": "-54", "route_py_single_ended": "145 routed / 64 failed", "verdict": "WIN (reproduces 121->184)", "via": "fanout_then_krt()"},
+    "FR_only_default":         {"completes": true, "drc_violations": 346, "drc_unconnected": 18},
+    "FR_from_fanout_default":  {"completes": true, "drc_violations": 408, "drc_unconnected": 63, "verdict": "worse"},
+    "FR_only_fine_0p15":       {"completes": true, "drc_violations": 347, "drc_unconnected": 19},
+    "FR_from_fanout_fine_0p15":{"completes": false, "result": "Freerouting timed out after 600s", "verdict": "FR cannot route the escaped board at fine rules"}
+  },
+  "conclusion": "The dogbone fanout's completion win is KRT-router-specific (KRT routes outward from the locked inner-layer escape vias). fanout -> FR (K1 as specified) does not pay off: worse at fat rules, times out at fine rules. fanout -> KRT (fanout_then_krt) banks the win. Cooperative model should split by net class: escaped fine-pitch nets -> KRT, bulk -> FR."
+}

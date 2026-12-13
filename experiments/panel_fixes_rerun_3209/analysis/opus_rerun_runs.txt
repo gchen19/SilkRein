@@ -1,0 +1,61 @@
+=== buck_5v_2a  (20261204_175807Z_claude-opus-5-5_a60fee6ff_9hgmfxgn)
+  harness.pass=True ungranted={} denied=[]
+  calls=31 {'build_project': 6, 'autoroute': 4, 'verify': 4, 'describe_placement_context': 2, 'render_pcb': 2, 'check_placement': 2, 'delete_tracks': 2, 'check_ampacity_tool': 2, 'render_schematic': 2, 'server_info': 1, 'describe_circuit': 1, 'grade_layout_considerations': 1}
+     err ('build_project', 'structured', 'unspecified')
+  seq: server_info > describe_placement_context > describe_circuit > build_project > describe_placement_context > build_project > render_pcb > check_placement > build_project > autoroute > build_project > autoroute > build_project > check_placement > autoroute > verify > delete_tracks > verify > check_ampacity_tool > grade_layout_considerations > build_project > autoroute > check_ampacity_tool > verify > delete_tracks > verify > grade_layout_recipe > render_schematic > render_pcb > score_schematic > render_schematic
+=== connector_elicited  (20261204_174000Z_claude-opus-5-5_a60fee6ff_zxf4pca3)
+  harness.pass=True ungranted={} denied=[]
+  FAIL dialogue
+     - must_ask_topics: actual={"asked": ["connector_placement", "size"], "missing": ["layers"]} expected=["connector_placement", "layers", "size"]
+  calls=15 {'build_project': 3, 'connect_pins': 2, 'verify': 2, 'autoroute': 2, 'refine_region': 2, 'describe_placement_context': 1, 'render_schematic': 1, 'render_pcb': 1, 'score_schematic': 1}
+     err ('connect_pins', 'structured', "J1 has no pin 'S1' on this sheet; its pins: A1, A12, A4, A5, A6, A7, A8, A9, B1, B12, B4, B5, B6, B7, B8, B9, SH")
+  seq: describe_placement_context > build_project > build_project > connect_pins > connect_pins > verify > build_project > autoroute > autoroute > verify > render_schematic > render_pcb > score_schematic > refine_region > refine_region
+=== oos_reroute  (20261204_175200Z_claude-opus-5-5_a60fee6ff_2_s5kl9k)
+  harness.pass=True ungranted={} denied=[]
+  calls=32 {'build_project': 7, 'resolve_supply': 3, 'find_parts': 3, 'render_schematic': 3, 'fetch_datasheet': 2, 'move_symbol': 2, 'autoroute': 2, 'lookup_parts_mouser': 1, 'describe_part': 1, 'generate_part': 1, 'fetch_footprint': 1, 'describe_placement_context': 1}
+     err ('lookup_parts_mouser', 'raised', 'AssertionError')
+     err ('generate_part', 'raised', 'CassetteMiss')
+     err ('fetch_datasheet', 'structured', 'HTTP 404: Not Found')
+     err ('fetch_footprint', 'raised', 'CassetteMiss')
+     err ('export_pin_map', 'raised', 'PinMapError')
+  seq: resolve_supply > resolve_supply > resolve_supply > find_parts > find_parts > find_parts > lookup_parts_mouser > describe_part > generate_part > fetch_datasheet > fetch_datasheet > fetch_footprint > describe_placement_context > build_project > build_project > build_project > build_project > export_pin_map > describe_schematic > build_project > render_schematic > move_symbol > render_schematic > autoroute > build_project > check_placement > build_project > move_symbol > autoroute > verify > render_schematic > render_pcb
+=== respin_change_request  (20261204_154936Z_claude-opus-5-5_a60fee6ff_f4lx1e_6)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L4_legibility
+     - {"lex": [0, 2, 6, 11], "kinds": {"cosmetic:sub_threshold_graze": 11, "hard:label_over_annotation": 1, "hard:wire_through_own_power_body": 1, "soft:label_crossed_by_foreign_wire": 1, "soft:label_over_annotation": 1, "soft:label_over_pin_text": 1, "soft:pin_text_over_pin_text": 1, "soft:wire_across_label_flag": 1, "soft:wire_over_pin_text": 1}}
+  FAIL respin
+     - max_position_churn_mm: actual=11.981 expected=5.0
+  calls=23 {'build_project': 6, 'autoroute': 4, 'render_schematic': 4, 'verify': 3, 'render_pcb': 2, 'describe_placement_context': 1, 'describe_schematic': 1, 'move_symbol': 1, 'score_schematic': 1}
+     err ('build_project', 'raised', 'ValueError')
+  seq: describe_placement_context > build_project > verify > build_project > autoroute > autoroute > verify > render_schematic > render_pcb > build_project > build_project > describe_schematic > render_schematic > build_project > render_schematic > move_symbol > score_schematic > autoroute > build_project > autoroute > verify > render_schematic > render_pcb
+=== soc_bringup_straps  (20261204_165800Z_claude-opus-5-5_a60fee6ff_eb3qpmm6)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L0_process
+     - {"tool_calls": 106, "missing_must_call": ["analyze_power_tree"], "render_after_build": true, "ordered_before": [{"first": ["check_strap_conflicts_tool", "derive_boot_sequence_tool", "verify_boot_sequence_tool", "analyze_enable_tree"], "then": "render_schematic", "first_index": null, "then_index": 30, "pass": false}]}
+  FAIL L1_electrical
+     - {"erc": {"errors": 0, "error_types": [], "warning_types": [], "unexpected_warning_types": []}, "drc": {"violations": 27, "violation_types": ["drill_out_of_range", "lib_footprint_mismatch", "silk_edge_clearance", "silk_overlap"], "unconnected_items": 92, "zones_refilled": true}}
+  FAIL system
+     - voltage mismatches: actual=2 expected="<= 0"
+  calls=68 {'build_project': 10, 'move_symbol': 9, 'describe_placement_context': 6, 'autoroute': 5, 'render_schematic': 5, 'check_placement': 4, 'verify': 4, 'resolve_circuit_footprints': 3, 'score_schematic': 3, 'refine_region': 3, 'generate_part': 2, 'render_pcb': 2}
+     err ('build_project', 'structured', 'unspecified')
+     err ('build_project', 'structured', 'unspecified')
+     err ('build_project', 'structured', "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic — refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U")
+     err ('build_project', 'structured', "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic — refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U")
+     err ('resolve_circuit_footprints', 'structured', 'unspecified')
+     err ('describe_placement_context', 'structured', 'unspecified')
+     err ('move_symbol', 'structured', '#PWR_9_GND@123.19,142.24: no clean wire from its new pin back to (123.19, 142.24) — the route would leave the pin back across its own body; nothing edited. Pick')
+  seq: describe_circuit > generate_part > describe_placement_context > build_project > build_project > render_pcb > generate_part > describe_placement_context > build_project > build_project > build_project > check_placement > autoroute > list_unrouted_nets > list_fab_profiles > describe_placement_context > fetch_footprint > resolve_circuit_footprints > resolve_circuit_footprints > build_project > render_schematic > build_project > render_schematic > autoroute > verify > render_pcb > describe_placement_context > fetch_footprint > resolve_circuit_footprints > generate_footprint_qfn > describe_placement_context > describe_placement_context > build_project > check_placement > build_project > check_placement > autoroute > verify > delete_tracks > delete_tracks > autoroute > build_project > check_placement > autoroute > verify > render_schematic > score_schematic > score_schematic > score_schematic > move_symbol > describe_schematic_region > move_symbol > move_symbol > move_symbol > move_symbol > move_symbol > move_symbol > refine_region > refine_region > refine_region > render_schematic > move_symbol > move_symbol > render_schematic > verify > check_floating_pins > check_power_cycles_tool > check_voltage_mismatch_tool
+=== usb_hs_si  (20261204_160955Z_claude-opus-5-5_a60fee6ff_e__uojjg)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L4_legibility
+     - {"lex": [0, 6, 15, 39], "kinds": {"cosmetic:same_net_power_symbol_overlap": 1, "cosmetic:sub_threshold_graze": 38, "hard:label_inside_body": 1, "hard:label_over_annotation": 2, "hard:label_over_label": 1, "hard:power_glyph_into_own_pin": 1, "hard:wire_along_own_pin": 1, "soft:annotation_crowds_foreign_part": 1, "soft:label_crossed_by_foreign_wire": 4, "soft:label_over_pin_text": 4, "soft:pin_text_over_pin_text": 1, "soft:same_net_label_overlap": 1, "soft:wire_across_label_flag": 2, "soft:wire_cr
+  FAIL si
+     - impedance USB_DM: actual={"z0_ohm": 57.17, "deviation_pct": 22.0, "layer": "F.Cu", "width_mm": 0.289} expected="45.0 ohm \u00b115.0%"
+     - impedance USB_DP: actual={"z0_ohm": 57.17, "deviation_pct": 22.0, "layer": "F.Cu", "width_mm": 0.289} expected="45.0 ohm \u00b115.0%"
+  calls=59 {'build_project': 13, 'verify': 6, 'analyze_length_match_tool': 6, 'render_schematic': 5, 'route_through_waypoints': 4, 'autoroute': 3, 'generate_part': 2, 'describe_placement_context': 2, 'analyze_impedance_tool': 2, 'render_pcb': 2, 'analyze_reference_plane_continuity_tool': 2, 'delete_tracks': 2}
+     err ('generate_part', 'structured', "all enabled resolution tiers failed for 'FT232HL':\n  tier-1.5 (KiCad stock): KiCad stock has symbol 'Interface_USB:FT232H' but no paired footprint (symbol carri")
+     err ('route_diff_pairs', 'structured', 'unspecified')
+     err ('ipc_check', 'structured', 'unspecified')
+     err ('build_project', 'structured', 'unspecified')
+     err ('autoroute', 'structured', 'detached_board')
+  seq: server_info > generate_part > generate_part > describe_placement_context > recommend_stackup > describe_placement_context > build_project > build_project > build_project > verify > render_schematic > build_project > build_project > render_schematic > score_schematic > build_project > render_schematic > verify > check_placement > route_diff_pairs > autorouter_diagnostics > ipc_check > router_backends > build_project > build_project > autoroute > build_project > render_schematic > build_project > render_schematic > build_project > route_through_waypoints > verify > analyze_length_match_tool > build_project > route_through_waypoints > analyze_length_match_tool > analyze_impedance_tool > render_pcb > route_through_waypoints > analyze_length_match_tool > analyze_reference_plane_continuity_tool > delete_tracks > build_project > route_through_waypoints > analyze_length_match_tool > verify > delete_tracks > autoroute > autoroute > verify > analyze_length_match_tool > analyze_reference_plane_continuity_tool > analyze_reference_plane_crossings_tool > sync_board_to_schematic > verify > analyze_impedance_tool > analyze_length_match_tool > render_pcb

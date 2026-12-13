@@ -1,0 +1,530 @@
+{
+ "_comment": "ENC28J60 SPI Ethernet: 25 MHz crystal, RBIAS, VCAP, oscillator supply pins beside OSC1/OSC2, 49.9R terminations.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "ENC28J60-I/SO",
+   "symbol": "Interface_Ethernet:ENC28J60x-SO",
+   "footprint": "Package_SO:SOIC-28W_7.5x17.9mm_P1.27mm"
+  },
+  {
+   "ref": "Y1",
+   "value": "25MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "C1",
+   "value": "18pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "18pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.25"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.28"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.20"
+  },
+  {
+   "ref": "C6",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "R1",
+   "value": "2.32k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R3",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R4",
+   "value": "49.9",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R5",
+   "value": "49.9",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "L1",
+   "value": "600R@100MHz",
+   "symbol": "Device:FerriteBead",
+   "footprint": "Inductor_SMD:L_0603_1608Metric"
+  },
+  {
+   "ref": "R6",
+   "value": "49.9",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R7",
+   "value": "49.9",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C7",
+   "value": "10nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "J1",
+   "value": "SPI",
+   "symbol": "Connector_Generic:Conn_01x08",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J2",
+   "value": "MDI",
+   "symbol": "Connector_Generic:Conn_01x07",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U1",
+     "28"
+    ],
+    [
+     "U1",
+     "20"
+    ],
+    [
+     "U1",
+     "19"
+    ],
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "U1",
+     "25"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U1",
+     "21"
+    ],
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "U1",
+     "22"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "J1",
+     "8"
+    ],
+    [
+     "J2",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "OSC1",
+   "nodes": [
+    [
+     "U1",
+     "23"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OSC2",
+   "nodes": [
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RBIAS",
+   "nodes": [
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VCAP",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RESET",
+   "nodes": [
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "J1",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "SI",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "J1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SO",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "J1",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "SCK",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "J1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "CS",
+   "nodes": [
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "J1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "INT",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "J1",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "TPINP",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "R6",
+     "1"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "TPINM",
+   "nodes": [
+    [
+     "U1",
+     "12"
+    ],
+    [
+     "R7",
+     "1"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "TPOUTP",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "TPOUTM",
+   "nodes": [
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "LEDA",
+   "nodes": [
+    [
+     "U1",
+     "27"
+    ],
+    [
+     "J2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "LEDB",
+   "nodes": [
+    [
+     "U1",
+     "26"
+    ],
+    [
+     "J2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "TX_CT",
+   "nodes": [
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "L1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "RX_CT",
+   "nodes": [
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "R7",
+     "2"
+    ],
+    [
+     "C7",
+     "1"
+    ]
+   ]
+  }
+ ]
+}

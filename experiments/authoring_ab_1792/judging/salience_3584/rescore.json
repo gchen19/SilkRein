@@ -1,0 +1,7799 @@
+[
+ {
+  "record": "pr_2387/main",
+  "head": "head",
+  "base": "main",
+  "floor": 0.065,
+  "n": 11,
+  "below": 11,
+  "unverified": 0,
+  "before": {
+   "win": 6,
+   "tie": 5,
+   "loss": 0
+  },
+  "after": {
+   "win": 0,
+   "tie": 11,
+   "loss": 0
+  },
+  "pairs": [
+   {
+    "pair": "b1_pair_01",
+    "fixture": "i2c_bidir_ports",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2690,
+     1400
+    ],
+    "px_disk": [
+     2690,
+     1400
+    ],
+    "score": 0.01439,
+    "changed_ink": 1071,
+    "regions": 3,
+    "largest": 881,
+    "ink": 74429,
+    "changed_frac": 0.01439,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_03",
+    "fixture": "flasher_astable",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2808,
+     1202
+    ],
+    "px_disk": [
+     2808,
+     1202
+    ],
+    "score": 0.00508,
+    "changed_ink": 184,
+    "regions": 3,
+    "largest": 82,
+    "ink": 36226,
+    "changed_frac": 0.00508,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_04",
+    "fixture": "ldo_3v3_board",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2536,
+     1419
+    ],
+    "px_disk": [
+     2536,
+     1419
+    ],
+    "score": 0.01139,
+    "changed_ink": 675,
+    "regions": 2,
+    "largest": 569,
+    "ink": 59237,
+    "changed_frac": 0.01139,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_05",
+    "fixture": "qspi_flash_quad",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2784,
+     1331
+    ],
+    "px_disk": [
+     2784,
+     1331
+    ],
+    "score": 0.00756,
+    "changed_ink": 638,
+    "regions": 2,
+    "largest": 540,
+    "ink": 84410,
+    "changed_frac": 0.00756,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_07",
+    "fixture": "mcu_decoupling_congestion",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     1408,
+     1459
+    ],
+    "px_disk": [
+     1408,
+     1459
+    ],
+    "score": 0.00775,
+    "changed_ink": 188,
+    "regions": 6,
+    "largest": 46,
+    "ink": 24255,
+    "changed_frac": 0.00775,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_09",
+    "fixture": "diff_pair_mirror",
+    "panel": "TIE",
+    "ballots": "j1=TR",
+    "verified": "px_disk",
+    "size": [
+     2812,
+     558
+    ],
+    "px_disk": [
+     2812,
+     558
+    ],
+    "score": 0.00548,
+    "changed_ink": 173,
+    "regions": 3,
+    "largest": 74,
+    "ink": 31572,
+    "changed_frac": 0.00548,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_10",
+    "fixture": "bq25622_charger",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2268,
+     1439
+    ],
+    "px_disk": [
+     2268,
+     1439
+    ],
+    "score": 0.00562,
+    "changed_ink": 276,
+    "regions": 2,
+    "largest": 227,
+    "ink": 49097,
+    "changed_frac": 0.00562,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_11",
+    "fixture": "debug_header_updi3",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2756,
+     1148
+    ],
+    "px_disk": [
+     2756,
+     1148
+    ],
+    "score": 0.01405,
+    "changed_ink": 824,
+    "regions": 2,
+    "largest": 709,
+    "ink": 58664,
+    "changed_frac": 0.01405,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_12",
+    "fixture": "bus_with_third_consumer",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2840,
+     700
+    ],
+    "px_disk": [
+     2840,
+     700
+    ],
+    "score": 0.00403,
+    "changed_ink": 90,
+    "regions": 2,
+    "largest": 43,
+    "ink": 22320,
+    "changed_frac": 0.00403,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_14",
+    "fixture": "debug_header_bdm26",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2818,
+     921
+    ],
+    "px_disk": [
+     2818,
+     921
+    ],
+    "score": 0.01041,
+    "changed_ink": 588,
+    "regions": 3,
+    "largest": 274,
+    "ink": 56460,
+    "changed_frac": 0.01041,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_19",
+    "fixture": "ferrite_bead_pi",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2602,
+     1157
+    ],
+    "px_disk": [
+     2602,
+     1157
+    ],
+    "score": 0.02067,
+    "changed_ink": 1776,
+    "regions": 3,
+    "largest": 1422,
+    "ink": 85917,
+    "changed_frac": 0.02067,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   }
+  ]
+ },
+ {
+  "record": "pr_2387/r6",
+  "head": "head",
+  "base": "r6",
+  "floor": 0.065,
+  "n": 29,
+  "below": 25,
+  "unverified": 0,
+  "before": {
+   "win": 24,
+   "tie": 5,
+   "loss": 0
+  },
+  "after": {
+   "win": 4,
+   "tie": 25,
+   "loss": 0
+  },
+  "pairs": [
+   {
+    "pair": "b1_pair_01",
+    "fixture": "mcu_reset_button",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2766,
+     1235
+    ],
+    "px_disk": [
+     2766,
+     1235
+    ],
+    "score": 0.02995,
+    "changed_ink": 1716,
+    "regions": 6,
+    "largest": 528,
+    "ink": 57290,
+    "changed_frac": 0.02995,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_02",
+    "fixture": "mcu_quad_decoupling",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2440,
+     1442
+    ],
+    "px_disk": [
+     2440,
+     1442
+    ],
+    "score": 0.0411,
+    "changed_ink": 1997,
+    "regions": 11,
+    "largest": 245,
+    "ink": 48594,
+    "changed_frac": 0.0411,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_03",
+    "fixture": "flasher_astable",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2808,
+     1202
+    ],
+    "px_disk": [
+     2808,
+     1202
+    ],
+    "score": 0.09436,
+    "changed_ink": 3605,
+    "regions": 22,
+    "largest": 335,
+    "ink": 38204,
+    "changed_frac": 0.09436,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_04",
+    "fixture": "vdda_bead_filter",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2760,
+     1333
+    ],
+    "px_disk": [
+     2760,
+     1333
+    ],
+    "score": 0.0286,
+    "changed_ink": 2065,
+    "regions": 10,
+    "largest": 605,
+    "ink": 72203,
+    "changed_frac": 0.0286,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_05",
+    "fixture": "indicator_not_anchored",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2624,
+     1395
+    ],
+    "px_disk": [
+     2624,
+     1395
+    ],
+    "score": 0.07061,
+    "changed_ink": 5070,
+    "regions": 15,
+    "largest": 838,
+    "ink": 71802,
+    "changed_frac": 0.07061,
+    "registration": {
+     "scale": 0.9992,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_06",
+    "fixture": "ferrite_bead_pi",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2602,
+     1157
+    ],
+    "px_disk": [
+     2602,
+     1157
+    ],
+    "score": 0.04484,
+    "changed_ink": 3889,
+    "regions": 8,
+    "largest": 1097,
+    "ink": 86733,
+    "changed_frac": 0.04484,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_07",
+    "fixture": "four_sided_chip",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2264,
+     1429
+    ],
+    "px_disk": [
+     2264,
+     1429
+    ],
+    "score": 0.05644,
+    "changed_ink": 3061,
+    "regions": 23,
+    "largest": 620,
+    "ink": 54232,
+    "changed_frac": 0.05644,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_08",
+    "fixture": "mosfet_gate_drive",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2794,
+     1116
+    ],
+    "px_disk": [
+     2794,
+     1116
+    ],
+    "score": 0.02125,
+    "changed_ink": 961,
+    "regions": 9,
+    "largest": 320,
+    "ink": 45215,
+    "changed_frac": 0.02125,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_11",
+    "fixture": "same_net_doubled_wire",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2744,
+     1169
+    ],
+    "px_disk": [
+     2744,
+     1169
+    ],
+    "score": 0.04817,
+    "changed_ink": 3088,
+    "regions": 18,
+    "largest": 313,
+    "ink": 64103,
+    "changed_frac": 0.04817,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_13",
+    "fixture": "i2c_pullup_pair",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2130,
+     1424
+    ],
+    "px_disk": [
+     2130,
+     1424
+    ],
+    "score": 0.05617,
+    "changed_ink": 2831,
+    "regions": 13,
+    "largest": 441,
+    "ink": 50405,
+    "changed_frac": 0.05617,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_14",
+    "fixture": "debug_header_bdm26",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2818,
+     921
+    ],
+    "px_disk": [
+     2818,
+     921
+    ],
+    "score": 0.02729,
+    "changed_ink": 1560,
+    "regions": 17,
+    "largest": 325,
+    "ink": 57162,
+    "changed_frac": 0.02729,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_15",
+    "fixture": "adp5052",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2844,
+     1400
+    ],
+    "px_disk": [
+     2844,
+     1400
+    ],
+    "score": 0.02917,
+    "changed_ink": 1939,
+    "regions": 13,
+    "largest": 284,
+    "ink": 66480,
+    "changed_frac": 0.02917,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_16",
+    "fixture": "timer_555_pwm",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2832,
+     617
+    ],
+    "px_disk": [
+     2832,
+     617
+    ],
+    "score": 0.0322,
+    "changed_ink": 717,
+    "regions": 7,
+    "largest": 146,
+    "ink": 22268,
+    "changed_frac": 0.0322,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_17",
+    "fixture": "vdda_0r_filter",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2760,
+     1333
+    ],
+    "px_disk": [
+     2760,
+     1333
+    ],
+    "score": 0.02877,
+    "changed_ink": 2065,
+    "regions": 10,
+    "largest": 605,
+    "ink": 71785,
+    "changed_frac": 0.02877,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_18",
+    "fixture": "mcu_reset_pullup",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2762,
+     1357
+    ],
+    "px_disk": [
+     2762,
+     1357
+    ],
+    "score": 0.03196,
+    "changed_ink": 2175,
+    "regions": 7,
+    "largest": 643,
+    "ink": 68058,
+    "changed_frac": 0.03196,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_19",
+    "fixture": "signal_bus_crossing",
+    "panel": "TIE",
+    "ballots": "j1=LT",
+    "verified": "px_disk",
+    "size": [
+     2814,
+     831
+    ],
+    "px_disk": [
+     2814,
+     831
+    ],
+    "score": 0.01539,
+    "changed_ink": 656,
+    "regions": 6,
+    "largest": 218,
+    "ink": 42613,
+    "changed_frac": 0.01539,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_20",
+    "fixture": "diff_pair_mirror",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2812,
+     587
+    ],
+    "px_disk": [
+     2812,
+     587
+    ],
+    "score": 0.04422,
+    "changed_ink": 1546,
+    "regions": 7,
+    "largest": 441,
+    "ink": 34963,
+    "changed_frac": 0.04422,
+    "registration": {
+     "scale": 0.9992,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_21",
+    "fixture": "bus_with_third_consumer",
+    "panel": "TIE",
+    "ballots": "j1=TR",
+    "verified": "px_disk",
+    "size": [
+     2840,
+     700
+    ],
+    "px_disk": [
+     2840,
+     700
+    ],
+    "score": 0.02037,
+    "changed_ink": 459,
+    "regions": 4,
+    "largest": 133,
+    "ink": 22528,
+    "changed_frac": 0.02037,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_22",
+    "fixture": "usb_front_end_c",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2816,
+     1096
+    ],
+    "px_disk": [
+     2816,
+     1096
+    ],
+    "score": 0.05782,
+    "changed_ink": 4243,
+    "regions": 12,
+    "largest": 2016,
+    "ink": 73379,
+    "changed_frac": 0.05782,
+    "registration": {
+     "scale": 0.9696,
+     "dy": -1,
+     "dx": 43
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_24",
+    "fixture": "series_vref",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2718,
+     1225
+    ],
+    "px_disk": [
+     2718,
+     1225
+    ],
+    "score": 0.03309,
+    "changed_ink": 2730,
+    "regions": 10,
+    "largest": 331,
+    "ink": 82497,
+    "changed_frac": 0.03309,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_25",
+    "fixture": "ldo_3v3_board",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2536,
+     1419
+    ],
+    "px_disk": [
+     2536,
+     1419
+    ],
+    "score": 0.04008,
+    "changed_ink": 2415,
+    "regions": 12,
+    "largest": 565,
+    "ink": 60261,
+    "changed_frac": 0.04008,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_26",
+    "fixture": "mcu_decoupling_congestion",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1408,
+     1459
+    ],
+    "px_disk": [
+     1408,
+     1459
+    ],
+    "score": 0.0797,
+    "changed_ink": 2103,
+    "regions": 36,
+    "largest": 135,
+    "ink": 26388,
+    "changed_frac": 0.0797,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_27",
+    "fixture": "lmr33630",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2612,
+     1410
+    ],
+    "px_disk": [
+     2612,
+     1410
+    ],
+    "score": 0.02055,
+    "changed_ink": 1470,
+    "regions": 11,
+    "largest": 343,
+    "ink": 71533,
+    "changed_frac": 0.02055,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_28",
+    "fixture": "qspi_flash_bootsel",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1424,
+     1437
+    ],
+    "px_disk": [
+     1424,
+     1437
+    ],
+    "score": 0.0182,
+    "changed_ink": 779,
+    "regions": 5,
+    "largest": 261,
+    "ink": 42799,
+    "changed_frac": 0.0182,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_29",
+    "fixture": "usb_front_end_micro",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2806,
+     899
+    ],
+    "px_disk": [
+     2806,
+     899
+    ],
+    "score": 0.05749,
+    "changed_ink": 2795,
+    "regions": 11,
+    "largest": 402,
+    "ink": 48620,
+    "changed_frac": 0.05749,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_30",
+    "fixture": "crystal_rotated",
+    "panel": "TIE",
+    "ballots": "j1=TR",
+    "verified": "px_disk",
+    "size": [
+     2524,
+     1355
+    ],
+    "px_disk": [
+     2524,
+     1355
+    ],
+    "score": 0.0155,
+    "changed_ink": 1669,
+    "regions": 6,
+    "largest": 289,
+    "ink": 107656,
+    "changed_frac": 0.0155,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_34",
+    "fixture": "mcu_reset_supervisor",
+    "panel": "TIE",
+    "ballots": "j1=LT",
+    "verified": "px_disk",
+    "size": [
+     2790,
+     1109
+    ],
+    "px_disk": [
+     2790,
+     1109
+    ],
+    "score": 0.03272,
+    "changed_ink": 1736,
+    "regions": 15,
+    "largest": 424,
+    "ink": 53063,
+    "changed_frac": 0.03272,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_35",
+    "fixture": "lm2662",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2798,
+     628
+    ],
+    "px_disk": [
+     2798,
+     628
+    ],
+    "score": 0.05382,
+    "changed_ink": 1390,
+    "regions": 5,
+    "largest": 410,
+    "ink": 25825,
+    "changed_frac": 0.05382,
+    "registration": {
+     "scale": 0.9696,
+     "dy": -1,
+     "dx": 44
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_36",
+    "fixture": "i2c_bidir_ports",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2690,
+     1400
+    ],
+    "px_disk": [
+     2690,
+     1400
+    ],
+    "score": 0.07642,
+    "changed_ink": 5905,
+    "regions": 16,
+    "largest": 798,
+    "ink": 77274,
+    "changed_frac": 0.07642,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   }
+  ]
+ },
+ {
+  "record": "pr_2310/main",
+  "head": "head",
+  "base": "main",
+  "floor": 0.065,
+  "n": 63,
+  "below": 63,
+  "unverified": 0,
+  "before": {
+   "win": 51,
+   "tie": 12,
+   "loss": 0
+  },
+  "after": {
+   "win": 0,
+   "tie": 63,
+   "loss": 0
+  },
+  "pairs": [
+   {
+    "pair": "b1_pair_01",
+    "fixture": "adp5052",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2844,
+     1400
+    ],
+    "px_disk": [
+     2844,
+     1400
+    ],
+    "score": 0.00089,
+    "changed_ink": 58,
+    "regions": 2,
+    "largest": 34,
+    "ink": 65426,
+    "changed_frac": 0.00089,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_02",
+    "fixture": "i2c_bidir_ports",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2690,
+     1400
+    ],
+    "px_disk": [
+     2690,
+     1400
+    ],
+    "score": 0.05128,
+    "changed_ink": 3940,
+    "regions": 16,
+    "largest": 852,
+    "ink": 76828,
+    "changed_frac": 0.05128,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_03",
+    "fixture": "current_source",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     1876,
+     1411
+    ],
+    "px_disk": [
+     1876,
+     1411
+    ],
+    "score": 0.01786,
+    "changed_ink": 914,
+    "regions": 6,
+    "largest": 324,
+    "ink": 51179,
+    "changed_frac": 0.01786,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_04",
+    "fixture": "debug_header_bdm26",
+    "panel": "TIE",
+    "ballots": "j1=RT",
+    "verified": "px_disk",
+    "size": [
+     2818,
+     921
+    ],
+    "px_disk": [
+     2818,
+     921
+    ],
+    "score": 0.01724,
+    "changed_ink": 985,
+    "regions": 10,
+    "largest": 235,
+    "ink": 57146,
+    "changed_frac": 0.01724,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_05",
+    "fixture": "led_single_source",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2526,
+     1396
+    ],
+    "px_disk": [
+     2526,
+     1396
+    ],
+    "score": 0.01472,
+    "changed_ink": 1161,
+    "regions": 5,
+    "largest": 712,
+    "ink": 78847,
+    "changed_frac": 0.01472,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_06",
+    "fixture": "crystal_load_caps",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2754,
+     984
+    ],
+    "px_disk": [
+     2754,
+     984
+    ],
+    "score": 0.01094,
+    "changed_ink": 635,
+    "regions": 4,
+    "largest": 302,
+    "ink": 58037,
+    "changed_frac": 0.01094,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_07",
+    "fixture": "four_sided_chip",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2264,
+     1429
+    ],
+    "px_disk": [
+     2264,
+     1429
+    ],
+    "score": 0.03198,
+    "changed_ink": 1726,
+    "regions": 17,
+    "largest": 267,
+    "ink": 53974,
+    "changed_frac": 0.03198,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_08",
+    "fixture": "mosfet_high_side_switch",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     1586,
+     1410
+    ],
+    "px_disk": [
+     1586,
+     1410
+    ],
+    "score": 0.02619,
+    "changed_ink": 1240,
+    "regions": 8,
+    "largest": 494,
+    "ink": 47355,
+    "changed_frac": 0.02619,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_09",
+    "fixture": "common_source_amp",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2756,
+     1294
+    ],
+    "px_disk": [
+     2756,
+     1294
+    ],
+    "score": 0.01435,
+    "changed_ink": 944,
+    "regions": 8,
+    "largest": 257,
+    "ink": 65776,
+    "changed_frac": 0.01435,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_10",
+    "fixture": "bias_string",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2412,
+     1393
+    ],
+    "px_disk": [
+     2412,
+     1393
+    ],
+    "score": 0.0156,
+    "changed_ink": 968,
+    "regions": 5,
+    "largest": 472,
+    "ink": 62033,
+    "changed_frac": 0.0156,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_11",
+    "fixture": "source_follower",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2362,
+     1298
+    ],
+    "px_disk": [
+     2362,
+     1298
+    ],
+    "score": 0.01264,
+    "changed_ink": 987,
+    "regions": 4,
+    "largest": 607,
+    "ink": 78078,
+    "changed_frac": 0.01264,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_12",
+    "fixture": "por_rc",
+    "panel": "TIE",
+    "ballots": "j1=LT",
+    "verified": "px_disk",
+    "size": [
+     2660,
+     1379
+    ],
+    "px_disk": [
+     2660,
+     1379
+    ],
+    "score": 0.0173,
+    "changed_ink": 1416,
+    "regions": 6,
+    "largest": 623,
+    "ink": 81850,
+    "changed_frac": 0.0173,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_13",
+    "fixture": "tps546c25",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     1752,
+     1455
+    ],
+    "px_disk": [
+     1752,
+     1455
+    ],
+    "score": 0.0012,
+    "changed_ink": 40,
+    "regions": 1,
+    "largest": 37,
+    "ink": 33223,
+    "changed_frac": 0.0012,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_14",
+    "fixture": "bq25622_charger",
+    "panel": "TIE",
+    "ballots": "j1=TL",
+    "verified": "px_disk",
+    "size": [
+     2268,
+     1439
+    ],
+    "px_disk": [
+     2268,
+     1439
+    ],
+    "score": 0.00752,
+    "changed_ink": 371,
+    "regions": 2,
+    "largest": 202,
+    "ink": 49310,
+    "changed_frac": 0.00752,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_15",
+    "fixture": "vdda_0r_filter",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2760,
+     1333
+    ],
+    "px_disk": [
+     2760,
+     1333
+    ],
+    "score": 0.01898,
+    "changed_ink": 1361,
+    "regions": 9,
+    "largest": 584,
+    "ink": 71709,
+    "changed_frac": 0.01898,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_16",
+    "fixture": "i2c_pullup_pair",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2130,
+     1424
+    ],
+    "px_disk": [
+     2130,
+     1424
+    ],
+    "score": 0.03518,
+    "changed_ink": 1771,
+    "regions": 10,
+    "largest": 439,
+    "ink": 50347,
+    "changed_frac": 0.03518,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_17",
+    "fixture": "mosfet_gate_drive",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2794,
+     1116
+    ],
+    "px_disk": [
+     2794,
+     1116
+    ],
+    "score": 0.01272,
+    "changed_ink": 575,
+    "regions": 8,
+    "largest": 246,
+    "ink": 45202,
+    "changed_frac": 0.01272,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_18",
+    "fixture": "timer_555_pwm",
+    "panel": "TIE",
+    "ballots": "j1=TL",
+    "verified": "px_disk",
+    "size": [
+     2832,
+     617
+    ],
+    "px_disk": [
+     2832,
+     617
+    ],
+    "score": 0.01665,
+    "changed_ink": 367,
+    "regions": 4,
+    "largest": 94,
+    "ink": 22037,
+    "changed_frac": 0.01665,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_19",
+    "fixture": "signal_chain_3block",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2826,
+     739
+    ],
+    "px_disk": [
+     2826,
+     739
+    ],
+    "score": 0.01693,
+    "changed_ink": 521,
+    "regions": 4,
+    "largest": 127,
+    "ink": 30772,
+    "changed_frac": 0.01693,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_20",
+    "fixture": "dual_ic_star_ground",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2786,
+     666
+    ],
+    "px_disk": [
+     2786,
+     666
+    ],
+    "score": 0.01682,
+    "changed_ink": 658,
+    "regions": 11,
+    "largest": 124,
+    "ink": 39119,
+    "changed_frac": 0.01682,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_21",
+    "fixture": "tps61088",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2806,
+     1266
+    ],
+    "px_disk": [
+     2806,
+     1266
+    ],
+    "score": 0.00366,
+    "changed_ink": 186,
+    "regions": 2,
+    "largest": 172,
+    "ink": 50811,
+    "changed_frac": 0.00366,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_22",
+    "fixture": "bjt_current_mirror",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2504,
+     1389
+    ],
+    "px_disk": [
+     2504,
+     1389
+    ],
+    "score": 0.021,
+    "changed_ink": 1641,
+    "regions": 8,
+    "largest": 479,
+    "ink": 78156,
+    "changed_frac": 0.021,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_23",
+    "fixture": "diff_pair_mirror",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2812,
+     587
+    ],
+    "px_disk": [
+     2812,
+     587
+    ],
+    "score": 0.01345,
+    "changed_ink": 429,
+    "regions": 5,
+    "largest": 209,
+    "ink": 31888,
+    "changed_frac": 0.01345,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_25",
+    "fixture": "ldo_3v3_board",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2536,
+     1419
+    ],
+    "px_disk": [
+     2536,
+     1419
+    ],
+    "score": 0.02702,
+    "changed_ink": 1628,
+    "regions": 12,
+    "largest": 346,
+    "ink": 60250,
+    "changed_frac": 0.02702,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_26",
+    "fixture": "mcu_reset_pullup",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2762,
+     1357
+    ],
+    "px_disk": [
+     2762,
+     1357
+    ],
+    "score": 0.02127,
+    "changed_ink": 1446,
+    "regions": 9,
+    "largest": 577,
+    "ink": 67970,
+    "changed_frac": 0.02127,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_27",
+    "fixture": "boot_strap_pullup",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2432,
+     1390
+    ],
+    "px_disk": [
+     2432,
+     1390
+    ],
+    "score": 0.0306,
+    "changed_ink": 2528,
+    "regions": 13,
+    "largest": 459,
+    "ink": 82625,
+    "changed_frac": 0.0306,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_28",
+    "fixture": "debug_header_updi3",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2756,
+     1148
+    ],
+    "px_disk": [
+     2756,
+     1148
+    ],
+    "score": 0.02407,
+    "changed_ink": 1427,
+    "regions": 9,
+    "largest": 603,
+    "ink": 59280,
+    "changed_frac": 0.02407,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_29",
+    "fixture": "debug_header_cortex10",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2782,
+     1097
+    ],
+    "px_disk": [
+     2782,
+     1097
+    ],
+    "score": 0.01349,
+    "changed_ink": 928,
+    "regions": 9,
+    "largest": 282,
+    "ink": 68768,
+    "changed_frac": 0.01349,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_31",
+    "fixture": "qspi_flash_quad",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2784,
+     1331
+    ],
+    "px_disk": [
+     2784,
+     1331
+    ],
+    "score": 0.01644,
+    "changed_ink": 1419,
+    "regions": 14,
+    "largest": 260,
+    "ink": 86288,
+    "changed_frac": 0.01644,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_32",
+    "fixture": "lm2662",
+    "panel": "TIE",
+    "ballots": "j1=LT",
+    "verified": "px_disk",
+    "size": [
+     2798,
+     628
+    ],
+    "px_disk": [
+     2798,
+     628
+    ],
+    "score": 0.02024,
+    "changed_ink": 468,
+    "regions": 9,
+    "largest": 108,
+    "ink": 23120,
+    "changed_frac": 0.02024,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_33",
+    "fixture": "mosfet_low_side_switch",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1894,
+     1410
+    ],
+    "px_disk": [
+     1894,
+     1410
+    ],
+    "score": 0.01307,
+    "changed_ink": 642,
+    "regions": 4,
+    "largest": 450,
+    "ink": 49109,
+    "changed_frac": 0.01307,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_36",
+    "fixture": "mcu_reset_cap_only",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2068,
+     1405
+    ],
+    "px_disk": [
+     2068,
+     1405
+    ],
+    "score": 0.0127,
+    "changed_ink": 758,
+    "regions": 6,
+    "largest": 311,
+    "ink": 59682,
+    "changed_frac": 0.0127,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_37",
+    "fixture": "led_single_sink",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2746,
+     1315
+    ],
+    "px_disk": [
+     2746,
+     1315
+    ],
+    "score": 0.02308,
+    "changed_ink": 1807,
+    "regions": 8,
+    "largest": 734,
+    "ink": 78287,
+    "changed_frac": 0.02308,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_38",
+    "fixture": "mcu_dec_bank",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2580,
+     1415
+    ],
+    "px_disk": [
+     2580,
+     1415
+    ],
+    "score": 0.00853,
+    "changed_ink": 579,
+    "regions": 3,
+    "largest": 462,
+    "ink": 67869,
+    "changed_frac": 0.00853,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_39",
+    "fixture": "usb_front_end_c",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2816,
+     1065
+    ],
+    "px_disk": [
+     2816,
+     1065
+    ],
+    "score": 0.00354,
+    "changed_ink": 201,
+    "regions": 2,
+    "largest": 188,
+    "ink": 56844,
+    "changed_frac": 0.00354,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_40",
+    "fixture": "hysteresis_comparator",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2724,
+     1314
+    ],
+    "px_disk": [
+     2724,
+     1314
+    ],
+    "score": 0.03419,
+    "changed_ink": 3081,
+    "regions": 15,
+    "largest": 511,
+    "ink": 90118,
+    "changed_frac": 0.03419,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_41",
+    "fixture": "vdda_bead_filter",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2760,
+     1333
+    ],
+    "px_disk": [
+     2760,
+     1333
+    ],
+    "score": 0.01887,
+    "changed_ink": 1361,
+    "regions": 9,
+    "largest": 584,
+    "ink": 72127,
+    "changed_frac": 0.01887,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_43",
+    "fixture": "mcu_quad_decoupling",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2440,
+     1442
+    ],
+    "px_disk": [
+     2440,
+     1442
+    ],
+    "score": 0.01373,
+    "changed_ink": 664,
+    "regions": 10,
+    "largest": 96,
+    "ink": 48368,
+    "changed_frac": 0.01373,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_44",
+    "fixture": "mcu_reset_button",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2766,
+     1235
+    ],
+    "px_disk": [
+     2766,
+     1235
+    ],
+    "score": 0.01866,
+    "changed_ink": 1068,
+    "regions": 6,
+    "largest": 307,
+    "ink": 57243,
+    "changed_frac": 0.01866,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_45",
+    "fixture": "crystal_rotated",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2524,
+     1355
+    ],
+    "px_disk": [
+     2524,
+     1355
+    ],
+    "score": 0.01067,
+    "changed_ink": 1148,
+    "regions": 5,
+    "largest": 559,
+    "ink": 107606,
+    "changed_frac": 0.01067,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_46",
+    "fixture": "signal_bus_crossing",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2814,
+     831
+    ],
+    "px_disk": [
+     2814,
+     831
+    ],
+    "score": 0.0101,
+    "changed_ink": 430,
+    "regions": 5,
+    "largest": 172,
+    "ink": 42583,
+    "changed_frac": 0.0101,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_47",
+    "fixture": "led_bank4",
+    "panel": "TIE",
+    "ballots": "j1=LT",
+    "verified": "px_disk",
+    "size": [
+     2254,
+     1422
+    ],
+    "px_disk": [
+     2254,
+     1422
+    ],
+    "score": 0.00677,
+    "changed_ink": 416,
+    "regions": 2,
+    "largest": 378,
+    "ink": 61421,
+    "changed_frac": 0.00677,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_48",
+    "fixture": "mcu_vcap",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2000,
+     1415
+    ],
+    "px_disk": [
+     2000,
+     1415
+    ],
+    "score": 0.01112,
+    "changed_ink": 599,
+    "regions": 4,
+    "largest": 471,
+    "ink": 53865,
+    "changed_frac": 0.01112,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_49",
+    "fixture": "same_net_doubled_wire",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2744,
+     1169
+    ],
+    "px_disk": [
+     2744,
+     1169
+    ],
+    "score": 0.04165,
+    "changed_ink": 2668,
+    "regions": 16,
+    "largest": 313,
+    "ink": 64056,
+    "changed_frac": 0.04165,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_51",
+    "fixture": "ferrite_bead_pi",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2602,
+     1157
+    ],
+    "px_disk": [
+     2602,
+     1157
+    ],
+    "score": 0.0177,
+    "changed_ink": 1520,
+    "regions": 6,
+    "largest": 675,
+    "ink": 85855,
+    "changed_frac": 0.0177,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_52",
+    "fixture": "vref_caps",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2128,
+     1405
+    ],
+    "px_disk": [
+     2128,
+     1405
+    ],
+    "score": 0.01276,
+    "changed_ink": 817,
+    "regions": 6,
+    "largest": 350,
+    "ink": 64037,
+    "changed_frac": 0.01276,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_53",
+    "fixture": "flasher_astable",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2808,
+     1202
+    ],
+    "px_disk": [
+     2808,
+     1202
+    ],
+    "score": 0.02643,
+    "changed_ink": 985,
+    "regions": 11,
+    "largest": 185,
+    "ink": 37265,
+    "changed_frac": 0.02643,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_54",
+    "fixture": "qspi_flash_bootsel",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     1424,
+     1437
+    ],
+    "px_disk": [
+     1424,
+     1437
+    ],
+    "score": 0.01,
+    "changed_ink": 428,
+    "regions": 2,
+    "largest": 223,
+    "ink": 42804,
+    "changed_frac": 0.01,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_55",
+    "fixture": "lmr33630",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2612,
+     1410
+    ],
+    "px_disk": [
+     2612,
+     1410
+    ],
+    "score": 0.00816,
+    "changed_ink": 581,
+    "regions": 4,
+    "largest": 256,
+    "ink": 71207,
+    "changed_frac": 0.00816,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_56",
+    "fixture": "crystal_lse_32k",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2738,
+     1251
+    ],
+    "px_disk": [
+     2738,
+     1251
+    ],
+    "score": 0.0114,
+    "changed_ink": 969,
+    "regions": 4,
+    "largest": 595,
+    "ink": 84974,
+    "changed_frac": 0.0114,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_58",
+    "fixture": "window_comparator",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     1782,
+     1425
+    ],
+    "px_disk": [
+     1782,
+     1425
+    ],
+    "score": 0.01271,
+    "changed_ink": 556,
+    "regions": 4,
+    "largest": 256,
+    "ink": 43752,
+    "changed_frac": 0.01271,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_59",
+    "fixture": "indicator_not_anchored",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2624,
+     1395
+    ],
+    "px_disk": [
+     2624,
+     1395
+    ],
+    "score": 0.04763,
+    "changed_ink": 3394,
+    "regions": 15,
+    "largest": 740,
+    "ink": 71261,
+    "changed_frac": 0.04763,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_60",
+    "fixture": "level_shifter",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2168,
+     1277
+    ],
+    "px_disk": [
+     2168,
+     1277
+    ],
+    "score": 0.0474,
+    "changed_ink": 4405,
+    "regions": 17,
+    "largest": 790,
+    "ink": 92928,
+    "changed_frac": 0.0474,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_62",
+    "fixture": "boot_strap_button",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2674,
+     1390
+    ],
+    "px_disk": [
+     2674,
+     1390
+    ],
+    "score": 0.02701,
+    "changed_ink": 2408,
+    "regions": 11,
+    "largest": 569,
+    "ink": 89151,
+    "changed_frac": 0.02701,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_63",
+    "fixture": "usb_front_end_micro",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2806,
+     899
+    ],
+    "px_disk": [
+     2806,
+     899
+    ],
+    "score": 0.0066,
+    "changed_ink": 314,
+    "regions": 1,
+    "largest": 314,
+    "ink": 47608,
+    "changed_frac": 0.0066,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_64",
+    "fixture": "push_pull_output",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1842,
+     1388
+    ],
+    "px_disk": [
+     1842,
+     1388
+    ],
+    "score": 0.01302,
+    "changed_ink": 808,
+    "regions": 4,
+    "largest": 484,
+    "ink": 62071,
+    "changed_frac": 0.01302,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_65",
+    "fixture": "tl431_shunt_ref",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2026,
+     1393
+    ],
+    "px_disk": [
+     2026,
+     1393
+    ],
+    "score": 0.01453,
+    "changed_ink": 778,
+    "regions": 3,
+    "largest": 558,
+    "ink": 53548,
+    "changed_frac": 0.01453,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_66",
+    "fixture": "bus_with_third_consumer",
+    "panel": "TIE",
+    "ballots": "j1=TR",
+    "verified": "px_disk",
+    "size": [
+     2840,
+     700
+    ],
+    "px_disk": [
+     2840,
+     700
+    ],
+    "score": 0.00731,
+    "changed_ink": 164,
+    "regions": 2,
+    "largest": 91,
+    "ink": 22446,
+    "changed_frac": 0.00731,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_67",
+    "fixture": "mcu_reset_supervisor",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2790,
+     1109
+    ],
+    "px_disk": [
+     2790,
+     1109
+    ],
+    "score": 0.02292,
+    "changed_ink": 1216,
+    "regions": 14,
+    "largest": 300,
+    "ink": 53048,
+    "changed_frac": 0.02292,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_68",
+    "fixture": "mcu_decoupling_congestion",
+    "panel": "TIE",
+    "ballots": "j1=TL",
+    "verified": "px_disk",
+    "size": [
+     1408,
+     1459
+    ],
+    "px_disk": [
+     1408,
+     1459
+    ],
+    "score": 0.02738,
+    "changed_ink": 711,
+    "regions": 21,
+    "largest": 42,
+    "ink": 25966,
+    "changed_frac": 0.02738,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_69",
+    "fixture": "boot_strap_pulldown",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2256,
+     1390
+    ],
+    "px_disk": [
+     2256,
+     1390
+    ],
+    "score": 0.01587,
+    "changed_ink": 1285,
+    "regions": 6,
+    "largest": 597,
+    "ink": 80971,
+    "changed_frac": 0.01587,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_70",
+    "fixture": "wheatstone_bridge_rail",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2752,
+     858
+    ],
+    "px_disk": [
+     2752,
+     858
+    ],
+    "score": 0.01529,
+    "changed_ink": 847,
+    "regions": 4,
+    "largest": 664,
+    "ink": 55388,
+    "changed_frac": 0.01529,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_71",
+    "fixture": "series_vref",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2718,
+     1225
+    ],
+    "px_disk": [
+     2718,
+     1225
+    ],
+    "score": 0.01006,
+    "changed_ink": 823,
+    "regions": 4,
+    "largest": 481,
+    "ink": 81789,
+    "changed_frac": 0.01006,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   }
+  ]
+ },
+ {
+  "record": "pr_2310/r6",
+  "head": "head",
+  "base": "r6",
+  "floor": 0.065,
+  "n": 29,
+  "below": 28,
+  "unverified": 0,
+  "before": {
+   "win": 21,
+   "tie": 5,
+   "loss": 3
+  },
+  "after": {
+   "win": 1,
+   "tie": 28,
+   "loss": 0
+  },
+  "pairs": [
+   {
+    "pair": "b1_pair_02",
+    "fixture": "lmr33630",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2612,
+     1410
+    ],
+    "px_disk": [
+     2612,
+     1410
+    ],
+    "score": 0.01255,
+    "changed_ink": 894,
+    "regions": 7,
+    "largest": 343,
+    "ink": 71210,
+    "changed_frac": 0.01255,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_03",
+    "fixture": "four_sided_chip",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2264,
+     1429
+    ],
+    "px_disk": [
+     2264,
+     1429
+    ],
+    "score": 0.05644,
+    "changed_ink": 3061,
+    "regions": 23,
+    "largest": 620,
+    "ink": 54232,
+    "changed_frac": 0.05644,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_06",
+    "fixture": "same_net_doubled_wire",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2744,
+     1169
+    ],
+    "px_disk": [
+     2744,
+     1169
+    ],
+    "score": 0.04817,
+    "changed_ink": 3088,
+    "regions": 18,
+    "largest": 313,
+    "ink": 64103,
+    "changed_frac": 0.04817,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_07",
+    "fixture": "ferrite_bead_pi",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2602,
+     1157
+    ],
+    "px_disk": [
+     2602,
+     1157
+    ],
+    "score": 0.03069,
+    "changed_ink": 2642,
+    "regions": 4,
+    "largest": 1097,
+    "ink": 86089,
+    "changed_frac": 0.03069,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_08",
+    "fixture": "adp5052",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2844,
+     1400
+    ],
+    "px_disk": [
+     2844,
+     1400
+    ],
+    "score": 0.0032,
+    "changed_ink": 210,
+    "regions": 3,
+    "largest": 152,
+    "ink": 65579,
+    "changed_frac": 0.0032,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_10",
+    "fixture": "debug_header_bdm26",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2818,
+     921
+    ],
+    "px_disk": [
+     2818,
+     921
+    ],
+    "score": 0.02264,
+    "changed_ink": 1294,
+    "regions": 12,
+    "largest": 325,
+    "ink": 57156,
+    "changed_frac": 0.02264,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_11",
+    "fixture": "qspi_flash_bootsel",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     1424,
+     1437
+    ],
+    "px_disk": [
+     1424,
+     1437
+    ],
+    "score": 0.0182,
+    "changed_ink": 779,
+    "regions": 5,
+    "largest": 261,
+    "ink": 42799,
+    "changed_frac": 0.0182,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_12",
+    "fixture": "mcu_reset_button",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2766,
+     1235
+    ],
+    "px_disk": [
+     2766,
+     1235
+    ],
+    "score": 0.02995,
+    "changed_ink": 1716,
+    "regions": 6,
+    "largest": 528,
+    "ink": 57290,
+    "changed_frac": 0.02995,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_13",
+    "fixture": "vdda_bead_filter",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2760,
+     1333
+    ],
+    "px_disk": [
+     2760,
+     1333
+    ],
+    "score": 0.0286,
+    "changed_ink": 2065,
+    "regions": 10,
+    "largest": 605,
+    "ink": 72203,
+    "changed_frac": 0.0286,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_16",
+    "fixture": "mosfet_gate_drive",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2794,
+     1116
+    ],
+    "px_disk": [
+     2794,
+     1116
+    ],
+    "score": 0.02125,
+    "changed_ink": 961,
+    "regions": 9,
+    "largest": 320,
+    "ink": 45215,
+    "changed_frac": 0.02125,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_17",
+    "fixture": "bus_with_third_consumer",
+    "panel": "r6",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2840,
+     700
+    ],
+    "px_disk": [
+     2840,
+     700
+    ],
+    "score": 0.02046,
+    "changed_ink": 461,
+    "regions": 4,
+    "largest": 135,
+    "ink": 22530,
+    "changed_frac": 0.02046,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_18",
+    "fixture": "flasher_astable",
+    "panel": "r6",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2808,
+     1202
+    ],
+    "px_disk": [
+     2808,
+     1202
+    ],
+    "score": 0.04666,
+    "changed_ink": 1743,
+    "regions": 12,
+    "largest": 254,
+    "ink": 37359,
+    "changed_frac": 0.04666,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_19",
+    "fixture": "mcu_decoupling_congestion",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     1408,
+     1459
+    ],
+    "px_disk": [
+     1408,
+     1459
+    ],
+    "score": 0.04886,
+    "changed_ink": 1271,
+    "regions": 26,
+    "largest": 111,
+    "ink": 26011,
+    "changed_frac": 0.04886,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_20",
+    "fixture": "usb_front_end_c",
+    "panel": "TIE",
+    "ballots": "j1=TL",
+    "verified": "px_disk",
+    "size": [
+     2816,
+     1096
+    ],
+    "px_disk": [
+     2816,
+     1096
+    ],
+    "score": 0.02101,
+    "changed_ink": 1616,
+    "regions": 8,
+    "largest": 377,
+    "ink": 76932,
+    "changed_frac": 0.02101,
+    "registration": {
+     "scale": 1.0322,
+     "dy": 0,
+     "dx": -46
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_21",
+    "fixture": "mcu_quad_decoupling",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2440,
+     1442
+    ],
+    "px_disk": [
+     2440,
+     1442
+    ],
+    "score": 0.0411,
+    "changed_ink": 1997,
+    "regions": 11,
+    "largest": 245,
+    "ink": 48594,
+    "changed_frac": 0.0411,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_22",
+    "fixture": "i2c_bidir_ports",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2690,
+     1400
+    ],
+    "px_disk": [
+     2690,
+     1400
+    ],
+    "score": 0.07296,
+    "changed_ink": 5639,
+    "regions": 16,
+    "largest": 798,
+    "ink": 77288,
+    "changed_frac": 0.07296,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_23",
+    "fixture": "mcu_reset_supervisor",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2790,
+     1109
+    ],
+    "px_disk": [
+     2790,
+     1109
+    ],
+    "score": 0.03272,
+    "changed_ink": 1736,
+    "regions": 15,
+    "largest": 424,
+    "ink": 53063,
+    "changed_frac": 0.03272,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_25",
+    "fixture": "i2c_pullup_pair",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2130,
+     1424
+    ],
+    "px_disk": [
+     2130,
+     1424
+    ],
+    "score": 0.05617,
+    "changed_ink": 2831,
+    "regions": 13,
+    "largest": 441,
+    "ink": 50405,
+    "changed_frac": 0.05617,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_27",
+    "fixture": "mcu_reset_pullup",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2762,
+     1357
+    ],
+    "px_disk": [
+     2762,
+     1357
+    ],
+    "score": 0.03196,
+    "changed_ink": 2175,
+    "regions": 7,
+    "largest": 643,
+    "ink": 68058,
+    "changed_frac": 0.03196,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_28",
+    "fixture": "usb_front_end_micro",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2806,
+     899
+    ],
+    "px_disk": [
+     2806,
+     899
+    ],
+    "score": 0.01614,
+    "changed_ink": 769,
+    "regions": 3,
+    "largest": 385,
+    "ink": 47649,
+    "changed_frac": 0.01614,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_29",
+    "fixture": "vdda_0r_filter",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2760,
+     1333
+    ],
+    "px_disk": [
+     2760,
+     1333
+    ],
+    "score": 0.02877,
+    "changed_ink": 2065,
+    "regions": 10,
+    "largest": 605,
+    "ink": 71785,
+    "changed_frac": 0.02877,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_30",
+    "fixture": "diff_pair_mirror",
+    "panel": "r6",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2812,
+     587
+    ],
+    "px_disk": [
+     2812,
+     587
+    ],
+    "score": 0.02069,
+    "changed_ink": 660,
+    "regions": 6,
+    "largest": 209,
+    "ink": 31905,
+    "changed_frac": 0.02069,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_31",
+    "fixture": "ldo_3v3_board",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2536,
+     1419
+    ],
+    "px_disk": [
+     2536,
+     1419
+    ],
+    "score": 0.03741,
+    "changed_ink": 2256,
+    "regions": 13,
+    "largest": 521,
+    "ink": 60300,
+    "changed_frac": 0.03741,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_32",
+    "fixture": "crystal_rotated",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2524,
+     1355
+    ],
+    "px_disk": [
+     2524,
+     1355
+    ],
+    "score": 0.0155,
+    "changed_ink": 1669,
+    "regions": 6,
+    "largest": 289,
+    "ink": 107656,
+    "changed_frac": 0.0155,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_33",
+    "fixture": "timer_555_pwm",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2832,
+     617
+    ],
+    "px_disk": [
+     2832,
+     617
+    ],
+    "score": 0.02452,
+    "changed_ink": 544,
+    "regions": 5,
+    "largest": 146,
+    "ink": 22182,
+    "changed_frac": 0.02452,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_34",
+    "fixture": "lm2662",
+    "panel": "TIE",
+    "ballots": "j1=TR",
+    "verified": "px_disk",
+    "size": [
+     2798,
+     628
+    ],
+    "px_disk": [
+     2798,
+     628
+    ],
+    "score": 0.05382,
+    "changed_ink": 1390,
+    "regions": 5,
+    "largest": 410,
+    "ink": 25825,
+    "changed_frac": 0.05382,
+    "registration": {
+     "scale": 0.9696,
+     "dy": -1,
+     "dx": 44
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_35",
+    "fixture": "series_vref",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2718,
+     1225
+    ],
+    "px_disk": [
+     2718,
+     1225
+    ],
+    "score": 0.01937,
+    "changed_ink": 1587,
+    "regions": 6,
+    "largest": 331,
+    "ink": 81928,
+    "changed_frac": 0.01937,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_36",
+    "fixture": "signal_bus_crossing",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2814,
+     831
+    ],
+    "px_disk": [
+     2814,
+     831
+    ],
+    "score": 0.01539,
+    "changed_ink": 656,
+    "regions": 6,
+    "largest": 218,
+    "ink": 42613,
+    "changed_frac": 0.01539,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_37",
+    "fixture": "indicator_not_anchored",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2624,
+     1395
+    ],
+    "px_disk": [
+     2624,
+     1395
+    ],
+    "score": 0.06339,
+    "changed_ink": 5043,
+    "regions": 15,
+    "largest": 840,
+    "ink": 79558,
+    "changed_frac": 0.06339,
+    "registration": {
+     "scale": 1.0017,
+     "dy": 0,
+     "dx": -1
+    },
+    "below": true
+   }
+  ]
+ },
+ {
+  "record": "drift_2026-10-30/m1",
+  "head": "now",
+  "base": "m1",
+  "floor": 0.065,
+  "n": 86,
+  "below": 59,
+  "unverified": 0,
+  "before": {
+   "win": 63,
+   "tie": 17,
+   "loss": 6
+  },
+  "after": {
+   "win": 20,
+   "tie": 65,
+   "loss": 1
+  },
+  "pairs": [
+   {
+    "pair": "b1_pair_01",
+    "fixture": "signal_chain_3block",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2826,
+     739
+    ],
+    "px_disk": [
+     2826,
+     739
+    ],
+    "score": 0.009,
+    "changed_ink": 273,
+    "regions": 2,
+    "largest": 170,
+    "ink": 30324,
+    "changed_frac": 0.009,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_02",
+    "fixture": "current_source",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1876,
+     1411
+    ],
+    "px_disk": [
+     1876,
+     1411
+    ],
+    "score": 0.02375,
+    "changed_ink": 1212,
+    "regions": 5,
+    "largest": 479,
+    "ink": 51025,
+    "changed_frac": 0.02375,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_03",
+    "fixture": "opamp_integrator",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1840,
+     1410
+    ],
+    "px_disk": [
+     1840,
+     1410
+    ],
+    "score": 0.00738,
+    "changed_ink": 398,
+    "regions": 4,
+    "largest": 165,
+    "ink": 53940,
+    "changed_frac": 0.00738,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_04",
+    "fixture": "compensation_network",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2780,
+     1204
+    ],
+    "px_disk": [
+     2780,
+     1204
+    ],
+    "score": 0.47133,
+    "changed_ink": 33421,
+    "regions": 20,
+    "largest": 30138,
+    "ink": 70908,
+    "changed_frac": 0.47133,
+    "registration": {
+     "scale": 1.0663,
+     "dy": 12,
+     "dx": -92
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_05",
+    "fixture": "flasher_astable",
+    "panel": "m1",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2808,
+     1202
+    ],
+    "px_disk": [
+     2808,
+     1202
+    ],
+    "score": 0.24267,
+    "changed_ink": 11417,
+    "regions": 10,
+    "largest": 6763,
+    "ink": 47047,
+    "changed_frac": 0.24267,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_06",
+    "fixture": "tps546c23",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2487,
+     1439
+    ],
+    "px_disk": [
+     2487,
+     1439
+    ],
+    "score": 0.30757,
+    "changed_ink": 30191,
+    "regions": 48,
+    "largest": 5951,
+    "ink": 98159,
+    "changed_frac": 0.30757,
+    "registration": {
+     "scale": 0.9992,
+     "dy": 0,
+     "dx": 1
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_07",
+    "fixture": "por_rc",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2660,
+     1379
+    ],
+    "px_disk": [
+     2660,
+     1379
+    ],
+    "score": 0.03589,
+    "changed_ink": 2952,
+    "regions": 10,
+    "largest": 371,
+    "ink": 82243,
+    "changed_frac": 0.03589,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_08",
+    "fixture": "boot_strap_pullup",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2432,
+     1390
+    ],
+    "px_disk": [
+     2432,
+     1390
+    ],
+    "score": 0.01054,
+    "changed_ink": 855,
+    "regions": 5,
+    "largest": 591,
+    "ink": 81149,
+    "changed_frac": 0.01054,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_09",
+    "fixture": "signal_bus_crossing",
+    "panel": "TIE",
+    "ballots": "j1=TL",
+    "verified": "px_disk",
+    "size": [
+     2814,
+     831
+    ],
+    "px_disk": [
+     2814,
+     831
+    ],
+    "score": 0.0286,
+    "changed_ink": 1224,
+    "regions": 7,
+    "largest": 437,
+    "ink": 42797,
+    "changed_frac": 0.0286,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_10",
+    "fixture": "bq25622",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2084,
+     1446
+    ],
+    "px_disk": [
+     2084,
+     1446
+    ],
+    "score": 0.13009,
+    "changed_ink": 5283,
+    "regions": 8,
+    "largest": 4146,
+    "ink": 40610,
+    "changed_frac": 0.13009,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_11",
+    "fixture": "ldo_3v3_board",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2536,
+     1419
+    ],
+    "px_disk": [
+     2536,
+     1419
+    ],
+    "score": 0.08988,
+    "changed_ink": 5501,
+    "regions": 15,
+    "largest": 1728,
+    "ink": 61206,
+    "changed_frac": 0.08988,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_12",
+    "fixture": "opamp_inverter",
+    "panel": "TIE",
+    "ballots": "j1=RL",
+    "verified": "px_disk",
+    "size": [
+     2054,
+     1406
+    ],
+    "px_disk": [
+     2054,
+     1406
+    ],
+    "score": 0.01567,
+    "changed_ink": 966,
+    "regions": 6,
+    "largest": 266,
+    "ink": 61639,
+    "changed_frac": 0.01567,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_13",
+    "fixture": "window_comparator",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     1782,
+     1425
+    ],
+    "px_disk": [
+     1782,
+     1425
+    ],
+    "score": 0.00877,
+    "changed_ink": 382,
+    "regions": 2,
+    "largest": 229,
+    "ink": 43562,
+    "changed_frac": 0.00877,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_14",
+    "fixture": "opamp_difference",
+    "panel": "m1",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2110,
+     1403
+    ],
+    "px_disk": [
+     2110,
+     1403
+    ],
+    "score": 0.03393,
+    "changed_ink": 2487,
+    "regions": 13,
+    "largest": 514,
+    "ink": 73304,
+    "changed_frac": 0.03393,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_16",
+    "fixture": "ams1117",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2588,
+     568
+    ],
+    "px_disk": [
+     2588,
+     568
+    ],
+    "score": 0.08028,
+    "changed_ink": 2669,
+    "regions": 10,
+    "largest": 390,
+    "ink": 33245,
+    "changed_frac": 0.08028,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_17",
+    "fixture": "i2c_bidir_ports",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2690,
+     1400
+    ],
+    "px_disk": [
+     2690,
+     1400
+    ],
+    "score": 0.07708,
+    "changed_ink": 5944,
+    "regions": 19,
+    "largest": 785,
+    "ink": 77119,
+    "changed_frac": 0.07708,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_18",
+    "fixture": "opamp_inverting",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1964,
+     1406
+    ],
+    "px_disk": [
+     1964,
+     1406
+    ],
+    "score": 0.00819,
+    "changed_ink": 449,
+    "regions": 4,
+    "largest": 189,
+    "ink": 54801,
+    "changed_frac": 0.00819,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_20",
+    "fixture": "pi_filter",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2446,
+     935
+    ],
+    "px_disk": [
+     2446,
+     935
+    ],
+    "score": 0.03176,
+    "changed_ink": 2692,
+    "regions": 8,
+    "largest": 455,
+    "ink": 84748,
+    "changed_frac": 0.03176,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_21",
+    "fixture": "debug_header_cortex10",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2782,
+     1097
+    ],
+    "px_disk": [
+     2782,
+     1097
+    ],
+    "score": 0.01141,
+    "changed_ink": 779,
+    "regions": 6,
+    "largest": 155,
+    "ink": 68269,
+    "changed_frac": 0.01141,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_22",
+    "fixture": "transimpedance_amp",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1758,
+     1411
+    ],
+    "px_disk": [
+     1758,
+     1411
+    ],
+    "score": 0.02947,
+    "changed_ink": 1663,
+    "regions": 7,
+    "largest": 548,
+    "ink": 56437,
+    "changed_frac": 0.02947,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_23",
+    "fixture": "t_filter",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2604,
+     905
+    ],
+    "px_disk": [
+     2604,
+     905
+    ],
+    "score": 0.03308,
+    "changed_ink": 2508,
+    "regions": 8,
+    "largest": 408,
+    "ink": 75805,
+    "changed_frac": 0.03308,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_24",
+    "fixture": "ferrite_bead_pi",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2602,
+     1157
+    ],
+    "px_disk": [
+     2602,
+     1157
+    ],
+    "score": 0.04162,
+    "changed_ink": 3602,
+    "regions": 8,
+    "largest": 1165,
+    "ink": 86546,
+    "changed_frac": 0.04162,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_25",
+    "fixture": "lt8640s",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1758,
+     1450
+    ],
+    "px_disk": [
+     1758,
+     1450
+    ],
+    "score": 0.20606,
+    "changed_ink": 8119,
+    "regions": 19,
+    "largest": 2490,
+    "ink": 39401,
+    "changed_frac": 0.20606,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b2_pair_26",
+    "fixture": "instrumentation_amp",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2714,
+     1426
+    ],
+    "px_disk": [
+     2714,
+     1426
+    ],
+    "score": 0.0084,
+    "changed_ink": 597,
+    "regions": 8,
+    "largest": 110,
+    "ink": 71072,
+    "changed_frac": 0.0084,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_27",
+    "fixture": "vref_caps",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2128,
+     1405
+    ],
+    "px_disk": [
+     2128,
+     1405
+    ],
+    "score": 0.00919,
+    "changed_ink": 585,
+    "regions": 4,
+    "largest": 420,
+    "ink": 63636,
+    "changed_frac": 0.00919,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_28",
+    "fixture": "bias_string",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2412,
+     1393
+    ],
+    "px_disk": [
+     2412,
+     1393
+    ],
+    "score": 0.05412,
+    "changed_ink": 3418,
+    "regions": 11,
+    "largest": 558,
+    "ink": 63154,
+    "changed_frac": 0.05412,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_29",
+    "fixture": "crystal_rotated",
+    "panel": "m1",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2524,
+     1355
+    ],
+    "px_disk": [
+     2524,
+     1355
+    ],
+    "score": 0.01522,
+    "changed_ink": 1638,
+    "regions": 7,
+    "largest": 287,
+    "ink": 107651,
+    "changed_frac": 0.01522,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_30",
+    "fixture": "usb_front_end_c",
+    "panel": "TIE",
+    "ballots": "j1=LT",
+    "verified": "px_disk",
+    "size": [
+     2816,
+     1096
+    ],
+    "px_disk": [
+     2816,
+     1096
+    ],
+    "score": 0.02714,
+    "changed_ink": 2091,
+    "regions": 11,
+    "largest": 377,
+    "ink": 77049,
+    "changed_frac": 0.02714,
+    "registration": {
+     "scale": 1.0322,
+     "dy": 0,
+     "dx": -46
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_31",
+    "fixture": "mcu_reset_pullup",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2762,
+     1357
+    ],
+    "px_disk": [
+     2762,
+     1357
+    ],
+    "score": 0.04602,
+    "changed_ink": 3141,
+    "regions": 14,
+    "largest": 593,
+    "ink": 68250,
+    "changed_frac": 0.04602,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_33",
+    "fixture": "mcu_dec_bank",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2580,
+     1415
+    ],
+    "px_disk": [
+     2580,
+     1415
+    ],
+    "score": 0.02604,
+    "changed_ink": 1785,
+    "regions": 10,
+    "largest": 543,
+    "ink": 68545,
+    "changed_frac": 0.02604,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_34",
+    "fixture": "mosfet_gate_drive",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2794,
+     1116
+    ],
+    "px_disk": [
+     2794,
+     1116
+    ],
+    "score": 0.02803,
+    "changed_ink": 1271,
+    "regions": 8,
+    "largest": 298,
+    "ink": 45347,
+    "changed_frac": 0.02803,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_35",
+    "fixture": "debug_header_updi3",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2756,
+     1148
+    ],
+    "px_disk": [
+     2756,
+     1148
+    ],
+    "score": 0.00916,
+    "changed_ink": 534,
+    "regions": 4,
+    "largest": 378,
+    "ink": 58311,
+    "changed_frac": 0.00916,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_36",
+    "fixture": "mcu_reset_button",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2766,
+     1235
+    ],
+    "px_disk": [
+     2766,
+     1235
+    ],
+    "score": 0.02101,
+    "changed_ink": 1194,
+    "regions": 4,
+    "largest": 503,
+    "ink": 56826,
+    "changed_frac": 0.02101,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_37",
+    "fixture": "rc_lowpass",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2574,
+     908
+    ],
+    "px_disk": [
+     2574,
+     908
+    ],
+    "score": 0.04403,
+    "changed_ink": 3241,
+    "regions": 10,
+    "largest": 408,
+    "ink": 73611,
+    "changed_frac": 0.04403,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_38",
+    "fixture": "tps65263",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2838,
+     1121
+    ],
+    "px_disk": [
+     2838,
+     1121
+    ],
+    "score": 0.2276,
+    "changed_ink": 15951,
+    "regions": 54,
+    "largest": 6301,
+    "ink": 70085,
+    "changed_frac": 0.2276,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b2_pair_39",
+    "fixture": "usb_front_end_micro",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2806,
+     899
+    ],
+    "px_disk": [
+     2806,
+     899
+    ],
+    "score": 0.03418,
+    "changed_ink": 1644,
+    "regions": 10,
+    "largest": 419,
+    "ink": 48102,
+    "changed_frac": 0.03418,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_40",
+    "fixture": "push_pull_output",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1775,
+     1388
+    ],
+    "px_disk": [
+     1775,
+     1388
+    ],
+    "score": 0.29505,
+    "changed_ink": 24541,
+    "regions": 39,
+    "largest": 9440,
+    "ink": 83175,
+    "changed_frac": 0.29505,
+    "registration": {
+     "scale": 1.0017,
+     "dy": -1,
+     "dx": -74
+    },
+    "below": false
+   },
+   {
+    "pair": "b2_pair_41",
+    "fixture": "level_shifter",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2168,
+     1277
+    ],
+    "px_disk": [
+     2168,
+     1277
+    ],
+    "score": 0.01204,
+    "changed_ink": 1086,
+    "regions": 5,
+    "largest": 744,
+    "ink": 90204,
+    "changed_frac": 0.01204,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_42",
+    "fixture": "mcu_reset_supervisor",
+    "panel": "TIE",
+    "ballots": "j1=TR",
+    "verified": "px_disk",
+    "size": [
+     2790,
+     1109
+    ],
+    "px_disk": [
+     2790,
+     1109
+    ],
+    "score": 0.04016,
+    "changed_ink": 2121,
+    "regions": 10,
+    "largest": 411,
+    "ink": 52813,
+    "changed_frac": 0.04016,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_44",
+    "fixture": "vdda_bead_filter",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2760,
+     1333
+    ],
+    "px_disk": [
+     2760,
+     1333
+    ],
+    "score": 0.0194,
+    "changed_ink": 1390,
+    "regions": 4,
+    "largest": 575,
+    "ink": 71634,
+    "changed_frac": 0.0194,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_45",
+    "fixture": "lmr33630",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2655,
+     1411
+    ],
+    "px_disk": [
+     2655,
+     1411
+    ],
+    "score": 0.47717,
+    "changed_ink": 56673,
+    "regions": 48,
+    "largest": 32746,
+    "ink": 118768,
+    "changed_frac": 0.47717,
+    "registration": {
+     "scale": 0.9648,
+     "dy": -1,
+     "dx": 2
+    },
+    "below": false
+   },
+   {
+    "pair": "b3_pair_46",
+    "fixture": "debug_header_bdm26",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2818,
+     921
+    ],
+    "px_disk": [
+     2818,
+     921
+    ],
+    "score": 0.01657,
+    "changed_ink": 935,
+    "regions": 5,
+    "largest": 481,
+    "ink": 56432,
+    "changed_frac": 0.01657,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_47",
+    "fixture": "bq25622_charger",
+    "panel": "TIE",
+    "ballots": "j1=TL",
+    "verified": "px_disk",
+    "size": [
+     2268,
+     1439
+    ],
+    "px_disk": [
+     2268,
+     1439
+    ],
+    "score": 0.01452,
+    "changed_ink": 714,
+    "regions": 2,
+    "largest": 383,
+    "ink": 49182,
+    "changed_frac": 0.01452,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_49",
+    "fixture": "series_vref",
+    "panel": "m1",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2718,
+     1225
+    ],
+    "px_disk": [
+     2718,
+     1225
+    ],
+    "score": 0.01885,
+    "changed_ink": 1544,
+    "regions": 6,
+    "largest": 331,
+    "ink": 81911,
+    "changed_frac": 0.01885,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_50",
+    "fixture": "led_bank4",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2254,
+     1422
+    ],
+    "px_disk": [
+     2254,
+     1422
+    ],
+    "score": 0.00106,
+    "changed_ink": 65,
+    "regions": 2,
+    "largest": 29,
+    "ink": 61299,
+    "changed_frac": 0.00106,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_52",
+    "fixture": "same_net_doubled_wire",
+    "panel": "TIE",
+    "ballots": "j1=RL",
+    "verified": "px_disk",
+    "size": [
+     2744,
+     1169
+    ],
+    "px_disk": [
+     2744,
+     1169
+    ],
+    "score": 0.01706,
+    "changed_ink": 1068,
+    "regions": 6,
+    "largest": 193,
+    "ink": 62585,
+    "changed_frac": 0.01706,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_53",
+    "fixture": "tps56a37",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2778,
+     1313
+    ],
+    "px_disk": [
+     2778,
+     1313
+    ],
+    "score": 0.5363,
+    "changed_ink": 54833,
+    "regions": 74,
+    "largest": 21431,
+    "ink": 102244,
+    "changed_frac": 0.5363,
+    "registration": {
+     "scale": 0.9433,
+     "dy": -1,
+     "dx": -109
+    },
+    "below": false
+   },
+   {
+    "pair": "b3_pair_54",
+    "fixture": "dual_ldo_power_tree",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2812,
+     850
+    ],
+    "px_disk": [
+     2812,
+     850
+    ],
+    "score": 0.03643,
+    "changed_ink": 1288,
+    "regions": 7,
+    "largest": 234,
+    "ink": 35356,
+    "changed_frac": 0.03643,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_55",
+    "fixture": "mcu_reset_cap_only",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2068,
+     1405
+    ],
+    "px_disk": [
+     2068,
+     1405
+    ],
+    "score": 0.03164,
+    "changed_ink": 1898,
+    "regions": 9,
+    "largest": 339,
+    "ink": 59978,
+    "changed_frac": 0.03164,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_56",
+    "fixture": "four_sided_chip",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2264,
+     1429
+    ],
+    "px_disk": [
+     2264,
+     1429
+    ],
+    "score": 0.05876,
+    "changed_ink": 3177,
+    "regions": 21,
+    "largest": 613,
+    "ink": 54067,
+    "changed_frac": 0.05876,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_57",
+    "fixture": "tps61235",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2794,
+     1196
+    ],
+    "px_disk": [
+     2794,
+     1196
+    ],
+    "score": 0.21172,
+    "changed_ink": 14200,
+    "regions": 4,
+    "largest": 9596,
+    "ink": 67070,
+    "changed_frac": 0.21172,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b3_pair_58",
+    "fixture": "boot_strap_pulldown",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2256,
+     1390
+    ],
+    "px_disk": [
+     2256,
+     1390
+    ],
+    "score": 0.01055,
+    "changed_ink": 848,
+    "regions": 5,
+    "largest": 588,
+    "ink": 80391,
+    "changed_frac": 0.01055,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_59",
+    "fixture": "bus_with_third_consumer",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2840,
+     700
+    ],
+    "px_disk": [
+     2840,
+     700
+    ],
+    "score": 0.04387,
+    "changed_ink": 1001,
+    "regions": 8,
+    "largest": 240,
+    "ink": 22818,
+    "changed_frac": 0.04387,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_60",
+    "fixture": "qspi_flash_bootsel",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     1424,
+     1437
+    ],
+    "px_disk": [
+     1424,
+     1437
+    ],
+    "score": 0.01337,
+    "changed_ink": 569,
+    "regions": 4,
+    "largest": 249,
+    "ink": 42549,
+    "changed_frac": 0.01337,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_61",
+    "fixture": "rc_snubber",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2336,
+     1415
+    ],
+    "px_disk": [
+     2336,
+     1415
+    ],
+    "score": 0.01764,
+    "changed_ink": 741,
+    "regions": 6,
+    "largest": 139,
+    "ink": 41995,
+    "changed_frac": 0.01764,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_63",
+    "fixture": "opamp_differentiator",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1902,
+     1411
+    ],
+    "px_disk": [
+     1902,
+     1411
+    ],
+    "score": 0.02735,
+    "changed_ink": 1651,
+    "regions": 7,
+    "largest": 545,
+    "ink": 60374,
+    "changed_frac": 0.02735,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b3_pair_64",
+    "fixture": "tps59124",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2856,
+     882
+    ],
+    "px_disk": [
+     2856,
+     882
+    ],
+    "score": 0.22635,
+    "changed_ink": 11060,
+    "regions": 35,
+    "largest": 7722,
+    "ink": 48862,
+    "changed_frac": 0.22635,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b3_pair_65",
+    "fixture": "adp5052",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2844,
+     1400
+    ],
+    "px_disk": [
+     2844,
+     1400
+    ],
+    "score": 0.22634,
+    "changed_ink": 17666,
+    "regions": 56,
+    "largest": 4302,
+    "ink": 78052,
+    "changed_frac": 0.22634,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b3_pair_66",
+    "fixture": "opamp_noninverting",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1550,
+     1411
+    ],
+    "px_disk": [
+     1550,
+     1411
+    ],
+    "score": 0.02608,
+    "changed_ink": 1458,
+    "regions": 8,
+    "largest": 262,
+    "ink": 55903,
+    "changed_frac": 0.02608,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b4_pair_67",
+    "fixture": "tps25810",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2802,
+     1281
+    ],
+    "px_disk": [
+     2802,
+     1281
+    ],
+    "score": 0.14481,
+    "changed_ink": 9205,
+    "regions": 3,
+    "largest": 5580,
+    "ink": 63565,
+    "changed_frac": 0.14481,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_68",
+    "fixture": "opamp_sallen_key",
+    "panel": "TIE",
+    "ballots": "j1=RL",
+    "verified": "px_disk",
+    "size": [
+     2764,
+     1258
+    ],
+    "px_disk": [
+     2764,
+     1258
+    ],
+    "score": 0.15501,
+    "changed_ink": 11372,
+    "regions": 15,
+    "largest": 6760,
+    "ink": 73364,
+    "changed_frac": 0.15501,
+    "registration": {
+     "scale": 0.9745,
+     "dy": -1,
+     "dx": 36
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_69",
+    "fixture": "lc_output_filter",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2574,
+     884
+    ],
+    "px_disk": [
+     2574,
+     884
+    ],
+    "score": 0.03459,
+    "changed_ink": 2532,
+    "regions": 8,
+    "largest": 394,
+    "ink": 73209,
+    "changed_frac": 0.03459,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b4_pair_70",
+    "fixture": "lm2662",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2798,
+     628
+    ],
+    "px_disk": [
+     2798,
+     628
+    ],
+    "score": 0.18996,
+    "changed_ink": 5246,
+    "regions": 28,
+    "largest": 724,
+    "ink": 27617,
+    "changed_frac": 0.18996,
+    "registration": {
+     "scale": 0.9696,
+     "dy": -1,
+     "dx": 44
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_71",
+    "fixture": "hysteresis_comparator",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2724,
+     1314
+    ],
+    "px_disk": [
+     2724,
+     1314
+    ],
+    "score": 0.03651,
+    "changed_ink": 3276,
+    "regions": 11,
+    "largest": 570,
+    "ink": 89726,
+    "changed_frac": 0.03651,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b4_pair_72",
+    "fixture": "indicator_not_anchored",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2624,
+     1395
+    ],
+    "px_disk": [
+     2624,
+     1395
+    ],
+    "score": 0.05533,
+    "changed_ink": 3926,
+    "regions": 9,
+    "largest": 814,
+    "ink": 70960,
+    "changed_frac": 0.05533,
+    "registration": {
+     "scale": 0.9992,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b4_pair_73",
+    "fixture": "tps546c25",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     1752,
+     1455
+    ],
+    "px_disk": [
+     1752,
+     1455
+    ],
+    "score": 0.25542,
+    "changed_ink": 10327,
+    "regions": 33,
+    "largest": 4781,
+    "ink": 40432,
+    "changed_frac": 0.25542,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_74",
+    "fixture": "tps7h4012",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     1112,
+     1453
+    ],
+    "px_disk": [
+     1112,
+     1453
+    ],
+    "score": 0.20854,
+    "changed_ink": 7229,
+    "regions": 33,
+    "largest": 2856,
+    "ink": 34665,
+    "changed_frac": 0.20854,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_75",
+    "fixture": "rc_highpass",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2562,
+     1337
+    ],
+    "px_disk": [
+     2562,
+     1337
+    ],
+    "score": 0.17769,
+    "changed_ink": 17090,
+    "regions": 11,
+    "largest": 12715,
+    "ink": 96177,
+    "changed_frac": 0.17769,
+    "registration": {
+     "scale": 1.0017,
+     "dy": -1,
+     "dx": -49
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_77",
+    "fixture": "mcu_decoupling_congestion",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     1408,
+     1459
+    ],
+    "px_disk": [
+     1408,
+     1459
+    ],
+    "score": 0.15967,
+    "changed_ink": 4434,
+    "regions": 15,
+    "largest": 2947,
+    "ink": 27770,
+    "changed_frac": 0.15967,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_78",
+    "fixture": "lt8640",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     1344,
+     1448
+    ],
+    "px_disk": [
+     1344,
+     1448
+    ],
+    "score": 0.18458,
+    "changed_ink": 4610,
+    "regions": 6,
+    "largest": 3666,
+    "ink": 24976,
+    "changed_frac": 0.18458,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_79",
+    "fixture": "dual_ic_star_ground",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2786,
+     666
+    ],
+    "px_disk": [
+     2786,
+     666
+    ],
+    "score": 0.03014,
+    "changed_ink": 1178,
+    "regions": 6,
+    "largest": 373,
+    "ink": 39088,
+    "changed_frac": 0.03014,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b4_pair_80",
+    "fixture": "opamp_summing",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1972,
+     1406
+    ],
+    "px_disk": [
+     1972,
+     1406
+    ],
+    "score": 0.01661,
+    "changed_ink": 1131,
+    "regions": 8,
+    "largest": 207,
+    "ink": 68103,
+    "changed_frac": 0.01661,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b4_pair_81",
+    "fixture": "led_single_source",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2526,
+     1396
+    ],
+    "px_disk": [
+     2526,
+     1396
+    ],
+    "score": 0.00961,
+    "changed_ink": 753,
+    "regions": 5,
+    "largest": 525,
+    "ink": 78331,
+    "changed_frac": 0.00961,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b4_pair_82",
+    "fixture": "tps61088",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2806,
+     1266
+    ],
+    "px_disk": [
+     2806,
+     1266
+    ],
+    "score": 0.23205,
+    "changed_ink": 14647,
+    "regions": 18,
+    "largest": 6908,
+    "ink": 63121,
+    "changed_frac": 0.23205,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_83",
+    "fixture": "ltm4644",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     3000,
+     702
+    ],
+    "px_disk": [
+     3000,
+     702
+    ],
+    "score": 0.20304,
+    "changed_ink": 8084,
+    "regions": 19,
+    "largest": 6086,
+    "ink": 39814,
+    "changed_frac": 0.20304,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_84",
+    "fixture": "lt3045",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2244,
+     1412
+    ],
+    "px_disk": [
+     2244,
+     1412
+    ],
+    "score": 0.23143,
+    "changed_ink": 18733,
+    "regions": 37,
+    "largest": 6114,
+    "ink": 80945,
+    "changed_frac": 0.23143,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b4_pair_85",
+    "fixture": "common_source_amp",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2756,
+     1294
+    ],
+    "px_disk": [
+     2756,
+     1294
+    ],
+    "score": 0.00944,
+    "changed_ink": 616,
+    "regions": 4,
+    "largest": 270,
+    "ink": 65229,
+    "changed_frac": 0.00944,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b4_pair_86",
+    "fixture": "mosfet_high_side_switch",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1586,
+     1410
+    ],
+    "px_disk": [
+     1586,
+     1410
+    ],
+    "score": 0.01671,
+    "changed_ink": 783,
+    "regions": 5,
+    "largest": 190,
+    "ink": 46870,
+    "changed_frac": 0.01671,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b4_pair_87",
+    "fixture": "i2c_pullup_pair",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2130,
+     1424
+    ],
+    "px_disk": [
+     2130,
+     1424
+    ],
+    "score": 0.03769,
+    "changed_ink": 1867,
+    "regions": 8,
+    "largest": 384,
+    "ink": 49532,
+    "changed_frac": 0.03769,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b4_pair_88",
+    "fixture": "vdda_0r_filter",
+    "panel": "m1",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2760,
+     1333
+    ],
+    "px_disk": [
+     2760,
+     1333
+    ],
+    "score": 0.01952,
+    "changed_ink": 1390,
+    "regions": 4,
+    "largest": 575,
+    "ink": 71216,
+    "changed_frac": 0.01952,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b5_pair_89",
+    "fixture": "max38641",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2366,
+     1401
+    ],
+    "px_disk": [
+     2366,
+     1401
+    ],
+    "score": 0.24417,
+    "changed_ink": 20454,
+    "regions": 19,
+    "largest": 7724,
+    "ink": 83770,
+    "changed_frac": 0.24417,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b5_pair_90",
+    "fixture": "back_to_back_fet",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2162,
+     1395
+    ],
+    "px_disk": [
+     2162,
+     1395
+    ],
+    "score": 0.01593,
+    "changed_ink": 1260,
+    "regions": 5,
+    "largest": 346,
+    "ink": 79077,
+    "changed_frac": 0.01593,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b5_pair_91",
+    "fixture": "diff_pair_mirror",
+    "panel": "m1",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2812,
+     587
+    ],
+    "px_disk": [
+     2812,
+     587
+    ],
+    "score": 0.0132,
+    "changed_ink": 418,
+    "regions": 4,
+    "largest": 146,
+    "ink": 31671,
+    "changed_frac": 0.0132,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b5_pair_92",
+    "fixture": "tlv70033",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2728,
+     721
+    ],
+    "px_disk": [
+     2728,
+     721
+    ],
+    "score": 0.03963,
+    "changed_ink": 1418,
+    "regions": 6,
+    "largest": 268,
+    "ink": 35780,
+    "changed_frac": 0.03963,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b5_pair_93",
+    "fixture": "timer_555_pwm",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2832,
+     617
+    ],
+    "px_disk": [
+     2832,
+     617
+    ],
+    "score": 0.06106,
+    "changed_ink": 1370,
+    "regions": 8,
+    "largest": 502,
+    "ink": 22436,
+    "changed_frac": 0.06106,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b5_pair_94",
+    "fixture": "mcu_quad_decoupling",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2440,
+     1442
+    ],
+    "px_disk": [
+     2440,
+     1442
+    ],
+    "score": 0.03911,
+    "changed_ink": 1891,
+    "regions": 9,
+    "largest": 259,
+    "ink": 48351,
+    "changed_frac": 0.03911,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   }
+  ]
+ },
+ {
+  "record": "drift_2026-10-30/r6",
+  "head": "now",
+  "base": "r6",
+  "floor": 0.065,
+  "n": 29,
+  "below": 29,
+  "unverified": 0,
+  "before": {
+   "win": 5,
+   "tie": 11,
+   "loss": 13
+  },
+  "after": {
+   "win": 0,
+   "tie": 29,
+   "loss": 0
+  },
+  "pairs": [
+   {
+    "pair": "b1_pair_01",
+    "fixture": "lm2662",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2798,
+     628
+    ],
+    "px_disk": [
+     2798,
+     628
+    ],
+    "score": 0.05036,
+    "changed_ink": 1397,
+    "regions": 5,
+    "largest": 410,
+    "ink": 27739,
+    "changed_frac": 0.05036,
+    "registration": {
+     "scale": 1.0348,
+     "dy": 0,
+     "dx": -47
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_02",
+    "fixture": "adp5052",
+    "panel": "TIE",
+    "ballots": "j1=TT",
+    "verified": "px_disk",
+    "size": [
+     2844,
+     1400
+    ],
+    "px_disk": [
+     2844,
+     1400
+    ],
+    "score": 0.00232,
+    "changed_ink": 152,
+    "regions": 1,
+    "largest": 152,
+    "ink": 65467,
+    "changed_frac": 0.00232,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_03",
+    "fixture": "vdda_bead_filter",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2760,
+     1333
+    ],
+    "px_disk": [
+     2760,
+     1333
+    ],
+    "score": 0.0194,
+    "changed_ink": 1390,
+    "regions": 4,
+    "largest": 575,
+    "ink": 71634,
+    "changed_frac": 0.0194,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_05",
+    "fixture": "series_vref",
+    "panel": "r6",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2718,
+     1225
+    ],
+    "px_disk": [
+     2718,
+     1225
+    ],
+    "score": 0.01885,
+    "changed_ink": 1544,
+    "regions": 6,
+    "largest": 331,
+    "ink": 81911,
+    "changed_frac": 0.01885,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_06",
+    "fixture": "ferrite_bead_pi",
+    "panel": "r6",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2602,
+     1157
+    ],
+    "px_disk": [
+     2602,
+     1157
+    ],
+    "score": 0.03048,
+    "changed_ink": 2624,
+    "regions": 4,
+    "largest": 1097,
+    "ink": 86094,
+    "changed_frac": 0.03048,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_07",
+    "fixture": "same_net_doubled_wire",
+    "panel": "TIE",
+    "ballots": "j1=RT",
+    "verified": "px_disk",
+    "size": [
+     2744,
+     1169
+    ],
+    "px_disk": [
+     2744,
+     1169
+    ],
+    "score": 0.01706,
+    "changed_ink": 1068,
+    "regions": 6,
+    "largest": 193,
+    "ink": 62585,
+    "changed_frac": 0.01706,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_08",
+    "fixture": "vdda_0r_filter",
+    "panel": "r6",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2760,
+     1333
+    ],
+    "px_disk": [
+     2760,
+     1333
+    ],
+    "score": 0.01952,
+    "changed_ink": 1390,
+    "regions": 4,
+    "largest": 575,
+    "ink": 71216,
+    "changed_frac": 0.01952,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_09",
+    "fixture": "mcu_reset_button",
+    "panel": "TIE",
+    "ballots": "j1=LT",
+    "verified": "px_disk",
+    "size": [
+     2766,
+     1235
+    ],
+    "px_disk": [
+     2766,
+     1235
+    ],
+    "score": 0.02101,
+    "changed_ink": 1194,
+    "regions": 4,
+    "largest": 503,
+    "ink": 56826,
+    "changed_frac": 0.02101,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_12",
+    "fixture": "debug_header_bdm26",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2818,
+     921
+    ],
+    "px_disk": [
+     2818,
+     921
+    ],
+    "score": 0.00809,
+    "changed_ink": 454,
+    "regions": 4,
+    "largest": 286,
+    "ink": 56131,
+    "changed_frac": 0.00809,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_13",
+    "fixture": "signal_bus_crossing",
+    "panel": "r6",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2814,
+     831
+    ],
+    "px_disk": [
+     2814,
+     831
+    ],
+    "score": 0.00968,
+    "changed_ink": 410,
+    "regions": 3,
+    "largest": 218,
+    "ink": 42361,
+    "changed_frac": 0.00968,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_14",
+    "fixture": "mcu_decoupling_congestion",
+    "panel": "r6",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     1408,
+     1459
+    ],
+    "px_disk": [
+     1408,
+     1459
+    ],
+    "score": 0.02611,
+    "changed_ink": 636,
+    "regions": 6,
+    "largest": 111,
+    "ink": 24362,
+    "changed_frac": 0.02611,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_15",
+    "fixture": "timer_555_pwm",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2832,
+     617
+    ],
+    "px_disk": [
+     2832,
+     617
+    ],
+    "score": 0.01209,
+    "changed_ink": 264,
+    "regions": 2,
+    "largest": 146,
+    "ink": 21830,
+    "changed_frac": 0.01209,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_16",
+    "fixture": "mcu_reset_pullup",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2762,
+     1357
+    ],
+    "px_disk": [
+     2762,
+     1357
+    ],
+    "score": 0.02071,
+    "changed_ink": 1396,
+    "regions": 4,
+    "largest": 593,
+    "ink": 67413,
+    "changed_frac": 0.02071,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_17",
+    "fixture": "mcu_quad_decoupling",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2440,
+     1442
+    ],
+    "px_disk": [
+     2440,
+     1442
+    ],
+    "score": 0.03573,
+    "changed_ink": 1724,
+    "regions": 8,
+    "largest": 245,
+    "ink": 48257,
+    "changed_frac": 0.03573,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_19",
+    "fixture": "indicator_not_anchored",
+    "panel": "now",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2624,
+     1395
+    ],
+    "px_disk": [
+     2624,
+     1395
+    ],
+    "score": 0.04991,
+    "changed_ink": 3939,
+    "regions": 9,
+    "largest": 812,
+    "ink": 78923,
+    "changed_frac": 0.04991,
+    "registration": {
+     "scale": 1.0017,
+     "dy": 0,
+     "dx": -1
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_20",
+    "fixture": "usb_front_end_c",
+    "panel": "r6",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2816,
+     1096
+    ],
+    "px_disk": [
+     2816,
+     1096
+    ],
+    "score": 0.02065,
+    "changed_ink": 1588,
+    "regions": 8,
+    "largest": 377,
+    "ink": 76919,
+    "changed_frac": 0.02065,
+    "registration": {
+     "scale": 1.0322,
+     "dy": 0,
+     "dx": -46
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_21",
+    "fixture": "diff_pair_mirror",
+    "panel": "r6",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2812,
+     587
+    ],
+    "px_disk": [
+     2812,
+     587
+    ],
+    "score": 0.0132,
+    "changed_ink": 418,
+    "regions": 4,
+    "largest": 146,
+    "ink": 31671,
+    "changed_frac": 0.0132,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b1_pair_22",
+    "fixture": "lmr33630",
+    "panel": "TIE",
+    "ballots": "j1=LT",
+    "verified": "px_disk",
+    "size": [
+     2612,
+     1410
+    ],
+    "px_disk": [
+     2612,
+     1410
+    ],
+    "score": 0.01208,
+    "changed_ink": 860,
+    "regions": 8,
+    "largest": 302,
+    "ink": 71197,
+    "changed_frac": 0.01208,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_23",
+    "fixture": "four_sided_chip",
+    "panel": "now",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2264,
+     1429
+    ],
+    "px_disk": [
+     2264,
+     1429
+    ],
+    "score": 0.04557,
+    "changed_ink": 2445,
+    "regions": 18,
+    "largest": 613,
+    "ink": 53658,
+    "changed_frac": 0.04557,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_24",
+    "fixture": "mcu_reset_supervisor",
+    "panel": "r6",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2790,
+     1109
+    ],
+    "px_disk": [
+     2790,
+     1109
+    ],
+    "score": 0.01753,
+    "changed_ink": 916,
+    "regions": 4,
+    "largest": 395,
+    "ink": 52248,
+    "changed_frac": 0.01753,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_25",
+    "fixture": "i2c_pullup_pair",
+    "panel": "TIE",
+    "ballots": "j1=RL",
+    "verified": "px_disk",
+    "size": [
+     2130,
+     1424
+    ],
+    "px_disk": [
+     2130,
+     1424
+    ],
+    "score": 0.03769,
+    "changed_ink": 1867,
+    "regions": 8,
+    "largest": 384,
+    "ink": 49532,
+    "changed_frac": 0.03769,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_27",
+    "fixture": "crystal_rotated",
+    "panel": "r6",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2524,
+     1355
+    ],
+    "px_disk": [
+     2524,
+     1355
+    ],
+    "score": 0.01522,
+    "changed_ink": 1638,
+    "regions": 7,
+    "largest": 287,
+    "ink": 107651,
+    "changed_frac": 0.01522,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_28",
+    "fixture": "ldo_3v3_board",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2536,
+     1419
+    ],
+    "px_disk": [
+     2536,
+     1419
+    ],
+    "score": 0.01938,
+    "changed_ink": 1149,
+    "regions": 4,
+    "largest": 472,
+    "ink": 59297,
+    "changed_frac": 0.01938,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_29",
+    "fixture": "flasher_astable",
+    "panel": "r6",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2808,
+     1202
+    ],
+    "px_disk": [
+     2808,
+     1202
+    ],
+    "score": 0.03523,
+    "changed_ink": 1301,
+    "regions": 7,
+    "largest": 254,
+    "ink": 36931,
+    "changed_frac": 0.03523,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_30",
+    "fixture": "usb_front_end_micro",
+    "panel": "r6",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2806,
+     899
+    ],
+    "px_disk": [
+     2806,
+     899
+    ],
+    "score": 0.01605,
+    "changed_ink": 765,
+    "regions": 3,
+    "largest": 381,
+    "ink": 47662,
+    "changed_frac": 0.01605,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_32",
+    "fixture": "mosfet_gate_drive",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2794,
+     1116
+    ],
+    "px_disk": [
+     2794,
+     1116
+    ],
+    "score": 0.01625,
+    "changed_ink": 731,
+    "regions": 5,
+    "largest": 280,
+    "ink": 44987,
+    "changed_frac": 0.01625,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_33",
+    "fixture": "bus_with_third_consumer",
+    "panel": "r6",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2840,
+     700
+    ],
+    "px_disk": [
+     2840,
+     700
+    ],
+    "score": 0.01972,
+    "changed_ink": 444,
+    "regions": 4,
+    "largest": 124,
+    "ink": 22520,
+    "changed_frac": 0.01972,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_34",
+    "fixture": "i2c_bidir_ports",
+    "panel": "r6",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2690,
+     1400
+    ],
+    "px_disk": [
+     2690,
+     1400
+    ],
+    "score": 0.04851,
+    "changed_ink": 3678,
+    "regions": 8,
+    "largest": 785,
+    "ink": 75823,
+    "changed_frac": 0.04851,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   },
+   {
+    "pair": "b2_pair_37",
+    "fixture": "qspi_flash_bootsel",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     1424,
+     1437
+    ],
+    "px_disk": [
+     1424,
+     1437
+    ],
+    "score": 0.01337,
+    "changed_ink": 569,
+    "regions": 4,
+    "largest": 249,
+    "ink": 42549,
+    "changed_frac": 0.01337,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": true
+   }
+  ]
+ },
+ {
+  "record": "osc4_3000",
+  "head": "head",
+  "base": "base",
+  "floor": 0.065,
+  "n": 11,
+  "below": 0,
+  "unverified": 0,
+  "before": {
+   "win": 7,
+   "tie": 2,
+   "loss": 2
+  },
+  "after": {
+   "win": 7,
+   "tie": 2,
+   "loss": 2
+  },
+  "pairs": [
+   {
+    "pair": "b1_pair_02",
+    "fixture": "usb3300",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2762,
+     1450
+    ],
+    "px_disk": [
+     2762,
+     1450
+    ],
+    "score": 0.62653,
+    "changed_ink": 58699,
+    "regions": 84,
+    "largest": 9070,
+    "ink": 93689,
+    "changed_frac": 0.62653,
+    "registration": {
+     "scale": 1.2607,
+     "dy": -258,
+     "dx": -347
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_05",
+    "fixture": "mcp2515",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2961,
+     837
+    ],
+    "px_disk": [
+     2961,
+     837
+    ],
+    "score": 0.16326,
+    "changed_ink": 6469,
+    "regions": 18,
+    "largest": 2872,
+    "ink": 39624,
+    "changed_frac": 0.16326,
+    "registration": {
+     "scale": 1.4179,
+     "dy": 0,
+     "dx": -586
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_06",
+    "fixture": "usb2514b",
+    "panel": "base",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2861,
+     1372
+    ],
+    "px_disk": [
+     2861,
+     1372
+    ],
+    "score": 0.28659,
+    "changed_ink": 19292,
+    "regions": 67,
+    "largest": 7553,
+    "ink": 67316,
+    "changed_frac": 0.28659,
+    "registration": {
+     "scale": 0.9843,
+     "dy": 0,
+     "dx": 56
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_07",
+    "fixture": "lan8720a",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2953,
+     1289
+    ],
+    "px_disk": [
+     2953,
+     1289
+    ],
+    "score": 0.58169,
+    "changed_ink": 24826,
+    "regions": 79,
+    "largest": 8310,
+    "ink": 42679,
+    "changed_frac": 0.58169,
+    "registration": {
+     "scale": 0.6467,
+     "dy": -179,
+     "dx": -127
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_08",
+    "fixture": "atmega328p",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2554,
+     1449
+    ],
+    "px_disk": [
+     2554,
+     1449
+    ],
+    "score": 0.21829,
+    "changed_ink": 13822,
+    "regions": 27,
+    "largest": 5031,
+    "ink": 63319,
+    "changed_frac": 0.21829,
+    "registration": {
+     "scale": 0.9528,
+     "dy": -1,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_09",
+    "fixture": "atmega32u4",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2850,
+     1247
+    ],
+    "px_disk": [
+     2850,
+     1247
+    ],
+    "score": 0.26262,
+    "changed_ink": 19997,
+    "regions": 35,
+    "largest": 9580,
+    "ink": 76145,
+    "changed_frac": 0.26262,
+    "registration": {
+     "scale": 1.0851,
+     "dy": -59,
+     "dx": 26
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_10",
+    "fixture": "nrf52832",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2870,
+     1074
+    ],
+    "px_disk": [
+     2870,
+     1074
+    ],
+    "score": 0.3208,
+    "changed_ink": 15474,
+    "regions": 33,
+    "largest": 5585,
+    "ink": 48235,
+    "changed_frac": 0.3208,
+    "registration": {
+     "scale": 0.8079,
+     "dy": 53,
+     "dx": 1
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_12",
+    "fixture": "w5500",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2839,
+     1387
+    ],
+    "px_disk": [
+     2839,
+     1387
+    ],
+    "score": 0.4266,
+    "changed_ink": 30477,
+    "regions": 54,
+    "largest": 12764,
+    "ink": 71441,
+    "changed_frac": 0.4266,
+    "registration": {
+     "scale": 0.7533,
+     "dy": -89,
+     "dx": -54
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_13",
+    "fixture": "ch340g",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2819,
+     1333
+    ],
+    "px_disk": [
+     2819,
+     1333
+    ],
+    "score": 0.49086,
+    "changed_ink": 37042,
+    "regions": 44,
+    "largest": 25150,
+    "ink": 75463,
+    "changed_frac": 0.49086,
+    "registration": {
+     "scale": 0.7959,
+     "dy": -172,
+     "dx": 288
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_14",
+    "fixture": "lpc1768",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2471,
+     1458
+    ],
+    "px_disk": [
+     2471,
+     1458
+    ],
+    "score": 0.3158,
+    "changed_ink": 32721,
+    "regions": 51,
+    "largest": 14776,
+    "ink": 103613,
+    "changed_frac": 0.3158,
+    "registration": {
+     "scale": 0.9892,
+     "dy": -6,
+     "dx": -37
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_15",
+    "fixture": "rp2350a",
+    "panel": "base",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2953,
+     1362
+    ],
+    "px_disk": [
+     2953,
+     1362
+    ],
+    "score": 0.48092,
+    "changed_ink": 74138,
+    "regions": 230,
+    "largest": 20162,
+    "ink": 154158,
+    "changed_frac": 0.48092,
+    "registration": {
+     "scale": 1.6891,
+     "dy": -169,
+     "dx": 17
+    },
+    "below": false
+   }
+  ]
+ },
+ {
+  "record": "osc4_3000/r3",
+  "head": "head",
+  "base": "base",
+  "floor": 0.065,
+  "n": 14,
+  "below": 0,
+  "unverified": 0,
+  "before": {
+   "win": 10,
+   "tie": 2,
+   "loss": 2
+  },
+  "after": {
+   "win": 10,
+   "tie": 2,
+   "loss": 2
+  },
+  "pairs": [
+   {
+    "pair": "b1_pair_02",
+    "fixture": "enc28j60",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2840,
+     1427
+    ],
+    "px_disk": [
+     2840,
+     1427
+    ],
+    "score": 0.59422,
+    "changed_ink": 70159,
+    "regions": 66,
+    "largest": 34295,
+    "ink": 118070,
+    "changed_frac": 0.59422,
+    "registration": {
+     "scale": 1.1755,
+     "dy": -129,
+     "dx": 14
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_03",
+    "fixture": "ft4232h",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2866,
+     1347
+    ],
+    "px_disk": [
+     2866,
+     1347
+    ],
+    "score": 0.18335,
+    "changed_ink": 17680,
+    "regions": 47,
+    "largest": 5128,
+    "ink": 96426,
+    "changed_frac": 0.18335,
+    "registration": {
+     "scale": 1.245,
+     "dy": -2,
+     "dx": 1
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_04",
+    "fixture": "fe1_1s",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2848,
+     1302
+    ],
+    "px_disk": [
+     2848,
+     1302
+    ],
+    "score": 0.19882,
+    "changed_ink": 11404,
+    "regions": 29,
+    "largest": 4349,
+    "ink": 57357,
+    "changed_frac": 0.19882,
+    "registration": {
+     "scale": 0.7384,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_06",
+    "fixture": "lpc11u24",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2864,
+     861
+    ],
+    "px_disk": [
+     2864,
+     861
+    ],
+    "score": 0.12657,
+    "changed_ink": 5073,
+    "regions": 25,
+    "largest": 2839,
+    "ink": 40080,
+    "changed_frac": 0.12657,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_07",
+    "fixture": "pcm2902",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2866,
+     577
+    ],
+    "px_disk": [
+     2866,
+     577
+    ],
+    "score": 0.24749,
+    "changed_ink": 11709,
+    "regions": 41,
+    "largest": 4345,
+    "ink": 47311,
+    "changed_frac": 0.24749,
+    "registration": {
+     "scale": 1.0504,
+     "dy": 0,
+     "dx": -46
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_09",
+    "fixture": "cc2500",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2837,
+     1341
+    ],
+    "px_disk": [
+     2837,
+     1341
+    ],
+    "score": 0.71588,
+    "changed_ink": 60222,
+    "regions": 69,
+    "largest": 38262,
+    "ink": 84123,
+    "changed_frac": 0.71588,
+    "registration": {
+     "scale": 0.8242,
+     "dy": 240,
+     "dx": -53
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_10",
+    "fixture": "ch32v305",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2859,
+     1174
+    ],
+    "px_disk": [
+     2859,
+     1174
+    ],
+    "score": 0.28119,
+    "changed_ink": 15185,
+    "regions": 30,
+    "largest": 6051,
+    "ink": 54003,
+    "changed_frac": 0.28119,
+    "registration": {
+     "scale": 0.884,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_11",
+    "fixture": "ksz8081",
+    "panel": "base",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2860,
+     803
+    ],
+    "px_disk": [
+     2860,
+     803
+    ],
+    "score": 0.67625,
+    "changed_ink": 39693,
+    "regions": 104,
+    "largest": 20877,
+    "ink": 58696,
+    "changed_frac": 0.67625,
+    "registration": {
+     "scale": 0.8222,
+     "dy": 81,
+     "dx": 486
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_13",
+    "fixture": "stm32f072",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "px_disk",
+    "size": [
+     2884,
+     1413
+    ],
+    "px_disk": [
+     2884,
+     1413
+    ],
+    "score": 0.51031,
+    "changed_ink": 73669,
+    "regions": 161,
+    "largest": 12266,
+    "ink": 144360,
+    "changed_frac": 0.51031,
+    "registration": {
+     "scale": 1.6891,
+     "dy": -87,
+     "dx": 22
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_14",
+    "fixture": "pic18f45k50",
+    "panel": "base",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2602,
+     1459
+    ],
+    "px_disk": [
+     2602,
+     1459
+    ],
+    "score": 0.51616,
+    "changed_ink": 67793,
+    "regions": 66,
+    "largest": 30845,
+    "ink": 131340,
+    "changed_frac": 0.51616,
+    "registration": {
+     "scale": 1.3287,
+     "dy": 310,
+     "dx": 58
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_15",
+    "fixture": "dp83848",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "px_disk",
+    "size": [
+     2555,
+     1449
+    ],
+    "px_disk": [
+     2555,
+     1449
+    ],
+    "score": 0.24518,
+    "changed_ink": 19184,
+    "regions": 59,
+    "largest": 3618,
+    "ink": 78243,
+    "changed_frac": 0.24518,
+    "registration": {
+     "scale": 1.0583,
+     "dy": -1,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_16",
+    "fixture": "mcp25625",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2868,
+     905
+    ],
+    "px_disk": [
+     2868,
+     905
+    ],
+    "score": 0.55413,
+    "changed_ink": 31376,
+    "regions": 47,
+    "largest": 11104,
+    "ink": 56622,
+    "changed_frac": 0.55413,
+    "registration": {
+     "scale": 0.9892,
+     "dy": -7,
+     "dx": 14
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_18",
+    "fixture": "sc16is752",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2962,
+     788
+    ],
+    "px_disk": [
+     2962,
+     788
+    ],
+    "score": 0.43353,
+    "changed_ink": 13872,
+    "regions": 31,
+    "largest": 8224,
+    "ink": 31998,
+    "changed_frac": 0.43353,
+    "registration": {
+     "scale": 0.6549,
+     "dy": 17,
+     "dx": -1
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_19",
+    "fixture": "rp2350b",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "px_disk",
+    "size": [
+     2958,
+     1101
+    ],
+    "px_disk": [
+     2958,
+     1101
+    ],
+    "score": 0.23099,
+    "changed_ink": 10973,
+    "regions": 42,
+    "largest": 2076,
+    "ink": 47505,
+    "changed_frac": 0.23099,
+    "registration": {
+     "scale": 0.7589,
+     "dy": 57,
+     "dx": -77
+    },
+    "below": false
+   }
+  ]
+ },
+ {
+  "record": "osc4_3000/r4",
+  "head": "head",
+  "base": "base",
+  "floor": 0.065,
+  "n": 11,
+  "below": 0,
+  "unverified": 0,
+  "before": {
+   "win": 9,
+   "tie": 1,
+   "loss": 1
+  },
+  "after": {
+   "win": 9,
+   "tie": 1,
+   "loss": 1
+  },
+  "pairs": [
+   {
+    "pair": "b1_pair_02",
+    "fixture": "sx1276",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "exact_png",
+    "size": [
+     2851,
+     1132
+    ],
+    "px_disk": [],
+    "score": 0.55802,
+    "changed_ink": 54391,
+    "regions": 69,
+    "largest": 17690,
+    "ink": 97471,
+    "changed_frac": 0.55802,
+    "registration": {
+     "scale": 1.3353,
+     "dy": 122,
+     "dx": 198
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_05",
+    "fixture": "max14830",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "exact_png",
+    "size": [
+     2678,
+     1454
+    ],
+    "px_disk": [],
+    "score": 0.28334,
+    "changed_ink": 27397,
+    "regions": 44,
+    "largest": 17935,
+    "ink": 96692,
+    "changed_frac": 0.28334,
+    "registration": {
+     "scale": 1.332,
+     "dy": 32,
+     "dx": 66
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_06",
+    "fixture": "stm32g431",
+    "panel": "TIE",
+    "ballots": "j1=LR",
+    "verified": "exact_png",
+    "size": [
+     2868,
+     1430
+    ],
+    "px_disk": [],
+    "score": 0.42512,
+    "changed_ink": 22077,
+    "regions": 80,
+    "largest": 6007,
+    "ink": 51931,
+    "changed_frac": 0.42512,
+    "registration": {
+     "scale": 0.6355,
+     "dy": -36,
+     "dx": 44
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_07",
+    "fixture": "dp83825i",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "exact_png",
+    "size": [
+     2598,
+     1458
+    ],
+    "px_disk": [],
+    "score": 0.18058,
+    "changed_ink": 12387,
+    "regions": 11,
+    "largest": 7237,
+    "ink": 68597,
+    "changed_frac": 0.18058,
+    "registration": {
+     "scale": 0.9794,
+     "dy": -1,
+     "dx": -1
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_08",
+    "fixture": "atmega1284p",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "exact_png",
+    "size": [
+     2552,
+     1455
+    ],
+    "px_disk": [],
+    "score": 0.40549,
+    "changed_ink": 33088,
+    "regions": 59,
+    "largest": 13752,
+    "ink": 81601,
+    "changed_frac": 0.40549,
+    "registration": {
+     "scale": 0.9247,
+     "dy": -15,
+     "dx": -5
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_09",
+    "fixture": "atsamd21e",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "exact_png",
+    "size": [
+     2897,
+     1461
+    ],
+    "px_disk": [],
+    "score": 0.31329,
+    "changed_ink": 18433,
+    "regions": 46,
+    "largest": 6343,
+    "ink": 58837,
+    "changed_frac": 0.31329,
+    "registration": {
+     "scale": 1.1932,
+     "dy": -31,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_10",
+    "fixture": "mcp2517fd",
+    "panel": "base",
+    "ballots": "j1=LL",
+    "verified": "exact_png",
+    "size": [
+     2863,
+     1037
+    ],
+    "px_disk": [],
+    "score": 0.41109,
+    "changed_ink": 15212,
+    "regions": 36,
+    "largest": 4563,
+    "ink": 37004,
+    "changed_frac": 0.41109,
+    "registration": {
+     "scale": 0.9818,
+     "dy": 0,
+     "dx": 26
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_12",
+    "fixture": "tusb2036",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "exact_png",
+    "size": [
+     2866,
+     1177
+    ],
+    "px_disk": [],
+    "score": 0.22779,
+    "changed_ink": 8030,
+    "regions": 31,
+    "largest": 4172,
+    "ink": 35252,
+    "changed_frac": 0.22779,
+    "registration": {
+     "scale": 1.0,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_13",
+    "fixture": "cy7c68013a",
+    "panel": "head",
+    "ballots": "j1=RR",
+    "verified": "exact_png",
+    "size": [
+     2963,
+     994
+    ],
+    "px_disk": [],
+    "score": 0.23873,
+    "changed_ink": 9738,
+    "regions": 42,
+    "largest": 1830,
+    "ink": 40790,
+    "changed_frac": 0.23873,
+    "registration": {
+     "scale": 0.8884,
+     "dy": 20,
+     "dx": 0
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_14",
+    "fixture": "esp32c3",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "exact_png",
+    "size": [
+     2853,
+     1115
+    ],
+    "px_disk": [],
+    "score": 0.273,
+    "changed_ink": 25662,
+    "regions": 49,
+    "largest": 4362,
+    "ink": 93999,
+    "changed_frac": 0.273,
+    "registration": {
+     "scale": 1.1638,
+     "dy": 1,
+     "dx": -37
+    },
+    "below": false
+   },
+   {
+    "pair": "b1_pair_15",
+    "fixture": "nrf52810",
+    "panel": "head",
+    "ballots": "j1=LL",
+    "verified": "exact_png",
+    "size": [
+     2645,
+     1449
+    ],
+    "px_disk": [],
+    "score": 0.36602,
+    "changed_ink": 35430,
+    "regions": 61,
+    "largest": 6703,
+    "ink": 96799,
+    "changed_frac": 0.36602,
+    "registration": {
+     "scale": 1.1667,
+     "dy": 0,
+     "dx": 0
+    },
+    "below": false
+   }
+  ]
+ }
+]

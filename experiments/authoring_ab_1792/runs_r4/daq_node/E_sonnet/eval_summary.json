@@ -1,0 +1,56 @@
+{
+ "arm_dir": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r4/daq_node/E_sonnet",
+ "erc": {},
+ "erc_errors": 0,
+ "sheets": 1,
+ "netlist_exact": true,
+ "netlist_missing": [],
+ "netlist_extra": [],
+ "footprint_mismatch": [],
+ "refs": 89,
+ "score_lex_nospec": [
+  4,
+  21,
+  140,
+  153
+ ],
+ "score_kinds": {
+  "lethal:power_glyph_on_body": 2,
+  "lethal:power_glyph_on_label": 1,
+  "lethal:inter_net_wire_crossing": 1,
+  "hard:label_on_connector_strip": 6,
+  "hard:label_inside_body": 13,
+  "hard:label_over_pin_text": 1,
+  "hard:label_over_label": 1
+ },
+ "sch_pages": [
+  "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r4/daq_node/E_sonnet/_eval/sch_p1.png"
+ ],
+ "sch_stats": {
+  "wire": 241,
+  "label": 71,
+  "global_label": 78,
+  "hierarchical_label": 0,
+  "junction": 3,
+  "no_connect": 6,
+  "power_symbols": 114
+ },
+ "drc": {
+  "warning:silk_overlap": 36,
+  "warning:via_dangling": 1
+ },
+ "drc_errors": 0,
+ "unconnected": 3,
+ "parity_items": 0,
+ "parity_kinds": {},
+ "board_mm": [
+  100.0,
+  85.0
+ ],
+ "board_area_mm2": 8500.0,
+ "track_mm": 3016.4,
+ "segments": 823,
+ "vias": 114,
+ "zones": 1,
+ "pcb_render": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r4/daq_node/E_sonnet/_eval/pcb.png"
+}

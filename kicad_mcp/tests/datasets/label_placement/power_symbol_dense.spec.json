@@ -1,0 +1,13 @@
+{
+  "_comment": "Toy B5 — Four 0603 decoupling caps placed in a tight horizontal row, each with +3V3 and GND nets. The power-symbol emitter produces 4 +3V3 rail symbols (extending UP from each cap's top pin) and 4 GND triangles (extending DOWN from each cap's bottom pin). Tests that adjacent power symbols at 15.24 mm pin-X spacing don't overlap each other. This is the same failure mode 'annotation-dedup: power_symbol GND/+3V3 still overlap' fires on solar_charger and decoupler_chain.",
+  "parts": [
+    { "ref": "C1", "value": "100n", "footprint": "0603", "at_mm": [60.96, 76.20] },
+    { "ref": "C2", "value": "100n", "footprint": "0603", "at_mm": [76.20, 76.20] },
+    { "ref": "C3", "value": "100n", "footprint": "0603", "at_mm": [91.44, 76.20] },
+    { "ref": "C4", "value": "100n", "footprint": "0603", "at_mm": [106.68, 76.20] }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["C1", "1"], ["C2", "1"], ["C3", "1"], ["C4", "1"]] },
+    { "name": "GND",  "nodes": [["C1", "2"], ["C2", "2"], ["C3", "2"], ["C4", "2"]] }
+  ]
+}

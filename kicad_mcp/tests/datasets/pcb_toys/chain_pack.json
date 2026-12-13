@@ -1,0 +1,142 @@
+{
+  "circuit_spec": {
+    "board": {
+      "design_rules": {
+        "default_clearance_mm": 0.2,
+        "default_track_width_mm": 0.25,
+        "min_clearance_mm": 0.15,
+        "min_track_width_mm": 0.15
+      },
+      "fab_profile": "generic_2layer",
+      "layers": 2
+    },
+    "nets": [
+      {
+        "name": "IN",
+        "nodes": [
+          [
+            "R1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "N1",
+        "nodes": [
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "R2",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "N2",
+        "nodes": [
+          [
+            "R2",
+            "2"
+          ],
+          [
+            "R3",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "N3",
+        "nodes": [
+          [
+            "R3",
+            "2"
+          ],
+          [
+            "R4",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "N4",
+        "nodes": [
+          [
+            "R4",
+            "2"
+          ],
+          [
+            "R5",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "N5",
+        "nodes": [
+          [
+            "R5",
+            "2"
+          ],
+          [
+            "R6",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "OUT",
+        "nodes": [
+          [
+            "R6",
+            "2"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "footprint": "1206",
+        "ref": "R1",
+        "subsystem": "chain",
+        "value": "1k"
+      },
+      {
+        "footprint": "0402",
+        "ref": "R2",
+        "subsystem": "chain",
+        "value": "1k"
+      },
+      {
+        "footprint": "0805",
+        "ref": "R3",
+        "subsystem": "chain",
+        "value": "1k"
+      },
+      {
+        "footprint": "0603",
+        "ref": "R4",
+        "subsystem": "chain",
+        "value": "1k"
+      },
+      {
+        "footprint": "1206",
+        "ref": "R5",
+        "subsystem": "chain",
+        "value": "1k"
+      },
+      {
+        "footprint": "0402",
+        "ref": "R6",
+        "subsystem": "chain",
+        "value": "1k"
+      }
+    ]
+  },
+  "isolates": "packing order vs wirelength on a chain",
+  "name": "chain_pack",
+  "placed": true,
+  "recipe": null,
+  "tag": "T6"
+}

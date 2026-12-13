@@ -1,0 +1,52 @@
+{
+  "_comment": "Transimpedance amplifier / photodiode front-end (research note opamp_circuits.md Rank 6). U1 is a REAL dual op-amp (Amplifier_Operational:LM358, multi-unit + derived): gate A = unit 1 (pin 1=OUT, 2=-IN, 3=+IN), the shared V+/V- supply on unit 3 (pin 8=V+, 4=V-). TIA signature: a current-source input (photodiode D1, cathode K -> -IN, anode A -> GND for the reverse-bias-to-GND config) drives the -IN virtual-ground node DIRECTLY -- NO series input resistor (this is THE discriminator vs the inverting amp, whose -IN is {Rin, Rf}). The transimpedance resistor Rf feeds OUT back to -IN, and a small feedback capacitor Cf sits IN PARALLEL with Rf across the SAME OUT<->-IN node pair (the compensation cap that stabilises the diode-capacitance pole). +IN is tied to GND (the bias reference). Vout = -I*Rf. The transimpedance_amp Primitive keeps KiCad's default gate orientation (+IN-up/-IN-down) and draws the Rf||Cf feedback pair as a STACKED PARALLEL pair of wire rows below the body (Rf on the near row, Cf one row deeper) -- the novel two-element same-node-pair feedback geometry -- owning OUT + -IN (NINV) via handled_nets (the W1 wire-vs-label win). The photodiode flows left->right into the -IN row; GND / V+ / V- are NEVER claimed (left to the power-symbol router). Pins resolved by ROLE (name/type), never number.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LM358",
+      "symbol": "Amplifier_Operational:LM358", "footprint": "SOIC-8",
+      "subsystem": "tia", "sheet": "main",
+      "at_mm": [110.0, 90.0],
+      "purpose": "Op-amp wired as a transimpedance (current-to-voltage) amplifier. Gate A (unit 1): pin 1=OUT, 2=-IN, 3=+IN. Supply (unit 3): pin 8=V+, 4=V-. -IN is the virtual ground the photodiode current flows into; +IN is grounded; OUT exits right." },
+
+    { "ref": "D1", "value": "BPW34",
+      "symbol": "Device:D_Photo", "footprint": "D_SOD-123",
+      "subsystem": "tia", "sheet": "main",
+      "at_mm": [92.0, 87.0], "rotation_deg": 270.0,
+      "purpose": "Photodiode current source. Cathode K (pad 1) -> -IN (NINV, the virtual ground); anode A (pad 2) -> GND (reverse-bias-to-GND config). Feeds the input current DIRECTLY into -IN with NO series resistor -- the TIA fingerprint." },
+
+    { "ref": "Rf", "value": "1M",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "tia", "sheet": "main",
+      "at_mm": [110.0, 108.0],
+      "rotation_deg": 90.0,
+      "purpose": "Transimpedance (feedback) resistor: OUT (pin 1) -> -IN (pin 2). Sets Vout = -I*Rf. THE feedback element, drawn as a wire on the near feedback row below the body, owned in handled_nets." },
+
+    { "ref": "Cf", "value": "2pF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "tia", "sheet": "main",
+      "at_mm": [110.0, 116.0],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback compensation capacitor IN PARALLEL with Rf: OUT (pin 1 side) -> -IN across the SAME node pair. Cancels the diode-capacitance pole. Drawn on the deeper feedback row, parallel to Rf -- the novel Rf||Cf parallel-pair geometry." },
+
+    { "ref": "Cvp", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "tia", "sheet": "main",
+      "at_mm": [124.0, 96.0],
+      "role": "decoupling",
+      "purpose": "V+ supply bypass cap (pin 8)." },
+
+    { "ref": "Cvn", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "tia", "sheet": "main",
+      "at_mm": [124.0, 84.0],
+      "role": "decoupling",
+      "purpose": "V- supply bypass cap (pin 4)." }
+  ],
+  "nets": [
+    { "name": "NINV", "nodes": [["D1", "1"], ["U1", "2"], ["Rf", "1"], ["Cf", "1"]] },
+    { "name": "OUT",  "nodes": [["U1", "1"], ["Rf", "2"], ["Cf", "2"]] },
+    { "name": "GND",  "nodes": [["U1", "3"], ["D1", "2"], ["Cvp", "2"], ["Cvn", "2"]] },
+    { "name": "V+",   "nodes": [["U1", "8"], ["Cvp", "1"]] },
+    { "name": "V-",   "nodes": [["U1", "4"], ["Cvn", "1"]] }
+  ]
+}

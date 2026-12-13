@@ -1,0 +1,13 @@
+{
+  "_comment": "Toy D1 — three SOIC-8 chips with three pairwise signal nets. Initial spec places the chips in a wide triangle with U2 far to the right of U1 and U3 (in a column on the left). The optimizer should pull U2 leftward toward the U1—U3 column to shrink the chain Manhattan lengths. Initial separations (≥ 90 mm horizontal, ≥ 40 mm vertical) leave room for the optimizer's ~45 mm reach in any direction without crowding the trace solver downstream. Signal-only — no VCC/GND — keeps the metric on placement-vs-trace-length rather than power-symbol crowding (Suite A's domain). Expected: total wire mm with use_trace_optimizer=True is < 90% of baseline, ERC clean.",
+  "parts": [
+    { "ref": "U1", "value": "DRV_A", "footprint": "SOIC-8", "at_mm": [60.96, 81.28] },
+    { "ref": "U2", "value": "DRV_B", "footprint": "SOIC-8", "at_mm": [152.40, 121.92] },
+    { "ref": "U3", "value": "DRV_C", "footprint": "SOIC-8", "at_mm": [60.96, 162.56] }
+  ],
+  "nets": [
+    { "name": "SIG_AB", "nodes": [["U1", "1"], ["U2", "1"]] },
+    { "name": "SIG_BC", "nodes": [["U2", "2"], ["U3", "2"]] },
+    { "name": "SIG_AC", "nodes": [["U1", "3"], ["U3", "3"]] }
+  ]
+}

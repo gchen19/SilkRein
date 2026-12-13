@@ -1,0 +1,52 @@
+{
+ "arm_dir": "/tmp/scratch",
+ "erc": {},
+ "erc_errors": 0,
+ "sheets": 1,
+ "netlist_exact": true,
+ "netlist_missing": [],
+ "netlist_extra": [],
+ "footprint_mismatch": [],
+ "refs": 42,
+ "score_lex_nospec": [
+  0,
+  1,
+  39,
+  18
+ ],
+ "score_kinds": {
+  "hard:annotation_over_foreign_body": 1
+ },
+ "sch_pages": [
+  "/tmp/scratch"
+ ],
+ "sch_stats": {
+  "wire": 122,
+  "label": 0,
+  "global_label": 0,
+  "hierarchical_label": 0,
+  "junction": 8,
+  "no_connect": 0,
+  "power_symbols": 44
+ },
+ "drc": {
+  "warning:silk_overlap": 25
+ },
+ "drc_errors": 0,
+ "unconnected": 0,
+ "parity_items": 75,
+ "parity_kinds": {
+  "net_conflict": 71,
+  "footprint_symbol_field_mismatch": 4
+ },
+ "board_mm": [
+  66.0,
+  46.0
+ ],
+ "board_area_mm2": 3036.0,
+ "track_mm": 479.9,
+ "segments": 204,
+ "vias": 25,
+ "zones": 1,
+ "pcb_render": "/tmp/scratch"
+}

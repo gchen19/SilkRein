@@ -1,0 +1,17 @@
+{
+ "decision": "posed",
+ "poses": 2,
+ "claimed": [
+  "INNB"
+ ],
+ "adopted": [
+  "U1#u2"
+ ],
+ "place": {
+  "U1#u2": {
+   "relative_to": "U1#u1",
+   "side": "below",
+   "gap_mm": 5.08
+  }
+ }
+}

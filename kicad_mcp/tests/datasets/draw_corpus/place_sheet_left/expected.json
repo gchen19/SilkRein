@@ -1,0 +1,13 @@
+{
+ "decision": "posed",
+ "claimed": [],
+ "netlist_ok": true,
+ "place": {
+  "J1": {
+   "relative_to": "sheet",
+   "side": "left",
+   "gap_mm": 12.7,
+   "rotation": 90
+  }
+ }
+}

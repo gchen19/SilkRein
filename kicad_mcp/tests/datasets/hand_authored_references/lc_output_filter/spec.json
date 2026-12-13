@@ -1,0 +1,29 @@
+{
+  "_comment": "LC OUTPUT FILTER motif fixture (research note design/greenfield/motif_library/research/rc_rlc_filters.md sec.5, rank 5) -- the post-regulator ripple / class-D output stage: a series power inductor L1 from the switch/input node VSW to the output rail VOUT, with a shunt Device:C (C1) hanging from VOUT down to GND. U1 is the downstream consumer (a load stand-in) whose supply pin sits on the filtered VOUT rail -- it makes the signal-flow direction unambiguous (VSW is the single-node input port, VOUT drives the load). This is DELIBERATELY a STANDALONE LC filter: VSW hosts NO regulator IC, so the motif's regulator-subsystem gate lets it fire (a buck/boost inductor sits on a controller IC's SW pin and must be left to the regulator placement -- the gate keeps this motif a strict no-op there). The motif must: place L1 horizontal on the L->R signal path, drop C1 vertically to a GND power symbol below the VOUT node, resolve pins by NET ROLE, and claim only the internal VOUT node in handled_nets (NEVER GND -> leave it to the power-symbol router, like decoupler.py). Recognizer: a 2-pin power Device:L (NOT a ferrite bead -- that is the ferrite_bead_pi motif; NOT a series R -- that is rc_lowpass) between two non-GND nets, with a shunt Device:C to GND on exactly ONE side (VOUT) and NO regulator IC on the other (VSW). Pin map: U1 1=VOUT (filtered supply), 8=GND.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "L1", "value": "10uH",
+      "symbol": "Device:L", "footprint": "Inductor_SMD:L_1210_3225Metric",
+      "subsystem": "power", "sheet": "main",
+      "at_mm": [104.0, 90.0], "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Series output inductor. VSW -> VOUT on the signal path; horizontal, L->R." },
+    { "ref": "C1", "value": "22uF",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "subsystem": "power", "sheet": "main",
+      "at_mm": [114.0, 96.0],
+      "role": "filter",
+      "purpose": "Output shunt cap. VOUT -> GND; hangs vertically below the VOUT node to a GND symbol." },
+
+    { "ref": "U1", "value": "LOAD",
+      "symbol": "Connector_Generic:Conn_01x08", "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "power", "sheet": "main",
+      "at_mm": [128.0, 90.0],
+      "purpose": "Downstream load consumer (interface stand-in). Pin 1=VOUT (filtered supply), 8=GND." }
+  ],
+  "nets": [
+    { "name": "VSW",  "nodes": [["L1", "1"]] },
+    { "name": "VOUT", "nodes": [["L1", "2"], ["C1", "1"], ["U1", "1"]] },
+    { "name": "GND",  "nodes": [["C1", "2"], ["U1", "8"]] }
+  ]
+}

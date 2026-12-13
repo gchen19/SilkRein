@@ -1,0 +1,8 @@
+{
+  "combo": {
+    "label_outward_justify": true,
+    "open_lanes": "0",
+    "pin_pose": "U1.1=down.C1:40.64;U1.4=up.R5:12.7;U1.6=up.R3:22.86,down.R4:7.62;U1.7=down.R1:12.7,down.C3:7.62",
+    "port_labels": true
+  }
+}

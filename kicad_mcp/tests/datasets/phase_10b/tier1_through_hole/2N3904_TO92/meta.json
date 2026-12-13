@@ -1,0 +1,17 @@
+{
+  "part_number": "2N3904",
+  "manufacturer": "Motorola (orig) / ON Semi",
+  "year": 1976,
+  "package_family": "TO-92",
+  "pin_count": 3,
+  "tier": "through_hole",
+  "edge_case_tags": [
+    "scanned_bitmap",
+    "imperial_units",
+    "no_land_pattern"
+  ],
+  "datasheet_url_hint": "https://www.onsemi.com/pdf/datasheet/2n3904-d.pdf",
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Use the original Motorola 1970s datasheet (scanned bitmap) to exercise OCR. Pin function is E/B/C \u2014 standard NPN, but that's implied, not labelled as 'analog_io'."
+}

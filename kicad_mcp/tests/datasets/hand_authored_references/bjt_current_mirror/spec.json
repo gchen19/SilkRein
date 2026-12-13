@@ -1,0 +1,35 @@
+{
+  "_comment": "Discrete NPN current mirror (matched transistor pair): a REFERENCE transistor Qref diode-connected (its COLLECTOR shorted to its BASE) sets the base voltage, and an OUTPUT transistor Qout with its BASE TIED to Qref's base replicates the reference current into a load. The reference current is injected from +5V through Rref into the common BASE node (== Qref collector, the diode-connect); Qout's collector delivers the mirrored current up through Rload to +5V; both emitters return to GND (research note design/greenfield/motif_library/research/bjt_mosfet_stages.md motif #6). The DEFINING fingerprint = (a) two same-polarity transistors whose BASE nets are the SAME net (bases tied) AND (b) Qref diode-connected (its collector net IS the base net). SEPARATORS: vs push-pull (motif #8, complementary NPN+PNP, bases DRIVEN not tied) and vs back-to-back FET (motif #9, common source/drain, no base tie). Real symbols (NOT Conn_01x03): Device:Q_NPN with LETTER pads B/C/E -- terminals resolve by NET ROLE (base<-common tied node, Qref collector==base=diode-connect, Qout collector<-Rload->rail, emitters->GND), never by pad string (research note 0.2). GND and +5V are left to the power-symbol router (never claimed in handled_nets, per decoupler.py); the internal node IREF/IOUT is owned+wired. The motif VALUE is the VISUAL matched pair -- the current_mirror lever mirrors Qout about Qref so the two transistors sit at the same Y with equal spacing about the shared base rail (reuses coupled_mirror's replace(part, mirror='y') symmetry).",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "Qref", "value": "MMBT3904",
+      "symbol": "Device:Q_NPN", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "mirror", "sheet": "main",
+      "at_mm": [110.0, 100.0],
+      "purpose": "Reference (diode-connected) NPN. Terminals by net role: collector AND base on the SAME net IREF (diode-connect: C shorted to B), emitter->GND. Rref injects the reference current into this node. Pads are letters B/C/E." },
+
+    { "ref": "Qout", "value": "MMBT3904",
+      "symbol": "Device:Q_NPN", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "mirror", "sheet": "main",
+      "at_mm": [130.0, 100.0],
+      "purpose": "Output (mirror) NPN. Base TIED to Qref base (net IREF); collector->Rload->+5V is the mirrored-current output node IOUT; emitter->GND. Drawn as the MIRRORED twin of Qref about the shared base rail." },
+
+    { "ref": "Rref", "value": "4.7k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "mirror", "sheet": "main",
+      "at_mm": [110.0, 86.0], "rotation_deg": 0.0,
+      "purpose": "Reference-current resistor: +5V -> Rref -> IREF (Qref collector==base node). Programs Iref ~ (5 - Vbe)/Rref, which Qout mirrors." },
+
+    { "ref": "Rload", "value": "1k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "mirror", "sheet": "main",
+      "at_mm": [130.0, 86.0], "rotation_deg": 0.0,
+      "purpose": "Output load the mirrored current flows through: +5V -> Rload -> Qout collector (net IOUT). The collector node is the current-mirror output." }
+  ],
+  "nets": [
+    { "name": "IREF", "nodes": [["Qref", "B"], ["Qref", "C"], ["Qout", "B"], ["Rref", "2"]] },
+    { "name": "IOUT", "nodes": [["Qout", "C"], ["Rload", "2"]] },
+    { "name": "+5V",  "nodes": [["Rref", "1"], ["Rload", "1"]] },
+    { "name": "GND",  "nodes": [["Qref", "E"], ["Qout", "E"]] }
+  ]
+}

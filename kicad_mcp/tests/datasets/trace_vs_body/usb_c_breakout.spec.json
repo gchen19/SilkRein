@@ -1,0 +1,14 @@
+{
+  "_comment": "Toy A7 — USB-C Receptacle (USB2.0 16P) connector + 2-channel ESD diode downstream on each USB data line. The 16P symbol has coincident pads in the canonical KiCad library — GND/VBUS pairs share exact (x, y) coords so the symbol can drive a 16-pin schematic that reflects the connector's 24-physical-pad footprint. Failure mode: trace solver computes a 0-length wire between coincident pads (when two pins of the same net share coords, the MST edge between them is 0 mm) and the emit step writes a degenerate wire with start == end. The audit's wire-vs-* metrics flag every degenerate wire as a self-overlap. Correct: collapse coincident same-net pads into a single anchor before MST, OR skip emit when |a-b| < ε. From solar_charger's USB-C subsystem — D1/D2 ESD array on D+/D-.",
+  "parts": [
+    { "ref": "J1", "value": "USB_C_Receptacle_USB2.0_16P", "footprint": "SOIC-16", "symbol": "Connector:USB_C_Receptacle_USB2.0_16P", "at_mm": [60.96, 76.20] },
+    { "ref": "D1", "value": "USBLC6-2", "footprint": "SOIC-8", "symbol": "Power_Protection:USBLC6-2P6", "at_mm": [127.00, 71.12] },
+    { "ref": "D2", "value": "USBLC6-2", "footprint": "SOIC-8", "symbol": "Power_Protection:USBLC6-2P6", "at_mm": [127.00, 91.44] }
+  ],
+  "nets": [
+    { "name": "VBUS", "nodes": [["J1", "A4"], ["J1", "B4"], ["D1", "5"], ["D2", "5"]] },
+    { "name": "GND",  "nodes": [["J1", "A1"], ["J1", "B1"], ["J1", "A12"], ["J1", "B12"], ["J1", "SH"], ["D1", "3"], ["D2", "3"]] },
+    { "name": "USB_DP", "nodes": [["J1", "A6"], ["D1", "1"]] },
+    { "name": "USB_DN", "nodes": [["J1", "A7"], ["D1", "2"]] }
+  ]
+}

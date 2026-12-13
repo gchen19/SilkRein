@@ -1,0 +1,132 @@
+[
+ {
+  "fixture": "crystal_damping_r",
+  "caption": "[Reference] Cl1",
+  "body": "Device:C",
+  "scorer_area": 0.4458,
+  "svg_ink_mm2": 0.10154,
+  "min_pen_clearance_mm": -0.3124,
+  "contact_pen_mm": 0.508,
+  "body_pens": {
+   "0.508": 2
+  },
+  "caption_body_ink_mm2": 0.10154,
+  "caption_box": [
+   133.2,
+   105.7835,
+   136.7385,
+   107.4805
+  ],
+  "body_box": [
+   135.128,
+   107.188,
+   136.652,
+   111.252
+  ],
+  "tier": "cosmetic"
+ },
+ {
+  "fixture": "crystal_lse_32k",
+  "caption": "[Reference] Cl1",
+  "body": "Device:C",
+  "scorer_area": 0.4458,
+  "svg_ink_mm2": 0.10154,
+  "min_pen_clearance_mm": -0.3124,
+  "contact_pen_mm": 0.508,
+  "body_pens": {
+   "0.508": 2
+  },
+  "caption_body_ink_mm2": 0.10154,
+  "caption_box": [
+   133.2,
+   112.1335,
+   136.7385,
+   113.8305
+  ],
+  "body_box": [
+   135.128,
+   113.538,
+   136.652,
+   117.602
+  ],
+  "tier": "cosmetic"
+ },
+ {
+  "fixture": "diff_pair_mirror",
+  "caption": "[Reference] R2",
+  "body": "Device:R",
+  "scorer_area": 0.2176,
+  "svg_ink_mm2": 0.02402,
+  "min_pen_clearance_mm": -0.0226,
+  "contact_pen_mm": 0.254,
+  "body_pens": {
+   "0.254": 4
+  },
+  "caption_body_ink_mm2": 0.02402,
+  "caption_box": [
+   148.44,
+   112.9455,
+   150.899,
+   114.6425
+  ],
+  "body_box": [
+   146.05,
+   114.554,
+   151.13,
+   116.586
+  ],
+  "tier": "cosmetic"
+ },
+ {
+  "fixture": "tps61235",
+  "caption": "[Value] 2.2uH",
+  "body": "Device:R",
+  "scorer_area": 0.0608,
+  "svg_ink_mm2": 0.0053,
+  "min_pen_clearance_mm": -0.0035,
+  "contact_pen_mm": 0.254,
+  "body_pens": {
+   "0.254": 4
+  },
+  "caption_body_ink_mm2": 0.0053,
+  "caption_box": [
+   129.2123,
+   90.5915,
+   134.9098,
+   92.2885
+  ],
+  "body_box": [
+   134.874,
+   87.63,
+   136.906,
+   92.71
+  ],
+  "tier": "cosmetic"
+ },
+ {
+  "fixture": "max38641",
+  "caption": "[Value] 2.2uH",
+  "body": "Device:R",
+  "scorer_area": 0.0304,
+  "svg_ink_mm2": 0.00246,
+  "min_pen_clearance_mm": -0.0035,
+  "contact_pen_mm": 0.254,
+  "body_pens": {
+   "0.254": 4
+  },
+  "caption_body_ink_mm2": 0.00246,
+  "caption_box": [
+   149.5323,
+   91.8615,
+   155.2298,
+   93.5585
+  ],
+  "body_box": [
+   155.194,
+   92.71,
+   157.226,
+   97.79
+  ],
+  "tier": "cosmetic"
+ }
+]

@@ -1,0 +1,52 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/enclosure_fit.t0/enclosure_fit/20261204_142255Z_claude-opus-5-5_0a53dcb9e_qqkeh4bg",
+ "scenario": "enclosure_fit",
+ "arm": "search",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 8.3,
+   "eval_ok": true,
+   "eval_passes": 12,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 12,
+   "cpu_s": 12.7,
+   "wall_s": 12.8,
+   "load": 11.2
+  },
+  {
+   "n": 1,
+   "eval_s": 27.1,
+   "eval_ok": true,
+   "eval_passes": 14,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 14,
+   "cpu_s": 32.9,
+   "wall_s": 32.9,
+   "load": 10.2
+  },
+  {
+   "n": 2,
+   "eval_s": 26.5,
+   "eval_ok": true,
+   "eval_passes": 14,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 14,
+   "cpu_s": 36.2,
+   "wall_s": 36.2,
+   "load": 9.3
+  }
+ ]
+}

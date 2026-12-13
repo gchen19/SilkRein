@@ -1,0 +1,19 @@
+{
+  "part_number": "LM7805",
+  "manufacturer": "Fairchild (orig) / TI / ST",
+  "year": 1982,
+  "package_family": "TO-220",
+  "pin_count": 3,
+  "tier": "through_hole",
+  "edge_case_tags": [
+    "scanned_bitmap",
+    "mixed_units",
+    "min_max_only_no_nominal",
+    "heat_tab",
+    "mounting_hole"
+  ],
+  "datasheet_url_hint": null,
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Heat tab + mounting hole make this geometrically richer than TO-92. Many old datasheets spec min/max only \u2014 no nominal dim."
+}

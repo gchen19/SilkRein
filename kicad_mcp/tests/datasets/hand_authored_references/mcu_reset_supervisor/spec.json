@@ -1,0 +1,121 @@
+{
+  "_comment": "MCU_RESET V3 (#386, + supervisor IC): a MAX803-style open-drain supervisor drives NRST (its ~{RESET} output ALSO carries pin-role 'reset' \u2014 the anchor must still be the MCU, chosen by symbol size). Open-drain => the R pull-up is present. Emission DECLINES all overrides (measured: generic (0,0,1,3) beats a positions-only half-draw (0,0,3,4) whose canonical R/C spots collide with the placed supervisor); detection still records variant=v3_supervisor + supervisor_ref for future consumers.",
+  "_lib_symbols": {
+    "MCU8_SYM:MCU8": "\t(symbol \"MCU8_SYM:MCU8\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"MCU8\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"MCU8_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 10.16)\n\t\t\t\t(end 7.62 -10.16)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"MCU8_1_1\"\n\t\t\t(pin input line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NRST\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BOOT0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"XTAL1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"XTAL2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 12.7 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDD\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -12.7 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)",
+    "SUP3_SYM:RSTSUP": "\t(symbol \"SUP3_SYM:RSTSUP\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 7.62 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"RSTSUP\"\n\t\t\t(at 0 -7.62 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"RSTSUP_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -5.08 5.08)\n\t\t\t\t(end 5.08 -5.08)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"RSTSUP_1_1\"\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -7.62 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin open_collector line\n\t\t\t\t(at 7.62 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"~{RESET}\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 7.62 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)"
+  },
+  "parts": [
+    {
+      "ref": "R1",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "mcu_reset",
+      "sheet": "main",
+      "at_mm": [
+        106.0,
+        88.0
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Reset pull-up +3V3 -> NRST (AVR042 >=10k)."
+    },
+    {
+      "ref": "C1",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "mcu_reset",
+      "sheet": "main",
+      "at_mm": [
+        112.0,
+        96.0
+      ],
+      "role": "filter",
+      "purpose": "Reset shunt cap NRST -> GND (ST AN4488)."
+    },
+    {
+      "ref": "U2",
+      "value": "RSTSUP",
+      "symbol": "SUP3_SYM:RSTSUP",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "mcu_reset",
+      "sheet": "main",
+      "at_mm": [
+        106.0,
+        100.0
+      ],
+      "purpose": "Reset supervisor; pin 2 ~{RESET} open-drain onto NRST."
+    },
+    {
+      "ref": "U1",
+      "value": "MCU8",
+      "symbol": "MCU8_SYM:MCU8",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "mcu_reset",
+      "sheet": "main",
+      "at_mm": [
+        128.0,
+        90.0
+      ],
+      "purpose": "MCU with named pins (NRST/BOOT0/XTAL1/XTAL2/PA0/PA1/VDD/GND). Pin 1 NRST carries #385 pin-role 'reset' \u2014 the mcu_reset anchor."
+    }
+  ],
+  "nets": [
+    {
+      "name": "+3V3",
+      "nodes": [
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "U2",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "NRST",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "U2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "U2",
+          "1"
+        ]
+      ]
+    }
+  ]
+}

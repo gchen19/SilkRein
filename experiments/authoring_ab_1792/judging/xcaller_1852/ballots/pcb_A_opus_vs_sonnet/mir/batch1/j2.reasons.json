@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "RIGHT is much more compact, with the connectors on the board edges and the components grouped near their ICs, and its tracks are shorter. LEFT is sprawling, with long looping routes around the board perimeter, thick power traces stretched across it, and many vias, which makes it much less orderly. RIGHT's silkscreen is cluttered and overlapping, but its layout quality is still better.",
+ "b1_pair_02": "LEFT is a more orderly, compact RP2040 layout. It has a clean fan-out from U1 to the headers, the crystal and flash sit close to the MCU, and the USB connector is on the board edge. RIGHT looks cluttered: the decoupling caps overlap each other and U1's pins, the silkscreen is unreadable, and the many bus traces are crowded, which raises manufacturability and shorting concerns. LEFT also has flaws, including overlapping silkscreen and some orthogonal jogs, but RIGHT's overlaps are worse.",
+ "b1_pair_03": "The two layouts look identical in placement, routing, vias and silkscreen. I can't find a meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_04": "The two layouts look identical: same placement, routing, vias, connectors and silkscreen, with no visible differences in manufacturability or electrical quality."
+}

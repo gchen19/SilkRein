@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "parts": {
+    "J1": {
+      "at_mm": [
+        38.1,
+        99.06
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "38.1000/99.0600/0.0"
+    },
+    "R1": {
+      "at_mm": [
+        55.88,
+        91.44
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "55.8800/91.4400/0.0"
+    }
+  }
+}

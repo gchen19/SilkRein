@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "Both sides use the same placement and nearly the same routing; the only differences are minor B.Cu track paths, with no clear gain in function, electrical quality or craft on either side.",
+ "b1_pair_02": "Both sides show the same placement, routing, layer usage and via pattern, with no meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_03": "Both sides use the same placement, stackup and nearly identical routing. The only differences are minor B.Cu track paths, and neither side shows any clear electrical, manufacturability or craft advantage.",
+ "b1_pair_04": "Both boards look routed and buildable. LEFT is more compact: decoupling caps sit on the back directly under the MCU, and its supply sections are grouped tightly. RIGHT spreads parts across the board and relies on long diagonal tracks spanning the layout.",
+ "b1_pair_05": "No meaningful difference is visible. Both boards show the same placement, the same routing on F.Cu and B.Cu, and the same via patterns on the inner layers, so neither layout has a clear advantage.",
+ "b1_pair_06": "RIGHT has solid inner-layer planes giving a real ground and power return, a compact layout, and 45\u00b0 routing. LEFT's inner layers are empty apart from stray vias, so its ground and supply returns look incomplete. LEFT is also sprawling, with long orthogonal fan-out tracks and wasted area."
+}

@@ -1,0 +1,88 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-06-17T23:14:10",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Library symbol issue",
+            "key": "lib_symbol_issues"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/eb674777-2d44-5d30-8c94-4e4cf0ede0e8",
+            "violations": [
+                {
+                    "description": "Pins of type Power output and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR_flag_GND Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 1.3716,
+                                "y": 1.016
+                            },
+                            "uuid": "574b8a41-7cda-571c-b6c2-16f0a23565ee"
+                        },
+                        {
+                            "description": "Symbol #PWR_flag_VDD Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 1.4732,
+                                "y": 0.9906
+                            },
+                            "uuid": "1e6e5bde-4346-5a8c-8929-1537a8c9d9b1"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Both GND and VDD are attached to the same items; GND will be used in the netlist",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR_0_GND Pin 1 [Power input, Line]",
+                            "pos": {
+                                "x": 1.3716,
+                                "y": 1.016
+                            },
+                            "uuid": "96f9a4dd-6bad-566d-b43e-4d63086a5690"
+                        },
+                        {
+                            "description": "Symbol #PWR_1_VDD Pin 1 [Power input, Line]",
+                            "pos": {
+                                "x": 1.4732,
+                                "y": 0.9906
+                            },
+                            "uuid": "5e12bef0-7b25-561a-80b7-36f150ef0322"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "multiple_net_names"
+                }
+            ]
+        }
+    ],
+    "source": "u.kicad_sch"
+}

@@ -1,0 +1,2230 @@
+[
+ {
+  "fixture": "adp5052",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] R2",
+  "caption_box": [
+   98.91,
+   141.8515,
+   101.369,
+   143.5485
+  ],
+  "scorer_area": 0.1658,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] R2' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   99.06,
+   142.681
+  ],
+  "wire_box": [
+   99.01,
+   140.97,
+   99.11,
+   143.51
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3067,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   99.4735,
+   142.0095,
+   101.4088,
+   143.2795
+  ],
+  "n_glyph_segs": 21,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.4135,
+  "pen_clearance_mm": 0.2611,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.214,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "back_to_back_fet",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 50",
+  "caption_box": [
+   159.87,
+   122.8015,
+   162.329,
+   124.4985
+  ],
+  "scorer_area": 0.1659,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 50' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   160.02,
+   123.631
+  ],
+  "wire_box": [
+   159.97,
+   121.92,
+   160.07,
+   124.46
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.2475,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   160.3731,
+   122.9595,
+   162.3083,
+   124.2295
+  ],
+  "n_glyph_segs": 35,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.3531,
+  "pen_clearance_mm": 0.2007,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.182,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "back_to_back_fet",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 50",
+  "caption_box": [
+   159.87,
+   122.8015,
+   162.329,
+   124.4985
+  ],
+  "scorer_area": 0.2043,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 50' (crosses 94% of it; 0.20 mm\u00b2)",
+  "loc": [
+   161.175,
+   124.454
+  ],
+  "wire_box": [
+   160.02,
+   124.41,
+   165.1,
+   124.51
+  ],
+  "wire_axis": "H",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.2475,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   160.3731,
+   122.9595,
+   162.3083,
+   124.2295
+  ],
+  "n_glyph_segs": 35,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.2305,
+  "pen_clearance_mm": 0.0781,
+  "boxes_disjoint": true,
+  "across_frac": 0.977,
+  "across_frac_ink": 1.181,
+  "verdict": "PHANTOM",
+  "cause": "below the baseline (box y1 is ~0.27 mm under the ink)"
+ },
+ {
+  "fixture": "bjt_current_mirror",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] MMBT3904",
+  "caption_box": [
+   159.3747,
+   120.5409,
+   168.3107,
+   122.2379
+  ],
+  "scorer_area": 0.1588,
+  "desc": "a wire is drawn THROUGH annotation '[Value] MMBT3904' (crosses 94% of it; 0.16 mm\u00b2)",
+  "loc": [
+   161.29,
+   121.444
+  ],
+  "wire_box": [
+   161.24,
+   120.65,
+   161.34,
+   123.19
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.8471,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   159.9382,
+   120.6385,
+   169.4328,
+   121.9689
+  ],
+  "n_glyph_segs": 85,
+  "ink_mm2": 0.07155,
+  "centreline_gap_mm": 0.0996,
+  "pen_clearance_mm": -0.0528,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.22123,
+  "across_frac": 0.214,
+  "across_frac_ink": 0.142,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "bq25622",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 10uF",
+  "caption_box": [
+   181.46,
+   103.2435,
+   186.078,
+   104.9405
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 10uF' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   182.88,
+   104.092
+  ],
+  "wire_box": [
+   182.83,
+   101.6,
+   182.93,
+   119.38
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3156,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   181.9631,
+   103.4015,
+   186.1963,
+   104.6715
+  ],
+  "n_glyph_segs": 35,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.1912,
+  "pen_clearance_mm": 0.0388,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.307,
+  "across_frac_ink": 0.217,
+  "verdict": "BORDERLINE",
+  "cause": "inter-glyph gap (centreline lands between two strokes)"
+ },
+ {
+  "fixture": "bq25622",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 10k",
+  "caption_box": [
+   174.2055,
+   113.4515,
+   177.744,
+   115.1485
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 10k' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   176.53,
+   114.3
+  ],
+  "wire_box": [
+   176.48,
+   104.14,
+   176.58,
+   119.38
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.2226,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   174.2776,
+   113.6094,
+   177.2408,
+   114.8794
+  ],
+  "n_glyph_segs": 28,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.227,
+  "pen_clearance_mm": 0.0746,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.657,
+  "across_frac_ink": 0.76,
+  "verdict": "PHANTOM",
+  "cause": "inter-glyph gap (centreline lands between two strokes)"
+ },
+ {
+  "fixture": "bq25622_charger",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 10K",
+  "caption_box": [
+   170.3955,
+   149.0115,
+   173.934,
+   150.7085
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 10K' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   172.72,
+   149.86
+  ],
+  "wire_box": [
+   172.67,
+   139.7,
+   172.77,
+   154.94
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.341,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   170.2257,
+   149.1695,
+   173.4308,
+   150.4395
+  ],
+  "n_glyph_segs": 28,
+  "ink_mm2": 0.19352,
+  "centreline_gap_mm": 0.0007,
+  "pen_clearance_mm": -0.1517,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.657,
+  "across_frac_ink": 0.778,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "bus_with_third_consumer",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 100nF",
+  "caption_box": [
+   156.012,
+   127.4215,
+   161.7095,
+   129.1185
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   158.75,
+   128.27
+  ],
+  "wire_box": [
+   158.7,
+   125.73,
+   158.8,
+   130.81
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3798,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   156.5151,
+   127.5795,
+   161.9578,
+   128.8495
+  ],
+  "n_glyph_segs": 55,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.1841,
+  "pen_clearance_mm": 0.0317,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.481,
+  "across_frac_ink": 0.411,
+  "verdict": "BORDERLINE",
+  "cause": "inter-glyph gap (centreline lands between two strokes)"
+ },
+ {
+  "fixture": "current_source",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 100",
+  "caption_box": [
+   157.33,
+   121.5315,
+   160.8685,
+   123.2285
+  ],
+  "scorer_area": 0.1659,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 100' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   157.48,
+   122.361
+  ],
+  "wire_box": [
+   157.43,
+   120.65,
+   157.53,
+   123.19
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3112,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   157.8331,
+   121.6895,
+   160.9778,
+   122.9595
+  ],
+  "n_glyph_segs": 45,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.3531,
+  "pen_clearance_mm": 0.2007,
+  "boxes_disjoint": true,
+  "across_frac": 0.042,
+  "across_frac_ink": -0.112,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "debug_header_bdm26",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] R1",
+  "caption_box": [
+   149.71,
+   111.3715,
+   152.169,
+   113.0685
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] R1' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   149.86,
+   112.22
+  ],
+  "wire_box": [
+   149.81,
+   110.49,
+   149.91,
+   115.57
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3067,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   150.2735,
+   111.5295,
+   152.2088,
+   112.7995
+  ],
+  "n_glyph_segs": 16,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.4135,
+  "pen_clearance_mm": 0.2611,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.214,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "debug_header_cortex10",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] J1",
+  "caption_box": [
+   171.3,
+   126.6115,
+   173.759,
+   128.3085
+  ],
+  "scorer_area": 0.2176,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] J1' (crosses 100% of it; 0.22 mm\u00b2)",
+  "loc": [
+   172.529,
+   128.264
+  ],
+  "wire_box": [
+   135.89,
+   128.22,
+   181.61,
+   128.32
+  ],
+  "wire_axis": "H",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.1057,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   171.7426,
+   126.7695,
+   173.4964,
+   128.0395
+  ],
+  "n_glyph_segs": 10,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.2305,
+  "pen_clearance_mm": 0.0781,
+  "boxes_disjoint": true,
+  "across_frac": 0.977,
+  "across_frac_ink": 1.181,
+  "verdict": "PHANTOM",
+  "cause": "below the baseline (box y1 is ~0.27 mm under the ink)"
+ },
+ {
+  "fixture": "debug_header_cortex10",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 10k",
+  "caption_box": [
+   153.52,
+   96.1315,
+   157.0585,
+   97.8285
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 10k' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   153.67,
+   96.98
+  ],
+  "wire_box": [
+   153.62,
+   95.25,
+   153.72,
+   100.33
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.2225,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   154.0231,
+   96.2895,
+   156.9863,
+   97.5595
+  ],
+  "n_glyph_segs": 28,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.3531,
+  "pen_clearance_mm": 0.2007,
+  "boxes_disjoint": true,
+  "across_frac": 0.042,
+  "across_frac_ink": -0.119,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "diff_pair_mirror",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 100nF",
+  "caption_box": [
+   114.15,
+   105.7835,
+   119.8475,
+   107.4805
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   118.11,
+   106.632
+  ],
+  "wire_box": [
+   118.06,
+   101.6,
+   118.16,
+   113.03
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3798,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   114.6531,
+   105.9414,
+   120.0958,
+   107.2114
+  ],
+  "n_glyph_segs": 55,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.232,
+  "pen_clearance_mm": 0.0796,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.695,
+  "across_frac_ink": 0.635,
+  "verdict": "PHANTOM",
+  "cause": "inter-glyph gap (centreline lands between two strokes)"
+ },
+ {
+  "fixture": "flasher_astable",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] MMBT3904",
+  "caption_box": [
+   169.5347,
+   102.5521,
+   178.4707,
+   104.2491
+  ],
+  "scorer_area": 0.1588,
+  "desc": "a wire is drawn THROUGH annotation '[Value] MMBT3904' (crosses 94% of it; 0.16 mm\u00b2)",
+  "loc": [
+   171.45,
+   103.346
+  ],
+  "wire_box": [
+   171.4,
+   86.36,
+   171.5,
+   104.14
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.8471,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   170.0982,
+   102.6497,
+   179.5928,
+   103.9801
+  ],
+  "n_glyph_segs": 85,
+  "ink_mm2": 0.07157,
+  "centreline_gap_mm": 0.0996,
+  "pen_clearance_mm": -0.0528,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.22557,
+  "across_frac": 0.214,
+  "across_frac_ink": 0.142,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "four_sided_chip",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 100nF",
+  "caption_box": [
+   126.85,
+   107.0535,
+   132.5475,
+   108.7505
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   128.27,
+   107.902
+  ],
+  "wire_box": [
+   128.22,
+   106.68,
+   128.32,
+   143.51
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3798,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   127.3531,
+   107.2115,
+   132.7958,
+   108.4815
+  ],
+  "n_glyph_segs": 55,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.1912,
+  "pen_clearance_mm": 0.0388,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.249,
+  "across_frac_ink": 0.168,
+  "verdict": "BORDERLINE",
+  "cause": "inter-glyph gap (centreline lands between two strokes)"
+ },
+ {
+  "fixture": "hysteresis_comparator",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 100k",
+  "caption_box": [
+   129.39,
+   116.4515,
+   134.008,
+   118.1485
+  ],
+  "scorer_area": 0.1659,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 100k' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   129.54,
+   117.281
+  ],
+  "wire_box": [
+   129.49,
+   115.57,
+   129.59,
+   118.11
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.2859,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   129.8931,
+   116.6095,
+   134.0658,
+   117.8795
+  ],
+  "n_glyph_segs": 48,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.3531,
+  "pen_clearance_mm": 0.2007,
+  "boxes_disjoint": true,
+  "across_frac": 0.032,
+  "across_frac_ink": -0.085,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "instrumentation_amp",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 10k",
+  "caption_box": [
+   148.5515,
+   122.3415,
+   152.09,
+   124.0385
+  ],
+  "scorer_area": 0.3538,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 10k' (crosses 100% of it; 0.35 mm\u00b2)",
+  "loc": [
+   150.321,
+   123.19
+  ],
+  "wire_box": [
+   130.81,
+   123.14,
+   153.67,
+   123.24
+  ],
+  "wire_axis": "H",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.2226,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   148.6236,
+   122.4994,
+   151.5868,
+   123.7694
+  ],
+  "n_glyph_segs": 28,
+  "ink_mm2": 0.12437,
+  "centreline_gap_mm": 0.0,
+  "pen_clearance_mm": -0.1524,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.47363,
+  "across_frac": 0.5,
+  "across_frac_ink": 0.544,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "led_bank4",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 470R",
+  "caption_box": [
+   130.66,
+   117.7215,
+   135.278,
+   119.4185
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 470R' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   130.81,
+   118.57
+  ],
+  "wire_box": [
+   130.76,
+   116.84,
+   130.86,
+   121.92
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.4104,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   131.1631,
+   117.8191,
+   135.5777,
+   119.1495
+  ],
+  "n_glyph_segs": 36,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.3531,
+  "pen_clearance_mm": 0.2007,
+  "boxes_disjoint": true,
+  "across_frac": 0.032,
+  "across_frac_ink": -0.08,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "led_bank4",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 470R",
+  "caption_box": [
+   138.28,
+   125.3415,
+   142.898,
+   127.0385
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 470R' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   138.43,
+   126.19
+  ],
+  "wire_box": [
+   138.38,
+   124.46,
+   138.48,
+   129.54
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.4104,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   138.7831,
+   125.4391,
+   143.1977,
+   126.7695
+  ],
+  "n_glyph_segs": 36,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.3531,
+  "pen_clearance_mm": 0.2007,
+  "boxes_disjoint": true,
+  "across_frac": 0.032,
+  "across_frac_ink": -0.08,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "lm2662",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 10uF",
+  "caption_box": [
+   114.15,
+   118.4835,
+   118.768,
+   120.1805
+  ],
+  "scorer_area": 0.4468,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 10uF' (crosses 97% of it; 0.45 mm\u00b2)",
+  "loc": [
+   116.534,
+   119.38
+  ],
+  "wire_box": [
+   114.3,
+   119.33,
+   123.19,
+   119.43
+  ],
+  "wire_axis": "H",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3156,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   114.6531,
+   118.6415,
+   118.8863,
+   119.9115
+  ],
+  "n_glyph_segs": 35,
+  "ink_mm2": 0.14656,
+  "centreline_gap_mm": 0.0,
+  "pen_clearance_mm": -0.1524,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.66637,
+  "across_frac": 0.528,
+  "across_frac_ink": 0.581,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "lt3045",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] R1",
+  "caption_box": [
+   133.2,
+   113.9115,
+   135.659,
+   115.6085
+  ],
+  "scorer_area": 0.1659,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] R1' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   133.35,
+   114.741
+  ],
+  "wire_box": [
+   133.3,
+   113.03,
+   133.4,
+   115.57
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3067,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   133.7635,
+   114.0695,
+   135.6988,
+   115.3395
+  ],
+  "n_glyph_segs": 16,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.4135,
+  "pen_clearance_mm": 0.2611,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.214,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "lt3045",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 10k",
+  "caption_box": [
+   134.47,
+   130.4215,
+   138.0085,
+   132.1185
+  ],
+  "scorer_area": 0.1659,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 10k' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   134.62,
+   131.251
+  ],
+  "wire_box": [
+   134.57,
+   129.54,
+   134.67,
+   132.08
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.2225,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   134.9731,
+   130.5795,
+   137.9363,
+   131.8495
+  ],
+  "n_glyph_segs": 28,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.3531,
+  "pen_clearance_mm": 0.2007,
+  "boxes_disjoint": true,
+  "across_frac": 0.042,
+  "across_frac_ink": -0.119,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "lt3045",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 100k",
+  "caption_box": [
+   136.296,
+   112.1815,
+   140.914,
+   113.8785
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 100k' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   137.16,
+   113.03
+  ],
+  "wire_box": [
+   137.11,
+   105.41,
+   137.21,
+   121.92
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.286,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   136.2381,
+   112.3395,
+   140.4108,
+   113.6095
+  ],
+  "n_glyph_segs": 48,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.1962,
+  "pen_clearance_mm": 0.0438,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.187,
+  "across_frac_ink": 0.221,
+  "verdict": "BORDERLINE",
+  "cause": "inter-glyph gap (centreline lands between two strokes)"
+ },
+ {
+  "fixture": "lt8640s",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] R3",
+  "caption_box": [
+   123.04,
+   153.2815,
+   125.499,
+   154.9785
+  ],
+  "scorer_area": 0.1658,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] R3' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   123.19,
+   154.111
+  ],
+  "wire_box": [
+   123.14,
+   152.4,
+   123.24,
+   154.94
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3067,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   123.6035,
+   153.4395,
+   125.5388,
+   154.7095
+  ],
+  "n_glyph_segs": 24,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.4135,
+  "pen_clearance_mm": 0.2611,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.214,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "ltm4644",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 40.2k",
+  "caption_box": [
+   40.49,
+   138.0415,
+   46.1875,
+   139.7385
+  ],
+  "scorer_area": 0.1658,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 40.2k' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   40.64,
+   138.871
+  ],
+  "wire_box": [
+   40.59,
+   137.16,
+   40.69,
+   139.7
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.0959,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   40.9931,
+   138.1391,
+   45.7706,
+   139.4695
+  ],
+  "n_glyph_segs": 41,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.3531,
+  "pen_clearance_mm": 0.2007,
+  "boxes_disjoint": true,
+  "across_frac": 0.026,
+  "across_frac_ink": -0.074,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "mcu_dec_bank",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 100nF",
+  "caption_box": [
+   121.5005,
+   117.2615,
+   127.198,
+   118.9585
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   124.46,
+   118.11
+  ],
+  "wire_box": [
+   124.41,
+   92.71,
+   124.51,
+   121.92
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3201,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   121.3126,
+   117.4195,
+   126.7553,
+   118.6895
+  ],
+  "n_glyph_segs": 55,
+  "ink_mm2": 0.12262,
+  "centreline_gap_mm": 0.0027,
+  "pen_clearance_mm": -0.1497,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.519,
+  "across_frac_ink": 0.578,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "mosfet_high_side_switch",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 1k",
+  "caption_box": [
+   135.74,
+   127.8815,
+   138.199,
+   129.5785
+  ],
+  "scorer_area": 0.1659,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 1k' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   135.89,
+   128.711
+  ],
+  "wire_box": [
+   135.84,
+   127.0,
+   135.94,
+   129.54
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.1604,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   136.2431,
+   128.0395,
+   137.9968,
+   129.3095
+  ],
+  "n_glyph_segs": 8,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.3531,
+  "pen_clearance_mm": 0.2007,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.201,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "mosfet_high_side_switch",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 1k",
+  "caption_box": [
+   135.74,
+   127.8815,
+   138.199,
+   129.5785
+  ],
+  "scorer_area": 0.2043,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 1k' (crosses 94% of it; 0.20 mm\u00b2)",
+  "loc": [
+   137.044,
+   129.534
+  ],
+  "wire_box": [
+   135.89,
+   129.49,
+   140.97,
+   129.59
+  ],
+  "wire_axis": "H",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.1604,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   136.2431,
+   128.0395,
+   137.9968,
+   129.3095
+  ],
+  "n_glyph_segs": 8,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.2305,
+  "pen_clearance_mm": 0.0781,
+  "boxes_disjoint": true,
+  "across_frac": 0.977,
+  "across_frac_ink": 1.181,
+  "verdict": "PHANTOM",
+  "cause": "below the baseline (box y1 is ~0.27 mm under the ink)"
+ },
+ {
+  "fixture": "opamp_difference",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 10k",
+  "caption_box": [
+   143.82,
+   109.6415,
+   147.3585,
+   111.3385
+  ],
+  "scorer_area": 0.3538,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 10k' (crosses 100% of it; 0.35 mm\u00b2)",
+  "loc": [
+   145.589,
+   110.49
+  ],
+  "wire_box": [
+   142.24,
+   110.44,
+   151.13,
+   110.54
+  ],
+  "wire_axis": "H",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.2225,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   144.3231,
+   109.7994,
+   147.2863,
+   111.0694
+  ],
+  "n_glyph_segs": 28,
+  "ink_mm2": 0.12437,
+  "centreline_gap_mm": 0.0004,
+  "pen_clearance_mm": -0.152,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.47363,
+  "across_frac": 0.5,
+  "across_frac_ink": 0.544,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "opamp_noninverting",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 100nF",
+  "caption_box": [
+   149.71,
+   122.2935,
+   155.4075,
+   123.9905
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   153.67,
+   123.142
+  ],
+  "wire_box": [
+   153.62,
+   113.03,
+   153.72,
+   127.0
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3798,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   150.2131,
+   122.4514,
+   155.6558,
+   123.7214
+  ],
+  "n_glyph_segs": 55,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.232,
+  "pen_clearance_mm": 0.0796,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.695,
+  "across_frac_ink": 0.635,
+  "verdict": "PHANTOM",
+  "cause": "inter-glyph gap (centreline lands between two strokes)"
+ },
+ {
+  "fixture": "push_pull_output",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 2N3904",
+  "caption_box": [
+   150.4847,
+   93.6621,
+   157.2617,
+   95.3591
+  ],
+  "scorer_area": 0.1588,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 2N3904' (crosses 94% of it; 0.16 mm\u00b2)",
+  "loc": [
+   152.4,
+   94.456
+  ],
+  "wire_box": [
+   152.35,
+   92.71,
+   152.45,
+   95.25
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.5682,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   150.9273,
+   93.7597,
+   157.9424,
+   95.0901
+  ],
+  "n_glyph_segs": 70,
+  "ink_mm2": 0.0588,
+  "centreline_gap_mm": 0.0,
+  "pen_clearance_mm": -0.1524,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.22557,
+  "across_frac": 0.283,
+  "across_frac_ink": 0.21,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "push_pull_output",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 2N3906",
+  "caption_box": [
+   149.71,
+   120.8409,
+   156.487,
+   122.5379
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 2N3906' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   152.4,
+   121.689
+  ],
+  "wire_box": [
+   152.35,
+   120.65,
+   152.45,
+   123.19
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.5344,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   150.1526,
+   120.9988,
+   157.1073,
+   122.2688
+  ],
+  "n_glyph_segs": 88,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.1913,
+  "pen_clearance_mm": 0.0389,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.397,
+  "across_frac_ink": 0.323,
+  "verdict": "BORDERLINE",
+  "cause": "inter-glyph gap (centreline lands between two strokes)"
+ },
+ {
+  "fixture": "rc_snubber",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 2N7002",
+  "caption_box": [
+   158.2825,
+   102.5775,
+   165.0595,
+   104.2745
+  ],
+  "scorer_area": 0.1563,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 2N7002' (crosses 92% of it; 0.16 mm\u00b2)",
+  "loc": [
+   160.02,
+   103.359
+  ],
+  "wire_box": [
+   159.97,
+   80.01,
+   160.07,
+   104.14
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.5343,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   158.7251,
+   102.7355,
+   165.6798,
+   104.0055
+  ],
+  "n_glyph_segs": 65,
+  "ink_mm2": 0.16226,
+  "centreline_gap_mm": 0.0355,
+  "pen_clearance_mm": -0.1169,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.256,
+  "across_frac_ink": 0.186,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "signal_bus_crossing",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "mcu",
+  "caption_box": [
+   102.68,
+   87.67,
+   127.444,
+   92.67
+  ],
+  "scorer_area": 0.5,
+  "desc": "a wire is drawn THROUGH annotation 'mcu' (crosses 100% of it; 0.50 mm\u00b2)",
+  "loc": [
+   114.3,
+   90.17
+  ],
+  "wire_box": [
+   114.25,
+   86.36,
+   114.35,
+   93.98
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 7.5275,
+  "text_pen_mm": 0.4,
+  "text_color": "#0000C2",
+  "ink_bbox": [
+   104.9192,
+   89.7411,
+   110.1574,
+   91.0744
+  ],
+  "n_glyph_segs": 31,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 4.1426,
+  "pen_clearance_mm": 3.8664,
+  "boxes_disjoint": true,
+  "across_frac": 0.469,
+  "across_frac_ink": 1.791,
+  "verdict": "PHANTOM",
+  "cause": "text_box FRAME bbox (ink_bbox ignored by the wire branch)"
+ },
+ {
+  "fixture": "signal_bus_crossing",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 100nF",
+  "caption_box": [
+   177.602,
+   112.1815,
+   183.2995,
+   113.8785
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   180.34,
+   113.03
+  ],
+  "wire_box": [
+   180.29,
+   110.49,
+   180.39,
+   115.57
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3798,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   178.1051,
+   112.3395,
+   183.5478,
+   113.6095
+  ],
+  "n_glyph_segs": 55,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.1841,
+  "pen_clearance_mm": 0.0317,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.481,
+  "across_frac_ink": 0.411,
+  "verdict": "BORDERLINE",
+  "cause": "inter-glyph gap (centreline lands between two strokes)"
+ },
+ {
+  "fixture": "source_follower",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] BSS138",
+  "caption_box": [
+   150.6625,
+   94.9575,
+   157.4395,
+   96.6545
+  ],
+  "scorer_area": 0.1563,
+  "desc": "a wire is drawn THROUGH annotation '[Value] BSS138' (crosses 92% of it; 0.16 mm\u00b2)",
+  "loc": [
+   152.4,
+   95.739
+  ],
+  "wire_box": [
+   152.35,
+   93.98,
+   152.45,
+   96.52
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.5644,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   151.226,
+   95.1155,
+   157.9993,
+   96.3855
+  ],
+  "n_glyph_segs": 105,
+  "ink_mm2": 0.0588,
+  "centreline_gap_mm": 0.0356,
+  "pen_clearance_mm": -0.1168,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.21645,
+  "across_frac": 0.256,
+  "across_frac_ink": 0.173,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "tl431_shunt_ref",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] U1",
+  "caption_box": [
+   139.55,
+   115.1815,
+   142.009,
+   116.8785
+  ],
+  "scorer_area": 0.1659,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] U1' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   139.7,
+   116.011
+  ],
+  "wire_box": [
+   139.65,
+   114.3,
+   139.75,
+   116.84
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3365,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   140.1135,
+   115.3394,
+   142.1093,
+   116.6094
+  ],
+  "n_glyph_segs": 14,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.4135,
+  "pen_clearance_mm": 0.2611,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.207,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "tl431_shunt_ref",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] U1",
+  "caption_box": [
+   139.55,
+   115.1815,
+   142.009,
+   116.8785
+  ],
+  "scorer_area": 0.2043,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] U1' (crosses 94% of it; 0.20 mm\u00b2)",
+  "loc": [
+   140.854,
+   116.834
+  ],
+  "wire_box": [
+   139.7,
+   116.79,
+   144.78,
+   116.89
+  ],
+  "wire_axis": "H",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3365,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   140.1135,
+   115.3394,
+   142.1093,
+   116.6094
+  ],
+  "n_glyph_segs": 14,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.2306,
+  "pen_clearance_mm": 0.0782,
+  "boxes_disjoint": true,
+  "across_frac": 0.977,
+  "across_frac_ink": 1.182,
+  "verdict": "PHANTOM",
+  "cause": "below the baseline (box y1 is ~0.27 mm under the ink)"
+ },
+ {
+  "fixture": "tps546c23",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] R4",
+  "caption_box": [
+   129.39,
+   107.5615,
+   131.849,
+   109.2585
+  ],
+  "scorer_area": 0.1659,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] R4' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   129.54,
+   108.391
+  ],
+  "wire_box": [
+   129.49,
+   106.68,
+   129.59,
+   109.22
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3427,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   129.9535,
+   107.6591,
+   131.9492,
+   108.9895
+  ],
+  "n_glyph_segs": 14,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.4135,
+  "pen_clearance_mm": 0.2611,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.207,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "tps546c25",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 1uF",
+  "caption_box": [
+   161.092,
+   76.6215,
+   164.6305,
+   78.3185
+  ],
+  "scorer_area": 0.3538,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 1uF' (crosses 100% of it; 0.35 mm\u00b2)",
+  "loc": [
+   162.861,
+   77.47
+  ],
+  "wire_box": [
+   158.75,
+   77.42,
+   167.64,
+   77.52
+  ],
+  "wire_axis": "H",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.2519,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   161.5951,
+   76.7795,
+   164.6188,
+   78.0495
+  ],
+  "n_glyph_segs": 15,
+  "ink_mm2": 0.12042,
+  "centreline_gap_mm": 0.0004,
+  "pen_clearance_mm": -0.152,
+  "boxes_disjoint": false,
+  "wire_ink_in_window_mm2": 0.48275,
+  "across_frac": 0.5,
+  "across_frac_ink": 0.544,
+  "verdict": "REAL",
+  "cause": ""
+ },
+ {
+  "fixture": "tps59124",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] L1",
+  "caption_box": [
+   115.2423,
+   96.9415,
+   117.7013,
+   98.6385
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] L1' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   115.57,
+   97.79
+  ],
+  "wire_box": [
+   115.52,
+   93.98,
+   115.62,
+   101.6
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.189,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   115.8058,
+   97.0995,
+   117.4992,
+   98.3695
+  ],
+  "n_glyph_segs": 7,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.2358,
+  "pen_clearance_mm": 0.0834,
+  "boxes_disjoint": true,
+  "across_frac": 0.133,
+  "across_frac_ink": -0.139,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "tps59124",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 1uH",
+  "caption_box": [
+   115.2423,
+   99.4815,
+   118.7808,
+   101.1785
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 1uH' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   115.57,
+   100.33
+  ],
+  "wire_box": [
+   115.52,
+   93.98,
+   115.62,
+   101.6
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3111,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   115.7454,
+   99.6395,
+   118.89,
+   100.9095
+  ],
+  "n_glyph_segs": 15,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.1754,
+  "pen_clearance_mm": 0.023,
+  "boxes_disjoint": true,
+  "across_frac": 0.093,
+  "across_frac_ink": -0.056,
+  "verdict": "BORDERLINE",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "tps59124",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] R3",
+  "caption_box": [
+   101.45,
+   118.9915,
+   103.909,
+   120.6885
+  ],
+  "scorer_area": 0.1658,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] R3' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   101.6,
+   119.821
+  ],
+  "wire_box": [
+   101.55,
+   118.11,
+   101.65,
+   120.65
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3067,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   102.0135,
+   119.1495,
+   103.9488,
+   120.4195
+  ],
+  "n_glyph_segs": 24,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.4135,
+  "pen_clearance_mm": 0.2611,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.214,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "tps59124",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 13.7k",
+  "caption_box": [
+   134.47,
+   103.7515,
+   140.1675,
+   105.4485
+  ],
+  "scorer_area": 0.1659,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 13.7k' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   134.62,
+   104.581
+  ],
+  "wire_box": [
+   134.57,
+   102.87,
+   134.67,
+   105.41
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.0703,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   134.9731,
+   103.9095,
+   139.7506,
+   105.1795
+  ],
+  "n_glyph_segs": 28,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.3531,
+  "pen_clearance_mm": 0.2007,
+  "boxes_disjoint": true,
+  "across_frac": 0.026,
+  "across_frac_ink": -0.074,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "tps65263",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Value] 10uF",
+  "caption_box": [
+   187.302,
+   143.8835,
+   191.92,
+   145.5805
+  ],
+  "scorer_area": 0.1697,
+  "desc": "a wire is drawn THROUGH annotation '[Value] 10uF' (crosses 100% of it; 0.17 mm\u00b2)",
+  "loc": [
+   191.77,
+   144.732
+  ],
+  "wire_box": [
+   191.72,
+   139.7,
+   191.82,
+   147.32
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.2564,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   187.2441,
+   144.0415,
+   191.4773,
+   145.3115
+  ],
+  "n_glyph_segs": 35,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.2927,
+  "pen_clearance_mm": 0.1403,
+  "boxes_disjoint": true,
+  "across_frac": 0.968,
+  "across_frac_ink": 1.069,
+  "verdict": "PHANTOM",
+  "cause": "past the last glyph (box x1 overhangs the ink)"
+ },
+ {
+  "fixture": "tps7h4012",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] R2",
+  "caption_box": [
+   153.52,
+   172.3315,
+   155.979,
+   174.0285
+  ],
+  "scorer_area": 0.1659,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] R2' (crosses 98% of it; 0.17 mm\u00b2)",
+  "loc": [
+   153.67,
+   173.161
+  ],
+  "wire_box": [
+   153.62,
+   171.45,
+   153.72,
+   173.99
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3067,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   154.0835,
+   172.4895,
+   156.0188,
+   173.7595
+  ],
+  "n_glyph_segs": 21,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.4135,
+  "pen_clearance_mm": 0.2611,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.214,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ },
+ {
+  "fixture": "tps7h4012",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] R2",
+  "caption_box": [
+   153.52,
+   172.3315,
+   155.979,
+   174.0285
+  ],
+  "scorer_area": 0.2043,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] R2' (crosses 94% of it; 0.20 mm\u00b2)",
+  "loc": [
+   154.825,
+   173.984
+  ],
+  "wire_box": [
+   153.67,
+   173.94,
+   156.21,
+   174.04
+  ],
+  "wire_axis": "H",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3067,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   154.0835,
+   172.4895,
+   156.0188,
+   173.7595
+  ],
+  "n_glyph_segs": 21,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.2305,
+  "pen_clearance_mm": 0.0781,
+  "boxes_disjoint": true,
+  "across_frac": 0.977,
+  "across_frac_ink": 1.181,
+  "verdict": "PHANTOM",
+  "cause": "below the baseline (box y1 is ~0.27 mm under the ink)"
+ },
+ {
+  "fixture": "usb_front_end_c",
+  "tier": "hard",
+  "kind": "label_over_annotation",
+  "caption": "[Reference] U2",
+  "caption_box": [
+   166.22,
+   86.2255,
+   168.679,
+   87.9225
+  ],
+  "scorer_area": 0.1563,
+  "desc": "a wire is drawn THROUGH annotation '[Reference] U2' (crosses 92% of it; 0.16 mm\u00b2)",
+  "loc": [
+   166.37,
+   87.141
+  ],
+  "wire_box": [
+   166.32,
+   86.36,
+   166.42,
+   88.9
+  ],
+  "wire_axis": "V",
+  "wire_match_mm": 0.0,
+  "wire_pen_mm": 0.1524,
+  "wire_color": "#009600",
+  "text_match_mm": 0.3365,
+  "text_pen_mm": 0.1524,
+  "text_color": "#006464",
+  "ink_bbox": [
+   166.7835,
+   86.3835,
+   168.7793,
+   87.6535
+  ],
+  "n_glyph_segs": 19,
+  "ink_mm2": 0.0,
+  "centreline_gap_mm": 0.4135,
+  "pen_clearance_mm": 0.2611,
+  "boxes_disjoint": true,
+  "across_frac": 0.061,
+  "across_frac_ink": -0.207,
+  "verdict": "PHANTOM",
+  "cause": "leading side bearing (box x0 is ~0.50 mm left of the first glyph)"
+ }
+]

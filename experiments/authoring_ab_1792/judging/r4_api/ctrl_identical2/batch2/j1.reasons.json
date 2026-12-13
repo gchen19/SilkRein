@@ -1,0 +1,3 @@
+{
+ "b2_pair_05": "The two drawings are nearly identical, and this verdict rests on a hard-to-confirm detail. In LEFT, the ADC3 route seems to run up the same vertical line as the ADC1 wire with only a small gap where ADC2 passes, which could read as one connected net. RIGHT appears to keep those runs separate, so its connectivity reads less ambiguously."
+}

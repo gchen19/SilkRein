@@ -1,0 +1,65 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-10-09T15:57:43",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Local and global labels have same name",
+            "key": "same_local_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Library symbol issue",
+            "key": "lib_symbol_issues"
+        },
+        {
+            "description": "Footprint link issue",
+            "key": "footprint_link_issues"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/fd8b1f7d-34df-5b58-9bf8-b9180b1a95ab",
+            "violations": [
+                {
+                    "description": "Symbol 'MAX485E' doesn't match copy in library 'Interface_UART'",
+                    "items": [
+                        {
+                            "description": "Symbol U2 [MAX485E]",
+                            "pos": {
+                                "x": 1.7907,
+                                "y": 1.0287
+                            },
+                            "uuid": "01950c2f-0e25-5a8b-870f-9b1d8052d445"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                }
+            ]
+        }
+    ],
+    "source": "rs485_node.kicad_sch"
+}

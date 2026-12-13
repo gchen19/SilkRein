@@ -1,0 +1,5 @@
+{
+ "b1_pair_01": "Both layouts are essentially identical in placement, routing, decoupling, crystal/USB layout and ground return; no meaningful difference is visible.",
+ "b1_pair_02": "The two layouts appear identical in placement, top/bottom routing, and vias with no discernible functional or craft differences.",
+ "b1_pair_04": "Both layouts show identical component placement and essentially the same routing on top and bottom layers, with no discernible difference in DRC-visible issues, decoupling placement, or track quality."
+}

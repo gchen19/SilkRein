@@ -1,0 +1,112 @@
+name: Hosted test env
+description: >
+  KiCad 10, Python venv (kicad_mcp/.venv) and, on request, JDK 25 + the pinned
+  Freerouting jar and openEMS. GitHub-hosted Linux and macOS runners only.
+
+inputs:
+  python-version:
+    default: "3.12"
+  freerouting:
+    description: install JDK 25 and the pinned Freerouting jar
+    default: "false"
+  openems:
+    description: build (or restore) openEMS and install its Python bindings (Linux only)
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Install KiCad 10 (Linux, official PPA)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo add-apt-repository -y ppa:kicad/kicad-10.0-releases
+        sudo apt-get update -q
+        sudo apt-get install -y -q --no-install-recommends \
+          kicad kicad-symbols kicad-footprints poppler-utils xvfb
+        # apt falls back to the distro's KiCad when the PPA has no build for
+        # this runner (ubuntu-latest = 26.04 gave 9.0.8). Refuse it here.
+        v=$(kicad-cli version)
+        echo "kicad-cli $v"
+        case "$v" in 10.*) ;; *) echo "::error::need KiCad 10, got $v"; exit 1 ;; esac
+
+    - name: Install KiCad (macOS, Homebrew cask)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        set -euo pipefail
+        brew install --cask kicad
+        echo "/Applications/KiCad/KiCad.app/Contents/MacOS" >> "$GITHUB_PATH"
+        v=$(/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli version)
+        echo "kicad-cli $v"
+        case "$v" in 10.*) ;; *) echo "::error::need KiCad 10, got $v"; exit 1 ;; esac
+
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+      if: inputs.freerouting == 'true'
+      with:
+        distribution: temurin
+        java-version: "25"
+
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+        cache-dependency-path: kicad_mcp/pyproject.toml
+
+    - name: Install Python deps
+      shell: bash
+      working-directory: kicad_mcp
+      run: |
+        python -m venv .venv
+        .venv/bin/pip install -q -e ".[dev,extract,lcsc,gerber]" pypdf pytest-xdist
+
+    - name: Provision vendor symbol libraries
+      # Fixtures (bq25622, tps25810, tps56a37, tps61235, ltm4644, ...) cite
+      # vendor symbols that live under tests/datasets, not in KiCad's stock
+      # tree. symbol_lib also searches ~/.local/share/kicad_mcp/symbols, so
+      # copy them there, upgraded to the current format. The ltm4644 export
+      # names its symbol by the orderable part `LTM4644EY#PBF`; the fixtures
+      # cite `LTM4644`.
+      shell: bash
+      working-directory: kicad_mcp
+      run: |
+        set -euo pipefail
+        dest="$HOME/.local/share/kicad_mcp/symbols"
+        mkdir -p "$dest"
+        find tests/datasets -name '*.kicad_sym' -exec cp -f {} "$dest/" \;
+        for f in "$dest"/*.kicad_sym; do kicad-cli sym upgrade --force "$f" >/dev/null 2>&1 || true; done
+        if [ -f "$dest/LTM4644.kicad_sym" ]; then
+          sed -i.bak 's/LTM4644EY#PBF/LTM4644/g' "$dest/LTM4644.kicad_sym" && rm -f "$dest/LTM4644.kicad_sym.bak"
+        fi
+        echo "Provisioned vendor symbols:"; ls -1 "$dest"
+
+    - name: Provision Freerouting (pinned jar, SHA-256 checked)
+      if: inputs.freerouting == 'true'
+      shell: bash
+      run: |
+        kicad_mcp/.venv/bin/python .github/provision_freerouting.py
+        echo "FREEROUTING_JAVA=$JAVA_HOME/bin/java" >> "$GITHUB_ENV"
+
+    - name: openEMS build dependencies
+      if: inputs.openems == 'true'
+      shell: bash
+      run: |
+        sudo apt-get install -y -q --no-install-recommends \
+          build-essential cmake libhdf5-dev libvtk9-dev libboost-all-dev \
+          libcgal-dev libtinyxml-dev
+        echo "OPENEMS_PREFIX=$HOME/opt/openEMS" >> "$GITHUB_ENV"
+        echo "LD_LIBRARY_PATH=$HOME/opt/openEMS/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+        echo "key=openems-$(sed -n 's/^OPENEMS_PROJECT_SHA=\([0-9a-f]*\).*/\1/p' .github/provision_openems.sh)-${{ runner.os }}-${{ runner.arch }}" >> "$GITHUB_OUTPUT"
+      id: oems
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      if: inputs.openems == 'true'
+      with:
+        path: ~/opt/openEMS
+        key: ${{ steps.oems.outputs.key }}
+
+    - name: Build openEMS (cache miss) and install the bindings
+      if: inputs.openems == 'true'
+      shell: bash
+      run: .github/provision_openems.sh "$OPENEMS_PREFIX" "$PWD/kicad_mcp/.venv/bin/python"

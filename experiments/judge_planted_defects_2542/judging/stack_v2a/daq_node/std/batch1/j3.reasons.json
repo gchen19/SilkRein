@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "The two layouts appear identical in placement and routing on every layer (F.Cu, In1/In2, B.Cu), with no discernible difference in connectivity, decoupling, or craft.",
+ "b1_pair_02": "The two layouts appear identical in placement and routing across all copper layers with no discernible difference in functionality, electrical quality, or craft.",
+ "b1_pair_03": "Layouts are otherwise identical, but RIGHT adds a cluster of extra vias and short layer-hopping jogs in the lower-right SWD/J4 area where LEFT routes the same nets directly on the top layer, so LEFT is slightly cleaner with fewer unnecessary vias.",
+ "b1_pair_04": "The layouts are otherwise identical, but LEFT routes several signal tracks on the In1.Cu ground-plane layer (visible as green/olive lines in the front view and thin tracks in In1.Cu), cutting the ground return plane, whereas RIGHT keeps the inner planes solid with the same connectivity on the outer layers.",
+ "b1_pair_05": "Both layouts appear identical in placement, routing on all four copper layers, and silkscreen; no discernible difference in function, electrical quality, or craft.",
+ "b1_pair_06": "The two layouts are essentially identical in placement, routing on all four layers, and via usage; any differences are negligible single-trace tweaks with no impact on function or quality.",
+ "b1_pair_07": "The layouts are otherwise identical, but RIGHT's In1.Cu ground plane is missing (only bare via rings remain), so the many ground vias that relied on it are left unconnected and the solid ground return is gone; LEFT keeps the filled inner ground layer.",
+ "b1_pair_08": "The two layouts are otherwise identical, but RIGHT has a slot/gap cut into the In1.Cu ground plane right under the MCU area, breaking the solid ground return that LEFT keeps continuous.",
+ "b1_pair_09": "Both layouts are essentially identical in placement, routing, layer usage and via count across all panels; no meaningful difference is visible.",
+ "b1_pair_10": "Both layouts appear identical in placement, routing on all four copper layers, and via usage; no discernible difference in functionality, electrical quality or craft.",
+ "b1_pair_11": "The two layouts appear identical in every panel \u2014 same placement, same top/bottom routing, same vias and pours \u2014 so there is no meaningful difference to judge.",
+ "b1_pair_12": "Both layouts are essentially identical in placement and routing across all layers (same component positions, same F.Cu/B.Cu tracks, same via counts); any difference is a negligible single-trace tweak with no electrical or manufacturability impact.",
+ "b1_pair_13": "Both layouts appear identical across all layers\u2014same placement, same routing, same vias\u2014so there is no meaningful difference to distinguish them."
+}

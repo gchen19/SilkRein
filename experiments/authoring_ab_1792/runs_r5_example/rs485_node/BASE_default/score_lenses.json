@@ -1,0 +1,1604 @@
+{
+ "production/spec": {
+  "lex": [
+   12,
+   31,
+   44,
+   57
+  ],
+  "kinds": {
+   "lethal:power_glyph_on_body": 1,
+   "lethal:wire_over_pin_stub": 2,
+   "lethal:wire_through_body": 2,
+   "lethal:wire_over_power_glyph": 1,
+   "lethal:power_glyph_on_label": 1,
+   "lethal:inter_net_wire_crossing": 5,
+   "hard:critical_attach_far": 9,
+   "hard:label_inside_body": 10,
+   "hard:label_on_connector_strip": 6,
+   "hard:label_over_annotation": 2,
+   "hard:label_over_pin_text": 2,
+   "hard:label_over_label": 2
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "power_glyph_on_body",
+    "description": "power_symbol '+12V' glyph overlaps body 'Device:C' (0.62 mm\u00b2) \u2014 reads as the rail bonded to the part",
+    "location": [
+     136.462,
+     129.699
+    ]
+   },
+   {
+    "kind": "wire_over_pin_stub",
+    "description": "wire '' rakes pin stub 'J2.4' (routed in the pin-stub band, not beyond the tip)",
+    "location": [
+     254.0,
+     68.58
+    ]
+   },
+   {
+    "kind": "wire_over_pin_stub",
+    "description": "wire '' rakes pin stub 'J2.6' (routed in the pin-stub band, not beyond the tip)",
+    "location": [
+     254.0,
+     71.12
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (1.52 mm\u00b2)",
+    "location": [
+     290.83,
+     87.63
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (3.56 mm\u00b2)",
+    "location": [
+     298.45,
+     69.85
+    ]
+   },
+   {
+    "kind": "wire_over_power_glyph",
+    "description": "wire '' drawn across power symbol '+5V' glyph (reads as a short \u2014 foreign net, no junction)",
+    "location": [
+     123.365,
+     86.36
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'RS485_A' (2.38 mm\u00b2 of text, 17% of the label obscured) \u2014 reads as the GND rail on net RS485_A",
+    "location": [
+     143.51,
+     137.82
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (314.96, 57.15) (different nets \u2014 visually busy)",
+    "location": [
+     314.96,
+     57.15
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (314.96, 77.47) (different nets \u2014 visually busy)",
+    "location": [
+     314.96,
+     77.47
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (316.23, 77.47) (different nets \u2014 visually busy)",
+    "location": [
+     316.23,
+     77.47
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (316.23, 80.01) (different nets \u2014 visually busy)",
+    "location": [
+     316.23,
+     80.01
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (273.05, 87.63) (different nets \u2014 visually busy)",
+    "location": [
+     273.05,
+     87.63
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C1 is 14.0 mm from Y1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     328.295,
+     69.85
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 14.0 mm from J2 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     254.635,
+     73.025
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C9 is 131.6 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     193.04,
+     104.775
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C3 is 129.8 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     189.23,
+     84.455
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C4 is 137.8 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     186.055,
+     91.44
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C7 is 126.1 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     194.31,
+     100.33
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C10 is 138.6 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     184.785,
+     83.185
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 58.5 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     276.225,
+     68.58
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C5 is 77.5 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     285.75,
+     65.405
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'VIN' overlaps body 'Device:D_Schottky' (2.10 mm\u00b2 of text)",
+    "location": [
+     119.412,
+     126.517
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'TX_LED' overlaps body 'Device:LED' (1.35 mm\u00b2 of text)",
+    "location": [
+     87.401,
+     122.428
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'RS485_A' printed over connector strip 'Connector_Generic:Conn_01x04' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     148.59,
+     137.82
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'RS485_B' printed over connector strip 'Connector_Generic:Conn_01x04' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     148.59,
+     140.36
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'MISO' printed over connector strip 'Connector_Generic:Conn_02x03_Odd_Even' (12.90 mm\u00b2 of text inside the outline)",
+    "location": [
+     248.92,
+     66.04
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'SCK' printed over connector strip 'Connector_Generic:Conn_02x03_Odd_Even' (11.25 mm\u00b2 of text inside the outline)",
+    "location": [
+     248.594,
+     68.58
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'SENS_INT' printed over connector strip 'Connector_Generic:Conn_01x06' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     91.44,
+     214.02
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'AIN2' printed over connector strip 'Connector_Generic:Conn_01x05' (6.45 mm\u00b2 of text inside the outline)",
+    "location": [
+     185.42,
+     238.76
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SDA' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     138.132,
+     229.024
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SCL' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     108.922,
+     236.644
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'STAT' overlaps body 'Device:R' (10.32 mm\u00b2 of text)",
+    "location": [
+     317.5,
+     88.9
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RESET' overlaps body 'Switch:SW_Push' (5.23 mm\u00b2 of text)",
+    "location": [
+     257.969,
+     112.42
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'XTAL2' overlaps body 'MCU_Microchip_ATmega:ATmega328P-A' (13.51 mm\u00b2 of text)",
+    "location": [
+     305.951,
+     77.47
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RS485_DE' overlaps body 'Interface_UART:MAX485E' (11.15 mm\u00b2 of text)",
+    "location": [
+     136.398,
+     99.72
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RS485_DE' overlaps body 'Interface_UART:MAX485E' (11.15 mm\u00b2 of text)",
+    "location": [
+     136.398,
+     102.26
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RXD' overlaps body 'Interface_UART:MAX485E' (1.28 mm\u00b2 of text)",
+    "location": [
+     133.699,
+     97.18
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'TXD' overlaps body 'Interface_UART:MAX485E' (1.28 mm\u00b2 of text)",
+    "location": [
+     133.699,
+     107.34
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_DE' eclipses pin_text '~{RE}' (8.71 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     134.81,
+     100.165
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_DE' eclipses pin_text 'DE' (6.08 mm\u00b2, 74% of the smaller text obscured)",
+    "location": [
+     133.41,
+     102.705
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'VIN' overlaps body 'Regulator_Linear:NCP1117-5.0_SOT223' (1.28 mm\u00b2 of text)",
+    "location": [
+     175.609,
+     147.98
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "label 'RESET' overlaps global_label 'SCK' (0.73 mm\u00b2 of text, 7% of the smaller text obscured)",
+    "location": [
+     243.999,
+     69.723
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'STAT_LED' overlaps global_label 'STAT' (4.31 mm\u00b2 of text, 18% of the smaller text obscured)",
+    "location": [
+     317.5,
+     84.241
+    ]
+   }
+  ]
+ },
+ "production/nospec": {
+  "lex": [
+   12,
+   22,
+   43,
+   57
+  ],
+  "kinds": {
+   "lethal:power_glyph_on_body": 1,
+   "lethal:wire_over_pin_stub": 2,
+   "lethal:wire_through_body": 2,
+   "lethal:wire_over_power_glyph": 1,
+   "lethal:power_glyph_on_label": 1,
+   "lethal:inter_net_wire_crossing": 5,
+   "hard:label_inside_body": 10,
+   "hard:label_on_connector_strip": 6,
+   "hard:label_over_annotation": 2,
+   "hard:label_over_pin_text": 2,
+   "hard:label_over_label": 2
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "power_glyph_on_body",
+    "description": "power_symbol '+12V' glyph overlaps body 'Device:C' (0.62 mm\u00b2) \u2014 reads as the rail bonded to the part",
+    "location": [
+     136.462,
+     129.699
+    ]
+   },
+   {
+    "kind": "wire_over_pin_stub",
+    "description": "wire '' rakes pin stub 'J2.4' (routed in the pin-stub band, not beyond the tip)",
+    "location": [
+     254.0,
+     68.58
+    ]
+   },
+   {
+    "kind": "wire_over_pin_stub",
+    "description": "wire '' rakes pin stub 'J2.6' (routed in the pin-stub band, not beyond the tip)",
+    "location": [
+     254.0,
+     71.12
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (1.52 mm\u00b2)",
+    "location": [
+     290.83,
+     87.63
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (3.56 mm\u00b2)",
+    "location": [
+     298.45,
+     69.85
+    ]
+   },
+   {
+    "kind": "wire_over_power_glyph",
+    "description": "wire '' drawn across power symbol '+5V' glyph (reads as a short \u2014 foreign net, no junction)",
+    "location": [
+     123.365,
+     86.36
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'RS485_A' (2.38 mm\u00b2 of text, 17% of the label obscured) \u2014 reads as the GND rail on net RS485_A",
+    "location": [
+     143.51,
+     137.82
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (314.96, 57.15) (different nets \u2014 visually busy)",
+    "location": [
+     314.96,
+     57.15
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (314.96, 77.47) (different nets \u2014 visually busy)",
+    "location": [
+     314.96,
+     77.47
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (316.23, 77.47) (different nets \u2014 visually busy)",
+    "location": [
+     316.23,
+     77.47
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (316.23, 80.01) (different nets \u2014 visually busy)",
+    "location": [
+     316.23,
+     80.01
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (273.05, 87.63) (different nets \u2014 visually busy)",
+    "location": [
+     273.05,
+     87.63
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'VIN' overlaps body 'Device:D_Schottky' (2.10 mm\u00b2 of text)",
+    "location": [
+     119.412,
+     126.517
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'TX_LED' overlaps body 'Device:LED' (1.35 mm\u00b2 of text)",
+    "location": [
+     87.401,
+     122.428
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'RS485_A' printed over connector strip 'Connector_Generic:Conn_01x04' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     148.59,
+     137.82
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'RS485_B' printed over connector strip 'Connector_Generic:Conn_01x04' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     148.59,
+     140.36
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'MISO' printed over connector strip 'Connector_Generic:Conn_02x03_Odd_Even' (12.90 mm\u00b2 of text inside the outline)",
+    "location": [
+     248.92,
+     66.04
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'SCK' printed over connector strip 'Connector_Generic:Conn_02x03_Odd_Even' (11.25 mm\u00b2 of text inside the outline)",
+    "location": [
+     248.594,
+     68.58
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'SENS_INT' printed over connector strip 'Connector_Generic:Conn_01x06' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     91.44,
+     214.02
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'AIN2' printed over connector strip 'Connector_Generic:Conn_01x05' (6.45 mm\u00b2 of text inside the outline)",
+    "location": [
+     185.42,
+     238.76
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SDA' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     138.132,
+     229.024
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SCL' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     108.922,
+     236.644
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'STAT' overlaps body 'Device:R' (10.32 mm\u00b2 of text)",
+    "location": [
+     317.5,
+     88.9
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RESET' overlaps body 'Switch:SW_Push' (5.23 mm\u00b2 of text)",
+    "location": [
+     257.969,
+     112.42
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'XTAL2' overlaps body 'MCU_Microchip_ATmega:ATmega328P-A' (13.51 mm\u00b2 of text)",
+    "location": [
+     305.951,
+     77.47
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RS485_DE' overlaps body 'Interface_UART:MAX485E' (11.15 mm\u00b2 of text)",
+    "location": [
+     136.398,
+     99.72
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RS485_DE' overlaps body 'Interface_UART:MAX485E' (11.15 mm\u00b2 of text)",
+    "location": [
+     136.398,
+     102.26
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RXD' overlaps body 'Interface_UART:MAX485E' (1.28 mm\u00b2 of text)",
+    "location": [
+     133.699,
+     97.18
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'TXD' overlaps body 'Interface_UART:MAX485E' (1.28 mm\u00b2 of text)",
+    "location": [
+     133.699,
+     107.34
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_DE' eclipses pin_text '~{RE}' (8.71 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     134.81,
+     100.165
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_DE' eclipses pin_text 'DE' (6.08 mm\u00b2, 74% of the smaller text obscured)",
+    "location": [
+     133.41,
+     102.705
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'VIN' overlaps body 'Regulator_Linear:NCP1117-5.0_SOT223' (1.28 mm\u00b2 of text)",
+    "location": [
+     175.609,
+     147.98
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "label 'RESET' overlaps global_label 'SCK' (0.73 mm\u00b2 of text, 7% of the smaller text obscured)",
+    "location": [
+     243.999,
+     69.723
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'STAT_LED' overlaps global_label 'STAT' (4.31 mm\u00b2 of text, 18% of the smaller text obscured)",
+    "location": [
+     317.5,
+     84.241
+    ]
+   }
+  ]
+ },
+ "eyeball/spec": {
+  "lex": [
+   12,
+   48,
+   20,
+   53
+  ],
+  "kinds": {
+   "lethal:power_glyph_on_body": 1,
+   "lethal:wire_over_pin_stub": 2,
+   "lethal:wire_through_body": 2,
+   "lethal:wire_over_power_glyph": 1,
+   "lethal:power_glyph_on_label": 1,
+   "lethal:inter_net_wire_crossing": 5,
+   "hard:critical_attach_far": 9,
+   "hard:label_over_annotation": 6,
+   "hard:label_inside_body": 10,
+   "hard:label_on_connector_strip": 8,
+   "hard:label_over_pin_text": 13,
+   "hard:label_over_label": 2
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "power_glyph_on_body",
+    "description": "power_symbol '+12V' glyph overlaps body 'Device:C' (0.62 mm\u00b2) \u2014 reads as the rail bonded to the part",
+    "location": [
+     136.462,
+     129.699
+    ]
+   },
+   {
+    "kind": "wire_over_pin_stub",
+    "description": "wire '' rakes pin stub 'J2.4' (routed in the pin-stub band, not beyond the tip)",
+    "location": [
+     254.0,
+     68.58
+    ]
+   },
+   {
+    "kind": "wire_over_pin_stub",
+    "description": "wire '' rakes pin stub 'J2.6' (routed in the pin-stub band, not beyond the tip)",
+    "location": [
+     254.0,
+     71.12
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (1.52 mm\u00b2)",
+    "location": [
+     290.83,
+     87.63
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (3.56 mm\u00b2)",
+    "location": [
+     298.45,
+     69.85
+    ]
+   },
+   {
+    "kind": "wire_over_power_glyph",
+    "description": "wire '' drawn across power symbol '+5V' glyph (reads as a short \u2014 foreign net, no junction)",
+    "location": [
+     123.365,
+     86.36
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'RS485_A' (2.38 mm\u00b2 of text, 17% of the label obscured) \u2014 reads as the GND rail on net RS485_A",
+    "location": [
+     143.51,
+     137.82
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (314.96, 57.15) (different nets \u2014 visually busy)",
+    "location": [
+     314.96,
+     57.15
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (314.96, 77.47) (different nets \u2014 visually busy)",
+    "location": [
+     314.96,
+     77.47
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (316.23, 77.47) (different nets \u2014 visually busy)",
+    "location": [
+     316.23,
+     77.47
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (316.23, 80.01) (different nets \u2014 visually busy)",
+    "location": [
+     316.23,
+     80.01
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (273.05, 87.63) (different nets \u2014 visually busy)",
+    "location": [
+     273.05,
+     87.63
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C1 is 14.0 mm from Y1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     328.295,
+     69.85
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 14.0 mm from J2 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     254.635,
+     73.025
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C9 is 131.6 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     193.04,
+     104.775
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C3 is 129.8 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     189.23,
+     84.455
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C4 is 137.8 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     186.055,
+     91.44
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C7 is 126.1 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     194.31,
+     100.33
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C10 is 138.6 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     184.785,
+     83.185
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 58.5 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     276.225,
+     68.58
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C5 is 77.5 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     285.75,
+     65.405
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Reference] C13' (strikes through 100% of its glyphs; 0.34 mm\u00b2)",
+    "location": [
+     328.084,
+     92.71
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Reference] C2' (strikes through 100% of its glyphs; 0.23 mm\u00b2)",
+    "location": [
+     332.601,
+     77.47
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'VIN' overlaps body 'Device:D_Schottky' (2.10 mm\u00b2 of text)",
+    "location": [
+     119.412,
+     126.517
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'TX_LED' overlaps body 'Device:LED' (1.35 mm\u00b2 of text)",
+    "location": [
+     87.401,
+     122.428
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'RS485_A' printed over connector strip 'Connector_Generic:Conn_01x04' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     148.59,
+     137.82
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'RS485_B' printed over connector strip 'Connector_Generic:Conn_01x04' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     148.59,
+     140.36
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_A' eclipses pin_text '3' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     145.415,
+     138.215
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_B' eclipses pin_text '4' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     145.415,
+     140.755
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'MISO' printed over connector strip 'Connector_Generic:Conn_02x03_Odd_Even' (12.90 mm\u00b2 of text inside the outline)",
+    "location": [
+     248.92,
+     66.04
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'SCK' printed over connector strip 'Connector_Generic:Conn_02x03_Odd_Even' (11.25 mm\u00b2 of text inside the outline)",
+    "location": [
+     248.594,
+     68.58
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "global_label 'MISO' eclipses pin_text '1' (1.88 mm\u00b2, 100% of the smaller text obscured)",
+    "location": [
+     244.475,
+     66.04
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "global_label 'SCK' eclipses pin_text '3' (1.88 mm\u00b2, 100% of the smaller text obscured)",
+    "location": [
+     244.475,
+     68.58
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RESET' eclipses pin_text '5' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     244.475,
+     70.905
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'SENS_INT' printed over connector strip 'Connector_Generic:Conn_01x06' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     91.44,
+     214.02
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'SDA' eclipses pin_text '2' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     88.265,
+     209.335
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'SCL' eclipses pin_text '3' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     88.265,
+     211.875
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'SENS_INT' eclipses pin_text '4' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     88.265,
+     214.415
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'AIN2' printed over connector strip 'Connector_Generic:Conn_01x05' (6.45 mm\u00b2 of text inside the outline)",
+    "location": [
+     185.42,
+     238.76
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'AIN0' eclipses pin_text '2' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     182.245,
+     233.465
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'AIN1' eclipses pin_text '3' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     182.245,
+     236.005
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "global_label 'AIN2' eclipses pin_text '4' (1.88 mm\u00b2, 100% of the smaller text obscured)",
+    "location": [
+     182.245,
+     238.76
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Value] 1k' (strikes through 100% of its glyphs; 0.25 mm\u00b2)",
+    "location": [
+     329.93,
+     80.01
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Value] 1k' (strikes through 100% of its glyphs; 0.25 mm\u00b2)",
+    "location": [
+     329.93,
+     82.55
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SDA' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     138.132,
+     229.024
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SCL' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     108.922,
+     236.644
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'STAT' overlaps body 'Device:R' (10.32 mm\u00b2 of text)",
+    "location": [
+     317.5,
+     88.9
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RESET' overlaps body 'Switch:SW_Push' (5.23 mm\u00b2 of text)",
+    "location": [
+     257.969,
+     112.42
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'XTAL2' overlaps body 'MCU_Microchip_ATmega:ATmega328P-A' (13.51 mm\u00b2 of text)",
+    "location": [
+     305.951,
+     77.47
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RS485_DE' overlaps body 'Interface_UART:MAX485E' (11.15 mm\u00b2 of text)",
+    "location": [
+     136.398,
+     99.72
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RS485_DE' overlaps body 'Interface_UART:MAX485E' (11.15 mm\u00b2 of text)",
+    "location": [
+     136.398,
+     102.26
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RXD' overlaps body 'Interface_UART:MAX485E' (1.28 mm\u00b2 of text)",
+    "location": [
+     133.699,
+     97.18
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'TXD' overlaps body 'Interface_UART:MAX485E' (1.28 mm\u00b2 of text)",
+    "location": [
+     133.699,
+     107.34
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_DE' eclipses pin_text '~{RE}' (8.00 mm\u00b2, 70% of the smaller text obscured)",
+    "location": [
+     135.188,
+     100.165
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_DE' eclipses pin_text 'DE' (5.37 mm\u00b2, 74% of the smaller text obscured)",
+    "location": [
+     133.787,
+     102.705
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'VIN' overlaps body 'Regulator_Linear:NCP1117-5.0_SOT223' (1.28 mm\u00b2 of text)",
+    "location": [
+     175.609,
+     147.98
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "label 'RESET' overlaps global_label 'SCK' (0.73 mm\u00b2 of text, 7% of the smaller text obscured)",
+    "location": [
+     243.999,
+     69.723
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'STAT_LED' overlaps global_label 'STAT' (4.31 mm\u00b2 of text, 18% of the smaller text obscured)",
+    "location": [
+     317.5,
+     84.241
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'AIN0' text enters connector strip 'Connector_Generic:Conn_01x05' (0.93 mm\u00b2 inside the outline) \u2014 also collides with other text (#984), HARD",
+    "location": [
+     184.404,
+     233.07
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'AIN1' text enters connector strip 'Connector_Generic:Conn_01x05' (0.93 mm\u00b2 inside the outline) \u2014 also collides with other text (#984), HARD",
+    "location": [
+     184.404,
+     235.61
+    ]
+   }
+  ]
+ },
+ "eyeball/nospec": {
+  "lex": [
+   12,
+   39,
+   19,
+   53
+  ],
+  "kinds": {
+   "lethal:power_glyph_on_body": 1,
+   "lethal:wire_over_pin_stub": 2,
+   "lethal:wire_through_body": 2,
+   "lethal:wire_over_power_glyph": 1,
+   "lethal:power_glyph_on_label": 1,
+   "lethal:inter_net_wire_crossing": 5,
+   "hard:label_over_annotation": 6,
+   "hard:label_inside_body": 10,
+   "hard:label_on_connector_strip": 8,
+   "hard:label_over_pin_text": 13,
+   "hard:label_over_label": 2
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "power_glyph_on_body",
+    "description": "power_symbol '+12V' glyph overlaps body 'Device:C' (0.62 mm\u00b2) \u2014 reads as the rail bonded to the part",
+    "location": [
+     136.462,
+     129.699
+    ]
+   },
+   {
+    "kind": "wire_over_pin_stub",
+    "description": "wire '' rakes pin stub 'J2.4' (routed in the pin-stub band, not beyond the tip)",
+    "location": [
+     254.0,
+     68.58
+    ]
+   },
+   {
+    "kind": "wire_over_pin_stub",
+    "description": "wire '' rakes pin stub 'J2.6' (routed in the pin-stub band, not beyond the tip)",
+    "location": [
+     254.0,
+     71.12
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (1.52 mm\u00b2)",
+    "location": [
+     290.83,
+     87.63
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (3.56 mm\u00b2)",
+    "location": [
+     298.45,
+     69.85
+    ]
+   },
+   {
+    "kind": "wire_over_power_glyph",
+    "description": "wire '' drawn across power symbol '+5V' glyph (reads as a short \u2014 foreign net, no junction)",
+    "location": [
+     123.365,
+     86.36
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'RS485_A' (2.38 mm\u00b2 of text, 17% of the label obscured) \u2014 reads as the GND rail on net RS485_A",
+    "location": [
+     143.51,
+     137.82
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (314.96, 57.15) (different nets \u2014 visually busy)",
+    "location": [
+     314.96,
+     57.15
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (314.96, 77.47) (different nets \u2014 visually busy)",
+    "location": [
+     314.96,
+     77.47
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (316.23, 77.47) (different nets \u2014 visually busy)",
+    "location": [
+     316.23,
+     77.47
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (316.23, 80.01) (different nets \u2014 visually busy)",
+    "location": [
+     316.23,
+     80.01
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (273.05, 87.63) (different nets \u2014 visually busy)",
+    "location": [
+     273.05,
+     87.63
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Reference] C13' (strikes through 100% of its glyphs; 0.34 mm\u00b2)",
+    "location": [
+     328.084,
+     92.71
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Reference] C2' (strikes through 100% of its glyphs; 0.23 mm\u00b2)",
+    "location": [
+     332.601,
+     77.47
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'VIN' overlaps body 'Device:D_Schottky' (2.10 mm\u00b2 of text)",
+    "location": [
+     119.412,
+     126.517
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'TX_LED' overlaps body 'Device:LED' (1.35 mm\u00b2 of text)",
+    "location": [
+     87.401,
+     122.428
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'RS485_A' printed over connector strip 'Connector_Generic:Conn_01x04' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     148.59,
+     137.82
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'RS485_B' printed over connector strip 'Connector_Generic:Conn_01x04' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     148.59,
+     140.36
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_A' eclipses pin_text '3' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     145.415,
+     138.215
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_B' eclipses pin_text '4' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     145.415,
+     140.755
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'MISO' printed over connector strip 'Connector_Generic:Conn_02x03_Odd_Even' (12.90 mm\u00b2 of text inside the outline)",
+    "location": [
+     248.92,
+     66.04
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'SCK' printed over connector strip 'Connector_Generic:Conn_02x03_Odd_Even' (11.25 mm\u00b2 of text inside the outline)",
+    "location": [
+     248.594,
+     68.58
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "global_label 'MISO' eclipses pin_text '1' (1.88 mm\u00b2, 100% of the smaller text obscured)",
+    "location": [
+     244.475,
+     66.04
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "global_label 'SCK' eclipses pin_text '3' (1.88 mm\u00b2, 100% of the smaller text obscured)",
+    "location": [
+     244.475,
+     68.58
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RESET' eclipses pin_text '5' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     244.475,
+     70.905
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'SENS_INT' printed over connector strip 'Connector_Generic:Conn_01x06' (4.65 mm\u00b2 of text inside the outline)",
+    "location": [
+     91.44,
+     214.02
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'SDA' eclipses pin_text '2' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     88.265,
+     209.335
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'SCL' eclipses pin_text '3' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     88.265,
+     211.875
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'SENS_INT' eclipses pin_text '4' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     88.265,
+     214.415
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "global_label 'AIN2' printed over connector strip 'Connector_Generic:Conn_01x05' (6.45 mm\u00b2 of text inside the outline)",
+    "location": [
+     185.42,
+     238.76
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'AIN0' eclipses pin_text '2' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     182.245,
+     233.465
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'AIN1' eclipses pin_text '3' (1.33 mm\u00b2, 71% of the smaller text obscured)",
+    "location": [
+     182.245,
+     236.005
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "global_label 'AIN2' eclipses pin_text '4' (1.88 mm\u00b2, 100% of the smaller text obscured)",
+    "location": [
+     182.245,
+     238.76
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Value] 1k' (strikes through 100% of its glyphs; 0.25 mm\u00b2)",
+    "location": [
+     329.93,
+     80.01
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Value] 1k' (strikes through 100% of its glyphs; 0.25 mm\u00b2)",
+    "location": [
+     329.93,
+     82.55
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SDA' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     138.132,
+     229.024
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SCL' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     108.922,
+     236.644
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'STAT' overlaps body 'Device:R' (10.32 mm\u00b2 of text)",
+    "location": [
+     317.5,
+     88.9
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RESET' overlaps body 'Switch:SW_Push' (5.23 mm\u00b2 of text)",
+    "location": [
+     257.969,
+     112.42
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'XTAL2' overlaps body 'MCU_Microchip_ATmega:ATmega328P-A' (13.51 mm\u00b2 of text)",
+    "location": [
+     305.951,
+     77.47
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RS485_DE' overlaps body 'Interface_UART:MAX485E' (11.15 mm\u00b2 of text)",
+    "location": [
+     136.398,
+     99.72
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RS485_DE' overlaps body 'Interface_UART:MAX485E' (11.15 mm\u00b2 of text)",
+    "location": [
+     136.398,
+     102.26
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'RXD' overlaps body 'Interface_UART:MAX485E' (1.28 mm\u00b2 of text)",
+    "location": [
+     133.699,
+     97.18
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'TXD' overlaps body 'Interface_UART:MAX485E' (1.28 mm\u00b2 of text)",
+    "location": [
+     133.699,
+     107.34
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_DE' eclipses pin_text '~{RE}' (8.00 mm\u00b2, 70% of the smaller text obscured)",
+    "location": [
+     135.188,
+     100.165
+    ]
+   },
+   {
+    "kind": "label_over_pin_text",
+    "description": "label 'RS485_DE' eclipses pin_text 'DE' (5.37 mm\u00b2, 74% of the smaller text obscured)",
+    "location": [
+     133.787,
+     102.705
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'VIN' overlaps body 'Regulator_Linear:NCP1117-5.0_SOT223' (1.28 mm\u00b2 of text)",
+    "location": [
+     175.609,
+     147.98
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "label 'RESET' overlaps global_label 'SCK' (0.73 mm\u00b2 of text, 7% of the smaller text obscured)",
+    "location": [
+     243.999,
+     69.723
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'STAT_LED' overlaps global_label 'STAT' (4.31 mm\u00b2 of text, 18% of the smaller text obscured)",
+    "location": [
+     317.5,
+     84.241
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'AIN0' text enters connector strip 'Connector_Generic:Conn_01x05' (0.93 mm\u00b2 inside the outline) \u2014 also collides with other text (#984), HARD",
+    "location": [
+     184.404,
+     233.07
+    ]
+   },
+   {
+    "kind": "label_on_connector_strip",
+    "description": "label 'AIN1' text enters connector strip 'Connector_Generic:Conn_01x05' (0.93 mm\u00b2 inside the outline) \u2014 also collides with other text (#984), HARD",
+    "location": [
+     184.404,
+     235.61
+    ]
+   }
+  ]
+ }
+}

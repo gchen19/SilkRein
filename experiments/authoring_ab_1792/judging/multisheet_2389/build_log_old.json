@@ -1,0 +1,188 @@
+{
+ "rp2040_min": {
+  "ok": true,
+  "s": 5279.2,
+  "sub_sheets": [
+   "flash_debug_p1",
+   "flash_debug_p2",
+   "flash_debug_p3",
+   "gpio_headers",
+   "mcu_p1",
+   "mcu_p2",
+   "usb_power_p1",
+   "usb_power_p2",
+   "usb_power_p3"
+  ],
+  "netlist_ok": true,
+  "np_checked": true,
+  "merged": [],
+  "split": [],
+  "renamed": [],
+  "warnings": [
+   "pin/pad mismatch on U3: Regulator_Linear:AMS1117-3.3 has 3 pins but footprint Package_TO_SOT_SMD:SOT-223-3_TabPin2 has 4",
+   "pin/pad mismatch on J1: Connector:USB_C_Receptacle_USB2.0_16P has 17 pins but footprint Connector_USB:USB_C_Receptacle_G",
+   "pin/pad mismatch on SW1: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads ",
+   "pin/pad mismatch on SW2: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads ",
+   "40 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U1, U2, U3",
+   "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact "
+  ],
+  "auto_split": {
+   "applied": true,
+   "skipped_reason": null,
+   "split_report": {
+    "mcu": [
+     "mcu_p1",
+     "mcu_p2"
+    ],
+    "flash_debug": [
+     "flash_debug_p1",
+     "flash_debug_p2",
+     "flash_debug_p3"
+    ],
+    "usb_power": [
+     "usb_power_p1",
+     "usb_power_p2",
+     "usb_power_p3"
+    ],
+    "gpio_headers": [
+     "gpio_headers"
+    ]
+   },
+   "warnings": []
+  }
+ },
+ "tag_pcb_antenna": {
+  "ok": false,
+  "s": 5.7,
+  "error": "ValueError(\"parts['C1'] decouples 'U1' names part 'U1' which is not in the spec\")"
+ },
+ "tag_int_antenna": {
+  "ok": false,
+  "s": 5.6,
+  "error": "ValueError(\"parts['C1'] decouples 'U1' names part 'U1' which is not in the spec\")"
+ },
+ "cs_local_routing": {
+  "ok": true,
+  "s": 4.1,
+  "sub_sheets": [
+   "sheet_a",
+   "sheet_b"
+  ],
+  "netlist_ok": true,
+  "np_checked": true,
+  "merged": [],
+  "split": [],
+  "renamed": [],
+  "warnings": [
+   "6 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U1, U2, R1,",
+   "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact "
+  ],
+  "auto_split": {
+   "applied": true,
+   "skipped_reason": null,
+   "split_report": {
+    "sheet_a": [
+     "sheet_a"
+    ],
+    "sheet_b": [
+     "sheet_b"
+    ]
+   },
+   "warnings": []
+  }
+ },
+ "cs_mixed": {
+  "ok": true,
+  "s": 4.9,
+  "sub_sheets": [
+   "sheet_a",
+   "sheet_b"
+  ],
+  "netlist_ok": true,
+  "np_checked": true,
+  "merged": [],
+  "split": [],
+  "renamed": [],
+  "warnings": [
+   "4 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U1, U2, R1,",
+   "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact "
+  ],
+  "auto_split": {
+   "applied": true,
+   "skipped_reason": null,
+   "split_report": {
+    "sheet_a": [
+     "sheet_a"
+    ],
+    "sheet_b": [
+     "sheet_b"
+    ]
+   },
+   "warnings": []
+  }
+ },
+ "cs_power_rail": {
+  "ok": true,
+  "s": 3.7,
+  "sub_sheets": [
+   "sheet_aa",
+   "sheet_bb",
+   "sheet_cc"
+  ],
+  "netlist_ok": true,
+  "np_checked": true,
+  "merged": [],
+  "split": [],
+  "renamed": [],
+  "warnings": [
+   "3 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U1, U2, U3.",
+   "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact "
+  ],
+  "auto_split": {
+   "applied": true,
+   "skipped_reason": null,
+   "split_report": {
+    "sheet_aa": [
+     "sheet_aa"
+    ],
+    "sheet_bb": [
+     "sheet_bb"
+    ],
+    "sheet_cc": [
+     "sheet_cc"
+    ]
+   },
+   "warnings": []
+  }
+ },
+ "cs_two_sheet": {
+  "ok": true,
+  "s": 4.6,
+  "sub_sheets": [
+   "sheet_a",
+   "sheet_b"
+  ],
+  "netlist_ok": true,
+  "np_checked": true,
+  "merged": [],
+  "split": [],
+  "renamed": [],
+  "warnings": [
+   "4 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U1, U2, R1,",
+   "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact "
+  ],
+  "auto_split": {
+   "applied": true,
+   "skipped_reason": null,
+   "split_report": {
+    "sheet_a": [
+     "sheet_a"
+    ],
+    "sheet_b": [
+     "sheet_b"
+    ]
+   },
+   "warnings": []
+  }
+ }
+}

@@ -1,0 +1,54 @@
+{
+  "part_number": "TPS61235P",
+  "manufacturer": "Texas Instruments",
+  "package": "VQFN-HR (RWL)",
+  "topology": "boost",
+  "primary_part": "U1",
+  "source_pages": [1, 3, 5],
+  "primary_part_pinmap": {
+    "PGND": "1",
+    "SW": "2",
+    "VIN": "3",
+    "CC": "4",
+    "AGND": "5",
+    "FB": "6",
+    "EN": "7",
+    "INACT": "8",
+    "VOUT": "9"
+  },
+  "parts": [
+    {"ref": "U1", "type": "TPS61235P", "role": "regulator"},
+    {"ref": "L1", "type": "inductor", "role": "boost_inductor"},
+    {"ref": "C1", "type": "capacitor", "role": "input_decoupling"},
+    {"ref": "C2", "type": "capacitor", "role": "output_bulk"},
+    {"ref": "C3", "type": "capacitor", "role": "output_bulk"},
+    {"ref": "C4", "type": "capacitor", "role": "output_bulk"},
+    {"ref": "R1", "type": "resistor", "role": "constant_current_set"},
+    {"ref": "C5", "type": "capacitor", "role": "cc_loop_stabilization"}
+  ],
+  "nets": [
+    {"name": "VIN",  "nodes": [["U1", "VIN"], ["U1", "EN"], ["C1", "1"], ["L1", "1"]], "confidence": "high"},
+    {"name": "SW",   "nodes": [["U1", "SW"], ["L1", "2"]], "confidence": "high"},
+    {"name": "VOUT", "nodes": [["U1", "VOUT"], ["U1", "FB"], ["C2", "1"], ["C3", "1"], ["C4", "1"]], "confidence": "high"},
+    {"name": "CC",   "nodes": [["U1", "CC"], ["R1", "1"], ["C5", "1"]], "confidence": "high"},
+    {"name": "GND",  "nodes": [["U1", "PGND"], ["U1", "AGND"], ["C1", "2"], ["C2", "2"], ["C3", "2"], ["C4", "2"], ["R1", "2"], ["C5", "2"]], "confidence": "high"}
+  ],
+  "recommended_values": {
+    "L1": "1uH",
+    "C1": "10uF",
+    "C2": "22uF", "C3": "22uF", "C4": "22uF",
+    "R1": "61.9k",
+    "C5": "10nF"
+  },
+  "design_dependent_values": ["R1"],
+  "io_ports": ["VIN", "VOUT", "GND"],
+  "notes": "EXIT-CRITERION part. Synchronous boost (internal high-side rectifier FET -> NO external Schottky diode; SW connects to VOUT internally). Fixed 5.1 V output, so FB MUST be tied to VOUT (pin functions p3: 'Must be connected to VOUT pin on fixed output voltage version') -- there is NO feedback divider. Boost chain: VIN -> L1 -> SW. Three parallel 22 uF output caps ('22 uF x 3' on the p1 figure). CC pin programs the constant-output-current feature: R1 (R_CC, ~61.9 k) plus C5 (C_RCC, 1-10 nF) in parallel from CC to AGND; tie CC to AGND instead to disable the feature. EN cannot float (internal 1 Mohm pulldown); tied to VIN to enable (figure shows an ON/OFF switch). INACT is an open-drain load-status output, left open (may also tie to AGND). PGND + AGND both to GND.",
+  "quirks": [
+    "synchronous_boost_no_external_diode",
+    "fb_tied_to_vout_on_fixed_variant_no_divider",
+    "three_parallel_output_caps",
+    "cc_constant_current_program_rcc_parallel_crcc",
+    "en_cannot_float_tied_to_vin",
+    "inact_open_drain_left_open"
+  ]
+}

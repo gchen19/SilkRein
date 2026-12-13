@@ -1,0 +1,52 @@
+# draw corpus (SR-1204)
+
+DERIVED fixtures — regenerate with `scripts/build_draw_corpus.py`; never hand-edit. One fixture per `draw` verb / geometry / failure mode; `expected.json` records the decision, the claimed nets and the netlist expectation. Consumed by `tests/test_draw_corpus.py`.
+
+- `series_only`
+- `shunt_down_only`
+- `shunt_up`
+- `rc_leg_canonical`
+- `over_recognizer_declines`
+- `label_end_fanout`
+- `label_on_claimed_run_1857`
+- `label_partial_claim_1857`
+- `branch_node`
+- `label_not_last_declines`
+- `partial_retraction_1192`
+- `phantom_gap_not_checked`
+- `to_pin_end`
+- `to_jog_three_legs`
+- `to_wrong_net_declines`
+- `to_not_last_declines`
+- `entry_face_flips_axis`
+- `entry_face_noop`
+- `step_mirror_flips_part`
+- `mirror_bad_value_declines`
+- `face_and_mirror_conflict_declines`
+- `left_anchor_mirror`
+- `series_diode_native_horizontal`
+- `small_span_parts`
+- `two_legs_one_part`
+- `vertical_entry_declines`
+- `unknown_part_declines`
+- `wrong_net_part_declines`
+- `power_anchor_not_claimed`
+- `leg_collision_1191`
+- `shunt_pair_straddle_declines_1955`
+- `place_right_of`
+- `place_left_of`
+- `place_below_of`
+- `place_align_pin_pair`
+- `place_rotated`
+- `place_mirrored`
+- `place_sheet_left`
+- `place_then_chain`
+- `place_chained_references`
+- `place_over_recognizer_declines`
+- `place_over_recognizer_override`
+- `place_bad_side_declines`
+- `place_align_wrong_part_declines`
+- `place_cycle_declines`
+- `place_shorts_pin_tips_1821`
+- `decap_posed_held_1853`
+- `to_gate_unit_pin_1861`

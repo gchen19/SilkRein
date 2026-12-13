@@ -1,0 +1,1372 @@
+{
+ "points": {
+  "wh1.0_sh0.5_w0.2_s0.1_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.2,
+    "gap_mm": 0.1,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 0.5,
+   "k_analytic": 0.29702,
+   "k_analytic_calibrated": 0.14826,
+   "k_fdtd": 0.167186,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.7766,
+    "shipped_calibrated": -0.1132
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 0.5,
+    "w_over_h": 1.0,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -15.536,
+    "next_peak_lin": 0.167186,
+    "next_peak_f_hz": 7673500000.0,
+    "thru_peak_db": -0.0,
+    "thru_peak_lin": 1.0,
+    "thru_peak_f_hz": 248500000.0,
+    "fext_peak_db": -4.879,
+    "fext_peak_lin": 0.57023,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 10.657,
+    "fext_excess_f_hz": 9901000000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.082,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.0,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -69.996,
+    "mode_conversion_Scd_max_db": -65.39,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh1.0_sh0.5_w0.2_s0.1_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 33.0,
+   "role": "iss91",
+   "w_over_h": 1.0,
+   "s_over_h_nominal": 0.5
+  },
+  "wh1.0_sh1.0_w0.2_s0.2_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.2,
+    "gap_mm": 0.2,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 1.0,
+   "k_analytic": 0.18379,
+   "k_analytic_calibrated": 0.10325,
+   "k_fdtd": 0.100081,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.8364,
+    "shipped_calibrated": 0.0316
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 1.0,
+    "w_over_h": 1.0,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -19.993,
+    "next_peak_lin": 0.100081,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": -0.001,
+    "thru_peak_lin": 0.999885,
+    "thru_peak_f_hz": 248500000.0,
+    "fext_peak_db": -6.041,
+    "fext_peak_lin": 0.498827,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 14.21,
+    "fext_excess_f_hz": 9158500000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.092,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": -0.0,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -44.786,
+    "mode_conversion_Scd_max_db": -44.132,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh1.0_sh1.0_w0.2_s0.2_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.8,
+   "role": "iss91",
+   "w_over_h": 1.0,
+   "s_over_h_nominal": 1.0
+  },
+  "wh1.0_sh2.0_w0.2_s0.4_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.2,
+    "gap_mm": 0.4,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 2.0,
+   "k_analytic": 0.07037,
+   "k_analytic_calibrated": 0.05007,
+   "k_fdtd": 0.046693,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.5071,
+    "shipped_calibrated": 0.0723
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 2.0,
+    "w_over_h": 1.0,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -26.615,
+    "next_peak_lin": 0.046693,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": 0.001,
+    "thru_peak_lin": 1.000115,
+    "thru_peak_f_hz": 248500000.0,
+    "fext_peak_db": -8.604,
+    "fext_peak_lin": 0.371364,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 18.512,
+    "fext_excess_f_hz": 9010000000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.093,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.001,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -56.142,
+    "mode_conversion_Scd_max_db": -55.563,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh1.0_sh2.0_w0.2_s0.4_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.7,
+   "role": "iss91",
+   "w_over_h": 1.0,
+   "s_over_h_nominal": 2.0
+  },
+  "wh1.0_sh3.0_w0.2_s0.6_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.2,
+    "gap_mm": 0.6,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 3.0,
+   "k_analytic": 0.02694,
+   "k_analytic_calibrated": 0.02428,
+   "k_fdtd": 0.02662,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.0122,
+    "shipped_calibrated": -0.0878
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 3.0,
+    "w_over_h": 1.0,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -31.496,
+    "next_peak_lin": 0.02662,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": 0.003,
+    "thru_peak_lin": 1.000345,
+    "thru_peak_f_hz": 842500000.0,
+    "fext_peak_db": -11.585,
+    "fext_peak_lin": 0.263481,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 20.843,
+    "fext_excess_f_hz": 9010000000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.094,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.003,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -66.503,
+    "mode_conversion_Scd_max_db": -65.689,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh1.0_sh3.0_w0.2_s0.6_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.7,
+   "role": "iss91",
+   "w_over_h": 1.0,
+   "s_over_h_nominal": 3.0
+  },
+  "wh2.0_sh1.0_w0.4_s0.2_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.4,
+    "gap_mm": 0.2,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 1.0,
+   "k_analytic": 0.18379,
+   "k_analytic_calibrated": 0.10325,
+   "k_fdtd": 0.07277,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 1.5256,
+    "shipped_calibrated": 0.4188
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 1.0,
+    "w_over_h": 2.0,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -22.761,
+    "next_peak_lin": 0.07277,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": -0.001,
+    "thru_peak_lin": 0.999885,
+    "thru_peak_f_hz": 248500000.0,
+    "fext_peak_db": -5.791,
+    "fext_peak_lin": 0.513393,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 17.068,
+    "fext_excess_f_hz": 8861500000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.098,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.0,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -57.444,
+    "mode_conversion_Scd_max_db": -55.35,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh2.0_sh1.0_w0.4_s0.2_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.6,
+   "role": "iss91",
+   "w_over_h": 2.0,
+   "s_over_h_nominal": 1.0
+  },
+  "wh0.5_sh1.0_w0.2_s0.4_h0.4": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.2,
+    "gap_mm": 0.4,
+    "h_mm": 0.4,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.4,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 1.0,
+   "k_analytic": 0.18379,
+   "k_analytic_calibrated": 0.10325,
+   "k_fdtd": 0.119454,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.5386,
+    "shipped_calibrated": -0.1357
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 1.0,
+    "w_over_h": 0.5,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -18.456,
+    "next_peak_lin": 0.119454,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": 0.002,
+    "thru_peak_lin": 1.00023,
+    "thru_peak_f_hz": 545500000.0,
+    "fext_peak_db": -6.485,
+    "fext_peak_lin": 0.473969,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 11.971,
+    "fext_excess_f_hz": 9901000000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.083,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.002,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -73.338,
+    "mode_conversion_Scd_max_db": -67.499,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh0.5_sh1.0_w0.2_s0.4_h0.4",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.8,
+   "role": "iss91",
+   "w_over_h": 0.5,
+   "s_over_h_nominal": 1.0
+  },
+  "wh1.0_sh0.5_w0.4_s0.2_h0.4": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.4,
+    "gap_mm": 0.2,
+    "h_mm": 0.4,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.4,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 0.5,
+   "k_analytic": 0.29702,
+   "k_analytic_calibrated": 0.14826,
+   "k_fdtd": 0.165291,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.7969,
+    "shipped_calibrated": -0.103
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 0.5,
+    "w_over_h": 1.0,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -15.635,
+    "next_peak_lin": 0.165291,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": -0.0,
+    "thru_peak_lin": 1.0,
+    "thru_peak_f_hz": 248500000.0,
+    "fext_peak_db": -4.821,
+    "fext_peak_lin": 0.57405,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 10.814,
+    "fext_excess_f_hz": 9901000000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.08,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.0,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -63.149,
+    "mode_conversion_Scd_max_db": -61.533,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh1.0_sh0.5_w0.4_s0.2_h0.4",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.9,
+   "role": "iss91",
+   "w_over_h": 1.0,
+   "s_over_h_nominal": 0.5
+  },
+  "wh0.5_sh0.5_w0.2_s0.2_h0.4": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.2,
+    "gap_mm": 0.2,
+    "h_mm": 0.4,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.4,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 0.5,
+   "k_analytic": 0.29702,
+   "k_analytic_calibrated": 0.14826,
+   "k_fdtd": 0.205779,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.4434,
+    "shipped_calibrated": -0.2795
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 0.5,
+    "w_over_h": 0.5,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -13.732,
+    "next_peak_lin": 0.205779,
+    "next_peak_f_hz": 7970500000.0,
+    "thru_peak_db": 0.007,
+    "thru_peak_lin": 1.000806,
+    "thru_peak_f_hz": 842500000.0,
+    "fext_peak_db": -5.5,
+    "fext_peak_lin": 0.530884,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 8.291,
+    "fext_excess_f_hz": 9901000000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.076,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.007,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -50.902,
+    "mode_conversion_Scd_max_db": -50.846,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh0.5_sh0.5_w0.2_s0.2_h0.4",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.8,
+   "role": "anchor",
+   "w_over_h": 0.5,
+   "s_over_h_nominal": 0.5
+  },
+  "wh0.5_sh2.0_w0.2_s0.8_h0.4": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.2,
+    "gap_mm": 0.8,
+    "h_mm": 0.4,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.4,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 2.0,
+   "k_analytic": 0.07037,
+   "k_analytic_calibrated": 0.05007,
+   "k_fdtd": 0.051773,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.3592,
+    "shipped_calibrated": -0.0329
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 2.0,
+    "w_over_h": 0.5,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -25.718,
+    "next_peak_lin": 0.051773,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": 0.004,
+    "thru_peak_lin": 1.000461,
+    "thru_peak_f_hz": 694000000.0,
+    "fext_peak_db": -9.087,
+    "fext_peak_lin": 0.351277,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 16.896,
+    "fext_excess_f_hz": 9307000000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.09,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.004,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -69.87,
+    "mode_conversion_Scd_max_db": -69.281,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh0.5_sh2.0_w0.2_s0.8_h0.4",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.8,
+   "role": "anchor",
+   "w_over_h": 0.5,
+   "s_over_h_nominal": 2.0
+  },
+  "wh0.5_sh3.0_w0.2_s1.2_h0.4": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.2,
+    "gap_mm": 1.2,
+    "h_mm": 0.4,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.4,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 3.0,
+   "k_analytic": 0.02694,
+   "k_analytic_calibrated": 0.02428,
+   "k_fdtd": 0.027714,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": -0.0278,
+    "shipped_calibrated": -0.1238
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 3.0,
+    "w_over_h": 0.5,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -31.146,
+    "next_peak_lin": 0.027714,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": 0.006,
+    "thru_peak_lin": 1.000691,
+    "thru_peak_f_hz": 842500000.0,
+    "fext_peak_db": -12.184,
+    "fext_peak_lin": 0.245923,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 19.571,
+    "fext_excess_f_hz": 9158500000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.093,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.006,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -69.601,
+    "mode_conversion_Scd_max_db": -69.632,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh0.5_sh3.0_w0.2_s1.2_h0.4",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.9,
+   "role": "anchor",
+   "w_over_h": 0.5,
+   "s_over_h_nominal": 3.0
+  },
+  "wh2.0_sh0.5_w0.4_s0.1_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.4,
+    "gap_mm": 0.1,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 0.5,
+   "k_analytic": 0.29702,
+   "k_analytic_calibrated": 0.14826,
+   "k_fdtd": 0.11298,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 1.6289,
+    "shipped_calibrated": 0.3123
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 0.5,
+    "w_over_h": 2.0,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -18.94,
+    "next_peak_lin": 0.11298,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": -0.001,
+    "thru_peak_lin": 0.999885,
+    "thru_peak_f_hz": 248500000.0,
+    "fext_peak_db": -4.566,
+    "fext_peak_lin": 0.591153,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 14.374,
+    "fext_excess_f_hz": 9901000000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.118,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": -0.0,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -45.798,
+    "mode_conversion_Scd_max_db": -42.766,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh2.0_sh0.5_w0.4_s0.1_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 33.1,
+   "role": "anchor",
+   "w_over_h": 2.0,
+   "s_over_h_nominal": 0.5
+  },
+  "wh2.0_sh2.0_w0.4_s0.4_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.4,
+    "gap_mm": 0.4,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 2.0,
+   "k_analytic": 0.07037,
+   "k_analytic_calibrated": 0.05007,
+   "k_fdtd": 0.037558,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.8737,
+    "shipped_calibrated": 0.3331
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 2.0,
+    "w_over_h": 2.0,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -28.506,
+    "next_peak_lin": 0.037558,
+    "next_peak_f_hz": 9752500000.0,
+    "thru_peak_db": -0.001,
+    "thru_peak_lin": 0.999885,
+    "thru_peak_f_hz": 248500000.0,
+    "fext_peak_db": -8.333,
+    "fext_peak_lin": 0.383133,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 20.865,
+    "fext_excess_f_hz": 8713000000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.097,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": -0.0,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -74.592,
+    "mode_conversion_Scd_max_db": -70.993,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh2.0_sh2.0_w0.4_s0.4_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.8,
+   "role": "anchor",
+   "w_over_h": 2.0,
+   "s_over_h_nominal": 2.0
+  },
+  "wh2.0_sh3.0_w0.4_s0.6_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.4,
+    "gap_mm": 0.6,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 3.0,
+   "k_analytic": 0.02694,
+   "k_analytic_calibrated": 0.02428,
+   "k_fdtd": 0.022959,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.1736,
+    "shipped_calibrated": 0.0576
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 3.0,
+    "w_over_h": 2.0,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -32.781,
+    "next_peak_lin": 0.022959,
+    "next_peak_f_hz": 9752500000.0,
+    "thru_peak_db": -0.001,
+    "thru_peak_lin": 0.999885,
+    "thru_peak_f_hz": 248500000.0,
+    "fext_peak_db": -11.117,
+    "fext_peak_lin": 0.278067,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 22.85,
+    "fext_excess_f_hz": 8564500000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.1,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": -0.0,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -77.662,
+    "mode_conversion_Scd_max_db": -76.584,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh2.0_sh3.0_w0.4_s0.6_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.7,
+   "role": "anchor",
+   "w_over_h": 2.0,
+   "s_over_h_nominal": 3.0
+  },
+  "wh1.5_sh0.75_w0.3_s0.15_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.3,
+    "gap_mm": 0.15,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 0.75,
+   "k_analytic": 0.23364,
+   "k_analytic_calibrated": 0.12372,
+   "k_fdtd": 0.104244,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 1.2413,
+    "shipped_calibrated": 0.1869
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 0.75,
+    "w_over_h": 1.5,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -19.639,
+    "next_peak_lin": 0.104244,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": -0.001,
+    "thru_peak_lin": 0.999885,
+    "thru_peak_f_hz": 248500000.0,
+    "fext_peak_db": -5.227,
+    "fext_peak_lin": 0.547835,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 14.412,
+    "fext_excess_f_hz": 9901000000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.112,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.0,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -42.891,
+    "mode_conversion_Scd_max_db": -40.944,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh1.5_sh0.75_w0.3_s0.15_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.7,
+   "role": "holdout",
+   "w_over_h": 1.5,
+   "s_over_h_nominal": 0.75
+  },
+  "wh1.5_sh1.5_w0.3_s0.3_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.3,
+    "gap_mm": 0.3,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 1.5,
+   "k_analytic": 0.11373,
+   "k_analytic_calibrated": 0.0719,
+   "k_fdtd": 0.056872,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.9997,
+    "shipped_calibrated": 0.2642
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 1.5,
+    "w_over_h": 1.5,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -24.902,
+    "next_peak_lin": 0.056872,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": -0.0,
+    "thru_peak_lin": 1.0,
+    "thru_peak_f_hz": 248500000.0,
+    "fext_peak_db": -7.057,
+    "fext_peak_lin": 0.443762,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 18.21,
+    "fext_excess_f_hz": 8861500000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.101,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.0,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -45.844,
+    "mode_conversion_Scd_max_db": -44.907,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh1.5_sh1.5_w0.3_s0.3_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.6,
+   "role": "holdout",
+   "w_over_h": 1.5,
+   "s_over_h_nominal": 1.5
+  },
+  "wh0.7_sh2.5_w0.28_s1.0_h0.4": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.28,
+    "gap_mm": 1.0,
+    "h_mm": 0.4,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.4,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 2.5,
+   "k_analytic": 0.04354,
+   "k_analytic_calibrated": 0.03487,
+   "k_fdtd": 0.035925,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": 0.2121,
+    "shipped_calibrated": -0.0294
+   },
+   "envelope": {
+    "within": true,
+    "kind": "microstrip",
+    "s_over_h": 2.5,
+    "w_over_h": 0.7,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": []
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -28.892,
+    "next_peak_lin": 0.035925,
+    "next_peak_f_hz": 9901000000.0,
+    "thru_peak_db": 0.003,
+    "thru_peak_lin": 1.000345,
+    "thru_peak_f_hz": 842500000.0,
+    "fext_peak_db": -10.284,
+    "fext_peak_lin": 0.306055,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 19.185,
+    "fext_excess_f_hz": 9158500000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.091,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.003,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -70.522,
+    "mode_conversion_Scd_max_db": -71.887,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh0.7_sh2.5_w0.28_s1.0_h0.4",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.9,
+   "role": "holdout",
+   "w_over_h": 0.7,
+   "s_over_h_nominal": 2.5
+  },
+  "wh1.0_sh10.0_w0.2_s2.0_h0.2": {
+   "ok": true,
+   "geometry": {
+    "width_mm": 0.2,
+    "gap_mm": 2.0,
+    "h_mm": 0.2,
+    "kind": "microstrip",
+    "signal_layer": "F.Cu",
+    "ref_sep_mm": 0.2,
+    "b_mm": null,
+    "eps_r": 4.4,
+    "length_mm": 40.0,
+    "resolution_mm": 0.3573
+   },
+   "kind": "microstrip",
+   "s_over_h": 10.0,
+   "k_analytic": 3e-05,
+   "k_analytic_calibrated": 0.00015,
+   "k_fdtd": 0.003549,
+   "rel_err_vs_fdtd": {
+    "shipped_ipc": -0.9908,
+    "shipped_calibrated": -0.9568
+   },
+   "envelope": {
+    "within": false,
+    "kind": "microstrip",
+    "s_over_h": 10.0,
+    "w_over_h": 1.0,
+    "envelope": {
+     "kind": "microstrip",
+     "s_over_h": [
+      0.5,
+      3.0
+     ],
+     "w_over_h": [
+      0.5,
+      2.0
+     ],
+     "source": "design/openems_next_fext_calibration_2026-07-11.md (issue #91)"
+    },
+    "violations": [
+     "s_over_h=10.000 outside the measured [0.5, 3.0] \u2014 the model is extrapolating here"
+    ]
+   },
+   "peaks": {
+    "band_hz": [
+     200000000.0,
+     9901000000.0
+    ],
+    "next_peak_db": -48.999,
+    "next_peak_lin": 0.003549,
+    "next_peak_f_hz": 7525000000.0,
+    "thru_peak_db": 0.006,
+    "thru_peak_lin": 1.000691,
+    "thru_peak_f_hz": 1139500000.0,
+    "fext_peak_db": -26.745,
+    "fext_peak_lin": 0.045999,
+    "fext_peak_f_hz": 9901000000.0,
+    "fext_excess_db": 23.907,
+    "fext_excess_f_hz": 8861500000.0
+   },
+   "validation": {
+    "reciprocity_max_db": 0.097,
+    "reciprocal_lt_1dB": true,
+    "passive_max_gain_db": 0.006,
+    "passive": true,
+    "mode_conversion_Sdc_max_db": -67.522,
+    "mode_conversion_Scd_max_db": -67.481,
+    "mode_conversion_lt_minus20dB": true
+   },
+   "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/a506e9a2-afce-496b-af1e-fa37f291f5a1/scratchpad/wt-609/design/data/_xtalk_width_work/sim_wh1.0_sh10.0_w0.2_s2.0_h0.2",
+   "caveats": [
+    "microstrip only: the stripline terms (A=0.347, B=2.9 vs s/b) were never measured \u2014 no study points exist (issue #590 work item 2)",
+    "the width-blind k = A\u00b7e^(\u2212B\u00b7s/h) form carries \u00b125\u201340 % at w/h extremes; the same s/h gave a 1.6\u00d7 measured-k spread in the #91 study",
+    "FEXT has no counterpart in the single-k form (it comes from even/odd-mode velocity mismatch), so it is reported as data and never fitted \u2014 MEASURED (#609): fext_excess_db rises to +14.1 dB by 10 GHz on the microstrip fixture and is 0.09 dB, flat, on its stripline twin, so the model is silent about a term that can exceed the NEXT it does carry",
+    "k_fdtd is max_f|S21| at 50 \u03a9 ports on a quasi-TEM line, so its equality to the IPC k is approximate \u2014 that error is part of what is being quantified"
+   ],
+   "wall_s": 16.7,
+   "role": "floor",
+   "w_over_h": 1.0,
+   "s_over_h_nominal": 10.0
+  }
+ },
+ "meta": {
+  "issue": 590,
+  "grid": "3 w/h x 4 s/h + 3 holdout + 1 floor control",
+  "f_max_hz": 10000000000.0,
+  "note": "k_fdtd = max_f|S21|; |S21| is flat to ~0.4 dB across the band on this fixture family, so the peak convention biases k high by only a few percent"
+ }
+}

@@ -1,0 +1,3812 @@
+{
+  "_meta": {
+    "source": "solar_charger/{mcu_touch_display,charger_and_usb_pd}.kicad_sch",
+    "purpose": "R21 annotation ground truth for solar_charger. Captured from a hand-driven walkthrough of the human author's intent on each part. Used by 4c-text-3 embedding-model evaluation (Decision #2) and 4c-text-1 surface-report FP-rate re-run on real prose.",
+    "total_parts": 115,
+    "total_annotated": 115,
+    "coverage_pct": 100.0,
+    "sheets": [
+      "mcu_touch_display",
+      "charger_and_usb_pd"
+    ],
+    "excluded_sheets": [
+      "eink_touch_display"
+    ],
+    "excluded_reason": "eink_touch_display.kicad_sch exists in the project dir but solar_charger.kicad_sch (root) does not reference it \u2014 verified by the author. Excluded from this corpus."
+  },
+  "sheets": {
+    "mcu_touch_display": {
+      "sheet": "mcu_touch_display",
+      "subsystem": "mcu_touch_display",
+      "part_count": 47,
+      "annotated_count": 47,
+      "coverage_pct": 100.0,
+      "parts": [
+        {
+          "ref": "J5",
+          "value": "Conn_01x06_MountingPin",
+          "footprint": "TE_Connectivity_2328702-6:CONN6_2328702-6_TEC",
+          "lib_id": "Connector_Generic_MountingPin:Conn_01x06_MountingPin",
+          "at_mm": [
+            276.86,
+            144.78
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Connector to eInk display panel."
+        },
+        {
+          "ref": "R20",
+          "value": "22",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            68.58,
+            38.1
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "22\u03a9 termination on a debug (J4) signal \u2014 reduces ringing."
+        },
+        {
+          "ref": "R36",
+          "value": "22",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            184.15,
+            152.4
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "22\u03a9 termination on a USART (J8) signal \u2014 reduces ringing."
+        },
+        {
+          "ref": "C35",
+          "value": "0.1uF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            114.3,
+            26.67
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "0.1\u00b5F decoupling cap on switched +3V0 \u2014 pairs with U1 (MCU) supply pin to keep the rail stable when the display load engages."
+        },
+        {
+          "ref": "D2",
+          "value": "MBR0540T1G",
+          "footprint": "Diode_SMD:D_SOD-123",
+          "lib_id": "Device:D",
+          "at_mm": [
+            252.73,
+            33.02
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Schottky diode \u2014 part of eInk display power-recipe support circuit per panel manufacturer reference design."
+        },
+        {
+          "ref": "R37",
+          "value": "22",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            184.15,
+            154.94
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "22\u03a9 termination on a USART (J8) signal \u2014 reduces ringing."
+        },
+        {
+          "ref": "J8",
+          "value": "DNP",
+          "footprint": "Connector_JST:JST_PH_B9B-PH-K_1x09_P2.00mm_Vertical",
+          "lib_id": "Connector_Generic:Conn_01x09",
+          "at_mm": [
+            195.58,
+            147.32
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "USART expose connector (DNP \u2014 populated for serial console / external comms during dev)."
+        },
+        {
+          "ref": "SW2",
+          "value": "PTS810SJM250SMTR LFS",
+          "footprint": "Button_Switch_SMD:SW_SPST_PTS810",
+          "lib_id": "Switch:SW_Push",
+          "at_mm": [
+            57.15,
+            105.41
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Tactile switch \u2014 wake button (drives a MCU wakeup pin to exit low-power sleep)."
+        },
+        {
+          "ref": "C26",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            266.7,
+            52.07
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "1\u00b5F cap on PREVGH \u2014 part of eInk display per-manufacturer support circuit (display recipe)."
+        },
+        {
+          "ref": "C33",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            241.3,
+            121.92
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "1\u00b5F cap \u2014 part of eInk display per-manufacturer support circuit (display recipe)."
+        },
+        {
+          "ref": "C37",
+          "value": "0.1uF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            137.16,
+            26.67
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "0.1\u00b5F decoupling cap on switched +3V0 \u2014 pairs with U7 (power switch) supply pin."
+        },
+        {
+          "ref": "D1",
+          "value": "MBR0540T1G",
+          "footprint": "Diode_SMD:D_SOD-123",
+          "lib_id": "Device:D",
+          "at_mm": [
+            252.73,
+            22.86
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Schottky diode \u2014 part of eInk display power-recipe support circuit per panel manufacturer reference design."
+        },
+        {
+          "ref": "C25",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            254.0,
+            80.01
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "1\u00b5F cap \u2014 part of eInk display per-manufacturer support circuit (display recipe)."
+        },
+        {
+          "ref": "C29",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            242.57,
+            104.14
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "1\u00b5F cap \u2014 part of eInk display per-manufacturer support circuit (display recipe). Sits on +3V0_Display by topology but its role is recipe, not generic decoupling."
+        },
+        {
+          "ref": "R21",
+          "value": "22",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            68.58,
+            43.18
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "22\u03a9 termination on a debug (J4) signal \u2014 reduces ringing."
+        },
+        {
+          "ref": "R10",
+          "value": "10K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            142.24,
+            106.68
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "10k pullup on a MCU GPIO line."
+        },
+        {
+          "ref": "C27",
+          "value": "4.7uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            218.44,
+            52.07
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "4.7\u00b5F cap \u2014 part of eInk display per-manufacturer support circuit (display recipe). Sits on +3V0_Display by topology but its role is recipe, not generic decoupling."
+        },
+        {
+          "ref": "L4",
+          "value": "47uH",
+          "footprint": "Inductor_SMD:L_Vishay_IFSC-1515AH_4x4x1.8mm",
+          "lib_id": "Device:L",
+          "at_mm": [
+            232.41,
+            48.26
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "47\u00b5H inductor \u2014 part of eInk display power-recipe support circuit per panel manufacturer reference design."
+        },
+        {
+          "ref": "J6",
+          "value": "Conn_01x24_MountingPin",
+          "footprint": "Amphenol_ICC_F3311A7H121024E200:CONN_F3311A7H121024E200_AMP",
+          "lib_id": "Connector_Generic_MountingPin:Conn_01x24_MountingPin",
+          "at_mm": [
+            276.86,
+            93.98
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Connector to capacitive touch panel."
+        },
+        {
+          "ref": "C36",
+          "value": "0.1uF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            125.73,
+            26.67
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "0.1\u00b5F decoupling cap on switched +3V0 \u2014 pairs with U7 (power switch) to support its output during enable transient."
+        },
+        {
+          "ref": "R34",
+          "value": "22",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            184.15,
+            147.32
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "22\u03a9 termination on a USART (J8) signal \u2014 reduces ringing."
+        },
+        {
+          "ref": "SW1",
+          "value": "PTS810SJM250SMTR LFS",
+          "footprint": "Button_Switch_SMD:SW_SPST_PTS810",
+          "lib_id": "Switch:SW_Push",
+          "at_mm": [
+            53.34,
+            69.85
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Tactile switch \u2014 reset button (manual MCU reset)."
+        },
+        {
+          "ref": "D3",
+          "value": "MBR0540T1G",
+          "footprint": "Diode_SMD:D_SOD-123",
+          "lib_id": "Device:D",
+          "at_mm": [
+            261.62,
+            48.26
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Schottky diode \u2014 part of eInk display power-recipe support circuit per panel manufacturer reference design."
+        },
+        {
+          "ref": "C40",
+          "value": "0.1uF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            71.12,
+            73.66
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "0.1\u00b5F input filter on the MCU reset (NRST) pin \u2014 debounces the reset switch / suppresses HF noise on the reset line."
+        },
+        {
+          "ref": "Q1",
+          "value": "Si1308EDL",
+          "footprint": "Package_TO_SOT_SMD:SOT-323_SC-70",
+          "lib_id": "Transistor_FET:Si1308EDL",
+          "at_mm": [
+            242.57,
+            53.34
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Si1308 N-FET \u2014 helper transistor that lets the display controller drive the eInk panel's higher-voltage swings (controller IC alone can't source the level the panel needs)."
+        },
+        {
+          "ref": "C34",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            248.92,
+            125.73
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "1\u00b5F cap \u2014 part of eInk display per-manufacturer support circuit (display recipe)."
+        },
+        {
+          "ref": "R35",
+          "value": "22",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            184.15,
+            149.86
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "22\u03a9 termination on a USART (J8) signal \u2014 reduces ringing."
+        },
+        {
+          "ref": "C31",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            242.57,
+            114.3
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "1\u00b5F cap \u2014 part of eInk display per-manufacturer support circuit (display recipe)."
+        },
+        {
+          "ref": "C28",
+          "value": "4.7uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            245.11,
+            41.91
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "4.7\u00b5F cap \u2014 part of eInk display per-manufacturer support circuit (display recipe)."
+        },
+        {
+          "ref": "U1",
+          "value": "STM32L451CET6TR",
+          "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+          "lib_id": "MCU_ST_STM32L4:STM32L451CETx",
+          "at_mm": [
+            99.06,
+            123.19
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "STM32L451 MCU \u2014 main system controller. 3V0-powered; gates display power via U7 enable."
+        },
+        {
+          "ref": "R32",
+          "value": "22",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            62.23,
+            69.85
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "22\u03a9 termination resistor on a MCU signal line."
+        },
+        {
+          "ref": "C39",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            83.82,
+            72.39
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "1\u00b5F decoupling cap on switched +3V0 \u2014 pairs with U1 (MCU) supply pin (bulk)."
+        },
+        {
+          "ref": "R17",
+          "value": "2.2",
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            245.11,
+            66.04
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "2.2\u03a9 current-sense / soft-start resistor \u2014 part of eInk display per-manufacturer support circuit."
+        },
+        {
+          "ref": "R4",
+          "value": "1M",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            234.95,
+            62.23
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "1M high-impedance bias on a MCU pin \u2014 likely floating-pin tie-off or sense-line bias."
+        },
+        {
+          "ref": "C32",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            251.46,
+            119.38
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "1\u00b5F cap \u2014 part of eInk display per-manufacturer support circuit (display recipe)."
+        },
+        {
+          "ref": "R33",
+          "value": "100K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            63.5,
+            101.6
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "100k pulldown on a MCU GPIO line."
+        },
+        {
+          "ref": "R19",
+          "value": "22",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            68.58,
+            33.02
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "22\u03a9 termination on a debug (J4) signal \u2014 reduces ringing."
+        },
+        {
+          "ref": "TP7",
+          "value": "TestPoint",
+          "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+          "lib_id": "Connector:TestPoint",
+          "at_mm": [
+            147.32,
+            151.13
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Test point for board bring-up / probing."
+        },
+        {
+          "ref": "R18",
+          "value": "22",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            68.58,
+            27.94
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "22\u03a9 termination on a debug (J4) signal \u2014 reduces ringing on the SWD line."
+        },
+        {
+          "ref": "TP8",
+          "value": "TestPoint",
+          "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+          "lib_id": "Connector:TestPoint",
+          "at_mm": [
+            71.12,
+            100.33
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Test point for board bring-up / probing."
+        },
+        {
+          "ref": "D7",
+          "value": "Yellow LED",
+          "footprint": "LED_SMD:LED_0603_1608Metric",
+          "lib_id": "Device:LED",
+          "at_mm": [
+            31.75,
+            99.06
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "Yellow status LED \u2014 MCU-driven user indicator."
+        },
+        {
+          "ref": "R26",
+          "value": "10K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            165.1,
+            107.95
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "10k pullup on a MCU GPIO line."
+        },
+        {
+          "ref": "U7",
+          "value": "TPS22917DBV",
+          "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+          "lib_id": "Power_Management:TPS22917DBV",
+          "at_mm": [
+            189.23,
+            27.94
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "TPS22917 power switch \u2014 gates the +3V0_Display rail to the eInk display controller. MCU-controlled enable so the display can be powered down between updates."
+        },
+        {
+          "ref": "C38",
+          "value": "0.1uF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            148.59,
+            26.67
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "0.1\u00b5F decoupling cap on switched +3V0 \u2014 pairs with U7 (power switch) supply pin."
+        },
+        {
+          "ref": "C30",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            242.57,
+            109.22
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "1\u00b5F cap \u2014 part of eInk display per-manufacturer support circuit (display recipe)."
+        },
+        {
+          "ref": "J4",
+          "value": "DNP",
+          "footprint": "Connector_PinHeader_1.27mm:PinHeader_2x05_P1.27mm_Horizontal",
+          "lib_id": "Connector:Conn_ARM_JTAG_SWD_10",
+          "at_mm": [
+            33.02,
+            35.56
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "SWD/JTAG debug connector header (DNP \u2014 populated only during board bring-up / firmware development)."
+        },
+        {
+          "ref": "R31",
+          "value": "470",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            31.75,
+            106.68
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "mcu_touch_display",
+          "purpose": "470\u03a9 current-limit resistor for D7 (status LED)."
+        }
+      ],
+      "nets": [
+        {
+          "name": "+3V0",
+          "nodes": [
+            [
+              "C35",
+              "1"
+            ],
+            [
+              "C36",
+              "1"
+            ],
+            [
+              "C37",
+              "1"
+            ],
+            [
+              "C38",
+              "1"
+            ],
+            [
+              "C39",
+              "1"
+            ],
+            [
+              "D7",
+              "2"
+            ],
+            [
+              "J4",
+              "1"
+            ],
+            [
+              "J8",
+              "4"
+            ],
+            [
+              "R10",
+              "1"
+            ],
+            [
+              "R26",
+              "1"
+            ],
+            [
+              "R33",
+              "1"
+            ],
+            [
+              "U1",
+              "1"
+            ],
+            [
+              "U1",
+              "24"
+            ],
+            [
+              "U1",
+              "36"
+            ],
+            [
+              "U1",
+              "48"
+            ],
+            [
+              "U1",
+              "9"
+            ],
+            [
+              "U7",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "+3V0_Display",
+          "nodes": [
+            [
+              "C27",
+              "1"
+            ],
+            [
+              "C29",
+              "2"
+            ],
+            [
+              "J5",
+              "4"
+            ],
+            [
+              "J6",
+              "15"
+            ],
+            [
+              "J6",
+              "16"
+            ],
+            [
+              "L4",
+              "1"
+            ],
+            [
+              "TP7",
+              "1"
+            ],
+            [
+              "U7",
+              "5"
+            ],
+            [
+              "U7",
+              "6"
+            ]
+          ]
+        },
+        {
+          "name": "+5V",
+          "nodes": [
+            [
+              "J8",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "+VSYS",
+          "nodes": [
+            [
+              "J8",
+              "3"
+            ]
+          ]
+        },
+        {
+          "name": "GND",
+          "nodes": [
+            [
+              "C25",
+              "2"
+            ],
+            [
+              "C26",
+              "2"
+            ],
+            [
+              "C27",
+              "2"
+            ],
+            [
+              "C29",
+              "1"
+            ],
+            [
+              "C30",
+              "1"
+            ],
+            [
+              "C31",
+              "1"
+            ],
+            [
+              "C32",
+              "1"
+            ],
+            [
+              "C33",
+              "1"
+            ],
+            [
+              "C34",
+              "1"
+            ],
+            [
+              "C35",
+              "2"
+            ],
+            [
+              "C36",
+              "2"
+            ],
+            [
+              "C37",
+              "2"
+            ],
+            [
+              "C38",
+              "2"
+            ],
+            [
+              "C39",
+              "2"
+            ],
+            [
+              "C40",
+              "2"
+            ],
+            [
+              "D2",
+              "1"
+            ],
+            [
+              "J4",
+              "3"
+            ],
+            [
+              "J4",
+              "5"
+            ],
+            [
+              "J4",
+              "9"
+            ],
+            [
+              "J5",
+              "1"
+            ],
+            [
+              "J5",
+              "MP"
+            ],
+            [
+              "J6",
+              "17"
+            ],
+            [
+              "J6",
+              "8"
+            ],
+            [
+              "J6",
+              "MP"
+            ],
+            [
+              "J8",
+              "9"
+            ],
+            [
+              "R17",
+              "2"
+            ],
+            [
+              "R4",
+              "2"
+            ],
+            [
+              "SW1",
+              "1"
+            ],
+            [
+              "SW2",
+              "1"
+            ],
+            [
+              "U1",
+              "23"
+            ],
+            [
+              "U1",
+              "35"
+            ],
+            [
+              "U1",
+              "47"
+            ],
+            [
+              "U1",
+              "8"
+            ],
+            [
+              "U7",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "BOOT0",
+          "nodes": [
+            [
+              "TP8",
+              "1"
+            ],
+            [
+              "U1",
+              "44"
+            ]
+          ]
+        },
+        {
+          "name": "BQ25622_CE",
+          "nodes": [
+            [
+              "U1",
+              "14"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "BQ25622_I2C_SCL",
+          "nodes": [
+            [
+              "J5",
+              "5"
+            ],
+            [
+              "R10",
+              "2"
+            ],
+            [
+              "U1",
+              "30"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "BQ25622_I2C_SDA",
+          "nodes": [
+            [
+              "J5",
+              "6"
+            ],
+            [
+              "R26",
+              "2"
+            ],
+            [
+              "U1",
+              "31"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "BQ25622_INT",
+          "nodes": [
+            [
+              "U1",
+              "13"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "BQ25622_PG",
+          "nodes": [
+            [
+              "U1",
+              "10"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "BQ25622_QON",
+          "nodes": [
+            [
+              "U1",
+              "15"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "BQ25622_STAT",
+          "nodes": [
+            [
+              "U1",
+              "11"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "DISPLAY_BUSY",
+          "nodes": [
+            [
+              "J6",
+              "9"
+            ],
+            [
+              "U1",
+              "40"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "DISPLAY_DATA_CMD",
+          "nodes": [
+            [
+              "J6",
+              "11"
+            ],
+            [
+              "U1",
+              "27"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "DISPLAY_PWR_EN",
+          "nodes": [
+            [
+              "U1",
+              "29"
+            ],
+            [
+              "U7",
+              "3"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "DISPLAY_RESET",
+          "nodes": [
+            [
+              "J6",
+              "10"
+            ],
+            [
+              "U1",
+              "41"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "DISPLAY_SPI_CLK",
+          "nodes": [
+            [
+              "J6",
+              "13"
+            ],
+            [
+              "U1",
+              "26"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "DISPLAY_SPI_CS",
+          "nodes": [
+            [
+              "J6",
+              "12"
+            ],
+            [
+              "U1",
+              "25"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "DISPLAY_SPI_DATA",
+          "nodes": [
+            [
+              "J6",
+              "14"
+            ],
+            [
+              "U1",
+              "28"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "FT6336U_INT",
+          "nodes": [
+            [
+              "J5",
+              "2"
+            ],
+            [
+              "U1",
+              "45"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "FT6336U_RST",
+          "nodes": [
+            [
+              "J5",
+              "3"
+            ],
+            [
+              "U1",
+              "46"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "GDR",
+          "nodes": [
+            [
+              "J6",
+              "2"
+            ],
+            [
+              "Q1",
+              "1"
+            ],
+            [
+              "R4",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "MCU_LPUART_RX",
+          "nodes": [
+            [
+              "R37",
+              "1"
+            ],
+            [
+              "U1",
+              "22"
+            ]
+          ]
+        },
+        {
+          "name": "MCU_LPUART_TX",
+          "nodes": [
+            [
+              "R36",
+              "1"
+            ],
+            [
+              "U1",
+              "21"
+            ]
+          ]
+        },
+        {
+          "name": "MCU_RESET",
+          "nodes": [
+            [
+              "R18",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "MCU_UART_RX",
+          "nodes": [
+            [
+              "R35",
+              "1"
+            ],
+            [
+              "U1",
+              "43"
+            ]
+          ]
+        },
+        {
+          "name": "MCU_UART_TX",
+          "nodes": [
+            [
+              "R34",
+              "1"
+            ],
+            [
+              "U1",
+              "42"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C25-Pad1)",
+          "nodes": [
+            [
+              "C25",
+              "1"
+            ],
+            [
+              "J6",
+              "5"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C28-Pad1)",
+          "nodes": [
+            [
+              "C28",
+              "1"
+            ],
+            [
+              "D1",
+              "1"
+            ],
+            [
+              "D2",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C28-Pad2)",
+          "nodes": [
+            [
+              "C28",
+              "2"
+            ],
+            [
+              "D3",
+              "2"
+            ],
+            [
+              "L4",
+              "2"
+            ],
+            [
+              "Q1",
+              "3"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C30-Pad2)",
+          "nodes": [
+            [
+              "C30",
+              "2"
+            ],
+            [
+              "J6",
+              "18"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C31-Pad2)",
+          "nodes": [
+            [
+              "C31",
+              "2"
+            ],
+            [
+              "J6",
+              "20"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C32-Pad2)",
+          "nodes": [
+            [
+              "C32",
+              "2"
+            ],
+            [
+              "J6",
+              "22"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C33-Pad2)",
+          "nodes": [
+            [
+              "C33",
+              "2"
+            ],
+            [
+              "J6",
+              "23"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C34-Pad2)",
+          "nodes": [
+            [
+              "C34",
+              "2"
+            ],
+            [
+              "J6",
+              "24"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C40-Pad1)",
+          "nodes": [
+            [
+              "C40",
+              "1"
+            ],
+            [
+              "R32",
+              "2"
+            ],
+            [
+              "U1",
+              "7"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(D7-Pad1)",
+          "nodes": [
+            [
+              "D7",
+              "1"
+            ],
+            [
+              "R31",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J4-Pad10)",
+          "nodes": [
+            [
+              "J4",
+              "10"
+            ],
+            [
+              "R18",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J4-Pad2)",
+          "nodes": [
+            [
+              "J4",
+              "2"
+            ],
+            [
+              "R20",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J4-Pad4)",
+          "nodes": [
+            [
+              "J4",
+              "4"
+            ],
+            [
+              "R19",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J4-Pad6)",
+          "nodes": [
+            [
+              "J4",
+              "6"
+            ],
+            [
+              "R21",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J4-Pad7)",
+          "nodes": [
+            [
+              "J4",
+              "7"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J4-Pad8)",
+          "nodes": [
+            [
+              "J4",
+              "8"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J8-Pad5)",
+          "nodes": [
+            [
+              "J8",
+              "5"
+            ],
+            [
+              "R34",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J8-Pad6)",
+          "nodes": [
+            [
+              "J8",
+              "6"
+            ],
+            [
+              "R35",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J8-Pad7)",
+          "nodes": [
+            [
+              "J8",
+              "7"
+            ],
+            [
+              "R36",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J8-Pad8)",
+          "nodes": [
+            [
+              "J8",
+              "8"
+            ],
+            [
+              "R37",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(R31-Pad2)",
+          "nodes": [
+            [
+              "R31",
+              "2"
+            ],
+            [
+              "U1",
+              "20"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(R32-Pad1)",
+          "nodes": [
+            [
+              "R32",
+              "1"
+            ],
+            [
+              "SW1",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(R33-Pad2)",
+          "nodes": [
+            [
+              "R33",
+              "2"
+            ],
+            [
+              "SW2",
+              "2"
+            ],
+            [
+              "U1",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "PREVGH",
+          "nodes": [
+            [
+              "C26",
+              "1"
+            ],
+            [
+              "D3",
+              "1"
+            ],
+            [
+              "J6",
+              "21"
+            ]
+          ]
+        },
+        {
+          "name": "PREVGL",
+          "nodes": [
+            [
+              "D1",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "RESE",
+          "nodes": [
+            [
+              "J6",
+              "3"
+            ],
+            [
+              "Q1",
+              "2"
+            ],
+            [
+              "R17",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "SWCLK",
+          "nodes": [
+            [
+              "R19",
+              "2"
+            ],
+            [
+              "U1",
+              "37"
+            ]
+          ]
+        },
+        {
+          "name": "SWDIO",
+          "nodes": [
+            [
+              "R20",
+              "2"
+            ],
+            [
+              "U1",
+              "34"
+            ]
+          ]
+        },
+        {
+          "name": "SWO",
+          "nodes": [
+            [
+              "R21",
+              "2"
+            ],
+            [
+              "U1",
+              "39"
+            ]
+          ]
+        },
+        {
+          "name": "TPS25810_CC_POL",
+          "nodes": [
+            [
+              "U1",
+              "38"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS25810_CHG_EN",
+          "nodes": [
+            [
+              "U1",
+              "18"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS25810_CHG_HI_EN",
+          "nodes": [
+            [
+              "U1",
+              "19"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS25810_FAULT_N",
+          "nodes": [
+            [
+              "U1",
+              "32"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS25810_LD_DET_N",
+          "nodes": [
+            [
+              "U1",
+              "33"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS25810_UFP_N",
+          "nodes": [
+            [
+              "U1",
+              "12"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS61235P_EN_N",
+          "nodes": [
+            [
+              "U1",
+              "16"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS61235P_INACT",
+          "nodes": [
+            [
+              "U1",
+              "17"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "VBUS",
+          "nodes": [
+            [
+              "J8",
+              "1"
+            ]
+          ]
+        }
+      ],
+      "missing_purposes": []
+    },
+    "charger_and_usb_pd": {
+      "sheet": "charger_and_usb_pd",
+      "subsystem": "charger_and_usb_pd",
+      "part_count": 68,
+      "annotated_count": 68,
+      "coverage_pct": 100.0,
+      "parts": [
+        {
+          "ref": "L3",
+          "value": "2.2uH",
+          "footprint": "Inductor_SMD:L_0603_1608Metric",
+          "lib_id": "Device:L",
+          "at_mm": [
+            57.15,
+            144.78
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "2.2\u00b5H power inductor for the U3 charger's switching stage."
+        },
+        {
+          "ref": "R7",
+          "value": "10K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            90.17,
+            46.99
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10k pullup/pulldown per IC datasheet recommendation."
+        },
+        {
+          "ref": "D6",
+          "value": "Yellow LED",
+          "footprint": "LED_SMD:LED_0603_1608Metric",
+          "lib_id": "Device:LED",
+          "at_mm": [
+            97.79,
+            54.61
+          ],
+          "rotation_deg": 270.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "Yellow charge-status LED \u2014 driven by U3 charge-status output."
+        },
+        {
+          "ref": "U5",
+          "value": "TPS25810RVCR",
+          "footprint": "RVC0020A",
+          "lib_id": "TPS25810RVCR:TPS25810RVCR",
+          "at_mm": [
+            153.67,
+            140.97
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "TPS25810 USB power load switch \u2014 enables high-current USB charging path to downstream device via J2."
+        },
+        {
+          "ref": "TP5",
+          "value": "TestPoint",
+          "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+          "lib_id": "Connector:TestPoint",
+          "at_mm": [
+            76.2,
+            187.96
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "Test point for board bring-up / probing."
+        },
+        {
+          "ref": "R5",
+          "value": "10K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            78.74,
+            44.45
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10k pullup/pulldown per IC datasheet recommendation."
+        },
+        {
+          "ref": "C21",
+          "value": "22uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            85.09,
+            166.37
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "22\u00b5F decoupling cap on +3V0 pairing with U4 (always-on buck)."
+        },
+        {
+          "ref": "C15",
+          "value": "22uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            279.4,
+            39.37
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "22\u00b5F decoupling cap on +5V pairing with U2 (boost)."
+        },
+        {
+          "ref": "C12",
+          "value": "0.1uF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            123.19,
+            107.95
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "0.1\u00b5F decoupling cap on +5V pairing with U5 (load switch)."
+        },
+        {
+          "ref": "C19",
+          "value": "10uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            121.92,
+            132.08
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10\u00b5F decoupling cap on +3V0 pairing with U5 (load switch)."
+        },
+        {
+          "ref": "L2",
+          "value": "1uH",
+          "footprint": "Inductor_SMD:L_Vishay_IHLP-2020",
+          "lib_id": "Device:L",
+          "at_mm": [
+            229.87,
+            17.78
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "1\u00b5H power inductor for one of the DCDC stages (U2 boost or U4 buck)."
+        },
+        {
+          "ref": "J3",
+          "value": "DNP",
+          "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+          "lib_id": "Connector_Generic:Conn_01x02",
+          "at_mm": [
+            264.16,
+            77.47
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "DNP \u2014 likely an alternate / dev-only connector footprint."
+        },
+        {
+          "ref": "C3",
+          "value": "0.1uF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            62.23,
+            53.34
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "0.1\u00b5F decoupling cap on U3's PMID voltage (paralleled with C2)."
+        },
+        {
+          "ref": "R6",
+          "value": "100K 1%",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            128.27,
+            160.02
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "100k 1% precision divider resistor \u2014 sets a regulation point on one of the DCDC converters."
+        },
+        {
+          "ref": "TP1",
+          "value": "TestPoint",
+          "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+          "lib_id": "Connector:TestPoint",
+          "at_mm": [
+            19.05,
+            189.23
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "Test point for board bring-up / probing."
+        },
+        {
+          "ref": "R27",
+          "value": "470",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            201.93,
+            143.51
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "470\u03a9 current-limit resistor for D4 (fault LED)."
+        },
+        {
+          "ref": "C9",
+          "value": "10uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            205.74,
+            21.59
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10\u00b5F decoupling cap on +VSYS pairing with U2 (boost)."
+        },
+        {
+          "ref": "C17",
+          "value": "47uF",
+          "footprint": "Capacitor_SMD:C_0805_2012Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            100.33,
+            107.95
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "47\u00b5F decoupling cap on +5V pairing with U5 (load switch)."
+        },
+        {
+          "ref": "R23",
+          "value": "100K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            190.5,
+            148.59
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+        },
+        {
+          "ref": "R24",
+          "value": "100K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            184.15,
+            153.67
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+        },
+        {
+          "ref": "R25",
+          "value": "100K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            176.53,
+            158.75
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+        },
+        {
+          "ref": "C10",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            213.36,
+            21.59
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "1\u00b5F decoupling cap on +VSYS pairing with U2 (boost)."
+        },
+        {
+          "ref": "R15",
+          "value": "5.1K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            49.53,
+            36.83
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "5.1k pulldown \u2014 USB-C CC2 line termination per USB-PD spec (advertises the charger as a source)."
+        },
+        {
+          "ref": "C13",
+          "value": "22uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            264.16,
+            39.37
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "22\u00b5F decoupling cap on +5V pairing with U2 (boost)."
+        },
+        {
+          "ref": "C5",
+          "value": "4.7uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            152.4,
+            21.59
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "4.7\u00b5F decoupling cap on U3's REGN (internal regulator) voltage."
+        },
+        {
+          "ref": "U8",
+          "value": "SN74LVC1G00DBV",
+          "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+          "lib_id": "74xGxx:SN74LVC1G00DBV",
+          "at_mm": [
+            182.88,
+            77.47
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "SN74LVC1G00 single NAND gate \u2014 combines MCU control + U5-derived connector-detect logic to produce U2's enable signal."
+        },
+        {
+          "ref": "C1",
+          "value": "1uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            54.61,
+            26.67
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "1\u00b5F input filter cap before U3 \u2014 filters raw VBUS from J1 before it reaches the charger input."
+        },
+        {
+          "ref": "D5",
+          "value": "Green LED",
+          "footprint": "LED_SMD:LED_0603_1608Metric",
+          "lib_id": "Device:LED",
+          "at_mm": [
+            161.29,
+            17.78
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "Green power-good LED \u2014 driven by U5 power-good output."
+        },
+        {
+          "ref": "R12",
+          "value": "50K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            78.74,
+            168.91
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "50k pullup/pulldown \u2014 likely sets a current limit on U5 (USB load switch)."
+        },
+        {
+          "ref": "C6",
+          "value": "10uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            154.94,
+            52.07
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10\u00b5F decoupling cap on +BATT pairing with U3 (charger)."
+        },
+        {
+          "ref": "C23",
+          "value": "0.1uF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            101.6,
+            163.83
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "0.1\u00b5F input filter on U4's enable pin."
+        },
+        {
+          "ref": "U3",
+          "value": "BQ25622RYKR",
+          "footprint": "BQ25622RYKR:WQFN-HR18__RYK_TEX",
+          "lib_id": "BQ25622RYKR:BQ25622RYKR",
+          "at_mm": [
+            143.51,
+            22.86
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "BQ25622 USB-PD charger IC with adaptive dynamic input voltage/current adjustment \u2014 input regulation pairs with solar MPPT to track the panel's optimum power point. Charges LiPo + sources Vsys."
+        },
+        {
+          "ref": "C18",
+          "value": "10uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            110.49,
+            127.0
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10\u00b5F decoupling cap on +5V pairing with U5 (load switch)."
+        },
+        {
+          "ref": "L1",
+          "value": "1uH",
+          "footprint": "Inductor_SMD:L_1008_2520Metric",
+          "lib_id": "Device:L",
+          "at_mm": [
+            87.63,
+            19.05
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "1\u00b5H power inductor for one of the DCDC stages (U2 boost or U4 buck)."
+        },
+        {
+          "ref": "J2",
+          "value": "USB_C_Receptacle_USB2.0_16P",
+          "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+          "lib_id": "Connector:USB_C_Receptacle_USB2.0_16P",
+          "at_mm": [
+            270.51,
+            135.89
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "USB-C output receptacle delivering charging power to a downstream device via U5 load switch."
+        },
+        {
+          "ref": "C11",
+          "value": "10uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            186.69,
+            111.76
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10\u00b5F decoupling cap on VBUS pairing with U5 (load switch)."
+        },
+        {
+          "ref": "R11",
+          "value": "100K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            166.37,
+            41.91
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+        },
+        {
+          "ref": "U4",
+          "value": "MAX38641AELT+",
+          "footprint": "MAX38641AELT-:21-0164B_L622-1_MXM",
+          "lib_id": "MAX38641AELT-:MAX38641AELT+",
+          "at_mm": [
+            33.02,
+            160.02
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "MAX38641 always-on buck converter \u2014 battery \u2192 +3V0 MCU supply. Stays on whenever the battery has charge so the MCU keeps its housekeeping rail."
+        },
+        {
+          "ref": "C14",
+          "value": "22uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            271.78,
+            39.37
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "22\u00b5F decoupling cap on +5V pairing with U2 (boost)."
+        },
+        {
+          "ref": "R14",
+          "value": "5.1K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            45.72,
+            36.83
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "5.1k pulldown \u2014 USB-C CC1 line termination per USB-PD spec (advertises the charger as a source)."
+        },
+        {
+          "ref": "TP4",
+          "value": "TestPoint",
+          "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+          "lib_id": "Connector:TestPoint",
+          "at_mm": [
+            62.23,
+            187.96
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "Test point for board bring-up / probing."
+        },
+        {
+          "ref": "C22",
+          "value": "22uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            92.71,
+            166.37
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "22\u00b5F decoupling cap on +3V0 pairing with U4 (always-on buck)."
+        },
+        {
+          "ref": "R2",
+          "value": "5.23K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            177.8,
+            39.37
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "5.23k precision resistor \u2014 sets a programmed current/voltage limit on U3 (BQ25622) per its datasheet."
+        },
+        {
+          "ref": "J1",
+          "value": "USB_C_Receptacle_USB2.0_16P",
+          "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+          "lib_id": "Connector:USB_C_Receptacle_USB2.0_16P",
+          "at_mm": [
+            25.4,
+            38.1
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "USB-C input receptacle delivering power to U3 (charger)."
+        },
+        {
+          "ref": "TP2",
+          "value": "TestPoint",
+          "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+          "lib_id": "Connector:TestPoint",
+          "at_mm": [
+            34.29,
+            187.96
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "Test point for board bring-up / probing."
+        },
+        {
+          "ref": "U6",
+          "value": "TPS2514A",
+          "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+          "lib_id": "Interface_USB:TPS2514A",
+          "at_mm": [
+            240.03,
+            143.51
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "TPS2514A USB BCS controller \u2014 guarantees high-current charging when the downstream device doesn't fully implement USB-C PD negotiation."
+        },
+        {
+          "ref": "C7",
+          "value": "10uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            138.43,
+            55.88
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10\u00b5F decoupling cap on +VSYS pairing with U3 (charger)."
+        },
+        {
+          "ref": "C8",
+          "value": "10uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            146.05,
+            55.88
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10\u00b5F decoupling cap on +VSYS pairing with U3 (charger)."
+        },
+        {
+          "ref": "R13",
+          "value": "10K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            34.29,
+            148.59
+          ],
+          "rotation_deg": 270.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10k pullup/pulldown per IC datasheet recommendation."
+        },
+        {
+          "ref": "C20",
+          "value": "22uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            21.59,
+            163.83
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "22\u00b5F decoupling cap on +BATT pairing with U4 (always-on buck)."
+        },
+        {
+          "ref": "C2",
+          "value": "10uF",
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            52.07,
+            53.34
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "10\u00b5F decoupling cap on U3's PMID voltage (paralleled with C3)."
+        },
+        {
+          "ref": "C16",
+          "value": "47uF",
+          "footprint": "Capacitor_SMD:C_0805_2012Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            111.76,
+            107.95
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "47\u00b5F decoupling cap on +5V pairing with U5 (load switch)."
+        },
+        {
+          "ref": "R28",
+          "value": "100K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            143.51,
+            76.2
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+        },
+        {
+          "ref": "R3",
+          "value": "30.1K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            177.8,
+            49.53
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "30.1k precision resistor \u2014 sets a programmed current/voltage limit on U3 (BQ25622) per its datasheet."
+        },
+        {
+          "ref": "C4",
+          "value": "47nF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            143.51,
+            17.78
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "47nF charge-pump cap on U3."
+        },
+        {
+          "ref": "R16",
+          "value": "1M",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            203.2,
+            46.99
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "1M high-impedance bias resistor on a sense / config line."
+        },
+        {
+          "ref": "TP3",
+          "value": "TestPoint",
+          "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+          "lib_id": "Connector:TestPoint",
+          "at_mm": [
+            48.26,
+            187.96
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "Test point for board bring-up / probing."
+        },
+        {
+          "ref": "R29",
+          "value": "470",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            165.1,
+            24.13
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "470\u03a9 current-limit resistor for D5 (power-good LED)."
+        },
+        {
+          "ref": "D4",
+          "value": "Red LED",
+          "footprint": "LED_SMD:LED_0603_1608Metric",
+          "lib_id": "Device:LED",
+          "at_mm": [
+            201.93,
+            135.89
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "Red fault LED \u2014 driven by charger fault output."
+        },
+        {
+          "ref": "R30",
+          "value": "470",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            97.79,
+            46.99
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "470\u03a9 current-limit resistor for D6 (charge-status LED)."
+        },
+        {
+          "ref": "R22",
+          "value": "100K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            198.12,
+            143.51
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+        },
+        {
+          "ref": "R8",
+          "value": "100K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            87.63,
+            30.48
+          ],
+          "rotation_deg": 90.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+        },
+        {
+          "ref": "C24",
+          "value": "0.1uF",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "lib_id": "Device:C",
+          "at_mm": [
+            229.87,
+            143.51
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "0.1\u00b5F decoupling cap on VBUS pairing with U6 (BCS controller)."
+        },
+        {
+          "ref": "J7",
+          "value": "DNP",
+          "footprint": "Connector_PinHeader_1.00mm:PinHeader_1x02_P1.00mm_Vertical",
+          "lib_id": "Connector_Generic:Conn_01x02",
+          "at_mm": [
+            195.58,
+            50.8
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "DNP \u2014 likely an alternate / dev-only connector footprint."
+        },
+        {
+          "ref": "U2",
+          "value": "TPS61235PRWLR",
+          "footprint": "RWL0009A:RWL0009A",
+          "lib_id": "TPS61235PRWLR:TPS61235PRWLR",
+          "at_mm": [
+            238.76,
+            40.64
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "TPS61235P boost converter \u2014 Vsys (LiPo or charger source) \u2192 +5V output rail. Enable gated by U8 NAND (MCU + connector detect). MCU disables to save power when no downstream device is present."
+        },
+        {
+          "ref": "R1",
+          "value": "1K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            185.42,
+            34.29
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "1k resistor \u2014 config / pull on a charger or USB-PD signal."
+        },
+        {
+          "ref": "TP6",
+          "value": "TestPoint",
+          "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+          "lib_id": "Connector:TestPoint",
+          "at_mm": [
+            93.98,
+            189.23
+          ],
+          "rotation_deg": 180.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "Test point for board bring-up / probing."
+        },
+        {
+          "ref": "R9",
+          "value": "100K",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "lib_id": "Device:R",
+          "at_mm": [
+            157.48,
+            24.13
+          ],
+          "rotation_deg": 0.0,
+          "subsystem": "charger_and_usb_pd",
+          "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+        }
+      ],
+      "nets": [
+        {
+          "name": "+3V0",
+          "nodes": [
+            [
+              "C19",
+              "1"
+            ],
+            [
+              "C21",
+              "1"
+            ],
+            [
+              "C22",
+              "1"
+            ],
+            [
+              "D4",
+              "2"
+            ],
+            [
+              "D5",
+              "2"
+            ],
+            [
+              "D6",
+              "2"
+            ],
+            [
+              "L3",
+              "2"
+            ],
+            [
+              "R11",
+              "1"
+            ],
+            [
+              "R16",
+              "1"
+            ],
+            [
+              "R22",
+              "1"
+            ],
+            [
+              "R23",
+              "1"
+            ],
+            [
+              "R24",
+              "1"
+            ],
+            [
+              "R25",
+              "1"
+            ],
+            [
+              "R28",
+              "1"
+            ],
+            [
+              "R5",
+              "2"
+            ],
+            [
+              "R7",
+              "2"
+            ],
+            [
+              "R9",
+              "1"
+            ],
+            [
+              "TP6",
+              "1"
+            ],
+            [
+              "U4",
+              "5"
+            ],
+            [
+              "U5",
+              "5"
+            ],
+            [
+              "U8",
+              "5"
+            ]
+          ]
+        },
+        {
+          "name": "+5V",
+          "nodes": [
+            [
+              "C12",
+              "1"
+            ],
+            [
+              "C13",
+              "1"
+            ],
+            [
+              "C14",
+              "1"
+            ],
+            [
+              "C15",
+              "1"
+            ],
+            [
+              "C16",
+              "1"
+            ],
+            [
+              "C17",
+              "1"
+            ],
+            [
+              "C18",
+              "1"
+            ],
+            [
+              "TP4",
+              "1"
+            ],
+            [
+              "U2",
+              "6"
+            ],
+            [
+              "U2",
+              "9"
+            ],
+            [
+              "U5",
+              "2"
+            ],
+            [
+              "U5",
+              "3"
+            ],
+            [
+              "U5",
+              "4"
+            ],
+            [
+              "U5",
+              "6"
+            ]
+          ]
+        },
+        {
+          "name": "+BATT",
+          "nodes": [
+            [
+              "C20",
+              "1"
+            ],
+            [
+              "C6",
+              "1"
+            ],
+            [
+              "J3",
+              "1"
+            ],
+            [
+              "R13",
+              "2"
+            ],
+            [
+              "U3",
+              "8"
+            ],
+            [
+              "U4",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "+VDC",
+          "nodes": [
+            [
+              "C1",
+              "1"
+            ],
+            [
+              "J1",
+              "A4"
+            ],
+            [
+              "J1",
+              "A9"
+            ],
+            [
+              "J1",
+              "B4"
+            ],
+            [
+              "J1",
+              "B9"
+            ],
+            [
+              "TP5",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "+VSYS",
+          "nodes": [
+            [
+              "C10",
+              "1"
+            ],
+            [
+              "C7",
+              "1"
+            ],
+            [
+              "C8",
+              "1"
+            ],
+            [
+              "C9",
+              "1"
+            ],
+            [
+              "L1",
+              "1"
+            ],
+            [
+              "L2",
+              "1"
+            ],
+            [
+              "TP3",
+              "1"
+            ],
+            [
+              "U2",
+              "3"
+            ],
+            [
+              "U3",
+              "9"
+            ]
+          ]
+        },
+        {
+          "name": "GND",
+          "nodes": [
+            [
+              "C1",
+              "2"
+            ],
+            [
+              "C10",
+              "2"
+            ],
+            [
+              "C11",
+              "2"
+            ],
+            [
+              "C12",
+              "2"
+            ],
+            [
+              "C13",
+              "2"
+            ],
+            [
+              "C14",
+              "2"
+            ],
+            [
+              "C15",
+              "2"
+            ],
+            [
+              "C16",
+              "2"
+            ],
+            [
+              "C17",
+              "2"
+            ],
+            [
+              "C18",
+              "2"
+            ],
+            [
+              "C19",
+              "2"
+            ],
+            [
+              "C2",
+              "2"
+            ],
+            [
+              "C20",
+              "2"
+            ],
+            [
+              "C21",
+              "2"
+            ],
+            [
+              "C22",
+              "2"
+            ],
+            [
+              "C23",
+              "2"
+            ],
+            [
+              "C24",
+              "2"
+            ],
+            [
+              "C3",
+              "2"
+            ],
+            [
+              "C5",
+              "2"
+            ],
+            [
+              "C6",
+              "2"
+            ],
+            [
+              "C7",
+              "2"
+            ],
+            [
+              "C8",
+              "2"
+            ],
+            [
+              "C9",
+              "2"
+            ],
+            [
+              "J1",
+              "A1"
+            ],
+            [
+              "J1",
+              "A12"
+            ],
+            [
+              "J1",
+              "B1"
+            ],
+            [
+              "J1",
+              "B12"
+            ],
+            [
+              "J1",
+              "S1"
+            ],
+            [
+              "J2",
+              "A1"
+            ],
+            [
+              "J2",
+              "A12"
+            ],
+            [
+              "J2",
+              "B1"
+            ],
+            [
+              "J2",
+              "B12"
+            ],
+            [
+              "J3",
+              "2"
+            ],
+            [
+              "J7",
+              "2"
+            ],
+            [
+              "R1",
+              "2"
+            ],
+            [
+              "R12",
+              "2"
+            ],
+            [
+              "R14",
+              "2"
+            ],
+            [
+              "R15",
+              "2"
+            ],
+            [
+              "R3",
+              "2"
+            ],
+            [
+              "R8",
+              "2"
+            ],
+            [
+              "TP1",
+              "1"
+            ],
+            [
+              "U2",
+              "1"
+            ],
+            [
+              "U2",
+              "4"
+            ],
+            [
+              "U2",
+              "5"
+            ],
+            [
+              "U4",
+              "3"
+            ],
+            [
+              "U5",
+              "12"
+            ],
+            [
+              "U5",
+              "21"
+            ],
+            [
+              "U6",
+              "2"
+            ],
+            [
+              "U8",
+              "3"
+            ]
+          ]
+        },
+        {
+          "name": "BQ25622_CE",
+          "nodes": [
+            [
+              "R8",
+              "1"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "BQ25622_INT",
+          "nodes": [
+            [
+              "R5",
+              "1"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "BQ25622_PG",
+          "nodes": [
+            [
+              "R29",
+              "2"
+            ],
+            [
+              "R9",
+              "2"
+            ],
+            [
+              "U3",
+              "3"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "BQ25622_QON",
+          "nodes": [
+            [
+              "R11",
+              "2"
+            ],
+            [
+              "U3",
+              "7"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "BQ25622_STAT",
+          "nodes": [
+            [
+              "R30",
+              "2"
+            ],
+            [
+              "R7",
+              "1"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "Net-(C2-Pad1)",
+          "nodes": [
+            [
+              "C2",
+              "1"
+            ],
+            [
+              "C3",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C23-Pad1)",
+          "nodes": [
+            [
+              "C23",
+              "1"
+            ],
+            [
+              "R13",
+              "1"
+            ],
+            [
+              "U4",
+              "6"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C4-Pad1)",
+          "nodes": [
+            [
+              "C4",
+              "1"
+            ],
+            [
+              "L1",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C4-Pad2)",
+          "nodes": [
+            [
+              "C4",
+              "2"
+            ],
+            [
+              "U3",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(C5-Pad1)",
+          "nodes": [
+            [
+              "C5",
+              "1"
+            ],
+            [
+              "U3",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(D4-Pad1)",
+          "nodes": [
+            [
+              "D4",
+              "1"
+            ],
+            [
+              "R27",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(D5-Pad1)",
+          "nodes": [
+            [
+              "D5",
+              "1"
+            ],
+            [
+              "R29",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(D6-Pad1)",
+          "nodes": [
+            [
+              "D6",
+              "1"
+            ],
+            [
+              "R30",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J1-PadA5)",
+          "nodes": [
+            [
+              "J1",
+              "A5"
+            ],
+            [
+              "R15",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J1-PadA6)",
+          "nodes": [
+            [
+              "J1",
+              "A6"
+            ],
+            [
+              "J1",
+              "B6"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J1-PadA7)",
+          "nodes": [
+            [
+              "J1",
+              "A7"
+            ],
+            [
+              "J1",
+              "B7"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J1-PadB5)",
+          "nodes": [
+            [
+              "J1",
+              "B5"
+            ],
+            [
+              "R14",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J2-PadA4)",
+          "nodes": [
+            [
+              "J2",
+              "A4"
+            ],
+            [
+              "J2",
+              "A9"
+            ],
+            [
+              "J2",
+              "B4"
+            ],
+            [
+              "J2",
+              "B9"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J2-PadA5)",
+          "nodes": [
+            [
+              "J2",
+              "A5"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J2-PadA6)",
+          "nodes": [
+            [
+              "J2",
+              "A6"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J2-PadA7)",
+          "nodes": [
+            [
+              "J2",
+              "A7"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J2-PadA8)",
+          "nodes": [
+            [
+              "J2",
+              "A8"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J2-PadB5)",
+          "nodes": [
+            [
+              "J2",
+              "B5"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J2-PadB6)",
+          "nodes": [
+            [
+              "J2",
+              "B6"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J2-PadB7)",
+          "nodes": [
+            [
+              "J2",
+              "B7"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J2-PadB8)",
+          "nodes": [
+            [
+              "J2",
+              "B8"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J2-PadS1)",
+          "nodes": [
+            [
+              "J2",
+              "S1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(J7-Pad1)",
+          "nodes": [
+            [
+              "J7",
+              "1"
+            ],
+            [
+              "R2",
+              "2"
+            ],
+            [
+              "R3",
+              "1"
+            ],
+            [
+              "U3",
+              "6"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(L2-Pad2)",
+          "nodes": [
+            [
+              "L2",
+              "2"
+            ],
+            [
+              "U2",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(L3-Pad1)",
+          "nodes": [
+            [
+              "L3",
+              "1"
+            ],
+            [
+              "U4",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(R1-Pad1)",
+          "nodes": [
+            [
+              "R1",
+              "1"
+            ],
+            [
+              "U3",
+              "4"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(R12-Pad1)",
+          "nodes": [
+            [
+              "R12",
+              "1"
+            ],
+            [
+              "U4",
+              "4"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(R2-Pad1)",
+          "nodes": [
+            [
+              "R2",
+              "1"
+            ],
+            [
+              "U3",
+              "5"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(R6-Pad1)",
+          "nodes": [
+            [
+              "R6",
+              "1"
+            ],
+            [
+              "U5",
+              "10"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(R6-Pad2)",
+          "nodes": [
+            [
+              "R6",
+              "2"
+            ],
+            [
+              "U5",
+              "9"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U2-Pad7)",
+          "nodes": [
+            [
+              "U2",
+              "7"
+            ],
+            [
+              "U8",
+              "4"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U3-Pad10)",
+          "nodes": [
+            [
+              "U3",
+              "10"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U3-Pad11)",
+          "nodes": [
+            [
+              "U3",
+              "11"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U3-Pad12)",
+          "nodes": [
+            [
+              "U3",
+              "12"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U3-Pad13)",
+          "nodes": [
+            [
+              "U3",
+              "13"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U3-Pad14)",
+          "nodes": [
+            [
+              "U3",
+              "14"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U3-Pad15)",
+          "nodes": [
+            [
+              "U3",
+              "15"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U3-Pad16)",
+          "nodes": [
+            [
+              "U3",
+              "16"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U3-Pad17)",
+          "nodes": [
+            [
+              "U3",
+              "17"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U3-Pad18)",
+          "nodes": [
+            [
+              "U3",
+              "18"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U5-Pad11)",
+          "nodes": [
+            [
+              "U5",
+              "11"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U5-Pad13)",
+          "nodes": [
+            [
+              "U5",
+              "13"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U6-Pad1)",
+          "nodes": [
+            [
+              "U6",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U6-Pad3)",
+          "nodes": [
+            [
+              "U6",
+              "3"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U6-Pad4)",
+          "nodes": [
+            [
+              "U6",
+              "4"
+            ]
+          ]
+        },
+        {
+          "name": "Net-(U6-Pad6)",
+          "nodes": [
+            [
+              "U6",
+              "6"
+            ]
+          ]
+        },
+        {
+          "name": "TPS25810_CC_POL",
+          "nodes": [
+            [
+              "R25",
+              "2"
+            ],
+            [
+              "U5",
+              "18"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS25810_CHG_EN",
+          "nodes": [
+            [
+              "U5",
+              "7"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS25810_CHG_HI_EN",
+          "nodes": [
+            [
+              "U5",
+              "8"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS25810_FAULT_N",
+          "nodes": [
+            [
+              "R22",
+              "2"
+            ],
+            [
+              "R27",
+              "2"
+            ],
+            [
+              "U5",
+              "1"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS25810_LD_DET_N",
+          "nodes": [
+            [
+              "R23",
+              "2"
+            ],
+            [
+              "U5",
+              "20"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS25810_UFP_N",
+          "nodes": [
+            [
+              "R24",
+              "2"
+            ],
+            [
+              "U5",
+              "19"
+            ],
+            [
+              "U8",
+              "1"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS61235P_EN_N",
+          "nodes": [
+            [
+              "R28",
+              "2"
+            ],
+            [
+              "U8",
+              "2"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "TPS61235P_INACT",
+          "nodes": [
+            [
+              "R16",
+              "2"
+            ],
+            [
+              "U2",
+              "8"
+            ]
+          ],
+          "net_style": "global",
+          "direction": "in"
+        },
+        {
+          "name": "VBUS",
+          "nodes": [
+            [
+              "C11",
+              "1"
+            ],
+            [
+              "C24",
+              "1"
+            ],
+            [
+              "TP2",
+              "1"
+            ],
+            [
+              "U5",
+              "14"
+            ],
+            [
+              "U5",
+              "15"
+            ],
+            [
+              "U6",
+              "5"
+            ]
+          ]
+        }
+      ],
+      "missing_purposes": []
+    }
+  }
+}

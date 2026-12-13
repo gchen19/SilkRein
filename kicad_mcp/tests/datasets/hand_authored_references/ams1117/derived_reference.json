@@ -1,0 +1,43 @@
+{
+  "part": "ams1117",
+  "source": "ams1117 hand-authored GOOD board",
+  "ic_ref": "U1",
+  "ic_half": 2.3,
+  "poses": {
+    "C1": {
+      "ref": "C1",
+      "net_role": "VIN",
+      "role": "decouple",
+      "ic_pin": "3",
+      "footprint": "0805",
+      "rel": [
+        1.35,
+        2.45
+      ],
+      "angle_deg": 298.86,
+      "radius_norm": 1.2162,
+      "rot_deg": 180.0,
+      "active_pad": "1",
+      "active_gap": 0.75
+    },
+    "C2": {
+      "ref": "C2",
+      "net_role": "VOUT",
+      "role": "output",
+      "ic_pin": "2",
+      "footprint": "0805",
+      "rel": [
+        -2.25,
+        2.45
+      ],
+      "angle_deg": 227.44,
+      "radius_norm": 1.4463,
+      "rot_deg": 180.0,
+      "active_pad": "1",
+      "active_gap": 0.75
+    }
+  },
+  "columns": [],
+  "chains": [],
+  "interchangeable": []
+}

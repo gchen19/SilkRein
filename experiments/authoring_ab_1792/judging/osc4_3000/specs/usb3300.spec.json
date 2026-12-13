@@ -1,0 +1,539 @@
+{
+ "_comment": "USB3300 ULPI PHY module: 24 MHz crystal, RBIAS, 1.8 V and 3.3 V caps, ULPI bus on a header.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "USB3300-EZK",
+   "symbol": "Interface_USB:USB3300-EZK",
+   "footprint": "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.3x3.3mm"
+  },
+  {
+   "ref": "Y1",
+   "value": "24MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "C1",
+   "value": "20pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "20pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.6"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.16"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.25"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.30"
+  },
+  {
+   "ref": "C7",
+   "value": "4.7uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "C8",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.15"
+  },
+  {
+   "ref": "C9",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.29"
+  },
+  {
+   "ref": "R1",
+   "value": "12k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "J1",
+   "value": "ULPI",
+   "symbol": "Connector_Generic:Conn_01x12",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J2",
+   "value": "PWR",
+   "symbol": "Connector_Generic:Conn_01x03",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J3",
+   "value": "USB",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "U1",
+     "25"
+    ],
+    [
+     "U1",
+     "30"
+    ],
+    [
+     "U1",
+     "31"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "V1V8",
+   "nodes": [
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "U1",
+     "26"
+    ],
+    [
+     "U1",
+     "29"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "C9",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U1",
+     "33"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "J2",
+     "3"
+    ],
+    [
+     "J3",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "XI",
+   "nodes": [
+    [
+     "U1",
+     "28"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XO",
+   "nodes": [
+    [
+     "U1",
+     "27"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RBIAS",
+   "nodes": [
+    [
+     "U1",
+     "32"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VBUS",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "J3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "ID",
+   "nodes": [
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "J3",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DP",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DM",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "RESET",
+   "nodes": [
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "NXT",
+   "nodes": [
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "J1",
+     "11"
+    ]
+   ]
+  },
+  {
+   "name": "DIR",
+   "nodes": [
+    [
+     "U1",
+     "12"
+    ],
+    [
+     "J1",
+     "10"
+    ]
+   ]
+  },
+  {
+   "name": "STP",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "J1",
+     "12"
+    ]
+   ]
+  },
+  {
+   "name": "CLK60",
+   "nodes": [
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "D0",
+   "nodes": [
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "J1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "D1",
+   "nodes": [
+    [
+     "U1",
+     "23"
+    ],
+    [
+     "J1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "D2",
+   "nodes": [
+    [
+     "U1",
+     "22"
+    ],
+    [
+     "J1",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "D3",
+   "nodes": [
+    [
+     "U1",
+     "21"
+    ],
+    [
+     "J1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "D4",
+   "nodes": [
+    [
+     "U1",
+     "20"
+    ],
+    [
+     "J1",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "D5",
+   "nodes": [
+    [
+     "U1",
+     "19"
+    ],
+    [
+     "J1",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "D6",
+   "nodes": [
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "J1",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "D7",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "J1",
+     "9"
+    ]
+   ]
+  }
+ ]
+}

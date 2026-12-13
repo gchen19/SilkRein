@@ -1,0 +1,35 @@
+{
+  "_comment": "PI FILTER (C-L-C) motif fixture -- the general three-element shunt-series-shunt pi filter (research note design/greenfield/motif_library/research/rc_rlc_filters.md sec.6, ranked #6), of which ferrite_bead_pi (sec.1) is the special case. A plain series inductor L1 sits on the signal rail between RF_IN and RF_OUT, with a shunt Device:C to GND on EACH side: Cin on the RF_IN input node, Cout on the RF_OUT output node -- the two shunt caps (one each side) ARE the pi signature. U1 is the downstream consumer whose input pin sits on the filtered rail. This exercises the RELAXED ferrite_bead_pi recognizer, whose series-element set now accepts a plain Device:L (not just a ferrite bead); disjointness from the LC output filter (one shunt cap) and from buck inductors (a cap on only the output side) is preserved by requiring a shunt cap on BOTH sides. The motif must draw L1 horizontal on the L->R rail, drop a shunt cap vertically to a GND power symbol under EACH rail node, resolve pins by NET ROLE, and claim only the internal SIGNAL rail nodes in handled_nets (NEVER GND -> left to the power-symbol router, like decoupler.py). Pin map: U1 1=RF_OUT (filtered input), 8=GND.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "L1", "value": "10uH",
+      "symbol": "Device:L", "footprint": "Inductor_SMD:L_0603_1608Metric",
+      "subsystem": "rf", "sheet": "main",
+      "at_mm": [108.0, 90.0], "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Series inductor on the RF signal rail. RF_IN -> RF_OUT; horizontal, L->R." },
+    { "ref": "Cin", "value": "10nF",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "rf", "sheet": "main",
+      "at_mm": [100.0, 96.0],
+      "role": "filter",
+      "purpose": "Input shunt cap. RF_IN -> GND; hangs vertically below the RF_IN node to a GND symbol." },
+    { "ref": "Cout", "value": "10nF",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "rf", "sheet": "main",
+      "at_mm": [116.0, 96.0],
+      "role": "filter",
+      "purpose": "Output shunt cap. RF_OUT -> GND; hangs vertically below the RF_OUT node, nearest the consumer." },
+
+    { "ref": "U1", "value": "RF_SINK",
+      "symbol": "Connector_Generic:Conn_01x08", "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "rf", "sheet": "main",
+      "at_mm": [130.0, 90.0],
+      "purpose": "Downstream consumer (interface stand-in). Pin 1=RF_OUT (filtered input), 8=GND." }
+  ],
+  "nets": [
+    { "name": "RF_IN",  "nodes": [["L1", "1"], ["Cin", "1"]] },
+    { "name": "RF_OUT", "nodes": [["L1", "2"], ["Cout", "1"], ["U1", "1"]] },
+    { "name": "GND",    "nodes": [["Cin", "2"], ["Cout", "2"], ["U1", "8"]] }
+  ]
+}

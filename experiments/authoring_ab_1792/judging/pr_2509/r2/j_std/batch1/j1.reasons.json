@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "The drawings are identical except for the power flag on the C4 VDD net. In LEFT it hangs cleanly below the VDD arrow; in RIGHT it is turned sideways and crammed against the base of the VDD arrow, so its attachment is less clear.",
+ "b1_pair_02": "The two drawings look identical: same placement, wiring and label positions. Both share the same flaws, such as the overlapping PA12/USB_DP and PB6 pin text and the USB_B_Micro value sitting far from J1.",
+ "b1_pair_03": "The two drawings are effectively identical in layout, connectivity, text placement and organisation, with no meaningful difference between them.",
+ "b1_pair_04": "The two drawings are essentially identical. The only change is where the PWR_FLAG sits on the +3V3 net, and both placements read clearly as attached to that net with no connectivity or legibility difference.",
+ "b1_pair_05": "The two drawings look identical: same placement, wiring and labels, with the same flaws on both sides, such as the USB_DP_CONN/USB_DM_CONN labels crossing the CC1/CC2 wires and the overlapping text inside U1.",
+ "b1_pair_06": "The two drawings are identical except for where the power flag sits by +3V3 (left of the wire on LEFT, below it on RIGHT); both placements are clear, and the rest, including the PA12/USB_DP pin-name overlap, is the same."
+}

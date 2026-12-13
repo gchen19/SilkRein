@@ -1,0 +1,16 @@
+{
+ "kind": "multi",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "cross_sheet_with_local_routing",
+ "spec": "datasets/cross_sheet/cross_sheet_with_local_routing.spec.json",
+ "spec_sha256": "b354b81645648c862603b7352e233f7b14044d4c0fafa1e8e34da5f8f71dccae"
+}

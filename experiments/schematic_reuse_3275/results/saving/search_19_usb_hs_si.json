@@ -1,0 +1,82 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/usb_hs_si.t0/usb_hs_si/20261204_140101Z_claude-opus-5-5_0a53dcb9e_ehno9iwf",
+ "scenario": "usb_hs_si",
+ "arm": "search",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 0.2,
+   "eval_ok": false,
+   "eval_passes": null,
+   "ok": false,
+   "error": "RAISED SymbolNotFound: symbol 'CY7C68013A-56LTX' not found in <home>/.local/opt/kicad-10.0/usr/share/kicad/symbols",
+   "how": null,
+   "sheets": null,
+   "reused_1231": null,
+   "passes": null,
+   "cpu_s": 0.3,
+   "wall_s": 0.3,
+   "load": 28.9
+  },
+  {
+   "n": 1,
+   "eval_s": 39.2,
+   "eval_ok": true,
+   "eval_passes": 1,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 1,
+   "cpu_s": 98.8,
+   "wall_s": 106.0,
+   "load": 27.0
+  },
+  {
+   "n": 2,
+   "eval_s": 32.0,
+   "eval_ok": true,
+   "eval_passes": 1,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 1,
+   "cpu_s": 82.5,
+   "wall_s": 83.3,
+   "load": 27.9
+  },
+  {
+   "n": 3,
+   "eval_s": 0.1,
+   "eval_ok": true,
+   "eval_passes": 0,
+   "ok": true,
+   "error": null,
+   "how": null,
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 0,
+   "cpu_s": 1.0,
+   "wall_s": 1.0,
+   "load": 27.9
+  },
+  {
+   "n": 4,
+   "eval_s": 32.9,
+   "eval_ok": true,
+   "eval_passes": 1,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 1,
+   "cpu_s": 80.4,
+   "wall_s": 80.7,
+   "load": 22.3
+  }
+ ]
+}

@@ -1,0 +1,177 @@
+{
+  "_comment": "BQ25620/BQ25622 buck-boost charger — the DATASHEET-FIDELITY ('golden') layout variant of bq25622.json. Two datasheet additions over bq25622.json: (1) §11 point 5 'Place the inductor input pin near the positive terminal of the SYS pin capacitors' — the inductor companion's net_role is SYS (not SW), so it anchors into the SYS-cap cluster on the SYS pin via the edge-ring packer (its SYS-side pad lands ~2.5 mm from the SYS-cap + terminals vs ~9 mm beside the SW pin); the inductor still connects SW via the wide_net SW inner-layer drop. (2) the FAITHFUL 4-LAYER STACK (E1): the datasheet layout (SLUSEG2D Fig 11-2/11-3/11-4) is a 4-layer board — Top (signals) / Internal Layer 2 = solid PGND plane / Inner Layer 3 = SW + signal routing / Bottom = PGND. So the pours are PGND on In1.Cu (the layer directly under top — KiCad's name for 'Internal Layer 2') + B.Cu, and SW on In2.Cu ('Inner Layer 3'). This wires up 0-unconnected / DRC-error-clean on 4 layers with NO layer crutch (see design/strategic_layout_ground_truth_plan E1). NOTE: the EXP-C per-net F.Cu power islands moved to bq25622_golden_islands.json (2026-06-09): island zone fragments register as DRC unconnected_items the router cannot bridge, so they cannot live in the wire-up capstone recipe.",
+  "name": "BQ25620/BQ25622 buck-boost charger (golden / datasheet-fidelity)",
+  "part_match": {
+    "value_regex": "BQ2562[02]"
+  },
+  "pin_map": {
+    "VBUS": "18",
+    "PMID": "17",
+    "SYS": "9",
+    "REGN": "2",
+    "GND": "15",
+    "SCL": "13",
+    "SDA": "12",
+    "SW": "16",
+    "BAT": "8",
+    "BTST": "1"
+  },
+  "companions": [
+    {
+      "net_role": "PMID",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.0,
+      "order": 0,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "N"
+    },
+    {
+      "net_role": "PMID",
+      "role": "bulk",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "order": 1,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "N"
+    },
+    {
+      "net_role": "VBUS",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.0,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "NW"
+    },
+    {
+      "net_role": "BAT",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.0,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "S"
+    },
+    {
+      "net_role": "REGN",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.0,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "SYS",
+      "role": "output",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "SYS",
+      "role": "inductor",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "SDA",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 1.5
+    },
+    {
+      "net_role": "SCL",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 1.5
+    },
+    {
+      "net_role": "BTST",
+      "role": "boot",
+      "side": "opposite"
+    }
+  ],
+  "hot_loop": [
+    "VBUS",
+    "PMID",
+    "PGND"
+  ],
+  "wide_nets": [
+    {
+      "net_role": "VBUS",
+      "inner_link": true
+    },
+    {
+      "net_role": "PMID",
+      "inner_layer": false,
+      "width_mm": 0.5,
+      "inner_link": true
+    },
+    {
+      "net_role": "SW",
+      "inner_layer": true,
+      "min_vias": 2,
+      "inner_link": true
+    },
+    {
+      "net_role": "SYS",
+      "inner_layer": false,
+      "width_mm": 0.5,
+      "inner_link": true
+    },
+    {
+      "net_role": "BAT",
+      "inner_link": true
+    }
+  ],
+  "_wide_nets_order_note": "wide_nets order = inner_link probe PRIORITY (session 13): the WQFN-HR pad columns are 0.4 mm apart and link vias fit only 0.8 mm apart, so earlier nets claim the scarce corridor/outward slots first. VBUS (corner neck, HighCurrent clearance — fewest live rungs) leads; the measured greedy assignment lands VBUS-north / PMID-corridor / SW-north / SYS-south / GND-corridor (5 links).",
+  "keepout": {
+    "aggressor": "SW",
+    "victims": [
+      "SDA",
+      "SCL"
+    ]
+  },
+  "pours": [
+    {
+      "net_role": "PGND",
+      "layers": [
+        "In1.Cu",
+        "B.Cu"
+      ]
+    },
+    {
+      "net_role": "SW",
+      "layers": [
+        "In2.Cu"
+      ]
+    }
+  ],
+  "_local_power_pours_note": "Phase 18: the datasheet Fig 11-2 top layer carves a LOCAL F.Cu power island for each power cap+pin cluster out of the top PGND flood (CVBUS/CSYS/CBAT/CREGN). Stamped POST-route (hot_loop.local_power_pour_specs) so the DSN router never sees them. PMID is OMITTED: its pin-17 patch is walled off its caps by the VBUS/SW corridor vias, so its island fragments (the floor-1 residue) — see design/phase18_placement_ledger_2026-06-12.md.",
+  "local_power_pours": [
+    "VBUS",
+    "SYS",
+    "BAT",
+    "REGN"
+  ],
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["PMID", "PGND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "PMID", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "VBUS", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "BAT", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "REGN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "isolation", "sensitive": "SDA", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "SCL", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "node_min", "net": "SW", "derived": "keepout" },
+    { "type": "path_short", "nets": ["VBUS", "PMID", "SYS", "BAT"], "derived": "wide_nets" },
+    { "type": "plane", "net": "PGND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

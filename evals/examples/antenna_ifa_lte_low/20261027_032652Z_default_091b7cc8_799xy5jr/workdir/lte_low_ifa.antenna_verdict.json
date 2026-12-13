@@ -1,0 +1,241 @@
+{
+ "schema": 1,
+ "antennas": {
+  "AE1": {
+   "ok": true,
+   "pcb": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/lte_low_ifa.kicad_pcb",
+   "pcb_sha256": "4bdfc2eb479cc8252c64593f24e8e985ed5b166e6f003bf84f57d528ee4f3740",
+   "antenna_ref": "AE1",
+   "f0_hz": 829000000.0,
+   "band_hz": [
+    698000000,
+    960000000
+   ],
+   "thresholds": {
+    "s11_max_db": -6.0,
+    "resonance_tol_pct": 5.0
+   },
+   "rules": {
+    "antenna_keepout_declared": {
+     "status": "pass",
+     "cite": "asset-tag field verification: a ground pour drawn over the radiator left the antenna 14 % high (2.787 GHz vs 2.45), 75 % of offered power reflected (design/pcb_antenna_verification_2026-07-28.md, #662)"
+    },
+    "antenna_keepout_matches_footprint": {
+     "status": "pass",
+     "cite": "SWRA117D 4.3: 'small changes of the antenna dimensions may have large impact on the performance'; the footprint ships its recommended keepout on Dwgs.User and nothing read it (#583 slice C)"
+    },
+    "antenna_keepout_clear": {
+     "status": "pass",
+     "cite": "a keepout is only worth what later passes respect; the same study found 30 % of the feed running where copper is barred, certified PASS by the continuity rule that reads pour outlines (#664)"
+    },
+    "antenna_reference_substrate": {
+     "status": "pass",
+     "cite": "SWRA117D 4.3: 'it is also recommended to use the same thickness and type of PCB material as used in the reference design'; the asset tag put TI's 1.14 mm 4-layer reference IFA on a 0.58 mm 2-layer stack and measured 2.787 GHz against a 2.45 GHz target (#745)"
+    }
+   },
+   "rules_skipped": [],
+   "subject": {
+    "antenna_ref": "AE1",
+    "found": true,
+    "radiator_bbox": [
+     1.0,
+     80.0,
+     36.83,
+     98.85
+    ],
+    "radiator_graphics": 31
+   },
+   "warnings": [],
+   "stage": "verdict",
+   "passed": false,
+   "reasons": [
+    "in-band |S11| reaches -1.38 dB at 0.9590 GHz \u2014 above the declared -6.0 dB bar across 0.6980-0.9600 GHz"
+   ],
+   "refused_on": "antenna",
+   "timestep_budget": {
+    "requested": 90000,
+    "excite_timesteps": 45659,
+    "multiple": 4.0,
+    "required": 182636,
+    "used": 182636,
+    "raised": true,
+    "excite_seconds": 0.0
+   },
+   "s11": {
+    "in_band_max_db": -1.38,
+    "at_f0_db": -4.29,
+    "min_db": -19.57,
+    "f_min_hz": 1190325571.4285715,
+    "bandwidth_at_bar_hz": null,
+    "passive_ok": true,
+    "max_db": -0.429,
+    "f_max_db_hz": 455950000.00000006
+   },
+   "resonance": {
+    "f_hz": 795006656.9191579,
+    "r_ohm": 176.493,
+    "kind": "im_z_anti_crossing",
+    "detuning_pct": -4.1
+   },
+   "recipe": {
+    "boundary": "PML_8",
+    "air_margin_mm": 90.40785826296744,
+    "z_air_above_mm": 90.40785826296744,
+    "z_air_below_mm": 90.40785826296744,
+    "resolution_mm": 0.5,
+    "min_gap_mm": 0.25,
+    "n_freq": 701,
+    "end_criteria": 1e-05,
+    "nr_timesteps": 90000,
+    "max_cells": 20000000,
+    "honor_copper_keepouts": true,
+    "draw_pads": true,
+    "excitation_multiple": 4.0,
+    "loss_tangent": "stackup",
+    "dielectric_model": "constant_kappa",
+    "copper_conductivity_s_per_m": 58000000.0,
+    "f_min_hz": 455950000.00000006,
+    "f_max_hz": 1202050000.0
+   },
+   "port": {
+    "at": [
+     10.0826,
+     40
+    ],
+    "width_mm": 2.949273,
+    "axis": "x"
+   },
+   "mesh": {
+    "resolution_mm": 0.5,
+    "res_bg_mm": 2.5,
+    "merge_tol_mm": 0.025,
+    "merged_lines": {
+     "x": 46,
+     "y": 20
+    },
+    "keep_lines_requested": {
+     "x": 1,
+     "y": 1
+    },
+    "keep_lines_surviving": {
+     "x": 1,
+     "y": 1
+    },
+    "merge_collapse_warnings": [],
+    "lines": {
+     "x": 197,
+     "y": 286,
+     "z": 109
+    },
+    "estimated_cells": 6141278,
+    "budget_exceeded": false,
+    "extent_mm": {
+     "x": [
+      -90.40785826296744,
+      140.40785826296744
+     ],
+     "y": [
+      -90.40785826296744,
+      190.25785826296743
+     ],
+     "z": [
+      -90.4079,
+      92.0779
+     ]
+    },
+    "sheet_z_snap": {
+     "snapped": 1,
+     "max_drift_mm": 1.7763568394002505e-15
+    }
+   },
+   "engine_health": {
+    "parsed": true,
+    "n_samples": 130,
+    "last_timestep": 129480,
+    "final_energy_db": -50.49,
+    "min_energy_db": -50.49,
+    "tail_slope_db": -14.64,
+    "end_criteria_db": -50.0,
+    "reached_end_criteria": true,
+    "excite_timesteps": 45659,
+    "run_timesteps": 129480,
+    "excitation_covered": true,
+    "dropped_primitives": [],
+    "conductor_fallback": {
+     "lines": 0,
+     "primitives": 0,
+     "primitive_ids": [],
+     "dimensions": [],
+     "zero_param_lines": 0,
+     "param_error_lines": 0,
+     "fell_back": false
+    },
+    "aborted": false,
+    "verdict": "decayed",
+    "healthy": true,
+    "timesteps_budget": 182636,
+    "timesteps_used_frac": 0.709,
+    "log_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim/gate/openems_engine.log"
+   },
+   "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim/gate",
+   "loss_model": {
+    "copper": "ConductingSheet",
+    "dielectric": "lossy (constant kappa)",
+    "dielectric_model": "constant_kappa",
+    "copper_conductivity_s_per_m": 58000000.0,
+    "loss_tangent": 0.02,
+    "declared_loss_tangent": 0.02,
+    "f_eval_hz": 829000000.0,
+    "copper_geometry": "2-D sheets (thickness is the material parameter)",
+    "copper_sheet_z_mm": {
+     "B.Cu": 0.035,
+     "F.Cu": 1.635
+    },
+    "vias": "PEC (3-D barrels/pads/stitches; policy, #1613)",
+    "copper_sheets": {
+     "primitives": 36,
+     "planar": 36,
+     "solid": 0,
+     "solid_kinds": {}
+    },
+    "copper_engine_fallback": {
+     "primitives": 0,
+     "of": 36,
+     "lines": 0,
+     "dimensions": [],
+     "full": false
+    },
+    "conductor_caveat": "conductor = openEMS 2-D ConductingSheet on every copper layer (strip and ground both lossy; vias PEC by policy, #1613). On the 40 mm 50-ohm coupon this export path (lumped ports, export mesh) read 0.70 / 0.88 / 0.73 / 0.61x the Wheeler/Hammerstad-Jensen strip+ground loss at 1 / 2 / 5 / 10 GHz, while the simulate_microstrip rig with a lossy ground read ~1.0x (#1762) - so conductor loss here may be UNDER-stated ~1.1-1.6x (cause not isolated). The sheet is also not mesh-converged (singular edge current; ~4 % more loss per joint y/z halving on the coupon), and its behaviour at gate-scale meshes is unmeasured.",
+    "lossless": false,
+    "tan_delta_profile": {
+     "model": "constant_kappa",
+     "f_eval_hz": 829000000.0,
+     "band_hz": [
+      455950000.00000006,
+      1202050000.0
+     ],
+     "tan_delta_target": 0.02,
+     "tan_delta_at": {
+      "1GHz": 0.01658
+     },
+     "tan_delta_at_band_edges": [
+      0.036364,
+      0.013793
+     ],
+     "max_err_pct": 81.8,
+     "worst_at_hz": 455949999.99999917,
+     "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.456 GHz and 0.69x at 1.2 GHz (exact only at 0.829 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'."
+    },
+    "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.456 GHz and 0.69x at 1.2 GHz (exact only at 0.829 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'.",
+    "pec_conductor": false
+   },
+   "caveats": [
+    "FDTD in free space: not the enclosure, not a hand, not a coin cell - a simulated resonance is a design aid, not a VNA",
+    "substrate loss from the board's declared stackup: constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.456 GHz and 0.69x at 1.2 GHz (exact only at 0.829 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'.",
+    "conductor loss: copper sigma 5.8e+07 S/m as a skin-effect ConductingSheet at the stackup's copper thickness (#1181/#1345); vias are PEC by policy (#1613); magnitude: the export-path sheet read 0.61-0.88x the strip+ground reference on the coupon and is not mesh-converged - the loss effect may be under-stated ~1.1-1.6x (#1762)",
+    "mesh 0.5 mm / floor 0.25 mm: features under the floor are rasterized, not resolved"
+   ],
+   "recorded_at": 1793078244.4122448
+  }
+ }
+}

@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""SR-801 — generate the three LARGE sch_gd corpus fixtures from solar_charger.
+
+The corpus tops out at 34 parts (``adp5052``), against a SR-708 size-gate ceiling
+of 30. That leaves SR-708 slice 3 ("validate a raised ceiling against larger
+fixtures") with nothing to validate against, and leaves SR-710's criterion 3
+unfinalisable — a *selected* sch_gd pass above 34 parts has never been observed.
+
+solar_charger is the donor: both its sheets already extract cleanly and both are
+netlist-verified under sch_gd (SR-796), so they are known-good targets rather than
+guesses.
+
+    solar_mcu_display    47 parts   from mcu_touch_display.kicad_sch
+    solar_charger_pd     68 parts   from charger_and_usb_pd.kicad_sch
+    solar_charger_full  115 parts   the two merged
+
+The merge is sound because the sheets are ref-disjoint and the 18 net names they
+share are all genuine cross-sheet globals (``GND``, ``+3V0``, ``+5V``, ``+VSYS``,
+``VBUS``, and the BQ25622 / TPS25810 / TPS61235P control signals) — so a
+merge-by-name reproduces the real board's connectivity rather than inventing it.
+The script asserts both properties instead of assuming them.
+
+``at_mm`` / ``rotation_deg`` are dropped. sch_gd never reads them off the spec
+(verified byte-identical A/B on ``led_bank4``), every existing large fixture
+omits them, and carrying them would imply a placement hint that is not honoured.
+
+Usage:  python kicad_mcp/scripts/gen_solar_charger_fixtures.py [--check]
+
+``--check`` regenerates into memory and diffs against the committed fixtures,
+failing if they have drifted. Run it from the repo root.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]          # .../kicad_mcp
+SOLAR = REPO.parent / "solar_charger"
+CORPUS = REPO / "tests" / "datasets" / "hand_authored_references"
+
+# Fields kept off each extracted part. ``at_mm``/``rotation_deg`` are dropped
+# (see module docstring); ``subsystem`` is real design intent read off the
+# source sheet's labelled rectangles and IS consumed by the cluster path.
+_PART_FIELDS = ("ref", "value", "footprint", "symbol", "subsystem")
+
+_SHEETS = {
+    "solar_mcu_display": "mcu_touch_display",
+    "solar_charger_pd": "charger_and_usb_pd",
+}
+
+_COMMENTS = {
+    "solar_mcu_display":
+        "solar_charger's mcu_touch_display sheet (47 parts) — STM32 + 24-pin "
+        "display connector + touch controller, extracted verbatim via "
+        "sch_extractor.extract_spec. SR-801 LARGE fixture: above the SR-708 "
+        "size-gate ceiling of 30, so the lever auto-selector skips it unless "
+        "the gate is lifted. Netlist-verified under sch_gd in SR-796.",
+    "solar_charger_pd":
+        "solar_charger's charger_and_usb_pd sheet (68 parts) — BQ25622 charger "
+        "+ TPS25810 USB-PD source + TPS61235P boost, extracted verbatim via "
+        "sch_extractor.extract_spec. SR-801 LARGE fixture (see solar_mcu_display). "
+        "Netlist-verified under sch_gd in SR-796.",
+    "solar_charger_full":
+        "The WHOLE solar_charger board, 115 parts — mcu_touch_display (47) and "
+        "charger_and_usb_pd (68) merged. The sheets are ref-disjoint; the 18 net "
+        "names they share are genuine cross-sheet globals (GND, +3V0, +5V, "
+        "+VSYS, VBUS, and the BQ25622/TPS25810/TPS61235P control signals) and are "
+        "merged by name, so this is the real board's connectivity, not a "
+        "synthetic union. SR-801 LARGE fixture — the largest in the corpus and the "
+        "only one at the scale CLAUDE.md calls the integration testbed.",
+}
+
+_STATUS = (
+    "LARGE (SR-801). Excluded from every routine tier by ``_tier: large`` — see "
+    "verification/golden.list_fixtures. MEASURED single UNSELECTED emit "
+    "(fixed-combo _run_once, 2026-08-02, loaded box): 133.9 s @ 47 parts, "
+    "479.3 s @ 68, 1897.1 s @ 115 — all three netlist-GREEN on both the "
+    "in-process and kicad-cli tiers. Cost goes ~N^3.0 over this range, NOT the "
+    "N^2.4 fitted below 68 parts, so a SELECTED 115-part pass is >=7 h rather "
+    "than the ~5 h previously projected. These belong to the ``slow`` marker "
+    "and nowhere else. Regenerate with "
+    "kicad_mcp/scripts/gen_solar_charger_fixtures.py."
+)
+
+
+# SR-2621 — pin electrical types the donor's symbols get wrong for THIS board, re-typed in
+# the fixture's ``_lib_symbols`` copy: ``{lib_id: {pin number: (as drawn, as fixed)}}``.
+# Each is a KiCad ``pin_to_pin`` ERROR the real project ships too (solar_charger.erc.json),
+# and no schematic of these symbols can clear it — the netlist is right, the type is not:
+#
+# * MAX38641 ``OUT`` (Ultra Librarian) is typed ``output``. It is the buck-boost's output
+#   and the only source of +3V0, whose consumers are ``power_in``: as ``output`` it cannot
+#   drive them (``power_pin_not_driven``), and the PWR_FLAG that would is a power output
+#   on an output (``pin_to_pin``). A regulator output is ``power_out``.
+# * TPS22917 ``QOD`` (KiCad stock) is ``open_collector``. The datasheet's own option is to
+#   tie it straight to ``VOUT`` (the internal discharge resistor), which this board does;
+#   KiCad's matrix makes open collector on power output an error. ``passive`` is the pin
+#   as used: a resistor to ground.
+_PIN_TYPE_FIXES = {
+    "MAX38641AELT-:MAX38641AELT+": {"5": ("output", "power_out")},
+    "Power_Management:TPS22917DBV": {"5": ("open_collector", "passive")},
+}
+
+
+def _retype_pin(block: str, number: str, was: str, now: str) -> str:
+    """``block`` with the electrical type of pin ``number`` changed ``was`` -> ``now``;
+    refuses (SystemExit) unless exactly one pin has that number and it is drawn as
+    ``was`` — the donor changed, so the fix must be re-read against it."""
+    hits = [m.start() for m in re.finditer(r'\(number "' + re.escape(number) + '"', block)]
+    head = block.rfind("(pin ", 0, hits[0]) if len(hits) == 1 else -1
+    if head < 0 or not block.startswith(f"(pin {was} ", head):
+        raise SystemExit(f"pin {number} is not drawn once as {was!r}: "
+                         "re-check _PIN_TYPE_FIXES against the donor symbol")
+    return block[:head] + f"(pin {now} " + block[head + len(f"(pin {was} "):]
+
+
+def _fix_pin_types(lib_symbols: dict) -> dict:
+    out = dict(lib_symbols)
+    for lib_id, pins in _PIN_TYPE_FIXES.items():
+        if lib_id in out:
+            for number, (was, now) in pins.items():
+                out[lib_id] = _retype_pin(out[lib_id], number, was, now)
+    return out
+
+
+def _extract(sheet: str) -> dict:
+    from kicad_mcp.authoring.sch_extractor import extract_spec
+    return extract_spec(SOLAR / f"{sheet}.kicad_sch")
+
+
+def _slim_part(p: dict) -> dict:
+    return {k: p[k] for k in _PART_FIELDS if k in p and p[k] is not None}
+
+
+def _fixture_from(raw: dict, name: str) -> dict:
+    return {
+        "_comment": _COMMENTS[name],
+        "_status": _STATUS,
+        "_tier": "large",
+        "_lib_symbols": _fix_pin_types(raw.get("_lib_symbols", {})),
+        "parts": [_slim_part(p) for p in raw["parts"]],
+        "nets": [{"name": n["name"], "nodes": [list(x) for x in n["nodes"]]}
+                 for n in raw["nets"]],
+    }
+
+
+def _merge(a: dict, b: dict) -> dict:
+    """Union the two sheets. Asserts ref-disjointness and merges nets by name."""
+    refs_a = {p["ref"] for p in a["parts"]}
+    refs_b = {p["ref"] for p in b["parts"]}
+    clash = refs_a & refs_b
+    if clash:
+        raise SystemExit(
+            f"refusing to merge: sheets share refs {sorted(clash)}; a rename pass "
+            "would be needed and the net nodes would have to move with it")
+
+    nets: dict[str, list] = {}
+    for src in (a, b):
+        for n in src["nets"]:
+            nets.setdefault(n["name"], []).extend(list(x) for x in n["nodes"])
+
+    # A merged net must not have gained a duplicate (ref, pin) — that would mean
+    # the two sheets each claimed the same physical pin, i.e. the merge is wrong.
+    for name, nodes in nets.items():
+        seen = {tuple(x) for x in nodes}
+        if len(seen) != len(nodes):
+            raise SystemExit(f"refusing to merge: net {name!r} has duplicate nodes")
+
+    merged = {
+        "_comment": _COMMENTS["solar_charger_full"],
+        "_status": _STATUS,
+        "_tier": "large",
+        "_lib_symbols": {**a.get("_lib_symbols", {}), **b.get("_lib_symbols", {})},
+        "parts": a["parts"] + b["parts"],
+        "nets": [{"name": k, "nodes": nets[k]} for k in sorted(nets)],
+    }
+    return merged
+
+
+def build() -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for name, sheet in _SHEETS.items():
+        out[name] = _fixture_from(_extract(sheet), name)
+    out["solar_charger_full"] = _merge(out["solar_mcu_display"],
+                                       out["solar_charger_pd"])
+
+    # Every net node must name a part that exists in the same fixture, or the
+    # netlist-equivalence gate is comparing against a partition it cannot emit.
+    for name, spec in out.items():
+        refs = {p["ref"] for p in spec["parts"]}
+        dangling = sorted({r for n in spec["nets"] for r, _ in n["nodes"]} - refs)
+        if dangling:
+            raise SystemExit(f"{name}: net nodes reference absent parts {dangling}")
+    return out
+
+
+def _dump(spec: dict) -> str:
+    return json.dumps(spec, indent=2, sort_keys=False) + "\n"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true",
+                    help="diff against the committed fixtures instead of writing")
+    args = ap.parse_args()
+
+    built = build()
+    drift = []
+    for name, spec in built.items():
+        dest = CORPUS / name / "spec.json"
+        text = _dump(spec)
+        if args.check:
+            if not dest.exists():
+                drift.append(f"{name}: MISSING")
+            elif dest.read_text() != text:
+                drift.append(f"{name}: DRIFTED")
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(text)
+        print(f"{name}: {len(spec['parts'])} parts, {len(spec['nets'])} nets"
+              f"{'' if args.check else ' -> ' + str(dest)}")
+
+    if drift:
+        print("\nFIXTURES OUT OF DATE:\n  " + "\n  ".join(drift), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

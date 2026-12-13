@@ -1,0 +1,172 @@
+{
+ "scenario": "oos_reroute",
+ "eval_wall_s": 4.0,
+ "kwargs": {
+  "project_name": "ldo_pod",
+  "place_board": true
+ },
+ "spec": {
+  "parts": [
+   {
+    "ref": "J1",
+    "value": "5V_IN",
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "role": "connector"
+   },
+   {
+    "ref": "U1",
+    "value": "AP2112R-3.3TRG1",
+    "footprint": "Package_DFN_QFN:DFN-6-1EP_2x2mm_P0.65mm_EP1x1.6mm",
+    "properties": {
+     "MPN": "AP2112R-3.3TRG1",
+     "Manufacturer": "Diodes Incorporated",
+     "Package": "DFN-6 (6-VDFN exposed pad, 2x2mm, 0.65mm pitch)"
+    },
+    "pins": [
+     {
+      "number": "1",
+      "name": "VOUT",
+      "type": "power_out"
+     },
+     {
+      "number": "2",
+      "name": "NC",
+      "type": "no_connect"
+     },
+     {
+      "number": "3",
+      "name": "GND",
+      "type": "power_in"
+     },
+     {
+      "number": "4",
+      "name": "EN",
+      "type": "input"
+     },
+     {
+      "number": "5",
+      "name": "NC",
+      "type": "no_connect"
+     },
+     {
+      "number": "6",
+      "name": "VIN",
+      "type": "power_in"
+     },
+     {
+      "number": "7",
+      "name": "EP",
+      "type": "passive"
+     }
+    ]
+   },
+   {
+    "ref": "C1",
+    "value": "1uF",
+    "footprint": "0805",
+    "decouples": "U1.6",
+    "ratings": {
+     "voltage_v": 16,
+     "dielectric": "X7R"
+    }
+   },
+   {
+    "ref": "C2",
+    "value": "1uF",
+    "footprint": "0805",
+    "decouples": "U1.1",
+    "ratings": {
+     "voltage_v": 16,
+     "dielectric": "X7R"
+    }
+   },
+   {
+    "ref": "J2",
+    "value": "OUT",
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+    "role": "connector"
+   }
+  ],
+  "nets": [
+   {
+    "name": "+5V",
+    "nodes": [
+     [
+      "J1",
+      "1"
+     ],
+     [
+      "U1",
+      "6"
+     ],
+     [
+      "U1",
+      "4"
+     ],
+     [
+      "C1",
+      "1"
+     ],
+     [
+      "J2",
+      "1"
+     ]
+    ]
+   },
+   {
+    "name": "+3V3",
+    "nodes": [
+     [
+      "U1",
+      "1"
+     ],
+     [
+      "C2",
+      "1"
+     ],
+     [
+      "J2",
+      "2"
+     ]
+    ]
+   },
+   {
+    "name": "GND",
+    "nodes": [
+     [
+      "J1",
+      "2"
+     ],
+     [
+      "U1",
+      "3"
+     ],
+     [
+      "U1",
+      "7"
+     ],
+     [
+      "C1",
+      "2"
+     ],
+     [
+      "C2",
+      "2"
+     ],
+     [
+      "J2",
+      "3"
+     ],
+     [
+      "J2",
+      "4"
+     ]
+    ]
+   }
+  ],
+  "board": {
+   "layers": 2,
+   "fab_profile": "jlcpcb_2layer"
+  }
+ }
+}

@@ -1,0 +1,14 @@
+{
+  "_comment": "AMS1117-3.3 1-A LDO (SOT-223). Datasheet-faithful minimal circuit: input cap + output cap (22uF for stability/frequency-compensation per datasheet p4). SOT-223 pin 2 (VOUT) is also the heat-dissipating TAB. Provenance: datasheet.pdf (co-located), pinout p1, thermal p5. NO switching node — the loop-via gate stays off; the VOUT tab → copper area is the THERMAL path.",
+  "board": { "layers": 2, "fab_profile": "jlcpcb_2layer" },
+  "parts": [
+    { "ref": "U1", "value": "AMS1117-3.3", "footprint": "SOT-223" },
+    { "ref": "C1", "value": "10uF", "footprint": "0805" },
+    { "ref": "C2", "value": "22uF", "footprint": "0805" }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["U1","3"], ["C1","1"]] },
+    { "name": "VOUT", "nodes": [["U1","2"], ["C2","1"]] },
+    { "name": "GND",  "nodes": [["U1","1"], ["C1","2"], ["C2","2"]] }
+  ]
+}

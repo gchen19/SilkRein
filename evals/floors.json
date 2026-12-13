@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "note": "Never-regress ratchet (#529). Per scenario x layer: the best verdict ever achieved, and the run that achieved it. `evals/report.py --ratchet` grades every recorded run against this file and reports a sub-floor result as a REGRESSION, distinct from a plain FAIL — a fail on a layer that has never passed is a known-red; a fail on a layer that HAS passed is new information. Raising a floor is a deliberate, reviewed commit: nothing here is ever written by a run (`--propose-floors` prints a candidate, it does not save it). `achieved_by` counts the runs on record that met the floor; a floor with 1 is itself a single sample.",
+  "floors": {
+    "ne555_pwm_tht": {
+      "layers": {
+        "L0_process": {
+          "verdict": "pass",
+          "rev": "41d4d466",
+          "model": "sonnet",
+          "run": "20260724_171051Z_sonnet_41d4d466",
+          "achieved_by": 2
+        },
+        "artifacts": {
+          "verdict": "pass",
+          "rev": "41d4d466",
+          "model": "sonnet",
+          "run": "20260724_171051Z_sonnet_41d4d466",
+          "achieved_by": 2
+        },
+        "L1_electrical": {
+          "verdict": "pass",
+          "rev": "41d4d466",
+          "model": "sonnet",
+          "run": "20260724_171051Z_sonnet_41d4d466",
+          "achieved_by": 2
+        },
+        "tht": {
+          "verdict": "pass",
+          "rev": "41d4d466",
+          "model": "sonnet",
+          "run": "20260724_171051Z_sonnet_41d4d466",
+          "achieved_by": 2
+        }
+      }
+    }
+  }
+}

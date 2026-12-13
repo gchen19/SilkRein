@@ -1,0 +1,283 @@
+{
+ "parts": [
+  {
+   "ref": "C1",
+   "value": "10uF",
+   "footprint": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm",
+   "symbol": "ecc83-pp:CP"
+  },
+  {
+   "ref": "C2",
+   "value": "680nF",
+   "footprint": "Capacitor_THT:C_Disc_D4.7mm_W2.5mm_P5.00mm",
+   "symbol": "ecc83-pp:C"
+  },
+  {
+   "ref": "P1",
+   "value": "IN",
+   "footprint": "Footprints:Altech_AK300_1x02_P5.00mm_45-Degree",
+   "symbol": "ecc83-pp:CONN_2"
+  },
+  {
+   "ref": "P2",
+   "value": "OUT",
+   "footprint": "Footprints:Altech_AK300_1x02_P5.00mm_45-Degree",
+   "symbol": "ecc83-pp:CONN_2"
+  },
+  {
+   "ref": "P3",
+   "value": "POWER",
+   "footprint": "Footprints:Altech_AK300_1x02_P5.00mm_45-Degree",
+   "symbol": "ecc83-pp:CONN_2"
+  },
+  {
+   "ref": "P4",
+   "value": "CONN_2",
+   "footprint": "Footprints:Altech_AK300_1x02_P5.00mm_45-Degree",
+   "symbol": "ecc83-pp:CONN_2"
+  },
+  {
+   "ref": "P5",
+   "value": "MOUNTING_HOLE",
+   "footprint": "Footprints:MountingHole_3.2mm_M3_DIN965_Pad",
+   "symbol": "ecc83-pp:CONN_1"
+  },
+  {
+   "ref": "P6",
+   "value": "MOUNTING_HOLE",
+   "footprint": "Footprints:MountingHole_3.2mm_M3_DIN965_Pad",
+   "symbol": "ecc83-pp:CONN_1"
+  },
+  {
+   "ref": "P7",
+   "value": "MOUNTING_HOLE",
+   "footprint": "Footprints:MountingHole_3.2mm_M3_DIN965_Pad",
+   "symbol": "ecc83-pp:CONN_1"
+  },
+  {
+   "ref": "P8",
+   "value": "MOUNTING_HOLE",
+   "footprint": "Footprints:MountingHole_3.2mm_M3_DIN965_Pad",
+   "symbol": "ecc83-pp:CONN_1"
+  },
+  {
+   "ref": "R1",
+   "value": "1.5K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "symbol": "ecc83-pp:R"
+  },
+  {
+   "ref": "R2",
+   "value": "1.5K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "symbol": "ecc83-pp:R"
+  },
+  {
+   "ref": "R3",
+   "value": "100K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "symbol": "ecc83-pp:R"
+  },
+  {
+   "ref": "R4",
+   "value": "47K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "symbol": "ecc83-pp:R"
+  },
+  {
+   "ref": "U1",
+   "value": "ECC83",
+   "footprint": "Footprints:Valve_ECC-83-1",
+   "symbol": "ecc83-pp:ECC83",
+   "unit": 1
+  },
+  {
+   "ref": "U1",
+   "value": "ECC83",
+   "footprint": "Footprints:Valve_ECC-83-1",
+   "symbol": "ecc83-pp:ECC83",
+   "unit": 2
+  },
+  {
+   "ref": "U1",
+   "value": "ECC83",
+   "footprint": "Footprints:Valve_ECC-83-1",
+   "symbol": "ecc83-pp:ECC83",
+   "unit": 3
+  }
+ ],
+ "nets": [
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "P1",
+     "1"
+    ],
+    [
+     "P2",
+     "2"
+    ],
+    [
+     "P3",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "R4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(P1-PM)",
+   "nodes": [
+    [
+     "P1",
+     "2"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "U1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(P2-P1)",
+   "nodes": [
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "P2",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(P3-P1)",
+   "nodes": [
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "P3",
+     "1"
+    ],
+    [
+     "U1",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(P4-P1)",
+   "nodes": [
+    [
+     "P4",
+     "1"
+    ],
+    [
+     "U1",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(P4-PM)",
+   "nodes": [
+    [
+     "P4",
+     "2"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "U1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U1A-G)",
+   "nodes": [
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "U1",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U1A-K)",
+   "nodes": [
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "U1",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U1B-K)",
+   "nodes": [
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "U1",
+     "3"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "layers": 2,
+  "size_mm": [
+   80.0,
+   60.0
+  ],
+  "origin_mm": [
+   0.0,
+   0.0
+  ]
+ }
+}

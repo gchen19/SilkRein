@@ -1,0 +1,41 @@
+{
+  "_comment": "D SECOND POSITIVE — bidirectional + port CLASSES (Scope D). An I2C peripheral U1 whose external-interface nets leave the sheet and must read as labeled boundary ports with correct INTENT — but unlike opamp_inverter (clean OUT vs IN), these stress the ambiguous cases D3 must get right: SDA and SCL are BIDIRECTIONAL (must emit a bidir port shape, not a guessed input/output), INT is an OUTPUT (open-drain), and VDD is a POWER-INPUT port (different class from a signal port). R1/R2 are the I2C pull-ups to +3V3. Pin map: U1 1=VDD, 2=GND, 3=SDA, 4=SCL, 5=INT. Gold: SDA/SCL exit as bidir ports de-crowded off the pins, INT as an output port, +3V3 as the power port — each label's direction/class derived from pin electrical type, never dropped. Purpose: prove D distinguishes port direction AND class, not just in-vs-out on a clean opamp.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "I2C_SENSOR",
+      "symbol": "Connector_Generic:Conn_01x05", "footprint": "SOIC-8",
+      "subsystem": "sensor", "sheet": "main",
+      "at_mm": [110.0, 92.0],
+      "purpose": "I2C peripheral. Pin 1=VDD (power in), 2=GND, 3=SDA (bidir), 4=SCL (bidir), 5=INT (output, open-drain)." },
+
+    { "ref": "Cdec", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "sensor", "sheet": "main",
+      "at_mm": [98.0, 90.0],
+      "purpose": "VDD decoupler." },
+
+    { "ref": "R1", "value": "4k7",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "sensor", "sheet": "main",
+      "at_mm": [124.0, 80.0], "rotation_deg": 90.0,
+      "purpose": "SDA pull-up to +3V3." },
+    { "ref": "R2", "value": "4k7",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "sensor", "sheet": "main",
+      "at_mm": [131.0, 80.0], "rotation_deg": 90.0,
+      "purpose": "SCL pull-up to +3V3." },
+
+    { "ref": "R3", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "sensor", "sheet": "main",
+      "at_mm": [124.0, 102.0], "rotation_deg": 90.0,
+      "purpose": "INT pull-up to +3V3 (open-drain interrupt). INT still reads as an output port." }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["U1", "1"], ["Cdec", "1"], ["R1", "1"], ["R2", "1"], ["R3", "1"]] },
+    { "name": "GND",  "nodes": [["U1", "2"], ["Cdec", "2"]] },
+    { "name": "SDA",  "nodes": [["U1", "3"], ["R1", "2"]] },
+    { "name": "SCL",  "nodes": [["U1", "4"], ["R2", "2"]] },
+    { "name": "INT",  "nodes": [["U1", "5"], ["R3", "2"]], "driver": "U1/5" }
+  ]
+}

@@ -1,0 +1,3485 @@
+{
+ "ok": true,
+ "backend_result": {
+  "ok": true,
+  "backend": "freerouting-jar",
+  "ses_path": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r6/afe4ch/E_opus/afe4ch.ses",
+  "pcb_out": null,
+  "log": "2026-10-24 13:13:20.451 INFO   Freerouting v2.2.4 (build-date: 2026-05-13)\n2026-10-24 13:13:20.773 WARN   Couldn't get screen resolution. If you are running in a headless environment, disable the GUI by setting gui.enabled to false.\n2026-10-24 13:13:22.863 INFO   [B3B203\\3316DB] Job 'B3B203\\3316DB' started at 2026-10-24T20:13:22.863327878Z.\n2026-10-24 13:13:24.674 INFO   New version available: v2.5.0\n2026-10-24 13:13:34.032 INFO   [B3B203\\3316DB] Auto-router pass #1 on board 'fa96875e25df5422c5ecf5f2a07dc979' was completed in 10.64 seconds with the score of 946.73 (10 unrouted), using 3.85 CPU seconds and the job allocated 0.91 GB of memory so far.\n2026-10-24 13:13:36.379 INFO   [B3B203\\3316DB] Auto-router pass #2 on board '3b67e5667274a8facd259e5b2a2fd1a8' was completed in 2.26 seconds with the score of 987.65 (2 unrouted), using 4.99 CPU seconds and the job allocated 1.30 GB of memory so far.\n2026-10-24 13:13:37.058 INFO   [B3B203\\3316DB] Auto-router pass #3 on board '8a6df703b5c2f0ef0ed052905769ffca' was completed in 0.65 seconds with the score of 996.61, using 5.74 CPU seconds and the job allocated 1.56 GB of memory so far.\n2026-10-24 13:13:37.101 INFO   [B3B203\\3316DB] Auto-router pass #4 on board 'f4e110c2abd794f157cf264b20520153' was completed in 0.01 seconds with the score of 996.61, using 5.74 CPU seconds and the job allocated 1.56 GB of memory so far.\n2026-10-24 13:13:37.305 INFO   [B3B203\\3316DB] Auto-router session completed: started with 88 unrouted nets, completed in 14.27 seconds, final score: 996.61, using 5.74 total CPU seconds, 1.56 GB total allocated, and 1022.68 MB peak heap usage.\n",
+  "stats": {},
+  "reason": null
+ },
+ "pcb_in": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r6/afe4ch/E_opus/afe4ch.kicad_pcb",
+ "pcb_out": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r6/afe4ch/E_opus/afe4ch.kicad_pcb",
+ "dsn_path": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r6/afe4ch/E_opus/afe4ch.dsn",
+ "clearance_margin_um_used": 5.0,
+ "margin_fallback_used": false,
+ "hole_clearance_guard": {
+  "ok": true,
+  "path": "<home>/tmp/kicad_mcp_autoroute_d623fwkn/afe4ch.dsn",
+  "changed": true,
+  "inflated": {
+   "Via[0-1]_600:300_um": 645.0
+  },
+  "min_clearance_um": 155.0,
+  "hole_to_hole_um": 500.0
+ },
+ "edge_keepout": {
+  "clearance_mm": 0.5,
+  "source": "KiCad default (project states no value)",
+  "applied": false,
+  "path": "unwalled",
+  "reason": "the unwalled route added no copper_edge_clearance errors; no second route",
+  "outline_mm": null,
+  "n_areas": 0,
+  "band_mm": null,
+  "router_clearance_mm": null,
+  "spared_pads": [],
+  "unwalled_score": {
+   "unconnected": 0,
+   "drc_errors": 0,
+   "total": 0,
+   "by_type": {}
+  },
+  "walled_score": null
+ },
+ "plane_layers": {
+  "layers": [],
+  "detail": {},
+  "rule": "an inner copper layer (not F.Cu/B.Cu) is a plane layer when the board's layer table declares it 'power', or when the net-carrying zones on it (keep-outs excluded) outline >= 50% of the Edge.Cuts bounding box",
+  "allow_plane_layer_routing": false,
+  "restricted": false,
+  "segments_by_layer": {
+   "B.Cu": 14,
+   "F.Cu": 213
+  },
+  "segments_added": {},
+  "signal_segments_by_plane_layer": {},
+  "plane_net_segments": {},
+  "signal_segments_on_plane_layers": 0
+ },
+ "netclass_floor_check": {
+  "below_floor": []
+ },
+ "drc_delta": {
+  "by_kind": {
+   "violations": {
+    "before_count": 25,
+    "after_count": 25,
+    "net": 0
+   },
+   "unconnected_items": {
+    "before_count": 89,
+    "after_count": 0,
+    "net": -89
+   }
+  },
+  "totals": {
+   "before": 114,
+   "after": 25,
+   "net": -89
+  }
+ },
+ "drc_before": {
+  "$schema": "https://schemas.kicad.org/drc.v1.json",
+  "coordinate_units": "mm",
+  "date": "2026-10-24T13:13:58",
+  "ignored_checks": [
+   {
+    "description": "Footprint has no courtyard defined",
+    "key": "missing_courtyard"
+   },
+   {
+    "description": "Track endpoint not centered on via",
+    "key": "track_not_centered_on_via"
+   },
+   {
+    "description": "Tuning profile track geometries",
+    "key": "tuning_profile_track_geometries"
+   },
+   {
+    "description": "Footprint doesn't match symbol's footprint filters",
+    "key": "footprint_filters_mismatch"
+   },
+   {
+    "description": "Silkscreen clipped by solder mask",
+    "key": "silk_over_copper"
+   },
+   {
+    "description": "Footprint component type doesn't match footprint pads",
+    "key": "footprint_type_mismatch"
+   },
+   {
+    "description": "Footprint not found in libraries",
+    "key": "lib_footprint_issues"
+   }
+  ],
+  "included_severities": [
+   "error",
+   "warning",
+   "exclusion"
+  ],
+  "kicad_version": "10.0.0",
+  "schematic_parity": [],
+  "source": "afe4ch.kicad_pcb",
+  "unconnected_items": [
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "PTH pad 1 [AIN1_RAW] of J1",
+      "pos": {
+       "x": 6.0,
+       "y": 14.92
+      },
+      "uuid": "8bd27541-47e7-4308-ba78-47120a3bf831"
+     },
+     {
+      "description": "Pad 1 [AIN1_RAW] of R1 on F.Cu",
+      "pos": {
+       "x": 16.575,
+       "y": 18.73
+      },
+      "uuid": "b689e8ac-25a2-4646-b41e-c05b3dd87b60"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 3 [AIN1_F] of D2 on F.Cu",
+      "pos": {
+       "x": 21.0,
+       "y": 17.6375
+      },
+      "uuid": "916a426f-2ae0-416c-912e-5c4d83a4a763"
+     },
+     {
+      "description": "Pad 2 [AIN1_F] of R1 on F.Cu",
+      "pos": {
+       "x": 18.225,
+       "y": 18.73
+      },
+      "uuid": "fbbf94ab-7ac7-4389-9725-0ab30a207d2f"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [AIN1_F] of C1 on F.Cu",
+      "pos": {
+       "x": 24.0,
+       "y": 18.675
+      },
+      "uuid": "84eebcf8-3373-48ea-a22e-e6dfff1cd491"
+     },
+     {
+      "description": "Pad 3 [AIN1_F] of D2 on F.Cu",
+      "pos": {
+       "x": 21.0,
+       "y": 17.6375
+      },
+      "uuid": "916a426f-2ae0-416c-912e-5c4d83a4a763"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 3 [AIN1_F] of U1 on F.Cu",
+      "pos": {
+       "x": 32.525,
+       "y": 18.73
+      },
+      "uuid": "b3139510-a6d5-4b1b-983b-e701df3ebf33"
+     },
+     {
+      "description": "Pad 1 [AIN1_F] of C1 on F.Cu",
+      "pos": {
+       "x": 24.0,
+       "y": 18.675
+      },
+      "uuid": "84eebcf8-3373-48ea-a22e-e6dfff1cd491"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [FB1] of R3 on F.Cu",
+      "pos": {
+       "x": 27.825,
+       "y": 17.625
+      },
+      "uuid": "96a7c13d-5626-4920-87c9-6cba22bca293"
+     },
+     {
+      "description": "Pad 2 [FB1] of R2 on F.Cu",
+      "pos": {
+       "x": 29.8,
+       "y": 17.625
+      },
+      "uuid": "f96bf39f-f76a-4974-aee5-8825e6e84231"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [FB1] of R2 on F.Cu",
+      "pos": {
+       "x": 29.8,
+       "y": 17.625
+      },
+      "uuid": "f96bf39f-f76a-4974-aee5-8825e6e84231"
+     },
+     {
+      "description": "Pad 2 [FB1] of U1 on F.Cu",
+      "pos": {
+       "x": 32.525,
+       "y": 17.46
+      },
+      "uuid": "bbf7cc47-5cff-4dc2-bc6c-ad4eafb73563"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [AMP1] of R2 on F.Cu",
+      "pos": {
+       "x": 29.8,
+       "y": 15.975
+      },
+      "uuid": "a155730d-f202-481e-89b3-ab883bf3be57"
+     },
+     {
+      "description": "Pad 1 [AMP1] of U1 on F.Cu",
+      "pos": {
+       "x": 32.525,
+       "y": 16.19
+      },
+      "uuid": "517a0dd2-7ce7-4667-a238-71f4f3417e36"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [AMP1] of R4 on F.Cu",
+      "pos": {
+       "x": 31.175,
+       "y": 13.4
+      },
+      "uuid": "195ccc9e-4503-4745-9a2c-fca2f0c4e6d8"
+     },
+     {
+      "description": "Pad 1 [AMP1] of R2 on F.Cu",
+      "pos": {
+       "x": 29.8,
+       "y": 15.975
+      },
+      "uuid": "a155730d-f202-481e-89b3-ab883bf3be57"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [ADC1] of C2 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 15.375
+      },
+      "uuid": "ec50f12c-8c71-46bf-b71d-a3c6ce3d20ad"
+     },
+     {
+      "description": "Pad 2 [ADC1] of R4 on F.Cu",
+      "pos": {
+       "x": 32.825,
+       "y": 13.4
+      },
+      "uuid": "beb3f52c-ddfa-48bf-bd35-e5c42d4cb46b"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 4 [ADC1] of U2 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 17.85
+      },
+      "uuid": "6b06bb2a-a4c1-4f41-be47-e61c5e39c7e8"
+     },
+     {
+      "description": "Pad 1 [ADC1] of C2 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 15.375
+      },
+      "uuid": "ec50f12c-8c71-46bf-b71d-a3c6ce3d20ad"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "PTH pad 2 [AIN2_RAW] of J1",
+      "pos": {
+       "x": 6.0,
+       "y": 17.46
+      },
+      "uuid": "a95b3d87-ed97-4aef-83ca-9b5c4b7d60c7"
+     },
+     {
+      "description": "Pad 1 [AIN2_RAW] of R5 on F.Cu",
+      "pos": {
+       "x": 16.575,
+       "y": 21.27
+      },
+      "uuid": "b6100bc3-2e5e-49f6-86d4-164a6e535989"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [AIN2_F] of R5 on F.Cu",
+      "pos": {
+       "x": 18.225,
+       "y": 21.27
+      },
+      "uuid": "ba838ed4-3a77-4e12-8d83-ad838cb37390"
+     },
+     {
+      "description": "Pad 3 [AIN2_F] of D3 on F.Cu",
+      "pos": {
+       "x": 21.0,
+       "y": 22.3625
+      },
+      "uuid": "c7350432-9715-4dbc-9a85-1c5de7c7c760"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 3 [AIN2_F] of D3 on F.Cu",
+      "pos": {
+       "x": 21.0,
+       "y": 22.3625
+      },
+      "uuid": "c7350432-9715-4dbc-9a85-1c5de7c7c760"
+     },
+     {
+      "description": "Pad 1 [AIN2_F] of C3 on F.Cu",
+      "pos": {
+       "x": 24.0,
+       "y": 21.325
+      },
+      "uuid": "0c98cbb8-b221-443c-bfc3-f6dd3e626e87"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 5 [AIN2_F] of U1 on F.Cu",
+      "pos": {
+       "x": 32.525,
+       "y": 21.27
+      },
+      "uuid": "c98ce68a-ef53-4969-8706-5a5ffc2c07a5"
+     },
+     {
+      "description": "Pad 1 [AIN2_F] of C3 on F.Cu",
+      "pos": {
+       "x": 24.0,
+       "y": 21.325
+      },
+      "uuid": "0c98cbb8-b221-443c-bfc3-f6dd3e626e87"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [FB2] of R6 on F.Cu",
+      "pos": {
+       "x": 29.8,
+       "y": 22.375
+      },
+      "uuid": "1eea3ac8-d74c-4de8-b4f8-db4655d5321d"
+     },
+     {
+      "description": "Pad 1 [FB2] of R7 on F.Cu",
+      "pos": {
+       "x": 27.825,
+       "y": 22.375
+      },
+      "uuid": "144a5e82-7c98-467b-a971-ec28cd4fc5e6"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 6 [FB2] of U1 on F.Cu",
+      "pos": {
+       "x": 32.525,
+       "y": 22.54
+      },
+      "uuid": "77ffdcc4-d19a-4411-a37e-7c12065afbbd"
+     },
+     {
+      "description": "Pad 2 [FB2] of R6 on F.Cu",
+      "pos": {
+       "x": 29.8,
+       "y": 22.375
+      },
+      "uuid": "1eea3ac8-d74c-4de8-b4f8-db4655d5321d"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [AMP2] of R6 on F.Cu",
+      "pos": {
+       "x": 29.8,
+       "y": 24.025
+      },
+      "uuid": "a370f607-b8ef-4703-8a4e-45a1a7f9cba9"
+     },
+     {
+      "description": "Pad 1 [AMP2] of R8 on F.Cu",
+      "pos": {
+       "x": 31.175,
+       "y": 26.6
+      },
+      "uuid": "407e92c4-6457-4410-80c7-d8a909426071"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 7 [AMP2] of U1 on F.Cu",
+      "pos": {
+       "x": 32.525,
+       "y": 23.81
+      },
+      "uuid": "413f8d86-5749-480b-8de7-b074d29075df"
+     },
+     {
+      "description": "Pad 1 [AMP2] of R6 on F.Cu",
+      "pos": {
+       "x": 29.8,
+       "y": 24.025
+      },
+      "uuid": "a370f607-b8ef-4703-8a4e-45a1a7f9cba9"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [ADC2] of C4 on F.Cu",
+      "pos": {
+       "x": 59.4,
+       "y": 15.375
+      },
+      "uuid": "75789e80-5118-4d8e-9fad-8a2f24d68574"
+     },
+     {
+      "description": "Pad 2 [ADC2] of R8 on F.Cu",
+      "pos": {
+       "x": 32.825,
+       "y": 26.6
+      },
+      "uuid": "97f5cd14-6e5a-4288-9a5a-e35c29d9e2fa"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 5 [ADC2] of U2 on F.Cu",
+      "pos": {
+       "x": 61.0,
+       "y": 17.85
+      },
+      "uuid": "e77f707f-3011-426d-b511-aa60cdfc3cca"
+     },
+     {
+      "description": "Pad 1 [ADC2] of C4 on F.Cu",
+      "pos": {
+       "x": 59.4,
+       "y": 15.375
+      },
+      "uuid": "75789e80-5118-4d8e-9fad-8a2f24d68574"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "PTH pad 3 [AIN3_RAW] of J1",
+      "pos": {
+       "x": 6.0,
+       "y": 20.0
+      },
+      "uuid": "369835c8-fee7-4806-b035-d4044f313bfb"
+     },
+     {
+      "description": "Pad 1 [AIN3_RAW] of R9 on F.Cu",
+      "pos": {
+       "x": 53.425,
+       "y": 21.27
+      },
+      "uuid": "7e6b0196-1d97-4a67-b63e-1e1efc480189"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 10 [AIN3_F] of U1 on F.Cu",
+      "pos": {
+       "x": 37.475,
+       "y": 21.27
+      },
+      "uuid": "775751b7-5fb7-48b8-bf25-dae0285d75e6"
+     },
+     {
+      "description": "Pad 1 [AIN3_F] of C5 on F.Cu",
+      "pos": {
+       "x": 46.0,
+       "y": 21.325
+      },
+      "uuid": "fdd25fa3-64f3-478b-b9c6-4eb0384594b3"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [AIN3_F] of C5 on F.Cu",
+      "pos": {
+       "x": 46.0,
+       "y": 21.325
+      },
+      "uuid": "fdd25fa3-64f3-478b-b9c6-4eb0384594b3"
+     },
+     {
+      "description": "Pad 3 [AIN3_F] of D4 on F.Cu",
+      "pos": {
+       "x": 49.0,
+       "y": 22.3625
+      },
+      "uuid": "8b2e980c-ae6c-452d-8e50-39944e012f6c"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 3 [AIN3_F] of D4 on F.Cu",
+      "pos": {
+       "x": 49.0,
+       "y": 22.3625
+      },
+      "uuid": "8b2e980c-ae6c-452d-8e50-39944e012f6c"
+     },
+     {
+      "description": "Pad 2 [AIN3_F] of R9 on F.Cu",
+      "pos": {
+       "x": 51.775,
+       "y": 21.27
+      },
+      "uuid": "711277b0-2c00-4ccc-98b9-8f48cd82b54a"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [FB3] of R10 on F.Cu",
+      "pos": {
+       "x": 40.2,
+       "y": 22.375
+      },
+      "uuid": "5c711c5e-df20-4269-8473-226e6730e831"
+     },
+     {
+      "description": "Pad 9 [FB3] of U1 on F.Cu",
+      "pos": {
+       "x": 37.475,
+       "y": 22.54
+      },
+      "uuid": "f690475f-d29b-4321-98fe-4a7b0204360d"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [FB3] of R11 on F.Cu",
+      "pos": {
+       "x": 42.175,
+       "y": 22.375
+      },
+      "uuid": "b9bf4ca5-8efb-4481-bda9-92f862db6a3d"
+     },
+     {
+      "description": "Pad 2 [FB3] of R10 on F.Cu",
+      "pos": {
+       "x": 40.2,
+       "y": 22.375
+      },
+      "uuid": "5c711c5e-df20-4269-8473-226e6730e831"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 8 [AMP3] of U1 on F.Cu",
+      "pos": {
+       "x": 37.475,
+       "y": 23.81
+      },
+      "uuid": "d7ca1e9b-69a7-4270-b556-90764632870b"
+     },
+     {
+      "description": "Pad 1 [AMP3] of R12 on F.Cu",
+      "pos": {
+       "x": 37.175,
+       "y": 26.6
+      },
+      "uuid": "bf77a96e-a1a7-4179-acbf-63440f7b2324"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [AMP3] of R10 on F.Cu",
+      "pos": {
+       "x": 40.2,
+       "y": 24.025
+      },
+      "uuid": "01c763cc-affe-423b-b4d5-d62e8e87391a"
+     },
+     {
+      "description": "Pad 8 [AMP3] of U1 on F.Cu",
+      "pos": {
+       "x": 37.475,
+       "y": 23.81
+      },
+      "uuid": "d7ca1e9b-69a7-4270-b556-90764632870b"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [ADC3] of R12 on F.Cu",
+      "pos": {
+       "x": 38.825,
+       "y": 26.6
+      },
+      "uuid": "9c441e36-a08e-4caf-883f-dbb488f4e312"
+     },
+     {
+      "description": "Pad 1 [ADC3] of C6 on F.Cu",
+      "pos": {
+       "x": 59.4,
+       "y": 24.625
+      },
+      "uuid": "52433ee2-64fa-4d40-bea0-903dd2592ecd"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [ADC3] of C6 on F.Cu",
+      "pos": {
+       "x": 59.4,
+       "y": 24.625
+      },
+      "uuid": "52433ee2-64fa-4d40-bea0-903dd2592ecd"
+     },
+     {
+      "description": "Pad 6 [ADC3] of U2 on F.Cu",
+      "pos": {
+       "x": 61.0,
+       "y": 22.15
+      },
+      "uuid": "372f68ae-3059-45a6-952b-343a666d6d6f"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "PTH pad 4 [AIN4_RAW] of J1",
+      "pos": {
+       "x": 6.0,
+       "y": 22.54
+      },
+      "uuid": "5683aac1-52d7-4e26-a311-c5d6ecf83bb4"
+     },
+     {
+      "description": "Pad 1 [AIN4_RAW] of R13 on F.Cu",
+      "pos": {
+       "x": 53.425,
+       "y": 18.73
+      },
+      "uuid": "c53b9a88-c254-4b5d-a875-ce8bef331648"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 12 [AIN4_F] of U1 on F.Cu",
+      "pos": {
+       "x": 37.475,
+       "y": 18.73
+      },
+      "uuid": "7af9712b-fc5e-432e-b5e9-848e1ad8dffb"
+     },
+     {
+      "description": "Pad 1 [AIN4_F] of C7 on F.Cu",
+      "pos": {
+       "x": 46.0,
+       "y": 18.675
+      },
+      "uuid": "0a593e56-66eb-4873-9f31-ddb371fc211a"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 3 [AIN4_F] of D5 on F.Cu",
+      "pos": {
+       "x": 49.0,
+       "y": 17.6375
+      },
+      "uuid": "7cfac5b9-11e9-4e68-af96-a5099ce1d6bb"
+     },
+     {
+      "description": "Pad 1 [AIN4_F] of C7 on F.Cu",
+      "pos": {
+       "x": 46.0,
+       "y": 18.675
+      },
+      "uuid": "0a593e56-66eb-4873-9f31-ddb371fc211a"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [AIN4_F] of R13 on F.Cu",
+      "pos": {
+       "x": 51.775,
+       "y": 18.73
+      },
+      "uuid": "03ac84a5-9559-4a49-a8fa-600099bb6dc9"
+     },
+     {
+      "description": "Pad 3 [AIN4_F] of D5 on F.Cu",
+      "pos": {
+       "x": 49.0,
+       "y": 17.6375
+      },
+      "uuid": "7cfac5b9-11e9-4e68-af96-a5099ce1d6bb"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 13 [FB4] of U1 on F.Cu",
+      "pos": {
+       "x": 37.475,
+       "y": 17.46
+      },
+      "uuid": "37df426c-1b3d-41cd-8837-4ea546984f1f"
+     },
+     {
+      "description": "Pad 2 [FB4] of R14 on F.Cu",
+      "pos": {
+       "x": 40.2,
+       "y": 17.625
+      },
+      "uuid": "6401ad14-2258-45d7-9a7a-b085b1528b09"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [FB4] of R14 on F.Cu",
+      "pos": {
+       "x": 40.2,
+       "y": 17.625
+      },
+      "uuid": "6401ad14-2258-45d7-9a7a-b085b1528b09"
+     },
+     {
+      "description": "Pad 1 [FB4] of R15 on F.Cu",
+      "pos": {
+       "x": 42.175,
+       "y": 17.625
+      },
+      "uuid": "b1947fc8-35c6-483e-9d62-956a1f1abaf6"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [AMP4] of R16 on F.Cu",
+      "pos": {
+       "x": 37.175,
+       "y": 13.4
+      },
+      "uuid": "f9448418-ccfc-49f8-a997-2cfea5dc6da4"
+     },
+     {
+      "description": "Pad 14 [AMP4] of U1 on F.Cu",
+      "pos": {
+       "x": 37.475,
+       "y": 16.19
+      },
+      "uuid": "3f70b66a-e275-4cd0-8d8f-7d01677bbcf7"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 14 [AMP4] of U1 on F.Cu",
+      "pos": {
+       "x": 37.475,
+       "y": 16.19
+      },
+      "uuid": "3f70b66a-e275-4cd0-8d8f-7d01677bbcf7"
+     },
+     {
+      "description": "Pad 1 [AMP4] of R14 on F.Cu",
+      "pos": {
+       "x": 40.2,
+       "y": 15.975
+      },
+      "uuid": "d3375230-a691-4635-8925-703facc408ed"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 7 [ADC4] of U2 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 22.15
+      },
+      "uuid": "65b52125-7f9f-4825-9a4e-7df3b287bc75"
+     },
+     {
+      "description": "Pad 2 [ADC4] of R16 on F.Cu",
+      "pos": {
+       "x": 38.825,
+       "y": 13.4
+      },
+      "uuid": "02401833-ed6a-4074-9e36-bcfbe573aaf7"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [ADC4] of C8 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 24.625
+      },
+      "uuid": "67d38fbf-e8e7-4489-8d42-8731ac8eadb5"
+     },
+     {
+      "description": "Pad 7 [ADC4] of U2 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 22.15
+      },
+      "uuid": "65b52125-7f9f-4825-9a4e-7df3b287bc75"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 3 [+5V] of U3 on F.Cu",
+      "pos": {
+       "x": 68.3,
+       "y": 9.15
+      },
+      "uuid": "5046df04-2b74-45a5-867e-e33a5e51e59c"
+     },
+     {
+      "description": "Pad 1 [+5V] of C11 on F.Cu",
+      "pos": {
+       "x": 68.6,
+       "y": 11.45
+      },
+      "uuid": "c38b3529-5ecd-4595-a303-e3cc95245e96"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [+5V] of C11 on F.Cu",
+      "pos": {
+       "x": 68.6,
+       "y": 11.45
+      },
+      "uuid": "c38b3529-5ecd-4595-a303-e3cc95245e96"
+     },
+     {
+      "description": "PTH pad 1 [+5V] of J2",
+      "pos": {
+       "x": 72.0,
+       "y": 14.92
+      },
+      "uuid": "ddd326e4-52d7-4992-b035-78f8021731e3"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [+3V3] of D2 on F.Cu",
+      "pos": {
+       "x": 20.05,
+       "y": 15.7625
+      },
+      "uuid": "aad8db10-b642-420e-a741-e4c5c5cbbc50"
+     },
+     {
+      "description": "Pad 2 [+3V3] of D3 on F.Cu",
+      "pos": {
+       "x": 21.95,
+       "y": 24.2375
+      },
+      "uuid": "2a593545-5c80-4dcd-a967-1dce0efdcce1"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [+3V3] of C9 on F.Cu",
+      "pos": {
+       "x": 30.375,
+       "y": 20.0
+      },
+      "uuid": "d2b1d7a7-ed61-400b-80f8-21e96f73dea7"
+     },
+     {
+      "description": "Pad 2 [+3V3] of D3 on F.Cu",
+      "pos": {
+       "x": 21.95,
+       "y": 24.2375
+      },
+      "uuid": "2a593545-5c80-4dcd-a967-1dce0efdcce1"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 4 [+3V3] of U1 on F.Cu",
+      "pos": {
+       "x": 32.525,
+       "y": 20.0
+      },
+      "uuid": "83b3a945-ca9a-46d1-8d48-149697096b52"
+     },
+     {
+      "description": "Pad 1 [+3V3] of C9 on F.Cu",
+      "pos": {
+       "x": 30.375,
+       "y": 20.0
+      },
+      "uuid": "d2b1d7a7-ed61-400b-80f8-21e96f73dea7"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [+3V3] of D5 on F.Cu",
+      "pos": {
+       "x": 48.05,
+       "y": 15.7625
+      },
+      "uuid": "b132252d-4578-4245-903c-93c1c957eb8e"
+     },
+     {
+      "description": "Pad 2 [+3V3] of D4 on F.Cu",
+      "pos": {
+       "x": 49.95,
+       "y": 24.2375
+      },
+      "uuid": "3ec050a6-20f9-4123-b131-710278bcb1cc"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [+3V3] of D5 on F.Cu",
+      "pos": {
+       "x": 48.05,
+       "y": 15.7625
+      },
+      "uuid": "b132252d-4578-4245-903c-93c1c957eb8e"
+     },
+     {
+      "description": "Pad 4 [+3V3] of U1 on F.Cu",
+      "pos": {
+       "x": 32.525,
+       "y": 20.0
+      },
+      "uuid": "83b3a945-ca9a-46d1-8d48-149697096b52"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [+3V3] of D4 on F.Cu",
+      "pos": {
+       "x": 49.95,
+       "y": 24.2375
+      },
+      "uuid": "3ec050a6-20f9-4123-b131-710278bcb1cc"
+     },
+     {
+      "description": "Pad 8 [+3V3] of U2 on F.Cu",
+      "pos": {
+       "x": 62.0,
+       "y": 22.15
+      },
+      "uuid": "6e2bcdcf-8be3-4b44-89e7-91b40d1a5b91"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [+3V3] of R17 on F.Cu",
+      "pos": {
+       "x": 54.175,
+       "y": 5.0
+      },
+      "uuid": "c8304379-540b-4c6c-b55b-f1065ccccc7d"
+     },
+     {
+      "description": "Pad 1 [+3V3] of C12 on F.Cu",
+      "pos": {
+       "x": 64.0,
+       "y": 11.45
+      },
+      "uuid": "856f330f-7285-4e4e-a680-8a34062da65d"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 8 [+3V3] of U2 on F.Cu",
+      "pos": {
+       "x": 62.0,
+       "y": 22.15
+      },
+      "uuid": "6e2bcdcf-8be3-4b44-89e7-91b40d1a5b91"
+     },
+     {
+      "description": "Pad 1 [+3V3] of C10 on F.Cu",
+      "pos": {
+       "x": 63.6,
+       "y": 24.625
+      },
+      "uuid": "a4b7bf9a-82d7-47d3-a222-80ba7da90b2e"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [+3V3] of C10 on F.Cu",
+      "pos": {
+       "x": 63.6,
+       "y": 24.625
+      },
+      "uuid": "a4b7bf9a-82d7-47d3-a222-80ba7da90b2e"
+     },
+     {
+      "description": "Pad 1 [+3V3] of R20 on F.Cu",
+      "pos": {
+       "x": 66.675,
+       "y": 25.08
+      },
+      "uuid": "f7e2dfa1-eaff-4213-bc8b-b13f2b16f344"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [+3V3] of C12 on F.Cu",
+      "pos": {
+       "x": 64.0,
+       "y": 11.45
+      },
+      "uuid": "856f330f-7285-4e4e-a680-8a34062da65d"
+     },
+     {
+      "description": "Pad 2 [+3V3] of U3 on F.Cu",
+      "pos": {
+       "x": 66.0,
+       "y": 9.15
+      },
+      "uuid": "553b4aa3-b4fc-45ee-9bbe-5eb8183ee7d8"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [+3V3] of U3 on F.Cu",
+      "pos": {
+       "x": 66.0,
+       "y": 2.85
+      },
+      "uuid": "118e82e2-9099-4e46-a269-1e2cb8448d5e"
+     },
+     {
+      "description": "Pad 2 [+3V3] of U3 on F.Cu",
+      "pos": {
+       "x": 66.0,
+       "y": 9.15
+      },
+      "uuid": "553b4aa3-b4fc-45ee-9bbe-5eb8183ee7d8"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [+3V3] of R18 on F.Cu",
+      "pos": {
+       "x": 66.675,
+       "y": 20.0
+      },
+      "uuid": "7d381dd9-b6ef-49e7-acb2-183926da7189"
+     },
+     {
+      "description": "Pad 1 [+3V3] of C12 on F.Cu",
+      "pos": {
+       "x": 64.0,
+       "y": 11.45
+      },
+      "uuid": "856f330f-7285-4e4e-a680-8a34062da65d"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [+3V3] of R19 on F.Cu",
+      "pos": {
+       "x": 66.675,
+       "y": 22.54
+      },
+      "uuid": "8e53b36a-de81-4a94-aff6-92b5826eb3a7"
+     },
+     {
+      "description": "Pad 1 [+3V3] of R18 on F.Cu",
+      "pos": {
+       "x": 66.675,
+       "y": 20.0
+      },
+      "uuid": "7d381dd9-b6ef-49e7-acb2-183926da7189"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [+3V3] of R20 on F.Cu",
+      "pos": {
+       "x": 66.675,
+       "y": 25.08
+      },
+      "uuid": "f7e2dfa1-eaff-4213-bc8b-b13f2b16f344"
+     },
+     {
+      "description": "Pad 1 [+3V3] of R19 on F.Cu",
+      "pos": {
+       "x": 66.675,
+       "y": 22.54
+      },
+      "uuid": "8e53b36a-de81-4a94-aff6-92b5826eb3a7"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "PTH pad 5 [GND] of J1",
+      "pos": {
+       "x": 6.0,
+       "y": 25.08
+      },
+      "uuid": "17ce99cd-1c11-478e-aa54-e9f158704846"
+     },
+     {
+      "description": "Pad 1 [GND] of D3 on F.Cu",
+      "pos": {
+       "x": 20.05,
+       "y": 24.2375
+      },
+      "uuid": "cd646bed-1268-4818-b578-832ec886abc2"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [GND] of D3 on F.Cu",
+      "pos": {
+       "x": 20.05,
+       "y": 24.2375
+      },
+      "uuid": "cd646bed-1268-4818-b578-832ec886abc2"
+     },
+     {
+      "description": "Pad 2 [GND] of C3 on F.Cu",
+      "pos": {
+       "x": 24.0,
+       "y": 22.875
+      },
+      "uuid": "b0d72f15-b59d-49b4-bfbe-c42c6477f00f"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [GND] of D2 on F.Cu",
+      "pos": {
+       "x": 21.95,
+       "y": 15.7625
+      },
+      "uuid": "1db308e9-1b55-4d03-899d-205ef0532a67"
+     },
+     {
+      "description": "Pad 2 [GND] of C1 on F.Cu",
+      "pos": {
+       "x": 24.0,
+       "y": 17.125
+      },
+      "uuid": "d67e05bc-2397-4170-a90b-3ecd7af5c3fa"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C1 on F.Cu",
+      "pos": {
+       "x": 24.0,
+       "y": 17.125
+      },
+      "uuid": "d67e05bc-2397-4170-a90b-3ecd7af5c3fa"
+     },
+     {
+      "description": "Pad 2 [GND] of R3 on F.Cu",
+      "pos": {
+       "x": 26.175,
+       "y": 17.625
+      },
+      "uuid": "868bc812-ba8a-4f2d-9622-68eb5a5f6269"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C3 on F.Cu",
+      "pos": {
+       "x": 24.0,
+       "y": 22.875
+      },
+      "uuid": "b0d72f15-b59d-49b4-bfbe-c42c6477f00f"
+     },
+     {
+      "description": "Pad 2 [GND] of R7 on F.Cu",
+      "pos": {
+       "x": 26.175,
+       "y": 22.375
+      },
+      "uuid": "106b6ab0-73e5-4038-9630-f282f31247d9"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C9 on F.Cu",
+      "pos": {
+       "x": 28.825,
+       "y": 20.0
+      },
+      "uuid": "59f68d3b-ddbd-4041-b183-130bd4c3556a"
+     },
+     {
+      "description": "Pad 2 [GND] of R7 on F.Cu",
+      "pos": {
+       "x": 26.175,
+       "y": 22.375
+      },
+      "uuid": "106b6ab0-73e5-4038-9630-f282f31247d9"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C9 on F.Cu",
+      "pos": {
+       "x": 28.825,
+       "y": 20.0
+      },
+      "uuid": "59f68d3b-ddbd-4041-b183-130bd4c3556a"
+     },
+     {
+      "description": "Pad 2 [GND] of R3 on F.Cu",
+      "pos": {
+       "x": 26.175,
+       "y": 17.625
+      },
+      "uuid": "868bc812-ba8a-4f2d-9622-68eb5a5f6269"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C9 on F.Cu",
+      "pos": {
+       "x": 28.825,
+       "y": 20.0
+      },
+      "uuid": "59f68d3b-ddbd-4041-b183-130bd4c3556a"
+     },
+     {
+      "description": "Pad 11 [GND] of U1 on F.Cu",
+      "pos": {
+       "x": 37.475,
+       "y": 20.0
+      },
+      "uuid": "c5b80ebe-9b9b-45cc-80e4-55ab5ace01a1"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of R15 on F.Cu",
+      "pos": {
+       "x": 43.825,
+       "y": 17.625
+      },
+      "uuid": "6f8e3b65-a6e3-4e18-81dc-d7c9414a6104"
+     },
+     {
+      "description": "Pad 2 [GND] of C7 on F.Cu",
+      "pos": {
+       "x": 46.0,
+       "y": 17.125
+      },
+      "uuid": "3fc2e9e1-7ea1-418b-883c-b8804469c25a"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of R15 on F.Cu",
+      "pos": {
+       "x": 43.825,
+       "y": 17.625
+      },
+      "uuid": "6f8e3b65-a6e3-4e18-81dc-d7c9414a6104"
+     },
+     {
+      "description": "Pad 11 [GND] of U1 on F.Cu",
+      "pos": {
+       "x": 37.475,
+       "y": 20.0
+      },
+      "uuid": "c5b80ebe-9b9b-45cc-80e4-55ab5ace01a1"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of R11 on F.Cu",
+      "pos": {
+       "x": 43.825,
+       "y": 22.375
+      },
+      "uuid": "9ca5e8a1-4807-4663-9966-fa4a5a5a5d62"
+     },
+     {
+      "description": "Pad 2 [GND] of R15 on F.Cu",
+      "pos": {
+       "x": 43.825,
+       "y": 17.625
+      },
+      "uuid": "6f8e3b65-a6e3-4e18-81dc-d7c9414a6104"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C5 on F.Cu",
+      "pos": {
+       "x": 46.0,
+       "y": 22.875
+      },
+      "uuid": "f299c3e7-be84-4f36-881a-2586c659ba9c"
+     },
+     {
+      "description": "Pad 2 [GND] of R11 on F.Cu",
+      "pos": {
+       "x": 43.825,
+       "y": 22.375
+      },
+      "uuid": "9ca5e8a1-4807-4663-9966-fa4a5a5a5d62"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C5 on F.Cu",
+      "pos": {
+       "x": 46.0,
+       "y": 22.875
+      },
+      "uuid": "f299c3e7-be84-4f36-881a-2586c659ba9c"
+     },
+     {
+      "description": "Pad 1 [GND] of D4 on F.Cu",
+      "pos": {
+       "x": 48.05,
+       "y": 24.2375
+      },
+      "uuid": "e34abd44-c6fa-4d2c-8da4-e5680b49763c"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [GND] of D5 on F.Cu",
+      "pos": {
+       "x": 49.95,
+       "y": 15.7625
+      },
+      "uuid": "cfd2cb76-050d-4e6e-8104-97d79bbf18fc"
+     },
+     {
+      "description": "Pad 2 [GND] of C7 on F.Cu",
+      "pos": {
+       "x": 46.0,
+       "y": 17.125
+      },
+      "uuid": "3fc2e9e1-7ea1-418b-883c-b8804469c25a"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C4 on F.Cu",
+      "pos": {
+       "x": 59.4,
+       "y": 13.825
+      },
+      "uuid": "cf585018-b55d-4349-bd16-a3e5c9fe0ce3"
+     },
+     {
+      "description": "Pad 1 [GND] of D5 on F.Cu",
+      "pos": {
+       "x": 49.95,
+       "y": 15.7625
+      },
+      "uuid": "cfd2cb76-050d-4e6e-8104-97d79bbf18fc"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C6 on F.Cu",
+      "pos": {
+       "x": 59.4,
+       "y": 26.175
+      },
+      "uuid": "07b7cb55-7c0a-4e4a-bd1d-7b11b8c9faf5"
+     },
+     {
+      "description": "Pad 2 [GND] of C8 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 26.175
+      },
+      "uuid": "40ecd59b-7355-4bd3-bb13-63c1eb78f654"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C2 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 13.825
+      },
+      "uuid": "b62bfdca-5166-4ef5-9b21-4482a46ce767"
+     },
+     {
+      "description": "Pad 2 [GND] of C4 on F.Cu",
+      "pos": {
+       "x": 59.4,
+       "y": 13.825
+      },
+      "uuid": "cf585018-b55d-4349-bd16-a3e5c9fe0ce3"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C2 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 13.825
+      },
+      "uuid": "b62bfdca-5166-4ef5-9b21-4482a46ce767"
+     },
+     {
+      "description": "Pad 3 [GND] of U2 on F.Cu",
+      "pos": {
+       "x": 62.0,
+       "y": 17.85
+      },
+      "uuid": "fae5c9ba-69e8-4891-8a56-d81218589e22"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C8 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 26.175
+      },
+      "uuid": "40ecd59b-7355-4bd3-bb13-63c1eb78f654"
+     },
+     {
+      "description": "Pad 2 [GND] of C10 on F.Cu",
+      "pos": {
+       "x": 63.6,
+       "y": 26.175
+      },
+      "uuid": "4338b699-827b-457c-9b3f-1397e9732ef2"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 3 [GND] of U2 on F.Cu",
+      "pos": {
+       "x": 62.0,
+       "y": 17.85
+      },
+      "uuid": "fae5c9ba-69e8-4891-8a56-d81218589e22"
+     },
+     {
+      "description": "Pad 2 [GND] of C8 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 26.175
+      },
+      "uuid": "40ecd59b-7355-4bd3-bb13-63c1eb78f654"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [GND] of U2 on F.Cu",
+      "pos": {
+       "x": 63.0,
+       "y": 17.85
+      },
+      "uuid": "16ae41d5-8db4-4a6e-a1ea-b79f07804251"
+     },
+     {
+      "description": "Pad 3 [GND] of U2 on F.Cu",
+      "pos": {
+       "x": 62.0,
+       "y": 17.85
+      },
+      "uuid": "fae5c9ba-69e8-4891-8a56-d81218589e22"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [GND] of U3 on F.Cu",
+      "pos": {
+       "x": 63.7,
+       "y": 9.15
+      },
+      "uuid": "6c38c733-73aa-46ef-9aa8-0adc47a79448"
+     },
+     {
+      "description": "Pad 2 [GND] of C12 on F.Cu",
+      "pos": {
+       "x": 64.0,
+       "y": 13.35
+      },
+      "uuid": "0a083ce3-d81e-4b83-840e-c4d9f76d17c1"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 1 [GND] of U3 on F.Cu",
+      "pos": {
+       "x": 63.7,
+       "y": 9.15
+      },
+      "uuid": "6c38c733-73aa-46ef-9aa8-0adc47a79448"
+     },
+     {
+      "description": "Pad 1 [GND] of D1 on F.Cu",
+      "pos": {
+       "x": 59.3875,
+       "y": 5.0
+      },
+      "uuid": "5d24ecf5-ef2e-40cb-a2ac-5dbfa3c5ebd8"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C12 on F.Cu",
+      "pos": {
+       "x": 64.0,
+       "y": 13.35
+      },
+      "uuid": "0a083ce3-d81e-4b83-840e-c4d9f76d17c1"
+     },
+     {
+      "description": "Pad 2 [GND] of C2 on F.Cu",
+      "pos": {
+       "x": 61.5,
+       "y": 13.825
+      },
+      "uuid": "b62bfdca-5166-4ef5-9b21-4482a46ce767"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [GND] of C11 on F.Cu",
+      "pos": {
+       "x": 68.6,
+       "y": 13.35
+      },
+      "uuid": "6429d7a5-9311-47e3-89e8-03717e585a17"
+     },
+     {
+      "description": "Pad 2 [GND] of C12 on F.Cu",
+      "pos": {
+       "x": 64.0,
+       "y": 13.35
+      },
+      "uuid": "0a083ce3-d81e-4b83-840e-c4d9f76d17c1"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "PTH pad 2 [GND] of J2",
+      "pos": {
+       "x": 72.0,
+       "y": 17.46
+      },
+      "uuid": "84e363fb-e77e-4f45-8a1f-60d2b4520671"
+     },
+     {
+      "description": "Pad 2 [GND] of C11 on F.Cu",
+      "pos": {
+       "x": 68.6,
+       "y": 13.35
+      },
+      "uuid": "6429d7a5-9311-47e3-89e8-03717e585a17"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [LED_PWR] of R17 on F.Cu",
+      "pos": {
+       "x": 55.825,
+       "y": 5.0
+      },
+      "uuid": "2aad7748-bcb5-49a8-bbc4-57f93506f5d0"
+     },
+     {
+      "description": "Pad 2 [LED_PWR] of D1 on F.Cu",
+      "pos": {
+       "x": 57.8125,
+       "y": 5.0
+      },
+      "uuid": "cac70d8a-494c-4641-bda2-b9b70e5d5ace"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [SDA] of R18 on F.Cu",
+      "pos": {
+       "x": 68.325,
+       "y": 20.0
+      },
+      "uuid": "b8e0d7d8-f49a-488c-914e-4293562135f1"
+     },
+     {
+      "description": "Pad 9 [SDA] of U2 on F.Cu",
+      "pos": {
+       "x": 62.5,
+       "y": 22.15
+      },
+      "uuid": "6382725e-ab29-449f-bba8-f8a9b117bdfc"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "PTH pad 3 [SDA] of J2",
+      "pos": {
+       "x": 72.0,
+       "y": 20.0
+      },
+      "uuid": "750eb91a-8002-4194-80b3-3ba6b861d3e8"
+     },
+     {
+      "description": "Pad 2 [SDA] of R18 on F.Cu",
+      "pos": {
+       "x": 68.325,
+       "y": 20.0
+      },
+      "uuid": "b8e0d7d8-f49a-488c-914e-4293562135f1"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 10 [SCL] of U2 on F.Cu",
+      "pos": {
+       "x": 63.0,
+       "y": 22.15
+      },
+      "uuid": "23d69f4d-c455-4504-86ed-e228231ced6e"
+     },
+     {
+      "description": "Pad 2 [SCL] of R19 on F.Cu",
+      "pos": {
+       "x": 68.325,
+       "y": 22.54
+      },
+      "uuid": "26f47e63-2438-4b45-bc5f-5bf63662e857"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [SCL] of R19 on F.Cu",
+      "pos": {
+       "x": 68.325,
+       "y": 22.54
+      },
+      "uuid": "26f47e63-2438-4b45-bc5f-5bf63662e857"
+     },
+     {
+      "description": "PTH pad 4 [SCL] of J2",
+      "pos": {
+       "x": 72.0,
+       "y": 22.54
+      },
+      "uuid": "cc087908-fc6f-49be-95f2-3dbfad0afa2b"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [ALERT] of U2 on F.Cu",
+      "pos": {
+       "x": 62.5,
+       "y": 17.85
+      },
+      "uuid": "ebeb28f1-8bdf-476e-9224-89454e95b800"
+     },
+     {
+      "description": "Pad 2 [ALERT] of R20 on F.Cu",
+      "pos": {
+       "x": 68.325,
+       "y": 25.08
+      },
+      "uuid": "d7335c39-495e-43c8-9126-affde4254881"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   },
+   {
+    "description": "Missing connection between items",
+    "items": [
+     {
+      "description": "Pad 2 [ALERT] of R20 on F.Cu",
+      "pos": {
+       "x": 68.325,
+       "y": 25.08
+      },
+      "uuid": "d7335c39-495e-43c8-9126-affde4254881"
+     },
+     {
+      "description": "PTH pad 5 [ALERT] of J2",
+      "pos": {
+       "x": 72.0,
+       "y": 25.08
+      },
+      "uuid": "2cfe68c8-82d2-4569-9f3f-9a2a1110b536"
+     }
+    ],
+    "severity": "error",
+    "type": "unconnected_items"
+   }
+  ],
+  "violations": [
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of U2 on F.Silkscreen",
+      "pos": {
+       "x": 63.61,
+       "y": 18.39
+      },
+      "uuid": "51422476-ea01-4296-a9b6-6b725606dc73"
+     },
+     {
+      "description": "Reference field of U2",
+      "pos": {
+       "x": 64.45,
+       "y": 20.0
+      },
+      "uuid": "9713213a-9181-41f3-893f-fe87157e5dfd"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of C4 on F.Silkscreen",
+      "pos": {
+       "x": 58.89,
+       "y": 14.74058
+      },
+      "uuid": "4eed4134-1bcd-4080-b1c8-2f7b84609739"
+     },
+     {
+      "description": "Reference field of C4",
+      "pos": {
+       "x": 57.97,
+       "y": 14.6
+      },
+      "uuid": "98d468c4-0bc3-4f69-ba79-ed8b31d86f2c"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of J2",
+      "pos": {
+       "x": 72.0,
+       "y": 12.54
+      },
+      "uuid": "66f1aa60-099d-44c8-922f-3b446d8cefca"
+     },
+     {
+      "description": "Reference field of C11",
+      "pos": {
+       "x": 70.28,
+       "y": 12.4
+      },
+      "uuid": "ebc26bae-4b2a-4d00-a625-a042b5852be7"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R19",
+      "pos": {
+       "x": 67.5,
+       "y": 21.11
+      },
+      "uuid": "61710a7d-c733-4f6c-b2d0-264c16c5e919"
+     },
+     {
+      "description": "Segment of R18 on F.Silkscreen",
+      "pos": {
+       "x": 67.262742,
+       "y": 20.5225
+      },
+      "uuid": "8037502e-0e2d-46fa-87d6-3185df44fdfb"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of R19 on F.Silkscreen",
+      "pos": {
+       "x": 67.262742,
+       "y": 23.0625
+      },
+      "uuid": "6f690683-46a3-4cb3-96bf-0e1f3daf4313"
+     },
+     {
+      "description": "Reference field of R20",
+      "pos": {
+       "x": 67.5,
+       "y": 23.65
+      },
+      "uuid": "74dacd0d-796f-4d12-86c6-610b133b8e76"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C10",
+      "pos": {
+       "x": 65.03,
+       "y": 25.4
+      },
+      "uuid": "5bfef25f-e02c-43a5-ae83-3dc2e3a64f2f"
+     },
+     {
+      "description": "Reference field of C8",
+      "pos": {
+       "x": 62.93,
+       "y": 25.4
+      },
+      "uuid": "b89b1d97-ca99-4289-a8c4-c7fb17e7155e"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of C8 on F.Silkscreen",
+      "pos": {
+       "x": 62.01,
+       "y": 25.25942
+      },
+      "uuid": "8658793b-6c22-4211-a5e2-761c2807dc6b"
+     },
+     {
+      "description": "Reference field of C8",
+      "pos": {
+       "x": 62.93,
+       "y": 25.4
+      },
+      "uuid": "b89b1d97-ca99-4289-a8c4-c7fb17e7155e"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C6",
+      "pos": {
+       "x": 60.83,
+       "y": 25.4
+      },
+      "uuid": "1bc79622-2d87-41f2-b75e-bd27117949c3"
+     },
+     {
+      "description": "Segment of C6 on F.Silkscreen",
+      "pos": {
+       "x": 59.91,
+       "y": 25.25942
+      },
+      "uuid": "ce843d39-292d-49d1-88ad-be24a328ebca"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of C8 on F.Silkscreen",
+      "pos": {
+       "x": 60.99,
+       "y": 25.25942
+      },
+      "uuid": "1bc14628-a66a-4969-9c0c-86531793e25b"
+     },
+     {
+      "description": "Reference field of C6",
+      "pos": {
+       "x": 60.83,
+       "y": 25.4
+      },
+      "uuid": "1bc79622-2d87-41f2-b75e-bd27117949c3"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of C10 on F.Silkscreen",
+      "pos": {
+       "x": 63.09,
+       "y": 25.25942
+      },
+      "uuid": "83dc5f93-64c7-4fa7-a941-5573ac37442d"
+     },
+     {
+      "description": "Reference field of C8",
+      "pos": {
+       "x": 62.93,
+       "y": 25.4
+      },
+      "uuid": "b89b1d97-ca99-4289-a8c4-c7fb17e7155e"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C1",
+      "pos": {
+       "x": 22.57,
+       "y": 17.9
+      },
+      "uuid": "bef3f14f-411f-44b8-94eb-7335b6d8026c"
+     },
+     {
+      "description": "Segment of D2 on F.Silkscreen",
+      "pos": {
+       "x": 22.56,
+       "y": 17.46
+      },
+      "uuid": "d7c1f9b2-267d-4319-9b37-9e7d25b22c4f"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of R1 on F.Silkscreen",
+      "pos": {
+       "x": 17.162742,
+       "y": 19.2525
+      },
+      "uuid": "6d60f23b-7ead-4e59-84a1-2c5ce8deaf08"
+     },
+     {
+      "description": "Reference field of R5",
+      "pos": {
+       "x": 17.4,
+       "y": 19.84
+      },
+      "uuid": "79b3b62c-80fe-4124-969e-5264657f1e94"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of D2",
+      "pos": {
+       "x": 23.4,
+       "y": 16.7
+      },
+      "uuid": "32a177a1-94f4-43ce-805c-eb3e19e2711b"
+     },
+     {
+      "description": "Segment of D2 on F.Silkscreen",
+      "pos": {
+       "x": 22.56,
+       "y": 15.94
+      },
+      "uuid": "505f048e-4b90-4399-a73e-ad691b038f15"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C3",
+      "pos": {
+       "x": 25.43,
+       "y": 22.1
+      },
+      "uuid": "47148a6e-f233-4a23-9ae1-f5b11b1a5522"
+     },
+     {
+      "description": "Segment of C3 on F.Silkscreen",
+      "pos": {
+       "x": 24.51,
+       "y": 21.95942
+      },
+      "uuid": "503bcbbe-0095-4b80-be51-ca7dc1a1d593"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of D3 on F.Silkscreen",
+      "pos": {
+       "x": 19.44,
+       "y": 24.06
+      },
+      "uuid": "3308baa4-1410-4122-8f64-ab68462d6699"
+     },
+     {
+      "description": "Reference field of D3",
+      "pos": {
+       "x": 18.6,
+       "y": 23.3
+      },
+      "uuid": "940b1559-c1d5-4e22-8ffa-a8dc2d36975a"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R7",
+      "pos": {
+       "x": 27.0,
+       "y": 23.805
+      },
+      "uuid": "17ceab0d-4c18-42f0-98b7-5e24716e3fc5"
+     },
+     {
+      "description": "Reference field of R6",
+      "pos": {
+       "x": 28.37,
+       "y": 23.2
+      },
+      "uuid": "f8c80bfc-bd0b-4bc7-b16a-533a2ed1aeae"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of R6 on F.Silkscreen",
+      "pos": {
+       "x": 29.2775,
+       "y": 23.437258
+      },
+      "uuid": "57df70e8-9123-4488-bfab-47ce6fc92d05"
+     },
+     {
+      "description": "Reference field of R6",
+      "pos": {
+       "x": 28.37,
+       "y": 23.2
+      },
+      "uuid": "f8c80bfc-bd0b-4bc7-b16a-533a2ed1aeae"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R14",
+      "pos": {
+       "x": 41.63,
+       "y": 16.8
+      },
+      "uuid": "5ac0e037-dcc2-4614-89b9-bb76eb2fd524"
+     },
+     {
+      "description": "Segment of R14 on F.Silkscreen",
+      "pos": {
+       "x": 40.7225,
+       "y": 16.562742
+      },
+      "uuid": "94e9e369-911a-4b3e-a1ae-ec545df33a72"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R14",
+      "pos": {
+       "x": 41.63,
+       "y": 16.8
+      },
+      "uuid": "5ac0e037-dcc2-4614-89b9-bb76eb2fd524"
+     },
+     {
+      "description": "Reference field of R15",
+      "pos": {
+       "x": 43.0,
+       "y": 16.195
+      },
+      "uuid": "8a5db05e-24e0-44ba-ab6a-1b788e1c30c6"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R14",
+      "pos": {
+       "x": 41.63,
+       "y": 16.8
+      },
+      "uuid": "5ac0e037-dcc2-4614-89b9-bb76eb2fd524"
+     },
+     {
+      "description": "Segment of R15 on F.Silkscreen",
+      "pos": {
+       "x": 42.762742,
+       "y": 17.1025
+      },
+      "uuid": "f729be4d-ddb2-4aec-92f8-d02742971c62"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of D4 on F.Silkscreen",
+      "pos": {
+       "x": 47.44,
+       "y": 22.54
+      },
+      "uuid": "6beff38f-d242-4d18-9306-a579e45cbfbd"
+     },
+     {
+      "description": "Reference field of C5",
+      "pos": {
+       "x": 47.43,
+       "y": 22.1
+      },
+      "uuid": "bb0486b0-fcb1-48e1-9e46-7d42b1872c23"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C5",
+      "pos": {
+       "x": 47.43,
+       "y": 22.1
+      },
+      "uuid": "bb0486b0-fcb1-48e1-9e46-7d42b1872c23"
+     },
+     {
+      "description": "Segment of C5 on F.Silkscreen",
+      "pos": {
+       "x": 46.51,
+       "y": 21.95942
+      },
+      "uuid": "cd2b4d95-9d87-4fa9-800e-e3019d0597a5"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of D4",
+      "pos": {
+       "x": 46.6,
+       "y": 23.3
+      },
+      "uuid": "3ee1dd2b-5d30-499b-b685-8d8737890f07"
+     },
+     {
+      "description": "Segment of D4 on F.Silkscreen",
+      "pos": {
+       "x": 47.44,
+       "y": 24.06
+      },
+      "uuid": "79769c3f-bea4-4bc2-aa6c-310dab1e2cf4"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R13",
+      "pos": {
+       "x": 52.6,
+       "y": 20.16
+      },
+      "uuid": "00c1b53a-342a-4b44-97cc-0b578849defc"
+     },
+     {
+      "description": "Segment of R9 on F.Silkscreen",
+      "pos": {
+       "x": 52.837258,
+       "y": 20.7475
+      },
+      "uuid": "e33f1560-d489-442f-ade9-a4d6487e404f"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of D5 on F.Silkscreen",
+      "pos": {
+       "x": 50.56,
+       "y": 15.94
+      },
+      "uuid": "57f3644d-f63a-41ed-bfd1-4db3b035ae70"
+     },
+     {
+      "description": "Reference field of D5",
+      "pos": {
+       "x": 51.4,
+       "y": 16.7
+      },
+      "uuid": "9aa894bd-9d80-4413-b01e-aee56fdb3248"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   }
+  ]
+ },
+ "drc_after": {
+  "$schema": "https://schemas.kicad.org/drc.v1.json",
+  "coordinate_units": "mm",
+  "date": "2026-10-24T13:14:11",
+  "ignored_checks": [
+   {
+    "description": "Footprint has no courtyard defined",
+    "key": "missing_courtyard"
+   },
+   {
+    "description": "Track endpoint not centered on via",
+    "key": "track_not_centered_on_via"
+   },
+   {
+    "description": "Tuning profile track geometries",
+    "key": "tuning_profile_track_geometries"
+   },
+   {
+    "description": "Footprint doesn't match symbol's footprint filters",
+    "key": "footprint_filters_mismatch"
+   },
+   {
+    "description": "Silkscreen clipped by solder mask",
+    "key": "silk_over_copper"
+   },
+   {
+    "description": "Footprint component type doesn't match footprint pads",
+    "key": "footprint_type_mismatch"
+   },
+   {
+    "description": "Footprint not found in libraries",
+    "key": "lib_footprint_issues"
+   }
+  ],
+  "included_severities": [
+   "error",
+   "warning",
+   "exclusion"
+  ],
+  "kicad_version": "10.0.0",
+  "schematic_parity": [],
+  "source": "afe4ch.routed.kicad_pcb",
+  "unconnected_items": [],
+  "violations": [
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C10",
+      "pos": {
+       "x": 65.03,
+       "y": 25.4
+      },
+      "uuid": "cac7f305-ddee-4020-8a57-a4b85cc05eed"
+     },
+     {
+      "description": "Reference field of C8",
+      "pos": {
+       "x": 62.93,
+       "y": 25.4
+      },
+      "uuid": "cea2b1d3-8339-4a82-92a5-1f75aa79f247"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C6",
+      "pos": {
+       "x": 60.83,
+       "y": 25.4
+      },
+      "uuid": "307d7a94-81e7-4393-b36d-9e8482c82421"
+     },
+     {
+      "description": "Segment of C8 on F.Silkscreen",
+      "pos": {
+       "x": 60.99,
+       "y": 25.25942
+      },
+      "uuid": "ab5c70b1-a2ca-4b06-9e70-6315f8fab115"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of C8 on F.Silkscreen",
+      "pos": {
+       "x": 62.01,
+       "y": 25.25942
+      },
+      "uuid": "817d701c-f707-4f77-9599-ff6ffb9fb3df"
+     },
+     {
+      "description": "Reference field of C8",
+      "pos": {
+       "x": 62.93,
+       "y": 25.4
+      },
+      "uuid": "cea2b1d3-8339-4a82-92a5-1f75aa79f247"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of C10 on F.Silkscreen",
+      "pos": {
+       "x": 63.09,
+       "y": 25.25942
+      },
+      "uuid": "c51dbf1f-3575-4243-bc90-9a705fe61dc6"
+     },
+     {
+      "description": "Reference field of C8",
+      "pos": {
+       "x": 62.93,
+       "y": 25.4
+      },
+      "uuid": "cea2b1d3-8339-4a82-92a5-1f75aa79f247"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R7",
+      "pos": {
+       "x": 27.0,
+       "y": 23.805
+      },
+      "uuid": "110683a5-648e-4047-9218-7f03472b8cbb"
+     },
+     {
+      "description": "Reference field of R6",
+      "pos": {
+       "x": 28.37,
+       "y": 23.2
+      },
+      "uuid": "664cb5c0-0d0a-41e0-8af1-b03777f18d8a"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R6",
+      "pos": {
+       "x": 28.37,
+       "y": 23.2
+      },
+      "uuid": "664cb5c0-0d0a-41e0-8af1-b03777f18d8a"
+     },
+     {
+      "description": "Segment of R6 on F.Silkscreen",
+      "pos": {
+       "x": 29.2775,
+       "y": 23.437258
+      },
+      "uuid": "d6972263-a4c4-4caa-84eb-00aa751cf66f"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of C3 on F.Silkscreen",
+      "pos": {
+       "x": 24.51,
+       "y": 21.95942
+      },
+      "uuid": "48785a8b-b7bb-44d1-a18e-a04c8dc44dc0"
+     },
+     {
+      "description": "Reference field of C3",
+      "pos": {
+       "x": 25.43,
+       "y": 22.1
+      },
+      "uuid": "d46a0aed-c91b-49f7-a62b-4f953d4e0b0c"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of D3 on F.Silkscreen",
+      "pos": {
+       "x": 19.44,
+       "y": 24.06
+      },
+      "uuid": "2fdcdf04-484a-4419-97df-5ef7030de99f"
+     },
+     {
+      "description": "Reference field of D3",
+      "pos": {
+       "x": 18.6,
+       "y": 23.3
+      },
+      "uuid": "6482f960-28ed-4d85-8618-a4fb5e9b1973"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C1",
+      "pos": {
+       "x": 22.57,
+       "y": 17.9
+      },
+      "uuid": "ac1126f7-ce37-487a-b951-6dd830a74f23"
+     },
+     {
+      "description": "Segment of D2 on F.Silkscreen",
+      "pos": {
+       "x": 22.56,
+       "y": 17.46
+      },
+      "uuid": "e086dd57-c651-46cc-96a9-ae5e650672af"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of D2",
+      "pos": {
+       "x": 23.4,
+       "y": 16.7
+      },
+      "uuid": "0f142d86-6f49-49f8-b151-5f0d81b1e685"
+     },
+     {
+      "description": "Segment of D2 on F.Silkscreen",
+      "pos": {
+       "x": 22.56,
+       "y": 15.94
+      },
+      "uuid": "98357878-f57f-46bd-9b1c-97a39f101c2c"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of R1 on F.Silkscreen",
+      "pos": {
+       "x": 17.162742,
+       "y": 19.2525
+      },
+      "uuid": "613ea108-631c-498d-aeae-be25fce7772a"
+     },
+     {
+      "description": "Reference field of R5",
+      "pos": {
+       "x": 17.4,
+       "y": 19.84
+      },
+      "uuid": "fcd5ad37-87df-4d6c-bede-e257f6294832"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C6",
+      "pos": {
+       "x": 60.83,
+       "y": 25.4
+      },
+      "uuid": "307d7a94-81e7-4393-b36d-9e8482c82421"
+     },
+     {
+      "description": "Segment of C6 on F.Silkscreen",
+      "pos": {
+       "x": 59.91,
+       "y": 25.25942
+      },
+      "uuid": "f61709fe-b82b-43ca-9a37-205709a3db13"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of C4 on F.Silkscreen",
+      "pos": {
+       "x": 58.89,
+       "y": 14.74058
+      },
+      "uuid": "fdb77b05-9491-449c-ba32-1473ba3fb52b"
+     },
+     {
+      "description": "Reference field of C4",
+      "pos": {
+       "x": 57.97,
+       "y": 14.6
+      },
+      "uuid": "ffd483f9-7c7d-434b-b981-04c734cd5011"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of R9 on F.Silkscreen",
+      "pos": {
+       "x": 52.837258,
+       "y": 20.7475
+      },
+      "uuid": "3656a79c-66c6-43fa-915c-ee9dbf7ef1c4"
+     },
+     {
+      "description": "Reference field of R13",
+      "pos": {
+       "x": 52.6,
+       "y": 20.16
+      },
+      "uuid": "c0899550-221f-4aa9-9dee-ff19e5fc96cd"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C5",
+      "pos": {
+       "x": 47.43,
+       "y": 22.1
+      },
+      "uuid": "bee7b6eb-0e8d-4149-bace-638364d83557"
+     },
+     {
+      "description": "Segment of D4 on F.Silkscreen",
+      "pos": {
+       "x": 47.44,
+       "y": 22.54
+      },
+      "uuid": "d2b5dcc0-59fd-4d4e-b3e1-e45736b2371c"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of D4 on F.Silkscreen",
+      "pos": {
+       "x": 47.44,
+       "y": 24.06
+      },
+      "uuid": "3737e8f6-3e6d-4185-a494-317f548433f3"
+     },
+     {
+      "description": "Reference field of D4",
+      "pos": {
+       "x": 46.6,
+       "y": 23.3
+      },
+      "uuid": "934cefdf-8b19-45d0-a144-154bd61d65ea"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of D5",
+      "pos": {
+       "x": 51.4,
+       "y": 16.7
+      },
+      "uuid": "617f14b6-8ac0-4008-9a5d-35775f4cb7c9"
+     },
+     {
+      "description": "Segment of D5 on F.Silkscreen",
+      "pos": {
+       "x": 50.56,
+       "y": 15.94
+      },
+      "uuid": "61eaf60f-2f2d-4cb0-8292-34a69b0e2c79"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R14",
+      "pos": {
+       "x": 41.63,
+       "y": 16.8
+      },
+      "uuid": "ae988938-2af9-44ea-aa33-d1d720a76eb5"
+     },
+     {
+      "description": "Segment of R14 on F.Silkscreen",
+      "pos": {
+       "x": 40.7225,
+       "y": 16.562742
+      },
+      "uuid": "c7fc816c-b36c-425d-a298-d95947dfae75"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of C5 on F.Silkscreen",
+      "pos": {
+       "x": 46.51,
+       "y": 21.95942
+      },
+      "uuid": "8ff92f6f-2ae4-43eb-926e-fc0f9046d757"
+     },
+     {
+      "description": "Reference field of C5",
+      "pos": {
+       "x": 47.43,
+       "y": 22.1
+      },
+      "uuid": "bee7b6eb-0e8d-4149-bace-638364d83557"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R15",
+      "pos": {
+       "x": 43.0,
+       "y": 16.195
+      },
+      "uuid": "0c621b7d-b353-469a-badc-3eea4e62f0d7"
+     },
+     {
+      "description": "Reference field of R14",
+      "pos": {
+       "x": 41.63,
+       "y": 16.8
+      },
+      "uuid": "ae988938-2af9-44ea-aa33-d1d720a76eb5"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R14",
+      "pos": {
+       "x": 41.63,
+       "y": 16.8
+      },
+      "uuid": "ae988938-2af9-44ea-aa33-d1d720a76eb5"
+     },
+     {
+      "description": "Segment of R15 on F.Silkscreen",
+      "pos": {
+       "x": 42.762742,
+       "y": 17.1025
+      },
+      "uuid": "eeb90b66-9b25-4cdd-ac90-1af5b50e1760"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of U2",
+      "pos": {
+       "x": 64.45,
+       "y": 20.0
+      },
+      "uuid": "a777ff05-1774-4c49-8eed-4a0f613d1833"
+     },
+     {
+      "description": "Segment of U2 on F.Silkscreen",
+      "pos": {
+       "x": 63.61,
+       "y": 18.39
+      },
+      "uuid": "d0006227-c69c-4228-8985-01d5a5d3fc8c"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of R19",
+      "pos": {
+       "x": 67.5,
+       "y": 21.11
+      },
+      "uuid": "336ec427-5bae-4161-9cc2-980460052f3e"
+     },
+     {
+      "description": "Segment of R18 on F.Silkscreen",
+      "pos": {
+       "x": 67.262742,
+       "y": 20.5225
+      },
+      "uuid": "8dedc8d7-62d1-4b86-a970-7822b2c2670b"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Segment of R19 on F.Silkscreen",
+      "pos": {
+       "x": 67.262742,
+       "y": 23.0625
+      },
+      "uuid": "05ef8264-2a54-49e9-9b95-f0a403001ffd"
+     },
+     {
+      "description": "Reference field of R20",
+      "pos": {
+       "x": 67.5,
+       "y": 23.65
+      },
+      "uuid": "6402249f-6457-42c3-95ff-3f04d97b3e41"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   },
+   {
+    "description": "Silkscreen clearance",
+    "items": [
+     {
+      "description": "Reference field of C11",
+      "pos": {
+       "x": 70.28,
+       "y": 12.4
+      },
+      "uuid": "8bdccd18-50da-4749-9b6b-5ad52b52a3c2"
+     },
+     {
+      "description": "Reference field of J2",
+      "pos": {
+       "x": 72.0,
+       "y": 12.54
+      },
+      "uuid": "f7170049-1bcb-4174-aa02-0e3f1975f2e4"
+     }
+    ],
+    "severity": "warning",
+    "type": "silk_overlap"
+   }
+  ]
+ },
+ "drc_errors_by_type": {},
+ "drc_errors_added_by_type": {},
+ "unconnected_after": 0,
+ "drc_clean": true,
+ "not_clean_reasons": [],
+ "pro_out": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r6/afe4ch/E_opus/afe4ch.kicad_pro",
+ "engine": "best",
+ "route_secs": 54.1,
+ "engine_chosen": "freerouting",
+ "engines": {
+  "freerouting": {
+   "m5_key": [
+    0,
+    0,
+    26,
+    569.23
+   ],
+   "fab_veto": false,
+   "skipped": false,
+   "ok": true,
+   "stage": null,
+   "reason": null,
+   "unconnected": 0,
+   "drc_errors": 0,
+   "drc_errors_by_type": {},
+   "drc_clean": true,
+   "vias": 26,
+   "track_mm": 569.23,
+   "route_secs": 54.1,
+   "signal_segments_on_plane_layers": 0,
+   "budget_s": 1200,
+   "budget_rule": "full timeout_s",
+   "wall_s": 54.1,
+   "timed_out": false,
+   "partial": false
+  },
+  "krt": {
+   "m5_key": [
+    0,
+    0,
+    51,
+    703.91
+   ],
+   "fab_veto": false,
+   "skipped": false,
+   "ok": true,
+   "stage": null,
+   "reason": null,
+   "unconnected": 0,
+   "drc_errors": 0,
+   "drc_errors_by_type": {},
+   "drc_clean": true,
+   "vias": 51,
+   "track_mm": 703.91,
+   "route_secs": 37.8,
+   "signal_segments_on_plane_layers": 0,
+   "budget_s": 240.0,
+   "budget_rule": "min(timeout_s=1200, max(240, min(3 x freerouting wall 54.1s, 0.5 x timeout_s))) = 240s",
+   "wall_s": 57.6,
+   "timed_out": false,
+   "partial": false
+  },
+  "krt_then_fr": {
+   "m5_key": null,
+   "fab_veto": false,
+   "skipped": true,
+   "ok": false,
+   "stage": "fr_unfit_for_locked_copper",
+   "reason": "Freerouting 2.2.4 recurses forever in PolylineTrace.combine on a DSN with existing (fixed) wiring \u2014 upstream freerouting#759, fixed in 2.3.0 (freerouting#764). Point FREEROUTING_JAR at a 2.3.0+ jar for this arm.",
+   "unconnected": null,
+   "drc_errors": null,
+   "drc_errors_by_type": null,
+   "drc_clean": false,
+   "vias": null,
+   "track_mm": null,
+   "route_secs": null,
+   "signal_segments_on_plane_layers": null,
+   "budget_s": 240.0,
+   "budget_rule": "min(timeout_s=1200, max(240, min(3 x freerouting wall 54.1s, 0.5 x timeout_s))) = 240s",
+   "wall_s": 0.0,
+   "timed_out": false,
+   "partial": false
+  }
+ },
+ "arm_budgets": {
+  "freerouting": {
+   "budget_s": 1200,
+   "rule": "full timeout_s",
+   "cut": false,
+   "wall_s": 54.1,
+   "timed_out": false,
+   "partial": false
+  },
+  "krt": {
+   "budget_s": 240.0,
+   "rule": "min(timeout_s=1200, max(240, min(3 x freerouting wall 54.1s, 0.5 x timeout_s))) = 240s",
+   "cut": true,
+   "wall_s": 57.6,
+   "timed_out": false,
+   "partial": false
+  },
+  "krt_then_fr": {
+   "budget_s": 240.0,
+   "rule": "min(timeout_s=1200, max(240, min(3 x freerouting wall 54.1s, 0.5 x timeout_s))) = 240s",
+   "cut": true,
+   "wall_s": 0.0,
+   "timed_out": false,
+   "partial": false
+  }
+ },
+ "_wall_s": 111.9,
+ "_waited_for_foreign_fr_s": 0
+}

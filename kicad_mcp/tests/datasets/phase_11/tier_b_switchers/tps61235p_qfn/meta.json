@@ -1,0 +1,17 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": null,
+  "part_number": "TPS61235P",
+  "manufacturer": "Texas Instruments",
+  "package_family": "QFN-12",
+  "pin_count": 12,
+  "topology": "boost",
+  "edge_case_tags": [
+    "parallel_caps",
+    "exit_criterion"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "EXIT-CRITERION part (PHASES.md). Parallel input/output caps.",
+  "tier": "switchers"
+}

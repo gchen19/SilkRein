@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "LEFT keeps the long vertical returns consistently on the bottom layer with vias used purposefully; RIGHT shows the same vertical runs partly moved to the top layer leaving redundant stub vias and crossing the analog input traces on the same layer, risking shorts/DRC issues.",
+ "b1_pair_02": "LEFT keeps the RP2040 decoupling caps and 12 MHz crystal/load caps tight against U1 and the ESD diode right at the USB-C with a short, direct differential run, whereas RIGHT strings its decoupling caps in a row several mm from the IC, places the crystal farther away, and runs long USB/power/clock traces (including an odd long diagonal) across the board.",
+ "b1_pair_03": "RIGHT is far more compact with connectors on the board edges, decoupling caps close to the ICs, readable net/value silkscreen and a stitched ground, whereas LEFT sprawls across an oversized board with long perimeter-looping power/ground tracks, widely separated regulator and ADC, and an inboard connector.",
+ "b1_pair_04": "Both layouts appear to be the same placement and routing with no discernible differences in connectivity, decoupling, or trace quality."
+}

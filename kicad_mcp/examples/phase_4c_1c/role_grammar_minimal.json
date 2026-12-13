@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "title": "Role Grammar Minimal",
+    "rev": "A",
+    "company": "kicad_mcp 4c-1c canary",
+    "comments": ["Hand-authored 12-part demo for role-driven placement (4c-1c).",
+                 "Tests: VIN top, GND bottom, MCU center, sensor right, indicator bottom-right, test_pad bottom strip."]
+  },
+  "parts": [
+    {"ref": "J1", "value": "POWER_IN", "footprint": "SOIC-8",
+     "role": "power_in", "subsystem": "Power Input"},
+    {"ref": "U1", "value": "LDO", "footprint": "SOIC-8",
+     "role": "power_mgmt", "subsystem": "Regulator"},
+    {"ref": "C1", "value": "1uF", "footprint": "0603",
+     "role": "decoupling", "subsystem": "Regulator"},
+    {"ref": "C2", "value": "1uF", "footprint": "0603",
+     "role": "decoupling", "subsystem": "Regulator"},
+    {"ref": "U2", "value": "MCU", "footprint": "SOIC-8",
+     "role": "mcu", "subsystem": "MCU"},
+    {"ref": "C3", "value": "100nF", "footprint": "0603",
+     "role": "decoupling", "subsystem": "MCU"},
+    {"ref": "U3", "value": "SENSOR", "footprint": "SOIC-8",
+     "role": "sensor", "subsystem": "Sensor"},
+    {"ref": "C4", "value": "100nF", "footprint": "0603",
+     "role": "decoupling", "subsystem": "Sensor"},
+    {"ref": "R1", "value": "4.7k", "footprint": "0603",
+     "role": "passive", "subsystem": "I2C Pull-ups"},
+    {"ref": "R2", "value": "4.7k", "footprint": "0603",
+     "role": "passive", "subsystem": "I2C Pull-ups"},
+    {"ref": "D1", "value": "STATUS", "footprint": "0603",
+     "role": "indicator", "subsystem": "Status"},
+    {"ref": "TP1", "value": "TP_GND", "footprint": "0603",
+     "role": "test_pad", "subsystem": "Debug"}
+  ],
+  "nets": [
+    {"name": "+5V", "nodes": [["J1", "1"], ["U1", "1"], ["C1", "1"]]},
+    {"name": "GND", "nodes": [["J1", "8"], ["U1", "8"], ["C1", "2"], ["C2", "2"],
+                              ["U2", "8"], ["C3", "2"],
+                              ["U3", "8"], ["C4", "2"],
+                              ["D1", "2"], ["TP1", "1"]]},
+    {"name": "+3V3", "nodes": [["U1", "5"], ["C2", "1"], ["U2", "1"], ["C3", "1"],
+                                ["U3", "1"], ["C4", "1"], ["R1", "1"], ["R2", "1"]]},
+    {"name": "SDA", "nodes": [["U2", "2"], ["U3", "2"], ["R1", "2"]]},
+    {"name": "SCL", "nodes": [["U2", "3"], ["U3", "3"], ["R2", "2"]]},
+    {"name": "STATUS_LED", "nodes": [["U2", "4"], ["D1", "1"]]}
+  ]
+}

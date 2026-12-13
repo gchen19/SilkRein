@@ -1,0 +1,1151 @@
+{
+ "ok": true,
+ "pcb_in": "/tmp/scratch",
+ "pcb_out": "/tmp/scratch",
+ "mode": "bga",
+ "area_arrays": [
+  "U1"
+ ],
+ "parts": [
+  {
+   "ref": "U1",
+   "footprint": "Package_BGA:ST_UFBGA-81_5x5mm_Layout9x9_P0.5mm",
+   "kind": "area_array",
+   "tool": "krt bga_fanout",
+   "escape_method": "auto",
+   "pitch_mm": 0.5,
+   "pad_mm": 0.25,
+   "planned_by_method": {
+    "top_layer": 10,
+    "via_in_pad": 26
+   },
+   "plane_net_layers": {
+    "GND": [
+     "In1.Cu"
+    ],
+    "+3V3": [
+     "In2.Cu"
+    ]
+   },
+   "rules": {
+    "via_size": 0.3,
+    "via_drill": 0.15,
+    "track_width": 0.1,
+    "clearance": 0.1
+   },
+   "ok": true,
+   "rows": [
+    {
+     "pad": "A1",
+     "net": "PB8",
+     "net_class": "Default",
+     "ring": 0,
+     "at": [
+      147.75,
+      98.82
+     ],
+     "plane_net": false,
+     "planned": "top_layer",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": false,
+     "why": {
+      "reason": "left_to_router",
+      "detail": "reachable on the part's own layer; no escape stamped"
+     }
+    },
+    {
+     "pad": "A7",
+     "net": "PC12",
+     "net_class": "Default",
+     "ring": 0,
+     "at": [
+      150.75,
+      98.82
+     ],
+     "plane_net": false,
+     "planned": "top_layer",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": false,
+     "why": {
+      "reason": "left_to_router",
+      "detail": "reachable on the part's own layer; no escape stamped",
+      "tool_escape_not_stamped": {
+       "reason": "does_not_fit",
+       "binding": {
+        "rule": "min_hole_clearance",
+        "need_mm": 0.25,
+        "actual_mm": -0.26,
+        "against": "C5.1"
+       },
+       "margin_mm": -0.51,
+       "via_at": [
+        150.75,
+        98.82
+       ]
+      }
+     }
+    },
+    {
+     "pad": "B1",
+     "net": "+3V3",
+     "net_class": "Power",
+     "ring": 0,
+     "at": [
+      147.75,
+      99.32
+     ],
+     "plane_net": true,
+     "planned": "top_layer",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": false,
+     "why": {
+      "reason": "left_to_router",
+      "detail": "reachable on the part's own layer; no escape stamped"
+     }
+    },
+    {
+     "pad": "B2",
+     "net": "PB9",
+     "net_class": "Default",
+     "ring": 1,
+     "at": [
+      148.25,
+      99.32
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "A2"
+      }
+     }
+    },
+    {
+     "pad": "B6",
+     "net": "PD1",
+     "net_class": "Default",
+     "ring": 1,
+     "at": [
+      150.25,
+      99.32
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "B7"
+      }
+     }
+    },
+    {
+     "pad": "B8",
+     "net": "SWCLK",
+     "net_class": "Default",
+     "ring": 1,
+     "at": [
+      151.25,
+      99.32
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "via_at": [
+       151.25,
+       99.32
+      ]
+     }
+    },
+    {
+     "pad": "B9",
+     "net": "SWDIO",
+     "net_class": "Default",
+     "ring": 0,
+     "at": [
+      151.75,
+      99.32
+     ],
+     "plane_net": false,
+     "planned": "top_layer",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": false,
+     "why": {
+      "reason": "left_to_router",
+      "detail": "reachable on the part's own layer; no escape stamped"
+     }
+    },
+    {
+     "pad": "C3",
+     "net": "PE3",
+     "net_class": "Default",
+     "ring": 2,
+     "at": [
+      148.75,
+      99.82
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "B2"
+      }
+     }
+    },
+    {
+     "pad": "C6",
+     "net": "PD2",
+     "net_class": "Default",
+     "ring": 2,
+     "at": [
+      150.25,
+      99.82
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "via_at": [
+       150.25,
+       99.82
+      ]
+     }
+    },
+    {
+     "pad": "C7",
+     "net": "+3V3",
+     "net_class": "Power",
+     "ring": 2,
+     "at": [
+      150.75,
+      99.82
+     ],
+     "plane_net": true,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "B6"
+      }
+     }
+    },
+    {
+     "pad": "C8",
+     "net": "USB_DP",
+     "net_class": "DiffPair_USB",
+     "ring": 1,
+     "at": [
+      151.25,
+      99.82
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "via_at": [
+       151.25,
+       99.82
+      ]
+     }
+    },
+    {
+     "pad": "C9",
+     "net": "USB_DM",
+     "net_class": "DiffPair_USB",
+     "ring": 0,
+     "at": [
+      151.75,
+      99.82
+     ],
+     "plane_net": false,
+     "planned": "top_layer",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": false,
+     "why": {
+      "reason": "left_to_router",
+      "detail": "reachable on the part's own layer; no escape stamped"
+     }
+    },
+    {
+     "pad": "D1",
+     "net": "OSC_OUT",
+     "net_class": "Default",
+     "ring": 0,
+     "at": [
+      147.75,
+      100.32
+     ],
+     "plane_net": false,
+     "planned": "top_layer",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": false,
+     "why": {
+      "reason": "left_to_router",
+      "detail": "reachable on the part's own layer; no escape stamped"
+     }
+    },
+    {
+     "pad": "D2",
+     "net": "OSC_IN",
+     "net_class": "Default",
+     "ring": 1,
+     "at": [
+      148.25,
+      100.32
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "C1"
+      }
+     }
+    },
+    {
+     "pad": "D3",
+     "net": "+3V3",
+     "net_class": "Power",
+     "ring": 2,
+     "at": [
+      148.75,
+      100.32
+     ],
+     "plane_net": true,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "does_not_fit",
+      "binding": {
+       "rule": "clearance",
+       "need_mm": 0.1,
+       "actual_mm": 0.0752,
+       "against": "C1"
+      },
+      "margin_mm": -0.0248,
+      "track_layer": "F.Cu",
+      "track_from": [
+       148.5,
+       100.07
+      ],
+      "track_to": [
+       147.0,
+       100.07
+      ]
+     }
+    },
+    {
+     "pad": "D4",
+     "net": "GND",
+     "net_class": "Ground",
+     "ring": 3,
+     "at": [
+      149.25,
+      100.32
+     ],
+     "plane_net": true,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "D3"
+      }
+     }
+    },
+    {
+     "pad": "D5",
+     "net": "PD3",
+     "net_class": "Default",
+     "ring": 3,
+     "at": [
+      149.75,
+      100.32
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "via_at": [
+       149.75,
+       100.32
+      ]
+     }
+    },
+    {
+     "pad": "D6",
+     "net": "GND",
+     "net_class": "Ground",
+     "ring": 3,
+     "at": [
+      150.25,
+      100.32
+     ],
+     "plane_net": true,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "D5"
+      }
+     }
+    },
+    {
+     "pad": "E2",
+     "net": "NRST",
+     "net_class": "Default",
+     "ring": 1,
+     "at": [
+      148.25,
+      100.82
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "D1"
+      }
+     }
+    },
+    {
+     "pad": "E4",
+     "net": "PA1",
+     "net_class": "Default",
+     "ring": 3,
+     "at": [
+      149.25,
+      100.82
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "D3"
+      }
+     }
+    },
+    {
+     "pad": "E5",
+     "net": "PC8",
+     "net_class": "Default",
+     "ring": 4,
+     "at": [
+      149.75,
+      100.82
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "via_at": [
+       149.75,
+       100.82
+      ]
+     }
+    },
+    {
+     "pad": "E6",
+     "net": "PC7",
+     "net_class": "Default",
+     "ring": 3,
+     "at": [
+      150.25,
+      100.82
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "via_at": [
+       150.25,
+       100.82
+      ]
+     }
+    },
+    {
+     "pad": "F4",
+     "net": "GND",
+     "net_class": "Ground",
+     "ring": 3,
+     "at": [
+      149.25,
+      101.32
+     ],
+     "plane_net": true,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "does_not_fit",
+      "binding": {
+       "rule": "clearance",
+       "need_mm": 0.1,
+       "actual_mm": 0.0752,
+       "against": "E1"
+      },
+      "margin_mm": -0.0248,
+      "track_layer": "F.Cu",
+      "track_from": [
+       149.0,
+       101.07
+      ],
+      "track_to": [
+       147.0,
+       101.07
+      ]
+     }
+    },
+    {
+     "pad": "F5",
+     "net": "PB0",
+     "net_class": "Default",
+     "ring": 3,
+     "at": [
+      149.75,
+      101.32
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "via_at": [
+       149.75,
+       101.32
+      ]
+     }
+    },
+    {
+     "pad": "F6",
+     "net": "GND",
+     "net_class": "Ground",
+     "ring": 3,
+     "at": [
+      150.25,
+      101.32
+     ],
+     "plane_net": true,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "E5"
+      }
+     }
+    },
+    {
+     "pad": "F9",
+     "net": "PD12",
+     "net_class": "Default",
+     "ring": 0,
+     "at": [
+      151.75,
+      101.32
+     ],
+     "plane_net": false,
+     "planned": "top_layer",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": false,
+     "why": {
+      "reason": "left_to_router",
+      "detail": "reachable on the part's own layer; no escape stamped",
+      "tool_escape_not_stamped": {
+       "reason": "does_not_fit",
+       "binding": {
+        "rule": "min_hole_clearance",
+        "need_mm": 0.25,
+        "actual_mm": -0.27,
+        "against": "C3.2"
+       },
+       "margin_mm": -0.52,
+       "via_at": [
+        151.75,
+        101.32
+       ]
+      }
+     }
+    },
+    {
+     "pad": "G2",
+     "net": "GND",
+     "net_class": "Ground",
+     "ring": 1,
+     "at": [
+      148.25,
+      101.82
+     ],
+     "plane_net": true,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "does_not_fit",
+      "binding": {
+       "rule": "clearance",
+       "need_mm": 0.1,
+       "actual_mm": 0.0752,
+       "against": "F1"
+      },
+      "margin_mm": -0.0248,
+      "track_layer": "F.Cu",
+      "track_from": [
+       148.0,
+       101.57
+      ],
+      "track_to": [
+       147.0,
+       101.57
+      ]
+     }
+    },
+    {
+     "pad": "G3",
+     "net": "+3V3",
+     "net_class": "Power",
+     "ring": 2,
+     "at": [
+      148.75,
+      101.82
+     ],
+     "plane_net": true,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "via_at": [
+       148.75,
+       101.82
+      ]
+     }
+    },
+    {
+     "pad": "G4",
+     "net": "PC5",
+     "net_class": "Default",
+     "ring": 2,
+     "at": [
+      149.25,
+      101.82
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "does_not_fit",
+      "binding": {
+       "rule": "clearance",
+       "need_mm": 0.1,
+       "actual_mm": 0.0752,
+       "against": "H3"
+      },
+      "margin_mm": -0.0248,
+      "track_layer": "F.Cu",
+      "track_from": [
+       149.0,
+       102.07
+      ],
+      "track_to": [
+       149.0,
+       103.57
+      ]
+     }
+    },
+    {
+     "pad": "G6",
+     "net": "PE8",
+     "net_class": "Default",
+     "ring": 2,
+     "at": [
+      150.25,
+      101.82
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "does_not_fit",
+      "binding": {
+       "rule": "clearance",
+       "need_mm": 0.1,
+       "actual_mm": 0.0752,
+       "against": "H5"
+      },
+      "margin_mm": -0.0248,
+      "track_layer": "F.Cu",
+      "track_from": [
+       150.0,
+       102.07
+      ],
+      "track_to": [
+       150.0,
+       103.57
+      ]
+     }
+    },
+    {
+     "pad": "G7",
+     "net": "+3V3",
+     "net_class": "Power",
+     "ring": 2,
+     "at": [
+      150.75,
+      101.82
+     ],
+     "plane_net": true,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "via_in_pad_not_consented",
+      "dogbone_binding": {
+       "rule": "min_hole_clearance",
+       "need_mm": 0.25,
+       "actual_mm": 0.1536,
+       "against": "F6"
+      }
+     }
+    },
+    {
+     "pad": "H1",
+     "net": "VDDA",
+     "net_class": "Power",
+     "ring": 0,
+     "at": [
+      147.75,
+      102.32
+     ],
+     "plane_net": false,
+     "planned": "top_layer",
+     "escaped": true,
+     "method": "top_layer",
+     "layers": [
+      "F.Cu"
+     ],
+     "via": null,
+     "refused": false,
+     "why": null
+    },
+    {
+     "pad": "H3",
+     "net": "PA5",
+     "net_class": "Default",
+     "ring": 1,
+     "at": [
+      148.75,
+      102.32
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "does_not_fit",
+      "binding": {
+       "rule": "clearance",
+       "need_mm": 0.1,
+       "actual_mm": 0.0752,
+       "against": "J2"
+      },
+      "margin_mm": -0.0248,
+      "track_layer": "F.Cu",
+      "track_from": [
+       148.5,
+       102.57
+      ],
+      "track_to": [
+       148.5,
+       103.57
+      ]
+     }
+    },
+    {
+     "pad": "H8",
+     "net": "PB13",
+     "net_class": "Default",
+     "ring": 1,
+     "at": [
+      151.25,
+      102.32
+     ],
+     "plane_net": false,
+     "planned": "via_in_pad",
+     "escaped": false,
+     "method": null,
+     "layers": [],
+     "via": null,
+     "refused": true,
+     "why": {
+      "reason": "does_not_fit",
+      "binding": {
+       "rule": "clearance",
+       "need_mm": 0.1,
+       "actual_mm": 0.0752,
+       "against": "G9"
+      },
+      "margin_mm": -0.0248,
+      "track_layer": "F.Cu",
+      "track_from": [
+       151.5,
+       102.07
+      ],
+      "track_to": [
+       152.5,
+       102.07
+      ]
+     }
+    },
+    {
+     "pad": "J1",
+     "net": "VDDA",
+     "net_class": "Power",
+     "ring": 0,
+     "at": [
+      147.75,
+      102.82
+     ],
+     "plane_net": false,
+     "planned": "top_layer",
+     "escaped": true,
+     "method": "top_layer",
+     "layers": [
+      "F.Cu"
+     ],
+     "via": null,
+     "refused": false,
+     "why": null
+    },
+    {
+     "pad": "J9",
+     "net": "PB14",
+     "net_class": "Default",
+     "ring": 0,
+     "at": [
+      151.75,
+      102.82
+     ],
+     "plane_net": false,
+     "planned": "top_layer",
+     "escaped": true,
+     "method": "top_layer",
+     "layers": [
+      "F.Cu"
+     ],
+     "via": null,
+     "refused": false,
+     "why": null
+    }
+   ],
+   "balls_to_escape": 36,
+   "escaped": 3,
+   "refused": 26,
+   "left_to_router": 7,
+   "by_method": {
+    "top_layer": 3
+   },
+   "refused_by_reason": {
+    "via_in_pad_not_consented": 19,
+    "does_not_fit": 7
+   },
+   "vias_placed_by_tool": 10,
+   "vias_refused_by_oracle": 10,
+   "tracks_placed_by_tool": 55,
+   "tracks_refused_by_oracle": 7,
+   "via_in_pad": {
+    "permitted": true,
+    "consented": false,
+    "stamped": 0,
+    "only_escape_for": [
+     "B2",
+     "B6",
+     "B8",
+     "C3",
+     "C6",
+     "C7",
+     "C8",
+     "D2",
+     "D3",
+     "D4",
+     "D5",
+     "D6",
+     "E2",
+     "E4",
+     "E5",
+     "E6",
+     "F4",
+     "F5",
+     "F6",
+     "G2",
+     "G3",
+     "G4",
+     "G6",
+     "G7",
+     "H3",
+     "H8"
+    ]
+   },
+   "krt": {
+    "requested": 27,
+    "escaped": 17,
+    "failed": 10,
+    "unescaped_nets": [
+     "NRST",
+     "OSC_IN",
+     "OSC_OUT",
+     "PA1",
+     "PB8",
+     "PB9",
+     "PD1",
+     "PE3",
+     "SWDIO",
+     "USB_DM"
+    ],
+    "drc_grazes": {
+     "pad_via": 2,
+     "via_segment": 0,
+     "pad_segment": 24,
+     "segment_segment": 0,
+     "total": 26
+    },
+    "plane_drop": {}
+   }
+  }
+ ],
+ "via_in_pad": {
+  "consented": false,
+  "fab_profile": "jlcpcb_hdi_6layer",
+  "stamped": 0,
+  "only_escape_for": {
+   "U1": [
+    "B2",
+    "B6",
+    "B8",
+    "C3",
+    "C6",
+    "C7",
+    "C8",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "E2",
+    "E4",
+    "E5",
+    "E6",
+    "F4",
+    "F5",
+    "F6",
+    "G2",
+    "G3",
+    "G4",
+    "G6",
+    "G7",
+    "H3",
+    "H8"
+   ]
+  },
+  "cost": {
+   "extra_process": "filled and capped through via (via-in-pad)",
+   "price_with": "estimate_process_cost_delta",
+   "note": "the quote model has no via-in-pad line item; has_microvia is the nearest priced change, so treat the price as a lower bound"
+  }
+ },
+ "copper": {
+  "vias": 0,
+  "segments": 6,
+  "locked": true,
+  "track_mm": 2.43
+ },
+ "warnings": [
+  "U1: 10 via(s) and 7 track(s) KRT bga_fanout placed were NOT stamped \u2014 report_bga_escape's site arithmetic or the via-in-pad consent refused them, and the escape hanging off each went with it (see parts[].rows[].why)",
+  "26 ball(s) can only be escaped by a via in the pad at this board's rules (U1: 26); none was stamped. Pass allow_via_in_pad=True to consent to the filled-via process, or change the rules (report_bga_escape names the fix)"
+ ],
+ "drc_delta": {
+  "by_kind": {
+   "violations": {
+    "before_count": 11,
+    "after_count": 14,
+    "net": 3
+   },
+   "unconnected_items": {
+    "before_count": 94,
+    "after_count": 86,
+    "net": -8
+   }
+  },
+  "totals": {
+   "before": 105,
+   "after": 100,
+   "net": -5
+  }
+ },
+ "drc_errors_by_type": {},
+ "drc_errors_added_by_type": {},
+ "unconnected_after": 86
+}

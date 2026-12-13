@@ -1,0 +1,572 @@
+{
+ "memo": "off",
+ "shim": "1",
+ "hashseed": null,
+ "load_start": 4.71,
+ "load_end": 12.96,
+ "load_mean": 7.57,
+ "load_max": 14.62,
+ "secs_batch": 435.0,
+ "secs_total": 453.8,
+ "route_nets": [
+  "*",
+  "!GND",
+  "!+5V",
+  "!/charge_and_usb_pd/BQ25622_SW",
+  "!+VSYS",
+  "!VBUS",
+  "!+BATT",
+  "!+VDC",
+  "!/charge_and_usb_pd/TPS61235P_SW"
+ ],
+ "fin_stage": "krt_finished",
+ "fin_timed_out": false,
+ "diagnosis": {
+  "ok": true,
+  "elapsed_s": 155.9
+ },
+ "finish_nets": [
+  "+3V0",
+  "GND",
+  "+5V",
+  "VBUS",
+  "+3V0_Display",
+  "BQ25622_PG",
+  "BQ25622_STAT",
+  "TPS25810_FAULT_N",
+  "TPS25810_UFP_N",
+  "+VDC",
+  "+VSYS",
+  "BQ25622_I2C_SCL",
+  "BQ25622_I2C_SDA",
+  "BQ25622_INT",
+  "BQ25622_QON",
+  "Net-(R32-Pad1)",
+  "Net-(U1-PC13)",
+  "Net-(U3-PMID)",
+  "Net-(U6-DM1)",
+  "Net-(U6-DP1)",
+  "TPS25810_LD_DET_N",
+  "TPS61235P_EN_N",
+  "TPS61235P_INACT",
+  "/MCU_Touch_Display_GDEY0213B74-T11/BOOT0",
+  "/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET",
+  "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_RX",
+  "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_TX",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWCLK",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWO",
+  "/charge_and_usb_pd/BQ25622_SW",
+  "DISPLAY_DATA_CMD",
+  "DISPLAY_PWR_EN",
+  "DISPLAY_RESET",
+  "DISPLAY_SPI_CLK",
+  "DISPLAY_SPI_CS",
+  "DISPLAY_SPI_DATA",
+  "FT6336U_INT",
+  "FT6336U_RST",
+  "Net-(D4-K)",
+  "Net-(D5-K)",
+  "Net-(D6-K)",
+  "Net-(D7-K)",
+  "Net-(J1-CC1)",
+  "Net-(J1-CC2)",
+  "Net-(J1-D+-PadA6)",
+  "Net-(J1-D--PadA7)",
+  "Net-(J2-CC1)",
+  "Net-(J2-CC2)",
+  "Net-(J7-Pin_1)",
+  "Net-(U1-PB2)",
+  "Net-(U2-EN)",
+  "Net-(U3-BTST)",
+  "Net-(U3-ILIM)",
+  "Net-(U3-REGN)",
+  "Net-(U3-TS_BIAS)",
+  "Net-(U5-REF)",
+  "Net-(U5-REF_RTN)",
+  "TPS25810_CC_POL",
+  "TPS25810_CHG_EN",
+  "TPS25810_CHG_HI_EN"
+ ],
+ "needs_placement": [
+  "BQ25622_CE"
+ ],
+ "closed": [
+  "+3V0_Display",
+  "+VDC",
+  "+VSYS",
+  "/MCU_Touch_Display_GDEY0213B74-T11/BOOT0",
+  "/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET",
+  "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_RX",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWCLK",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWO",
+  "/charge_and_usb_pd/BQ25622_SW",
+  "BQ25622_I2C_SCL",
+  "BQ25622_I2C_SDA",
+  "BQ25622_INT",
+  "BQ25622_PG",
+  "BQ25622_QON",
+  "BQ25622_STAT",
+  "DISPLAY_DATA_CMD",
+  "DISPLAY_PWR_EN",
+  "DISPLAY_RESET",
+  "DISPLAY_SPI_CLK",
+  "DISPLAY_SPI_CS",
+  "DISPLAY_SPI_DATA",
+  "FT6336U_INT",
+  "FT6336U_RST",
+  "Net-(D4-K)",
+  "Net-(D5-K)",
+  "Net-(D6-K)",
+  "Net-(D7-K)",
+  "Net-(J1-CC1)",
+  "Net-(J1-CC2)",
+  "Net-(J1-D+-PadA6)",
+  "Net-(J1-D--PadA7)",
+  "Net-(J2-CC1)",
+  "Net-(J2-CC2)",
+  "Net-(J7-Pin_1)",
+  "Net-(R32-Pad1)",
+  "Net-(U1-PB2)",
+  "Net-(U2-EN)",
+  "Net-(U3-BTST)",
+  "Net-(U3-ILIM)",
+  "Net-(U3-PMID)",
+  "Net-(U3-REGN)",
+  "Net-(U3-TS_BIAS)",
+  "Net-(U5-REF)",
+  "Net-(U5-REF_RTN)",
+  "Net-(U6-DM1)",
+  "Net-(U6-DP1)",
+  "TPS25810_CC_POL",
+  "TPS25810_CHG_EN",
+  "TPS25810_CHG_HI_EN",
+  "TPS25810_FAULT_N",
+  "TPS25810_LD_DET_N",
+  "TPS25810_UFP_N",
+  "TPS61235P_INACT",
+  "VBUS"
+ ],
+ "adopted": true,
+ "fr_copper": [
+  "7112b22ec41390e5",
+  223
+ ],
+ "fin_copper": [
+  "746a581aa71a02e7",
+  2276
+ ],
+ "shipped_copper": [
+  "a09f33ead9cda43f",
+  2144
+ ],
+ "judged": {
+  "finish_unrouted": 51,
+  "finish_drc_errors_added_by_type": {
+   "annular_width": 2,
+   "hole_clearance": 29
+  },
+  "finished_unrouted": 66,
+  "fr_drc_errors_by_type": {
+   "starved_thermal": 14
+  },
+  "finished_drc_errors_by_type": {
+   "starved_thermal": 11
+  },
+  "errors_added_by_type": {},
+  "rolled_back_closures": [
+   {
+    "net": "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO",
+    "tracks": 27,
+    "vias": 3,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      121.9,
+      102.35
+     ],
+     [
+      125.7,
+      111.95
+     ]
+    ]
+   },
+   {
+    "net": "BQ25622_I2C_SCL",
+    "tracks": 7,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      122.7,
+      101.55
+     ]
+    ]
+   },
+   {
+    "net": "BQ25622_INT",
+    "tracks": 2,
+    "vias": 0,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      147.55,
+      108.325
+     ]
+    ]
+   },
+   {
+    "net": "BQ25622_INT",
+    "tracks": 6,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      130.825,
+      105.325
+     ]
+    ]
+   },
+   {
+    "net": "BQ25622_PG",
+    "tracks": 3,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "annular_width",
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      125.65,
+      91.0
+     ]
+    ]
+   },
+   {
+    "net": "DISPLAY_RESET",
+    "tracks": 6,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      150.25,
+      86.25
+     ]
+    ]
+   },
+   {
+    "net": "DISPLAY_SPI_CS",
+    "tracks": 9,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      172.55,
+      106.6
+     ]
+    ]
+   },
+   {
+    "net": "DISPLAY_SPI_DATA",
+    "tracks": 10,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      146.4,
+      90.6
+     ]
+    ]
+   },
+   {
+    "net": "GND",
+    "tracks": 2,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      131.25,
+      107.3
+     ]
+    ]
+   },
+   {
+    "net": "GND",
+    "tracks": 0,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      175.98,
+      93.345
+     ]
+    ]
+   },
+   {
+    "net": "GND",
+    "tracks": 0,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      119.775,
+      102.91
+     ]
+    ]
+   },
+   {
+    "net": "Net-(R32-Pad1)",
+    "tracks": 5,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      114.95,
+      101.6
+     ]
+    ]
+   },
+   {
+    "net": "TPS25810_CHG_HI_EN",
+    "tracks": 5,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      158.15,
+      95.55
+     ]
+    ]
+   },
+   {
+    "net": "TPS25810_FAULT_N",
+    "tracks": 2,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      156.4,
+      91.3
+     ]
+    ]
+   },
+   {
+    "net": "TPS25810_LD_DET_N",
+    "tracks": 16,
+    "vias": 2,
+    "restored": 0,
+    "errors": [
+     "annular_width",
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      149.55,
+      91.2
+     ],
+     [
+      157.45,
+      89.85
+     ]
+    ]
+   },
+   {
+    "net": "TPS25810_UFP_N",
+    "tracks": 14,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      157.45,
+      102.7
+     ]
+    ]
+   }
+  ],
+  "rolled_back_nets": [],
+  "plane_layer_guard": {
+   "layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "nets": {},
+   "rolled_back_nets": []
+  }
+ },
+ "krt_calls": [
+  {
+   "cmd": [
+    "<home>/SilkRoute/references/KiCadRoutingTools/.venv/bin/python",
+    "<home>/SilkRoute/references/KiCadRoutingTools/py_router/route.py",
+    "/tmp/scratch",
+    "--overwrite",
+    "--verbose",
+    "--grid-step",
+    "0.05",
+    "--max-ripup",
+    "8",
+    "--no-fix-drc-settings",
+    "--escalation",
+    "board",
+    "--layers",
+    "F.Cu",
+    "In1.Cu",
+    "In2.Cu",
+    "B.Cu",
+    "--layer-costs",
+    "1.0",
+    "-1",
+    "-1",
+    "1.0",
+    "--nets",
+    "+3V0",
+    "GND",
+    "+5V",
+    "VBUS",
+    "+3V0_Display",
+    "BQ25622_PG",
+    "BQ25622_STAT",
+    "TPS25810_FAULT_N",
+    "TPS25810_UFP_N",
+    "+VDC",
+    "+VSYS",
+    "BQ25622_I2C_SCL",
+    "BQ25622_I2C_SDA",
+    "BQ25622_INT",
+    "BQ25622_QON",
+    "Net-(R32-Pad1)",
+    "Net-(U1-PC13)",
+    "Net-(U3-PMID)",
+    "Net-(U6-DM1)",
+    "Net-(U6-DP1)",
+    "TPS25810_LD_DET_N",
+    "TPS61235P_EN_N",
+    "TPS61235P_INACT",
+    "/MCU_Touch_Display_GDEY0213B74-T11/BOOT0",
+    "/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET",
+    "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_RX",
+    "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_TX",
+    "/MCU_Touch_Display_GDEY0213B74-T11/SWCLK",
+    "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO",
+    "/MCU_Touch_Display_GDEY0213B74-T11/SWO",
+    "/charge_and_usb_pd/BQ25622_SW",
+    "DISPLAY_DATA_CMD",
+    "DISPLAY_PWR_EN",
+    "DISPLAY_RESET",
+    "DISPLAY_SPI_CLK",
+    "DISPLAY_SPI_CS",
+    "DISPLAY_SPI_DATA",
+    "FT6336U_INT",
+    "FT6336U_RST",
+    "Net-(D4-K)",
+    "Net-(D5-K)",
+    "Net-(D6-K)",
+    "Net-(D7-K)",
+    "Net-(J1-CC1)",
+    "Net-(J1-CC2)",
+    "Net-(J1-D+-PadA6)",
+    "Net-(J1-D--PadA7)",
+    "Net-(J2-CC1)",
+    "Net-(J2-CC2)",
+    "Net-(J7-Pin_1)",
+    "Net-(U1-PB2)",
+    "Net-(U2-EN)",
+    "Net-(U3-BTST)",
+    "Net-(U3-ILIM)",
+    "Net-(U3-REGN)",
+    "Net-(U3-TS_BIAS)",
+    "Net-(U5-REF)",
+    "Net-(U5-REF_RTN)",
+    "TPS25810_CC_POL",
+    "TPS25810_CHG_EN",
+    "TPS25810_CHG_HI_EN"
+   ],
+   "secs": 243.7,
+   "timed_out": false,
+   "rc": 0
+  }
+ ],
+ "grade": {
+  "unconnected": 66,
+  "errors_by_type": {
+   "starved_thermal": 11
+  },
+  "raw_unc_sha": "89636f072317563b",
+  "raw_unc_sorted_sha": "679670b00a4a90bd",
+  "canon_unc_sha": "1bee82f18087eb3e",
+  "canon_stats": {
+   "entries": 66,
+   "canonical": 62,
+   "raw": {
+    "same_cluster_in_our_model": 4
+   }
+  },
+  "unc_nets": {
+   "+3V0": 37,
+   "+5V": 1,
+   "+BATT": 3,
+   "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_TX": 1,
+   "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO": 1,
+   "/charge_and_usb_pd/TPS61235P_SW": 1,
+   "BQ25622_CE": 2,
+   "BQ25622_I2C_SCL": 2,
+   "BQ25622_INT": 2,
+   "BQ25622_PG": 1,
+   "DISPLAY_RESET": 1,
+   "DISPLAY_SPI_CS": 1,
+   "DISPLAY_SPI_DATA": 1,
+   "GND": 3,
+   "Net-(R32-Pad1)": 1,
+   "Net-(U1-PC13)": 2,
+   "TPS25810_CHG_HI_EN": 1,
+   "TPS25810_FAULT_N": 1,
+   "TPS25810_LD_DET_N": 2,
+   "TPS25810_UFP_N": 1,
+   "TPS61235P_EN_N": 1
+  }
+ }
+}

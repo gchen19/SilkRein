@@ -1,0 +1,17 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": null,
+  "part_number": "LMR33630",
+  "manufacturer": "Texas Instruments",
+  "package_family": "HSOIC-8",
+  "pin_count": 8,
+  "topology": "buck_sync",
+  "edge_case_tags": [
+    "multi_variant",
+    "boot_cap"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Modern synchronous buck; fewer externals; fixed + adjustable variants in one doc -> variant hint.",
+  "tier": "switchers"
+}

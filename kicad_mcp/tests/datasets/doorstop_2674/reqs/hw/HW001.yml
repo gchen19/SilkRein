@@ -1,0 +1,12 @@
+active: true
+derived: false
+header: ''
+level: 1.1
+links:
+- SYS002: VfOn3kqLDQyi9BynUywWzN4n23I5bIuHfNzMM6-ggNI=
+normative: true
+ref: ''
+reviewed: dqc_DvoDx5-wd_PB4n9PqZrz_IgKrI5mESew4N_DWzM=
+text: |
+  LDO output capacitor >= 10 uF.
+verification_method: inspection

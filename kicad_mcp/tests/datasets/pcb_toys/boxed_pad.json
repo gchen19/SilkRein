@@ -1,0 +1,118 @@
+{
+  "circuit_spec": {
+    "board": {
+      "design_rules": {
+        "default_clearance_mm": 0.2,
+        "default_track_width_mm": 0.25,
+        "min_clearance_mm": 0.15,
+        "min_track_width_mm": 0.15
+      },
+      "fab_profile": "generic_2layer",
+      "layers": 2,
+      "size_mm": [
+        22.0,
+        16.0
+      ]
+    },
+    "nets": [
+      {
+        "name": "BOXED",
+        "nodes": [
+          [
+            "U1",
+            "2"
+          ],
+          [
+            "R9",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "Y",
+        "nodes": [
+          [
+            "U1",
+            "7"
+          ],
+          [
+            "R9",
+            "2"
+          ]
+        ]
+      },
+      {
+        "name": "Z",
+        "nodes": [
+          [
+            "R1",
+            "1"
+          ],
+          [
+            "R2",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "W",
+        "nodes": [
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "R2",
+            "2"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "footprint": "QFN-16",
+        "pcb_at_mm": [
+          10.0,
+          8.0
+        ],
+        "ref": "U1",
+        "value": "TOYQFN"
+      },
+      {
+        "footprint": "0603",
+        "pcb_at_mm": [
+          6.475,
+          7.75
+        ],
+        "pcb_rotation_deg": 0,
+        "ref": "R1",
+        "value": "1k"
+      },
+      {
+        "footprint": "0603",
+        "pcb_at_mm": [
+          4.0,
+          13.0
+        ],
+        "pcb_rotation_deg": 0,
+        "ref": "R2",
+        "value": "1k"
+      },
+      {
+        "footprint": "0603",
+        "pcb_at_mm": [
+          18.0,
+          12.0
+        ],
+        "pcb_rotation_deg": 0,
+        "ref": "R9",
+        "value": "1k"
+      }
+    ]
+  },
+  "isolates": "placement_bound vs congestion classification",
+  "name": "boxed_pad",
+  "placed": false,
+  "recipe": null,
+  "tag": "T8"
+}

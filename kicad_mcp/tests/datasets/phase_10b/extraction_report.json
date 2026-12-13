@@ -1,0 +1,4691 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-12-04T05:54:03Z",
+  "finished_at": "2026-12-04T06:03:42Z",
+  "wall_seconds": 578.97,
+  "model": "claude-opus-5-5",
+  "corpus_root": "<home>/SilkRoute/kicad_mcp/tests/datasets/phase_10b",
+  "total_parts": 11,
+  "pass_rate": 0.8333333333333334,
+  "counts": {
+    "PASS": 5,
+    "FAIL": 1,
+    "NO_GROUNDTRUTH_PARTIAL": 5,
+    "NO_GROUNDTRUTH": 0,
+    "EXTRACT_FAILED": 0
+  },
+  "token_usage": {
+    "input": 364469,
+    "output": 33213,
+    "cache_read": 52370,
+    "cache_creation": 5237,
+    "check_input": 455505,
+    "check_output": 31082
+  },
+  "check_pass": true,
+  "parts": [
+    {
+      "slug": "27C256_DIP28",
+      "tier": "through_hole",
+      "part_number": "M27C256B",
+      "package_family": "DIP-28",
+      "pin_count": 28,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": false,
+      "score_total": null,
+      "score_passed": null,
+      "geometric_pass_rate": null,
+      "pin_score_fraction": null,
+      "pin_count_match": null,
+      "has_negative_pins": null,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 6373,
+      "output_tokens": 3415,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 5237,
+      "wall_seconds": 25.979995069094002,
+      "extraction_json": {
+        "part_number": "M27C256B",
+        "package_family": "DIP-28",
+        "pin_count": 28,
+        "body_mm": null,
+        "pitch_mm": 2.54,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -7.62,
+              -16.51
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "rect",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -7.62,
+              -13.97
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -7.62,
+              -11.43
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "4",
+            "position_mm": [
+              -7.62,
+              -8.89
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "5",
+            "position_mm": [
+              -7.62,
+              -6.35
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "6",
+            "position_mm": [
+              -7.62,
+              -3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "7",
+            "position_mm": [
+              -7.62,
+              -1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "8",
+            "position_mm": [
+              -7.62,
+              1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "9",
+            "position_mm": [
+              -7.62,
+              3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "10",
+            "position_mm": [
+              -7.62,
+              6.35
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "11",
+            "position_mm": [
+              -7.62,
+              8.89
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "12",
+            "position_mm": [
+              -7.62,
+              11.43
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "13",
+            "position_mm": [
+              -7.62,
+              13.97
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "14",
+            "position_mm": [
+              -7.62,
+              16.51
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "15",
+            "position_mm": [
+              7.62,
+              16.51
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "16",
+            "position_mm": [
+              7.62,
+              13.97
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "17",
+            "position_mm": [
+              7.62,
+              11.43
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "18",
+            "position_mm": [
+              7.62,
+              8.89
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "19",
+            "position_mm": [
+              7.62,
+              6.35
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "20",
+            "position_mm": [
+              7.62,
+              3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "21",
+            "position_mm": [
+              7.62,
+              1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "22",
+            "position_mm": [
+              7.62,
+              -1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "23",
+            "position_mm": [
+              7.62,
+              -3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "24",
+            "position_mm": [
+              7.62,
+              -6.35
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "25",
+            "position_mm": [
+              7.62,
+              -8.89
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "26",
+            "position_mm": [
+              7.62,
+              -11.43
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "27",
+            "position_mm": [
+              7.62,
+              -13.97
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "28",
+            "position_mm": [
+              7.62,
+              -16.51
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "VPP",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "A12",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "A7",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "4",
+            "name": "A6",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "5",
+            "name": "A5",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "6",
+            "name": "A4",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "7",
+            "name": "A3",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "8",
+            "name": "A2",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "9",
+            "name": "A1",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "10",
+            "name": "A0",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "11",
+            "name": "Q0",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "12",
+            "name": "Q1",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "13",
+            "name": "Q2",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "14",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "15",
+            "name": "Q3",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "16",
+            "name": "Q4",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "17",
+            "name": "Q5",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "18",
+            "name": "Q6",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "19",
+            "name": "Q7",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "20",
+            "name": "E",
+            "function": "enable",
+            "confidence": "high"
+          },
+          {
+            "number": "21",
+            "name": "A10",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "22",
+            "name": "G",
+            "function": "enable",
+            "confidence": "high"
+          },
+          {
+            "number": "23",
+            "name": "A11",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "24",
+            "name": "A9",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "25",
+            "name": "A8",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "26",
+            "name": "A13",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "27",
+            "name": "A14",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "28",
+            "name": "VCC",
+            "function": "power_in",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 2,
+        "overall_confidence": "low",
+        "notes": "Data briefing only: no mechanical drawing or land pattern is printed. PDIP28 (B) variant chosen; pinout from DIP Pin Connections (page 2). Pad geometry assumes standard JEDEC 600-mil DIP-28 (2.54 mm pitch, 15.24 mm row spacing) with KiCad-typical 1.6 mm pads / 0.8 mm drill; body dimensions not given. Other packages offered: FDIP28W (same pinout), PLCC32, TSOP28 8x13.4 mm (different pinouts)."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 10374,
+      "check_output_tokens": 3191,
+      "check_cache_read_tokens": 0,
+      "check_cache_creation_tokens": 5128,
+      "check_wall_seconds": 22.53,
+      "pre_check_score_total": null,
+      "pre_check_geometric_pass_rate": null,
+      "pre_check_passed": null
+    },
+    {
+      "slug": "2N3904_TO92",
+      "tier": "through_hole",
+      "part_number": "2N3904",
+      "package_family": "TO-92",
+      "pin_count": 3,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": true,
+      "score_total": 0.794,
+      "score_passed": false,
+      "geometric_pass_rate": 0.588,
+      "pin_score_fraction": 1.0,
+      "pin_count_match": true,
+      "has_negative_pins": false,
+      "geometric_failures": 7,
+      "pin_failures": 0,
+      "input_tokens": 20238,
+      "output_tokens": 992,
+      "cache_read_tokens": 5237,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 11.04863304994069,
+      "extraction_json": {
+        "part_number": "2N3904",
+        "package_family": "TO-92-3",
+        "pin_count": 3,
+        "body_mm": {
+          "width": 3.62,
+          "length": 4.76,
+          "height": 4.825
+        },
+        "pitch_mm": 1.27,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -1.27,
+              0.0
+            ],
+            "size_mm": [
+              1.05,
+              1.5
+            ],
+            "shape": "rect",
+            "drill_mm": 0.75
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              0.0,
+              0.0
+            ],
+            "size_mm": [
+              1.05,
+              1.5
+            ],
+            "shape": "oval",
+            "drill_mm": 0.75
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              1.27,
+              0.0
+            ],
+            "size_mm": [
+              1.05,
+              1.5
+            ],
+            "shape": "oval",
+            "drill_mm": 0.75
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "Emitter",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "Base",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "Collector",
+            "function": "analog_io",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 7,
+        "overall_confidence": "low",
+        "notes": "No recommended land pattern in datasheet. Through-hole TO-92 inline (CASE 135AN) with 1.27 mm lead pitch (2.54 mm span); lead width 0.36-0.56 mm (nom 0.46). Drill 0.75 mm and 1.05x1.5 mm oval pads assumed from common TO-92 inline practice; pin 1 rectangular. Pad rows placed on y=0 (lead line, near flat face) rather than true body centroid. Body nominals from min/max: width 4.32-5.20 (4.76), depth 3.05-4.19 (3.62), height 4.32-5.33 (4.825). Leadformed variant (CASE 135AR, page 8) uses ~2.6 mm pitch (2.40-2.80) and would need a different footprint."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 21074,
+      "check_output_tokens": 1234,
+      "check_cache_read_tokens": 5128,
+      "check_cache_creation_tokens": 0,
+      "check_wall_seconds": 10.64,
+      "pre_check_score_total": 0.794,
+      "pre_check_geometric_pass_rate": 0.588,
+      "pre_check_passed": false
+    },
+    {
+      "slug": "LM7805_TO220",
+      "tier": "through_hole",
+      "part_number": "LM7805",
+      "package_family": "TO-220",
+      "pin_count": 3,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": false,
+      "score_total": null,
+      "score_passed": null,
+      "geometric_pass_rate": null,
+      "pin_score_fraction": null,
+      "pin_count_match": null,
+      "has_negative_pins": null,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 37918,
+      "output_tokens": 1949,
+      "cache_read_tokens": 5237,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 20.42120301304385,
+      "extraction_json": {
+        "part_number": "LM7805",
+        "package_family": "TO-263-3",
+        "pin_count": 3,
+        "body_mm": {
+          "width": 8.64,
+          "length": 10.16,
+          "height": 4.545
+        },
+        "pitch_mm": 2.54,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -6.545,
+              -2.54
+            ],
+            "size_mm": [
+              2.16,
+              1.07
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -6.545,
+              0.0
+            ],
+            "size_mm": [
+              2.16,
+              1.07
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -6.545,
+              2.54
+            ],
+            "size_mm": [
+              2.16,
+              1.07
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          }
+        ],
+        "exposed_pad": {
+          "size_mm": [
+            6.99,
+            10.8
+          ],
+          "position_mm": [
+            4.13,
+            0.0
+          ],
+          "thermal_via_recommended": null
+        },
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "INPUT",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "GND",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "OUTPUT",
+            "function": "power_out",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 10,
+        "overall_confidence": "high",
+        "notes": "LM7805 is offered in TO-220 (NDE, through-hole, no land pattern given), DDPAK/TO-263 (KTT, LM7805S/SX) and SOT-223 (DCY, LM7805MP). Extracted the KTT TO-263 example board layout. Origin placed at center of overall land-pattern extent (pin pad outer edge to tab pad edge = 15.25 mm); pin pad centers 14.17 mm from tab pad outer edge. Tab pad (pin 4, GND) is notched: 6.99 mm overall in X, 8.33 mm tall for the inner 5.08 mm and 10.8 mm tall for the outer 1.91 mm; reported as bounding box 6.99 x 10.8. Pad corner radius 0.05 mm."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 38812,
+      "check_output_tokens": 1688,
+      "check_cache_read_tokens": 5128,
+      "check_cache_creation_tokens": 0,
+      "check_wall_seconds": 17.41,
+      "pre_check_score_total": null,
+      "pre_check_geometric_pass_rate": null,
+      "pre_check_passed": null
+    },
+    {
+      "slug": "NE555_DIP8",
+      "tier": "through_hole",
+      "part_number": "NE555N",
+      "package_family": "DIP-8",
+      "pin_count": 8,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": true,
+      "score_total": 0.844,
+      "score_passed": true,
+      "geometric_pass_rate": 1.0,
+      "pin_score_fraction": 0.688,
+      "pin_count_match": true,
+      "has_negative_pins": false,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 34710,
+      "output_tokens": 1659,
+      "cache_read_tokens": 5237,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 15.11028605606407,
+      "extraction_json": {
+        "part_number": "NE555N",
+        "package_family": "DIP-8",
+        "pin_count": 8,
+        "body_mm": {
+          "width": 6.35,
+          "length": 9.585,
+          "height": 5.08
+        },
+        "pitch_mm": 2.54,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -3.81,
+              -3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "rect",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -3.81,
+              -1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -3.81,
+              1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "4",
+            "position_mm": [
+              -3.81,
+              3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "5",
+            "position_mm": [
+              3.81,
+              3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "6",
+            "position_mm": [
+              3.81,
+              1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "7",
+            "position_mm": [
+              3.81,
+              -1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "8",
+            "position_mm": [
+              3.81,
+              -3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "GND",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "TRIG",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "3",
+            "name": "OUT",
+            "function": "digital_io",
+            "confidence": "low"
+          },
+          {
+            "number": "4",
+            "name": "RESET",
+            "function": "reset",
+            "confidence": "high"
+          },
+          {
+            "number": "5",
+            "name": "CONT",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "6",
+            "name": "THRES",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "7",
+            "name": "DISCH",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "8",
+            "name": "VCC",
+            "function": "power_in",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 13,
+        "overall_confidence": "low",
+        "notes": "NE555N is assumed to correspond to TI's P (PDIP-8, R-PDIP-T8, JEDEC MS-001 BA) package. The PDIP mechanical drawing (page 13) has no land pattern. Pitch 2.54 mm and row spacing 7.62 mm (0.300 in) come from the drawing. The 0.8 mm drill and 1.6 mm pad are inferred from standard DIP-8 practice; they are consistent with the CDIP JG land pattern on page 6, which uses a 1.6 mm pad and a 1.0 mm drill. Body dimensions are midpoints of the min/max ranges: width 0.240-0.260 in and length 0.355-0.400 in. Height is the 5.08 mm maximum. TRIG, THRES, DISCH and CONT are classified as analog_io by inference, because they are comparator inputs, an open-collector discharge and a control voltage. OUT is classified as digital_io because the datasheet describes it as TTL-compatible."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 36271,
+      "check_output_tokens": 1797,
+      "check_cache_read_tokens": 5128,
+      "check_cache_creation_tokens": 0,
+      "check_wall_seconds": 16.41,
+      "pre_check_score_total": 0.844,
+      "pre_check_geometric_pass_rate": 1.0,
+      "pre_check_passed": true
+    },
+    {
+      "slug": "SN7400_DIP14",
+      "tier": "through_hole",
+      "part_number": "SN7400N",
+      "package_family": "DIP-14",
+      "pin_count": 14,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": true,
+      "score_total": 1.0,
+      "score_passed": true,
+      "geometric_pass_rate": 1.0,
+      "pin_score_fraction": 1.0,
+      "pin_count_match": true,
+      "has_negative_pins": false,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 34151,
+      "output_tokens": 2141,
+      "cache_read_tokens": 5237,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 18.36674043396488,
+      "extraction_json": {
+        "part_number": "SN7400N",
+        "package_family": "DIP-14",
+        "pin_count": 14,
+        "body_mm": {
+          "width": 6.35,
+          "length": 19.305,
+          "height": null
+        },
+        "pitch_mm": 2.54,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -3.81,
+              -7.62
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "rect",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -3.81,
+              -5.08
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -3.81,
+              -2.54
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "4",
+            "position_mm": [
+              -3.81,
+              0.0
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "5",
+            "position_mm": [
+              -3.81,
+              2.54
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "6",
+            "position_mm": [
+              -3.81,
+              5.08
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "7",
+            "position_mm": [
+              -3.81,
+              7.62
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "8",
+            "position_mm": [
+              3.81,
+              7.62
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "9",
+            "position_mm": [
+              3.81,
+              5.08
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "10",
+            "position_mm": [
+              3.81,
+              2.54
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "11",
+            "position_mm": [
+              3.81,
+              0.0
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "12",
+            "position_mm": [
+              3.81,
+              -2.54
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "13",
+            "position_mm": [
+              3.81,
+              -5.08
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          },
+          {
+            "number": "14",
+            "position_mm": [
+              3.81,
+              -7.62
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 1.0
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "1A",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "1B",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "1Y",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "4",
+            "name": "2A",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "5",
+            "name": "2B",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "6",
+            "name": "2Y",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "7",
+            "name": "GND",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "8",
+            "name": "3Y",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "9",
+            "name": "3B",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "10",
+            "name": "3A",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "11",
+            "name": "4Y",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "12",
+            "name": "4B",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "13",
+            "name": "4A",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "14",
+            "name": "VCC",
+            "function": "power_in",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 16,
+        "overall_confidence": "low",
+        "notes": "N package (PDIP-14, R-PDIP-T14, MS-001 AA). Datasheet gives only the mechanical drawing for N (page 16): 2.54 mm pitch, 0.300 in (7.62 mm) row spacing, body 0.240-0.260 in wide, 0.745-0.775 in long (nominal used). No N land pattern is printed; pad 1.6 mm / drill 1.0 mm taken from the J0014A CDIP-14 example board layout (page 13, same 0.300 in row spacing), with square pin-1 pad per that drawing. Lead width 0.38-0.53 mm, so a 0.8 mm drill would also be acceptable."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 36384,
+      "check_output_tokens": 2031,
+      "check_cache_read_tokens": 5128,
+      "check_cache_creation_tokens": 0,
+      "check_wall_seconds": 15.51,
+      "pre_check_score_total": 1.0,
+      "pre_check_geometric_pass_rate": 1.0,
+      "pre_check_passed": true
+    },
+    {
+      "slug": "LM358_SOIC8",
+      "tier": "smt_jellybean",
+      "part_number": "LM358",
+      "package_family": "SOIC-8",
+      "pin_count": 8,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": true,
+      "score_total": 0.938,
+      "score_passed": true,
+      "geometric_pass_rate": 1.0,
+      "pin_score_fraction": 0.875,
+      "pin_count_match": true,
+      "has_negative_pins": false,
+      "geometric_failures": 0,
+      "pin_failures": 1,
+      "input_tokens": 36550,
+      "output_tokens": 1304,
+      "cache_read_tokens": 5237,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 11.570538736879826,
+      "extraction_json": {
+        "part_number": "LM358",
+        "package_family": "SOIC-8",
+        "pin_count": 8,
+        "body_mm": {
+          "width": 3.9,
+          "length": 4.9,
+          "height": 1.75
+        },
+        "pitch_mm": 1.27,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -2.7,
+              -1.905
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -2.7,
+              -0.635
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -2.7,
+              0.635
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "4",
+            "position_mm": [
+              -2.7,
+              1.905
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "5",
+            "position_mm": [
+              2.7,
+              1.905
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "6",
+            "position_mm": [
+              2.7,
+              0.635
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "7",
+            "position_mm": [
+              2.7,
+              -0.635
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "8",
+            "position_mm": [
+              2.7,
+              -1.905
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "OUT1",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "IN1-",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "IN1+",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "4",
+            "name": "V-",
+            "function": "power_in",
+            "confidence": "low"
+          },
+          {
+            "number": "5",
+            "name": "IN2+",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "6",
+            "name": "IN2-",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "7",
+            "name": "OUT2",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "8",
+            "name": "V+",
+            "function": "power_in",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 9,
+        "overall_confidence": "high",
+        "notes": "LM358 is offered in D (SOIC-8), PW (TSSOP-8), DGK (VSSOP-8), PS (SO-8) and P (PDIP-8); the D0008A SOIC-8 package was chosen. Land pattern from D0008A example board layout: 8x 1.55 x 0.6 mm pads, 5.4 mm row center spacing, 1.27 mm pitch, R0.05 corners. Body 3.81-3.98 x 4.81-5.00 mm nominal; 1.75 mm max height. V- is negative supply or ground in single-supply use."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 37969,
+      "check_output_tokens": 1351,
+      "check_cache_read_tokens": 5128,
+      "check_cache_creation_tokens": 0,
+      "check_wall_seconds": 12.85,
+      "pre_check_score_total": 0.938,
+      "pre_check_geometric_pass_rate": 1.0,
+      "pre_check_passed": true
+    },
+    {
+      "slug": "MMBT3904_SOT23",
+      "tier": "smt_jellybean",
+      "part_number": "MMBT3904",
+      "package_family": "SOT-23",
+      "pin_count": 3,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": true,
+      "score_total": 0.833,
+      "score_passed": true,
+      "geometric_pass_rate": 1.0,
+      "pin_score_fraction": 0.667,
+      "pin_count_match": true,
+      "has_negative_pins": false,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 28227,
+      "output_tokens": 1311,
+      "cache_read_tokens": 5237,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 12.396198133938015,
+      "extraction_json": {
+        "part_number": "MMBT3904",
+        "package_family": "SOT-23",
+        "pin_count": 3,
+        "body_mm": {
+          "width": 1.3,
+          "length": 2.92,
+          "height": 0.93
+        },
+        "pitch_mm": 0.95,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -1.1,
+              -0.95
+            ],
+            "size_mm": [
+              1.4,
+              1.0
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -1.1,
+              0.95
+            ],
+            "size_mm": [
+              1.4,
+              1.0
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              1.1,
+              0.0
+            ],
+            "size_mm": [
+              1.4,
+              0.95
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "B",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "2",
+            "name": "E",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "3",
+            "name": "C",
+            "function": "analog_io",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 12,
+        "overall_confidence": "high",
+        "notes": "Land pattern from SOT-23 recommendation (MA03DREV12): row spacing 2.20 mm center-to-center, pins 1-2 spaced 1.90 mm, pad 1.40 mm long; pins 1/2 pads 1.00 mm wide, pin 3 pad 0.95 mm wide. Rotated into KiCad frame (pins 1,2 on -X, pin 3 on +X). Pin-to-name mapping (1=B, 2=E, 3=C) inferred from the package illustration and standard SOT-23 BJT pinout; datasheet illustration labels C on the single-lead side but does not number B/E explicitly. Body height given as (0.93) reference, 1.20 max."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 29027,
+      "check_output_tokens": 1583,
+      "check_cache_read_tokens": 5128,
+      "check_cache_creation_tokens": 0,
+      "check_wall_seconds": 13.53,
+      "pre_check_score_total": 0.833,
+      "pre_check_geometric_pass_rate": 1.0,
+      "pre_check_passed": true
+    },
+    {
+      "slug": "SN74LVC245_TSSOP20",
+      "tier": "smt_jellybean",
+      "part_number": "SN74LVC245APWR",
+      "package_family": "TSSOP-20",
+      "pin_count": 20,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": true,
+      "score_total": 1.0,
+      "score_passed": true,
+      "geometric_pass_rate": 1.0,
+      "pin_score_fraction": 1.0,
+      "pin_count_match": true,
+      "has_negative_pins": false,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 35702,
+      "output_tokens": 2118,
+      "cache_read_tokens": 5237,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 16.819979928899556,
+      "extraction_json": {
+        "part_number": "SN74LVC245APWR",
+        "package_family": "TSSOP-20",
+        "pin_count": 20,
+        "body_mm": {
+          "width": 4.4,
+          "length": 6.5,
+          "height": null
+        },
+        "pitch_mm": 0.65,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -2.9,
+              -2.925
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -2.9,
+              -2.275
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -2.9,
+              -1.625
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "4",
+            "position_mm": [
+              -2.9,
+              -0.975
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "5",
+            "position_mm": [
+              -2.9,
+              -0.325
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "6",
+            "position_mm": [
+              -2.9,
+              0.325
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "7",
+            "position_mm": [
+              -2.9,
+              0.975
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "8",
+            "position_mm": [
+              -2.9,
+              1.625
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "9",
+            "position_mm": [
+              -2.9,
+              2.275
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "10",
+            "position_mm": [
+              -2.9,
+              2.925
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "11",
+            "position_mm": [
+              2.9,
+              2.925
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "12",
+            "position_mm": [
+              2.9,
+              2.275
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "13",
+            "position_mm": [
+              2.9,
+              1.625
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "14",
+            "position_mm": [
+              2.9,
+              0.975
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "15",
+            "position_mm": [
+              2.9,
+              0.325
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "16",
+            "position_mm": [
+              2.9,
+              -0.325
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "17",
+            "position_mm": [
+              2.9,
+              -0.975
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "18",
+            "position_mm": [
+              2.9,
+              -1.625
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "19",
+            "position_mm": [
+              2.9,
+              -2.275
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "20",
+            "position_mm": [
+              2.9,
+              -2.925
+            ],
+            "size_mm": [
+              1.5,
+              0.45
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "DIR",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "A1",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "A2",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "4",
+            "name": "A3",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "5",
+            "name": "A4",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "6",
+            "name": "A5",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "7",
+            "name": "A6",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "8",
+            "name": "A7",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "9",
+            "name": "A8",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "10",
+            "name": "GND",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "11",
+            "name": "B8",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "12",
+            "name": "B7",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "13",
+            "name": "B6",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "14",
+            "name": "B5",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "15",
+            "name": "B4",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "16",
+            "name": "B3",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "17",
+            "name": "B2",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "18",
+            "name": "B1",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "19",
+            "name": "OE",
+            "function": "enable",
+            "confidence": "high"
+          },
+          {
+            "number": "20",
+            "name": "VCC",
+            "function": "power_in",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 15,
+        "overall_confidence": "high",
+        "notes": "PW0020A TSSOP-20 land pattern: 20x pads 1.5 x 0.45 mm, 0.65 mm pitch, 5.8 mm row-to-row pad center spacing, R0.05 corners. Body 4.4 x 6.5 mm nominal (4.3-4.5 x 6.4-6.6), 1.2 mm max height. OE is active-low output enable."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 38609,
+      "check_output_tokens": 2277,
+      "check_cache_read_tokens": 5128,
+      "check_cache_creation_tokens": 0,
+      "check_wall_seconds": 17.72,
+      "pre_check_score_total": 1.0,
+      "pre_check_geometric_pass_rate": 1.0,
+      "pre_check_passed": true
+    },
+    {
+      "slug": "STM32F407VET6_LQFP100",
+      "tier": "smt_jellybean",
+      "part_number": "STM32F407VET6",
+      "package_family": "LQFP-100",
+      "pin_count": 100,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": false,
+      "score_total": null,
+      "score_passed": null,
+      "geometric_pass_rate": null,
+      "pin_score_fraction": null,
+      "pin_count_match": null,
+      "has_negative_pins": null,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 43716,
+      "output_tokens": 3759,
+      "cache_read_tokens": 5237,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 30.87820984609425,
+      "extraction_json": {
+        "part_number": "STM32F407VET6",
+        "package_family": "LQFP-100",
+        "pin_count": 100,
+        "body_mm": {
+          "width": 14.0,
+          "length": 14.0,
+          "height": null
+        },
+        "pitch_mm": 0.5,
+        "pads": [],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "4",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "5",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "6",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "7",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "8",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "9",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "10",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "11",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "12",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "13",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "14",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "15",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "16",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "17",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "18",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "19",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "20",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "21",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "22",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "23",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "24",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "25",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "26",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "27",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "28",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "29",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "30",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "31",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "32",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "33",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "34",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "35",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "36",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "37",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "38",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "39",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "40",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "41",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "42",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "43",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "44",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "45",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "46",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "47",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "48",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "49",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "50",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "51",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "52",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "53",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "54",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "55",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "56",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "57",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "58",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "59",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "60",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "61",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "62",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "63",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "64",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "65",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "66",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "67",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "68",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "69",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "70",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "71",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "72",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "73",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "74",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "75",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "76",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "77",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "78",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "79",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "80",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "81",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "82",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "83",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "84",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "85",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "86",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "87",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "88",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "89",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "90",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "91",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "92",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "93",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "94",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "95",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "96",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "97",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "98",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "99",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "100",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 1,
+        "overall_confidence": "low",
+        "notes": "The provided PDF excerpt contains only the cover, table of contents, and revision history pages; the pinout/pin definition tables (section 4) and the LQFP100 package outline / recommended footprint (section 7) are not included. STM32F407VET6 is the LQFP100 variant ('V' = 100 pins); the body size of 14 x 14 mm is taken from the cover page. The 0.5 mm pitch is the standard JEDEC value for a 14 x 14 mm LQFP100 and is not printed in the supplied pages. Pad geometry was therefore omitted rather than guessed. All pins are left unclassified because the pin description table is absent from the supplied pages. Obtain the full DS8626 section 7 (LQFP100 recommended footprint) to populate the pads."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 48345,
+      "check_output_tokens": 3595,
+      "check_cache_read_tokens": 5128,
+      "check_cache_creation_tokens": 0,
+      "check_wall_seconds": 27.11,
+      "pre_check_score_total": null,
+      "pre_check_geometric_pass_rate": null,
+      "pre_check_passed": null
+    },
+    {
+      "slug": "STM32L412_WLCSP36",
+      "tier": "bga",
+      "part_number": "STM32L412K8U",
+      "package_family": "WLCSP-36",
+      "pin_count": 36,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": false,
+      "score_total": null,
+      "score_passed": null,
+      "geometric_pass_rate": null,
+      "pin_score_fraction": null,
+      "pin_count_match": null,
+      "has_negative_pins": null,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 41653,
+      "output_tokens": 4356,
+      "cache_read_tokens": 5237,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 35.689601755933836,
+      "extraction_json": {
+        "part_number": "STM32L412K8U",
+        "package_family": "LQFP-32",
+        "pin_count": 32,
+        "body_mm": {
+          "width": 7.0,
+          "length": 7.0,
+          "height": 1.6
+        },
+        "pitch_mm": 0.8,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -4.25,
+              -2.8
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -4.25,
+              -2.0
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -4.25,
+              -1.2
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "4",
+            "position_mm": [
+              -4.25,
+              -0.4
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "5",
+            "position_mm": [
+              -4.25,
+              0.4
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "6",
+            "position_mm": [
+              -4.25,
+              1.2
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "7",
+            "position_mm": [
+              -4.25,
+              2.0
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "8",
+            "position_mm": [
+              -4.25,
+              2.8
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "9",
+            "position_mm": [
+              -2.8,
+              4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "10",
+            "position_mm": [
+              -2.0,
+              4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "11",
+            "position_mm": [
+              -1.2,
+              4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "12",
+            "position_mm": [
+              -0.4,
+              4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "13",
+            "position_mm": [
+              0.4,
+              4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "14",
+            "position_mm": [
+              1.2,
+              4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "15",
+            "position_mm": [
+              2.0,
+              4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "16",
+            "position_mm": [
+              2.8,
+              4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "17",
+            "position_mm": [
+              4.25,
+              2.8
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "18",
+            "position_mm": [
+              4.25,
+              2.0
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "19",
+            "position_mm": [
+              4.25,
+              1.2
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "20",
+            "position_mm": [
+              4.25,
+              0.4
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "21",
+            "position_mm": [
+              4.25,
+              -0.4
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "22",
+            "position_mm": [
+              4.25,
+              -1.2
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "23",
+            "position_mm": [
+              4.25,
+              -2.0
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "24",
+            "position_mm": [
+              4.25,
+              -2.8
+            ],
+            "size_mm": [
+              1.2,
+              0.5
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "25",
+            "position_mm": [
+              2.8,
+              -4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "26",
+            "position_mm": [
+              2.0,
+              -4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "27",
+            "position_mm": [
+              1.2,
+              -4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "28",
+            "position_mm": [
+              0.4,
+              -4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "29",
+            "position_mm": [
+              -0.4,
+              -4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "30",
+            "position_mm": [
+              -1.2,
+              -4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "31",
+            "position_mm": [
+              -2.0,
+              -4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "32",
+            "position_mm": [
+              -2.8,
+              -4.25
+            ],
+            "size_mm": [
+              0.5,
+              1.2
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "4",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "5",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "6",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "7",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "8",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "9",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "10",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "11",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "12",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "13",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "14",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "15",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "16",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "17",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "18",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "19",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "20",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "21",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "22",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "23",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "24",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "25",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "26",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "27",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "28",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "29",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "30",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "31",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          },
+          {
+            "number": "32",
+            "name": null,
+            "function": "unclassified",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 8,
+        "overall_confidence": "low",
+        "notes": "PACKAGE MISMATCH WARNING: the ordering code STM32L412K8U ('U' = QFN) corresponds to UFQFPN32 (5x5 mm, 0.5 mm pitch, with exposed pad), but its package section (7.6, datasheet p.184) is not included in the provided pages. The only 32-pin land pattern available is the LQFP32 recommended footprint (Figure 61, DS p.189): pads 0.50 x 1.20 mm, 0.80 mm pitch, 9.70 mm outer / 7.30 mm inner pad span (pad row centers at +/-4.25 mm), 7x7 mm body (9x9 mm lead tip). The dimensions above are for LQFP32 and should NOT be used for the UFQFPN32 variant without verifying against section 7.6. Datasheet footprint drawing shows pin 1 at the bottom-left of the bottom row; pads were rotated into KiCad's standard orientation (pin 1 at top of left column, counter-clockwise numbering). Height given is max A=1.60 mm. Pin definition table (Table 14) not included, so all pins are unclassified."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 46312,
+      "check_output_tokens": 4097,
+      "check_cache_read_tokens": 5128,
+      "check_cache_creation_tokens": 0,
+      "check_wall_seconds": 42.36,
+      "pre_check_score_total": null,
+      "pre_check_geometric_pass_rate": null,
+      "pre_check_passed": null
+    },
+    {
+      "slug": "iMX_RT1062_MAPBGA196",
+      "tier": "bga",
+      "part_number": "MIMXRT1062DVL6A",
+      "package_family": "MAPBGA-196",
+      "pin_count": 196,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": false,
+      "score_total": null,
+      "score_passed": null,
+      "geometric_pass_rate": null,
+      "pin_score_fraction": null,
+      "pin_count_match": null,
+      "has_negative_pins": null,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 45231,
+      "output_tokens": 10209,
+      "cache_read_tokens": 5237,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 69.1129568319302,
+      "extraction_json": {
+        "part_number": "MIMXRT1062DVL6A",
+        "package_family": "MAPBGA-196",
+        "pin_count": 196,
+        "body_mm": {
+          "width": 12.0,
+          "length": 12.0,
+          "height": null
+        },
+        "pitch_mm": null,
+        "pads": [],
+        "exposed_pad": null,
+        "ball_grid": {
+          "rows": "A-P",
+          "cols": "1-14",
+          "pitch_mm": 0.8,
+          "ball_diameter_mm": 0.4,
+          "depopulated_balls": []
+        },
+        "pins": [
+          {
+            "number": "A1",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "A2",
+            "name": "GPIO_EMC_27",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A3",
+            "name": "GPIO_EMC_20",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A4",
+            "name": "GPIO_EMC_17",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A5",
+            "name": "GPIO_EMC_16",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A6",
+            "name": "GPIO_EMC_13",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A7",
+            "name": "GPIO_EMC_40",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A8",
+            "name": "GPIO_B0_06",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A9",
+            "name": "GPIO_B0_07",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A10",
+            "name": "GPIO_B0_11",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A11",
+            "name": "GPIO_B1_00",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A12",
+            "name": "GPIO_B1_08",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A13",
+            "name": "GPIO_B1_09",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "A14",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "B1",
+            "name": "GPIO_EMC_15",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B2",
+            "name": "GPIO_EMC_18",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B3",
+            "name": "GPIO_EMC_26",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B4",
+            "name": "GPIO_EMC_19",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B5",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "B6",
+            "name": "GPIO_EMC_14",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B7",
+            "name": "GPIO_EMC_39",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B8",
+            "name": "GPIO_B0_05",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B9",
+            "name": "GPIO_B0_08",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B10",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "B11",
+            "name": "GPIO_B1_01",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B12",
+            "name": "GPIO_B1_07",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B13",
+            "name": "GPIO_B1_10",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "B14",
+            "name": "GPIO_B1_15",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C1",
+            "name": "GPIO_EMC_21",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C2",
+            "name": "GPIO_EMC_09",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C3",
+            "name": "GPIO_EMC_36",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C4",
+            "name": "GPIO_EMC_33",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C5",
+            "name": "GPIO_EMC_31",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C6",
+            "name": "GPIO_EMC_30",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C7",
+            "name": "GPIO_EMC_41",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C8",
+            "name": "GPIO_B0_04",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C9",
+            "name": "GPIO_B0_09",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C10",
+            "name": "GPIO_B0_12",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C11",
+            "name": "GPIO_B1_02",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C12",
+            "name": "GPIO_B1_06",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C13",
+            "name": "GPIO_B1_11",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "C14",
+            "name": "GPIO_B1_14",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D1",
+            "name": "GPIO_EMC_28",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D2",
+            "name": "GPIO_EMC_25",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D3",
+            "name": "GPIO_EMC_24",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D4",
+            "name": "GPIO_EMC_34",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D5",
+            "name": "GPIO_EMC_32",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D6",
+            "name": "GPIO_EMC_38",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D7",
+            "name": "GPIO_B0_00",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D8",
+            "name": "GPIO_B0_03",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D9",
+            "name": "GPIO_B0_10",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D10",
+            "name": "GPIO_B0_13",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D11",
+            "name": "GPIO_B1_03",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D12",
+            "name": "GPIO_B1_05",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D13",
+            "name": "GPIO_B1_12",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "D14",
+            "name": "GPIO_B1_13",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "E1",
+            "name": "GPIO_EMC_29",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "E2",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "E3",
+            "name": "GPIO_EMC_00",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "E4",
+            "name": "GPIO_EMC_37",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "E5",
+            "name": "GPIO_EMC_35",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "E6",
+            "name": "NVCC_EMC",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "E7",
+            "name": "GPIO_B0_01",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "E8",
+            "name": "GPIO_B0_02",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "E9",
+            "name": "NVCC_GPIO",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "E10",
+            "name": "GPIO_B0_14",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "E11",
+            "name": "GPIO_B0_15",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "E12",
+            "name": "GPIO_B1_04",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "E13",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "E14",
+            "name": "GPIO_AD_B0_06",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "F1",
+            "name": "GPIO_EMC_22",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "F2",
+            "name": "GPIO_EMC_04",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "F3",
+            "name": "GPIO_EMC_01",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "F4",
+            "name": "GPIO_EMC_02",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "F5",
+            "name": "NVCC_EMC",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "F6",
+            "name": "VDD_SOC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "F7",
+            "name": "VDD_SOC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "F8",
+            "name": "VDD_SOC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "F9",
+            "name": "VDD_SOC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "F10",
+            "name": "NVCC_GPIO",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "F11",
+            "name": "GPIO_AD_B0_04",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "F12",
+            "name": "GPIO_AD_B0_07",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "F13",
+            "name": "GPIO_AD_B0_08",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "F14",
+            "name": "GPIO_AD_B0_09",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "G1",
+            "name": "GPIO_EMC_10",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "G2",
+            "name": "GPIO_EMC_23",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "G3",
+            "name": "GPIO_EMC_11",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "G4",
+            "name": "GPIO_EMC_03",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "G5",
+            "name": "GPIO_EMC_05",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "G6",
+            "name": "VDD_SOC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "G7",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "G8",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "G9",
+            "name": "VDD_SOC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "G10",
+            "name": "GPIO_AD_B0_11",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "G11",
+            "name": "GPIO_AD_B0_03",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "G12",
+            "name": "GPIO_AD_B1_14",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "G13",
+            "name": "GPIO_AD_B0_10",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "G14",
+            "name": "GPIO_AD_B0_05",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "H1",
+            "name": "GPIO_EMC_12",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "H2",
+            "name": "GPIO_SD_B0_04",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "H3",
+            "name": "GPIO_EMC_08",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "H4",
+            "name": "GPIO_EMC_07",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "H5",
+            "name": "GPIO_EMC_06",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "H6",
+            "name": "VDD_SOC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "H7",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "H8",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "H9",
+            "name": "VDD_SOC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "H10",
+            "name": "GPIO_AD_B0_01",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "H11",
+            "name": "GPIO_AD_B1_13",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "H12",
+            "name": "GPIO_AD_B1_12",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "H13",
+            "name": "GPIO_AD_B1_08",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "H14",
+            "name": "GPIO_AD_B0_14",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "J1",
+            "name": "GPIO_SD_B0_02",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "J2",
+            "name": "GPIO_SD_B0_05",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "J3",
+            "name": "GPIO_SD_B0_01",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "J4",
+            "name": "GPIO_SD_B0_00",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "J5",
+            "name": "DCDC_SENSE",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "J6",
+            "name": "NVCC_SD0",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "J7",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "J8",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "J9",
+            "name": "VDD_SOC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "J10",
+            "name": "NVCC_GPIO",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "J11",
+            "name": "GPIO_AD_B1_00",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "J12",
+            "name": "GPIO_AD_B1_06",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "J13",
+            "name": "GPIO_AD_B1_11",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "J14",
+            "name": "GPIO_AD_B1_15",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "K1",
+            "name": "GPIO_SD_B0_03",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "K2",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "K3",
+            "name": "DCDC_PSWITCH",
+            "function": "unclassified",
+            "confidence": "low"
+          },
+          {
+            "number": "K4",
+            "name": "DCDC__IN_Q",
+            "function": "power_in",
+            "confidence": "low"
+          },
+          {
+            "number": "K5",
+            "name": "NVCC_SD1",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "K6",
+            "name": "TEST_MODE",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "K7",
+            "name": "PMIC_ON_REQ",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "K8",
+            "name": "VDD_USB_CAP",
+            "function": "power_out",
+            "confidence": "low"
+          },
+          {
+            "number": "K9",
+            "name": "NGND_KEL0",
+            "function": "ground",
+            "confidence": "low"
+          },
+          {
+            "number": "K10",
+            "name": "GPIO_AD_B1_07",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "K11",
+            "name": "GPIO_AD_B1_01",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "K12",
+            "name": "GPIO_AD_B1_05",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "K13",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "K14",
+            "name": "GPIO_AD_B0_12",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "L1",
+            "name": "DCDC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "L2",
+            "name": "DCDC_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "L3",
+            "name": "GPIO_SD_B1_06",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "L4",
+            "name": "GPIO_SD_B1_07",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "L5",
+            "name": "GPIO_SD_B1_00",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "L6",
+            "name": "WAKEUP",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "L7",
+            "name": "PMIC_STBY_REQ",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "L8",
+            "name": "USB_OTG1_DP",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "L9",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "L10",
+            "name": "GPIO_AD_B0_15",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "L11",
+            "name": "GPIO_AD_B1_02",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "L12",
+            "name": "GPIO_AD_B1_04",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "L13",
+            "name": "GPIO_AD_B1_10",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "L14",
+            "name": "GPIO_AD_B0_13",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "M1",
+            "name": "DCDC_LP",
+            "function": "power_out",
+            "confidence": "low"
+          },
+          {
+            "number": "M2",
+            "name": "DCDC_LP",
+            "function": "power_out",
+            "confidence": "low"
+          },
+          {
+            "number": "M3",
+            "name": "GPIO_SD_B1_02",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "M4",
+            "name": "GPIO_SD_B1_03",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "M5",
+            "name": "GPIO_SD_B1_01",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "M6",
+            "name": "ONOFF",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "M7",
+            "name": "POR_B",
+            "function": "reset",
+            "confidence": "high"
+          },
+          {
+            "number": "M8",
+            "name": "USB_OTG1_DN",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "M9",
+            "name": "VDD_SNVS_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "M10",
+            "name": "VDD_SNVS_CAP",
+            "function": "power_out",
+            "confidence": "low"
+          },
+          {
+            "number": "M11",
+            "name": "GPIO_AD_B0_02",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "M12",
+            "name": "GPIO_AD_B1_03",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "M13",
+            "name": "GPIO_AD_B1_09",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "M14",
+            "name": "GPIO_AD_B0_00",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "N1",
+            "name": "DCDC_GND",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "N2",
+            "name": "DCDC_GND",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "N3",
+            "name": "GPIO_SD_B1_05",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "N4",
+            "name": "GPIO_SD_B1_09",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "N5",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "N6",
+            "name": "USB_OTG1_VBUS",
+            "function": "power_in",
+            "confidence": "low"
+          },
+          {
+            "number": "N7",
+            "name": "USB_OTG2_DN",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "N8",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "N9",
+            "name": "RTC_XTALI",
+            "function": "clock",
+            "confidence": "high"
+          },
+          {
+            "number": "N10",
+            "name": "GPANAIO",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "N11",
+            "name": "XTALO",
+            "function": "clock",
+            "confidence": "high"
+          },
+          {
+            "number": "N12",
+            "name": "USB_OTG1_CHD_B",
+            "function": "unclassified",
+            "confidence": "low"
+          },
+          {
+            "number": "N13",
+            "name": "CCM_CLK1_P",
+            "function": "clock",
+            "confidence": "low"
+          },
+          {
+            "number": "N14",
+            "name": "VDDA_ADC_3P3",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "P1",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "P2",
+            "name": "GPIO_SD_B1_04",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "P3",
+            "name": "GPIO_SD_B1_08",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "P4",
+            "name": "GPIO_SD_B1_10",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "P5",
+            "name": "GPIO_SD_B1_11",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "P6",
+            "name": "USB_OTG2_VBUS",
+            "function": "power_in",
+            "confidence": "low"
+          },
+          {
+            "number": "P7",
+            "name": "USB_OTG2_DP",
+            "function": "analog_io",
+            "confidence": "low"
+          },
+          {
+            "number": "P8",
+            "name": "VDD_HIGH_CAP",
+            "function": "power_out",
+            "confidence": "low"
+          },
+          {
+            "number": "P9",
+            "name": "RTC_XTALO",
+            "function": "clock",
+            "confidence": "high"
+          },
+          {
+            "number": "P10",
+            "name": "NVCC_PLL",
+            "function": "unclassified",
+            "confidence": "low"
+          },
+          {
+            "number": "P11",
+            "name": "XTALI",
+            "function": "clock",
+            "confidence": "high"
+          },
+          {
+            "number": "P12",
+            "name": "VDD_HIGH_IN",
+            "function": "power_in",
+            "confidence": "high"
+          },
+          {
+            "number": "P13",
+            "name": "CCM_CLK1_N",
+            "function": "clock",
+            "confidence": "low"
+          },
+          {
+            "number": "P14",
+            "name": "VSS",
+            "function": "ground",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 10,
+        "overall_confidence": "low",
+        "notes": "MIMXRT1062DVL6A uses the 196-pin MAPBGA 12 x 12 mm, 0.8 mm pitch package (DVJ = 10 x 10 mm 0.65 mm). Ball map from Table 87 (PDF pages 10-11): 14 x 14 full array, rows A-P skipping I and O, no depopulated balls. The provided excerpt does not include the mechanical drawing or a recommended land pattern; ball diameter 0.4 mm is an assumed typical value for 0.8 mm pitch MAPBGA and must be verified against the NXP package outline (Figure 54). Body height not given. Pin functions from ball map and Table 86 (Digital GPIO type); power/cap/DCDC/USB classifications are inferred from names."
+      },
+      "check_pass_ran": true,
+      "check_pass_ok": true,
+      "check_pass_error": null,
+      "check_changed_fields": [],
+      "check_input_tokens": 55920,
+      "check_output_tokens": 8238,
+      "check_cache_read_tokens": 5128,
+      "check_cache_creation_tokens": 0,
+      "check_wall_seconds": 79.15,
+      "pre_check_score_total": null,
+      "pre_check_geometric_pass_rate": null,
+      "pre_check_passed": null
+    }
+  ]
+}

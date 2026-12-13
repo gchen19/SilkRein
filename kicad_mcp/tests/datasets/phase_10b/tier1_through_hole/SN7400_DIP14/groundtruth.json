@@ -1,0 +1,53 @@
+{
+  "part_number": "SN7400N",
+  "package_family": "DIP-14",
+  "pin_count": 14,
+  "body_mm": {
+    "width": 6.35,
+    "length": 19.3,
+    "height": 3.30
+  },
+  "pitch_mm": 2.54,
+  "pads": [
+    { "number": "1",  "position_mm": [-3.81, -7.62], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "2",  "position_mm": [-3.81, -5.08], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "3",  "position_mm": [-3.81, -2.54], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "4",  "position_mm": [-3.81,  0.00], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "5",  "position_mm": [-3.81,  2.54], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "6",  "position_mm": [-3.81,  5.08], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "7",  "position_mm": [-3.81,  7.62], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "8",  "position_mm": [ 3.81,  7.62], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "9",  "position_mm": [ 3.81,  5.08], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "10", "position_mm": [ 3.81,  2.54], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "11", "position_mm": [ 3.81,  0.00], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "12", "position_mm": [ 3.81, -2.54], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "13", "position_mm": [ 3.81, -5.08], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] },
+    { "number": "14", "position_mm": [ 3.81, -7.62], "size_mm": [1.6, 1.6], "shape": "circle", "drill_mm": 1.0, "layers": ["*.Cu", "*.Mask"] }
+  ],
+  "exposed_pad": null,
+  "ball_grid": null,
+  "courtyard_mm": null,
+  "pins": [
+    { "number": "1",  "name": "1A",  "function": "digital_io", "evidence": "TI SDLS025D page 3 Pin Functions table: pin 1 (PDIP column) = 1A, I/O = I (Gate 1 input).", "confidence": "high", "power_rail_hint": null },
+    { "number": "2",  "name": "1B",  "function": "digital_io", "evidence": "TI SDLS025D page 3 Pin Functions table: pin 2 = 1B, I (Gate 1 input).", "confidence": "high", "power_rail_hint": null },
+    { "number": "3",  "name": "1Y",  "function": "digital_io", "evidence": "TI SDLS025D page 3 Pin Functions table: pin 3 = 1Y, O (Gate 1 output).", "confidence": "high", "power_rail_hint": null },
+    { "number": "4",  "name": "2A",  "function": "digital_io", "evidence": "TI SDLS025D page 3 Pin Functions table: pin 4 = 2A, I (Gate 2 input).", "confidence": "high", "power_rail_hint": null },
+    { "number": "5",  "name": "2B",  "function": "digital_io", "evidence": "TI SDLS025D page 3 Pin Functions table: pin 5 = 2B, I (Gate 2 input).", "confidence": "high", "power_rail_hint": null },
+    { "number": "6",  "name": "2Y",  "function": "digital_io", "evidence": "TI SDLS025D page 3 Pin Functions table: pin 6 = 2Y, O (Gate 2 output).", "confidence": "high", "power_rail_hint": null },
+    { "number": "7",  "name": "GND", "function": "ground",     "evidence": "TI SDLS025D page 4 Pin Functions continued: pin 7 = GND, Ground.", "confidence": "high", "power_rail_hint": "GND" },
+    { "number": "8",  "name": "3Y",  "function": "digital_io", "evidence": "TI SDLS025D page 4 Pin Functions table: pin 8 = 3Y, O (Gate 3 output).", "confidence": "high", "power_rail_hint": null },
+    { "number": "9",  "name": "3A",  "function": "digital_io", "evidence": "TI SDLS025D page 3 Pin Functions table: pin 9 (PDIP) = 3A, I (Gate 3 input).", "confidence": "high", "power_rail_hint": null },
+    { "number": "10", "name": "3B",  "function": "digital_io", "evidence": "TI SDLS025D page 3 Pin Functions table: pin 10 = 3B, I (Gate 3 input).", "confidence": "high", "power_rail_hint": null },
+    { "number": "11", "name": "4Y",  "function": "digital_io", "evidence": "TI SDLS025D page 4 Pin Functions table: pin 11 = 4Y, O (Gate 4 output).", "confidence": "high", "power_rail_hint": null },
+    { "number": "12", "name": "4A",  "function": "digital_io", "evidence": "TI SDLS025D page 4 Pin Functions table: pin 12 = 4A, I (Gate 4 input).", "confidence": "high", "power_rail_hint": null },
+    { "number": "13", "name": "4B",  "function": "digital_io", "evidence": "TI SDLS025D page 4 Pin Functions table: pin 13 = 4B, I (Gate 4 input).", "confidence": "high", "power_rail_hint": null },
+    { "number": "14", "name": "VCC", "function": "power_in",   "evidence": "TI SDLS025D page 4 Pin Functions continued: pin 14 (PDIP) = VCC, Power supply.", "confidence": "high", "power_rail_hint": "VCC" }
+  ],
+  "source_citations": [
+    {"dim": "body_mm",       "page": 0,  "figure": "PDIP-14 industry standard per JEDEC MS-001 BB (body 6.35 x 19.3 mm typ, height 3.30mm typ)"},
+    {"dim": "pitch_mm",      "page": 0,  "figure": "PDIP standard 2.54mm pitch"},
+    {"dim": "pads",          "page": 0,  "figure": "PDIP-14 standard 7.62mm row spacing, 1.6mm round pad / 1.0mm drill per JEDEC reference land pattern"},
+    {"dim": "pin_functions", "page": 3,  "figure": "Section 5 Pin Configuration and Functions — PDIP column"}
+  ],
+  "notes": "SN7400N PDIP-14 (quad 2-input NAND). Body dims are JEDEC MS-001 BB nominal: 6.35mm wide (across the pin rows), 19.30mm long (along the pin row, ~17.78mm pin-1 to pin-7 span + lead overhang), 3.30mm typical height. Pad geometry (1.6mm round, 1.0mm drill, 7.62mm row spacing) is the standard JEDEC reference for 14-pin PDIP. Pin numbering: 1-7 down the left side, 8-14 up the right side (counter-clockwise from pin 1)."
+}

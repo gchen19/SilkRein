@@ -1,0 +1,67 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-07-25T22:47:30",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "key": "silk_over_copper"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        }
+    ],
+    "included_severities": [
+        "error"
+    ],
+    "kicad_version": "10.0.0",
+    "schematic_parity": [],
+    "source": "tag_pcb_antenna.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [RESET_N] on F.Cu, length 10.2813 mm",
+                    "pos": {
+                        "x": 36.2,
+                        "y": 20.27
+                    },
+                    "uuid": "06f6cedb-7b4b-4779-8ef5-f0ec5b3f5f4b"
+                },
+                {
+                    "description": "Pad 12 [RESET_N] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.31,
+                        "y": 9.23
+                    },
+                    "uuid": "4edb883e-fbd6-4586-b868-7b9f71be7bba"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": []
+}

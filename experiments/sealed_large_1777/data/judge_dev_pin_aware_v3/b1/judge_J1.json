@@ -1,0 +1,22 @@
+[
+  {"pid": "r00", "prefer": "B", "confidence": "low", "reason": "A has more overlapping value text; B sparse but scattered"},
+  {"pid": "r01", "prefer": "A", "confidence": "medium", "reason": "A cleaner around ICL7660; B has C102/VCC and C104 text overlaps"},
+  {"pid": "r02", "prefer": "A", "confidence": "low", "reason": "A more coherent flow; B fragmented with label overlaps"},
+  {"pid": "r03", "prefer": "A", "confidence": "medium", "reason": "B connectors crowded with overlapping pin labels; A connectors readable"},
+  {"pid": "r04", "prefer": "A", "confidence": "low", "reason": "A more compact; B test points strung across huge width"},
+  {"pid": "r05", "prefer": "B", "confidence": "low", "reason": "A IC pin labels overlap; B legible though parts scattered"},
+  {"pid": "r06", "prefer": "B", "confidence": "medium", "reason": "A IC10 area wires and text pile up; B clearer"},
+  {"pid": "r07", "prefer": "A", "confidence": "low", "reason": "Both overlap at U4; B labels stacked more heavily"},
+  {"pid": "r08", "prefer": "A", "confidence": "medium", "reason": "B clusters overlap text and connectors; A spread legibly"},
+  {"pid": "r09", "prefer": "B", "confidence": "medium", "reason": "A crowded left side with overlapping labels; B cleaner"},
+  {"pid": "r10", "prefer": "A", "confidence": "medium", "reason": "B op-amp labels overlap and many crossing wires"},
+  {"pid": "r11", "prefer": "A", "confidence": "medium", "reason": "B U52 pin labels overlap; A traceable wiring"},
+  {"pid": "r12", "prefer": "A", "confidence": "high", "reason": "B stacks capacitors on top of each other illegibly"},
+  {"pid": "r13", "prefer": "tie", "confidence": "high", "reason": "Sheets appear identical"},
+  {"pid": "r14", "prefer": "tie", "confidence": "high", "reason": "Sheets appear identical"},
+  {"pid": "r15", "prefer": "A", "confidence": "medium", "reason": "B rotated J6 with overlapping labels, C9/C4 text clash"},
+  {"pid": "r16", "prefer": "tie", "confidence": "high", "reason": "Sheets appear identical"},
+  {"pid": "r17", "prefer": "B", "confidence": "high", "reason": "A passives piled on each other, text illegible"},
+  {"pid": "r18", "prefer": "B", "confidence": "high", "reason": "A cap values overlap in cluster; B neat row"},
+  {"pid": "r19", "prefer": "B", "confidence": "medium", "reason": "A wires run through TVS bodies, labels overlap"}
+]

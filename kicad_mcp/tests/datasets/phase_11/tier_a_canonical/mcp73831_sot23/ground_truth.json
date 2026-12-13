@@ -1,0 +1,46 @@
+{
+  "part_number": "MCP73831",
+  "manufacturer": "Microchip",
+  "package": "SOT-23-5",
+  "topology": "charger_linear",
+  "primary_part": "U1",
+  "source_pages": [1],
+  "primary_part_pinmap": {
+    "STAT": "1",
+    "VSS": "2",
+    "VBAT": "3",
+    "VDD": "4",
+    "PROG": "5"
+  },
+  "parts": [
+    {"ref": "U1", "type": "MCP73831", "role": "charger"},
+    {"ref": "C1", "type": "capacitor", "role": "input_decoupling"},
+    {"ref": "C2", "type": "capacitor", "role": "output_decoupling"},
+    {"ref": "R1", "type": "resistor", "role": "led_series"},
+    {"ref": "D1", "type": "led", "role": "status_indicator"},
+    {"ref": "R2", "type": "resistor", "role": "prog_current_set"}
+  ],
+  "nets": [
+    {"name": "VIN",     "nodes": [["U1", "VDD"], ["C1", "1"], ["D1", "A"]], "confidence": "high"},
+    {"name": "VBAT",    "nodes": [["U1", "VBAT"], ["C2", "1"]], "confidence": "high"},
+    {"name": "STAT",    "nodes": [["U1", "STAT"], ["R1", "2"]], "confidence": "high"},
+    {"name": "N_LED",   "nodes": [["D1", "K"], ["R1", "1"]], "confidence": "high"},
+    {"name": "PROG",    "nodes": [["U1", "PROG"], ["R2", "1"]], "confidence": "high"},
+    {"name": "GND",     "nodes": [["U1", "VSS"], ["C1", "2"], ["C2", "2"], ["R2", "2"]], "confidence": "high"}
+  ],
+  "recommended_values": {
+    "C1": "4.7uF",
+    "C2": "4.7uF",
+    "R1": "470",
+    "R2": "2k",
+    "D1": "LED"
+  },
+  "design_dependent_values": ["R2"],
+  "io_ports": ["VIN", "VBAT", "GND"],
+  "notes": "Single-cell Li-Ion linear charger; '500 mA Li-Ion Battery Charger' figure on p1. VIN (USB/5 V input) drives VDD with a 4.7 uF cap; VBAT drives the single Li-Ion cell (external, io_port) with a 4.7 uF cap. Charge-status LED: VIN -> D1 (anode) -> D1 (cathode) -> R1 (470 ohm) -> STAT; when charging, STAT sinks current and the LED lights. The LED+resistor series order is electrically cosmetic. R2 = 2 kohm on PROG sets the regulated charge current (I_reg = 1000 V / R_prog ~= 500 mA); its value is design-dependent on the desired charge current. The cell is external — VBAT is a user connection point.",
+  "quirks": [
+    "status_led_string_from_vin_to_stat",
+    "prog_resistor_sets_charge_current",
+    "battery_is_external_io_port"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+ "decision": "posed",
+ "claimed": [],
+ "netlist_ok": true,
+ "mirrored": {
+  "U2": "y"
+ },
+ "place": {
+  "U2": {
+   "relative_to": "U1",
+   "side": "right",
+   "gap_mm": 12.7
+  }
+ }
+}

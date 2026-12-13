@@ -1,0 +1,75 @@
+[
+ {
+  "anchor": "Q1.1",
+  "chain": [
+   {
+    "gap_mm": 7.62
+   },
+   {
+    "shunt_up": "RB1"
+   },
+   {
+    "series": "C2"
+   },
+   {
+    "label": true
+   }
+  ],
+  "captions": true
+ },
+ {
+  "anchor": "Q2.1",
+  "chain": [
+   {
+    "gap_mm": 7.62
+   },
+   {
+    "shunt_up": "RB2"
+   },
+   {
+    "series": "C1"
+   },
+   {
+    "label": true
+   }
+  ],
+  "captions": true,
+  "face": "right"
+ },
+ {
+  "anchor": "J1.1",
+  "chain": [
+   {
+    "gap_mm": 5.08
+   },
+   {
+    "series": "LED1"
+   },
+   {
+    "series": "RL1"
+   },
+   {
+    "label": true
+   }
+  ],
+  "captions": true
+ },
+ {
+  "anchor": "J1.1",
+  "chain": [
+   {
+    "gap_mm": 38.1
+   },
+   {
+    "series": "LED2"
+   },
+   {
+    "series": "RL2"
+   },
+   {
+    "label": true
+   }
+  ],
+  "captions": true
+ }
+]

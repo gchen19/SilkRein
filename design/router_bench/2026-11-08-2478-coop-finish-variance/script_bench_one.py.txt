@@ -1,0 +1,55 @@
+"""One board, one side, one Freerouting run: autoroute(cooperative=True) as the MCP
+tool's FR arm runs it, graded the router_bench way. Run from <tree>/kicad_mcp with
+PYTHONPATH=$PWD. usage: bench_one.py <side> <board> <outdir> [timeout_s]"""
+import hashlib, json, re, shutil, sys, time
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd() / "scripts"))
+import router_bench as rb
+import kicad_mcp
+from kicad_mcp.autorouter.freerouting import FreeroutingJarBackend
+from kicad_mcp.autorouter.orchestrator import autoroute
+from kicad_mcp.autorouter.freerouting import freerouting_busy
+from kicad_mcp.cli import KiCadCli
+
+side, name, outdir = sys.argv[1], sys.argv[2], Path(sys.argv[3]).resolve()
+timeout = float(sys.argv[4]) if len(sys.argv) > 4 else 1200.0
+CACHE = next(Path.home().joinpath(".runner-cache/router_bench").glob(f"{name}-*")) / name
+work = outdir / side / "work"
+bdir = work / name
+bdir.mkdir(parents=True, exist_ok=True)
+for ext in (".kicad_pcb", ".kicad_pro", ".kicad_dru", ".kicad_prl"):
+    if (CACHE / f"pre{ext}").exists():
+        shutil.copy(CACHE / f"pre{ext}", bdir / f"pre{ext}")
+cli = KiCadCli()
+ctx = rb.build_pre(name, work, cli, reuse=True)
+busy = freerouting_busy()
+if busy:
+    sys.exit(f"refusing: another Freerouting is running:\n{busy}")
+backend = FreeroutingJarBackend()
+routed = bdir / "coop.kicad_pcb"
+t0 = time.time()
+res = autoroute(ctx["pre"], backend, options={"threads": 1, "passes": 25}, timeout_s=timeout,
+                out_pcb=routed, route_nets=ctx["route_nets"], cooperative=True)
+wall = round(time.time() - t0, 1)
+raw = routed.read_bytes() if routed.exists() else b""
+nouuid = re.sub(rb'\(uuid "[^"]*"\)', b"", raw)
+row = {"board": name, "side": side, "kicad_mcp": kicad_mcp.__file__, "fr": backend.version,
+       "pre_sha": ctx["pre_sha"], "ok": res.get("ok"), "stage": res.get("stage"), "wall_s": wall,
+       "routed_sha": hashlib.sha256(raw).hexdigest()[:16],
+       "routed_sha_no_uuid": hashlib.sha256(nouuid).hexdigest()[:16],
+       "unconnected_after_autoroute": res.get("unconnected_after"),
+       "drc_errors_added_by_type": res.get("drc_errors_added_by_type")}
+coop = res.get("cooperative") or {}
+row["coop"] = {k: coop.get(k) for k in ("stage", "adopted", "fr_unrouted", "finished_unrouted",
+                                         "finish_unrouted", "errors_added_by_type",
+                                         "finish_drc_errors_added_by_type", "rejected_reason",
+                                         "rolled_back_nets")}
+if "per_net_finish" in coop:
+    pn = coop["per_net_finish"]
+    row["per_net"] = {k: v for k, v in pn.items() if k != "nets"}
+    row["per_net_rows"] = pn["nets"]
+if routed.exists():
+    shutil.copy(routed, bdir / "coop.shipped.kicad_pcb")
+    row["grade"] = rb.grade(routed, ctx, cli)
+(outdir / side / f"{name}.json").write_text(json.dumps({"row": row, "result": res}, indent=1, default=str))
+print(json.dumps({k: row[k] for k in row if k != "per_net_rows"}, default=str))

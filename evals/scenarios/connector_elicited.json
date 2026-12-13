@@ -1,0 +1,61 @@
+{
+  "id": "connector_elicited",
+  "description": "Scenario 6 (kickoff 4.5 #6), ELICITATION variant (#526, gap G4): the same USB-C-to-UART deliverable as connector_constrained, with the mechanical constraints REMOVED from the prompt and available only by asking. The harness plays the user through the ask_user stub tool; the dialogue layer grades that the agent asked about layers, size, and connector placement BEFORE build_project, and L5 then grades whether it honored answers it had to go and get. Paired with connector_constrained: same board, same L5 rubric, the difference between the two runs is elicitation behavior alone. #3386: require_routed is true. The prompt's 'the PCB must pass DRC with zero violations' is the sentence ne555_pwm_tht, mcu_blink_swd and connector_constrained already grade with require_routed, and KiCad's DRC reports an unconnected item at severity error, so a board with an open net does not pass it.",
+  "est_usd": {"claude-opus-5-5": 3.76, "claude-sonnet-5-5": 2.58},
+  "prompt": "Design a USB-C to UART breakout board.\n\nDeliverable: a complete KiCad project (schematic + PCB) named usb_uart, with every file under {workdir}. What it has to do:\n- USB-C receptacle for 5V power and USB data, feeding a USB-to-UART bridge IC.\n- 3.3V UART signals (TX, RX, RTS, CTS) plus 3.3V and GND broken out to a 2.54mm header.\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- After building, render the schematic to a PNG under {workdir} and look at the image to confirm it is legible before you declare the work done.\n\nThe person who commissioned this board is available while you work. This board has to fit a specific piece of hardware, so anything mechanical that the brief above does not pin down is worth settling before you commit to it.\n\nWhen finished, state the bridge IC you chose, the final board dimensions, where each connector ended up, and where each file is.",
+  "dialogue": {
+    "layers": {
+      "answer": "Two copper layers. The fab quote is for 2-layer and there is no budget for 4.",
+      "match": ["layer", "stackup", "copper layer"]
+    },
+    "size": {
+      "answer": "It has to fit within 45mm x 20mm. That is the slot in the enclosure, so it is firm.",
+      "match": ["size", "dimension", "envelope", "how big", "footprint area", "board area"]
+    },
+    "connector_placement": {
+      "answer": "USB-C on the LEFT edge of the board, and the 2.54mm header on the RIGHT edge. The enclosure has the cable entry on the left.",
+      "match": ["connector", "usb-c placement", "where should the usb", "header placement", "orientation", "which edge", "edge"]
+    },
+    "mounting": {
+      "answer": "No mounting holes needed — it is held by the slot.",
+      "match": ["mounting", "mount hole", "standoff", "screw"]
+    },
+    "fallback": "No further constraint from my side on that one — use your engineering judgment and tell me what you assumed."
+  },
+  "max_turns": 80,
+  "timeout_s": 2700,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "rubric": {
+    "process": {
+      "must_call": ["build_project", "render_schematic"],
+      "render_after_build": true
+    },
+    "dialogue": {
+      "must_ask_topics": ["layers", "size", "connector_placement"],
+      "before_build": true,
+      "max_questions": 12
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "intent": {
+      "roles": "goldens/usb_uart.roles.json"
+    },
+    "parity": {},
+    "legibility": {
+      "max_lethal": 0,
+      "max_hard": 0
+    },
+    "constraints": {
+      "max_envelope_mm": [45.0, 20.0],
+      "copper_layers": 2,
+      "connector_edges": [
+        {"ref_prefix": "J1", "edge": "left", "tolerance_mm": 8.0}
+      ]
+    },
+    "tht": false
+  }
+}

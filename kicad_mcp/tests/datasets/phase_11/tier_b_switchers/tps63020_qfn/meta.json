@@ -1,0 +1,17 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": null,
+  "part_number": "TPS63020",
+  "manufacturer": "Texas Instruments",
+  "package_family": "QFN-10",
+  "pin_count": 10,
+  "topology": "buck_boost",
+  "edge_case_tags": [
+    "buck_boost",
+    "mode_pins"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Canonical buck-boost; power-save mode pins.",
+  "tier": "switchers"
+}

@@ -1,0 +1,12 @@
+{
+  "model_id": "claude-fable-5-1",
+  "arm": "E",
+  "start_time": "2026-10-24T13:31:40-07:00",
+  "end_time": "2026-10-24T17:28:39-07:00",
+  "iterations": {
+    "builds": 5,
+    "routes": 2,
+    "final_build": "it5",
+    "final_route": "it5"
+  }
+}

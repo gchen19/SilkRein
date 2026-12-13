@@ -1,0 +1,7 @@
+{
+  "combo": {
+    "decap_power_hop": true,
+    "port_labels": true,
+    "power_avoid_wires": true
+  }
+}

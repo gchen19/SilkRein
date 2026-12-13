@@ -1,0 +1,13 @@
+{
+  "_comment": "Toy A2 — Two SOIC-8 ICs with a 0603 resistor R1 pinned between them. R1 is on the VCC + GND rails (so MST must include it), but the U1.1 ↔ U2.1 DATA signal has to route around R1's body. Failure mode: trace solver picks the straight horizontal route through R1's bbox.",
+  "parts": [
+    { "ref": "U1", "value": "DRV_A", "footprint": "SOIC-8", "at_mm": [50.80, 76.20] },
+    { "ref": "R1", "value": "10k",   "footprint": "0603",   "at_mm": [88.90, 76.20] },
+    { "ref": "U2", "value": "DRV_B", "footprint": "SOIC-8", "at_mm": [127.00, 76.20] }
+  ],
+  "nets": [
+    { "name": "VCC",  "nodes": [["U1", "8"], ["R1", "1"], ["U2", "8"]] },
+    { "name": "GND",  "nodes": [["U1", "4"], ["R1", "2"], ["U2", "4"]] },
+    { "name": "DATA", "nodes": [["U1", "1"], ["U2", "1"]] }
+  ]
+}

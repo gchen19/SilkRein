@@ -1,0 +1,202 @@
+name: CI
+
+# GitHub-hosted CI for the public repository.
+#
+# Everything here runs on `ubuntu-24.04` and provisions its own tools:
+# KiCad 10 from the official PPA, JDK 25 + the pinned Freerouting jar via
+# .github/provision_freerouting.py. Nothing assumes a persistent machine.
+#
+# Never add a `self-hosted` runner to this repository: on a public repo any
+# fork's pull request can run code on it.
+#
+# Not `ubuntu-latest`: on 26.04 the runner reads the amd64v3 package index,
+# where the KiCad 10 PPA has only the arch-independent libraries, so apt
+# installs Ubuntu's own KiCad 9 and every KiCad-10 file fails to load.
+#
+# This is the per-PR gate, sharded by .github/ci_shards.py: the default markers (`addopts` skips `slow`,
+# `freerouting`, `bbox`, `openems`, `sch_gd_heavy`). Those tiers run on
+# hosted runners too, nightly and weekly, in heavy.yml; macOS and Windows
+# smoke in ci-macos.yml / ci-windows.yml; the metered evals by hand in
+# paid-evals.yml.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  UV_VERSION: "0.11.32"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  leak-gate:
+    # Home directories, user@host, personal addresses, runner labels that are
+    # not GitHub's, keys, private-repo links and foreign #N refs: see the
+    # docstring of .github/leak_gate.py. The same check runs before a push from
+    # .githooks/pre-push. This is a required check on main.
+    name: leak gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read            # the newest issue/PR number, for the #N rule
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0          # the diff rules need the base and its commits
+          persist-credentials: false
+
+      - name: Leak gate
+        env:
+          # The exact list is a secret, because it IS the identifiers. A fork's
+          # PR (and Dependabot's) gets no secrets: the generic rules then stand
+          # alone. Anywhere else an empty secret is a misconfiguration.
+          LEAK_GATE_DENY: ${{ secrets.LEAK_GATE_DENY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          args=(--rev HEAD --max-issue-repo "$GITHUB_REPOSITORY")
+          if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && [ "$ACTOR" != "dependabot[bot]" ]; then
+            args+=(--require-exact)
+          fi
+          # What a PR adds: its checkout is the merge commit, whose first parent
+          # is the base. A push to main is a merged PR that passed this already,
+          # so it gets the tree rules only.
+          if [ "$EVENT" = pull_request ]; then
+            args+=(--diff "$(git rev-parse HEAD^1)")
+          fi
+          # An export PR (release/* from this repo) re-adds older text wholesale;
+          # it was already leak-scanned with the exact list before it was pushed,
+          # so its diff-only hits are warnings. Tree rules still fail it.
+          if [ "$EVENT" = pull_request ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] \
+             && [[ "$HEAD_REF" == release/* ]]; then
+            args+=(--diff-advisory)
+          fi
+          python3 -I .github/leak_gate.py "${args[@]}"
+
+  lint:
+    name: lint + ratchets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0          # the ratchets diff against the merge base
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: kicad_mcp/pyproject.toml
+
+      - name: Install
+        working-directory: kicad_mcp
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -e ".[dev]"
+
+      - name: ruff (hard gate)
+        working-directory: kicad_mcp
+        run: .venv/bin/python -m ruff check --config pyproject.toml kicad_mcp tests ../packages
+
+      - name: Ratchets (a change may not add lint, size, layer or version debt)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          PY=kicad_mcp/.venv/bin/python
+          $PY .github/lint_ratchet.py    --vs-base "$BASE"
+          $PY .github/size_ratchet.py    --vs-base "$BASE"
+          $PY .github/layer_ratchet.py   --vs-base "$BASE"
+          $PY .github/version_ratchet.py --vs-base "$BASE"
+          $PY .github/docstring_ratchet.py
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+
+      - name: uv.lock is current
+        run: uv lock --check
+
+  plan:
+    name: plan pytest shards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - id: plan
+        # stdlib only: the matrix is the plan's shape, not a collection.
+        run: echo "matrix=$(python .github/ci_shards.py matrix default)" >> "$GITHUB_OUTPUT"
+
+  test:
+    # The default suite is ~1,300 runner-minutes: one hosted job would hit its
+    # cap, so .github/ci_shards.py deals the files over parallel jobs.
+    needs: plan
+    name: pytest (default ${{ matrix.part }}/${{ matrix.parts }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      SILKROUTE_NO_NICE: "1"
+      # Four workers share a 4-vCPU runner: test_perf_baseline timed diff_boards
+      # at 2.2 s there against a 2.0 s floor (0.5 s alone). See the test.
+      KICAD_MCP_PERF_SLACK: "2"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hosted-env
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          freerouting: "true"
+      - name: Run
+        uses: ./.github/actions/run-shard
+        with:
+          lane: default
+          shard: ${{ matrix.shard }}
+          part: ${{ matrix.part }}
+          dist: ${{ matrix.dist }}
+          workers: ${{ matrix.workers }}
+          # One stack dump per test at most: on a hosted runner a dump can kill
+          # the worker it reads (three did in run 48593188373).
+          watchdog: "5400"
+
+  pytest:
+    # One stable check name for branch rules, whatever the shard count.
+    name: pytest (default markers)
+    needs: test
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.test.result }}
+        run: |
+          echo "shards: $RESULT"
+          [ "$RESULT" = success ]

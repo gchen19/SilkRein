@@ -1,0 +1,202 @@
+{
+ "p01": {
+  "pair": "p2310_bias_string",
+  "A": "base",
+  "B": "head"
+ },
+ "p02": {
+  "pair": "p2310_bus_with_third_consumer",
+  "A": "base",
+  "B": "head"
+ },
+ "p03": {
+  "pair": "p2310_tps546c25",
+  "A": "head",
+  "B": "base"
+ },
+ "p04": {
+  "pair": "p2310_boot_strap_button",
+  "A": "base",
+  "B": "head"
+ },
+ "p05": {
+  "pair": "p2387_bus_with_third_consumer",
+  "A": "head",
+  "B": "base"
+ },
+ "p06": {
+  "pair": "p2310_mcu_decoupling_congestion",
+  "A": "base",
+  "B": "head"
+ },
+ "p07": {
+  "pair": "p2310_debug_header_updi3",
+  "A": "base",
+  "B": "head"
+ },
+ "p08": {
+  "pair": "p2387_i2c_bidir_ports",
+  "A": "base",
+  "B": "head"
+ },
+ "p09": {
+  "pair": "ctl_p2310_hysteresis_comparator_base",
+  "A": "base",
+  "B": "base"
+ },
+ "p10": {
+  "pair": "p2310_push_pull_output",
+  "A": "base",
+  "B": "head"
+ },
+ "p11": {
+  "pair": "p2387_ldo_3v3_board",
+  "A": "base",
+  "B": "head"
+ },
+ "p12": {
+  "pair": "p2387_flasher_astable",
+  "A": "head",
+  "B": "base"
+ },
+ "p13": {
+  "pair": "p2387_mcu_decoupling_congestion",
+  "A": "base",
+  "B": "head"
+ },
+ "p14": {
+  "pair": "p2387_ferrite_bead_pi",
+  "A": "base",
+  "B": "head"
+ },
+ "p15": {
+  "pair": "p2310_hysteresis_comparator",
+  "A": "head",
+  "B": "base"
+ },
+ "p16": {
+  "pair": "ctl_p2387_ldo_3v3_board_head",
+  "A": "head",
+  "B": "head"
+ },
+ "p17": {
+  "pair": "p2310_signal_chain_3block",
+  "A": "base",
+  "B": "head"
+ },
+ "p18": {
+  "pair": "p2310_usb_front_end_c",
+  "A": "head",
+  "B": "base"
+ },
+ "p19": {
+  "pair": "p2310_mosfet_high_side_switch",
+  "A": "head",
+  "B": "base"
+ },
+ "p20": {
+  "pair": "p2387_diff_pair_mirror",
+  "A": "head",
+  "B": "base"
+ },
+ "p21": {
+  "pair": "p2310_signal_bus_crossing",
+  "A": "head",
+  "B": "base"
+ },
+ "p22": {
+  "pair": "p2310_led_single_sink",
+  "A": "base",
+  "B": "head"
+ },
+ "p23": {
+  "pair": "p2310_diff_pair_mirror",
+  "A": "head",
+  "B": "base"
+ },
+ "p24": {
+  "pair": "ctl_p2310_mcu_vcap_base",
+  "A": "base",
+  "B": "base"
+ },
+ "p25": {
+  "pair": "p2387_qspi_flash_quad",
+  "A": "base",
+  "B": "head"
+ },
+ "p26": {
+  "pair": "p2310_mcu_dec_bank",
+  "A": "base",
+  "B": "head"
+ },
+ "p27": {
+  "pair": "p2387_debug_header_updi3",
+  "A": "head",
+  "B": "base"
+ },
+ "p28": {
+  "pair": "p2310_debug_header_cortex10",
+  "A": "base",
+  "B": "head"
+ },
+ "p29": {
+  "pair": "p2310_crystal_rotated",
+  "A": "base",
+  "B": "head"
+ },
+ "p30": {
+  "pair": "ctl_p2387_flasher_astable_head",
+  "A": "head",
+  "B": "head"
+ },
+ "p31": {
+  "pair": "p2310_wheatstone_bridge_rail",
+  "A": "head",
+  "B": "base"
+ },
+ "p32": {
+  "pair": "p2310_i2c_pullup_pair",
+  "A": "base",
+  "B": "head"
+ },
+ "p33": {
+  "pair": "p2387_bq25622_charger",
+  "A": "head",
+  "B": "base"
+ },
+ "p34": {
+  "pair": "p2310_bjt_current_mirror",
+  "A": "head",
+  "B": "base"
+ },
+ "p35": {
+  "pair": "p2310_lm2662",
+  "A": "base",
+  "B": "head"
+ },
+ "p36": {
+  "pair": "p2387_debug_header_bdm26",
+  "A": "head",
+  "B": "base"
+ },
+ "p37": {
+  "pair": "p2310_mcu_vcap",
+  "A": "head",
+  "B": "base"
+ },
+ "p38": {
+  "pair": "p2310_crystal_lse_32k",
+  "A": "head",
+  "B": "base"
+ },
+ "p39": {
+  "pair": "p2310_flasher_astable",
+  "A": "base",
+  "B": "head"
+ },
+ "p40": {
+  "pair": "p2310_window_comparator",
+  "A": "base",
+  "B": "head"
+ }
+}

@@ -1,0 +1,22 @@
+[
+  {"pid": "r00", "prefer": "B", "confidence": "low", "reason": "B groups parts around IC; A sprawls with long wires, both have label overlaps"},
+  {"pid": "r01", "prefer": "B", "confidence": "medium", "reason": "B cleaner ICL7660 area; A has VCC label over pin and looping wires"},
+  {"pid": "r02", "prefer": "B", "confidence": "medium", "reason": "B wired coherently; A scattered with overlapping net labels near R41"},
+  {"pid": "r03", "prefer": "A", "confidence": "low", "reason": "B piles decoupling caps into illegible overlapping cluster"},
+  {"pid": "r04", "prefer": "B", "confidence": "low", "reason": "B more compact around converter; A spreads test points very widely"},
+  {"pid": "r05", "prefer": "B", "confidence": "medium", "reason": "B places caps near IC; A scatters parts far from IC"},
+  {"pid": "r06", "prefer": "A", "confidence": "medium", "reason": "B has heavily overlapping text on IC10 and around R57/C75"},
+  {"pid": "r07", "prefer": "tie", "confidence": "low", "reason": "Both scattered with piled labels at U4 left pins"},
+  {"pid": "r08", "prefer": "B", "confidence": "low", "reason": "A has more overlapping labels on crowded connectors; B more legible"},
+  {"pid": "r09", "prefer": "A", "confidence": "low", "reason": "B crowds C6/C7 with overlapping text; A more legible"},
+  {"pid": "r10", "prefer": "B", "confidence": "medium", "reason": "A has heavy text/wire pileup at op-amp and transistors"},
+  {"pid": "r11", "prefer": "B", "confidence": "medium", "reason": "B cleaner routing to U52; A has label overlap at HOLD pin"},
+  {"pid": "r12", "prefer": "B", "confidence": "high", "reason": "A stacks capacitors on top of each other, illegible"},
+  {"pid": "r13", "prefer": "tie", "confidence": "high", "reason": "Sheets appear identical"},
+  {"pid": "r14", "prefer": "tie", "confidence": "high", "reason": "Sheets appear identical"},
+  {"pid": "r15", "prefer": "B", "confidence": "medium", "reason": "A rotated J6 with overlapping pin labels; B more legible"},
+  {"pid": "r16", "prefer": "tie", "confidence": "high", "reason": "Sheets appear identical"},
+  {"pid": "r17", "prefer": "A", "confidence": "high", "reason": "B crams passives into overlapping illegible pile near IC"},
+  {"pid": "r18", "prefer": "A", "confidence": "high", "reason": "A neat cap row; B overlapping values and cluttered cluster"},
+  {"pid": "r19", "prefer": "A", "confidence": "low", "reason": "B has long wires parallel to J6 pins and scattered parts"}
+]

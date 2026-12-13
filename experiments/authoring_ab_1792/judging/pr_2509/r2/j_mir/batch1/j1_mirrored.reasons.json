@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "The two drawings differ only in where the power flag on the C4 VDD net sits: at the left end of the wire in LEFT, below the VDD arrow in RIGHT. In both it is clearly attached to the right net, and nothing else changes connectivity, legibility or layout.",
+ "b1_pair_02": "The two drawings appear identical, with the same layout, the same label overlaps (PA12/USB_DP against PB6) and the same wiring, so neither communicates the circuit better.",
+ "b1_pair_03": "Both drawings are effectively the same: the parts, wiring and label placement match, with the same C4 text crowding and the same long BOOT0 wire run in each, so neither communicates the circuit better.",
+ "b1_pair_04": "The two drawings are nearly identical. LEFT keeps the power flag clearly apart on the VDD wire, while RIGHT crowds the flag against the +3V3 arrow at the C1 junction, making that node slightly harder to read.",
+ "b1_pair_05": "The two drawings look identical: same placement, same wiring and same label positions. Both share the same flaws, including the CC1/CC2 wires crossing the USB_DM/DP_CONN labels and the PB3/PA12 pin names overlapping inside U1, so neither communicates better.",
+ "b1_pair_06": "The two drawings are essentially identical. The only difference is the orientation of the power flag beside +3V3, which does not change how clearly the connectivity or labels read."
+}

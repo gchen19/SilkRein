@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "The LEFT and RIGHT layouts appear identical in placement, routing, vias and pours, with no meaningful difference to separate them.",
+ "b1_pair_02": "RIGHT moves the stray 100nF decoupling cap (C15) from its isolated spot in LEFT to beside the RP2040. This removes LEFT's long zig-zag bottom-layer track and its extra via, so RIGHT has tighter decoupling and cleaner routing.",
+ "b1_pair_03": "In LEFT the RUN switch SW2's top pads and the nearby R8/RUN pad appear to have no track, so that net looks unrouted. RIGHT routes this net from the R8 area down to SW2 and adds the remaining connections, so its routing looks complete.",
+ "b1_pair_04": "Both sides show the same layout: placement, routing on F.Cu and B.Cu, vias and pours match, with no meaningful difference found.",
+ "b1_pair_05": "Both sides look like the same layout: placement, routing, vias and pours match on every layer, with no visible difference in manufacturability, electrical quality or craft.",
+ "b1_pair_06": "The two layouts look identical in placement, routing, ground pour, vias and silkscreen, so neither has a meaningful advantage.",
+ "b1_pair_07": "The two layouts look identical in placement, routing and layer use, with no visible differences.",
+ "b1_pair_08": "Placement and routing are the same on both boards, but RIGHT has a B.Cu ground pour that connects the ground vias and pads. On LEFT those vias are isolated with no track or pour, so ground looks unrouted."
+}

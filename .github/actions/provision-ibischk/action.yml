@@ -1,0 +1,55 @@
+name: Provision ibischk (IBIS golden parser)
+description: >
+  SR-2695. Installs the IBIS Open Forum's ibischk 8.0.0 (Linux x86-64) through
+  .github/provision_ibischk.py and exports IBISCHK_BIN through $GITHUB_ENV,
+  so tests/test_ibischk_crosscheck_2636.py runs instead of skipping.
+
+  Owner decision 2026-11-24 (issue SR-2695): the Linux self-hosted runners only
+  — no Windows or macOS fetch. The script sends a browser User-Agent (ibis.org
+  answers urllib/curl with HTTP 406) and downloading accepts the IBIS Binary
+  Code License; both were authorised by the owner for CI.
+
+  Cached per runner: the install lives in the runner user's
+  ~/.local/opt/ibischk/8.0.0, outside the job workspace, and the script exits
+  0 without a request when the executable there carries the published SHA-1.
+  So ibis.org sees one request per runner, not one per job. The binary is
+  never committed and never uploaded as an artifact.
+
+  Failure policy:
+    exit 0  -> export IBISCHK_BIN; the cross-check runs.
+    exit 3  -> transient (no connection, timeout, truncated body, HTTP 5xx):
+               a ::warning:: and NO export, so the cross-check skips for
+               this job and the lane stays green. An ibis.org outage is not a
+               defect in the PR under test, and the next job retries.
+    other   -> fail the step. A digest mismatch, an HTTP 4xx, or a different
+               file at the cache path means the pinned download itself has
+               changed, and silently skipping would hide that forever.
+
+runs:
+  using: composite
+  steps:
+    - name: Provision ibischk and export IBISCHK_BIN (SR-2695, Linux x86-64 only)
+      if: runner.os == 'Linux' && runner.arch == 'X64'
+      shell: bash
+      run: |
+        rc=0
+        out=$(kicad_mcp/.venv/bin/python .github/provision_ibischk.py) || rc=$?
+        echo "$out"
+        case "$rc" in
+          0)
+            bin=$(printf '%s\n' "$out" | sed -n 's/^IBISCHK_BIN=//p' | tail -n 1)
+            if [ -z "$bin" ] || [ ! -x "$bin" ]; then
+              echo "::error::provision_ibischk.py exited 0 but named no executable IBISCHK_BIN ('$bin')"
+              exit 1
+            fi
+            echo "IBISCHK_BIN=$bin" >> "$GITHUB_ENV"
+            echo "IBISCHK_BIN=$bin exported; the IBIS cross-check will run in this job."
+            ;;
+          3)
+            echo "::warning::ibischk download failed transiently — IBISCHK_BIN not set, the IBIS cross-check (test_ibischk_crosscheck_2636.py) SKIPS in this job (SR-2695)."
+            ;;
+          *)
+            echo "::error::provision_ibischk.py exited $rc — the pinned ibischk download changed or the cache path holds a different file (SR-2695)."
+            exit "$rc"
+            ;;
+        esac

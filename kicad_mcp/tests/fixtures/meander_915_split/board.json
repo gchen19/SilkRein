@@ -1,0 +1,37 @@
+{
+ "antenna_ref": "AE1",
+ "arm_mm": 73.3687,
+ "board_l_mm": 90.0,
+ "board_w_mm": 74.3,
+ "counterpoise": [
+  0.5,
+  0.5,
+  89.5,
+  60.0
+ ],
+ "footprint": "kicad_mcp:IFA_915MHz_meander",
+ "ground_inset_mm": 0.5,
+ "height_mm": 5.0,
+ "keepout": [
+  0.0,
+  60.0,
+  90.0,
+  74.3
+ ],
+ "laminate": {
+  "epsilon_r": 4.4,
+  "loss_tangent": null,
+  "lossless": true,
+  "material": null
+ },
+ "match": null,
+ "port": {
+  "at": [
+   6.471088,
+   30.0
+  ],
+  "axis": "x",
+  "width_mm": 1.490845
+ },
+ "solder_mask": null
+}

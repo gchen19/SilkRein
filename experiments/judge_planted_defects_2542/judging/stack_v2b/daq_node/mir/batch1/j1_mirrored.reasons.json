@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Both sides show essentially the same placement, routing, stackup and pours, with no meaningful electrical or manufacturability difference between them.",
+ "b1_pair_02": "Placement, routing, layer stackup and pours look essentially identical on both sides, with no meaningful electrical or manufacturability difference visible.",
+ "b1_pair_03": "The two layouts are nearly identical. LEFT's SWD lines hop between layers through a chain of extra vias near the connector, while RIGHT routes them as clean continuous diagonals with fewer vias.",
+ "b1_pair_04": "The two layouts are nearly identical, but RIGHT routes several signal tracks on In1.Cu, cutting into the inner ground plane. LEFT keeps that plane unbroken, giving a cleaner return path.",
+ "b1_pair_05": "Both sides show the same placement, routing, four-layer stackup and pours, with no meaningful difference in manufacturability, electrical layout or craft.",
+ "b1_pair_06": "Both layouts look essentially identical in placement, routing, stackup and power paths, with no meaningful electrical or manufacturability difference visible.",
+ "b1_pair_07": "RIGHT has a solid poured In1.Cu plane, so its many ground stitching vias actually connect to something. LEFT's In1.Cu is empty apart from via pads, which suggests those ground connections are unrouted, or at best leaves the board without a solid ground return. Placement and routing otherwise look the same on both.",
+ "b1_pair_08": "The two layouts are nearly identical, except that LEFT's In1.Cu ground plane has a slot cut into it near the MCU, which breaks the return path. RIGHT keeps that plane solid.",
+ "b1_pair_09": "Both sides show the same placement, layer stackup and routing, with only negligible differences in the bottom-layer power track path, so neither layout is meaningfully better.",
+ "b1_pair_10": "Both layouts are essentially identical in placement, routing, layer use and ground planes. The only visible differences are trivial bottom-layer routing variations near the ADC area, which do not change manufacturability, electrical quality or craft.",
+ "b1_pair_11": "Both layouts appear essentially identical in placement, routing, layer usage and pours, with no meaningful difference in manufacturability, electrical quality or craft that could be made out.",
+ "b1_pair_12": "The two layouts are nearly identical. The visible difference is that the right board moves one decoupling cap on U1's left side further from the MCU supply pins, while the left keeps it tight to the IC.",
+ "b1_pair_13": "The two boards are nearly identical. The difference is the 12 MHz crystal: LEFT keeps it and its load caps close to the MCU, while RIGHT moves it down beside the RUN switch, which needs longer clock tracks."
+}

@@ -1,0 +1,37 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/rc_filter_masked.t0/rc_filter_masked/20261204_123407Z_claude-opus-5-5_0a53dcb9e_3homy6bu",
+ "scenario": "rc_filter_masked",
+ "arm": "search",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 3.3,
+   "eval_ok": true,
+   "eval_passes": 6,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 6,
+   "cpu_s": 4.7,
+   "wall_s": 5.0,
+   "load": 22.8
+  },
+  {
+   "n": 1,
+   "eval_s": 4.3,
+   "eval_ok": true,
+   "eval_passes": 6,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 6,
+   "cpu_s": 5.5,
+   "wall_s": 5.9,
+   "load": 24.5
+  }
+ ]
+}

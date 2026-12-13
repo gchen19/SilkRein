@@ -1,0 +1,127 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/soc_bringup_straps.t0/soc_bringup_straps/20261204_134114Z_claude-opus-5-5_0a53dcb9e_b3h9ggcy",
+ "scenario": "soc_bringup_straps",
+ "arm": "search",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 3.1,
+   "eval_ok": true,
+   "eval_passes": 6,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 6,
+   "cpu_s": 3.3,
+   "wall_s": 3.2,
+   "load": 5.1
+  },
+  {
+   "n": 1,
+   "eval_s": 81.3,
+   "eval_ok": false,
+   "eval_passes": null,
+   "ok": false,
+   "error": null,
+   "how": "searched",
+   "sheets": {
+    "mcu_and_sensor_and_shifter_p1": "searched",
+    "mcu_and_sensor_and_shifter_p2": "searched",
+    "mcu_and_sensor_and_shifter_p3": "searched",
+    "power_and_usb_p1": "searched",
+    "power_and_usb_p2": "searched"
+   },
+   "reused_1231": null,
+   "passes": 86,
+   "cpu_s": 107.3,
+   "wall_s": 107.9,
+   "load": 10.4
+  },
+  {
+   "n": 2,
+   "eval_s": 81.4,
+   "eval_ok": true,
+   "eval_passes": 86,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": {
+    "mcu_and_sensor_and_shifter_p1": "searched",
+    "mcu_and_sensor_and_shifter_p2": "searched",
+    "mcu_and_sensor_and_shifter_p3": "searched",
+    "power_and_usb_p1": "searched",
+    "power_and_usb_p2": "searched"
+   },
+   "reused_1231": null,
+   "passes": 86,
+   "cpu_s": 106.0,
+   "wall_s": 106.5,
+   "load": 6.9
+  },
+  {
+   "n": 3,
+   "eval_s": 91.7,
+   "eval_ok": true,
+   "eval_passes": 105,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": {
+    "mcu_and_sensor_and_shifter_p1": "searched",
+    "mcu_and_sensor_and_shifter_p2": "searched",
+    "mcu_and_sensor_and_shifter_p3": "searched",
+    "power_and_usb_p1": "searched",
+    "power_and_usb_p2": "searched"
+   },
+   "reused_1231": null,
+   "passes": 105,
+   "cpu_s": 116.6,
+   "wall_s": 116.6,
+   "load": 5.5
+  },
+  {
+   "n": 4,
+   "eval_s": 71.2,
+   "eval_ok": true,
+   "eval_passes": 104,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": {
+    "mcu_and_sensor_and_shifter_p1": "searched",
+    "mcu_and_sensor_and_shifter_p2": "searched",
+    "mcu_and_sensor_and_shifter_p3": "searched",
+    "power_and_usb_p1": "searched",
+    "power_and_usb_p2": "searched"
+   },
+   "reused_1231": null,
+   "passes": 104,
+   "cpu_s": 97.5,
+   "wall_s": 97.6,
+   "load": 5.5
+  },
+  {
+   "n": 5,
+   "eval_s": 71.4,
+   "eval_ok": true,
+   "eval_passes": 104,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": {
+    "mcu_and_sensor_and_shifter_p1": "searched",
+    "mcu_and_sensor_and_shifter_p2": "searched",
+    "mcu_and_sensor_and_shifter_p3": "searched",
+    "power_and_usb_p1": "searched",
+    "power_and_usb_p2": "searched"
+   },
+   "reused_1231": null,
+   "passes": 104,
+   "cpu_s": 102.0,
+   "wall_s": 102.1,
+   "load": 5.8
+  }
+ ]
+}

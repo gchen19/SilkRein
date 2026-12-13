@@ -1,0 +1,612 @@
+[
+ {
+  "fixture": "bga100_stm32f103",
+  "arm": "krt",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 2,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 26,
+   "drc_errors": 0,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 9,
+    "B.Cu": 8
+   },
+   "plane_nets_crossing_by_layer": {
+    "B.Cu": [
+     "+3V3"
+    ],
+    "F.Cu": [
+     "GND"
+    ]
+   },
+   "signal_layers_used": 2,
+   "signal_layers_used_off_plane": 2,
+   "signal_on_plane_layers": {},
+   "ball_nets": 23,
+   "signal_ball_nets": 21,
+   "open_ball_nets": [
+    "GND",
+    "NRST",
+    "VDDA"
+   ],
+   "open_signal_ball_nets": [
+    "NRST",
+    "VDDA"
+   ],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 61,
+   "via_layers": {
+    "F.Cu-B.Cu": 61
+   }
+  }
+ },
+ {
+  "fixture": "bga100_stm32f103",
+  "arm": "fr",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 2,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 26,
+   "drc_errors": 0,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 12,
+    "B.Cu": 1
+   },
+   "plane_nets_crossing_by_layer": {
+    "F.Cu": [
+     "GND"
+    ]
+   },
+   "signal_layers_used": 2,
+   "signal_layers_used_off_plane": 2,
+   "signal_on_plane_layers": {},
+   "ball_nets": 23,
+   "signal_ball_nets": 21,
+   "open_ball_nets": [
+    "+3V3",
+    "BOOT0",
+    "BOOT1",
+    "GND",
+    "PA0",
+    "PA1",
+    "PA2",
+    "PA4",
+    "PA5",
+    "PA6",
+    "PA9",
+    "VDDA"
+   ],
+   "open_signal_ball_nets": [
+    "BOOT0",
+    "BOOT1",
+    "PA0",
+    "PA1",
+    "PA2",
+    "PA4",
+    "PA5",
+    "PA6",
+    "PA9",
+    "VDDA"
+   ],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 32,
+   "via_layers": {
+    "F.Cu-B.Cu": 32
+   }
+  }
+ },
+ {
+  "fixture": "bga100_stm32f103",
+  "arm": "krt_long",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 2,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 1,
+   "drc_errors": 0,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 10,
+    "B.Cu": 11
+   },
+   "plane_nets_crossing_by_layer": {
+    "B.Cu": [
+     "+3V3",
+     "GND"
+    ],
+    "F.Cu": [
+     "GND"
+    ]
+   },
+   "signal_layers_used": 2,
+   "signal_layers_used_off_plane": 2,
+   "signal_on_plane_layers": {},
+   "ball_nets": 23,
+   "signal_ball_nets": 21,
+   "open_ball_nets": [
+    "PA5"
+   ],
+   "open_signal_ball_nets": [
+    "PA5"
+   ],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 100,
+   "via_layers": {
+    "F.Cu-B.Cu": 100
+   }
+  }
+ },
+ {
+  "fixture": "bga100_stm32f103",
+  "arm": "fr_long",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 2,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 7,
+   "drc_errors": 0,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 12,
+    "B.Cu": 7
+   },
+   "plane_nets_crossing_by_layer": {
+    "F.Cu": [
+     "GND"
+    ]
+   },
+   "signal_layers_used": 2,
+   "signal_layers_used_off_plane": 2,
+   "signal_on_plane_layers": {},
+   "ball_nets": 23,
+   "signal_ball_nets": 21,
+   "open_ball_nets": [
+    "+3V3",
+    "GND",
+    "PA0",
+    "PA1",
+    "PA2",
+    "PA4"
+   ],
+   "open_signal_ball_nets": [
+    "PA0",
+    "PA1",
+    "PA2",
+    "PA4"
+   ],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 73,
+   "via_layers": {
+    "F.Cu-B.Cu": 73
+   }
+  }
+ },
+ {
+  "fixture": "bga216_stm32f429_sdram",
+  "arm": "krt",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 4,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 152,
+   "drc_errors": 0,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 13,
+    "In3.Cu": 13,
+    "In4.Cu": 14,
+    "B.Cu": 11
+   },
+   "plane_nets_crossing_by_layer": {},
+   "signal_layers_used": 4,
+   "signal_layers_used_off_plane": 4,
+   "signal_on_plane_layers": {},
+   "ball_nets": 59,
+   "signal_ball_nets": 57,
+   "open_ball_nets": [
+    "+3V3",
+    "GND",
+    "NRST",
+    "OSC_IN",
+    "SD_A7",
+    "SD_BA0",
+    "SD_DQ3",
+    "VDDA"
+   ],
+   "open_signal_ball_nets": [
+    "NRST",
+    "OSC_IN",
+    "SD_A7",
+    "SD_BA0",
+    "SD_DQ3",
+    "VDDA"
+   ],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 91,
+   "via_layers": {
+    "F.Cu-B.Cu": 91
+   }
+  }
+ },
+ {
+  "fixture": "bga216_stm32f429_sdram",
+  "arm": "krt_long",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 4,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 8,
+   "drc_errors": 1,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 17,
+    "In3.Cu": 11,
+    "In4.Cu": 13,
+    "B.Cu": 12
+   },
+   "plane_nets_crossing_by_layer": {
+    "F.Cu": [
+     "GND"
+    ],
+    "In4.Cu": [
+     "GND"
+    ]
+   },
+   "signal_layers_used": 4,
+   "signal_layers_used_off_plane": 4,
+   "signal_on_plane_layers": {},
+   "ball_nets": 59,
+   "signal_ball_nets": 57,
+   "open_ball_nets": [
+    "GND",
+    "PA4",
+    "SD_A7",
+    "SD_A9",
+    "SD_BA0",
+    "SD_DQ14",
+    "SD_DQ3",
+    "SD_DQ6"
+   ],
+   "open_signal_ball_nets": [
+    "PA4",
+    "SD_A7",
+    "SD_A9",
+    "SD_BA0",
+    "SD_DQ14",
+    "SD_DQ3",
+    "SD_DQ6"
+   ],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 155,
+   "via_layers": {
+    "F.Cu-B.Cu": 155
+   }
+  }
+ },
+ {
+  "fixture": "ufbga81_stm32u073_hdi",
+  "arm": "krt",
+  "estimate": {
+   "estimate": "walled",
+   "signal_layers_needed": null,
+   "signal_layers_needed_for_the_rest": 2,
+   "signal_layers_available": 4,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": false,
+   "reason": "the 8 through vias of ring 3 fill all 8 of its sites with 0 tracks between two of them (pitch - via = 0.2 mm, one track needs 0.3): 1 signal ball(s) inside (E5) cannot leave on any number of layers with through vias. The rest need 2 signal layer(s)",
+   "trapped": [
+    "E5"
+   ]
+  },
+  "routed": {
+   "unconnected": 15,
+   "drc_errors": 38,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 6,
+    "In3.Cu": 5,
+    "In4.Cu": 2
+   },
+   "plane_nets_crossing_by_layer": {
+    "F.Cu": [
+     "+3V3"
+    ]
+   },
+   "signal_layers_used": 3,
+   "signal_layers_used_off_plane": 3,
+   "signal_on_plane_layers": {},
+   "ball_nets": 27,
+   "signal_ball_nets": 25,
+   "open_ball_nets": [
+    "GND",
+    "PA1",
+    "PA5",
+    "PB0",
+    "PB9",
+    "PC5",
+    "PC7",
+    "PC8",
+    "PD1",
+    "PD2",
+    "PD3",
+    "PE3",
+    "PE8",
+    "SWCLK",
+    "USB_DP"
+   ],
+   "open_signal_ball_nets": [
+    "PA1",
+    "PA5",
+    "PB0",
+    "PB9",
+    "PC5",
+    "PC7",
+    "PC8",
+    "PD1",
+    "PD2",
+    "PD3",
+    "PE3",
+    "PE8",
+    "SWCLK",
+    "USB_DP"
+   ],
+   "drc_errors_in_field_by_type": {
+    "hole_clearance": 8
+   },
+   "drc_error_items_in_field_by_net": {
+    "OSC_OUT": 3,
+    "+3V3": 2,
+    "unconnected-(U1-PC14-PadC2)": 2,
+    "OSC_IN": 2,
+    "unconnected-(U1-PC15-PadC1)": 2,
+    "PD12": 1,
+    "NRST": 1
+   },
+   "vias": 50,
+   "via_layers": {
+    "F.Cu-B.Cu": 50
+   },
+   "trapped_nets": {
+    "PC8": {
+     "open": true,
+     "drc_error_items_in_field": 0,
+     "crossing_layers": []
+    }
+   }
+  }
+ },
+ {
+  "fixture": "ufbga81_stm32u073_hdi",
+  "arm": "fr",
+  "estimate": {
+   "estimate": "walled",
+   "signal_layers_needed": null,
+   "signal_layers_needed_for_the_rest": 2,
+   "signal_layers_available": 4,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": false,
+   "reason": "the 8 through vias of ring 3 fill all 8 of its sites with 0 tracks between two of them (pitch - via = 0.2 mm, one track needs 0.3): 1 signal ball(s) inside (E5) cannot leave on any number of layers with through vias. The rest need 2 signal layer(s)",
+   "trapped": [
+    "E5"
+   ]
+  },
+  "routed": {
+   "unconnected": 17,
+   "drc_errors": 7,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 8,
+    "In3.Cu": 1,
+    "In4.Cu": 3,
+    "B.Cu": 2
+   },
+   "plane_nets_crossing_by_layer": {
+    "F.Cu": [
+     "+3V3"
+    ]
+   },
+   "signal_layers_used": 4,
+   "signal_layers_used_off_plane": 4,
+   "signal_on_plane_layers": {},
+   "ball_nets": 27,
+   "signal_ball_nets": 25,
+   "open_ball_nets": [
+    "+3V3",
+    "GND",
+    "NRST",
+    "OSC_IN",
+    "PA1",
+    "PA5",
+    "PB0",
+    "PC5",
+    "PC8",
+    "PD1",
+    "PD3",
+    "PE8",
+    "SWCLK",
+    "USB_DP"
+   ],
+   "open_signal_ball_nets": [
+    "NRST",
+    "OSC_IN",
+    "PA1",
+    "PA5",
+    "PB0",
+    "PC5",
+    "PC8",
+    "PD1",
+    "PD3",
+    "PE8",
+    "SWCLK",
+    "USB_DP"
+   ],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 38,
+   "via_layers": {
+    "F.Cu-B.Cu": 38
+   },
+   "trapped_nets": {
+    "PC8": {
+     "open": true,
+     "drc_error_items_in_field": 0,
+     "crossing_layers": []
+    }
+   }
+  }
+ },
+ {
+  "fixture": "ufbga81_stm32u073_hdi",
+  "arm": "krt_long",
+  "estimate": {
+   "estimate": "walled",
+   "signal_layers_needed": null,
+   "signal_layers_needed_for_the_rest": 2,
+   "signal_layers_available": 4,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": false,
+   "reason": "the 8 through vias of ring 3 fill all 8 of its sites with 0 tracks between two of them (pitch - via = 0.2 mm, one track needs 0.3): 1 signal ball(s) inside (E5) cannot leave on any number of layers with through vias. The rest need 2 signal layer(s)",
+   "trapped": [
+    "E5"
+   ]
+  },
+  "routed": {
+   "unconnected": 10,
+   "drc_errors": 36,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 6,
+    "In3.Cu": 7,
+    "In4.Cu": 3,
+    "B.Cu": 2
+   },
+   "plane_nets_crossing_by_layer": {
+    "F.Cu": [
+     "+3V3"
+    ]
+   },
+   "signal_layers_used": 4,
+   "signal_layers_used_off_plane": 4,
+   "signal_on_plane_layers": {},
+   "ball_nets": 27,
+   "signal_ball_nets": 25,
+   "open_ball_nets": [
+    "GND",
+    "PA1",
+    "PA5",
+    "PB0",
+    "PB9",
+    "PC5",
+    "PC7",
+    "PD3",
+    "PE8",
+    "USB_DP"
+   ],
+   "open_signal_ball_nets": [
+    "PA1",
+    "PA5",
+    "PB0",
+    "PB9",
+    "PC5",
+    "PC7",
+    "PD3",
+    "PE8",
+    "USB_DP"
+   ],
+   "drc_errors_in_field_by_type": {
+    "hole_clearance": 18
+   },
+   "drc_error_items_in_field_by_net": {
+    "PD2": 5,
+    "PE3": 4,
+    "+3V3": 4,
+    "OSC_OUT": 3,
+    "PB13": 3,
+    "unconnected-(U1-PC15-PadC1)": 2,
+    "GND": 2,
+    "unconnected-(U1-PC14-PadC2)": 2,
+    "OSC_IN": 2,
+    "SWCLK": 1,
+    "PD1": 1,
+    "NRST": 1
+   },
+   "vias": 56,
+   "via_layers": {
+    "F.Cu-B.Cu": 56
+   },
+   "trapped_nets": {
+    "PC8": {
+     "open": false,
+     "drc_error_items_in_field": 1,
+     "crossing_layers": [
+      "B.Cu"
+     ]
+    }
+   }
+  }
+ }
+]

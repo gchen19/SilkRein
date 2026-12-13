@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "bus_with_clearance",
+ "spec": "datasets/trace_vs_body/bus_with_clearance.spec.json",
+ "spec_sha256": "97421a6eee9c0b71553fc719967e16717f6837485b331d2d15cde9567b027f89"
+}

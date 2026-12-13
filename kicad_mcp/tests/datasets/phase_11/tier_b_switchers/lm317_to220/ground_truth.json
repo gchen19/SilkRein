@@ -1,0 +1,41 @@
+{
+  "part_number": "LM317",
+  "manufacturer": "Texas Instruments",
+  "package": "TO-220 (KCS/KCT, 3-pin)",
+  "topology": "ldo_adjustable",
+  "primary_part": "U1",
+  "source_pages": [1, 5],
+  "primary_part_pinmap": {
+    "ADJ": "1",
+    "OUTPUT": "2",
+    "INPUT": "3"
+  },
+  "parts": [
+    {"ref": "U1", "type": "LM317", "role": "regulator"},
+    {"ref": "C1", "type": "capacitor", "role": "input_bypass"},
+    {"ref": "C2", "type": "capacitor", "role": "output_decoupling"},
+    {"ref": "R1", "type": "resistor", "role": "set_resistor"},
+    {"ref": "R2", "type": "resistor", "role": "adjust_resistor"}
+  ],
+  "nets": [
+    {"name": "VIN",  "nodes": [["U1", "INPUT"], ["C1", "1"]], "confidence": "high"},
+    {"name": "VOUT", "nodes": [["U1", "OUTPUT"], ["C2", "1"], ["R1", "1"]], "confidence": "high"},
+    {"name": "ADJ",  "nodes": [["U1", "ADJ"], ["R1", "2"], ["R2", "1"]], "confidence": "high"},
+    {"name": "GND",  "nodes": [["C1", "2"], ["C2", "2"], ["R2", "2"]], "confidence": "high"}
+  ],
+  "recommended_values": {
+    "C1": "0.1uF",
+    "C2": "1uF",
+    "R1": "240",
+    "R2": "5k"
+  },
+  "design_dependent_values": ["R2"],
+  "io_ports": ["VIN", "VOUT", "GND"],
+  "notes": "Classic 3-pin adjustable positive regulator, TO-220. Vout = 1.25 V * (1 + R2/R1) + I_ADJ*R2 (Eq 1, p1). R1 (240 ohm) is the fixed set resistor between OUTPUT and ADJ; R2 (shown as a 5 k pot) from ADJ to GND sets the output (design-dependent). KEY QUIRK: the LM317 has NO ground pin -- it is a floating 3-terminal regulator, so the GND net ties ONLY the external caps and the bottom of R2; the IC itself never connects to GND. C1 (0.1 uF input bypass) is needed only if the device is >6 in from the filter caps; C2 (1 uF output) is optional for transient response -- both included for a robust template. The TO-220 TAB is electrically OUTPUT (pin 2).",
+  "quirks": [
+    "no_ground_pin_floating_regulator",
+    "adjustable_divider_R1_fixed_R2_sets_vout",
+    "input_output_caps_marked_optional",
+    "to220_tab_is_output_pin2"
+  ]
+}

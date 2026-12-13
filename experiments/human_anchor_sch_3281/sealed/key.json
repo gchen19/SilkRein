@@ -1,0 +1,202 @@
+{
+ "p01": {
+  "pair": "r2_atmega32u4",
+  "A": "base",
+  "B": "head"
+ },
+ "p02": {
+  "pair": "r3_stm32f072",
+  "A": "base",
+  "B": "head"
+ },
+ "p03": {
+  "pair": "r2_usb2514b",
+  "A": "head",
+  "B": "base"
+ },
+ "p04": {
+  "pair": "r3_rp2350b",
+  "A": "base",
+  "B": "head"
+ },
+ "p05": {
+  "pair": "r2_mcp2515",
+  "A": "base",
+  "B": "head"
+ },
+ "p06": {
+  "pair": "r3_pic18f45k50",
+  "A": "head",
+  "B": "base"
+ },
+ "p07": {
+  "pair": "r4_tusb2036",
+  "A": "base",
+  "B": "head"
+ },
+ "p08": {
+  "pair": "r2_lan8720a",
+  "A": "head",
+  "B": "base"
+ },
+ "p09": {
+  "pair": "r4_cy7c68013a",
+  "A": "base",
+  "B": "head"
+ },
+ "p10": {
+  "pair": "r2_lpc1768",
+  "A": "head",
+  "B": "base"
+ },
+ "p11": {
+  "pair": "r2_rp2350a",
+  "A": "base",
+  "B": "head"
+ },
+ "p12": {
+  "pair": "r3_ksz8081",
+  "A": "base",
+  "B": "head"
+ },
+ "p13": {
+  "pair": "r3_sc16is752",
+  "A": "base",
+  "B": "head"
+ },
+ "p14": {
+  "pair": "ctl_r2_lpc1768_base",
+  "A": "base",
+  "B": "base"
+ },
+ "p15": {
+  "pair": "r2_nrf52832",
+  "A": "head",
+  "B": "base"
+ },
+ "p16": {
+  "pair": "r2_usb3300",
+  "A": "head",
+  "B": "base"
+ },
+ "p17": {
+  "pair": "r2_atmega328p",
+  "A": "base",
+  "B": "head"
+ },
+ "p18": {
+  "pair": "ctl_r3_ch32v305_head",
+  "A": "head",
+  "B": "head"
+ },
+ "p19": {
+  "pair": "r2_w5500",
+  "A": "base",
+  "B": "head"
+ },
+ "p20": {
+  "pair": "r3_cc2500",
+  "A": "head",
+  "B": "base"
+ },
+ "p21": {
+  "pair": "r2_ch340g",
+  "A": "head",
+  "B": "base"
+ },
+ "p22": {
+  "pair": "r4_atmega1284p",
+  "A": "head",
+  "B": "base"
+ },
+ "p23": {
+  "pair": "r3_ch32v305",
+  "A": "head",
+  "B": "base"
+ },
+ "p24": {
+  "pair": "r4_nrf52810",
+  "A": "base",
+  "B": "head"
+ },
+ "p25": {
+  "pair": "r3_fe1_1s",
+  "A": "head",
+  "B": "base"
+ },
+ "p26": {
+  "pair": "r4_atsamd21e",
+  "A": "head",
+  "B": "base"
+ },
+ "p27": {
+  "pair": "r4_dp83825i",
+  "A": "base",
+  "B": "head"
+ },
+ "p28": {
+  "pair": "r4_stm32g431",
+  "A": "head",
+  "B": "base"
+ },
+ "p29": {
+  "pair": "r3_enc28j60",
+  "A": "base",
+  "B": "head"
+ },
+ "p30": {
+  "pair": "r3_lpc11u24",
+  "A": "base",
+  "B": "head"
+ },
+ "p31": {
+  "pair": "r4_sx1276",
+  "A": "head",
+  "B": "base"
+ },
+ "p32": {
+  "pair": "r4_esp32c3",
+  "A": "head",
+  "B": "base"
+ },
+ "p33": {
+  "pair": "ctl_r2_lan8720a_head",
+  "A": "head",
+  "B": "head"
+ },
+ "p34": {
+  "pair": "r4_mcp2517fd",
+  "A": "head",
+  "B": "base"
+ },
+ "p35": {
+  "pair": "r3_mcp25625",
+  "A": "head",
+  "B": "base"
+ },
+ "p36": {
+  "pair": "r3_ft4232h",
+  "A": "base",
+  "B": "head"
+ },
+ "p37": {
+  "pair": "r4_max14830",
+  "A": "head",
+  "B": "base"
+ },
+ "p38": {
+  "pair": "r3_pcm2902",
+  "A": "head",
+  "B": "base"
+ },
+ "p39": {
+  "pair": "r3_dp83848",
+  "A": "head",
+  "B": "base"
+ },
+ "p40": {
+  "pair": "ctl_r3_rp2350b_base",
+  "A": "base",
+  "B": "base"
+ }
+}

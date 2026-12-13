@@ -1,0 +1,22 @@
+{
+  "_comment": "Toy B4 — Conn_01x08 with 8 named single-pin nets. Half the nets emit as plain ``(label …)`` (rectangular text bbox); the other half emit as ``(global_label …)`` (hex chevron — adds GLOBAL_LABEL_LATERAL_MM=2.54 mm of LATERAL extent past the rectangular text bbox for the chevron tip). Failure mode: the resolver treats global_label and plain label bboxes identically and lets a hex chevron tip overlap an adjacent plain label's text (label×label > 0), OR the hex chevron rotation isn't computed correctly under the four pin-outward directions. Correct: each global_label's hex extent (computed in ``_bboxes_for_label_rotations`` with the 2.54 mm chevron pad) is respected during dedup so the chevron tip never lands inside a neighbour label's bbox.",
+  "_global_nets": {
+    "BUS_A": "input",
+    "BUS_B": "output",
+    "BUS_C": "input",
+    "BUS_D": "output"
+  },
+  "parts": [
+    { "ref": "J1", "value": "MIXED_LABELS", "footprint": "SOIC-8", "symbol": "Connector_Generic:Conn_01x08", "at_mm": [76.20, 76.20] }
+  ],
+  "nets": [
+    { "name": "SIG_A", "nodes": [["J1", "1"]] },
+    { "name": "BUS_A", "nodes": [["J1", "2"]] },
+    { "name": "SIG_B", "nodes": [["J1", "3"]] },
+    { "name": "BUS_B", "nodes": [["J1", "4"]] },
+    { "name": "SIG_C", "nodes": [["J1", "5"]] },
+    { "name": "BUS_C", "nodes": [["J1", "6"]] },
+    { "name": "SIG_D", "nodes": [["J1", "7"]] },
+    { "name": "BUS_D", "nodes": [["J1", "8"]] }
+  ]
+}

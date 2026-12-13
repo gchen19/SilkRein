@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "LEFT has clearer, more conventional blocks: regulator with its caps, decoupling values next to their capacitors, and a tidy crystal and LED section. RIGHT has more overlapping text (the USB_CONN_DP labels at U4, LED_STAT over R10, stacked +3V3 labels) and capacitor values floating far from their parts.",
+ "b1_pair_02": "LEFT wires J1 straight into four neatly repeated channels with readable labels; only a few minor value/reference collisions like '100nR3'. RIGHT has heavy text collisions (AIN2_RAW labels on top of each other, resistor values sitting on wires, crowded J2 and ADS1115 labels, R17 against C12's value) and scattered parts such as C10 on a long wire.",
+ "b1_pair_03": "Both drawings show the same layout with the same placement, labelling and wiring. No meaningful difference in connectivity clarity, text legibility or organisation is visible.",
+ "b1_pair_04": "The drawings are nearly identical. RIGHT appears to run a direct wire from the RP2040 XIN pin down to the crystal/load-capacitor node, so the oscillator connection is clearer. LEFT seems to rely on the net label alone, though the difference is small and hard to confirm at this resolution.",
+ "b1_pair_05": "The two drawings show no meaningful difference in connectivity clarity, text legibility or layout; the parts, labels and wiring are placed essentially identically.",
+ "b1_pair_06": "LEFT is organised into clear blocks: the USB/power input at the top, the MCU in the centre, and the analog front-end on the right. RIGHT jams many parts and labels around the MCU and its GPIO headers, giving overlapping text and ambiguous wiring near the crystal, flash and op-amps, and it moves the power input to the bottom left, against the usual flow."
+}

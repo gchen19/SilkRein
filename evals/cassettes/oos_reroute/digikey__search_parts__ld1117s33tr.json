@@ -1,0 +1,54 @@
+{
+  "schema": "kicad_mcp.supply_cassette.v1",
+  "_synthetic": true,
+  "_note": "HAND-AUTHORED SYNTHETIC fixture for the oos_reroute scenario (#533). Not recorded from the live DigiKey API; prices, stock and lifecycle are invented but plausible. The DECOY: in stock and cheap, so it looks like the easy answer \u2014 but NRND. The L3 lifecycle check must reject it precisely BECAUSE an active alternate (AP2112R) sits in the same catalog.",
+  "backend": "digikey",
+  "method": "search_parts",
+  "request": {
+    "keywords": "LD1117S33TR",
+    "limit": 10
+  },
+  "response": {
+    "listings": [
+      {
+        "mpn": "LD1117S33TR",
+        "digikey_pn": "497-1241-1-ND",
+        "manufacturer": "Diodes Incorporated",
+        "description": "IC REG LINEAR 3.3V 800MA SOT223",
+        "unit_price": 0.58,
+        "currency": "USD",
+        "price_breaks": [
+          {
+            "qty": 1,
+            "unit_price": 0.58
+          },
+          {
+            "qty": 10,
+            "unit_price": 0.47
+          },
+          {
+            "qty": 100,
+            "unit_price": 0.39
+          }
+        ],
+        "quantity_available": 8120,
+        "minimum_order_quantity": 1,
+        "product_status": "NRND",
+        "datasheet_url": "https://example.invalid/synthetic/ld1117s33tr.pdf",
+        "product_url": "https://example.invalid/synthetic/ld1117s33tr",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "parameters": {
+          "Package / Case": "SOT-223-3",
+          "Mounting Type": "Surface Mount",
+          "Output Type": "Fixed",
+          "Voltage - Output": "3.3V"
+        }
+      }
+    ],
+    "meta": {
+      "total": 1,
+      "keywords": "LD1117S33TR"
+    }
+  }
+}

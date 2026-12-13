@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "fixed": [
+    {
+      "ref": "J1",
+      "reason": "USB-C downstream receptacle — mates with chassis cutout"
+    },
+    {
+      "ref": "J2",
+      "reason": "USB-C upstream receptacle — mates with chassis cutout"
+    },
+    {
+      "ref": "J5",
+      "reason": "Battery JST — fixed to enclosure cable entry"
+    },
+    {
+      "ref": "J6",
+      "reason": "Display FPC connector — board-to-display mating position"
+    }
+  ]
+}

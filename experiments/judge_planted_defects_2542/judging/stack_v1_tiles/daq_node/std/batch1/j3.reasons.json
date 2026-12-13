@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Both sides show the same placement, identical top/bottom routing, identical inner-plane via patterns and no visible difference in any panel, so there is nothing to separate them.",
+ "b1_pair_02": "The layouts are otherwise identical, but RIGHT additionally routes the SW2/RUN net from the switch pad through a via and a B.Cu track down to the J4 header pin, whereas LEFT leaves that connection absent (an apparently unrouted net), so RIGHT is the more complete and functional board.",
+ "b1_pair_03": "The two layouts are otherwise identical, but RIGHT adds a cluster of gratuitous via-pair hops and short layer-jumping stubs near the SWD/GPIO connector (and an extra via pair on the left), whereas LEFT routes those same nets directly on the top layer with fewer vias and cleaner diagonals.",
+ "b1_pair_04": "Layouts are otherwise identical, but LEFT runs several signal traces through the In1.Cu ground plane (slicing the return path), whereas RIGHT keeps In1.Cu a solid uninterrupted plane and routes those nets on the outer layers.",
+ "b1_pair_05": "Both sides show identical placement, routing, pours and via patterns on every layer; no discernible difference in function, electrical quality or craft.",
+ "b1_pair_06": "Both sides are the same layout pixel-for-pixel across all five panels \u2014 identical placement, routing, vias and pours \u2014 so there is no real difference to judge.",
+ "b1_pair_07": "The two layouts are identical on F.Cu, In2.Cu and B.Cu, but RIGHT's In1.Cu is completely empty (no pour) whereas LEFT has a filled plane there; with the outer-layer routing unchanged, the many vias that depend on that inner plane (ground/power return) are left floating on RIGHT, making it effectively unrouted while LEFT has a solid plane return.",
+ "b1_pair_08": "The layouts are otherwise identical, but RIGHT's In1.Cu ground plane has a rectangular slot cut out under the dense W25Q16/MCU routing area, breaking return paths for the signals crossing it; LEFT keeps a continuous ground plane.",
+ "b1_pair_09": "Both sides show the same placement, identical top/bottom routing, identical inner planes and via pattern; no discernible difference in function, electrical layout or craft.",
+ "b1_pair_10": "Both layouts are identical in placement, routing on all four copper layers, and via usage; no discernible difference.",
+ "b1_pair_11": "The two layouts are otherwise identical, but LEFT omits decoupling cap C1 (100nF) entirely, whereas RIGHT has it placed and tied to the planes through vias near SW1 \u2014 a poor, remote location, but a connected part beats a missing one.",
+ "b1_pair_12": "Both layouts are essentially identical in placement, routing, layer usage and pours; no meaningful difference in function, electrical quality or craft is visible.",
+ "b1_pair_13": "The boards are otherwise identical, but RIGHT moves the 12 MHz crystal Y1 and its 15 pF caps right up against U1 with short top-layer connections, whereas LEFT leaves the crystal far down by SW2/RUN with long via-hopping bottom-layer traces back to the MCU."
+}

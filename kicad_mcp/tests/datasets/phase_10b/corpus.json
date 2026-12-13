@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "description": "Phase 10b datasheet-extraction corpus. One entry per part. The test harness iterates this list and loads datasheet.pdf + groundtruth.json + ultralibrarian/ from each part path.",
+  "tiers": {
+    "through_hole": "Old, scanned, mixed-unit. OCR + imperial-unit stress.",
+    "smt_jellybean": "Clean modern datasheets. Control group \u2014 should pass easily.",
+    "bga": "Ball-grid geometry, multi-domain power, depop balls.",
+    "pathological": "Intentional ambiguity. 'unclassified' is sometimes the correct answer."
+  },
+  "total_parts": 16,
+  "parts": [
+    {
+      "slug": "27C256_DIP28",
+      "path": "tier1_through_hole/27C256_DIP28",
+      "part_number": "M27C256B",
+      "manufacturer": "ST / Intel (orig)",
+      "package_family": "DIP-28",
+      "pin_count": 28,
+      "tier": "through_hole",
+      "edge_case_tags": [
+        "scanned_bitmap",
+        "multi_function_pins",
+        "alt_function_table"
+      ]
+    },
+    {
+      "slug": "2N3904_TO92",
+      "path": "tier1_through_hole/2N3904_TO92",
+      "part_number": "2N3904",
+      "manufacturer": "Motorola (orig) / ON Semi",
+      "package_family": "TO-92",
+      "pin_count": 3,
+      "tier": "through_hole",
+      "edge_case_tags": [
+        "scanned_bitmap",
+        "imperial_units",
+        "no_land_pattern"
+      ]
+    },
+    {
+      "slug": "LM7805_TO220",
+      "path": "tier1_through_hole/LM7805_TO220",
+      "part_number": "LM7805",
+      "manufacturer": "Fairchild (orig) / TI / ST",
+      "package_family": "TO-220",
+      "pin_count": 3,
+      "tier": "through_hole",
+      "edge_case_tags": [
+        "scanned_bitmap",
+        "mixed_units",
+        "min_max_only_no_nominal",
+        "heat_tab",
+        "mounting_hole"
+      ]
+    },
+    {
+      "slug": "NE555_DIP8",
+      "path": "tier1_through_hole/NE555_DIP8",
+      "part_number": "NE555N",
+      "manufacturer": "Signetics (orig) / TI",
+      "package_family": "DIP-8",
+      "pin_count": 8,
+      "tier": "through_hole",
+      "edge_case_tags": [
+        "scanned_bitmap",
+        "imperial_units",
+        "dims_in_table"
+      ]
+    },
+    {
+      "slug": "SN7400_DIP14",
+      "path": "tier1_through_hole/SN7400_DIP14",
+      "part_number": "SN7400N",
+      "manufacturer": "Texas Instruments",
+      "package_family": "DIP-14",
+      "pin_count": 14,
+      "tier": "through_hole",
+      "edge_case_tags": [
+        "scanned_bitmap",
+        "mixed_units",
+        "no_pin_function_labels"
+      ]
+    },
+    {
+      "slug": "LM358_SOIC8",
+      "path": "tier2_smt_jellybean/LM358_SOIC8",
+      "part_number": "LM358",
+      "manufacturer": "Texas Instruments",
+      "package_family": "SOIC-8",
+      "pin_count": 8,
+      "tier": "smt_jellybean",
+      "edge_case_tags": []
+    },
+    {
+      "slug": "MMBT3904_SOT23",
+      "path": "tier2_smt_jellybean/MMBT3904_SOT23",
+      "part_number": "MMBT3904",
+      "manufacturer": "ON Semi / Diodes Inc",
+      "package_family": "SOT-23",
+      "pin_count": 3,
+      "tier": "smt_jellybean",
+      "edge_case_tags": []
+    },
+    {
+      "slug": "SN74LVC245_TSSOP20",
+      "path": "tier2_smt_jellybean/SN74LVC245_TSSOP20",
+      "part_number": "SN74LVC245APWR",
+      "manufacturer": "Texas Instruments",
+      "package_family": "TSSOP-20",
+      "pin_count": 20,
+      "tier": "smt_jellybean",
+      "edge_case_tags": [
+        "fine_pitch"
+      ]
+    },
+    {
+      "slug": "STM32F407VET6_LQFP100",
+      "path": "tier2_smt_jellybean/STM32F407VET6_LQFP100",
+      "part_number": "STM32F407VET6",
+      "manufacturer": "STMicroelectronics",
+      "package_family": "LQFP-100",
+      "pin_count": 100,
+      "tier": "smt_jellybean",
+      "edge_case_tags": [
+        "multi_function_pins",
+        "alt_function_table",
+        "multi_power_domain"
+      ]
+    },
+    {
+      "slug": "STM32L412_WLCSP36",
+      "path": "tier3_bga/STM32L412_WLCSP36",
+      "part_number": "STM32L412K8U",
+      "manufacturer": "STMicroelectronics",
+      "package_family": "WLCSP-36",
+      "pin_count": 36,
+      "tier": "bga",
+      "edge_case_tags": [
+        "chip_scale",
+        "fine_pitch",
+        "multi_function_pins"
+      ]
+    },
+    {
+      "slug": "XC7A200T_FBG484",
+      "path": "tier3_bga/XC7A200T_FBG484",
+      "part_number": "XC7A200T-1FBG484C",
+      "manufacturer": "AMD / Xilinx",
+      "package_family": "FBGA-484",
+      "pin_count": 484,
+      "tier": "bga",
+      "edge_case_tags": [
+        "fine_pitch",
+        "depopulated_balls",
+        "multi_power_domain"
+      ]
+    },
+    {
+      "slug": "XC7A35T_FTBGA256",
+      "path": "tier3_bga/XC7A35T_FTBGA256",
+      "part_number": "XC7A35T-1FTG256C",
+      "manufacturer": "AMD / Xilinx",
+      "package_family": "FTBGA-256",
+      "pin_count": 256,
+      "tier": "bga",
+      "edge_case_tags": [
+        "multi_power_domain"
+      ]
+    },
+    {
+      "slug": "iMX_RT1062_MAPBGA196",
+      "path": "tier3_bga/iMX_RT1062_MAPBGA196",
+      "part_number": "MIMXRT1062DVL6A",
+      "manufacturer": "NXP",
+      "package_family": "MAPBGA-196",
+      "pin_count": 196,
+      "tier": "bga",
+      "edge_case_tags": [
+        "multi_power_domain",
+        "alt_function_table"
+      ]
+    },
+    {
+      "slug": "DIN41612_96pin",
+      "path": "tier4_pathological/DIN41612_96pin",
+      "part_number": "DIN41612-C096",
+      "manufacturer": "Harting / 3M / Molex",
+      "package_family": "DIN-41612-3x32",
+      "pin_count": 96,
+      "tier": "pathological",
+      "edge_case_tags": [
+        "connector_unclassifiable",
+        "mixed_units",
+        "scanned_bitmap"
+      ]
+    },
+    {
+      "slug": "DRV8833_WQFN16",
+      "path": "tier4_pathological/DRV8833_WQFN16",
+      "part_number": "DRV8833RTE",
+      "manufacturer": "Texas Instruments",
+      "package_family": "WQFN-16-EP",
+      "pin_count": 16,
+      "tier": "pathological",
+      "edge_case_tags": [
+        "adversarial_pin_names",
+        "exposed_pad"
+      ]
+    },
+    {
+      "slug": "LIS3DH_LGA16",
+      "path": "tier4_pathological/LIS3DH_LGA16",
+      "part_number": "LIS3DHTR",
+      "manufacturer": "STMicroelectronics",
+      "package_family": "LGA-16",
+      "pin_count": 16,
+      "tier": "pathological",
+      "edge_case_tags": [
+        "family_lookalike"
+      ]
+    }
+  ]
+}

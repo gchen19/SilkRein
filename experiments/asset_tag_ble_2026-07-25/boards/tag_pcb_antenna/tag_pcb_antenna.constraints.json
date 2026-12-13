@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "fixed": [
+    {
+      "ref": "E1",
+      "x_mm": 17.0,
+      "y_mm": 8.2,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "TI SWRA117D meander at the board edge, ground cleared around it"
+    },
+    {
+      "ref": "C11",
+      "x_mm": 22.5,
+      "y_mm": 9.43,
+      "rotation_deg": 270.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "pi shunt, antenna side"
+    },
+    {
+      "ref": "L1",
+      "x_mm": 26.0,
+      "y_mm": 8.9,
+      "rotation_deg": 180.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "pi series element"
+    },
+    {
+      "ref": "C10",
+      "x_mm": 29.5,
+      "y_mm": 9.43,
+      "rotation_deg": 270.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "pi shunt, module side"
+    },
+    {
+      "ref": "U1",
+      "x_mm": 35.5,
+      "y_mm": 8.2,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "ANT pad faces the antenna; keeps the 50 ohm run short"
+    },
+    {
+      "ref": "C1",
+      "x_mm": 35.0,
+      "y_mm": 13.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "C2",
+      "x_mm": 39.5,
+      "y_mm": 13.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R1",
+      "x_mm": 44.0,
+      "y_mm": 13.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "BZ1",
+      "x_mm": 52.0,
+      "y_mm": 12.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "Q1",
+      "x_mm": 48.0,
+      "y_mm": 20.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R3",
+      "x_mm": 53.0,
+      "y_mm": 19.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R4",
+      "x_mm": 53.0,
+      "y_mm": 21.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "SW1",
+      "x_mm": 25.0,
+      "y_mm": 20.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "J1",
+      "x_mm": 32.0,
+      "y_mm": 19.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "D1",
+      "x_mm": 25.0,
+      "y_mm": 28.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R5",
+      "x_mm": 29.0,
+      "y_mm": 28.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "D2",
+      "x_mm": 33.0,
+      "y_mm": 28.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R6",
+      "x_mm": 37.0,
+      "y_mm": 28.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "D3",
+      "x_mm": 41.0,
+      "y_mm": 28.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "R7",
+      "x_mm": 45.0,
+      "y_mm": 28.5,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "MH1",
+      "x_mm": 56.5,
+      "y_mm": 3.0,
+      "rotation_deg": 0.0,
+      "layer": "F.Cu",
+      "lock": true,
+      "reason": "checked floorplan"
+    },
+    {
+      "ref": "BT1",
+      "x_mm": 40.0,
+      "y_mm": 22.0,
+      "rotation_deg": 0.0,
+      "layer": "B.Cu",
+      "lock": true,
+      "reason": "coin cell on the back, clear of the antenna near-field"
+    }
+  ]
+}

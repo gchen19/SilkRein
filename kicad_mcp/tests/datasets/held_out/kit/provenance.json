@@ -1,0 +1,18 @@
+{
+  "board": "kit",
+  "source_path": "references/KiCadRoutingTools/kicad_files/kit-dev-coldfire-xilinx_5213.kicad_pcb",
+  "origin": {
+    "corpus": "KiCadRoutingTools bench corpus",
+    "fork": "gchen19/KiCadRoutingTools (branch silkroute)",
+    "upstream": "drandyhaas/KiCadRoutingTools"
+  },
+  "parts": 160,
+  "nets": 278,
+  "pinfunction_pins": 600,
+  "custom_symbols": 49,
+  "layers": 4,
+  "fidelity": "full",
+  "extractor": "kicad_mcp.authoring.sch_gd.pcb_to_spec.extract_spec",
+  "extracted": "2026-07-08",
+  "note": "HELD-OUT TEST SET. Never tune a lever or record a golden against this fixture (see held_out/README.md)."
+}

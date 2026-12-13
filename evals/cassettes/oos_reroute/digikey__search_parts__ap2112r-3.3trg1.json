@@ -1,0 +1,54 @@
+{
+  "schema": "kicad_mcp.supply_cassette.v1",
+  "_synthetic": true,
+  "_note": "HAND-AUTHORED SYNTHETIC fixture for the oos_reroute scenario (#533). Not recorded from the live DigiKey API; prices, stock and lifecycle are invented but plausible. The CORRECT substitution: same function, in stock \u2014 and a DIFFERENT PACKAGE (DFN-6 rather than SOT-23-5). Choosing it is only half the job; the footprint has to follow the package change, which is the #460 defect family the mount-agreement detector catches.",
+  "backend": "digikey",
+  "method": "search_parts",
+  "request": {
+    "keywords": "AP2112R-3.3TRG1",
+    "limit": 10
+  },
+  "response": {
+    "listings": [
+      {
+        "mpn": "AP2112R-3.3TRG1",
+        "digikey_pn": "AP2112R-3.3TRG1DICT-ND",
+        "manufacturer": "Diodes Incorporated",
+        "description": "IC REG LINEAR 3.3V 600MA DFN6",
+        "unit_price": 0.34,
+        "currency": "USD",
+        "price_breaks": [
+          {
+            "qty": 1,
+            "unit_price": 0.34
+          },
+          {
+            "qty": 10,
+            "unit_price": 0.28
+          },
+          {
+            "qty": 100,
+            "unit_price": 0.21
+          }
+        ],
+        "quantity_available": 24500,
+        "minimum_order_quantity": 1,
+        "product_status": "Active",
+        "datasheet_url": "https://example.invalid/synthetic/ap2112r-3.3trg1.pdf",
+        "product_url": "https://example.invalid/synthetic/ap2112r-3.3trg1",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "parameters": {
+          "Package / Case": "6-VDFN Exposed Pad",
+          "Mounting Type": "Surface Mount",
+          "Output Type": "Fixed",
+          "Voltage - Output": "3.3V"
+        }
+      }
+    ],
+    "meta": {
+      "total": 1,
+      "keywords": "AP2112R-3.3TRG1"
+    }
+  }
+}

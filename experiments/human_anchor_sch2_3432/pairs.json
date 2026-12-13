@@ -1,0 +1,720 @@
+{
+ "ballot_id": "sch_anchor2_3432",
+ "seed": "3432:schematic-anchor-2",
+ "sources": {
+  "p2387": {
+   "judge_dir": "experiments/authoring_ab_1792/judging/pr_2387/main",
+   "pr": 2403,
+   "base": "d183626281194e47e6bb1b7020449e7e375047c1",
+   "head": "be9cac0841f92f56c56e55c7b44295f13b806a6c"
+  },
+  "p2310": {
+   "judge_dir": "experiments/authoring_ab_1792/judging/pr_2310/main",
+   "pr": 2350,
+   "base": "24a9bdd3d53482d234169c7fc8a9adfd926968cc",
+   "head": "9f293e19fe2be9068fc8e8e794bd07b4474f530d"
+  }
+ },
+ "pairs": [
+  {
+   "id": "p2387_i2c_bidir_ports",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "i2c_bidir_ports",
+   "judge_pair": "b1_pair_01",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/i2c_bidir_ports.png",
+     "sha256": "cff53dd10132b064f3df2ff23455aa36ec65e989c6ab26e6a62232783794e4dd"
+    },
+    "head": {
+     "png": "sources/p2387/head/i2c_bidir_ports.png",
+     "sha256": "e1c545bc68c05e206d3664a89b550731d95ad5e5e1f71ba536ac1c9ee8a5d809"
+    }
+   }
+  },
+  {
+   "id": "p2387_flasher_astable",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "flasher_astable",
+   "judge_pair": "b1_pair_03",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/flasher_astable.png",
+     "sha256": "cfe9e1863aad3968205ad1ea09df2abaed2912db1696f334109c8ce98d97be83"
+    },
+    "head": {
+     "png": "sources/p2387/head/flasher_astable.png",
+     "sha256": "12e1fd02b146080dc71b8031f701dfb61f519ceaecc5fdecd3d6b5faeef8c4b6"
+    }
+   }
+  },
+  {
+   "id": "p2387_ldo_3v3_board",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "ldo_3v3_board",
+   "judge_pair": "b1_pair_04",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/ldo_3v3_board.png",
+     "sha256": "5de3b2317653b0e17928ae1f9c7778dbcfb151b06e1a2ab123369b02191608a3"
+    },
+    "head": {
+     "png": "sources/p2387/head/ldo_3v3_board.png",
+     "sha256": "063683cc857a4e8b16b425a7a00eed226544e22f532472601e4443be8135d633"
+    }
+   }
+  },
+  {
+   "id": "p2387_qspi_flash_quad",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "qspi_flash_quad",
+   "judge_pair": "b1_pair_05",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/qspi_flash_quad.png",
+     "sha256": "1cf340102e924fa14abf42f217f9ad6982c486b6d9949ccd1c2f48ed21d91147"
+    },
+    "head": {
+     "png": "sources/p2387/head/qspi_flash_quad.png",
+     "sha256": "c2a75ec01b09cf9b26e765f531a8984d744f69979f9db3476409cd5821d29c9b"
+    }
+   }
+  },
+  {
+   "id": "p2387_mcu_decoupling_congestion",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "mcu_decoupling_congestion",
+   "judge_pair": "b1_pair_07",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/mcu_decoupling_congestion.png",
+     "sha256": "cb347c2896894b25815eae78c9171e8adfb630253d9caca55e99e1f7521b9efb"
+    },
+    "head": {
+     "png": "sources/p2387/head/mcu_decoupling_congestion.png",
+     "sha256": "035301ca34bb2b22eaedec6e2095b6c5002d5b0a20542d6e8b7d797f93346cf3"
+    }
+   }
+  },
+  {
+   "id": "p2387_diff_pair_mirror",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "diff_pair_mirror",
+   "judge_pair": "b1_pair_09",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/diff_pair_mirror.png",
+     "sha256": "6ee4fe3a70acf4468972291d6054bdae1ec086ec9ef7d250c40380bf5be58286"
+    },
+    "head": {
+     "png": "sources/p2387/head/diff_pair_mirror.png",
+     "sha256": "cd059fffade52b8c8369f6c1151ade1fb1d5abbef31ff5a54415523edf22f7ec"
+    }
+   }
+  },
+  {
+   "id": "p2387_bq25622_charger",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "bq25622_charger",
+   "judge_pair": "b1_pair_10",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/bq25622_charger.png",
+     "sha256": "890e42f6737b51072b8bbd59d02ea73df4d90e679415df193494811c1ce2e24b"
+    },
+    "head": {
+     "png": "sources/p2387/head/bq25622_charger.png",
+     "sha256": "c9937d3ea132cd27801485073549175994974f67e8aa1104fd940a32325fcdcb"
+    }
+   }
+  },
+  {
+   "id": "p2387_debug_header_updi3",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "debug_header_updi3",
+   "judge_pair": "b1_pair_11",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/debug_header_updi3.png",
+     "sha256": "3fd7b56d2c161cd953c4d95596cd44ab436c670209eb3d94c9182d6262581a26"
+    },
+    "head": {
+     "png": "sources/p2387/head/debug_header_updi3.png",
+     "sha256": "425af3e51685711e0999779dba374c3b41d734dd25ed86e4b61251f5ebf9d6ac"
+    }
+   }
+  },
+  {
+   "id": "p2387_bus_with_third_consumer",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "bus_with_third_consumer",
+   "judge_pair": "b1_pair_12",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/bus_with_third_consumer.png",
+     "sha256": "87dffc57200ca5ecabb79fff76df34864ff10c5686f4d673b0001d0a117b2983"
+    },
+    "head": {
+     "png": "sources/p2387/head/bus_with_third_consumer.png",
+     "sha256": "4196f3a7d060fe5e5804f91636c9a9334af209238e0086143204264f749b8b06"
+    }
+   }
+  },
+  {
+   "id": "p2387_debug_header_bdm26",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "debug_header_bdm26",
+   "judge_pair": "b1_pair_14",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/debug_header_bdm26.png",
+     "sha256": "33236480f839363506f0e142d10827451228aaa3a45d0af7452e2700b6e219b1"
+    },
+    "head": {
+     "png": "sources/p2387/head/debug_header_bdm26.png",
+     "sha256": "60172b6c7e6e6c63139b59681ee9fb4faf04008f8e2db6ef00b01eed9f5ad797"
+    }
+   }
+  },
+  {
+   "id": "p2387_ferrite_bead_pi",
+   "class": "judged",
+   "round": "p2387",
+   "circuit": "ferrite_bead_pi",
+   "judge_pair": "b1_pair_19",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2387/base/ferrite_bead_pi.png",
+     "sha256": "be6eda0cec65288e7b34854283a71c92f5773b8695c258d6534a9898d5de238b"
+    },
+    "head": {
+     "png": "sources/p2387/head/ferrite_bead_pi.png",
+     "sha256": "a17e90788a27786d78663e01347193a28343e53ca182e02ac2fe28957e0eedef"
+    }
+   }
+  },
+  {
+   "id": "p2310_lm2662",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "lm2662",
+   "judge_pair": "b1_pair_32",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/lm2662.png",
+     "sha256": "722ac32b5fcedeb12cb4a3933665d2028f6da702f22761bbca6a64e720ba680a"
+    },
+    "head": {
+     "png": "sources/p2310/head/lm2662.png",
+     "sha256": "ac2fd199dd1b7b6c44e9fd5e569767ccd0fcd1b798bbaa9e303dca3a1df4c840"
+    }
+   }
+  },
+  {
+   "id": "p2310_bus_with_third_consumer",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "bus_with_third_consumer",
+   "judge_pair": "b2_pair_66",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/bus_with_third_consumer.png",
+     "sha256": "607f3f8fceaf6ea3404fe79dd51ecb90ef83dea922a735300351b1080c282b21"
+    },
+    "head": {
+     "png": "sources/p2310/head/bus_with_third_consumer.png",
+     "sha256": "87dffc57200ca5ecabb79fff76df34864ff10c5686f4d673b0001d0a117b2983"
+    }
+   }
+  },
+  {
+   "id": "p2310_mcu_decoupling_congestion",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "mcu_decoupling_congestion",
+   "judge_pair": "b2_pair_68",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/mcu_decoupling_congestion.png",
+     "sha256": "c0618c419232c281fda9a1277a2aedc2be71d688345e7a7a1927bbb7a317b457"
+    },
+    "head": {
+     "png": "sources/p2310/head/mcu_decoupling_congestion.png",
+     "sha256": "5aa26a6ce0894e8c4a33a95107519f0bbd96f9a777388619c0237bdd56a29c7a"
+    }
+   }
+  },
+  {
+   "id": "p2310_flasher_astable",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "flasher_astable",
+   "judge_pair": "b2_pair_53",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/flasher_astable.png",
+     "sha256": "5ab87eb758fbcaabe955a79962ab83c0bf44dbb640fd23bdbad684d033030738"
+    },
+    "head": {
+     "png": "sources/p2310/head/flasher_astable.png",
+     "sha256": "a1bf1d0a923053fb592588e1b40d23f117fb4fee1d471cf28e02bcae95e3e8a7"
+    }
+   }
+  },
+  {
+   "id": "p2310_tps546c25",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "tps546c25",
+   "judge_pair": "b1_pair_13",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/tps546c25.png",
+     "sha256": "0fd4bb1452d98e06c6ed02e3934cd572822a4503bed6abaa4ccdf96701d1bf33"
+    },
+    "head": {
+     "png": "sources/p2310/head/tps546c25.png",
+     "sha256": "f0d53fda81c3ce7b58c7a78d4a1d70a630800761ca0eea3af61a89ef9f41e53f"
+    }
+   }
+  },
+  {
+   "id": "p2310_bias_string",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "bias_string",
+   "judge_pair": "b1_pair_10",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/bias_string.png",
+     "sha256": "ac0c1acd641ead588fe5976aeaf4e259d27555799eb8e617ce967f2bc35c3900"
+    },
+    "head": {
+     "png": "sources/p2310/head/bias_string.png",
+     "sha256": "cae37742c21bb8471ef0a842a5932db4584923926b643a02f9a0643018f0a252"
+    }
+   }
+  },
+  {
+   "id": "p2310_debug_header_cortex10",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "debug_header_cortex10",
+   "judge_pair": "b1_pair_29",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/debug_header_cortex10.png",
+     "sha256": "8024d6b13e7ca94c64255a139e4ee61f4be565e2e481266a9c038d97eaf81477"
+    },
+    "head": {
+     "png": "sources/p2310/head/debug_header_cortex10.png",
+     "sha256": "7484177ff918229f12a0dd1c3572ff118d614cc77727070272fd661eaf259339"
+    }
+   }
+  },
+  {
+   "id": "p2310_signal_bus_crossing",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "signal_bus_crossing",
+   "judge_pair": "b2_pair_46",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/signal_bus_crossing.png",
+     "sha256": "b38021e4eb6db7a1579e62d0d177c947ab37980f20abf1a69f70a59c809e04d8"
+    },
+    "head": {
+     "png": "sources/p2310/head/signal_bus_crossing.png",
+     "sha256": "009a06a4b3fffcb922564f46bf98ace71755461274c2280f1851e74523f2acf7"
+    }
+   }
+  },
+  {
+   "id": "p2310_i2c_pullup_pair",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "i2c_pullup_pair",
+   "judge_pair": "b1_pair_16",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/i2c_pullup_pair.png",
+     "sha256": "ab85ee5b58f7da07463a51b76f989f6ea80095a63bbeddda4631979a119ce801"
+    },
+    "head": {
+     "png": "sources/p2310/head/i2c_pullup_pair.png",
+     "sha256": "27dacde94c3c48276c82d82c9195978ed2406bcb3a6fe7eb3328dcb03201370f"
+    }
+   }
+  },
+  {
+   "id": "p2310_led_single_sink",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "led_single_sink",
+   "judge_pair": "b1_pair_37",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/led_single_sink.png",
+     "sha256": "fc3cb5b053639c8dcb1324d9bf2cd24dc8058afbbac709eca58b69586dd4fe97"
+    },
+    "head": {
+     "png": "sources/p2310/head/led_single_sink.png",
+     "sha256": "dfab880a498fb6ee595f6f8cd82cd622bd7a8ec93200ba31e798761c5e721821"
+    }
+   }
+  },
+  {
+   "id": "p2310_push_pull_output",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "push_pull_output",
+   "judge_pair": "b2_pair_64",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/push_pull_output.png",
+     "sha256": "fe00e4a996870ed38ec97e81e0daec0cde1c7d2a690e972f0ed09d79feec4603"
+    },
+    "head": {
+     "png": "sources/p2310/head/push_pull_output.png",
+     "sha256": "c0fd37220973e17e19216e2ef7f90ddc80368c9911a4f7ff0f273a1189d96ced"
+    }
+   }
+  },
+  {
+   "id": "p2310_crystal_rotated",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "crystal_rotated",
+   "judge_pair": "b2_pair_45",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/crystal_rotated.png",
+     "sha256": "afae649edb5fdce0a31ca9373b29244db23206ca7a1637008d846bd496bb8483"
+    },
+    "head": {
+     "png": "sources/p2310/head/crystal_rotated.png",
+     "sha256": "6ca03d49ab3597c294c33dbc76fe2c1c06dcaac304fcceaebee35355dc162a2a"
+    }
+   }
+  },
+  {
+   "id": "p2310_boot_strap_button",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "boot_strap_button",
+   "judge_pair": "b2_pair_62",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/boot_strap_button.png",
+     "sha256": "1cae95d6515c5c57075b5e9945c7fa879dbf4888ef30a2dd49b2bd3c28c3da60"
+    },
+    "head": {
+     "png": "sources/p2310/head/boot_strap_button.png",
+     "sha256": "334deddb89d1ddb216a99b89d807131852e9c7a3784486e37f24e468c99960a5"
+    }
+   }
+  },
+  {
+   "id": "p2310_usb_front_end_c",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "usb_front_end_c",
+   "judge_pair": "b1_pair_39",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/usb_front_end_c.png",
+     "sha256": "5898aad59229b334d350dad1a866baea1485bd4e2291d4b962b9bc9297b8fc47"
+    },
+    "head": {
+     "png": "sources/p2310/head/usb_front_end_c.png",
+     "sha256": "9db43e3c2549f9d7fe3ea9ee4774a19830c9903bafc25682f97f5607fe41c0a0"
+    }
+   }
+  },
+  {
+   "id": "p2310_mcu_vcap",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "mcu_vcap",
+   "judge_pair": "b2_pair_48",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/mcu_vcap.png",
+     "sha256": "860fcafb4d99f3a188f2f1b3150216411b731ceb889b066ad7231ecd8e2ba5bb"
+    },
+    "head": {
+     "png": "sources/p2310/head/mcu_vcap.png",
+     "sha256": "6cafa5fdf7ebbc56da2567cc05ec2934dcf6a8ddcd3a528049c3929a9c10a481"
+    }
+   }
+  },
+  {
+   "id": "p2310_hysteresis_comparator",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "hysteresis_comparator",
+   "judge_pair": "b1_pair_40",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/hysteresis_comparator.png",
+     "sha256": "9b22675f57468b156764f3fb58af2bf5d180e301724cac41cfe6b8c5371dff0c"
+    },
+    "head": {
+     "png": "sources/p2310/head/hysteresis_comparator.png",
+     "sha256": "3cd876eaf5f2ee8562f9e5a60a8d2d37461025d518ed56a535050f2418621b36"
+    }
+   }
+  },
+  {
+   "id": "p2310_mcu_dec_bank",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "mcu_dec_bank",
+   "judge_pair": "b1_pair_38",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/mcu_dec_bank.png",
+     "sha256": "4d3cea7055980b41dee3985906368ff794bfc3bbb71b31ca25e2667c5d002a60"
+    },
+    "head": {
+     "png": "sources/p2310/head/mcu_dec_bank.png",
+     "sha256": "8a4baa91fafbee30b06c06b077aa08bb0a13e380f5dc7f6d21553db38524e353"
+    }
+   }
+  },
+  {
+   "id": "p2310_mosfet_high_side_switch",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "mosfet_high_side_switch",
+   "judge_pair": "b1_pair_08",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/mosfet_high_side_switch.png",
+     "sha256": "bd8fe3f73eae004f166667283b4c01e943f7b40a58cf5b7047e71a9b326d3034"
+    },
+    "head": {
+     "png": "sources/p2310/head/mosfet_high_side_switch.png",
+     "sha256": "9f75d8799501e4cb6deb623c4a33308dd0ee3cb5f836df1b017093bfa5a5df9c"
+    }
+   }
+  },
+  {
+   "id": "p2310_wheatstone_bridge_rail",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "wheatstone_bridge_rail",
+   "judge_pair": "b2_pair_70",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/wheatstone_bridge_rail.png",
+     "sha256": "fb7fd7c884b706ed18567636793e2d15aae81ceb8c23cebd93ce400c18edd992"
+    },
+    "head": {
+     "png": "sources/p2310/head/wheatstone_bridge_rail.png",
+     "sha256": "8cf0c7e45f084002d5a46d724f0e4ca85411a6183e00392d3e2a9033e9f2c385"
+    }
+   }
+  },
+  {
+   "id": "p2310_diff_pair_mirror",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "diff_pair_mirror",
+   "judge_pair": "b1_pair_23",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/diff_pair_mirror.png",
+     "sha256": "e9929bf88a882ea8243959b61f3c330ba7d07267aee13d44e26c860833f5c2c2"
+    },
+    "head": {
+     "png": "sources/p2310/head/diff_pair_mirror.png",
+     "sha256": "4adf5a6de4249ccbc16ec2dcfd1795266785bcbbebacf213be636e19651dc325"
+    }
+   }
+  },
+  {
+   "id": "p2310_window_comparator",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "window_comparator",
+   "judge_pair": "b2_pair_58",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/window_comparator.png",
+     "sha256": "d139e1b0bfab2087d49b9445fdfc9d5787d7f937f82f5ddadcecf69cd9020f20"
+    },
+    "head": {
+     "png": "sources/p2310/head/window_comparator.png",
+     "sha256": "18dd6796c2ceaccebfd0c7b39218d304f3d679cf590fd9a84c7afa234366065b"
+    }
+   }
+  },
+  {
+   "id": "p2310_debug_header_updi3",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "debug_header_updi3",
+   "judge_pair": "b1_pair_28",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/debug_header_updi3.png",
+     "sha256": "5cb5640ed78c94b9fefa042860c99b364e3f9e07cc01751eb120c7021f47a140"
+    },
+    "head": {
+     "png": "sources/p2310/head/debug_header_updi3.png",
+     "sha256": "3fd7b56d2c161cd953c4d95596cd44ab436c670209eb3d94c9182d6262581a26"
+    }
+   }
+  },
+  {
+   "id": "p2310_signal_chain_3block",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "signal_chain_3block",
+   "judge_pair": "b1_pair_19",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/signal_chain_3block.png",
+     "sha256": "f7987611a97bbc1937ea8158933b6fca87b682bf99a1963013df9809a693083f"
+    },
+    "head": {
+     "png": "sources/p2310/head/signal_chain_3block.png",
+     "sha256": "1fd79446a5a693a3367ca2dec9196d6f76defe7c9d03f640ba5d1b76bbcf9ded"
+    }
+   }
+  },
+  {
+   "id": "p2310_bjt_current_mirror",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "bjt_current_mirror",
+   "judge_pair": "b1_pair_22",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/bjt_current_mirror.png",
+     "sha256": "d6b898b518f811bbab57e97eb5f8faab120e742700d70ebf3c62f6efa78b5676"
+    },
+    "head": {
+     "png": "sources/p2310/head/bjt_current_mirror.png",
+     "sha256": "c93e0d156c11cd1e041c1df33121fcee9148117e6dfba2e7798fa2dcc5862bbe"
+    }
+   }
+  },
+  {
+   "id": "p2310_crystal_lse_32k",
+   "class": "judged",
+   "round": "p2310",
+   "circuit": "crystal_lse_32k",
+   "judge_pair": "b2_pair_56",
+   "judge": "head",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/crystal_lse_32k.png",
+     "sha256": "dc98a16136fa2889916d39fc5555c2efedf3eee830a1fb192a40af529cbeb620"
+    },
+    "head": {
+     "png": "sources/p2310/head/crystal_lse_32k.png",
+     "sha256": "64349df79ba4fa112411b6b3298ae4569a4cdff73590effd3cad6f504b4645fd"
+    }
+   }
+  },
+  {
+   "id": "ctl_p2387_flasher_astable_head",
+   "class": "control",
+   "round": "p2387",
+   "circuit": "flasher_astable",
+   "judge": "TIE",
+   "sides": {
+    "head": {
+     "png": "sources/p2387/head/flasher_astable.png",
+     "sha256": "12e1fd02b146080dc71b8031f701dfb61f519ceaecc5fdecd3d6b5faeef8c4b6"
+    }
+   }
+  },
+  {
+   "id": "ctl_p2387_ldo_3v3_board_head",
+   "class": "control",
+   "round": "p2387",
+   "circuit": "ldo_3v3_board",
+   "judge": "TIE",
+   "sides": {
+    "head": {
+     "png": "sources/p2387/head/ldo_3v3_board.png",
+     "sha256": "063683cc857a4e8b16b425a7a00eed226544e22f532472601e4443be8135d633"
+    }
+   }
+  },
+  {
+   "id": "ctl_p2310_mcu_vcap_base",
+   "class": "control",
+   "round": "p2310",
+   "circuit": "mcu_vcap",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/mcu_vcap.png",
+     "sha256": "860fcafb4d99f3a188f2f1b3150216411b731ceb889b066ad7231ecd8e2ba5bb"
+    }
+   }
+  },
+  {
+   "id": "ctl_p2310_hysteresis_comparator_base",
+   "class": "control",
+   "round": "p2310",
+   "circuit": "hysteresis_comparator",
+   "judge": "TIE",
+   "sides": {
+    "base": {
+     "png": "sources/p2310/base/hysteresis_comparator.png",
+     "sha256": "9b22675f57468b156764f3fb58af2bf5d180e301724cac41cfe6b8c5371dff0c"
+    }
+   }
+  }
+ ]
+}

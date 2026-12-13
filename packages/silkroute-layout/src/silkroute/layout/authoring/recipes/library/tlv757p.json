@@ -1,0 +1,122 @@
+{
+  "_status": "DRAFT 2026-08-29 (#1312) — transcribed from the datasheet by the agent walkthrough, registered with register_layout_recipe (#1232); 6 rules, all with a §-cite, none derived. Placed + routed DRC-clean against the jlcpcb_2layer floors, but NO gold board / hand reference yet. For review. See design/pcb_pipeline_walkthrough_tlv757p_2026-08-29.md.",
+  "_thermal_via_field_note": "DELIBERATELY ABSENT. The `thermal` rule below is transcribed faithfully — §7.4.1 does say to place thermal vias — but `_thermal_via_field` means specifically an under-EXPOSED-PAD via field, and the DBV package has no exposed pad (Table 4-1's 'Thermal pad' row is '—' for DBV, 'Pad' for DYD/DRV). Turning it on grids the IC's whole lead-pad bbox: measured 8 vias, 3 of them drilled through the VIN / EN / OUT pads (#1324, fixed) and the remaining 5 under the plastic body doing no thermal work while the grader scores them 1.0 'under the U1 thermal pad' (#1325, open). The datasheet's own wording is vias AROUND the device, into the plane. A DYD or DRV variant of this part WOULD warrant the flag.",
+  "_comment": "TLV757P 1-A low-IQ LDO (SBVS322C rev C, Mar 2024) — transcribed from §7.4.1 Layout Guidelines (four bullets, p21), the LABELLED Figure 7-7 Layout Example: DBV Package (p21), §7.3 Power Supply Recommendations (p20) and §7.1.1 Input and Output Capacitor Selection (p15). DBV = 5-pin SOT-23, NO exposed thermal pad (Table 4-1: the 'Thermal pad' row is '—' for DBV, 'Pad' for DYD/DRV). Pinout Fig 4-1 / Table 4-1: 1 IN, 2 GND, 3 EN, 4 NC, 5 OUT. As an LDO it has NO switching commutation loop, so no hot_loop — the loop-via gate stays off (the ams1117/tlv70033 negative control).",
+  "name": "TLV757P 1-A LDO (DBV / SOT-23-5)",
+  "part_match": {
+    "value_regex": "TLV757P"
+  },
+  "pin_map": {
+    "VIN": "1",
+    "GND": "2",
+    "EN": "3",
+    "VOUT": "5"
+  },
+  "companions": [
+    {
+      "net_role": "VIN",
+      "role": "bulk",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "order": 0,
+      "gnd_stitch": true,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "VIN",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.0,
+      "order": 1,
+      "gnd_stitch": true,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "VOUT",
+      "role": "output",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "gnd_stitch": true,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "EN",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 2.5,
+      "side_hint": "S"
+    }
+  ],
+  "wide_nets": [
+    {
+      "net_role": "VIN",
+      "inner_layer": false,
+      "width_mm": 0.5
+    },
+    {
+      "net_role": "VOUT",
+      "inner_layer": false,
+      "width_mm": 0.5
+    }
+  ],
+  "pours": [
+    {
+      "net_role": "GND",
+      "layers": [
+        "B.Cu"
+      ]
+    }
+  ],
+  "local_power_pours": [
+    "VOUT"
+  ],
+  "tight_decaps": true,
+  "split_cap_roles_by_value": true,
+  "layout_considerations": [
+    {
+      "rule": 1,
+      "type": "decouple",
+      "net_role": "VIN",
+      "role": "bulk",
+      "max_dist_mm": 2.0,
+      "cite": "SBVS322C §7.4.1 p21 — 'Place input and output capacitors as close as possible to the device'; §7.3 p20 — 'If the input source is reactive, use multiple input capacitors in parallel with the 1µF input capacitor'"
+    },
+    {
+      "rule": 1,
+      "type": "decouple",
+      "net_role": "VIN",
+      "role": "decouple",
+      "max_dist_mm": 1.0,
+      "cite": "SBVS322C §7.4.1 p21 — 'Place input and output capacitors as close as possible to the device'; §7.1.1 p15 — 'Place a 1µF or greater capacitor on the input pin of the LDO'"
+    },
+    {
+      "rule": 2,
+      "type": "decouple",
+      "net_role": "VOUT",
+      "role": "output",
+      "max_dist_mm": 1.5,
+      "cite": "SBVS322C §7.4.1 p21 — 'Place input and output capacitors as close as possible to the device'; §7.1.1 p15 — the ≥0.47µF output capacitance is required for STABILITY, so its loop to OUT/GND is part of the control loop"
+    },
+    {
+      "rule": 3,
+      "type": "path_short",
+      "nets": [
+        "VIN",
+        "VOUT"
+      ],
+      "cite": "SBVS322C §7.3 p20 — 'Connect a low output impedance power supply directly to the IN pin of the TLV757P'"
+    },
+    {
+      "rule": 4,
+      "type": "plane",
+      "net": "GND",
+      "cite": "SBVS322C §7.4.1 p21 — 'Use copper planes for device connections to optimize thermal performance'"
+    },
+    {
+      "rule": 5,
+      "type": "thermal",
+      "pad": "GND",
+      "cite": "SBVS322C §7.4.1 p21 — 'Place thermal vias around the device to distribute the heat'. NOTE: the DBV package has NO exposed thermal pad (Table 4-1), so the datasheet's own via bullet is about vias AROUND the device into the ground plane, not a field under a pad."
+    }
+  ]
+}

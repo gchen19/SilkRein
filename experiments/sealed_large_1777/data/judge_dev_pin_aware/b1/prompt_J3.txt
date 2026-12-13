@@ -1,0 +1,36 @@
+You are judging schematic READABILITY. Each image shows two schematic
+sheets of the SAME circuit side by side, labelled "Sheet A" (left) and
+"Sheet B" (right). Decide which one an electrical engineer would rather read
+and review. Criteria in priority order:
+ 1. connectivity that is misleading or hard to trace (wires through bodies or
+    pins, wires/labels that look connected but are not, labels piled up);
+ 2. illegible text (reference/value text overlapping other text, wires or
+    bodies);
+ 3. flow and organisation (parts near what they connect to, sensible
+    orientation, no scattered parts, compact without crowding).
+Say "tie" if there is no real difference. Do not guess which tool made which.
+Read EVERY image file listed below with the Read tool. Then WRITE a JSON array
+to ~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/judge_J3.json (use the Write tool), one object per image, in order:
+  {"pid": "r00", "prefer": "A"|"B"|"tie", "confidence": "low"|"medium"|"high",
+    "reason": "<= 15 words"}
+Images: ~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r00.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r01.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r02.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r03.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r04.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r05.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r06.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r07.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r08.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r09.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r10.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r11.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r12.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r13.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r14.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r15.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r16.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r17.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r18.png
+~/SilkRoute/experiments/sealed_large_1777/data/judge_dev_pin_aware/b1/r19.png
+Reply with just "done" once the file is written.

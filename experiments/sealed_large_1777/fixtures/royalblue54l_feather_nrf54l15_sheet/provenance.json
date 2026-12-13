@@ -1,0 +1,32 @@
+{
+ "project": "kicad_demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pro",
+ "sheet_file": "kicad_demos/royalblue54L_feather/sch/nRF54L15.kicad_sch",
+ "sheet_name": "/nRF54L15/",
+ "instance_path": "/b280f472-530c-47a8-bd61-35bd1befbf04/",
+ "carve": "sheet",
+ "refs": [
+  "C12",
+  "C13",
+  "C14",
+  "C9",
+  "D1",
+  "J6",
+  "R2",
+  "R3",
+  "R5",
+  "R6",
+  "R7",
+  "SW1",
+  "SW2",
+  "TP1",
+  "TP2",
+  "TP3",
+  "TP4",
+  "U1",
+  "U4",
+  "Y1"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "00110b4b2d538efe098379a15bf20f4c067c5044fb7e45b1c783ef4d0de6724f"
+}

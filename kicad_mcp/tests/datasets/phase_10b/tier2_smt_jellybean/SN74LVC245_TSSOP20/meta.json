@@ -1,0 +1,15 @@
+{
+  "part_number": "SN74LVC245APWR",
+  "manufacturer": "Texas Instruments",
+  "year": null,
+  "package_family": "TSSOP-20",
+  "pin_count": 20,
+  "tier": "smt_jellybean",
+  "edge_case_tags": [
+    "fine_pitch"
+  ],
+  "datasheet_url_hint": "https://www.ti.com/lit/ds/symlink/sn74lvc245a.pdf",
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Octal bus transceiver. DIR + /OE + A1..A8 + B1..B8 + VCC + GND. Clean pin-function mapping; fine pitch (0.65mm) exercises geometric extraction."
+}

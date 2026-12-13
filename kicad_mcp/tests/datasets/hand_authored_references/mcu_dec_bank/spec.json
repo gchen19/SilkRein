@@ -1,0 +1,165 @@
+{
+  "_comment": "MCU INTERNAL REGULATOR (#393, Nordic DEC-bank form): nRF52-style DEC1..DEC4 decoupling-only pins, one 100nF..1uF shunt cap each to GND. #393's motivating case: this bank looks like a decoupled rail with no bulk cap and no source \u2014 a dedicated role-anchored recognizer makes 'decoupling-only pin' explicit. Four anchors => four matches. Claims only the DECn nets, never GND.",
+  "_lib_symbols": {
+    "MCUDEC_SYM:MCUDEC": "\t(symbol \"MCUDEC_SYM:MCUDEC\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"MCUDEC\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"MCUDEC_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 10.16)\n\t\t\t\t(end 7.62 -10.16)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"MCUDEC_1_1\"\n\t\t\t(pin input line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DEC1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DEC2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DEC3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DEC4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 12.7 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDD\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -12.7 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)"
+  },
+  "parts": [
+    {
+      "ref": "C1",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "subsystem": "int_reg",
+      "sheet": "main",
+      "at_mm": [
+        112.0,
+        94.0
+      ],
+      "role": "filter",
+      "purpose": "DEC1 -> GND."
+    },
+    {
+      "ref": "C2",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "subsystem": "int_reg",
+      "sheet": "main",
+      "at_mm": [
+        112.0,
+        98.0
+      ],
+      "role": "filter",
+      "purpose": "DEC2 -> GND."
+    },
+    {
+      "ref": "C3",
+      "value": "1uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "subsystem": "int_reg",
+      "sheet": "main",
+      "at_mm": [
+        112.0,
+        102.0
+      ],
+      "role": "filter",
+      "purpose": "DEC3 -> GND."
+    },
+    {
+      "ref": "C4",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "subsystem": "int_reg",
+      "sheet": "main",
+      "at_mm": [
+        112.0,
+        106.0
+      ],
+      "role": "filter",
+      "purpose": "DEC4 -> GND."
+    },
+    {
+      "ref": "U1",
+      "value": "MCUDEC",
+      "symbol": "MCUDEC_SYM:MCUDEC",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "int_reg",
+      "sheet": "main",
+      "at_mm": [
+        128.0,
+        90.0
+      ],
+      "purpose": "MCU with named pins; 1..4 = DEC1..DEC4 carry role int_reg."
+    }
+  ],
+  "nets": [
+    {
+      "name": "+3V3",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "DEC1",
+      "nodes": [
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "U1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "DEC2",
+      "nodes": [
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "U1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "DEC3",
+      "nodes": [
+        [
+          "C3",
+          "1"
+        ],
+        [
+          "U1",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "DEC4",
+      "nodes": [
+        [
+          "C4",
+          "1"
+        ],
+        [
+          "U1",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "C4",
+          "2"
+        ],
+        [
+          "U1",
+          "8"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3458 @@
+{
+ "adp5052": {
+  "lex": [
+   0,
+   2,
+   9,
+   31
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1658,
+    "loc": [
+     99.06,
+     142.681
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] R2' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "dc720f16-e785-5a2f-b76b-511603a8368c/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] R2",
+      "bbox": [
+       98.91,
+       141.8515,
+       101.369,
+       143.5485
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "56905a59-cff7-5e1d-83d3-167af066fb01/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       99.01,
+       140.97,
+       99.11,
+       143.51
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 3.1479,
+    "loc": [
+     111.823,
+     138.43
+    ],
+    "desc": "annotation '[Reference] C4' overlaps annotation '[Value] 100k' (3.15 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "cc1a306e-4973-50e1-9c06-b70b14783a57/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] C4",
+      "bbox": [
+       110.292,
+       137.5815,
+       112.751,
+       139.2785
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "a3c97408-f951-5bd9-9d5e-875bd795c51f/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100k",
+      "bbox": [
+       110.896,
+       137.5815,
+       115.514,
+       139.2785
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 4.1729,
+    "loc": [
+     115.202,
+     116.84
+    ],
+    "desc": "annotation '[Reference] L1' overlaps annotation '[Value] 100k' (4.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "3e500f57-308c-5bb8-a0fe-36e4e425df6b/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] L1",
+      "bbox": [
+       113.9723,
+       115.9915,
+       116.4313,
+       117.6885
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "a6cf5eca-7e7c-5c1c-8501-996f700ff371/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100k",
+      "bbox": [
+       112.166,
+       115.9915,
+       116.784,
+       117.6885
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "ams1117": {
+  "lex": [
+   0,
+   0,
+   0,
+   4
+  ],
+  "hits": []
+ },
+ "back_to_back_fet": {
+  "lex": [
+   0,
+   2,
+   0,
+   5
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1659,
+    "loc": [
+     160.02,
+     123.631
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 50' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "7b510deb-1b36-5a5d-890f-1f692720c5ce/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 50",
+      "bbox": [
+       159.87,
+       122.8015,
+       162.329,
+       124.4985
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "592ccec5-45c7-5522-b7ab-3ec296522f31/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       159.97,
+       121.92,
+       160.07,
+       124.46
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.2043,
+    "loc": [
+     161.175,
+     124.454
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 50' (crosses 94% of it; 0.20 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "7b510deb-1b36-5a5d-890f-1f692720c5ce/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 50",
+      "bbox": [
+       159.87,
+       122.8015,
+       162.329,
+       124.4985
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "b32be5e9-646c-5034-a327-25260ddf9f75/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       160.02,
+       124.41,
+       165.1,
+       124.51
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "bias_string": {
+  "lex": [
+   0,
+   1,
+   0,
+   1
+  ],
+  "hits": []
+ },
+ "bjt_current_mirror": {
+  "lex": [
+   0,
+   1,
+   0,
+   0
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1588,
+    "loc": [
+     161.29,
+     121.444
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] MMBT3904' (crosses 94% of it; 0.16 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "0fb1a725-4284-521a-b6d4-9f584a005b96/prop/value",
+      "kind": "free_text",
+      "name": "[Value] MMBT3904",
+      "bbox": [
+       159.3747,
+       120.5409,
+       168.3107,
+       122.2379
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "c3849f49-4402-5c03-991a-e2cd291f80c2/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       161.24,
+       120.65,
+       161.34,
+       123.19
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "boot_strap_button": {
+  "lex": [
+   0,
+   0,
+   3,
+   0
+  ],
+  "hits": []
+ },
+ "boot_strap_pulldown": {
+  "lex": [
+   0,
+   0,
+   3,
+   1
+  ],
+  "hits": []
+ },
+ "boot_strap_pullup": {
+  "lex": [
+   0,
+   0,
+   3,
+   1
+  ],
+  "hits": []
+ },
+ "bq25622": {
+  "lex": [
+   0,
+   2,
+   11,
+   12
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     182.88,
+     104.092
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 10uF' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "728a7180-be0a-508c-80a2-de56eb53f07d/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10uF",
+      "bbox": [
+       181.46,
+       103.2435,
+       186.078,
+       104.9405
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "c5f7de11-a205-5d07-8360-3cdeba2b345e/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       182.83,
+       101.6,
+       182.93,
+       119.38
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     176.53,
+     114.3
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 10k' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "ffb0705a-a2d3-5640-8cd9-c718028d1788/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10k",
+      "bbox": [
+       174.2055,
+       113.4515,
+       177.744,
+       115.1485
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     },
+     {
+      "uuid": "3152b2c3-a8f7-566a-85d2-b3bb272c9f24/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       176.48,
+       104.14,
+       176.58,
+       119.38
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "bq25622_charger": {
+  "lex": [
+   0,
+   2,
+   8,
+   11
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     172.72,
+     149.86
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 10K' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "ffb0705a-a2d3-5640-8cd9-c718028d1788/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10K",
+      "bbox": [
+       170.3955,
+       149.0115,
+       173.934,
+       150.7085
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "86a615fc-c13d-5478-b320-66d91df61e82/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       172.67,
+       139.7,
+       172.77,
+       154.94
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "bus_with_third_consumer": {
+  "lex": [
+   0,
+   1,
+   0,
+   6
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     158.75,
+     128.27
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "1c4e83c6-a99e-5eb4-b882-8dc76e2b72f2/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100nF",
+      "bbox": [
+       156.012,
+       127.4215,
+       161.7095,
+       129.1185
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "c86b9f0c-0737-5520-85e9-5e8649eaa35d/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       158.7,
+       125.73,
+       158.8,
+       130.81
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "common_source_amp": {
+  "lex": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "hits": []
+ },
+ "compensation_network": {
+  "lex": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "hits": []
+ },
+ "crystal_damping_r": {
+  "lex": [
+   0,
+   0,
+   1,
+   1
+  ],
+  "hits": [
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 2.7237,
+    "loc": [
+     146.844,
+     105.077
+    ],
+    "desc": "annotation '[Value] 1k' overlaps annotation '[Value] 12MHz' (2.72 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "ffb0705a-a2d3-5640-8cd9-c718028d1788/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 1k",
+      "bbox": [
+       145.9,
+       104.3555,
+       148.359,
+       106.0525
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "f7c42e6b-77b9-5f32-9b1f-952d18aea08c/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 12MHz",
+      "bbox": [
+       142.09,
+       104.1015,
+       147.7875,
+       105.7985
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "crystal_load_caps": {
+  "lex": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "hits": []
+ },
+ "crystal_lse_32k": {
+  "lex": [
+   0,
+   0,
+   4,
+   2
+  ],
+  "hits": []
+ },
+ "crystal_rotated": {
+  "lex": [
+   0,
+   0,
+   0,
+   2
+  ],
+  "hits": []
+ },
+ "current_source": {
+  "lex": [
+   0,
+   1,
+   0,
+   2
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1659,
+    "loc": [
+     157.48,
+     122.361
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 100' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "111505cc-012f-5223-9e13-5860f964ea25/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100",
+      "bbox": [
+       157.33,
+       121.5315,
+       160.8685,
+       123.2285
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "34da689f-8af8-5643-850e-6807b6db92bc/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       157.43,
+       120.65,
+       157.53,
+       123.19
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "debug_header_bdm26": {
+  "lex": [
+   0,
+   1,
+   13,
+   5
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     149.86,
+     112.22
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] R1' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "ffb0705a-a2d3-5640-8cd9-c718028d1788/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] R1",
+      "bbox": [
+       149.71,
+       111.3715,
+       152.169,
+       113.0685
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "81ef8c57-8a83-50a5-8dd4-ff36d91b2359/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       149.81,
+       110.49,
+       149.91,
+       115.57
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "debug_header_cortex10": {
+  "lex": [
+   0,
+   2,
+   14,
+   1
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.2176,
+    "loc": [
+     172.529,
+     128.264
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] J1' (crosses 100% of it; 0.22 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "e2068dac-568d-57f2-9e29-13a412bf9a22/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] J1",
+      "bbox": [
+       171.3,
+       126.6115,
+       173.759,
+       128.3085
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       135.89,
+       128.22,
+       181.61,
+       128.32
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     153.67,
+     96.98
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 10k' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "ffb0705a-a2d3-5640-8cd9-c718028d1788/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10k",
+      "bbox": [
+       153.52,
+       96.1315,
+       157.0585,
+       97.8285
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "592ccec5-45c7-5522-b7ab-3ec296522f31/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       153.62,
+       95.25,
+       153.72,
+       100.33
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "debug_header_updi3": {
+  "lex": [
+   0,
+   0,
+   6,
+   3
+  ],
+  "hits": []
+ },
+ "diff_pair_mirror": {
+  "lex": [
+   0,
+   1,
+   1,
+   5
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     118.11,
+     106.632
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "f292b661-5e57-54a1-966b-819cd068986c/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100nF",
+      "bbox": [
+       114.15,
+       105.7835,
+       119.8475,
+       107.4805
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     },
+     {
+      "uuid": "bcb3b984-bf35-5f5f-aca9-2220748f4482/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       118.06,
+       101.6,
+       118.16,
+       113.03
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 7.8367,
+    "loc": [
+     116.459,
+     96.568
+    ],
+    "desc": "annotation 'driver' overlaps annotation '[Reference] Cdrv' (7.84 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "576c32bd-5f3d-5ed0-9ef3-667fb56d3faa",
+      "kind": "free_text",
+      "name": "driver",
+      "bbox": [
+       101.156,
+       92.75,
+       129.17,
+       97.75
+      ],
+      "ink_bbox": [
+       101.156,
+       92.75,
+       111.856,
+       96.25
+      ],
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "f292b661-5e57-54a1-966b-819cd068986c/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] Cdrv",
+      "bbox": [
+       114.15,
+       95.7195,
+       118.768,
+       97.4165
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "dual_ic_star_ground": {
+  "lex": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "hits": []
+ },
+ "dual_ldo_power_tree": {
+  "lex": [
+   0,
+   2,
+   0,
+   7
+  ],
+  "hits": []
+ },
+ "ferrite_bead_pi": {
+  "lex": [
+   0,
+   0,
+   0,
+   3
+  ],
+  "hits": []
+ },
+ "flasher_astable": {
+  "lex": [
+   0,
+   1,
+   0,
+   3
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1588,
+    "loc": [
+     171.45,
+     103.346
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] MMBT3904' (crosses 94% of it; 0.16 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "2a296aa3-f5f3-56a0-980a-518be15daaeb/prop/value",
+      "kind": "free_text",
+      "name": "[Value] MMBT3904",
+      "bbox": [
+       169.5347,
+       102.5521,
+       178.4707,
+       104.2491
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       171.4,
+       86.36,
+       171.5,
+       104.14
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "four_sided_chip": {
+  "lex": [
+   0,
+   1,
+   0,
+   2
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     128.27,
+     107.902
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "cc1a306e-4973-50e1-9c06-b70b14783a57/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100nF",
+      "bbox": [
+       126.85,
+       107.0535,
+       132.5475,
+       108.7505
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       128.22,
+       106.68,
+       128.32,
+       143.51
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "hysteresis_comparator": {
+  "lex": [
+   0,
+   1,
+   4,
+   1
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1659,
+    "loc": [
+     129.54,
+     117.281
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 100k' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "dc720f16-e785-5a2f-b76b-511603a8368c/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100k",
+      "bbox": [
+       129.39,
+       116.4515,
+       134.008,
+       118.1485
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "c3849f49-4402-5c03-991a-e2cd291f80c2/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       129.49,
+       115.57,
+       129.59,
+       118.11
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "i2c_bidir_ports": {
+  "lex": [
+   0,
+   0,
+   0,
+   6
+  ],
+  "hits": []
+ },
+ "i2c_pullup_pair": {
+  "lex": [
+   0,
+   0,
+   4,
+   0
+  ],
+  "hits": []
+ },
+ "indicator_not_anchored": {
+  "lex": [
+   0,
+   0,
+   0,
+   2
+  ],
+  "hits": []
+ },
+ "instrumentation_amp": {
+  "lex": [
+   0,
+   1,
+   12,
+   6
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.3538,
+    "loc": [
+     150.321,
+     123.19
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 10k' (crosses 100% of it; 0.35 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "37e2679e-8446-5b3a-a040-5cc871bd4ea3/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10k",
+      "bbox": [
+       148.5515,
+       122.3415,
+       152.09,
+       124.0385
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     },
+     {
+      "uuid": "86a615fc-c13d-5478-b320-66d91df61e82/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       130.81,
+       123.14,
+       153.67,
+       123.24
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "lc_output_filter": {
+  "lex": [
+   0,
+   0,
+   0,
+   3
+  ],
+  "hits": []
+ },
+ "ldo_3v3_board": {
+  "lex": [
+   0,
+   0,
+   3,
+   3
+  ],
+  "hits": []
+ },
+ "led_bank4": {
+  "lex": [
+   0,
+   2,
+   6,
+   6
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     130.81,
+     118.57
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 470R' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "dc720f16-e785-5a2f-b76b-511603a8368c/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 470R",
+      "bbox": [
+       130.66,
+       117.7215,
+       135.278,
+       119.4185
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "bcb3b984-bf35-5f5f-aca9-2220748f4482/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       130.76,
+       116.84,
+       130.86,
+       121.92
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     138.43,
+     126.19
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 470R' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "37e2679e-8446-5b3a-a040-5cc871bd4ea3/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 470R",
+      "bbox": [
+       138.28,
+       125.3415,
+       142.898,
+       127.0385
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "48e107fc-4afd-50d2-93a0-ca84692274bf/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       138.38,
+       124.46,
+       138.48,
+       129.54
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "led_single_sink": {
+  "lex": [
+   0,
+   1,
+   3,
+   0
+  ],
+  "hits": []
+ },
+ "led_single_source": {
+  "lex": [
+   0,
+   0,
+   3,
+   2
+  ],
+  "hits": []
+ },
+ "level_shifter": {
+  "lex": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "hits": []
+ },
+ "lm2662": {
+  "lex": [
+   0,
+   3,
+   1,
+   3
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.4468,
+    "loc": [
+     116.534,
+     119.38
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 10uF' (crosses 97% of it; 0.45 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10uF",
+      "bbox": [
+       114.15,
+       118.4835,
+       118.768,
+       120.1805
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "a5c56e29-d85a-5dbb-864f-268b1baaecba/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       114.3,
+       119.33,
+       123.19,
+       119.43
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "lmr33630": {
+  "lex": [
+   1,
+   4,
+   1,
+   7
+  ],
+  "hits": []
+ },
+ "lt3045": {
+  "lex": [
+   1,
+   4,
+   4,
+   11
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1659,
+    "loc": [
+     133.35,
+     114.741
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] R1' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "ffb0705a-a2d3-5640-8cd9-c718028d1788/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] R1",
+      "bbox": [
+       133.2,
+       113.9115,
+       135.659,
+       115.6085
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "c3849f49-4402-5c03-991a-e2cd291f80c2/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       133.3,
+       113.03,
+       133.4,
+       115.57
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1659,
+    "loc": [
+     134.62,
+     131.251
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 10k' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "11d742a5-39e4-534b-bc4f-2bf916c303f4/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10k",
+      "bbox": [
+       134.47,
+       130.4215,
+       138.0085,
+       132.1185
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "125e25c5-7791-5467-bad0-15a35117d668/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       134.57,
+       129.54,
+       134.67,
+       132.08
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     137.16,
+     113.03
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 100k' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "9832678d-2244-5b6b-bc32-0de5aad5e9ec/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100k",
+      "bbox": [
+       136.296,
+       112.1815,
+       140.914,
+       113.8785
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "86a615fc-c13d-5478-b320-66d91df61e82/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       137.11,
+       105.41,
+       137.21,
+       121.92
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "lt8640": {
+  "lex": [
+   1,
+   0,
+   1,
+   9
+  ],
+  "hits": []
+ },
+ "lt8640s": {
+  "lex": [
+   1,
+   1,
+   3,
+   15
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1658,
+    "loc": [
+     123.19,
+     154.111
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] R3' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "37e2679e-8446-5b3a-a040-5cc871bd4ea3/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] R3",
+      "bbox": [
+       123.04,
+       153.2815,
+       125.499,
+       154.9785
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "34da689f-8af8-5643-850e-6807b6db92bc/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       123.14,
+       152.4,
+       123.24,
+       154.94
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "ltm4644": {
+  "lex": [
+   0,
+   9,
+   75,
+   9
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1658,
+    "loc": [
+     40.64,
+     138.871
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 40.2k' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "dc720f16-e785-5a2f-b76b-511603a8368c/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 40.2k",
+      "bbox": [
+       40.49,
+       138.0415,
+       46.1875,
+       139.7385
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "34da689f-8af8-5643-850e-6807b6db92bc/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       40.59,
+       137.16,
+       40.69,
+       139.7
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "max38641": {
+  "lex": [
+   0,
+   0,
+   2,
+   9
+  ],
+  "hits": []
+ },
+ "mcu_dec_bank": {
+  "lex": [
+   0,
+   1,
+   8,
+   5
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     124.46,
+     118.11
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100nF",
+      "bbox": [
+       121.5005,
+       117.2615,
+       127.198,
+       118.9585
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       124.41,
+       92.71,
+       124.51,
+       121.92
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "mcu_decoupling_congestion": {
+  "lex": [
+   0,
+   0,
+   12,
+   18
+  ],
+  "hits": []
+ },
+ "mcu_quad_decoupling": {
+  "lex": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "hits": []
+ },
+ "mcu_reset_button": {
+  "lex": [
+   0,
+   0,
+   4,
+   0
+  ],
+  "hits": []
+ },
+ "mcu_reset_cap_only": {
+  "lex": [
+   0,
+   0,
+   4,
+   1
+  ],
+  "hits": []
+ },
+ "mcu_reset_pullup": {
+  "lex": [
+   0,
+   0,
+   4,
+   1
+  ],
+  "hits": []
+ },
+ "mcu_reset_supervisor": {
+  "lex": [
+   0,
+   0,
+   7,
+   1
+  ],
+  "hits": []
+ },
+ "mcu_vcap": {
+  "lex": [
+   0,
+   0,
+   4,
+   0
+  ],
+  "hits": []
+ },
+ "mosfet_gate_drive": {
+  "lex": [
+   0,
+   1,
+   1,
+   2
+  ],
+  "hits": []
+ },
+ "mosfet_high_side_switch": {
+  "lex": [
+   0,
+   2,
+   0,
+   2
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1659,
+    "loc": [
+     135.89,
+     128.711
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 1k' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "5bdfd9b8-e596-513b-a424-390935a817ca/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 1k",
+      "bbox": [
+       135.74,
+       127.8815,
+       138.199,
+       129.5785
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "c3849f49-4402-5c03-991a-e2cd291f80c2/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       135.84,
+       127.0,
+       135.94,
+       129.54
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.2043,
+    "loc": [
+     137.044,
+     129.534
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 1k' (crosses 94% of it; 0.20 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "5bdfd9b8-e596-513b-a424-390935a817ca/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 1k",
+      "bbox": [
+       135.74,
+       127.8815,
+       138.199,
+       129.5785
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "b32be5e9-646c-5034-a327-25260ddf9f75/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       135.89,
+       129.49,
+       140.97,
+       129.59
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "mosfet_low_side_switch": {
+  "lex": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "hits": []
+ },
+ "opamp_buffer": {
+  "lex": [
+   0,
+   0,
+   4,
+   2
+  ],
+  "hits": []
+ },
+ "opamp_difference": {
+  "lex": [
+   0,
+   2,
+   5,
+   6
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.3538,
+    "loc": [
+     145.589,
+     110.49
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 10k' (crosses 100% of it; 0.35 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "37e2679e-8446-5b3a-a040-5cc871bd4ea3/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10k",
+      "bbox": [
+       143.82,
+       109.6415,
+       147.3585,
+       111.3385
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     },
+     {
+      "uuid": "bcb3b984-bf35-5f5f-aca9-2220748f4482/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       142.24,
+       110.44,
+       151.13,
+       110.54
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "opamp_differentiator": {
+  "lex": [
+   0,
+   0,
+   4,
+   3
+  ],
+  "hits": []
+ },
+ "opamp_integrator": {
+  "lex": [
+   0,
+   0,
+   4,
+   3
+  ],
+  "hits": []
+ },
+ "opamp_inverter": {
+  "lex": [
+   0,
+   0,
+   0,
+   2
+  ],
+  "hits": []
+ },
+ "opamp_inverting": {
+  "lex": [
+   0,
+   0,
+   4,
+   3
+  ],
+  "hits": []
+ },
+ "opamp_noninverting": {
+  "lex": [
+   0,
+   1,
+   5,
+   3
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     153.67,
+     123.142
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "8f1a2f67-c0f2-58c6-9b16-936f65658d68/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100nF",
+      "bbox": [
+       149.71,
+       122.2935,
+       155.4075,
+       123.9905
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     },
+     {
+      "uuid": "954e756c-6a16-5965-b813-08fb4b05100d/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       153.62,
+       113.03,
+       153.72,
+       127.0
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 9.6687,
+    "loc": [
+     152.559,
+     76.248
+    ],
+    "desc": "annotation 'amp' overlaps annotation '[Value] 100nF' (9.67 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "1d790796-1d6c-5d35-906d-35af80913ab4",
+      "kind": "free_text",
+      "name": "amp",
+      "bbox": [
+       129.91,
+       72.43,
+       166.25,
+       77.43
+      ],
+      "ink_bbox": [
+       129.91,
+       72.43,
+       135.51,
+       75.93
+      ],
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "89428fee-4f74-5b86-bac7-6346dcfaa327/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100nF",
+      "bbox": [
+       149.71,
+       75.3995,
+       155.4075,
+       77.0965
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "opamp_sallen_key": {
+  "lex": [
+   0,
+   0,
+   5,
+   4
+  ],
+  "hits": [
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 9.6687,
+    "loc": [
+     170.339,
+     80.058
+    ],
+    "desc": "annotation 'filter' overlaps annotation '[Value] 100nF' (9.67 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "1ef5de31-037d-57f6-b8b9-48cc824c43f6",
+      "kind": "free_text",
+      "name": "filter",
+      "bbox": [
+       112.55,
+       76.24,
+       184.03,
+       81.24
+      ],
+      "ink_bbox": [
+       112.55,
+       76.24,
+       123.25,
+       79.74
+      ],
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "89428fee-4f74-5b86-bac7-6346dcfaa327/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100nF",
+      "bbox": [
+       167.49,
+       79.2095,
+       173.1875,
+       80.9065
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "opamp_summing": {
+  "lex": [
+   0,
+   0,
+   5,
+   5
+  ],
+  "hits": [
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 9.6687,
+    "loc": [
+     156.369,
+     78.788
+    ],
+    "desc": "annotation 'summer' overlaps annotation '[Value] 100nF' (9.67 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "ebb8b918-7638-5473-acac-6f1b2ae2c9ff",
+      "kind": "free_text",
+      "name": "summer",
+      "bbox": [
+       125.68,
+       74.97,
+       170.06,
+       79.97
+      ],
+      "ink_bbox": [
+       125.68,
+       74.97,
+       136.38,
+       78.47
+      ],
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "89428fee-4f74-5b86-bac7-6346dcfaa327/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100nF",
+      "bbox": [
+       153.52,
+       77.9395,
+       159.2175,
+       79.6365
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "pi_filter": {
+  "lex": [
+   0,
+   0,
+   0,
+   3
+  ],
+  "hits": []
+ },
+ "por_rc": {
+  "lex": [
+   0,
+   0,
+   0,
+   3
+  ],
+  "hits": []
+ },
+ "push_pull_output": {
+  "lex": [
+   0,
+   2,
+   0,
+   0
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1588,
+    "loc": [
+     152.4,
+     94.456
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 2N3904' (crosses 94% of it; 0.16 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "2a296aa3-f5f3-56a0-980a-518be15daaeb/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 2N3904",
+      "bbox": [
+       150.4847,
+       93.6621,
+       157.2617,
+       95.3591
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "592ccec5-45c7-5522-b7ab-3ec296522f31/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       152.35,
+       92.71,
+       152.45,
+       95.25
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     152.4,
+     121.689
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 2N3906' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "f375e453-b94f-5e10-834e-358f96de7159/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 2N3906",
+      "bbox": [
+       149.71,
+       120.8409,
+       156.487,
+       122.5379
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "81ef8c57-8a83-50a5-8dd4-ff36d91b2359/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       152.35,
+       120.65,
+       152.45,
+       123.19
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "qspi_flash_bootsel": {
+  "lex": [
+   0,
+   0,
+   16,
+   1
+  ],
+  "hits": []
+ },
+ "qspi_flash_quad": {
+  "lex": [
+   0,
+   0,
+   17,
+   1
+  ],
+  "hits": []
+ },
+ "rc_highpass": {
+  "lex": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "hits": []
+ },
+ "rc_lowpass": {
+  "lex": [
+   0,
+   0,
+   0,
+   2
+  ],
+  "hits": []
+ },
+ "rc_snubber": {
+  "lex": [
+   0,
+   1,
+   0,
+   1
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1563,
+    "loc": [
+     160.02,
+     103.359
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 2N7002' (crosses 92% of it; 0.16 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "2a296aa3-f5f3-56a0-980a-518be15daaeb/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 2N7002",
+      "bbox": [
+       158.2825,
+       102.5775,
+       165.0595,
+       104.2745
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "f6b49a21-a2da-5f21-bf7e-dd434f32a480/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       159.97,
+       80.01,
+       160.07,
+       104.14
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "regulator_with_fb_and_indicator": {
+  "lex": [
+   1,
+   1,
+   4,
+   2
+  ],
+  "hits": []
+ },
+ "same_net_doubled_wire": {
+  "lex": [
+   0,
+   0,
+   1,
+   4
+  ],
+  "hits": []
+ },
+ "series_vref": {
+  "lex": [
+   0,
+   0,
+   3,
+   1
+  ],
+  "hits": []
+ },
+ "signal_bus_crossing": {
+  "lex": [
+   0,
+   2,
+   0,
+   2
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.5,
+    "loc": [
+     114.3,
+     90.17
+    ],
+    "desc": "a wire is drawn THROUGH annotation 'mcu' (crosses 100% of it; 0.50 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "37c43feb-fb23-5469-aa86-0b33a4fd3f1c",
+      "kind": "free_text",
+      "name": "mcu",
+      "bbox": [
+       102.68,
+       87.67,
+       127.444,
+       92.67
+      ],
+      "ink_bbox": [
+       102.68,
+       87.67,
+       108.28,
+       91.17
+      ],
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       114.25,
+       86.36,
+       114.35,
+       93.98
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     180.34,
+     113.03
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 100nF' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "1c4e83c6-a99e-5eb4-b882-8dc76e2b72f2/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100nF",
+      "bbox": [
+       177.602,
+       112.1815,
+       183.2995,
+       113.8785
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "6a7da716-80e3-5fd4-a988-210ab64b8657/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       180.29,
+       110.49,
+       180.39,
+       115.57
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "signal_chain_3block": {
+  "lex": [
+   0,
+   2,
+   0,
+   3
+  ],
+  "hits": []
+ },
+ "source_follower": {
+  "lex": [
+   0,
+   1,
+   0,
+   2
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1563,
+    "loc": [
+     152.4,
+     95.739
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] BSS138' (crosses 92% of it; 0.16 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "2a296aa3-f5f3-56a0-980a-518be15daaeb/prop/value",
+      "kind": "free_text",
+      "name": "[Value] BSS138",
+      "bbox": [
+       150.6625,
+       94.9575,
+       157.4395,
+       96.6545
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "592ccec5-45c7-5522-b7ab-3ec296522f31/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       152.35,
+       93.98,
+       152.45,
+       96.52
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "t_filter": {
+  "lex": [
+   0,
+   0,
+   0,
+   2
+  ],
+  "hits": []
+ },
+ "timer_555_pwm": {
+  "lex": [
+   0,
+   3,
+   8,
+   7
+  ],
+  "hits": []
+ },
+ "tl431_shunt_ref": {
+  "lex": [
+   0,
+   2,
+   0,
+   1
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1659,
+    "loc": [
+     139.7,
+     116.011
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] U1' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "db9a02d1-06ed-5875-af5e-991a4975f2d8/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] U1",
+      "bbox": [
+       139.55,
+       115.1815,
+       142.009,
+       116.8785
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     },
+     {
+      "uuid": "81ef8c57-8a83-50a5-8dd4-ff36d91b2359/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       139.65,
+       114.3,
+       139.75,
+       116.84
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.2043,
+    "loc": [
+     140.854,
+     116.834
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] U1' (crosses 94% of it; 0.20 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "db9a02d1-06ed-5875-af5e-991a4975f2d8/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] U1",
+      "bbox": [
+       139.55,
+       115.1815,
+       142.009,
+       116.8785
+      ],
+      "ink_bbox": null,
+      "rot": 180,
+      "net": null
+     },
+     {
+      "uuid": "b32be5e9-646c-5034-a327-25260ddf9f75/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       139.7,
+       116.79,
+       144.78,
+       116.89
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "tlv70033": {
+  "lex": [
+   0,
+   0,
+   0,
+   2
+  ],
+  "hits": []
+ },
+ "tps25810": {
+  "lex": [
+   0,
+   0,
+   12,
+   3
+  ],
+  "hits": []
+ },
+ "tps546c23": {
+  "lex": [
+   1,
+   2,
+   10,
+   26
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1659,
+    "loc": [
+     129.54,
+     108.391
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] R4' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "11d742a5-39e4-534b-bc4f-2bf916c303f4/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] R4",
+      "bbox": [
+       129.39,
+       107.5615,
+       131.849,
+       109.2585
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "090cde7f-8820-50f9-9c88-283b39f02039/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       129.49,
+       106.68,
+       129.59,
+       109.22
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 1.3718,
+    "loc": [
+     135.914,
+     116.181
+    ],
+    "desc": "annotation '[Value] 10uF' overlaps annotation '[Value] 10uF' (1.37 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "728a7180-be0a-508c-80a2-de56eb53f07d/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10uF",
+      "bbox": [
+       134.47,
+       115.9435,
+       139.088,
+       117.6405
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10uF",
+      "bbox": [
+       132.74,
+       114.7215,
+       137.358,
+       116.4185
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 1.0368,
+    "loc": [
+     121.92,
+     118.745
+    ],
+    "desc": "annotation '[Reference] R3' overlaps annotation '[Value] 10k' (1.04 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "37e2679e-8446-5b3a-a040-5cc871bd4ea3/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] R3",
+      "bbox": [
+       120.706,
+       117.2615,
+       123.165,
+       118.9585
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "4614d771-c1dc-5496-b0f4-84c3970f3172/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10k",
+      "bbox": [
+       119.5955,
+       118.5315,
+       123.134,
+       120.2285
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "tps546c25": {
+  "lex": [
+   0,
+   4,
+   13,
+   13
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.3538,
+    "loc": [
+     162.861,
+     77.47
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 1uF' (crosses 100% of it; 0.35 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "1b639295-38fd-5155-8d03-2b194a2538dc/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 1uF",
+      "bbox": [
+       161.092,
+       76.6215,
+       164.6305,
+       78.3185
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "954e756c-6a16-5965-b813-08fb4b05100d/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       158.75,
+       77.42,
+       167.64,
+       77.52
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "tps56a37": {
+  "lex": [
+   0,
+   1,
+   10,
+   12
+  ],
+  "hits": []
+ },
+ "tps59124": {
+  "lex": [
+   0,
+   6,
+   18,
+   36
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     115.57,
+     97.79
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] L1' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "3e500f57-308c-5bb8-a0fe-36e4e425df6b/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] L1",
+      "bbox": [
+       115.2423,
+       96.9415,
+       117.7013,
+       98.6385
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "5d763093-d2bc-5a97-9ef8-feb6427eb0ef/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       115.52,
+       93.98,
+       115.62,
+       101.6
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     115.57,
+     100.33
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 1uH' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "3e500f57-308c-5bb8-a0fe-36e4e425df6b/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 1uH",
+      "bbox": [
+       115.2423,
+       99.4815,
+       118.7808,
+       101.1785
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "5d763093-d2bc-5a97-9ef8-feb6427eb0ef/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       115.52,
+       93.98,
+       115.62,
+       101.6
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1658,
+    "loc": [
+     101.6,
+     119.821
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] R3' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "37e2679e-8446-5b3a-a040-5cc871bd4ea3/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] R3",
+      "bbox": [
+       101.45,
+       118.9915,
+       103.909,
+       120.6885
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "125e25c5-7791-5467-bad0-15a35117d668/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       101.55,
+       118.11,
+       101.65,
+       120.65
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1659,
+    "loc": [
+     134.62,
+     104.581
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 13.7k' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "11d742a5-39e4-534b-bc4f-2bf916c303f4/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 13.7k",
+      "bbox": [
+       134.47,
+       103.7515,
+       140.1675,
+       105.4485
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "d8368d4d-6f3d-5a05-9094-f2ae6e69467e/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       134.57,
+       102.87,
+       134.67,
+       105.41
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 1.2737,
+    "loc": [
+     117.1,
+     100.989
+    ],
+    "desc": "annotation '[Value] 100uF' overlaps annotation '[Value] 1uH' (1.27 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100uF",
+      "bbox": [
+       115.42,
+       100.7995,
+       121.1175,
+       102.4965
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "3e500f57-308c-5bb8-a0fe-36e4e425df6b/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 1uH",
+      "bbox": [
+       115.2423,
+       99.4815,
+       118.7808,
+       101.1785
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 1.4567,
+    "loc": [
+     92.472,
+     103.505
+    ],
+    "desc": "annotation '[Value] 100uF' overlaps annotation '[Value] 26.7k' (1.46 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "ad51d1ec-1eed-5ddd-ab9f-50a73a24d2b4/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100uF",
+      "bbox": [
+       88.4805,
+       103.2915,
+       94.178,
+       104.9885
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "dc720f16-e785-5a2f-b76b-511603a8368c/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 26.7k",
+      "bbox": [
+       90.7665,
+       102.0215,
+       96.464,
+       103.7185
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "tps61088": {
+  "lex": [
+   0,
+   0,
+   6,
+   11
+  ],
+  "hits": []
+ },
+ "tps61235": {
+  "lex": [
+   0,
+   0,
+   9,
+   12
+  ],
+  "hits": []
+ },
+ "tps65263": {
+  "lex": [
+   0,
+   2,
+   13,
+   19
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1697,
+    "loc": [
+     191.77,
+     144.732
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Value] 10uF' (crosses 100% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "32e0dfd8-04be-54fc-a7c7-e10f7d5f4f2c/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 10uF",
+      "bbox": [
+       187.302,
+       143.8835,
+       191.92,
+       145.5805
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "fe528547-9580-559b-9cfb-0b6bae0c1cca/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       191.72,
+       139.7,
+       191.82,
+       147.32
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "tps7h4012": {
+  "lex": [
+   0,
+   3,
+   12,
+   15
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1659,
+    "loc": [
+     153.67,
+     173.161
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] R2' (crosses 98% of it; 0.17 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "dc720f16-e785-5a2f-b76b-511603a8368c/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] R2",
+      "bbox": [
+       153.52,
+       172.3315,
+       155.979,
+       174.0285
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "56905a59-cff7-5e1d-83d3-167af066fb01/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       153.62,
+       171.45,
+       153.72,
+       173.99
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.2043,
+    "loc": [
+     154.825,
+     173.984
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] R2' (crosses 94% of it; 0.20 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "dc720f16-e785-5a2f-b76b-511603a8368c/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] R2",
+      "bbox": [
+       153.52,
+       172.3315,
+       155.979,
+       174.0285
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "23cb9eab-6e01-5aed-ba60-eeb9542bb34c/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       153.67,
+       173.94,
+       156.21,
+       174.04
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 1.1452,
+    "loc": [
+     134.405,
+     39.981
+    ],
+    "desc": "annotation '[Reference] C2' overlaps annotation '[Value] 0.1uF' (1.15 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] C2",
+      "bbox": [
+       133.152,
+       38.5215,
+       135.611,
+       40.2185
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "ad51d1ec-1eed-5ddd-ab9f-50a73a24d2b4/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 0.1uF",
+      "bbox": [
+       133.2,
+       39.7435,
+       138.8975,
+       41.4405
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 3.4186,
+    "loc": [
+     146.257,
+     68.58
+    ],
+    "desc": "annotation '[Value] 1uF' overlaps annotation '[Value] 100k' (3.42 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "32e0dfd8-04be-54fc-a7c7-e10f7d5f4f2c/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 1uF",
+      "bbox": [
+       145.2495,
+       67.7315,
+       148.788,
+       69.4285
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "11d742a5-39e4-534b-bc4f-2bf916c303f4/prop/value",
+      "kind": "free_text",
+      "name": "[Value] 100k",
+      "bbox": [
+       142.646,
+       67.7315,
+       147.264,
+       69.4285
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "transimpedance_amp": {
+  "lex": [
+   0,
+   0,
+   4,
+   5
+  ],
+  "hits": []
+ },
+ "usb_front_end_c": {
+  "lex": [
+   0,
+   7,
+   32,
+   12
+  ],
+  "hits": [
+   {
+    "tier": "hard",
+    "kind": "label_over_annotation",
+    "area": 0.1563,
+    "loc": [
+     166.37,
+     87.141
+    ],
+    "desc": "a wire is drawn THROUGH annotation '[Reference] U2' (crosses 92% of it; 0.16 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "01950c2f-0e25-5a8b-870f-9b1d8052d445/prop/reference",
+      "kind": "free_text",
+      "name": "[Reference] U2",
+      "bbox": [
+       166.22,
+       86.2255,
+       168.679,
+       87.9225
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "46143d47-265e-5aa7-a735-1985ba6da4b2/0",
+      "kind": "wire_segment",
+      "name": "",
+      "bbox": [
+       166.32,
+       86.36,
+       166.42,
+       88.9
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   },
+   {
+    "tier": "soft",
+    "kind": "annotation_over_annotation",
+    "area": 16.9043,
+    "loc": [
+     172.307,
+     67.712
+    ],
+    "desc": "annotation 'usb' overlaps annotation '[Value] USBLC6-2SC6' (16.90 mm\u00b2)",
+    "items": [
+     {
+      "uuid": "73582022-76e0-5e5f-8045-e784abae5365",
+      "kind": "free_text",
+      "name": "usb",
+      "bbox": [
+       93.98,
+       63.406,
+       205.62,
+       68.406
+      ],
+      "ink_bbox": [
+       93.98,
+       63.406,
+       99.58,
+       66.906
+      ],
+      "rot": 0,
+      "net": null
+     },
+     {
+      "uuid": "01950c2f-0e25-5a8b-870f-9b1d8052d445/prop/value",
+      "kind": "free_text",
+      "name": "[Value] USBLC6-2SC6",
+      "bbox": [
+       166.22,
+       67.0175,
+       178.3945,
+       68.7145
+      ],
+      "ink_bbox": null,
+      "rot": 0,
+      "net": null
+     }
+    ]
+   }
+  ]
+ },
+ "usb_front_end_micro": {
+  "lex": [
+   0,
+   0,
+   8,
+   3
+  ],
+  "hits": []
+ },
+ "vdda_0r_filter": {
+  "lex": [
+   0,
+   0,
+   3,
+   0
+  ],
+  "hits": []
+ },
+ "vdda_bead_filter": {
+  "lex": [
+   0,
+   0,
+   3,
+   0
+  ],
+  "hits": []
+ },
+ "vref_caps": {
+  "lex": [
+   0,
+   0,
+   3,
+   1
+  ],
+  "hits": []
+ },
+ "wheatstone_bridge": {
+  "lex": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "hits": []
+ },
+ "wheatstone_bridge_rail": {
+  "lex": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "hits": []
+ },
+ "window_comparator": {
+  "lex": [
+   0,
+   0,
+   8,
+   1
+  ],
+  "hits": []
+ }
+}

@@ -1,0 +1,154 @@
+{
+  "part_number": "LM358",
+  "package_family": "SOIC-8",
+  "pin_count": 8,
+  "body_mm": {
+    "width": 3.9,
+    "length": 4.9,
+    "height": 1.75
+  },
+  "pitch_mm": 1.27,
+  "pads": [
+    {
+      "number": "1",
+      "position_mm": [-2.7, -1.905],
+      "size_mm": [1.55, 0.6],
+      "shape": "roundrect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    },
+    {
+      "number": "2",
+      "position_mm": [-2.7, -0.635],
+      "size_mm": [1.55, 0.6],
+      "shape": "roundrect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    },
+    {
+      "number": "3",
+      "position_mm": [-2.7, 0.635],
+      "size_mm": [1.55, 0.6],
+      "shape": "roundrect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    },
+    {
+      "number": "4",
+      "position_mm": [-2.7, 1.905],
+      "size_mm": [1.55, 0.6],
+      "shape": "roundrect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    },
+    {
+      "number": "5",
+      "position_mm": [2.7, 1.905],
+      "size_mm": [1.55, 0.6],
+      "shape": "roundrect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    },
+    {
+      "number": "6",
+      "position_mm": [2.7, 0.635],
+      "size_mm": [1.55, 0.6],
+      "shape": "roundrect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    },
+    {
+      "number": "7",
+      "position_mm": [2.7, -0.635],
+      "size_mm": [1.55, 0.6],
+      "shape": "roundrect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    },
+    {
+      "number": "8",
+      "position_mm": [2.7, -1.905],
+      "size_mm": [1.55, 0.6],
+      "shape": "roundrect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    }
+  ],
+  "exposed_pad": null,
+  "ball_grid": null,
+  "courtyard_mm": null,
+  "pins": [
+    {
+      "number": "1",
+      "name": "OUT1",
+      "function": "analog_io",
+      "evidence": "TI SLOS068AB datasheet page 3 Table 4-1 Pin Functions: pin 1 (SOIC column) = OUT1, I/O = O. Op-amp output, analog.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "2",
+      "name": "IN1-",
+      "function": "analog_io",
+      "evidence": "TI SLOS068AB datasheet page 3 Table 4-1 Pin Functions: pin 2 = IN1- (Negative input), I/O = I. Analog input.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "3",
+      "name": "IN1+",
+      "function": "analog_io",
+      "evidence": "TI SLOS068AB datasheet page 3 Table 4-1 Pin Functions: pin 3 = IN1+ (Positive input), I/O = I. Analog input.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "4",
+      "name": "V-",
+      "function": "ground",
+      "evidence": "TI SLOS068AB datasheet page 3 Table 4-1 Pin Functions: 'Negative (lowest) supply or ground (for single-supply operation)'. For LM358's typical single-supply use, V- = ground.",
+      "confidence": "high",
+      "power_rail_hint": "GND"
+    },
+    {
+      "number": "5",
+      "name": "IN2+",
+      "function": "analog_io",
+      "evidence": "TI SLOS068AB datasheet page 3 Table 4-1 Pin Functions: pin 5 = IN2+ (Positive input), I/O = I.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "6",
+      "name": "IN2-",
+      "function": "analog_io",
+      "evidence": "TI SLOS068AB datasheet page 3 Table 4-1 Pin Functions: pin 6 = IN2- (Negative input), I/O = I.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "7",
+      "name": "OUT2",
+      "function": "analog_io",
+      "evidence": "TI SLOS068AB datasheet page 3 Table 4-1 Pin Functions: pin 7 = OUT2, I/O = O. Op-amp output.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "8",
+      "name": "V+",
+      "function": "power_in",
+      "evidence": "TI SLOS068AB datasheet page 3 Table 4-1 Pin Functions: 'Positive (highest) supply'. Power input pin.",
+      "confidence": "high",
+      "power_rail_hint": "VCC"
+    }
+  ],
+  "source_citations": [
+    {"dim": "body_mm.width",  "page": 1,  "figure": "Package Information table — D (SOIC, 8): 4.9mm × 6mm; the 6mm includes leads so body is 3.9mm narrow per JEDEC MS-012 AA"},
+    {"dim": "body_mm.length", "page": 1,  "figure": "Package Information table — D (SOIC, 8): 4.9mm length"},
+    {"dim": "pitch_mm",       "page": 1,  "figure": "Standard SOIC narrow-body pitch per JEDEC MS-012 variation AA"},
+    {"dim": "pads",           "page": 30, "figure": "D0008A IPC-7351 land pattern (per the SOIC D mechanical drawing referenced in the NE555 datasheet, same D package family)"},
+    {"dim": "pin_functions",  "page": 3,  "figure": "Table 4-1 Pin Functions"}
+  ],
+  "notes": "LM358 in SOIC-8 (D package, JEDEC MS-012 variation AA). Body dims from page-1 Package Information note: '4.9mm × 6mm' — the 6mm includes lead span; body narrow dimension is 3.9mm per JEDEC standard. Pad geometry uses TI's recommended D0008A IPC-7351 land pattern: 1.55 × 0.6 mm pads at 5.4mm center spacing across body. Pin 4 (V-) labeled 'ground' since LM358 is overwhelmingly used in single-supply configurations where V- is tied to system ground; rail-split applications would re-label as power_in."
+}

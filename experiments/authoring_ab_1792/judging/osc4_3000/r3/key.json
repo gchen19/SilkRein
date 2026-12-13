@@ -1,0 +1,154 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "dp83848",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "enc28j60",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "ft4232h",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "fe1_1s",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "fe1_1s",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "lpc11u24",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "pcm2902",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "ft4232h",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "cc2500",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_10": {
+  "batch": 1,
+  "fixture": "ch32v305",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_11": {
+  "batch": 1,
+  "fixture": "ksz8081",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_12": {
+  "batch": 1,
+  "fixture": "rp2350b",
+  "modality": "schematic",
+  "left": "base",
+  "right": "base",
+  "control": true
+ },
+ "b1_pair_13": {
+  "batch": 1,
+  "fixture": "stm32f072",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_14": {
+  "batch": 1,
+  "fixture": "pic18f45k50",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_15": {
+  "batch": 1,
+  "fixture": "dp83848",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_16": {
+  "batch": 1,
+  "fixture": "mcp25625",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_17": {
+  "batch": 1,
+  "fixture": "sc16is752",
+  "modality": "schematic",
+  "left": "base",
+  "right": "base",
+  "control": true
+ },
+ "b1_pair_18": {
+  "batch": 1,
+  "fixture": "sc16is752",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_19": {
+  "batch": 1,
+  "fixture": "rp2350b",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ }
+}

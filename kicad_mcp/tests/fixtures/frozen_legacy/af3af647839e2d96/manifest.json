@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "dense_decouplers",
+ "spec": "datasets/trace_vs_body/dense_decouplers.spec.json",
+ "spec_sha256": "eb07867f8f23509b3321170cd51b2a59df483468036629c6705bbf647b2a8ef2"
+}

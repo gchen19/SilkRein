@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "LEFT is a compact, dense layout with decoupling and the crystal close to the RP2040 and the USB connector on the board edge. RIGHT is a sprawling, much larger board with long meandering traces, lots of empty space, and very long runs from the MCU to the headers.",
+ "b1_pair_02": "RIGHT is more compact and orderly: the op-amp and its passives are grouped symmetrically, routes are shorter, and the connectors sit closer to the board edges. LEFT has a large, sparse board with long, wandering and congested routing around U2/J2, plus an odd void near J2.",
+ "b1_pair_03": "RIGHT keeps connectors on the board edges with orderly bundled routing, and its decoupling caps sit close around U1. LEFT has a chaotic fan of long diagonal tracks to the headers, an odd thick overlapping segment beside U1, and more cluttered, overlapping silkscreen.",
+ "b1_pair_04": "The LEFT and RIGHT layouts look identical in placement, routing and vias, so there is no meaningful difference to judge.",
+ "b1_pair_05": "The two layouts look identical in component placement, routing, vias and ground pour, with no visible difference between them.",
+ "b1_pair_06": "The two layouts look the same in placement, routing, vias and pours, with no meaningful difference visible."
+}

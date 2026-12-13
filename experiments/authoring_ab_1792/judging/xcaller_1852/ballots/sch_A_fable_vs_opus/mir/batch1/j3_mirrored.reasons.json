@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "The two drawings appear essentially identical in placement, labeling, wiring and block organisation, with no discernible difference in connectivity clarity or text legibility.",
+ "b1_pair_02": "The two drawings are essentially identical in layout, labelling, and connectivity; no meaningful difference in clarity between them.",
+ "b1_pair_03": "LEFT wires the flash, crystal, GPIO header and status LED directly to the RP2040 in recognisable form, whereas RIGHT replaces nearly every short connection with net labels (crystal, flash, headers, LED all floating in separate islands), forcing the reader to hunt label-to-label despite its cleaner spacing.",
+ "b1_pair_04": "RIGHT draws the actual signal path with wires (J1 \u2192 channel \u2192 ADS1115 inputs, pull-ups to I2C nets) and groups blocks with clear headings, whereas LEFT fragments every node (AIN_RAW, FB, AMP, ADC) into net labels even where short wires would do; RIGHT's only costs are a slightly cramped horizontal BAT54S clamp and tight fan-out from J1."
+}

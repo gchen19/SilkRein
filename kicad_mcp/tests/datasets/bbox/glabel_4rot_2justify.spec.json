@@ -1,0 +1,26 @@
+{
+  "_comment": "Toy C1 — 8 global_labels covering the 4 rotations × 2 justify settings matrix. Each label sits on a 1-pin auto-named net (the trace-solver emits a NoConnect on these, but the global_label still gets placed at the pin tip per the spec field). The bbox-overlay output should show every label's hex-chevron extent matching the rendered glyph within ~0.3 mm tolerance. This is the canonical bbox-math regression test — Phase 4d's bbox-correctness pass caught the 90/270 entry swap in `_bboxes_for_power_symbol_rotations` against this kind of fixture (the lib y-flip × CCW rotation interaction is fiddly).",
+  "_global_nets": {
+    "BUS_R0": "input",
+    "BUS_R90": "input",
+    "BUS_R180": "input",
+    "BUS_R270": "input",
+    "BUS_L0": "output",
+    "BUS_L90": "output",
+    "BUS_L180": "output",
+    "BUS_L270": "output"
+  },
+  "parts": [
+    { "ref": "J1", "value": "TEST", "footprint": "SOIC-8", "symbol": "Connector_Generic:Conn_01x08", "at_mm": [76.20, 76.20] }
+  ],
+  "nets": [
+    { "name": "BUS_R0",   "nodes": [["J1", "1"]] },
+    { "name": "BUS_R90",  "nodes": [["J1", "2"]] },
+    { "name": "BUS_R180", "nodes": [["J1", "3"]] },
+    { "name": "BUS_R270", "nodes": [["J1", "4"]] },
+    { "name": "BUS_L0",   "nodes": [["J1", "5"]] },
+    { "name": "BUS_L90",  "nodes": [["J1", "6"]] },
+    { "name": "BUS_L180", "nodes": [["J1", "7"]] },
+    { "name": "BUS_L270", "nodes": [["J1", "8"]] }
+  ]
+}

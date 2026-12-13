@@ -1,0 +1,17 @@
+{
+  "scenario": "ne555_pwm_tht",
+  "scenario_file": "evals/scenarios/ne555_pwm_tht.json",
+  "model": "sonnet",
+  "repo_rev": "41d4d466",
+  "started_utc": "20260724_171051Z",
+  "wall_s": 644.8,
+  "agent_exit": 0,
+  "agent_result": {
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 42,
+    "total_cost_usd": 2.2595310000000004,
+    "duration_ms": 642887
+  },
+  "pass": true
+}

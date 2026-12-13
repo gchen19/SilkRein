@@ -1,0 +1,183 @@
+{
+  "ok": true,
+  "pdf_path": "<home>/SilkRoute/kicad_mcp/tests/datasets/phase_10b/tier2_smt_jellybean/LM358_SOIC8/datasheet.pdf",
+  "error": null,
+  "input_tokens": 36546,
+  "output_tokens": 1998,
+  "cache_read_tokens": 4815,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 28.46,
+  "model": "claude-opus-4-7",
+  "extraction": {
+    "part_number": "LM358",
+    "package_family": "SOIC-8",
+    "pin_count": 8,
+    "body_mm": {
+      "width": 3.9,
+      "length": 4.9,
+      "height": 1.75
+    },
+    "pitch_mm": 1.27,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          1.905,
+          -2.7
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          0.635,
+          -2.7
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          -0.635,
+          -2.7
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "4",
+        "position_mm": [
+          -1.905,
+          -2.7
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "5",
+        "position_mm": [
+          -1.905,
+          2.7
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "6",
+        "position_mm": [
+          -0.635,
+          2.7
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "7",
+        "position_mm": [
+          0.635,
+          2.7
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "8",
+        "position_mm": [
+          1.905,
+          2.7
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      }
+    ],
+    "exposed_pad": null,
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "OUT1",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": "IN1-",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "3",
+        "name": "IN1+",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "4",
+        "name": "V-",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "5",
+        "name": "IN2+",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "6",
+        "name": "IN2-",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "7",
+        "name": "OUT2",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "8",
+        "name": "V+",
+        "function": "power_in",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 9,
+    "overall_confidence": "high",
+    "notes": "Dimensions taken from D0008A SOIC land pattern example (page 9). Pad center spacing across body = 5.4 mm; pad size 1.55 \u00d7 0.6 mm; pitch 1.27 mm. V- pin classified as ground per datasheet description (negative supply or ground for single-supply operation)."
+  }
+}

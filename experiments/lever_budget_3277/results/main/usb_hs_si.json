@@ -1,0 +1,302 @@
+{
+ "id": "usb_hs_si",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "rev": "eb2b422b1",
+ "builds": [
+  {
+   "n": 0,
+   "eval_s": 45.7,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "parts": 20,
+   "pins": 104,
+   "uptime_before": "16:54:43 up 21 days,  6:05,  3 users,  load average: 6.66, 6.92, 5.57",
+   "wall_s": 71.95,
+   "cpu_s": 71.92,
+   "uptime_after": "16:55:55 up 21 days,  6:06,  3 users,  load average: 6.93, 6.93, 5.67",
+   "ok": true,
+   "pipeline_runs": 1,
+   "lever_selection": {
+    "ran": false,
+    "reason": "pin_gate",
+    "parts": 20,
+    "max_parts": 30,
+    "pins": 104,
+    "max_pins": 100,
+    "combo": null
+   },
+   "sub_sheets": [],
+   "warnings": [
+    "lever selection skipped (pin_gate): 104 connected pins > 100, so the schematic is one unselected pass; pass lever_budget_seconds to sweep a bounded number of candidates anyway (#2573)"
+   ],
+   "passes": [
+    {
+     "kind": "pass",
+     "parts": 20,
+     "pins": 104,
+     "combo": [
+      "_ship_member_body_repair"
+     ],
+     "wall_s": 55.856,
+     "cpu_s": 55.83,
+     "load": 6.80419921875
+    }
+   ],
+   "sch_sha": "ccdeb9d3a2f22beb"
+  },
+  {
+   "n": 1,
+   "eval_s": 47.4,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "parts": 20,
+   "pins": 104,
+   "uptime_before": "16:55:55 up 21 days,  6:06,  3 users,  load average: 6.93, 6.93, 5.67",
+   "wall_s": 78.5,
+   "cpu_s": 78.37,
+   "uptime_after": "16:57:14 up 21 days,  6:07,  3 users,  load average: 10.22, 8.06, 6.18",
+   "ok": true,
+   "pipeline_runs": 1,
+   "lever_selection": {
+    "ran": false,
+    "reason": "pin_gate",
+    "parts": 20,
+    "max_parts": 30,
+    "pins": 104,
+    "max_pins": 100,
+    "combo": null
+   },
+   "sub_sheets": [],
+   "warnings": [
+    "lever selection skipped (pin_gate): 104 connected pins > 100, so the schematic is one unselected pass; pass lever_budget_seconds to sweep a bounded number of candidates anyway (#2573)"
+   ],
+   "passes": [
+    {
+     "kind": "pass",
+     "parts": 20,
+     "pins": 104,
+     "combo": [
+      "_ship_member_body_repair"
+     ],
+     "wall_s": 60.94,
+     "cpu_s": 60.82,
+     "load": 10.1962890625
+    }
+   ],
+   "sch_sha": "ccdeb9d3a2f22beb"
+  },
+  {
+   "n": 2,
+   "eval_s": 44.2,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "parts": 20,
+   "pins": 104,
+   "uptime_before": "16:57:14 up 21 days,  6:07,  3 users,  load average: 10.22, 8.06, 6.18",
+   "wall_s": 77.08,
+   "cpu_s": 77.01,
+   "uptime_after": "16:58:31 up 21 days,  6:09,  4 users,  load average: 9.84, 8.44, 6.46",
+   "ok": true,
+   "pipeline_runs": 1,
+   "lever_selection": {
+    "ran": false,
+    "reason": "pin_gate",
+    "parts": 20,
+    "max_parts": 30,
+    "pins": 104,
+    "max_pins": 100,
+    "combo": null
+   },
+   "sub_sheets": [],
+   "warnings": [
+    "lever selection skipped (pin_gate): 104 connected pins > 100, so the schematic is one unselected pass; pass lever_budget_seconds to sweep a bounded number of candidates anyway (#2573)"
+   ],
+   "passes": [
+    {
+     "kind": "pass",
+     "parts": 20,
+     "pins": 104,
+     "combo": [
+      "_ship_member_body_repair"
+     ],
+     "wall_s": 59.986,
+     "cpu_s": 59.9,
+     "load": 9.79638671875
+    }
+   ],
+   "sch_sha": "86ec48b5a1d1b899"
+  },
+  {
+   "n": 3,
+   "eval_s": 484.2,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true,
+    "lever_budget_seconds": 120
+   },
+   "parts": 21,
+   "pins": 106,
+   "uptime_before": "16:58:31 up 21 days,  6:09,  4 users,  load average: 9.84, 8.44, 6.46",
+   "wall_s": 421.04,
+   "cpu_s": 420.83,
+   "uptime_after": "17:05:32 up 21 days,  6:16,  4 users,  load average: 7.33, 9.08, 7.61",
+   "ok": true,
+   "pipeline_runs": 11,
+   "lever_selection": {
+    "ran": true,
+    "reason": "budget_exhausted",
+    "parts": 21,
+    "max_parts": 30,
+    "combo": {},
+    "budget_seconds": 120,
+    "budget_exhausted": true,
+    "candidates_tried": 9,
+    "candidates_available": 9,
+    "est_pass_seconds": 12.3,
+    "budget_units_spent": 9,
+    "candidates_skipped_cost": 2,
+    "est_orient_pass_seconds": 577.5,
+    "rescue_builds_used": 0,
+    "rescue_truncated": true
+   },
+   "sub_sheets": [],
+   "warnings": [],
+   "passes": [
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [],
+     "wall_s": 53.148,
+     "cpu_s": 53.09,
+     "load": 9.7958984375
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 52.561,
+     "cpu_s": 52.5,
+     "load": 9.5625
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 32.424,
+     "cpu_s": 32.41,
+     "load": 10.64990234375
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 34.598,
+     "cpu_s": 34.58,
+     "load": 10.1083984375
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 45.56,
+     "cpu_s": 45.52,
+     "load": 11.0185546875
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "comb_planner"
+     ],
+     "wall_s": 19.164,
+     "cpu_s": 19.15,
+     "load": 10.666015625
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "comb_planner",
+      "pin_anchor"
+     ],
+     "wall_s": 12.955,
+     "cpu_s": 12.96,
+     "load": 10.35205078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "cap_caption_decrowd"
+     ],
+     "wall_s": 35.755,
+     "cpu_s": 35.73,
+     "load": 10.3603515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 35.55,
+     "cpu_s": 35.54,
+     "load": 11.8271484375
+    },
+    {
+     "kind": "pass",
+     "parts": 21,
+     "pins": 106,
+     "combo": [],
+     "wall_s": 41.599,
+     "cpu_s": 41.59,
+     "load": 9.47412109375
+    },
+    {
+     "kind": "pass",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "_ship_member_body_repair"
+     ],
+     "wall_s": 40.571,
+     "cpu_s": 40.56,
+     "load": 7.88232421875
+    }
+   ],
+   "sch_sha": "59cba6052f15afc7"
+  }
+ ]
+}

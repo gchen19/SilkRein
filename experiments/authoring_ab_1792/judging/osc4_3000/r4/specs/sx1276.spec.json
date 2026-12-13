@@ -1,0 +1,516 @@
+{
+ "_comment": "SX1276 LoRa (QFN-28): 32 MHz crystal on XTA/XTB between VR_DIG and ~RESET/DIO0, SPI header, PA_BOOST/RFI_LF to one U.FL.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "SX1276IMLTRT",
+   "symbol": "RF:SX1276",
+   "footprint": "Package_DFN_QFN:QFN-28-1EP_6x6mm_P0.65mm_EP4.8x4.8mm"
+  },
+  {
+   "ref": "Y1",
+   "value": "32MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "C1",
+   "value": "10pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "10pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.3"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.14"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.24"
+  },
+  {
+   "ref": "C6",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C8",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "L1",
+   "value": "47nH",
+   "symbol": "Device:L",
+   "footprint": "Inductor_SMD:L_0402_1005Metric"
+  },
+  {
+   "ref": "C9",
+   "value": "100pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C10",
+   "value": "100pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "J1",
+   "value": "U.FL",
+   "symbol": "Connector:Conn_Coaxial",
+   "footprint": "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "R1",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R2",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "D1",
+   "value": "GREEN",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0603_1608Metric"
+  },
+  {
+   "ref": "J2",
+   "value": "SPI",
+   "symbol": "Connector_Generic:Conn_01x09",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x09_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J3",
+   "value": "DIO",
+   "symbol": "Connector_Generic:Conn_01x03",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "U1",
+     "23"
+    ],
+    [
+     "U1",
+     "26"
+    ],
+    [
+     "U1",
+     "29"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "J2",
+     "9"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "VR_ANA",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "C7",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VR_DIG",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "C8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VR_PA",
+   "nodes": [
+    [
+     "U1",
+     "25"
+    ],
+    [
+     "L1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XTA",
+   "nodes": [
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XTB",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RESET",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "J2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "DIO0",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "J2",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "DIO1",
+   "nodes": [
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "J2",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "DIO2",
+   "nodes": [
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "J3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "DIO3",
+   "nodes": [
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "DIO5",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "D1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SCK",
+   "nodes": [
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "MISO",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "MOSI",
+   "nodes": [
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "NSS",
+   "nodes": [
+    [
+     "U1",
+     "19"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "J2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "PA_BOOST",
+   "nodes": [
+    [
+     "U1",
+     "27"
+    ],
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "C9",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RFI_LF",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "C10",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "ANT",
+   "nodes": [
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "D1_A",
+   "nodes": [
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  }
+ ]
+}

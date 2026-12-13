@@ -1,0 +1,146 @@
+{
+  "circuit_spec": {
+    "nets": [
+      {
+        "name": "IN",
+        "nodes": [
+          [
+            "C1",
+            "1"
+          ],
+          [
+            "L1",
+            "1"
+          ],
+          [
+            "L2",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "L1",
+            "2"
+          ],
+          [
+            "C3",
+            "2"
+          ],
+          [
+            "L3",
+            "2"
+          ]
+        ]
+      },
+      {
+        "name": "M2_1",
+        "nodes": [
+          [
+            "L2",
+            "2"
+          ],
+          [
+            "C2",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "OUT",
+        "nodes": [
+          [
+            "C2",
+            "2"
+          ],
+          [
+            "C3",
+            "1"
+          ],
+          [
+            "L3",
+            "1"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "at_mm": [
+          100.0,
+          50.0
+        ],
+        "footprint": "0603",
+        "ref": "C1",
+        "symbol": "Device:C",
+        "value": "1.6n"
+      },
+      {
+        "at_mm": [
+          110.0,
+          50.0
+        ],
+        "footprint": "0805",
+        "ref": "L1",
+        "symbol": "Device:L",
+        "value": "160n"
+      },
+      {
+        "at_mm": [
+          120.0,
+          50.0
+        ],
+        "footprint": "0805",
+        "ref": "L2",
+        "symbol": "Device:L",
+        "value": "8.2u"
+      },
+      {
+        "at_mm": [
+          130.0,
+          50.0
+        ],
+        "footprint": "0603",
+        "ref": "C2",
+        "symbol": "Device:C",
+        "value": "33p"
+      },
+      {
+        "at_mm": [
+          140.0,
+          50.0
+        ],
+        "footprint": "0603",
+        "ref": "C3",
+        "symbol": "Device:C",
+        "value": "1.6n"
+      },
+      {
+        "at_mm": [
+          150.0,
+          50.0
+        ],
+        "footprint": "0805",
+        "ref": "L3",
+        "symbol": "Device:L",
+        "value": "160n"
+      }
+    ]
+  },
+  "meets_spec": true,
+  "name": "lc_bp_10meg",
+  "request": {
+    "bandwidth_hz": 2000000.0,
+    "center_hz": 10000000.0,
+    "family": "butterworth",
+    "kind": "bandpass",
+    "order": 3,
+    "topology": "passive_lc"
+  }
+}

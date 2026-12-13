@@ -1,0 +1,5160 @@
+{
+ "missing": [],
+ "rows": {
+  "runs/afe4ch/A": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.25,
+    "over_budget_nets": 1,
+    "over_budget_segments": 5,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 38,
+    "worst_temp_rise_c": 13.53
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 27,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 7.814,
+    "decap_dist_mm_median": 5.611,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 21,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 174,
+    "signal_segments_on_planes": 0,
+    "track_mm": 627.91,
+    "vias": 120,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 1
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 236,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2660.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 27,
+    "ratsnest_crossings_per_edge": 0.43
+   },
+   "plane": {
+    "coverage": 0.9176,
+    "crossings": 20,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 14,
+    "nets_continuous_fraction": 0.5833,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 969,
+    "sampled": 1056,
+    "signal_nets": 24,
+    "worst_coverage": 0.5507,
+    "worst_net": "/SCL"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.9107,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.9107
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.784
+      ],
+      "route_worst_continuity": [
+       0.587
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.784,
+    "route_worst_continuity": 0.587
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs/rp2040_min/A": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 3,
+    "over_budget_segments": 59,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 102,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 89,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 8.632,
+    "decap_dist_mm_median": 5.343,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 7,
+    "pads_not_escaped": 0,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 319,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1612.993,
+    "vias": 55,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 16
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 261,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 3450.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 2,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 64,
+    "ratsnest_crossings_per_edge": 0.62
+   },
+   "plane": {
+    "coverage": 0.8989,
+    "crossings": 128,
+    "crossings_checked_nets": 54,
+    "nets_continuous": 4,
+    "nets_continuous_fraction": 0.0784,
+    "nets_routed": 51,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 2241,
+    "sampled": 2493,
+    "signal_nets": 51,
+    "worst_coverage": 0.619,
+    "worst_net": "/USB_DM"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.9244,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.9244
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.7631
+      ],
+      "route_worst_continuity": [
+       0.6284
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.7631,
+    "route_worst_continuity": 0.6284
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r3/afe4ch/A_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.25,
+    "over_budget_nets": 1,
+    "over_budget_segments": 13,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 36,
+    "worst_temp_rise_c": 13.53
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 22,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 5.117,
+    "decap_dist_mm_median": 3.784,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 2,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 147,
+    "signal_segments_on_planes": 0,
+    "track_mm": 545.541,
+    "vias": 33,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 1
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 149,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2709.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 17,
+    "ratsnest_crossings_per_edge": 0.27
+   },
+   "plane": {
+    "coverage": 0.9463,
+    "crossings": 20,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 12,
+    "nets_continuous_fraction": 0.5,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 705,
+    "sampled": 745,
+    "signal_nets": 24,
+    "worst_coverage": 0.8214,
+    "worst_net": "ALERT"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.9024,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.9024
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.8622
+      ],
+      "route_worst_continuity": [
+       0.7926
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.8622,
+    "route_worst_continuity": 0.7926
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r3/afe4ch/A_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.25,
+    "over_budget_nets": 1,
+    "over_budget_segments": 9,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 33,
+    "worst_temp_rise_c": 13.53
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 33,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 6.364,
+    "decap_dist_mm_median": 5.668,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 1,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 151,
+    "signal_segments_on_planes": 0,
+    "track_mm": 833.599,
+    "vias": 45,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 8
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 161,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 4756.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 32,
+    "ratsnest_crossings_per_edge": 0.51
+   },
+   "plane": {
+    "coverage": 0.9325,
+    "crossings": 28,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 9,
+    "nets_continuous_fraction": 0.375,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 1189,
+    "sampled": 1275,
+    "signal_nets": 24,
+    "worst_coverage": 0.6909,
+    "worst_net": "SDA"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.8149,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.8149
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.8029
+      ],
+      "route_worst_continuity": [
+       0.6995
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.8029,
+    "route_worst_continuity": 0.6995
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r3/daq_node/A": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 2,
+    "over_budget_segments": 62,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "+5V",
+     "VBUS",
+     "VIN_12V"
+    ],
+    "rails_with_tracks": 5,
+    "segments": 93,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 112,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 23.662,
+    "decap_dist_mm_median": 16.967,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 3,
+    "off_angle_segments": 47,
+    "pads_not_escaped": 0,
+    "parts": 89,
+    "plane_layers": 2,
+    "power_pins": 19,
+    "power_pins_without_cap": 2,
+    "segments": 437,
+    "signal_segments_on_planes": 0,
+    "track_mm": 2600.757,
+    "vias": 132,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 28
+   },
+   "dft": {
+    "covered": 81,
+    "must_cover": 6,
+    "must_cover_uncovered": 0,
+    "nets": 81,
+    "probe_points": 479,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_4layer",
+    "violation_kinds": {
+     "routed via drill": 88
+    },
+    "violations": 88,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 20,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 7600.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 112,
+    "ratsnest_crossings_per_edge": 0.88
+   },
+   "plane": {
+    "coverage": 0.7606,
+    "crossings": 0,
+    "crossings_checked_nets": 80,
+    "nets_continuous": 33,
+    "nets_continuous_fraction": 0.44,
+    "nets_routed": 75,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 3521,
+    "sampled": 4629,
+    "signal_nets": 75,
+    "worst_coverage": 0.0781,
+    "worst_net": "/GPIO25"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.7696,
+    "considerations_misses": 1,
+    "matched": [
+     "ams1117",
+     "lmr33630"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       16
+      ],
+      "considerations_mean": [
+       0.7086
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.3937
+      ],
+      "route_worst_continuity": [
+       0.0844
+      ]
+     },
+     "lmr33630": {
+      "companions_within_budget": [
+       0,
+       7
+      ],
+      "considerations_mean": [
+       0.8307
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 8,
+      "hot_loop_inductance_nh": [
+       5.1744
+      ],
+      "ics": [
+       "U5"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       2,
+       2
+      ],
+      "route_mean_continuity": [
+       0.9474
+      ],
+      "route_worst_continuity": [
+       0.9474
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.6705,
+    "route_worst_continuity": 0.0844
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r3/rp2040_min/A_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 3,
+    "over_budget_segments": 53,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 98,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 34,
+    "corners_acute": 6,
+    "decap_dist_mm_max": 12.158,
+    "decap_dist_mm_median": 5.106,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 23,
+    "pads_not_escaped": 0,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 354,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1272.107,
+    "vias": 49,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 9
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 255,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {
+     "routed via drill": 4
+    },
+    "violations": 4,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2352.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 3,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 66,
+    "ratsnest_crossings_per_edge": 0.64
+   },
+   "plane": {
+    "coverage": 0.8305,
+    "crossings": 224,
+    "crossings_checked_nets": 54,
+    "nets_continuous": 3,
+    "nets_continuous_fraction": 0.0588,
+    "nets_routed": 51,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 1558,
+    "sampled": 1876,
+    "signal_nets": 51,
+    "worst_coverage": 0.6471,
+    "worst_net": "GPIO11"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.7166,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.7166
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.6927
+      ],
+      "route_worst_continuity": [
+       0.6804
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.6927,
+    "route_worst_continuity": 0.6804
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r3/rp2040_min/A_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.25,
+    "over_budget_nets": 3,
+    "over_budget_segments": 34,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 82,
+    "worst_temp_rise_c": 13.53
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 33,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 10.314,
+    "decap_dist_mm_median": 3.214,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 13,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 22,
+    "pads_not_escaped": 0,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 373,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1497.06,
+    "vias": 40,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 10
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 246,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 3696.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 115,
+    "ratsnest_crossings_per_edge": 1.12
+   },
+   "plane": {
+    "coverage": 0.8362,
+    "crossings": 116,
+    "crossings_checked_nets": 54,
+    "nets_continuous": 4,
+    "nets_continuous_fraction": 0.0784,
+    "nets_routed": 51,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 2012,
+    "sampled": 2406,
+    "signal_nets": 51,
+    "worst_coverage": 0.2791,
+    "worst_net": "GPIO7"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.7109,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.7109
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.7613
+      ],
+      "route_worst_continuity": [
+       0.6269
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.7613,
+    "route_worst_continuity": 0.6269
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r5/afe4ch/E_fable": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.3,
+    "over_budget_nets": 1,
+    "over_budget_segments": 46,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 51,
+    "worst_temp_rise_c": 10.02
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 0,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 2.85,
+    "decap_dist_mm_median": 2.463,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 6,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 250,
+    "signal_segments_on_planes": 0,
+    "track_mm": 551.32,
+    "vias": 28,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 5
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 144,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 1900.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 42,
+    "ratsnest_crossings_per_edge": 0.67
+   },
+   "plane": {
+    "coverage": 0.7836,
+    "crossings": 17,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 9,
+    "nets_continuous_fraction": 0.375,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 688,
+    "sampled": 878,
+    "signal_nets": 24,
+    "worst_coverage": 0.0581,
+    "worst_net": "AIN4_RAW"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.935,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.935
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.9371
+      ],
+      "route_worst_continuity": [
+       0.8824
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.9371,
+    "route_worst_continuity": 0.8824
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r5/afe4ch/E_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 2,
+    "over_budget_segments": 60,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 60,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 2,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 8.668,
+    "decap_dist_mm_median": 6.811,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 1,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 271,
+    "signal_segments_on_planes": 0,
+    "track_mm": 827.745,
+    "vias": 36,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 9
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 152,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2700.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 63,
+    "ratsnest_crossings_per_edge": 1.0
+   },
+   "plane": {
+    "coverage": 0.7674,
+    "crossings": 40,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 3,
+    "nets_continuous_fraction": 0.125,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 960,
+    "sampled": 1251,
+    "signal_nets": 24,
+    "worst_coverage": 0.1183,
+    "worst_net": "ALERT"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.8675,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.8675
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.5822
+      ],
+      "route_worst_continuity": [
+       0.2099
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.5822,
+    "route_worst_continuity": 0.2099
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r5/afe4ch/E_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 2,
+    "over_budget_segments": 63,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 63,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 2,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 7.587,
+    "decap_dist_mm_median": 6.695,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 0,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 268,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1090.794,
+    "vias": 36,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 4
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 152,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 6144.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 60,
+    "ratsnest_crossings_per_edge": 0.95
+   },
+   "plane": {
+    "coverage": 0.7632,
+    "crossings": 26,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 7,
+    "nets_continuous_fraction": 0.2917,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 1286,
+    "sampled": 1685,
+    "signal_nets": 24,
+    "worst_coverage": 0.0488,
+    "worst_net": "AIN2_RAW"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.5894,
+    "considerations_misses": 1,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.5894
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.587
+      ],
+      "route_worst_continuity": [
+       0.192
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.587,
+    "route_worst_continuity": 0.192
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r5/daq_node/E_fable": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.15,
+    "over_budget_nets": 3,
+    "over_budget_segments": 106,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "+5V",
+     "VBUS",
+     "VIN_12V"
+    ],
+    "rails_with_tracks": 5,
+    "segments": 139,
+    "worst_temp_rise_c": 31.4
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 6,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 6.719,
+    "decap_dist_mm_median": 4.81,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 3,
+    "off_angle_segments": 16,
+    "pads_not_escaped": 0,
+    "parts": 89,
+    "plane_layers": 2,
+    "power_pins": 18,
+    "power_pins_without_cap": 1,
+    "segments": 897,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1999.862,
+    "vias": 132,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 25
+   },
+   "dft": {
+    "covered": 81,
+    "must_cover": 6,
+    "must_cover_uncovered": 0,
+    "nets": 81,
+    "probe_points": 479,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_4layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 20,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 4400.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 144,
+    "ratsnest_crossings_per_edge": 1.07
+   },
+   "plane": {
+    "coverage": 0.5223,
+    "crossings": 0,
+    "crossings_checked_nets": 80,
+    "nets_continuous": 36,
+    "nets_continuous_fraction": 0.48,
+    "nets_routed": 75,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 1947,
+    "sampled": 3728,
+    "signal_nets": 75,
+    "worst_coverage": 0.0103,
+    "worst_net": "SWCLK"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.783,
+    "considerations_misses": 1,
+    "matched": [
+     "ams1117",
+     "lmr33630"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       16
+      ],
+      "considerations_mean": [
+       0.8564
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       0,
+       1
+      ],
+      "route_mean_continuity": [
+       0.6898
+      ],
+      "route_worst_continuity": [
+       0.6685
+      ]
+     },
+     "lmr33630": {
+      "companions_within_budget": [
+       0,
+       7
+      ],
+      "considerations_mean": [
+       0.7095
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 8,
+      "hot_loop_inductance_nh": [
+       5.1853
+      ],
+      "ics": [
+       "U5"
+      ],
+      "min_keepout_clearance_mm": [
+       2.8526
+      ],
+      "pours_present": [
+       1,
+       2
+      ],
+      "route_mean_continuity": [
+       0.9737
+      ],
+      "route_worst_continuity": [
+       0.9474
+      ]
+     }
+    },
+    "pours_present": 0.3333,
+    "route_mean_continuity": 0.8317,
+    "route_worst_continuity": 0.6685
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r5/daq_node/E_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 4,
+    "over_budget_segments": 198,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "+5V",
+     "VBUS",
+     "VIN_12V"
+    ],
+    "rails_with_tracks": 5,
+    "segments": 238,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 9,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 6.719,
+    "decap_dist_mm_median": 3.159,
+    "decap_path_none": 2,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 3,
+    "off_angle_segments": 28,
+    "pads_not_escaped": 2,
+    "parts": 89,
+    "plane_layers": 2,
+    "power_pins": 18,
+    "power_pins_without_cap": 1,
+    "segments": 919,
+    "signal_segments_on_planes": 0,
+    "track_mm": 2110.683,
+    "vias": 142,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 33
+   },
+   "dft": {
+    "covered": 81,
+    "must_cover": 6,
+    "must_cover_uncovered": 0,
+    "nets": 81,
+    "probe_points": 489,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_4layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 20,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 6200.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 146,
+    "ratsnest_crossings_per_edge": 1.08
+   },
+   "plane": {
+    "coverage": 0.4782,
+    "crossings": 0,
+    "crossings_checked_nets": 80,
+    "nets_continuous": 34,
+    "nets_continuous_fraction": 0.4533,
+    "nets_routed": 75,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 1840,
+    "sampled": 3848,
+    "signal_nets": 75,
+    "worst_coverage": 0.0128,
+    "worst_net": "GPIO14"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.8316,
+    "considerations_misses": 1,
+    "matched": [
+     "ams1117",
+     "lmr33630"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       16
+      ],
+      "considerations_mean": [
+       0.8667
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       0,
+       1
+      ],
+      "route_mean_continuity": [
+       0.7784
+      ],
+      "route_worst_continuity": [
+       0.5709
+      ]
+     },
+     "lmr33630": {
+      "companions_within_budget": [
+       0,
+       7
+      ],
+      "considerations_mean": [
+       0.7964
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 8,
+      "hot_loop_inductance_nh": [
+       4.7988
+      ],
+      "ics": [
+       "U5"
+      ],
+      "min_keepout_clearance_mm": [
+       3.61
+      ],
+      "pours_present": [
+       1,
+       2
+      ],
+      "route_mean_continuity": [
+       0.975
+      ],
+      "route_worst_continuity": [
+       0.95
+      ]
+     }
+    },
+    "pours_present": 0.3333,
+    "route_mean_continuity": 0.8767,
+    "route_worst_continuity": 0.5709
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 2
+   }
+  },
+  "runs_r5/daq_node/E_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 5,
+    "over_budget_segments": 197,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "+5V",
+     "VBUS",
+     "VIN_12V"
+    ],
+    "rails_with_tracks": 5,
+    "segments": 197,
+    "worst_temp_rise_c": 94.46
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 6,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 13.626,
+    "decap_dist_mm_median": 5.445,
+    "decap_path_none": 1,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 3,
+    "off_angle_segments": 0,
+    "pads_not_escaped": 39,
+    "parts": 89,
+    "plane_layers": 1,
+    "power_pins": 18,
+    "power_pins_without_cap": 1,
+    "segments": 541,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1869.602,
+    "vias": 83,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 15
+   },
+   "dft": {
+    "covered": 81,
+    "must_cover": 6,
+    "must_cover_uncovered": 0,
+    "nets": 81,
+    "probe_points": 430,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_4layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 20,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 11520.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 246,
+    "ratsnest_crossings_per_edge": 1.41
+   },
+   "plane": {
+    "coverage": 0.9577,
+    "crossings": 0,
+    "crossings_checked_nets": 48,
+    "nets_continuous": 29,
+    "nets_continuous_fraction": 0.6744,
+    "nets_routed": 43,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 2402,
+    "sampled": 2508,
+    "signal_nets": 75,
+    "worst_coverage": 0.4944,
+    "worst_net": "USB_CONN_DP"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.6749,
+    "considerations_misses": 5,
+    "matched": [
+     "ams1117",
+     "lmr33630"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       16
+      ],
+      "considerations_mean": [
+       0.8237
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       0,
+       1
+      ],
+      "route_mean_continuity": [
+       0.9798
+      ],
+      "route_worst_continuity": [
+       0.9646
+      ]
+     },
+     "lmr33630": {
+      "companions_within_budget": [
+       0,
+       7
+      ],
+      "considerations_mean": [
+       0.5262
+      ],
+      "considerations_misses": 5,
+      "considerations_rules": 8,
+      "hot_loop_inductance_nh": [
+       9.0428
+      ],
+      "ics": [
+       "U5"
+      ],
+      "min_keepout_clearance_mm": [
+       3.61
+      ],
+      "pours_present": [
+       1,
+       2
+      ],
+      "route_mean_continuity": [
+       0.9118
+      ],
+      "route_worst_continuity": [
+       0.8235
+      ]
+     }
+    },
+    "pours_present": 0.3333,
+    "route_mean_continuity": 0.9458,
+    "route_worst_continuity": 0.8235
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 39
+   }
+  },
+  "runs_r5/rp2040_min/E_fable": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 3,
+    "over_budget_segments": 99,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 99,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 1,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 11.092,
+    "decap_dist_mm_median": 3.532,
+    "decap_path_none": 7,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 12,
+    "pads_not_escaped": 46,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 323,
+    "signal_segments_on_planes": 0,
+    "track_mm": 611.299,
+    "vias": 41,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 9
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 247,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2077.4,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 117,
+    "ratsnest_crossings_per_edge": 1.14
+   },
+   "plane": {
+    "coverage": 0.9427,
+    "crossings": 17,
+    "crossings_checked_nets": 18,
+    "nets_continuous": 7,
+    "nets_continuous_fraction": 0.4667,
+    "nets_routed": 15,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 740,
+    "sampled": 785,
+    "signal_nets": 51,
+    "worst_coverage": 0.8222,
+    "worst_net": "GPIO11"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.8909,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.8909
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.5576
+      ],
+      "route_worst_continuity": [
+       0.2723
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.5576,
+    "route_worst_continuity": 0.2723
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 46
+   }
+  },
+  "runs_r5/rp2040_min/E_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.15,
+    "over_budget_nets": 3,
+    "over_budget_segments": 135,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 154,
+    "worst_temp_rise_c": 31.4
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 4,
+    "corners_acute": 2,
+    "decap_dist_mm_max": 11.63,
+    "decap_dist_mm_median": 3.808,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 12,
+    "pads_not_escaped": 1,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 741,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1632.132,
+    "vias": 87,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 19
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 293,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 3220.0,
+    "courtyard_overlaps": 1,
+    "drc_errors": 0,
+    "legal": false,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 124,
+    "ratsnest_crossings_per_edge": 1.2
+   },
+   "plane": {
+    "coverage": 0.4502,
+    "crossings": 169,
+    "crossings_checked_nets": 53,
+    "nets_continuous": 5,
+    "nets_continuous_fraction": 0.1,
+    "nets_routed": 50,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 1189,
+    "sampled": 2641,
+    "signal_nets": 51,
+    "worst_coverage": 0.0,
+    "worst_net": "GPIO10"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.9091,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.9091
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.5092
+      ],
+      "route_worst_continuity": [
+       0.4489
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.5092,
+    "route_worst_continuity": 0.4489
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 2
+   }
+  },
+  "runs_r5/rp2040_min/E_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 3,
+    "over_budget_segments": 146,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 146,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 2,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 12.223,
+    "decap_dist_mm_median": 5.68,
+    "decap_path_none": 2,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 7,
+    "pads_not_escaped": 34,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 345,
+    "signal_segments_on_planes": 0,
+    "track_mm": 857.056,
+    "vias": 57,
+    "vias_foreign_under_parts": 4,
+    "vias_under_parts": 10
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 263,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 3840.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 224,
+    "ratsnest_crossings_per_edge": 2.17
+   },
+   "plane": {
+    "coverage": 0.6463,
+    "crossings": 58,
+    "crossings_checked_nets": 25,
+    "nets_continuous": 6,
+    "nets_continuous_fraction": 0.2727,
+    "nets_routed": 22,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 678,
+    "sampled": 1049,
+    "signal_nets": 51,
+    "worst_coverage": 0.0,
+    "worst_net": "GPIO24"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.7171,
+    "considerations_misses": 1,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.7171
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.7525
+      ],
+      "route_worst_continuity": [
+       0.6
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.7525,
+    "route_worst_continuity": 0.6
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 34
+   }
+  },
+  "runs_r6/afe4ch/E_fable": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 2,
+    "over_budget_segments": 48,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 48,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 0,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 3.676,
+    "decap_dist_mm_median": 3.613,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 0,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 234,
+    "signal_segments_on_planes": 0,
+    "track_mm": 497.854,
+    "vias": 30,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 5
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 146,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2000.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 44,
+    "ratsnest_crossings_per_edge": 0.7
+   },
+   "plane": {
+    "coverage": 0.7662,
+    "crossings": 19,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 10,
+    "nets_continuous_fraction": 0.4167,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 613,
+    "sampled": 800,
+    "signal_nets": 24,
+    "worst_coverage": 0.2051,
+    "worst_net": "ALERT"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.8362,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.8362
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.9262
+      ],
+      "route_worst_continuity": [
+       0.8889
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.9262,
+    "route_worst_continuity": 0.8889
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r6/afe4ch/E_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.3,
+    "over_budget_nets": 1,
+    "over_budget_segments": 46,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 51,
+    "worst_temp_rise_c": 10.02
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 1,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 2.947,
+    "decap_dist_mm_median": 2.548,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 0,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 227,
+    "signal_segments_on_planes": 0,
+    "track_mm": 569.229,
+    "vias": 26,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 7
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 142,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2432.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 35,
+    "ratsnest_crossings_per_edge": 0.56
+   },
+   "plane": {
+    "coverage": 0.7302,
+    "crossings": 14,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 13,
+    "nets_continuous_fraction": 0.5417,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 655,
+    "sampled": 897,
+    "signal_nets": 24,
+    "worst_coverage": 0.1,
+    "worst_net": "SCL"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.7862,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.7862
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.9287
+      ],
+      "route_worst_continuity": [
+       0.9
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.9287,
+    "route_worst_continuity": 0.9
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r6/afe4ch/E_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 2,
+    "over_budget_segments": 54,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 54,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 2,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 8.179,
+    "decap_dist_mm_median": 7.883,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 0,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 265,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1075.295,
+    "vias": 37,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 3
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 153,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 5456.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 72,
+    "ratsnest_crossings_per_edge": 1.14
+   },
+   "plane": {
+    "coverage": 0.6193,
+    "crossings": 43,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 4,
+    "nets_continuous_fraction": 0.1667,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 1067,
+    "sampled": 1723,
+    "signal_nets": 24,
+    "worst_coverage": 0.1304,
+    "worst_net": "SCL"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.4171,
+    "considerations_misses": 1,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.4171
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.9169
+      ],
+      "route_worst_continuity": [
+       0.8841
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.9169,
+    "route_worst_continuity": 0.8841
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r6/daq_node/E_fable": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.15,
+    "over_budget_nets": 3,
+    "over_budget_segments": 116,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "+5V",
+     "VBUS",
+     "VIN_12V"
+    ],
+    "rails_with_tracks": 5,
+    "segments": 150,
+    "worst_temp_rise_c": 31.4
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 10,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 6.719,
+    "decap_dist_mm_median": 2.202,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 12,
+    "fine_pitch_parts": 3,
+    "off_angle_segments": 17,
+    "pads_not_escaped": 3,
+    "parts": 89,
+    "plane_layers": 2,
+    "power_pins": 18,
+    "power_pins_without_cap": 1,
+    "segments": 889,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1889.511,
+    "vias": 123,
+    "vias_foreign_under_parts": 1,
+    "vias_under_parts": 31
+   },
+   "dft": {
+    "covered": 81,
+    "must_cover": 6,
+    "must_cover_uncovered": 0,
+    "nets": 81,
+    "probe_points": 470,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_4layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 20,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 3952.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 168,
+    "ratsnest_crossings_per_edge": 1.24
+   },
+   "plane": {
+    "coverage": 0.6918,
+    "crossings": 0,
+    "crossings_checked_nets": 79,
+    "nets_continuous": 29,
+    "nets_continuous_fraction": 0.3919,
+    "nets_routed": 74,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 2436,
+    "sampled": 3521,
+    "signal_nets": 75,
+    "worst_coverage": 0.0089,
+    "worst_net": "GPIO6"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.7359,
+    "considerations_misses": 2,
+    "matched": [
+     "ams1117",
+     "lmr33630"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       16
+      ],
+      "considerations_mean": [
+       0.6492
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       0,
+       1
+      ],
+      "route_mean_continuity": [
+       0.5089
+      ],
+      "route_worst_continuity": [
+       0.4798
+      ]
+     },
+     "lmr33630": {
+      "companions_within_budget": [
+       0,
+       7
+      ],
+      "considerations_mean": [
+       0.8227
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 8,
+      "hot_loop_inductance_nh": [
+       4.4438
+      ],
+      "ics": [
+       "U5"
+      ],
+      "min_keepout_clearance_mm": [
+       2.8
+      ],
+      "pours_present": [
+       1,
+       2
+      ],
+      "route_mean_continuity": [
+       0.9762
+      ],
+      "route_worst_continuity": [
+       0.9524
+      ]
+     }
+    },
+    "pours_present": 0.3333,
+    "route_mean_continuity": 0.7426,
+    "route_worst_continuity": 0.4798
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 4
+   }
+  },
+  "runs_r6/daq_node/E_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 3,
+    "over_budget_segments": 148,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "+5V",
+     "VBUS",
+     "VIN_12V"
+    ],
+    "rails_with_tracks": 5,
+    "segments": 185,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 6,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 9.294,
+    "decap_dist_mm_median": 4.058,
+    "decap_path_none": 1,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 3,
+    "off_angle_segments": 21,
+    "pads_not_escaped": 1,
+    "parts": 89,
+    "plane_layers": 2,
+    "power_pins": 18,
+    "power_pins_without_cap": 1,
+    "segments": 892,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1878.655,
+    "vias": 137,
+    "vias_foreign_under_parts": 2,
+    "vias_under_parts": 31
+   },
+   "dft": {
+    "covered": 81,
+    "must_cover": 6,
+    "must_cover_uncovered": 0,
+    "nets": 81,
+    "probe_points": 484,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_4layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 20,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 4104.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 162,
+    "ratsnest_crossings_per_edge": 1.2
+   },
+   "plane": {
+    "coverage": 0.6412,
+    "crossings": 0,
+    "crossings_checked_nets": 80,
+    "nets_continuous": 31,
+    "nets_continuous_fraction": 0.4133,
+    "nets_routed": 75,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 2218,
+    "sampled": 3459,
+    "signal_nets": 75,
+    "worst_coverage": 0.0135,
+    "worst_net": "GPIO17"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.8831,
+    "considerations_misses": 1,
+    "matched": [
+     "ams1117",
+     "lmr33630"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       16
+      ],
+      "considerations_mean": [
+       0.8307
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       0,
+       1
+      ],
+      "route_mean_continuity": [
+       0.5617
+      ],
+      "route_worst_continuity": [
+       0.472
+      ]
+     },
+     "lmr33630": {
+      "companions_within_budget": [
+       0,
+       7
+      ],
+      "considerations_mean": [
+       0.9355
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 8,
+      "hot_loop_inductance_nh": [
+       4.4005
+      ],
+      "ics": [
+       "U5"
+      ],
+      "min_keepout_clearance_mm": [
+       3.61
+      ],
+      "pours_present": [
+       1,
+       2
+      ],
+      "route_mean_continuity": [
+       0.9729
+      ],
+      "route_worst_continuity": [
+       0.9459
+      ]
+     }
+    },
+    "pours_present": 0.3333,
+    "route_mean_continuity": 0.7673,
+    "route_worst_continuity": 0.472
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 1
+   }
+  },
+  "runs_r6/daq_node/E_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.1998,
+    "over_budget_nets": 5,
+    "over_budget_segments": 166,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "+5V",
+     "VBUS",
+     "VIN_12V"
+    ],
+    "rails_with_tracks": 5,
+    "segments": 199,
+    "worst_temp_rise_c": 48.43
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 9,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 24.002,
+    "decap_dist_mm_median": 5.367,
+    "decap_path_none": 4,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 3,
+    "off_angle_segments": 14,
+    "pads_not_escaped": 1,
+    "parts": 89,
+    "plane_layers": 1,
+    "power_pins": 18,
+    "power_pins_without_cap": 1,
+    "segments": 892,
+    "signal_segments_on_planes": 2,
+    "track_mm": 3264.467,
+    "vias": 115,
+    "vias_foreign_under_parts": 1,
+    "vias_under_parts": 25
+   },
+   "dft": {
+    "covered": 81,
+    "must_cover": 6,
+    "must_cover_uncovered": 0,
+    "nets": 81,
+    "probe_points": 462,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_4layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 20,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 8800.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 314,
+    "ratsnest_crossings_per_edge": 1.8
+   },
+   "plane": {
+    "coverage": 0.8625,
+    "crossings": 7,
+    "crossings_checked_nets": 80,
+    "nets_continuous": 30,
+    "nets_continuous_fraction": 0.4,
+    "nets_routed": 75,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 4710,
+    "sampled": 5461,
+    "signal_nets": 75,
+    "worst_coverage": 0.0405,
+    "worst_net": "AIN4_RAW"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.6607,
+    "considerations_misses": 5,
+    "matched": [
+     "ams1117",
+     "lmr33630"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       16
+      ],
+      "considerations_mean": [
+       0.7598
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       0,
+       1
+      ],
+      "route_mean_continuity": [
+       0.9614
+      ],
+      "route_worst_continuity": [
+       0.9497
+      ]
+     },
+     "lmr33630": {
+      "companions_within_budget": [
+       0,
+       7
+      ],
+      "considerations_mean": [
+       0.5616
+      ],
+      "considerations_misses": 4,
+      "considerations_rules": 8,
+      "hot_loop_inductance_nh": [
+       6.341
+      ],
+      "ics": [
+       "U5"
+      ],
+      "min_keepout_clearance_mm": [
+       2.57
+      ],
+      "pours_present": [
+       1,
+       2
+      ],
+      "route_mean_continuity": [
+       0.9783
+      ],
+      "route_worst_continuity": [
+       0.9565
+      ]
+     }
+    },
+    "pours_present": 0.3333,
+    "route_mean_continuity": 0.9698,
+    "route_worst_continuity": 0.9497
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 1
+   }
+  },
+  "runs_r6/rp2040_min/E_fable": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 3,
+    "over_budget_segments": 245,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 261,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 3,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 10.528,
+    "decap_dist_mm_median": 3.427,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 3,
+    "pads_not_escaped": 2,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 672,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1368.072,
+    "vias": 78,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 19
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 284,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2760.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 106,
+    "ratsnest_crossings_per_edge": 1.03
+   },
+   "plane": {
+    "coverage": 0.4242,
+    "crossings": 123,
+    "crossings_checked_nets": 52,
+    "nets_continuous": 6,
+    "nets_continuous_fraction": 0.1224,
+    "nets_routed": 49,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 963,
+    "sampled": 2270,
+    "signal_nets": 51,
+    "worst_coverage": 0.0,
+    "worst_net": "GPIO20"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.7485,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.7485
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.7298
+      ],
+      "route_worst_continuity": [
+       0.5835
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.7298,
+    "route_worst_continuity": 0.5835
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 3
+   }
+  },
+  "runs_r6/rp2040_min/E_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 2,
+    "over_budget_segments": 123,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 150,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 2,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 7.638,
+    "decap_dist_mm_median": 3.919,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 7,
+    "pads_not_escaped": 3,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 678,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1423.717,
+    "vias": 101,
+    "vias_foreign_under_parts": 4,
+    "vias_under_parts": 33
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 307,
+    "uncovered": 0,
+    "violations": 1,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2400.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 148,
+    "ratsnest_crossings_per_edge": 1.44
+   },
+   "plane": {
+    "coverage": 0.3584,
+    "crossings": 166,
+    "crossings_checked_nets": 52,
+    "nets_continuous": 5,
+    "nets_continuous_fraction": 0.102,
+    "nets_routed": 49,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 797,
+    "sampled": 2224,
+    "signal_nets": 51,
+    "worst_coverage": 0.0,
+    "worst_net": "GPIO5"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.805,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.805
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.6691
+      ],
+      "route_worst_continuity": [
+       0.6417
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.6691,
+    "route_worst_continuity": 0.6417
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 3
+   }
+  },
+  "runs_r6/rp2040_min/E_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 2,
+    "over_budget_segments": 109,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 109,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 1,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 11.093,
+    "decap_dist_mm_median": 4.694,
+    "decap_path_none": 3,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 1,
+    "pads_not_escaped": 41,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 288,
+    "signal_segments_on_planes": 0,
+    "track_mm": 748.186,
+    "vias": 42,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 6
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 248,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 5376.0,
+    "courtyard_overlaps": 2,
+    "drc_errors": 1,
+    "legal": false,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 138,
+    "ratsnest_crossings_per_edge": 1.34
+   },
+   "plane": {
+    "coverage": 0.938,
+    "crossings": 11,
+    "crossings_checked_nets": 17,
+    "nets_continuous": 7,
+    "nets_continuous_fraction": 0.4667,
+    "nets_routed": 15,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 832,
+    "sampled": 887,
+    "signal_nets": 51,
+    "worst_coverage": 0.6806,
+    "worst_net": "USB_CONN_DM"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.4835,
+    "considerations_misses": 2,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.4835
+      ],
+      "considerations_misses": 2,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.6681
+      ],
+      "route_worst_continuity": [
+       0.4064
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.6681,
+    "route_worst_continuity": 0.4064
+   },
+   "veto": {
+    "drc_errors": 1,
+    "project_rules": true,
+    "unconnected": 43
+   }
+  },
+  "runs_r7/afe4ch/E_fable": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.225,
+    "over_budget_nets": 1,
+    "over_budget_segments": 42,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 48,
+    "worst_temp_rise_c": 16.1
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 1,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 6.475,
+    "decap_dist_mm_median": 4.612,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 0,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 245,
+    "signal_segments_on_planes": 0,
+    "track_mm": 587.891,
+    "vias": 29,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 8
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 145,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2432.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 38,
+    "ratsnest_crossings_per_edge": 0.6
+   },
+   "plane": {
+    "coverage": 0.6078,
+    "crossings": 21,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 6,
+    "nets_continuous_fraction": 0.25,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 544,
+    "sampled": 895,
+    "signal_nets": 24,
+    "worst_coverage": 0.0135,
+    "worst_net": "AIN2_RAW"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.6994,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.6994
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.5391
+      ],
+      "route_worst_continuity": [
+       0.3824
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.5391,
+    "route_worst_continuity": 0.3824
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r7/afe4ch/E_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.225,
+    "over_budget_nets": 1,
+    "over_budget_segments": 49,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 55,
+    "worst_temp_rise_c": 16.1
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 2,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 7.842,
+    "decap_dist_mm_median": 7.28,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 3,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 305,
+    "signal_segments_on_planes": 0,
+    "track_mm": 778.031,
+    "vias": 37,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 4
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 153,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2772.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 66,
+    "ratsnest_crossings_per_edge": 1.05
+   },
+   "plane": {
+    "coverage": 0.5919,
+    "crossings": 38,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 1,
+    "nets_continuous_fraction": 0.0417,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 673,
+    "sampled": 1137,
+    "signal_nets": 24,
+    "worst_coverage": 0.0333,
+    "worst_net": "AIN2_RAW"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.6675,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.6675
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.6229
+      ],
+      "route_worst_continuity": [
+       0.3916
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.6229,
+    "route_worst_continuity": 0.3916
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r7/afe4ch/E_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.2,
+    "over_budget_nets": 2,
+    "over_budget_segments": 58,
+    "rails": [
+     "+3V3",
+     "+5V"
+    ],
+    "rails_with_tracks": 2,
+    "segments": 58,
+    "worst_temp_rise_c": 19.55
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 5,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 2.55,
+    "decap_dist_mm_median": 2.512,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 1,
+    "off_angle_segments": 1,
+    "pads_not_escaped": 0,
+    "parts": 42,
+    "plane_layers": 0,
+    "power_pins": 2,
+    "power_pins_without_cap": 0,
+    "segments": 285,
+    "signal_segments_on_planes": 0,
+    "track_mm": 764.569,
+    "vias": 26,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 3
+   },
+   "dft": {
+    "covered": 27,
+    "must_cover": 3,
+    "must_cover_uncovered": 0,
+    "nets": 27,
+    "probe_points": 142,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {
+     "routed trace": 1
+    },
+    "violations": 1,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 3432.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 55,
+    "ratsnest_crossings_per_edge": 0.87
+   },
+   "plane": {
+    "coverage": 0.5647,
+    "crossings": 37,
+    "crossings_checked_nets": 26,
+    "nets_continuous": 8,
+    "nets_continuous_fraction": 0.3333,
+    "nets_routed": 24,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 637,
+    "sampled": 1128,
+    "signal_nets": 24,
+    "worst_coverage": 0.0099,
+    "worst_net": "AIN3_RAW"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.9009,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       4
+      ],
+      "considerations_mean": [
+       0.9009
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.8205
+      ],
+      "route_worst_continuity": [
+       0.8105
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.8205,
+    "route_worst_continuity": 0.8105
+   },
+   "veto": {
+    "drc_errors": 3,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r7/daq_node/E_fable": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.127,
+    "over_budget_nets": 3,
+    "over_budget_segments": 156,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "+5V",
+     "VBUS",
+     "VIN_12V"
+    ],
+    "rails_with_tracks": 5,
+    "segments": 194,
+    "worst_temp_rise_c": 48.43
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 7,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 11.747,
+    "decap_dist_mm_median": 5.142,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 3,
+    "off_angle_segments": 5,
+    "pads_not_escaped": 2,
+    "parts": 89,
+    "plane_layers": 1,
+    "power_pins": 18,
+    "power_pins_without_cap": 1,
+    "segments": 891,
+    "signal_segments_on_planes": 0,
+    "track_mm": 2284.426,
+    "vias": 127,
+    "vias_foreign_under_parts": 1,
+    "vias_under_parts": 35
+   },
+   "dft": {
+    "covered": 81,
+    "must_cover": 6,
+    "must_cover_uncovered": 0,
+    "nets": 81,
+    "probe_points": 474,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_4layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 20,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 4704.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 247,
+    "ratsnest_crossings_per_edge": 1.42
+   },
+   "plane": {
+    "coverage": 0.6316,
+    "crossings": 0,
+    "crossings_checked_nets": 79,
+    "nets_continuous": 13,
+    "nets_continuous_fraction": 0.1757,
+    "nets_routed": 74,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 2344,
+    "sampled": 3711,
+    "signal_nets": 75,
+    "worst_coverage": 0.0147,
+    "worst_net": "GPIO16"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.6169,
+    "considerations_misses": 5,
+    "matched": [
+     "ams1117",
+     "lmr33630"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       16
+      ],
+      "considerations_mean": [
+       0.7675
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       0,
+       1
+      ],
+      "route_mean_continuity": [
+       0.7075
+      ],
+      "route_worst_continuity": [
+       0.589
+      ]
+     },
+     "lmr33630": {
+      "companions_within_budget": [
+       0,
+       7
+      ],
+      "considerations_mean": [
+       0.4663
+      ],
+      "considerations_misses": 5,
+      "considerations_rules": 8,
+      "hot_loop_inductance_nh": [
+       11.3589
+      ],
+      "ics": [
+       "U5"
+      ],
+      "min_keepout_clearance_mm": [
+       3.61
+      ],
+      "pours_present": [
+       1,
+       2
+      ],
+      "route_mean_continuity": [
+       0.8655
+      ],
+      "route_worst_continuity": [
+       0.8261
+      ]
+     }
+    },
+    "pours_present": 0.3333,
+    "route_mean_continuity": 0.7865,
+    "route_worst_continuity": 0.589
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 2
+   }
+  },
+  "runs_r7/daq_node/E_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.127,
+    "over_budget_nets": 3,
+    "over_budget_segments": 133,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "+5V",
+     "VBUS",
+     "VIN_12V"
+    ],
+    "rails_with_tracks": 5,
+    "segments": 181,
+    "worst_temp_rise_c": 41.31
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 11,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 8.635,
+    "decap_dist_mm_median": 4.27,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 3,
+    "off_angle_segments": 0,
+    "pads_not_escaped": 0,
+    "parts": 89,
+    "plane_layers": 2,
+    "power_pins": 18,
+    "power_pins_without_cap": 1,
+    "segments": 931,
+    "signal_segments_on_planes": 0,
+    "track_mm": 2343.713,
+    "vias": 125,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 34
+   },
+   "dft": {
+    "covered": 81,
+    "must_cover": 6,
+    "must_cover_uncovered": 0,
+    "nets": 81,
+    "probe_points": 472,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_4layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 20,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 6300.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 161,
+    "ratsnest_crossings_per_edge": 1.19
+   },
+   "plane": {
+    "coverage": 0.5361,
+    "crossings": 0,
+    "crossings_checked_nets": 80,
+    "nets_continuous": 27,
+    "nets_continuous_fraction": 0.36,
+    "nets_routed": 75,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 2162,
+    "sampled": 4033,
+    "signal_nets": 75,
+    "worst_coverage": 0.0112,
+    "worst_net": "GPIO24"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.7433,
+    "considerations_misses": 3,
+    "matched": [
+     "ams1117",
+     "lmr33630"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       16
+      ],
+      "considerations_mean": [
+       0.7314
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       0,
+       1
+      ],
+      "route_mean_continuity": [
+       0.7622
+      ],
+      "route_worst_continuity": [
+       0.6425
+      ]
+     },
+     "lmr33630": {
+      "companions_within_budget": [
+       0,
+       7
+      ],
+      "considerations_mean": [
+       0.7553
+      ],
+      "considerations_misses": 2,
+      "considerations_rules": 8,
+      "hot_loop_inductance_nh": [
+       7.1481
+      ],
+      "ics": [
+       "U5"
+      ],
+      "min_keepout_clearance_mm": [
+       3.61
+      ],
+      "pours_present": [
+       1,
+       2
+      ],
+      "route_mean_continuity": [
+       0.9791
+      ],
+      "route_worst_continuity": [
+       0.9583
+      ]
+     }
+    },
+    "pours_present": 0.3333,
+    "route_mean_continuity": 0.8706,
+    "route_worst_continuity": 0.6425
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r7/daq_node/E_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.0889,
+    "over_budget_nets": 5,
+    "over_budget_segments": 294,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "+5V",
+     "VBUS",
+     "VIN_12V"
+    ],
+    "rails_with_tracks": 5,
+    "segments": 294,
+    "worst_temp_rise_c": 74.35
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 7,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 10.657,
+    "decap_dist_mm_median": 6.145,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 3,
+    "off_angle_segments": 85,
+    "pads_not_escaped": 5,
+    "parts": 89,
+    "plane_layers": 2,
+    "power_pins": 18,
+    "power_pins_without_cap": 1,
+    "segments": 1807,
+    "signal_segments_on_planes": 0,
+    "track_mm": 2928.952,
+    "vias": 145,
+    "vias_foreign_under_parts": 1,
+    "vias_under_parts": 100
+   },
+   "dft": {
+    "covered": 81,
+    "must_cover": 6,
+    "must_cover_uncovered": 0,
+    "nets": 81,
+    "probe_points": 492,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_4layer",
+    "violation_kinds": {
+     "routed trace": 1,
+     "routed via drill": 15
+    },
+    "violations": 16,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 20,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 10450.0,
+    "courtyard_overlaps": 7,
+    "drc_errors": 9,
+    "legal": false,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 1,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 131,
+    "ratsnest_crossings_per_edge": 0.97
+   },
+   "plane": {
+    "coverage": 0.6045,
+    "crossings": 0,
+    "crossings_checked_nets": 80,
+    "nets_continuous": 17,
+    "nets_continuous_fraction": 0.2267,
+    "nets_routed": 75,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 4076,
+    "sampled": 6743,
+    "signal_nets": 75,
+    "worst_coverage": 0.0,
+    "worst_net": "GPIO24"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.588,
+    "considerations_misses": 4,
+    "matched": [
+     "ams1117",
+     "lmr33630"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       16
+      ],
+      "considerations_mean": [
+       0.5682
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       0,
+       1
+      ],
+      "route_mean_continuity": [
+       0.7135
+      ],
+      "route_worst_continuity": [
+       0.6453
+      ]
+     },
+     "lmr33630": {
+      "companions_within_budget": [
+       0,
+       7
+      ],
+      "considerations_mean": [
+       0.6079
+      ],
+      "considerations_misses": 3,
+      "considerations_rules": 8,
+      "hot_loop_inductance_nh": [
+       6.0905
+      ],
+      "ics": [
+       "U5"
+      ],
+      "min_keepout_clearance_mm": [
+       3.3056
+      ],
+      "pours_present": [
+       1,
+       2
+      ],
+      "route_mean_continuity": [
+       0.9728
+      ],
+      "route_worst_continuity": [
+       0.9455
+      ]
+     }
+    },
+    "pours_present": 0.3333,
+    "route_mean_continuity": 0.8432,
+    "route_worst_continuity": 0.6453
+   },
+   "veto": {
+    "drc_errors": 795,
+    "project_rules": true,
+    "unconnected": 3
+   }
+  },
+  "runs_r7/rp2040_min/E_fable": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.127,
+    "over_budget_nets": 3,
+    "over_budget_segments": 133,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 153,
+    "worst_temp_rise_c": 41.31
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 14,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 10.865,
+    "decap_dist_mm_median": 2.997,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 0,
+    "pads_not_escaped": 0,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 558,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1613.349,
+    "vias": 64,
+    "vias_foreign_under_parts": 0,
+    "vias_under_parts": 16
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 270,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 3456.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 0,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 108,
+    "ratsnest_crossings_per_edge": 1.05
+   },
+   "plane": {
+    "coverage": 0.3268,
+    "crossings": 110,
+    "crossings_checked_nets": 54,
+    "nets_continuous": 1,
+    "nets_continuous_fraction": 0.0196,
+    "nets_routed": 51,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 799,
+    "sampled": 2445,
+    "signal_nets": 51,
+    "worst_coverage": 0.0,
+    "worst_net": "GPIO16"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.6656,
+    "considerations_misses": 1,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.6656
+      ],
+      "considerations_misses": 1,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.3939
+      ],
+      "route_worst_continuity": [
+       0.3621
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.3939,
+    "route_worst_continuity": 0.3621
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r7/rp2040_min/E_opus": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.127,
+    "over_budget_nets": 3,
+    "over_budget_segments": 131,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 148,
+    "worst_temp_rise_c": 41.31
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 8,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 11.983,
+    "decap_dist_mm_median": 2.773,
+    "decap_path_none": 0,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 5,
+    "pads_not_escaped": 0,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 596,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1384.919,
+    "vias": 69,
+    "vias_foreign_under_parts": 1,
+    "vias_under_parts": 18
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 275,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 2660.0,
+    "courtyard_overlaps": 2,
+    "drc_errors": 0,
+    "legal": false,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 120,
+    "ratsnest_crossings_per_edge": 1.17
+   },
+   "plane": {
+    "coverage": 0.2623,
+    "crossings": 126,
+    "crossings_checked_nets": 54,
+    "nets_continuous": 4,
+    "nets_continuous_fraction": 0.0784,
+    "nets_routed": 51,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 576,
+    "sampled": 2196,
+    "signal_nets": 51,
+    "worst_coverage": 0.0,
+    "worst_net": "GPIO0"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.8346,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.8346
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.4549
+      ],
+      "route_worst_continuity": [
+       0.4259
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.4549,
+    "route_worst_continuity": 0.4259
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 0
+   }
+  },
+  "runs_r7/rp2040_min/E_sonnet": {
+   "ampacity": {
+    "assumed_current_a": 1.0,
+    "min_width_mm": 0.127,
+    "over_budget_nets": 3,
+    "over_budget_segments": 159,
+    "rails": [
+     "+1V1",
+     "+3V3",
+     "VBUS"
+    ],
+    "rails_with_tracks": 3,
+    "segments": 187,
+    "worst_temp_rise_c": 41.31
+   },
+   "craft": {
+    "arcs": 0,
+    "copper_without_net": 0,
+    "corners_90": 1,
+    "corners_acute": 0,
+    "decap_dist_mm_max": 7.948,
+    "decap_dist_mm_median": 3.005,
+    "decap_path_none": 1,
+    "decaps_on_other_side": 0,
+    "fine_pitch_parts": 2,
+    "off_angle_segments": 6,
+    "pads_not_escaped": 10,
+    "parts": 40,
+    "plane_layers": 0,
+    "power_pins": 14,
+    "power_pins_without_cap": 0,
+    "segments": 698,
+    "signal_segments_on_planes": 0,
+    "track_mm": 1398.938,
+    "vias": 107,
+    "vias_foreign_under_parts": 2,
+    "vias_under_parts": 50
+   },
+   "dft": {
+    "covered": 55,
+    "must_cover": 5,
+    "must_cover_uncovered": 0,
+    "nets": 55,
+    "probe_points": 313,
+    "uncovered": 0,
+    "violations": 0,
+    "warnings": 0
+   },
+   "fab": {
+    "profile": "jlcpcb_2layer",
+    "violation_kinds": {},
+    "violations": 0,
+    "warning_kinds": {},
+    "warnings": 0
+   },
+   "marks": {
+    "by_status": {},
+    "checked": 10,
+    "findings": 0
+   },
+   "params": {
+    "assumed_rail_current_a": 1.0,
+    "net_names": "from the board's pads",
+    "refilled_copy": true
+   },
+   "placement": {
+    "board_area_mm2": 3720.0,
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "legal": true,
+    "outside_outline": 1,
+    "outside_outline_errors": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0,
+    "ratsnest_crossings": 113,
+    "ratsnest_crossings_per_edge": 1.1
+   },
+   "plane": {
+    "coverage": 0.6956,
+    "crossings": 103,
+    "crossings_checked_nets": 44,
+    "nets_continuous": 4,
+    "nets_continuous_fraction": 0.0976,
+    "nets_routed": 41,
+    "reference_nets": [
+     "GND"
+    ],
+    "referenced": 1689,
+    "sampled": 2428,
+    "signal_nets": 51,
+    "worst_coverage": 0.1364,
+    "worst_net": "QSPI_SCLK"
+   },
+   "recipes": {
+    "companions_within_budget": 0.0,
+    "considerations_mean": 0.9696,
+    "considerations_misses": 0,
+    "matched": [
+     "ams1117"
+    ],
+    "per_recipe": {
+     "ams1117": {
+      "companions_within_budget": [
+       0,
+       12
+      ],
+      "considerations_mean": [
+       0.9696
+      ],
+      "considerations_misses": 0,
+      "considerations_rules": 4,
+      "hot_loop_inductance_nh": [
+       0.0
+      ],
+      "ics": [
+       "U3"
+      ],
+      "min_keepout_clearance_mm": [
+       null
+      ],
+      "pours_present": [
+       1,
+       1
+      ],
+      "route_mean_continuity": [
+       0.6937
+      ],
+      "route_worst_continuity": [
+       0.6506
+      ]
+     }
+    },
+    "pours_present": 1.0,
+    "route_mean_continuity": 0.6937,
+    "route_worst_continuity": 0.6506
+   },
+   "veto": {
+    "drc_errors": 0,
+    "project_rules": true,
+    "unconnected": 10
+   }
+  }
+ }
+}

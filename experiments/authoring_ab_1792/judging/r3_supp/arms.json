@@ -1,0 +1,141 @@
+{
+ "rp2040_min": {
+  "E": "<scratch>/ab40r3/rp2040_min/E",
+  "E_opus": "<scratch>/ab40r3/rp2040_min/E_opus",
+  "E_sonnet": "<scratch>/ab40r3/rp2040_min/E_sonnet",
+  "A_haiku": "<scratch>/ab40r3/rp2040_min/A_haiku",
+  "B": "<scratch>/ab40/rp2040_min/B"
+ },
+ "afe4ch": {
+  "E": "<scratch>/ab40r3/afe4ch/E",
+  "E_opus": "<scratch>/ab40r3/afe4ch/E_opus",
+  "E_sonnet": "<scratch>/ab40r3/afe4ch/E_sonnet",
+  "E_haiku": "<scratch>/ab40r3/afe4ch/E_haiku/afe4ch.kicad_pro",
+  "A_haiku": "<scratch>/ab40r3/afe4ch/A_haiku",
+  "B": "<scratch>/ab40/afe4ch/B_retry"
+ },
+ "_pairs": [
+  [
+   "rp2040_min",
+   "schematic",
+   "E",
+   "B"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "E",
+   "B"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "E_opus",
+   "B"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "E_opus",
+   "B"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "E_sonnet",
+   "B"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "E_sonnet",
+   "B"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "A_haiku",
+   "B"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "A_haiku",
+   "B"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "E",
+   "B"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "E",
+   "B"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "E_opus",
+   "B"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "E_opus",
+   "B"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "E_sonnet",
+   "B"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "E_sonnet",
+   "B"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "E_haiku",
+   "B"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "E_haiku",
+   "B"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "A_haiku",
+   "B"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "A_haiku",
+   "B"
+  ]
+ ],
+ "_forfeit": [
+  [
+   "rp2040_min",
+   "schematic",
+   "E_haiku vs B",
+   "E_haiku produced no project on rp2040_min"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "E_haiku vs B",
+   "E_haiku produced no project on rp2040_min"
+  ]
+ ]
+}

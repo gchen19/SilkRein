@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "LEFT completes the vertical interconnect near the ADC on the bottom layer (blue segment between vias), whereas RIGHT appears to lack that bottom-layer segment, leaving the connection incomplete or forced to cross the top-layer bus\u2014otherwise the layouts are identical.",
+ "b1_pair_02": "LEFT is tidier and more manufacturable-looking: all connectors (USB, both GPIO headers, SWD) on board edges, readable silkscreen, orderly 45\u00b0 routing; RIGHT buries the SWD header mid-board, has heavily overlapping/unreadable silkscreen around U1, and sprawls long orthogonal GPIO runs across the board, though its decoupling caps sit slightly closer to the RP2040.",
+ "b1_pair_03": "LEFT is compact with decoupling caps and passives tight to the ICs, connectors on the board edges, 45\u00b0 routing and a stitched ground return; RIGHT is sprawling with long orthogonal perimeter loops, caps far from their ICs, the regulator and connectors floating inboard, and messy routing through the U2 area.",
+ "b1_pair_04": "Both sides show the same placement, routing, pours and silkscreen with no discernible difference in connectivity, decoupling, crystal/USB layout or craft."
+}

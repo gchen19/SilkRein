@@ -1,0 +1,3 @@
+{
+ "b1_pair_01": "Both are workable 4-layer boards with solid inner planes. RIGHT packs the parts so tightly that silkscreen overlaps and becomes hard to read, and its back layer carries long criss-crossing diagonal runs. LEFT groups the MCU, crystal, power and analog sections more clearly and stays more readable, though it is less compact."
+}

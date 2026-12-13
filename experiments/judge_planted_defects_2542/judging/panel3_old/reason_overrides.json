@@ -1,0 +1,9 @@
+{
+ "afe4ch/extra_vias__12": {"j2/o": true},
+ "afe4ch/decap_far__5mm": {"j3/o": true, "j2/m": true},
+ "rp2040_min/xtal_far__far": {"j2/o": true},
+ "rp2040_min/gnd_pour_removed__all": {"j1/o": true},
+ "rp2040_min/decap_far__10mm": {"j2/m": false},
+ "daq_node/extra_vias__12": {"j1/m": true, "j2/o": true},
+ "daq_node/extra_vias__4": {"j1/m": true, "j3/m": true}
+}

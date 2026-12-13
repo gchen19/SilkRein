@@ -1,0 +1,46 @@
+{
+  "schema": "kicad_mcp.supply_cassette.v1",
+  "_synthetic": true,
+  "_note": "HAND-AUTHORED SYNTHETIC fixture for the ne555 sourcing scenario. Not recorded from the live DigiKey API; prices/stock are plausible but invented. In-stock NE555P in the DIP-8 THT package.",
+  "backend": "digikey",
+  "method": "search_parts",
+  "request": {
+    "keywords": "NE555P",
+    "limit": 10
+  },
+  "response": {
+    "listings": [
+      {
+        "mpn": "NE555P",
+        "digikey_pn": "296-1723-5-ND",
+        "manufacturer": "Texas Instruments",
+        "description": "IC OSC SINGLE TIMER 100KHZ 8-DIP",
+        "unit_price": 0.52,
+        "currency": "USD",
+        "price_breaks": [
+          {"qty": 1, "unit_price": 0.52},
+          {"qty": 10, "unit_price": 0.42},
+          {"qty": 100, "unit_price": 0.31}
+        ],
+        "quantity_available": 15342,
+        "minimum_order_quantity": 1,
+        "product_status": "Active",
+        "datasheet_url": "https://example.invalid/synthetic/ne555p.pdf",
+        "product_url": "https://example.invalid/synthetic/ne555p",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "parameters": {
+          "Package / Case": "8-DIP (0.300\", 7.62mm)",
+          "Mounting Type": "Through Hole",
+          "Frequency": "100kHz",
+          "Voltage - Supply": "4.5V ~ 16V"
+        }
+      }
+    ],
+    "meta": {
+      "total": 1,
+      "returned": 1,
+      "exact_matches": 1
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+ "p01": {
+  "pair": "afe4ch__E6_fable~E7_fable",
+  "A": "E6",
+  "B": "E7"
+ },
+ "p02": {
+  "pair": "rp2040_min__A_fable~A_opus",
+  "A": "x",
+  "B": "y"
+ },
+ "p03": {
+  "pair": "rp2040_min__A_fable~E7_fable",
+  "A": "E7",
+  "B": "A"
+ },
+ "p04": {
+  "pair": "rp2040_min__planted__open_net__long",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p05": {
+  "pair": "daq_node__planted__signal_on_plane__4_tracks",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p06": {
+  "pair": "daq_node__E6_fable~E5_fable",
+  "A": "E6_fable",
+  "B": "ref"
+ },
+ "p07": {
+  "pair": "daq_node__E6_opus~E7_opus",
+  "A": "E7",
+  "B": "E6"
+ },
+ "p08": {
+  "pair": "daq_node__A~E7_opus",
+  "A": "A",
+  "B": "E7"
+ },
+ "p09": {
+  "pair": "afe4ch__A_opus~E7_opus",
+  "A": "E7",
+  "B": "A"
+ },
+ "p10": {
+  "pair": "daq_node__E5_fable~E7_opus",
+  "A": "E7_opus",
+  "B": "E5_fable"
+ },
+ "p11": {
+  "pair": "rp2040_min__planted__gnd_pour_removed__all",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p12": {
+  "pair": "daq_node__planted__extra_vias__12",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p13": {
+  "pair": "rp2040_min__identical",
+  "A": "clean",
+  "B": "clean"
+ },
+ "p14": {
+  "pair": "daq_node__planted__gnd_cut_usb__slot",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p15": {
+  "pair": "daq_node__planted__decap_far__20mm",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p16": {
+  "pair": "rp2040_min__planted__decap_far__10mm",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p17": {
+  "pair": "rp2040_min__A_fable~A_sonnet",
+  "A": "y",
+  "B": "x"
+ },
+ "p18": {
+  "pair": "daq_node__E6_fable~E7_fable",
+  "A": "E7",
+  "B": "E6"
+ },
+ "p19": {
+  "pair": "afe4ch__A_opus~A_sonnet",
+  "A": "y",
+  "B": "x"
+ },
+ "p20": {
+  "pair": "daq_node__planted__open_net__short",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p21": {
+  "pair": "daq_node__identical",
+  "A": "clean",
+  "B": "clean"
+ },
+ "p22": {
+  "pair": "daq_node__E7_fable~E7_opus",
+  "A": "y",
+  "B": "x"
+ }
+}

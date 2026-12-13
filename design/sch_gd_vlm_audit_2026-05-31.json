@@ -1,0 +1,562 @@
+[
+  {
+    "fixture": "bq25622_charger",
+    "ok": true,
+    "overall": "OURS is far less legible than GOLD: parts are crowded around the IC right side, several labels overlap component bodies and pins, decoupling caps are stacked on top of each other, and related parts (LED/R3) are scattered into a separate sheet box far from their nets.",
+    "defects": [
+      {
+        "type": "label_collision",
+        "severity": "soft",
+        "element": "C5 '100nF' and C4 '100nF' value labels",
+        "problem": "Value/refdes text overlaps the capacitor symbols on the left (rendered as '1006' over the part bodies), unreadable",
+        "gold_does": "Places C5 and C4 with refdes and '100nF' value cleanly to the right of each cap, no overlap",
+        "fix": "Move the C4/C5 reference and value text clear of the cap body to a non-overlapping side"
+      },
+      {
+        "type": "crowding",
+        "severity": "hard",
+        "element": "C1, C2, C3 around VBUS/PMID pins",
+        "problem": "The three decoupling caps are jammed together on the right edge of U1 with overlapping symbols and labels ('C2','C3','1uF','10uF' colliding)",
+        "gold_does": "Spreads C1/C2 on VBUS rail at top and C3 on PMID rail, each with clear vertical spacing and separate ground stubs",
+        "fix": "Spread C1, C2, C3 horizontally on their respective rails with adequate spacing and individual ground symbols"
+      },
+      {
+        "type": "annotation_collision",
+        "severity": "soft",
+        "element": "C2/C3 value labels '1uF'/'10uF'",
+        "problem": "Capacitor value labels overlap adjacent symbols and read as merged text ('1Cuf','1G uF')",
+        "gold_does": "Each cap value sits cleanly below its symbol with no overlap",
+        "fix": "Reposition cap value labels to clear neighboring symbols"
+      },
+      {
+        "type": "label_side",
+        "severity": "soft",
+        "element": "R2 'SDA' net label",
+        "problem": "SDA label is rotated/placed over the R2 resistor body and is barely legible",
+        "gold_does": "Places SDA as a horizontal net label on the right at the SDA pin level, away from resistors",
+        "fix": "Route SDA out horizontally and place the net label clear of R2"
+      },
+      {
+        "type": "part_alignment",
+        "severity": "soft",
+        "element": "R1, R2 (10K pull-ups)",
+        "problem": "R1 and R2 are placed at the top-left far from the SCL/SDA pins they connect to, requiring long routes",
+        "gold_does": "Places R1/R2 near the SCL/SDA pins on the right side of U1 with short, direct connections",
+        "fix": "Relocate R1/R2 to the right of U1 near the SCL/SDA pins"
+      },
+      {
+        "type": "part_alignment",
+        "severity": "hard",
+        "element": "D1 (LED) and R3 in 'led' sheet box",
+        "problem": "The status LED and series resistor R3 are placed in a separate floating sheet box at top-right, disconnected from the STAT/STAT_DRV area",
+        "gold_does": "Places R3 and D1 together below the STAT pin forming a clear vertical LED string to ground",
+        "fix": "Bring R3 and D1 onto the main sheet beneath the STAT pin as a single vertical chain"
+      },
+      {
+        "type": "label_collision",
+        "severity": "soft",
+        "element": "R3 'STAT_DRV' label",
+        "problem": "STAT_DRV net label is rotated vertically and overlaps the R3 resistor body",
+        "gold_does": "STAT_DRV is a horizontal label at the junction between R3 and D1, clearly offset",
+        "fix": "Place STAT_DRV horizontally at the R3/D1 junction, clear of the symbol"
+      },
+      {
+        "type": "signal_flow",
+        "severity": "soft",
+        "element": "Overall sheet flow",
+        "problem": "Power/I2C pull-ups are at top, IC at bottom, decaps crammed right; flow is inconsistent and crosses the sheet",
+        "gold_does": "Maintains left-to-right flow with U1 centered, inputs left, power top, status/I2C right",
+        "fix": "Recenter U1 and arrange supporting parts around it following gold's left-in/right-out flow"
+      },
+      {
+        "type": "wire_crossing",
+        "severity": "soft",
+        "element": "SYS/REGN routing on left edge",
+        "problem": "A long net runs down the far left edge and wraps around creating an unnecessary crossing back to the caps",
+        "gold_does": "Short direct drops from REGN and SYS pins to their caps and ground",
+        "fix": "Shorten left-side nets to direct vertical stubs to C4/C5"
+      }
+    ],
+    "wall_s": 24.4,
+    "in_tok": 2739,
+    "out_tok": 1486
+  },
+  {
+    "fixture": "crystal_load_caps",
+    "ok": true,
+    "overall": "OURS is cramped with crystal/caps clustered against U1, rotated labels and a GND symbol pointing upward, whereas GOLD spreads parts in a clean left-to-right flow with consistent horizontal labels and downward-pointing grounds.",
+    "defects": [
+      {
+        "type": "power_symbol_orientation",
+        "severity": "hard",
+        "element": "GND symbol near pin 8 / Y1",
+        "problem": "The ground symbol below pin 8 is drawn pointing upward (inverted)",
+        "gold_does": "Draws all ground symbols pointing downward",
+        "fix": "Rotate the GND symbol 180 deg so its stem points down"
+      },
+      {
+        "type": "label_side",
+        "severity": "soft",
+        "element": "C1 (22pF), C2 (22pF), Y1 (12MHz) value/refdes labels",
+        "problem": "Component value and refdes labels are rotated 90 deg (vertical text)",
+        "gold_does": "Places C1/C2 22pF and Y1 12MHz labels as horizontal text",
+        "fix": "Set label orientation to horizontal for these part annotations"
+      },
+      {
+        "type": "crowding",
+        "severity": "soft",
+        "element": "Y1, Cvcc, C1, C2 cluster",
+        "problem": "Crystal, decap and load caps are packed tightly together and overlapping near U1, with Cvcc directly above Y1",
+        "gold_does": "Separates Cvcc on the far left, Y1 in the middle, and load caps in their own column with clear spacing",
+        "fix": "Spread the parts horizontally: move Cvcc left, give Y1 and the two load caps distinct columns"
+      },
+      {
+        "type": "signal_flow",
+        "severity": "soft",
+        "element": "crystal/cap network vs U1",
+        "problem": "Oscillator network sits left of U1 but is rotated/compressed so the XTAL pin connections cross awkwardly",
+        "gold_does": "Orients the crystal horizontally with caps stacked above/below feeding cleanly rightward into U1",
+        "fix": "Lay out Y1 horizontal with C1 above and C2 below, routing straight horizontal nets into the U1 XTAL pins"
+      },
+      {
+        "type": "annotation_placement",
+        "severity": "soft",
+        "element": "Cvcc label '100nF'",
+        "problem": "100nF value is placed above the cap, separated from its Cvcc refdes",
+        "gold_does": "Keeps 100nF and Cvcc labels together beside the capacitor",
+        "fix": "Group the 100nF value adjacent to the Cvcc refdes near the part"
+      },
+      {
+        "type": "part_alignment",
+        "severity": "soft",
+        "element": "VCC power symbol vs Cvcc",
+        "problem": "VCC symbol and decoupling cap are offset and not on a clean vertical rail",
+        "gold_does": "Places VCC directly above its cap on a vertical net",
+        "fix": "Align the VCC symbol vertically over the decoupling capacitor"
+      }
+    ],
+    "wall_s": 13.9,
+    "in_tok": 907,
+    "out_tok": 936
+  },
+  {
+    "fixture": "crystal_rotated",
+    "ok": true,
+    "overall": "OURS is functionally identical but cluttered with rotated/colliding labels, a misoriented decoupling cap, and overlapping wires near the title block, whereas GOLD is cleanly laid out with horizontal labels and tidy vertical flow.",
+    "defects": [
+      {
+        "type": "label_collision",
+        "severity": "soft",
+        "element": "U1 GENERIC_MCU_W_OSC label",
+        "problem": "The part value/name label is rotated vertically and runs up through the title block and off the top of the schematic, overlapping the 'mcu_osc' title box.",
+        "gold_does": "Places GENERIC_MCU_W_OSC as a horizontal label cleanly above the U1 part body, clear of the title block.",
+        "fix": "Rotate the label to horizontal (0deg) and reposition it just above U1, below the title block."
+      },
+      {
+        "type": "power_symbol_orientation",
+        "severity": "soft",
+        "element": "Cvcc / VCC decoupling capacitor",
+        "problem": "The decoupling cap and its 100nF label are rotated to a vertical/sideways orientation with the label running vertically and overlapping VCC routing.",
+        "gold_does": "Draws Cvcc as an upright vertical capacitor with horizontal 'Cvcc' and '100nF' labels and a ground symbol below.",
+        "fix": "Rotate the cap to vertical orientation with pins top/bottom and set its reference/value labels horizontal."
+      },
+      {
+        "type": "crowding",
+        "severity": "soft",
+        "element": "U1 title block / part body",
+        "problem": "The U1 part is placed overlapping the mcu_osc title block, with pin labels and the title text packed together.",
+        "gold_does": "Separates the title block at top from U1 lower down with clear vertical spacing.",
+        "fix": "Move U1 and its pin connections downward to leave clear separation from the title block."
+      },
+      {
+        "type": "label_side",
+        "severity": "soft",
+        "element": "Cl1 / Cl2 reference designators",
+        "problem": "Cl1 and Cl2 refdes/value labels are swapped in position relative to their caps and placed on the inner sides, crowding the crystal Y1.",
+        "gold_does": "Places Cl1 label on the left cap and Cl2 on the right cap with values cleanly below each, symmetric around Y1.",
+        "fix": "Reassign Cl1 label to the left cap and Cl2 to the right, moving labels to the outer sides for symmetry."
+      },
+      {
+        "type": "wire_crossing",
+        "severity": "soft",
+        "element": "VCC / oscillator routing near U1 pins 1-5",
+        "problem": "Wires from the left supply and the crystal network cross and run close together under the part, creating tangled overlapping segments.",
+        "gold_does": "Routes VCC straight down to Cvcc and the crystal branches symmetrically below the MCU with no crossings.",
+        "fix": "Re-route VCC vertically on the far left and run the crystal load-cap branches symmetrically downward to avoid crossings."
+      },
+      {
+        "type": "signal_flow",
+        "severity": "soft",
+        "element": "Y1 crystal and load caps",
+        "problem": "The crystal/load-cap network is shifted right and asymmetric relative to U1, breaking the clean symmetric layout.",
+        "gold_does": "Centers Y1 between the two load caps directly below the relevant MCU pins with a symmetric layout.",
+        "fix": "Center Y1 horizontally between Cl1 and Cl2 and align both caps symmetrically below their MCU pins."
+      }
+    ],
+    "wall_s": 18.2,
+    "in_tok": 739,
+    "out_tok": 1122
+  },
+  {
+    "fixture": "dual_ldo_power_tree",
+    "ok": true,
+    "overall": "OURS is cramped and disorganized with overlapping labels and a vertically rotated input net label, whereas GOLD lays out each LDO left-to-right with clean horizontal nets and non-colliding annotations.",
+    "defects": [
+      {
+        "type": "label_collision",
+        "severity": "soft",
+        "element": "VDD_3V3 / U1 / MCP1700-3.3 labels in vdd_3v3 block",
+        "problem": "The VDD_3V3 net label, U1 refdes, and MCP1700-3.3 part label overlap on the right side of U1 making them unreadable",
+        "gold_does": "Places the VDD_3V3 net label at the far left input, U1 refdes above the part, and MCP1700-3.3 above-left, all clearly separated",
+        "fix": "Spread the three text items apart: net label on the output pin, refdes above the part body, value label clear of pins"
+      },
+      {
+        "type": "label_collision",
+        "severity": "soft",
+        "element": "C6 '100nF' / 'C6' label in vdd_1v8 block",
+        "problem": "C6 value/refdes text overlaps adjacent net text ('C6 100nF' collides with output net label)",
+        "gold_does": "GOLD shows C5/C6 with values cleanly below each cap and no overlap",
+        "fix": "Move C6 refdes/value text clear of the net wire and adjacent labels"
+      },
+      {
+        "type": "label_collision",
+        "severity": "soft",
+        "element": "VDD_3V3 net label / C3 / U2 pin region in vdd_1v8 block",
+        "problem": "'VDD_3V3' net label and 'C3' refdes overlap near U2 pin 3",
+        "gold_does": "GOLD routes VDD_3V3 into pin 3 with the label cleanly placed and C4 refdes separated",
+        "fix": "Reposition the VDD_3V3 label and C3/C4 refdes to non-overlapping locations"
+      },
+      {
+        "type": "label_side",
+        "severity": "soft",
+        "element": "VDD_3V3 input net label (both blocks)",
+        "problem": "VDD_3V3 input net label is rotated vertically and placed awkwardly mid-block instead of horizontal at the input",
+        "gold_does": "GOLD places input net labels (VDD_3V3, VDD_1V8, VIN_5V) horizontally at the left end of the input wire",
+        "fix": "Rotate the input net label to horizontal and attach it at the left end of the input net"
+      },
+      {
+        "type": "signal_flow",
+        "severity": "soft",
+        "element": "U1 / U2 LDO orientation",
+        "problem": "LDO output/regulator flow is muddled with inputs and outputs not consistently left-to-right; U2 sits low-right of its caps",
+        "gold_does": "GOLD consistently flows input on left, regulator on right, output net labeled, with caps in a tidy row",
+        "fix": "Place each regulator at right with pins ordered, input nets entering from left, decaps in a horizontal row to the left"
+      },
+      {
+        "type": "crowding",
+        "severity": "soft",
+        "element": "vdd_3v3 block parts (C1, C2, C3, U1)",
+        "problem": "Caps and regulator are packed tightly with short wires causing label overlap and dense routing",
+        "gold_does": "GOLD spaces C1/C2 below, C3 left, U1 right with generous wire lengths and clear gaps",
+        "fix": "Increase spacing between caps and regulator and lengthen connecting wire segments"
+      },
+      {
+        "type": "part_alignment",
+        "severity": "soft",
+        "element": "C1/C2/C3 in vdd_3v3 block",
+        "problem": "Decoupling caps are not aligned on a common baseline; C1 sits lower-left while C2/C3 are mid-height",
+        "gold_does": "GOLD aligns the bypass caps' tops on the same horizontal net and bottoms to a common ground rail",
+        "fix": "Align cap pins to a shared horizontal supply net and a common ground row"
+      },
+      {
+        "type": "annotation_collision",
+        "severity": "soft",
+        "element": "'C3F' / C3 value text in vdd_3v3 block",
+        "problem": "C3 value text is truncated/overlapping ('1F'/'C3F') with neighboring net text",
+        "gold_does": "GOLD shows each cap value clearly (1uF, 10uF) with no overlap",
+        "fix": "Move C3 value label to a clear area below the cap"
+      }
+    ],
+    "wall_s": 19.6,
+    "in_tok": 1216,
+    "out_tok": 1394
+  },
+  {
+    "fixture": "four_sided_chip",
+    "ok": true,
+    "overall": "OURS reproduces the same netlist but with multiple decoupling caps crowding the chip, overlapping labels, inconsistent power-symbol orientation, and the IO net labels missing, making it noticeably less legible than the cleanly organized gold.",
+    "defects": [
+      {
+        "type": "label_collision",
+        "severity": "soft",
+        "element": "C3 label and '100nF' value",
+        "problem": "C3 reference designator and its 100nF value are overlapping/superimposed at the top, rendered as garbled 'C13/0nF' text",
+        "gold_does": "Gold places C3 above the cap and 100nF below it with clear separation",
+        "fix": "Move C3 refdes and 100nF value to opposite sides of the capacitor with adequate vertical clearance"
+      },
+      {
+        "type": "crowding",
+        "severity": "soft",
+        "element": "U1 pin labels",
+        "problem": "Internal pin name labels around U1 are densely overlapped and unreadable due to tight placement",
+        "gold_does": "Gold keeps the QFN16 footprint with pin labels legibly spaced inside the body",
+        "fix": "Increase chip symbol size or push pin name text apart to avoid overlap"
+      },
+      {
+        "type": "power_glyph_proliferation",
+        "severity": "soft",
+        "element": "VCC symbols near C3/C1",
+        "problem": "Multiple VCC glyphs cluster near the top cap and bottom area, some redundant and crowding",
+        "gold_does": "Gold uses one clear VCC per rail tap with consistent spacing",
+        "fix": "Consolidate redundant VCC symbols and space them away from cap labels"
+      },
+      {
+        "type": "part_alignment",
+        "severity": "soft",
+        "element": "C2",
+        "problem": "C2 is placed far to the upper right detached from the chip with a long routing path, breaking the compact decoupling cluster",
+        "gold_does": "Gold places C2 close to the right side pins of U1 with short connections",
+        "fix": "Move C2 nearer to U1's right-side pin it decouples to shorten the net"
+      },
+      {
+        "type": "signal_flow",
+        "severity": "soft",
+        "element": "R2 / IO2 net",
+        "problem": "R2 and its IO2 connection route down and across the bottom right with a long wraparound wire instead of a direct exit",
+        "gold_does": "Gold places R2 on the right with IO2 exiting straight to the right edge",
+        "fix": "Reposition R2 and route IO2 directly to the right border as a horizontal exit"
+      },
+      {
+        "type": "label_side",
+        "severity": "soft",
+        "element": "IO1 / IO2 net labels",
+        "problem": "OURS omits the explicit IO1 and IO2 net labels present in gold, leaving the I/O nets unlabeled at edges",
+        "gold_does": "Gold labels IO1 at the bottom-left edge and IO2 at the right edge clearly",
+        "fix": "Add IO1 and IO2 net labels at the respective wire endpoints near the sheet border"
+      },
+      {
+        "type": "part_alignment",
+        "severity": "soft",
+        "element": "R1",
+        "problem": "R1 is dropped low at bottom-left with a long vertical run to its VCC and IO1 net, not aligned with the chip pin it serves",
+        "gold_does": "Gold keeps R1 compact near the bottom-left with short VCC and IO1 stubs",
+        "fix": "Raise R1 closer to its connecting pin and shorten the vertical wires"
+      },
+      {
+        "type": "crowding",
+        "severity": "soft",
+        "element": "C1 and surrounding VCC labels",
+        "problem": "C1's 100nF value text and adjacent VCC labels crowd near the bottom of U1",
+        "gold_does": "Gold spaces C1, its value, and VCC symbol cleanly below the chip",
+        "fix": "Spread C1 value and nearby VCC glyph apart for clearance"
+      }
+    ],
+    "wall_s": 16.8,
+    "in_tok": 1199,
+    "out_tok": 1210
+  },
+  {
+    "fixture": "mcu_quad_decoupling",
+    "ok": true,
+    "overall": "OURS is far less legible than GOLD: decoupling caps are scrambled out of pin order, labels overlap badly, power symbols point the wrong way, and several nets snake across the sheet instead of using short local stubs.",
+    "defects": [
+      {
+        "type": "label_collision",
+        "severity": "soft",
+        "element": "C1/C2 '100nF' value labels",
+        "problem": "Value text overlaps refdes/other labels (e.g. '100nF' colliding with 'C1' and 'C2' near pin 14 and pin 21 regions, reading as 'C10nF').",
+        "gold_does": "Each cap's refdes and value are placed cleanly beside the symbol with no overlap.",
+        "fix": "Offset value/refdes text so bounding boxes do not overlap; standardize label position relative to each cap."
+      },
+      {
+        "type": "power_symbol_orientation",
+        "severity": "soft",
+        "element": "VDD power symbols on C2/C3/Cbulk and several GND-like arrows",
+        "problem": "VDD arrows point downward/sideways inconsistently and some point into the part instead of upward.",
+        "gold_does": "GOLD orients all VDD power flags consistently pointing up and ground/return arrows pointing down.",
+        "fix": "Normalize all VDD symbols to point up and return symbols to point down."
+      },
+      {
+        "type": "signal_flow",
+        "severity": "soft",
+        "element": "Decoupling caps C1-C4 / Cbulk ordering",
+        "problem": "Caps are placed out of pin order (C4 near pin1, Cbulk far bottom-left) so the rail-to-pin association is hard to trace.",
+        "gold_does": "GOLD stacks caps top-to-bottom in the same order as the supply pins they bypass, each next to its pin.",
+        "fix": "Reorder caps vertically to match their associated power pins and place each adjacent to its pin."
+      },
+      {
+        "type": "crowding",
+        "severity": "soft",
+        "element": "Left-side cap/resistor cluster (R1, C2, Cbulk, C3)",
+        "problem": "R1, C2, Cbulk and labels are packed into a tight column with overlapping text, while the right half of the sheet is empty.",
+        "gold_does": "GOLD distributes parts evenly down the left of U1 with clear spacing per pin.",
+        "fix": "Spread parts vertically to align with their pins and increase inter-part spacing; use the empty right area for R2 routing only."
+      },
+      {
+        "type": "wire_bends",
+        "severity": "soft",
+        "element": "BOOT0/pin33 net and R2 connection",
+        "problem": "Net from pin 33 runs down and all the way around the sheet bottom to reach R2 on the far right with a large detour.",
+        "gold_does": "GOLD routes BOOT0 as a short horizontal net to R2 placed locally near the bottom pins.",
+        "fix": "Place R2 near its pin and route a short direct net instead of the long bottom-edge loop."
+      },
+      {
+        "type": "part_alignment",
+        "severity": "soft",
+        "element": "Caps C1-C4, Cbulk vertical placement",
+        "problem": "Caps sit at varying x-offsets and heights, not aligned to a common column or to their pin rows.",
+        "gold_does": "GOLD aligns all caps in a clean vertical column at consistent x with stubs to the pins.",
+        "fix": "Snap caps to a shared x coordinate and align each to its pin's y row."
+      },
+      {
+        "type": "label_collision",
+        "severity": "soft",
+        "element": "R1 '10k'/'C2' and VDD labels near pins 19-21",
+        "problem": "R1, its 10k value, C2 and VDD labels overlap in the same area making text unreadable.",
+        "gold_does": "GOLD keeps R1 in its own region (top-left) with VDD above and 10k beside, no overlap.",
+        "fix": "Relocate R1 to its own clear area and separate overlapping label text."
+      },
+      {
+        "type": "pin_stub_rake",
+        "severity": "soft",
+        "element": "U1 right-side pins (NC pins 5-32)",
+        "problem": "Many unused pins show X markers but the used pins' stubs and net entries are irregular, with wires entering at inconsistent points.",
+        "gold_does": "GOLD presents uniform pin stubs with net wires entering cleanly at pin ends.",
+        "fix": "Standardize stub length and connect nets only at pin endpoints uniformly."
+      }
+    ],
+    "wall_s": 20.9,
+    "in_tok": 1759,
+    "out_tok": 1393
+  },
+  {
+    "fixture": "opamp_inverter",
+    "ok": true,
+    "overall": "OURS is cramped and rotated with vertical resistors, colliding labels and a meandering feedback net, whereas GOLD lays the signal out left-to-right with clean horizontal parts and well-separated labels.",
+    "defects": [
+      {
+        "type": "part_alignment",
+        "severity": "soft",
+        "element": "Rin, Rf",
+        "problem": "Both resistors are drawn vertically and Rf is shifted high and far right, breaking the input-to-output flow",
+        "gold_does": "Draws Rin and Rf horizontal, inline with the signal path feeding the op-amp inputs",
+        "fix": "Rotate Rin and Rf to horizontal and place them inline on the input and feedback nets"
+      },
+      {
+        "type": "label_collision",
+        "severity": "hard",
+        "element": "V_IN / Rin / 10k / 100nF labels",
+        "problem": "V_IN, Rin, the 10k value, and the 100nF value all overlap into an unreadable cluster around the input node",
+        "gold_does": "Spaces V_IN, Rin, 10k, and Cvn 100nF labels apart with no overlap",
+        "fix": "Move the value/refdes labels off each other and away from the V_IN net node"
+      },
+      {
+        "type": "label_collision",
+        "severity": "hard",
+        "element": "PINV / V- text near pin 4",
+        "problem": "PINV overlaps the pin-4 area and the V- net designation, making the input net ambiguous",
+        "gold_does": "Places PINV and V- clearly to the left of pin 4 on a horizontal stub",
+        "fix": "Route pin 4 net horizontally left and place PINV / V- labels with clearance"
+      },
+      {
+        "type": "signal_flow",
+        "severity": "soft",
+        "element": "input net / feedback net",
+        "problem": "Signal enters from the left but the feedback and input wires loop up and around the top, reversing flow",
+        "gold_does": "Keeps left-to-right flow: input on left, OUT on right, feedback a short hop above the op-amp",
+        "fix": "Reroute feedback as a short horizontal trace from OUT back to the inverting input, keeping input on the left"
+      },
+      {
+        "type": "wire_bends",
+        "severity": "soft",
+        "element": "feedback net to Rf",
+        "problem": "Feedback net makes multiple long right-angle detours up to the top of the sheet and back down to Rf",
+        "gold_does": "Uses a single short feedback loop directly above U1 between OUT and the inverting input",
+        "fix": "Shorten the feedback route to a direct path, eliminating the top-of-sheet excursion"
+      },
+      {
+        "type": "crowding",
+        "severity": "soft",
+        "element": "Cvn / Cvp / ground node region",
+        "problem": "Decoupling caps and the ground symbol are packed tightly against pins 4-8 and overlap label text",
+        "gold_does": "Places Cvn and Cvp on clear vertical drops with grounds spaced below, away from pin labels",
+        "fix": "Spread Cvn and Cvp downward with dedicated ground stubs and clear label spacing"
+      },
+      {
+        "type": "annotation_placement",
+        "severity": "soft",
+        "element": "OUT net",
+        "problem": "There is no clear OUT label on the output net at pin 1 region",
+        "gold_does": "Labels the output net OUT to the right of pin 1",
+        "fix": "Add an OUT net label on the output stub at pin 1"
+      },
+      {
+        "type": "power_symbol_orientation",
+        "severity": "soft",
+        "element": "GND symbol near pin 6",
+        "problem": "Ground symbol is placed mid-cluster pointing into the part body rather than dropping cleanly below the cap",
+        "gold_does": "Orients ground symbols pointing down at the bottom of vertical cap drops",
+        "fix": "Relocate ground symbol below Cvn with standard downward orientation"
+      }
+    ],
+    "wall_s": 17.2,
+    "in_tok": 855,
+    "out_tok": 1194
+  },
+  {
+    "fixture": "signal_bus_crossing",
+    "ok": true,
+    "overall": "OURS reverses the natural left-to-right MCU\\u2192DAC signal flow, rotates the resistors to vertical with rotated/collided labels, and crams the bus into crossing diagonal-ish routing, whereas GOLD lays out clean horizontal bus lines with horizontal resistors in clear flow.",
+    "defects": [
+      {
+        "type": "signal_flow",
+        "severity": "soft",
+        "element": "mcu and dac blocks (U1, U2)",
+        "problem": "The DAC block is on the left and the MCU on the right, so the bus flows right-to-left, opposite the natural source(MCU)->sink(DAC) direction",
+        "gold_does": "Places MCU (U1) on the left and DAC (U2) on the right, with signals flowing left-to-right",
+        "fix": "Swap the horizontal positions of the mcu and dac sheet blocks so MCU is on the left feeding DAC on the right"
+      },
+      {
+        "type": "part_alignment",
+        "severity": "soft",
+        "element": "R1, R2, R3, R4",
+        "problem": "Series resistors are placed vertically and at scattered heights, not aligned in a row",
+        "gold_does": "Draws R1-R4 as horizontal resistors neatly stacked and aligned in a column, each in line with its bus net",
+        "fix": "Rotate R1-R4 to horizontal and align them on a common vertical grid spacing, one per bus line"
+      },
+      {
+        "type": "label_collision",
+        "severity": "soft",
+        "element": "R3 / R300 label and U1 pin labels D0-D3",
+        "problem": "Resistor refdes/value labels overlap ('R3'/'300' merged) and U1 pin name labels (D0-D3) collide with pin numbers and the mcu title block edge",
+        "gold_does": "Keeps refdes and value cleanly stacked beside each horizontal part and pin labels clear of the title block",
+        "fix": "Move overlapping labels to non-colliding offsets and keep pin labels clear of the sheet border"
+      },
+      {
+        "type": "label_side",
+        "severity": "soft",
+        "element": "R1-R4 reference designators",
+        "problem": "Refdes labels are rotated 90\\u00b0 (vertical text) alongside vertical parts, reducing readability",
+        "gold_does": "Uses horizontal refdes text above each horizontal resistor",
+        "fix": "Set resistors horizontal and place refdes text horizontally above the body"
+      },
+      {
+        "type": "wire_crossing",
+        "severity": "soft",
+        "element": "bus wires between resistors and U2 pins 1-4",
+        "problem": "Bus nets cross and bunch with multiple bends to reach U2 pins from the scattered vertical resistors",
+        "gold_does": "Runs each bus net as a straight horizontal line through its inline resistor to the matching pin with minimal crossings",
+        "fix": "Align resistors inline with their target pins and route straight horizontal bus segments to eliminate crossings"
+      },
+      {
+        "type": "crowding",
+        "severity": "soft",
+        "element": "Cmcu / VCC area near U1",
+        "problem": "Cmcu, VCC pin, and decoupling routing are squeezed against the mcu title block and U1 with tight bends",
+        "gold_does": "Gives the decoupling cap and VCC net open space below the pin header with clean orthogonal stubs",
+        "fix": "Increase spacing around Cmcu and route VCC/ground stubs with clear orthogonal segments"
+      },
+      {
+        "type": "power_symbol_orientation",
+        "severity": "soft",
+        "element": "VCC net flags near Cmcu and Cdac",
+        "problem": "VCC power flag direction/orientation differs and ground symbols sit at awkward angles relative to the caps",
+        "gold_does": "Places VCC flag pointing up and GND symbol pointing down in consistent orientation",
+        "fix": "Orient VCC flags upward and ground symbols downward consistently on both caps"
+      }
+    ],
+    "wall_s": 19.4,
+    "in_tok": 1406,
+    "out_tok": 1237
+  }
+]

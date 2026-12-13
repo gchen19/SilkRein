@@ -1,0 +1,12 @@
+{
+  "_comment": "Toy C2 — USB_C_Receptacle_USB2.0_16P exposes a diverse pin-name palette: short (A1, B5), multi-character (VBUS, GND), special chars (D+, D-), long (SHIELD, SBU1). The pin_text bbox formula must produce a glyph-tight box for each — overshooting on long names (e.g. SHIELD running off the body edge) was Phase 4d's K33 bug. The overlay should show each pin's pin_text bbox hugging the rendered pin name with ~0.3 mm padding on all sides.",
+  "parts": [
+    { "ref": "J1", "value": "USB_C", "footprint": "SOIC-16", "symbol": "Connector:USB_C_Receptacle_USB2.0_16P", "at_mm": [76.20, 76.20] }
+  ],
+  "nets": [
+    { "name": "VBUS",   "nodes": [["J1", "A4"], ["J1", "B4"]] },
+    { "name": "GND",    "nodes": [["J1", "A1"], ["J1", "B1"]] },
+    { "name": "USB_DP", "nodes": [["J1", "A6"]] },
+    { "name": "USB_DN", "nodes": [["J1", "A7"]] }
+  ]
+}

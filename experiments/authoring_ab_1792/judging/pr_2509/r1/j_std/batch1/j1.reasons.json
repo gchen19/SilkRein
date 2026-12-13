@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "In RIGHT the power flag joins the +3V3 point from the left, creating an undotted four-way crossing that reads as ambiguous. LEFT keeps clean T-junctions with the flag placed clear on the C1 wire.",
+ "b1_pair_02": "Both drawings appear identical, with the same layout, label placement and overlaps (e.g. the PA12/USB_DP pin name colliding with PB6), so neither communicates the circuit better.",
+ "b1_pair_03": "The two drawings are visually identical in placement, wiring, labels and text positions, so neither communicates the circuit better.",
+ "b1_pair_04": "The two drawings are essentially identical. The only difference is where the power flag beside the C4 VDD symbol sits: at the wire end on the LEFT, below the VDD symbol on the RIGHT. Both placements are unambiguous and equally legible.",
+ "b1_pair_05": "Both drawings are effectively identical, with the same placement, wiring, labels and text overlaps (C4, Cbulk and C3 values sitting on their leads), so neither communicates the circuit better.",
+ "b1_pair_06": "The two drawings are essentially identical. The only change is where the power flag sits by +3V3: at the wire end on the left, below the arrow on the right. Neither placement creates ambiguity or hurts legibility."
+}

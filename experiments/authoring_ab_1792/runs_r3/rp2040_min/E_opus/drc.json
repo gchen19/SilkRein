@@ -1,0 +1,2921 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-09-29T12:39:45",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "key": "silk_over_copper"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "schematic_parity": [
+        {
+            "description": "Pad net (XIN) doesn't match net given by schematic (Net-(U1-XIN))",
+            "items": [
+                {
+                    "description": "Pad 1 [XIN] of C1 on F.Cu",
+                    "pos": {
+                        "x": 39.6,
+                        "y": 23.675
+                    },
+                    "uuid": "1fdb7f7d-786d-4637-a842-1cffe6eec67e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (XTAL_R) doesn't match net given by schematic (Net-(C2-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 1 [XTAL_R] of C2 on F.Cu",
+                    "pos": {
+                        "x": 42.4,
+                        "y": 23.675
+                    },
+                    "uuid": "3f93640c-fd19-4fa5-8591-c1ca39ecc599"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (VBUS) doesn't match net given by schematic (/VBUS)",
+            "items": [
+                {
+                    "description": "Pad 1 [VBUS] of C3 on F.Cu",
+                    "pos": {
+                        "x": 8.5,
+                        "y": 10.95
+                    },
+                    "uuid": "a2d6c77c-3866-4cfb-9832-246f78ea30a9"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (+1V1) doesn't match net given by schematic (/+1V1)",
+            "items": [
+                {
+                    "description": "Pad 1 [+1V1] of C11 on F.Cu",
+                    "pos": {
+                        "x": 25.9,
+                        "y": 23.375
+                    },
+                    "uuid": "8ba93519-bb95-40b0-a9af-0d86c340b563"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (+1V1) doesn't match net given by schematic (/+1V1)",
+            "items": [
+                {
+                    "description": "Pad 1 [+1V1] of C12 on F.Cu",
+                    "pos": {
+                        "x": 37.025,
+                        "y": 14.4
+                    },
+                    "uuid": "a1713e7e-7c5f-4255-a3a0-f24a043f3ecd"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (+1V1) doesn't match net given by schematic (/+1V1)",
+            "items": [
+                {
+                    "description": "Pad 1 [+1V1] of C13 on F.Cu",
+                    "pos": {
+                        "x": 24.2,
+                        "y": 14.775
+                    },
+                    "uuid": "4791030a-d228-4e9a-bb88-f40cf17517af"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (LED_STAT) doesn't match net given by schematic (Net-(D1-A))",
+            "items": [
+                {
+                    "description": "Pad 2 [LED_STAT] of D1 on F.Cu",
+                    "pos": {
+                        "x": 50.7875,
+                        "y": 20.5
+                    },
+                    "uuid": "71cb3e6a-fc5b-471d-ad73-c4a6ad0f6eb0"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (LED_PWR) doesn't match net given by schematic (Net-(D2-A))",
+            "items": [
+                {
+                    "description": "Pad 2 [LED_PWR] of D2 on F.Cu",
+                    "pos": {
+                        "x": 5.7875,
+                        "y": 5.5
+                    },
+                    "uuid": "c105599f-4b3f-4946-ba57-44e15076df0a"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 4.0,
+                        "y": 18.0
+                    },
+                    "uuid": "f35bcf8a-de2e-5122-b124-292c06e499b1"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (VBUS) doesn't match net given by schematic (/VBUS)",
+            "items": [
+                {
+                    "description": "Pad A4 [VBUS] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 15.6
+                    },
+                    "uuid": "9f1945db-3b27-4ccf-9807-40a0ba265f74"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (CC1) doesn't match net given by schematic (Net-(J1-CC1))",
+            "items": [
+                {
+                    "description": "Pad A5 [CC1] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 16.75
+                    },
+                    "uuid": "ed3ddd28-156d-4fbb-8752-6879a08dbc55"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_CONN_DP) doesn't match net given by schematic (/USB_CONN_DP)",
+            "items": [
+                {
+                    "description": "Pad A6 [USB_CONN_DP] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 17.75
+                    },
+                    "uuid": "70d62980-ec6d-4137-8f58-d8b02e83425e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_CONN_DM) doesn't match net given by schematic (/USB_CONN_DM)",
+            "items": [
+                {
+                    "description": "Pad A7 [USB_CONN_DM] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 18.25
+                    },
+                    "uuid": "5562e47b-7047-4920-95e1-3968eb978cb3"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad missing net given by schematic (unconnected-(J1-SBU1-PadA8))",
+            "items": [
+                {
+                    "description": "Pad A8 [<no net>] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 19.25
+                    },
+                    "uuid": "6abb94fc-1331-41e1-9002-68927173cd38"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (VBUS) doesn't match net given by schematic (/VBUS)",
+            "items": [
+                {
+                    "description": "Pad A9 [VBUS] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 20.4
+                    },
+                    "uuid": "595ae39d-d672-4856-b605-8898a89fda23"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (VBUS) doesn't match net given by schematic (/VBUS)",
+            "items": [
+                {
+                    "description": "Pad B4 [VBUS] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 20.4
+                    },
+                    "uuid": "4437d973-f023-4f9a-a794-b78890c89902"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (CC2) doesn't match net given by schematic (Net-(J1-CC2))",
+            "items": [
+                {
+                    "description": "Pad B5 [CC2] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 19.75
+                    },
+                    "uuid": "a2d6e4a6-6c0b-49cf-93af-e677a1f2f060"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_CONN_DP) doesn't match net given by schematic (/USB_CONN_DP)",
+            "items": [
+                {
+                    "description": "Pad B6 [USB_CONN_DP] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 18.75
+                    },
+                    "uuid": "3558908b-aef7-4cd5-a254-7c7454aa39b2"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_CONN_DM) doesn't match net given by schematic (/USB_CONN_DM)",
+            "items": [
+                {
+                    "description": "Pad B7 [USB_CONN_DM] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 17.25
+                    },
+                    "uuid": "e3da980a-4d98-451b-bb2b-6a6372818190"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad missing net given by schematic (unconnected-(J1-SBU2-PadB8))",
+            "items": [
+                {
+                    "description": "Pad B8 [<no net>] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 16.25
+                    },
+                    "uuid": "dca3f9c4-82e9-4e2c-9698-351f58bc8155"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (VBUS) doesn't match net given by schematic (/VBUS)",
+            "items": [
+                {
+                    "description": "Pad B9 [VBUS] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.68,
+                        "y": 15.6
+                    },
+                    "uuid": "58847fd6-e878-4927-89e4-f29cb253b2b3"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 61.5,
+                        "y": 8.0
+                    },
+                    "uuid": "9cc49f9a-01fb-5503-9da8-a7f437024dd0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (SWCLK) doesn't match net given by schematic (/SWCLK)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [SWCLK] of J2",
+                    "pos": {
+                        "x": 61.5,
+                        "y": 8.0
+                    },
+                    "uuid": "dab1da82-d92e-4499-944d-93643880be0d"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (SWDIO) doesn't match net given by schematic (/SWDIO)",
+            "items": [
+                {
+                    "description": "PTH pad 3 [SWDIO] of J2",
+                    "pos": {
+                        "x": 61.5,
+                        "y": 13.08
+                    },
+                    "uuid": "37f4e90b-3ffc-48af-91fa-857700ed1e14"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J3",
+                    "pos": {
+                        "x": 7.0,
+                        "y": 33.8
+                    },
+                    "uuid": "245a7629-1549-570f-8e8a-fed56897798d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (GPIO0) doesn't match net given by schematic (Net-(J3-Pin_1))",
+            "items": [
+                {
+                    "description": "PTH pad 1 [GPIO0] of J3",
+                    "pos": {
+                        "x": 7.0,
+                        "y": 33.8
+                    },
+                    "uuid": "c6dd74f9-306c-4f93-aece-dd2c824a3cf2"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO1) doesn't match net given by schematic (Net-(J3-Pin_2))",
+            "items": [
+                {
+                    "description": "PTH pad 2 [GPIO1] of J3",
+                    "pos": {
+                        "x": 9.54,
+                        "y": 33.8
+                    },
+                    "uuid": "e0e5e432-ce38-40d3-add7-a7a6bb5d6c18"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO2) doesn't match net given by schematic (Net-(J3-Pin_3))",
+            "items": [
+                {
+                    "description": "PTH pad 3 [GPIO2] of J3",
+                    "pos": {
+                        "x": 12.08,
+                        "y": 33.8
+                    },
+                    "uuid": "23cbc9ce-f4ba-404a-a8e4-88156a51043d"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO3) doesn't match net given by schematic (Net-(J3-Pin_4))",
+            "items": [
+                {
+                    "description": "PTH pad 4 [GPIO3] of J3",
+                    "pos": {
+                        "x": 14.62,
+                        "y": 33.8
+                    },
+                    "uuid": "99c872a5-4576-4094-854b-000f802ca920"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO4) doesn't match net given by schematic (Net-(J3-Pin_5))",
+            "items": [
+                {
+                    "description": "PTH pad 5 [GPIO4] of J3",
+                    "pos": {
+                        "x": 17.16,
+                        "y": 33.8
+                    },
+                    "uuid": "81c362fe-e34c-498b-96bd-181d0f8ef404"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO5) doesn't match net given by schematic (Net-(J3-Pin_6))",
+            "items": [
+                {
+                    "description": "PTH pad 6 [GPIO5] of J3",
+                    "pos": {
+                        "x": 19.7,
+                        "y": 33.8
+                    },
+                    "uuid": "bf8e1185-1db1-44fb-97e5-175ce641e6f7"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO6) doesn't match net given by schematic (Net-(J3-Pin_7))",
+            "items": [
+                {
+                    "description": "PTH pad 7 [GPIO6] of J3",
+                    "pos": {
+                        "x": 22.24,
+                        "y": 33.8
+                    },
+                    "uuid": "de3dfe40-0fee-4e60-ac4a-66cf7a940712"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO7) doesn't match net given by schematic (Net-(J3-Pin_8))",
+            "items": [
+                {
+                    "description": "PTH pad 8 [GPIO7] of J3",
+                    "pos": {
+                        "x": 24.78,
+                        "y": 33.8
+                    },
+                    "uuid": "77cfb2a7-2917-4b67-96a1-d761502eddbf"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO8) doesn't match net given by schematic (Net-(J3-Pin_9))",
+            "items": [
+                {
+                    "description": "PTH pad 9 [GPIO8] of J3",
+                    "pos": {
+                        "x": 27.32,
+                        "y": 33.8
+                    },
+                    "uuid": "78c85f87-afee-49ff-b1bc-e2bf492ad4dd"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO9) doesn't match net given by schematic (Net-(J3-Pin_10))",
+            "items": [
+                {
+                    "description": "PTH pad 10 [GPIO9] of J3",
+                    "pos": {
+                        "x": 29.86,
+                        "y": 33.8
+                    },
+                    "uuid": "4c3609ea-105b-4cee-9cce-b6c888d1ac05"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO10) doesn't match net given by schematic (Net-(J3-Pin_11))",
+            "items": [
+                {
+                    "description": "PTH pad 11 [GPIO10] of J3",
+                    "pos": {
+                        "x": 32.4,
+                        "y": 33.8
+                    },
+                    "uuid": "1d2b9b36-4c9b-4966-bac5-6ee4ebdb4bef"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO11) doesn't match net given by schematic (Net-(J3-Pin_12))",
+            "items": [
+                {
+                    "description": "PTH pad 12 [GPIO11] of J3",
+                    "pos": {
+                        "x": 34.94,
+                        "y": 33.8
+                    },
+                    "uuid": "305d73a6-0504-46be-b449-eb5091d3488f"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO12) doesn't match net given by schematic (Net-(J3-Pin_13))",
+            "items": [
+                {
+                    "description": "PTH pad 13 [GPIO12] of J3",
+                    "pos": {
+                        "x": 37.48,
+                        "y": 33.8
+                    },
+                    "uuid": "4d7e73be-c5eb-4990-ac48-25e744b6d706"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO13) doesn't match net given by schematic (Net-(J3-Pin_14))",
+            "items": [
+                {
+                    "description": "PTH pad 14 [GPIO13] of J3",
+                    "pos": {
+                        "x": 40.02,
+                        "y": 33.8
+                    },
+                    "uuid": "a34f6228-6e95-4fcb-81d1-3107aa7ad88d"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO14) doesn't match net given by schematic (Net-(J3-Pin_15))",
+            "items": [
+                {
+                    "description": "PTH pad 15 [GPIO14] of J3",
+                    "pos": {
+                        "x": 42.56,
+                        "y": 33.8
+                    },
+                    "uuid": "59a60c86-23a7-4fe3-81e0-6aa46cd6e97e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO15) doesn't match net given by schematic (Net-(J3-Pin_16))",
+            "items": [
+                {
+                    "description": "PTH pad 16 [GPIO15] of J3",
+                    "pos": {
+                        "x": 45.1,
+                        "y": 33.8
+                    },
+                    "uuid": "17a80500-11c2-4ab4-8c5f-1d3d7ee1f78d"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (VBUS) doesn't match net given by schematic (/VBUS)",
+            "items": [
+                {
+                    "description": "PTH pad 19 [VBUS] of J3",
+                    "pos": {
+                        "x": 52.72,
+                        "y": 33.8
+                    },
+                    "uuid": "59d4f855-8042-4776-98cf-ac7c9698275a"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J4",
+                    "pos": {
+                        "x": 55.0,
+                        "y": 2.2
+                    },
+                    "uuid": "fc0ffff6-ec66-55a2-aeed-188dc66f4688"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (GPIO16) doesn't match net given by schematic (/GPIO16)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [GPIO16] of J4",
+                    "pos": {
+                        "x": 55.0,
+                        "y": 2.2
+                    },
+                    "uuid": "e40f78fe-ec34-44b7-83cf-7121e108f56e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO17) doesn't match net given by schematic (/GPIO17)",
+            "items": [
+                {
+                    "description": "PTH pad 2 [GPIO17] of J4",
+                    "pos": {
+                        "x": 52.46,
+                        "y": 2.2
+                    },
+                    "uuid": "3d4bc54b-6f75-422e-9cf6-9f24e692e12c"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO18) doesn't match net given by schematic (/GPIO18)",
+            "items": [
+                {
+                    "description": "PTH pad 3 [GPIO18] of J4",
+                    "pos": {
+                        "x": 49.92,
+                        "y": 2.2
+                    },
+                    "uuid": "65261e31-8701-486a-9f6b-654a43fde870"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO19) doesn't match net given by schematic (/GPIO19)",
+            "items": [
+                {
+                    "description": "PTH pad 4 [GPIO19] of J4",
+                    "pos": {
+                        "x": 47.38,
+                        "y": 2.2
+                    },
+                    "uuid": "53050b33-615c-4b04-a78c-f3546e910362"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO20) doesn't match net given by schematic (/GPIO20)",
+            "items": [
+                {
+                    "description": "PTH pad 5 [GPIO20] of J4",
+                    "pos": {
+                        "x": 44.84,
+                        "y": 2.2
+                    },
+                    "uuid": "311a12ff-cbb2-47c3-99fc-726fa01569df"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO21) doesn't match net given by schematic (/GPIO21)",
+            "items": [
+                {
+                    "description": "PTH pad 6 [GPIO21] of J4",
+                    "pos": {
+                        "x": 42.3,
+                        "y": 2.2
+                    },
+                    "uuid": "6b8ef995-e80a-4d4c-b170-34601ed38075"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO22) doesn't match net given by schematic (/GPIO22)",
+            "items": [
+                {
+                    "description": "PTH pad 7 [GPIO22] of J4",
+                    "pos": {
+                        "x": 39.76,
+                        "y": 2.2
+                    },
+                    "uuid": "d431b5f1-b7ef-497f-8e30-486b256b79e8"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO23) doesn't match net given by schematic (/GPIO23)",
+            "items": [
+                {
+                    "description": "PTH pad 8 [GPIO23] of J4",
+                    "pos": {
+                        "x": 37.22,
+                        "y": 2.2
+                    },
+                    "uuid": "7a883142-7edc-4242-a883-115b53502d30"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO24) doesn't match net given by schematic (/GPIO24)",
+            "items": [
+                {
+                    "description": "PTH pad 9 [GPIO24] of J4",
+                    "pos": {
+                        "x": 34.68,
+                        "y": 2.2
+                    },
+                    "uuid": "57e6b3d2-801f-4abb-b514-3ab8859b59fd"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO26) doesn't match net given by schematic (/GPIO26)",
+            "items": [
+                {
+                    "description": "PTH pad 10 [GPIO26] of J4",
+                    "pos": {
+                        "x": 32.14,
+                        "y": 2.2
+                    },
+                    "uuid": "1ced7062-f261-42f8-888f-528519eaf1ff"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO27) doesn't match net given by schematic (/GPIO27)",
+            "items": [
+                {
+                    "description": "PTH pad 11 [GPIO27] of J4",
+                    "pos": {
+                        "x": 29.6,
+                        "y": 2.2
+                    },
+                    "uuid": "7f2a4753-052f-405b-93ef-a7ca704984db"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO28) doesn't match net given by schematic (/GPIO28)",
+            "items": [
+                {
+                    "description": "PTH pad 12 [GPIO28] of J4",
+                    "pos": {
+                        "x": 27.06,
+                        "y": 2.2
+                    },
+                    "uuid": "5551d414-d890-44a1-9de6-087188cd024a"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO29) doesn't match net given by schematic (/GPIO29)",
+            "items": [
+                {
+                    "description": "PTH pad 13 [GPIO29] of J4",
+                    "pos": {
+                        "x": 24.52,
+                        "y": 2.2
+                    },
+                    "uuid": "6c29654f-9c03-46ab-ac40-e9f530dfce0f"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (RUN) doesn't match net given by schematic (/RUN)",
+            "items": [
+                {
+                    "description": "PTH pad 14 [RUN] of J4",
+                    "pos": {
+                        "x": 21.98,
+                        "y": 2.2
+                    },
+                    "uuid": "31182d14-49ff-419c-9d11-06403a034f85"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (VBUS) doesn't match net given by schematic (/VBUS)",
+            "items": [
+                {
+                    "description": "PTH pad 17 [VBUS] of J4",
+                    "pos": {
+                        "x": 14.36,
+                        "y": 2.2
+                    },
+                    "uuid": "e814b922-bf14-4978-aa1e-56c44a46ada4"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (XOUT) doesn't match net given by schematic (Net-(U1-XOUT))",
+            "items": [
+                {
+                    "description": "Pad 1 [XOUT] of R1 on F.Cu",
+                    "pos": {
+                        "x": 40.175,
+                        "y": 16.3
+                    },
+                    "uuid": "ca9cbec3-8372-4bd6-b2ca-2a8d1100f3a9"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (XTAL_R) doesn't match net given by schematic (Net-(C2-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 2 [XTAL_R] of R1 on F.Cu",
+                    "pos": {
+                        "x": 41.825,
+                        "y": 16.3
+                    },
+                    "uuid": "1c8f7e0f-6dc9-47df-b35a-de4a2a5295a4"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (CC1) doesn't match net given by schematic (Net-(J1-CC1))",
+            "items": [
+                {
+                    "description": "Pad 1 [CC1] of R2 on F.Cu",
+                    "pos": {
+                        "x": 10.175,
+                        "y": 14.4
+                    },
+                    "uuid": "40bb7cdf-c59b-452f-a37c-715a9b8a6560"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (CC2) doesn't match net given by schematic (Net-(J1-CC2))",
+            "items": [
+                {
+                    "description": "Pad 1 [CC2] of R3 on F.Cu",
+                    "pos": {
+                        "x": 10.175,
+                        "y": 21.6
+                    },
+                    "uuid": "442baae6-318f-4b8a-8475-2e50963e367f"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_DP) doesn't match net given by schematic (Net-(U1-USB_DP))",
+            "items": [
+                {
+                    "description": "Pad 1 [USB_DP] of R4 on F.Cu",
+                    "pos": {
+                        "x": 19.675,
+                        "y": 16.5
+                    },
+                    "uuid": "d97888d1-13fd-4d0f-a69e-dda0a6f59de2"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_CONN_DP) doesn't match net given by schematic (/USB_CONN_DP)",
+            "items": [
+                {
+                    "description": "Pad 2 [USB_CONN_DP] of R4 on F.Cu",
+                    "pos": {
+                        "x": 21.325,
+                        "y": 16.5
+                    },
+                    "uuid": "47193016-5854-4fa9-8983-adff8f9a9e22"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_DM) doesn't match net given by schematic (Net-(U1-USB_DM))",
+            "items": [
+                {
+                    "description": "Pad 1 [USB_DM] of R5 on F.Cu",
+                    "pos": {
+                        "x": 19.675,
+                        "y": 18.0
+                    },
+                    "uuid": "224aebc7-4de6-4c49-94b9-e895e0611ae5"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_CONN_DM) doesn't match net given by schematic (/USB_CONN_DM)",
+            "items": [
+                {
+                    "description": "Pad 2 [USB_CONN_DM] of R5 on F.Cu",
+                    "pos": {
+                        "x": 21.325,
+                        "y": 18.0
+                    },
+                    "uuid": "4907c7b9-1839-4aeb-8e75-a19fd553ed3d"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SS) doesn't match net given by schematic (Net-(U1-~{QSPI_SS}))",
+            "items": [
+                {
+                    "description": "Pad 1 [QSPI_SS] of R6 on F.Cu",
+                    "pos": {
+                        "x": 15.675,
+                        "y": 20.4
+                    },
+                    "uuid": "c9cd9712-830b-451a-890e-524bd68f8d92"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (BOOTSEL) doesn't match net given by schematic (Net-(R6-Pad2))",
+            "items": [
+                {
+                    "description": "Pad 2 [BOOTSEL] of R6 on F.Cu",
+                    "pos": {
+                        "x": 17.325,
+                        "y": 20.4
+                    },
+                    "uuid": "dc8c0d6a-08b2-408c-b98c-bf166a481532"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SS) doesn't match net given by schematic (Net-(U1-~{QSPI_SS}))",
+            "items": [
+                {
+                    "description": "Pad 2 [QSPI_SS] of R7 on F.Cu",
+                    "pos": {
+                        "x": 17.325,
+                        "y": 21.9
+                    },
+                    "uuid": "786c0305-e914-4147-8d66-acf9348b55a3"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (RUN) doesn't match net given by schematic (/RUN)",
+            "items": [
+                {
+                    "description": "Pad 2 [RUN] of R8 on F.Cu",
+                    "pos": {
+                        "x": 45.0,
+                        "y": 12.175
+                    },
+                    "uuid": "c0a79a0c-048c-4418-882a-8a26a0f83c54"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO25) doesn't match net given by schematic (Net-(U1-GPIO25))",
+            "items": [
+                {
+                    "description": "Pad 1 [GPIO25] of R9 on F.Cu",
+                    "pos": {
+                        "x": 45.675,
+                        "y": 20.5
+                    },
+                    "uuid": "c723a2ff-d3ef-4682-bd18-7286982a6cc7"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (LED_STAT) doesn't match net given by schematic (Net-(D1-A))",
+            "items": [
+                {
+                    "description": "Pad 2 [LED_STAT] of R9 on F.Cu",
+                    "pos": {
+                        "x": 47.325,
+                        "y": 20.5
+                    },
+                    "uuid": "546afde2-7037-421e-bbe3-8f7399d63ae4"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (LED_PWR) doesn't match net given by schematic (Net-(D2-A))",
+            "items": [
+                {
+                    "description": "Pad 2 [LED_PWR] of R10 on F.Cu",
+                    "pos": {
+                        "x": 5.825,
+                        "y": 7.3
+                    },
+                    "uuid": "b733b048-ceb8-4f24-abdc-1de81259dbe6"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (BOOTSEL) doesn't match net given by schematic (Net-(R6-Pad2))",
+            "items": [
+                {
+                    "description": "Pad 1 [BOOTSEL] of SW1 on F.Cu",
+                    "pos": {
+                        "x": 7.35,
+                        "y": 25.9
+                    },
+                    "uuid": "2fdf9f96-3bc8-4370-a497-47cf413d8eb6"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (BOOTSEL) doesn't match net given by schematic (Net-(R6-Pad2))",
+            "items": [
+                {
+                    "description": "Pad 1 [BOOTSEL] of SW1 on F.Cu",
+                    "pos": {
+                        "x": 13.65,
+                        "y": 25.9
+                    },
+                    "uuid": "ef152499-9140-4e95-9a81-89d58a4473ba"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (RUN) doesn't match net given by schematic (/RUN)",
+            "items": [
+                {
+                    "description": "Pad 1 [BOOTSEL] of SW1 on F.Cu",
+                    "pos": {
+                        "x": 7.35,
+                        "y": 25.9
+                    },
+                    "uuid": "2fdf9f96-3bc8-4370-a497-47cf413d8eb6"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (RUN) doesn't match net given by schematic (/RUN)",
+            "items": [
+                {
+                    "description": "Pad 1 [BOOTSEL] of SW1 on F.Cu",
+                    "pos": {
+                        "x": 13.65,
+                        "y": 25.9
+                    },
+                    "uuid": "ef152499-9140-4e95-9a81-89d58a4473ba"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO0) doesn't match net given by schematic (Net-(J3-Pin_1))",
+            "items": [
+                {
+                    "description": "Pad 2 [GPIO0] of U1 on F.Cu",
+                    "pos": {
+                        "x": 29.8,
+                        "y": 21.4375
+                    },
+                    "uuid": "cc69e152-5b9b-4a66-b677-fc894fb4eaff"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO1) doesn't match net given by schematic (Net-(J3-Pin_2))",
+            "items": [
+                {
+                    "description": "Pad 3 [GPIO1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 30.2,
+                        "y": 21.4375
+                    },
+                    "uuid": "81f7ea1b-15b9-4d5b-bfe1-7c5b8f593130"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO2) doesn't match net given by schematic (Net-(J3-Pin_3))",
+            "items": [
+                {
+                    "description": "Pad 4 [GPIO2] of U1 on F.Cu",
+                    "pos": {
+                        "x": 30.6,
+                        "y": 21.4375
+                    },
+                    "uuid": "9265b83d-5462-43b1-94b5-a5f74e0bc710"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO3) doesn't match net given by schematic (Net-(J3-Pin_4))",
+            "items": [
+                {
+                    "description": "Pad 5 [GPIO3] of U1 on F.Cu",
+                    "pos": {
+                        "x": 31.0,
+                        "y": 21.4375
+                    },
+                    "uuid": "8bafb5fb-fd3b-4750-bc5f-de7bbe09f5b4"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO4) doesn't match net given by schematic (Net-(J3-Pin_5))",
+            "items": [
+                {
+                    "description": "Pad 6 [GPIO4] of U1 on F.Cu",
+                    "pos": {
+                        "x": 31.4,
+                        "y": 21.4375
+                    },
+                    "uuid": "f3a1f3c9-8494-45ff-9a01-e2f8756b4de4"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO5) doesn't match net given by schematic (Net-(J3-Pin_6))",
+            "items": [
+                {
+                    "description": "Pad 7 [GPIO5] of U1 on F.Cu",
+                    "pos": {
+                        "x": 31.8,
+                        "y": 21.4375
+                    },
+                    "uuid": "f7519140-8e7f-4948-bf3f-bff20a3ed123"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO6) doesn't match net given by schematic (Net-(J3-Pin_7))",
+            "items": [
+                {
+                    "description": "Pad 8 [GPIO6] of U1 on F.Cu",
+                    "pos": {
+                        "x": 32.2,
+                        "y": 21.4375
+                    },
+                    "uuid": "94a30125-4ec4-42c0-9ef3-d3196610acdf"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO7) doesn't match net given by schematic (Net-(J3-Pin_8))",
+            "items": [
+                {
+                    "description": "Pad 9 [GPIO7] of U1 on F.Cu",
+                    "pos": {
+                        "x": 32.6,
+                        "y": 21.4375
+                    },
+                    "uuid": "885405fe-d20e-4935-8a73-6ac2664d999a"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO8) doesn't match net given by schematic (Net-(J3-Pin_9))",
+            "items": [
+                {
+                    "description": "Pad 11 [GPIO8] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.4,
+                        "y": 21.4375
+                    },
+                    "uuid": "b0f0e3f4-c007-41d4-8873-f29c6c430c44"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO9) doesn't match net given by schematic (Net-(J3-Pin_10))",
+            "items": [
+                {
+                    "description": "Pad 12 [GPIO9] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.8,
+                        "y": 21.4375
+                    },
+                    "uuid": "21ea67dc-1385-4326-8f6e-d771d5e048ef"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO10) doesn't match net given by schematic (Net-(J3-Pin_11))",
+            "items": [
+                {
+                    "description": "Pad 13 [GPIO10] of U1 on F.Cu",
+                    "pos": {
+                        "x": 34.2,
+                        "y": 21.4375
+                    },
+                    "uuid": "889f6483-62cb-40d4-891e-5b9064a2faa5"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO11) doesn't match net given by schematic (Net-(J3-Pin_12))",
+            "items": [
+                {
+                    "description": "Pad 14 [GPIO11] of U1 on F.Cu",
+                    "pos": {
+                        "x": 34.6,
+                        "y": 21.4375
+                    },
+                    "uuid": "c96064e6-e103-436b-9fe5-3bdbefb41445"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO12) doesn't match net given by schematic (Net-(J3-Pin_13))",
+            "items": [
+                {
+                    "description": "Pad 15 [GPIO12] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 20.6
+                    },
+                    "uuid": "15bc33a0-183f-4bf3-919d-aec73fb4f04e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO13) doesn't match net given by schematic (Net-(J3-Pin_14))",
+            "items": [
+                {
+                    "description": "Pad 16 [GPIO13] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 20.2
+                    },
+                    "uuid": "7ffcb511-5d48-4487-8f7d-e20ca85599c0"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO14) doesn't match net given by schematic (Net-(J3-Pin_15))",
+            "items": [
+                {
+                    "description": "Pad 17 [GPIO14] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 19.8
+                    },
+                    "uuid": "386b05f1-743c-4c3d-87b0-16c8d107b0bb"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO15) doesn't match net given by schematic (Net-(J3-Pin_16))",
+            "items": [
+                {
+                    "description": "Pad 18 [GPIO15] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 19.4
+                    },
+                    "uuid": "cb3406a5-a744-4f65-89b8-1679c2d26286"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (XIN) doesn't match net given by schematic (Net-(U1-XIN))",
+            "items": [
+                {
+                    "description": "Pad 20 [XIN] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 18.6
+                    },
+                    "uuid": "9395587d-b136-42e5-9c14-3ac2a9b32252"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (XOUT) doesn't match net given by schematic (Net-(U1-XOUT))",
+            "items": [
+                {
+                    "description": "Pad 21 [XOUT] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 18.2
+                    },
+                    "uuid": "35c8ebfb-de14-4c09-8a82-1b0648f4637c"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (+1V1) doesn't match net given by schematic (/+1V1)",
+            "items": [
+                {
+                    "description": "Pad 23 [+1V1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 17.4
+                    },
+                    "uuid": "0176fc37-acf8-46d1-b576-270c293a7974"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (SWCLK) doesn't match net given by schematic (/SWCLK)",
+            "items": [
+                {
+                    "description": "Pad 24 [SWCLK] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 17.0
+                    },
+                    "uuid": "2a853089-2aa4-4fb7-981c-2f94ebc92fcf"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (SWDIO) doesn't match net given by schematic (/SWDIO)",
+            "items": [
+                {
+                    "description": "Pad 25 [SWDIO] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 16.6
+                    },
+                    "uuid": "f373e4d7-9920-4df3-b025-8dc02a979574"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (RUN) doesn't match net given by schematic (/RUN)",
+            "items": [
+                {
+                    "description": "Pad 26 [RUN] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 16.2
+                    },
+                    "uuid": "490ead69-b732-4d59-afd8-9c27ae465350"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO16) doesn't match net given by schematic (/GPIO16)",
+            "items": [
+                {
+                    "description": "Pad 27 [GPIO16] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 15.8
+                    },
+                    "uuid": "3780eb49-23a1-4fbe-9ed9-af7fbbdd586d"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO17) doesn't match net given by schematic (/GPIO17)",
+            "items": [
+                {
+                    "description": "Pad 28 [GPIO17] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 15.4
+                    },
+                    "uuid": "08b023d4-c146-4b4d-ad99-bb42e6aed2b0"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO18) doesn't match net given by schematic (/GPIO18)",
+            "items": [
+                {
+                    "description": "Pad 29 [GPIO18] of U1 on F.Cu",
+                    "pos": {
+                        "x": 34.6,
+                        "y": 14.5625
+                    },
+                    "uuid": "e4d56d39-6ab3-4a85-89e1-6420f82f6f4a"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO19) doesn't match net given by schematic (/GPIO19)",
+            "items": [
+                {
+                    "description": "Pad 30 [GPIO19] of U1 on F.Cu",
+                    "pos": {
+                        "x": 34.2,
+                        "y": 14.5625
+                    },
+                    "uuid": "3c56b522-8baf-4d57-b36a-b49affc39b84"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO20) doesn't match net given by schematic (/GPIO20)",
+            "items": [
+                {
+                    "description": "Pad 31 [GPIO20] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.8,
+                        "y": 14.5625
+                    },
+                    "uuid": "1c5fd359-39a1-4884-9690-a47838993059"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO21) doesn't match net given by schematic (/GPIO21)",
+            "items": [
+                {
+                    "description": "Pad 32 [GPIO21] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.4,
+                        "y": 14.5625
+                    },
+                    "uuid": "c6535153-6482-4961-97d1-cae8eb725802"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO22) doesn't match net given by schematic (/GPIO22)",
+            "items": [
+                {
+                    "description": "Pad 34 [GPIO22] of U1 on F.Cu",
+                    "pos": {
+                        "x": 32.6,
+                        "y": 14.5625
+                    },
+                    "uuid": "b4cdec12-b2c9-49e9-b87a-4615103cf7f5"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO23) doesn't match net given by schematic (/GPIO23)",
+            "items": [
+                {
+                    "description": "Pad 35 [GPIO23] of U1 on F.Cu",
+                    "pos": {
+                        "x": 32.2,
+                        "y": 14.5625
+                    },
+                    "uuid": "ff508466-9803-4fa0-ad14-0b10f5d74f38"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO24) doesn't match net given by schematic (/GPIO24)",
+            "items": [
+                {
+                    "description": "Pad 36 [GPIO24] of U1 on F.Cu",
+                    "pos": {
+                        "x": 31.8,
+                        "y": 14.5625
+                    },
+                    "uuid": "6ebe0c21-ddd5-4b83-9edf-a8860a27faf9"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO25) doesn't match net given by schematic (Net-(U1-GPIO25))",
+            "items": [
+                {
+                    "description": "Pad 37 [GPIO25] of U1 on F.Cu",
+                    "pos": {
+                        "x": 31.4,
+                        "y": 14.5625
+                    },
+                    "uuid": "0a716ce9-0109-4868-8e93-49818f149ef3"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO26) doesn't match net given by schematic (/GPIO26)",
+            "items": [
+                {
+                    "description": "Pad 38 [GPIO26] of U1 on F.Cu",
+                    "pos": {
+                        "x": 31.0,
+                        "y": 14.5625
+                    },
+                    "uuid": "d30b9b07-bfed-4870-8227-2c85c258fb35"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO27) doesn't match net given by schematic (/GPIO27)",
+            "items": [
+                {
+                    "description": "Pad 39 [GPIO27] of U1 on F.Cu",
+                    "pos": {
+                        "x": 30.6,
+                        "y": 14.5625
+                    },
+                    "uuid": "89f08dc1-8999-4ad4-82f0-3d54a55dbe61"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO28) doesn't match net given by schematic (/GPIO28)",
+            "items": [
+                {
+                    "description": "Pad 40 [GPIO28] of U1 on F.Cu",
+                    "pos": {
+                        "x": 30.2,
+                        "y": 14.5625
+                    },
+                    "uuid": "e3f23392-c0d1-4734-b39a-e909328406a2"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (GPIO29) doesn't match net given by schematic (/GPIO29)",
+            "items": [
+                {
+                    "description": "Pad 41 [GPIO29] of U1 on F.Cu",
+                    "pos": {
+                        "x": 29.8,
+                        "y": 14.5625
+                    },
+                    "uuid": "f0add6ac-0c07-4bf9-9ccc-6b3122b5891f"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (+1V1) doesn't match net given by schematic (/+1V1)",
+            "items": [
+                {
+                    "description": "Pad 45 [+1V1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.5625,
+                        "y": 16.2
+                    },
+                    "uuid": "948847c4-3047-40d9-9b2d-09c66ce2ac06"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_DM) doesn't match net given by schematic (Net-(U1-USB_DM))",
+            "items": [
+                {
+                    "description": "Pad 46 [USB_DM] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.5625,
+                        "y": 16.6
+                    },
+                    "uuid": "d09df8fc-09c1-4fb8-a65b-b540785b745a"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_DP) doesn't match net given by schematic (Net-(U1-USB_DP))",
+            "items": [
+                {
+                    "description": "Pad 47 [USB_DP] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.5625,
+                        "y": 17.0
+                    },
+                    "uuid": "cc0684bd-f4b5-413c-8a00-a89dc99cbff1"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (+1V1) doesn't match net given by schematic (/+1V1)",
+            "items": [
+                {
+                    "description": "Pad 50 [+1V1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.5625,
+                        "y": 18.2
+                    },
+                    "uuid": "23276284-fac5-41e7-b7e8-cb94b3a112ee"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SD3) doesn't match net given by schematic (Net-(U1-QSPI_SD3))",
+            "items": [
+                {
+                    "description": "Pad 51 [QSPI_SD3] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.5625,
+                        "y": 18.6
+                    },
+                    "uuid": "b0206e8a-cc08-42be-b186-b8d0e15944f2"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SCLK) doesn't match net given by schematic (Net-(U1-QSPI_SCLK))",
+            "items": [
+                {
+                    "description": "Pad 52 [QSPI_SCLK] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.5625,
+                        "y": 19.0
+                    },
+                    "uuid": "f779e815-6c30-4051-a027-85fc0b6d33f9"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SD0) doesn't match net given by schematic (Net-(U1-QSPI_SD0))",
+            "items": [
+                {
+                    "description": "Pad 53 [QSPI_SD0] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.5625,
+                        "y": 19.4
+                    },
+                    "uuid": "90b242bc-819b-4126-b2a9-74c534d6a994"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SD2) doesn't match net given by schematic (Net-(U1-QSPI_SD2))",
+            "items": [
+                {
+                    "description": "Pad 54 [QSPI_SD2] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.5625,
+                        "y": 19.8
+                    },
+                    "uuid": "f54bf631-3c53-4b2f-a884-65b1906c1a26"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SD1) doesn't match net given by schematic (Net-(U1-QSPI_SD1))",
+            "items": [
+                {
+                    "description": "Pad 55 [QSPI_SD1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.5625,
+                        "y": 20.2
+                    },
+                    "uuid": "66906d0a-6bc2-43af-b98b-df96f4d97973"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SS) doesn't match net given by schematic (Net-(U1-~{QSPI_SS}))",
+            "items": [
+                {
+                    "description": "Pad 56 [QSPI_SS] of U1 on F.Cu",
+                    "pos": {
+                        "x": 28.5625,
+                        "y": 20.6
+                    },
+                    "uuid": "21ca99bc-1ccf-405d-9345-dc21dc7739eb"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SS) doesn't match net given by schematic (Net-(U1-~{QSPI_SS}))",
+            "items": [
+                {
+                    "description": "Pad 1 [QSPI_SS] of U2 on F.Cu",
+                    "pos": {
+                        "x": 16.4125,
+                        "y": 24.095
+                    },
+                    "uuid": "38d4772a-e14b-457b-8dff-ba945b46583e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SD1) doesn't match net given by schematic (Net-(U1-QSPI_SD1))",
+            "items": [
+                {
+                    "description": "Pad 2 [QSPI_SD1] of U2 on F.Cu",
+                    "pos": {
+                        "x": 16.4125,
+                        "y": 25.365
+                    },
+                    "uuid": "bdfd0b1d-c99e-49b9-a987-de99476d3283"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SD2) doesn't match net given by schematic (Net-(U1-QSPI_SD2))",
+            "items": [
+                {
+                    "description": "Pad 3 [QSPI_SD2] of U2 on F.Cu",
+                    "pos": {
+                        "x": 16.4125,
+                        "y": 26.635
+                    },
+                    "uuid": "e3c95cca-384f-4b1d-9d04-018f2304f0ee"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SD0) doesn't match net given by schematic (Net-(U1-QSPI_SD0))",
+            "items": [
+                {
+                    "description": "Pad 5 [QSPI_SD0] of U2 on F.Cu",
+                    "pos": {
+                        "x": 23.5875,
+                        "y": 27.905
+                    },
+                    "uuid": "96b608e6-e296-48cf-be29-9fa9fefa6cd1"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SCLK) doesn't match net given by schematic (Net-(U1-QSPI_SCLK))",
+            "items": [
+                {
+                    "description": "Pad 6 [QSPI_SCLK] of U2 on F.Cu",
+                    "pos": {
+                        "x": 23.5875,
+                        "y": 26.635
+                    },
+                    "uuid": "ab36b9ea-3ee1-476e-92fc-6f0a4f39b818"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (QSPI_SD3) doesn't match net given by schematic (Net-(U1-QSPI_SD3))",
+            "items": [
+                {
+                    "description": "Pad 7 [QSPI_SD3] of U2 on F.Cu",
+                    "pos": {
+                        "x": 23.5875,
+                        "y": 25.365
+                    },
+                    "uuid": "7cb9e9c8-bcaa-4e7e-b4de-10a14517988a"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (VBUS) doesn't match net given by schematic (/VBUS)",
+            "items": [
+                {
+                    "description": "Pad 3 [VBUS] of U3 on F.Cu",
+                    "pos": {
+                        "x": 12.35,
+                        "y": 10.8
+                    },
+                    "uuid": "5046df04-2b74-45a5-867e-e33a5e51e59c"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_CONN_DP) doesn't match net given by schematic (/USB_CONN_DP)",
+            "items": [
+                {
+                    "description": "Pad 1 [USB_CONN_DP] of U4 on F.Cu",
+                    "pos": {
+                        "x": 11.3625,
+                        "y": 17.05
+                    },
+                    "uuid": "2c24ed0b-461d-4ded-8de8-50384ecbcc6f"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_CONN_DM) doesn't match net given by schematic (/USB_CONN_DM)",
+            "items": [
+                {
+                    "description": "Pad 3 [USB_CONN_DM] of U4 on F.Cu",
+                    "pos": {
+                        "x": 11.3625,
+                        "y": 18.95
+                    },
+                    "uuid": "13b86bec-d501-42f0-975f-8286eb49894f"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_CONN_DM) doesn't match net given by schematic (/USB_CONN_DM)",
+            "items": [
+                {
+                    "description": "Pad 4 [USB_CONN_DM] of U4 on F.Cu",
+                    "pos": {
+                        "x": 13.6375,
+                        "y": 18.95
+                    },
+                    "uuid": "e6cc052f-6c80-4076-86e3-f01e86f3527b"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (VBUS) doesn't match net given by schematic (/VBUS)",
+            "items": [
+                {
+                    "description": "Pad 5 [VBUS] of U4 on F.Cu",
+                    "pos": {
+                        "x": 13.6375,
+                        "y": 18.0
+                    },
+                    "uuid": "0dadf858-3ff2-4249-8c01-230692cb5e75"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (USB_CONN_DP) doesn't match net given by schematic (/USB_CONN_DP)",
+            "items": [
+                {
+                    "description": "Pad 6 [USB_CONN_DP] of U4 on F.Cu",
+                    "pos": {
+                        "x": 13.6375,
+                        "y": 17.05
+                    },
+                    "uuid": "faf36a25-0042-4952-8ce1-95b155b721d3"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (XIN) doesn't match net given by schematic (Net-(U1-XIN))",
+            "items": [
+                {
+                    "description": "Pad 1 [XIN] of Y1 on F.Cu",
+                    "pos": {
+                        "x": 39.9,
+                        "y": 20.35
+                    },
+                    "uuid": "cbaf8720-8a94-44f2-8a85-9d9862d3ae92"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (XTAL_R) doesn't match net given by schematic (Net-(C2-Pad1))",
+            "items": [
+                {
+                    "description": "Pad 3 [XTAL_R] of Y1 on F.Cu",
+                    "pos": {
+                        "x": 42.1,
+                        "y": 18.65
+                    },
+                    "uuid": "505670b9-f92e-432b-bdd0-d310c952b037"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        }
+    ],
+    "source": "rp2040_min.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [XIN] of Y1 on F.Cu",
+                    "pos": {
+                        "x": 39.9,
+                        "y": 20.35
+                    },
+                    "uuid": "cbaf8720-8a94-44f2-8a85-9d9862d3ae92"
+                },
+                {
+                    "description": "Track [XIN] on F.Cu, length 0.0125 mm",
+                    "pos": {
+                        "x": 35.45,
+                        "y": 18.6
+                    },
+                    "uuid": "4f42f162-18e9-440d-be70-e29d87eda04b"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 23 [+1V1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 17.4
+                    },
+                    "uuid": "0176fc37-acf8-46d1-b576-270c293a7974"
+                },
+                {
+                    "description": "Via [+1V1] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 37.0,
+                        "y": 15.1
+                    },
+                    "uuid": "b41d5d93-54cc-4600-8697-b681159615aa"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 23 [+1V1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 35.4375,
+                        "y": 17.4
+                    },
+                    "uuid": "0176fc37-acf8-46d1-b576-270c293a7974"
+                },
+                {
+                    "description": "Track [+1V1] on F.Cu, length 1.6000 mm",
+                    "pos": {
+                        "x": 29.3,
+                        "y": 18.0
+                    },
+                    "uuid": "5f0fa9f2-f9c4-4022-8317-5cd58c956f66"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 32 [GPIO21] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.4,
+                        "y": 14.5625
+                    },
+                    "uuid": "c6535153-6482-4961-97d1-cae8eb725802"
+                },
+                {
+                    "description": "PTH pad 6 [GPIO21] of J4",
+                    "pos": {
+                        "x": 42.3,
+                        "y": 2.2
+                    },
+                    "uuid": "6b8ef995-e80a-4d4c-b170-34601ed38075"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 34 [GPIO22] of U1 on F.Cu",
+                    "pos": {
+                        "x": 32.6,
+                        "y": 14.5625
+                    },
+                    "uuid": "b4cdec12-b2c9-49e9-b87a-4615103cf7f5"
+                },
+                {
+                    "description": "PTH pad 7 [GPIO22] of J4",
+                    "pos": {
+                        "x": 39.76,
+                        "y": 2.2
+                    },
+                    "uuid": "d431b5f1-b7ef-497f-8e30-486b256b79e8"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "PTH pad 11 [GPIO27] of J4",
+                    "pos": {
+                        "x": 29.6,
+                        "y": 2.2
+                    },
+                    "uuid": "7f2a4753-052f-405b-93ef-a7ca704984db"
+                },
+                {
+                    "description": "Pad 39 [GPIO27] of U1 on F.Cu",
+                    "pos": {
+                        "x": 30.6,
+                        "y": 14.5625
+                    },
+                    "uuid": "89f08dc1-8999-4ad4-82f0-3d54a55dbe61"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Annular width (board setup constraints min annular width 0.1300 mm; actual 0.0750 mm)",
+            "items": [
+                {
+                    "description": "Via [XIN] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 34.7,
+                        "y": 18.6
+                    },
+                    "uuid": "1bf8e6b4-0aed-4def-a434-e7b2bac95620"
+                }
+            ],
+            "severity": "error",
+            "type": "annular_width"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.3000 mm; actual 0.2000 mm)",
+            "items": [
+                {
+                    "description": "Via [USB_CONN_DP] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 12.5232,
+                        "y": 17.2894
+                    },
+                    "uuid": "08c4caa3-f7ee-4985-950f-f51f3168de20"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.3000 mm; actual 0.2000 mm)",
+            "items": [
+                {
+                    "description": "Via [USB_CONN_DP] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 9.1826,
+                        "y": 18.8461
+                    },
+                    "uuid": "3555208e-44d3-45c4-bd7a-b1c2a5eaecce"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.3000 mm; actual 0.2000 mm)",
+            "items": [
+                {
+                    "description": "Via [USB_CONN_DP] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 22.1746,
+                        "y": 16.6788
+                    },
+                    "uuid": "f420a71d-ad9f-4f97-8ed9-7a0a13edba3b"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [GND] on F.Cu, length 0.0348 mm",
+                    "pos": {
+                        "x": 23.3,
+                        "y": 13.2
+                    },
+                    "uuid": "d7ce0acf-32c7-413e-a3f8-9c903c5f223c"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [XIN] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 34.7,
+                        "y": 18.6
+                    },
+                    "uuid": "1bf8e6b4-0aed-4def-a434-e7b2bac95620"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [+1V1] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 37.0,
+                        "y": 15.1
+                    },
+                    "uuid": "b41d5d93-54cc-4600-8697-b681159615aa"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C17",
+                    "pos": {
+                        "x": 24.47,
+                        "y": 11.0
+                    },
+                    "uuid": "700433b9-f1bb-4b5f-a465-c5e672aa8d08"
+                },
+                {
+                    "description": "Reference field of C16",
+                    "pos": {
+                        "x": 22.77,
+                        "y": 11.0
+                    },
+                    "uuid": "b6c80c2b-6871-4d94-8477-bdb1cfba37f4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C16",
+                    "pos": {
+                        "x": 22.77,
+                        "y": 11.0
+                    },
+                    "uuid": "b6c80c2b-6871-4d94-8477-bdb1cfba37f4"
+                },
+                {
+                    "description": "Segment of C16 on F.Silkscreen",
+                    "pos": {
+                        "x": 23.69,
+                        "y": 11.14058
+                    },
+                    "uuid": "ca02e962-5082-4c7e-bd43-6ea2a698f360"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C17 on F.Silkscreen",
+                    "pos": {
+                        "x": 25.39,
+                        "y": 11.14058
+                    },
+                    "uuid": "43020590-0099-4868-a450-970a1972bc5f"
+                },
+                {
+                    "description": "Reference field of C17",
+                    "pos": {
+                        "x": 24.47,
+                        "y": 11.0
+                    },
+                    "uuid": "700433b9-f1bb-4b5f-a465-c5e672aa8d08"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C10",
+                    "pos": {
+                        "x": 24.47,
+                        "y": 14.0
+                    },
+                    "uuid": "8554750f-037c-40a8-8f2f-309170c6f1b8"
+                },
+                {
+                    "description": "Reference field of C13",
+                    "pos": {
+                        "x": 22.77,
+                        "y": 14.0
+                    },
+                    "uuid": "9992662d-1d49-4ce7-87f8-5a0c59cf4378"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C13",
+                    "pos": {
+                        "x": 22.77,
+                        "y": 14.0
+                    },
+                    "uuid": "9992662d-1d49-4ce7-87f8-5a0c59cf4378"
+                },
+                {
+                    "description": "Segment of C13 on F.Silkscreen",
+                    "pos": {
+                        "x": 23.69,
+                        "y": 14.14058
+                    },
+                    "uuid": "a2c5d261-f562-430c-8a04-1808b9e14402"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C2",
+                    "pos": {
+                        "x": 40.97,
+                        "y": 22.9
+                    },
+                    "uuid": "0cfda4b2-70ee-45a7-8af6-ce7566e98614"
+                },
+                {
+                    "description": "Segment of C1 on F.Silkscreen",
+                    "pos": {
+                        "x": 40.11,
+                        "y": 23.04058
+                    },
+                    "uuid": "0f047000-cf59-41a2-bc17-719ac1a39fed"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C5",
+                    "pos": {
+                        "x": 27.97,
+                        "y": 23.7
+                    },
+                    "uuid": "9c0abac1-964b-48cd-8bfd-c8a6f6e85a0a"
+                },
+                {
+                    "description": "Segment of C5 on F.Silkscreen",
+                    "pos": {
+                        "x": 28.89,
+                        "y": 23.84058
+                    },
+                    "uuid": "a361382f-150a-450f-8f7d-d3547aa620b6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R1 on F.Silkscreen",
+                    "pos": {
+                        "x": 40.762742,
+                        "y": 16.8225
+                    },
+                    "uuid": "1ff53c89-0f79-4af9-ab68-d55da934985e"
+                },
+                {
+                    "description": "Reference field of Y1",
+                    "pos": {
+                        "x": 41.0,
+                        "y": 17.05
+                    },
+                    "uuid": "5ef68606-7c82-425b-bb14-5976bbe02b7e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of R3",
+                    "pos": {
+                        "x": 11.0,
+                        "y": 20.17
+                    },
+                    "uuid": "2c9af6a2-f5ce-497b-bf62-74ecf4fa2eb8"
+                },
+                {
+                    "description": "Segment of U4 on F.Silkscreen",
+                    "pos": {
+                        "x": 11.59,
+                        "y": 19.56
+                    },
+                    "uuid": "e949cbcc-0704-4c83-892e-e5782fda13e6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of U4 on F.Silkscreen",
+                    "pos": {
+                        "x": 13.41,
+                        "y": 19.56
+                    },
+                    "uuid": "15fb8e84-e433-417d-830e-e439df758ea6"
+                },
+                {
+                    "description": "Reference field of R3",
+                    "pos": {
+                        "x": 11.0,
+                        "y": 20.17
+                    },
+                    "uuid": "2c9af6a2-f5ce-497b-bf62-74ecf4fa2eb8"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of R7",
+                    "pos": {
+                        "x": 16.5,
+                        "y": 20.47
+                    },
+                    "uuid": "4c8e632f-c407-4114-8770-3aaebfc39d5a"
+                },
+                {
+                    "description": "Segment of R6 on F.Silkscreen",
+                    "pos": {
+                        "x": 16.262742,
+                        "y": 20.9225
+                    },
+                    "uuid": "d9f81ba4-e8b9-4b86-a94c-a08d99d77d8d"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R6 on F.Silkscreen",
+                    "pos": {
+                        "x": 16.262742,
+                        "y": 19.8775
+                    },
+                    "uuid": "1ccd8c74-fadf-4162-a207-18a14618ffbf"
+                },
+                {
+                    "description": "Reference field of R7",
+                    "pos": {
+                        "x": 16.5,
+                        "y": 20.47
+                    },
+                    "uuid": "4c8e632f-c407-4114-8770-3aaebfc39d5a"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C7 on F.Silkscreen",
+                    "pos": {
+                        "x": 37.65942,
+                        "y": 13.31
+                    },
+                    "uuid": "56917c8d-4265-48b7-bb3c-4661060acc7c"
+                },
+                {
+                    "description": "Reference field of C12",
+                    "pos": {
+                        "x": 37.8,
+                        "y": 12.97
+                    },
+                    "uuid": "a1385942-da9d-4ded-8bb9-1b88460ac475"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C12",
+                    "pos": {
+                        "x": 37.8,
+                        "y": 12.97
+                    },
+                    "uuid": "a1385942-da9d-4ded-8bb9-1b88460ac475"
+                },
+                {
+                    "description": "Segment of C7 on F.Silkscreen",
+                    "pos": {
+                        "x": 37.65942,
+                        "y": 12.29
+                    },
+                    "uuid": "acfd320c-e2de-498c-9e9c-2108702464f3"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R8 on F.Silkscreen",
+                    "pos": {
+                        "x": 44.4775,
+                        "y": 13.237258
+                    },
+                    "uuid": "0b2282ec-aeef-402e-9aed-4e36bb680f63"
+                },
+                {
+                    "description": "Reference field of R8",
+                    "pos": {
+                        "x": 43.57,
+                        "y": 13.0
+                    },
+                    "uuid": "3bfc1e6b-72ba-4022-a5c5-4a0f880371a0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of U3",
+                    "pos": {
+                        "x": 15.5,
+                        "y": 4.0
+                    },
+                    "uuid": "095b50a5-76ce-476b-aa10-37a37fa441f1"
+                },
+                {
+                    "description": "Segment of J4 on F.Silkscreen",
+                    "pos": {
+                        "x": 53.73,
+                        "y": 3.58
+                    },
+                    "uuid": "b756c6f8-3f55-409b-883e-506e46d5525c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C14",
+                    "pos": {
+                        "x": 21.07,
+                        "y": 14.0
+                    },
+                    "uuid": "4e3c5bf9-71c7-46d0-8578-7108c61d4397"
+                },
+                {
+                    "description": "Reference field of C13",
+                    "pos": {
+                        "x": 22.77,
+                        "y": 14.0
+                    },
+                    "uuid": "9992662d-1d49-4ce7-87f8-5a0c59cf4378"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C14",
+                    "pos": {
+                        "x": 21.07,
+                        "y": 14.0
+                    },
+                    "uuid": "4e3c5bf9-71c7-46d0-8578-7108c61d4397"
+                },
+                {
+                    "description": "Segment of C14 on F.Silkscreen",
+                    "pos": {
+                        "x": 21.99,
+                        "y": 14.14058
+                    },
+                    "uuid": "c3cda13b-551a-4b80-957a-46533a0d4a3f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of R5",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 16.57
+                    },
+                    "uuid": "74e11d89-99d6-448a-ab21-2861137735a6"
+                },
+                {
+                    "description": "Segment of R4 on F.Silkscreen",
+                    "pos": {
+                        "x": 20.262742,
+                        "y": 17.0225
+                    },
+                    "uuid": "a026e385-5734-48d5-9728-80c826d9c64e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of R5",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 16.57
+                    },
+                    "uuid": "74e11d89-99d6-448a-ab21-2861137735a6"
+                },
+                {
+                    "description": "Segment of R4 on F.Silkscreen",
+                    "pos": {
+                        "x": 20.262742,
+                        "y": 15.9775
+                    },
+                    "uuid": "f94a4317-e648-4b37-8bde-18fd3280e748"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C15",
+                    "pos": {
+                        "x": 24.07,
+                        "y": 26.0
+                    },
+                    "uuid": "3a5e3c88-dc3e-4511-b0b8-fa8eeeb4ca96"
+                },
+                {
+                    "description": "Segment of C15 on F.Silkscreen",
+                    "pos": {
+                        "x": 24.99,
+                        "y": 26.14058
+                    },
+                    "uuid": "8d5ea4eb-2488-4ca8-807a-9706d745ec1f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C11",
+                    "pos": {
+                        "x": 24.47,
+                        "y": 22.6
+                    },
+                    "uuid": "f184e261-3f77-418a-9984-6ebddd5df48f"
+                },
+                {
+                    "description": "Segment of C11 on F.Silkscreen",
+                    "pos": {
+                        "x": 25.39,
+                        "y": 22.74058
+                    },
+                    "uuid": "f787572d-e0bd-4b09-925b-9edda7b9cb1c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C14",
+                    "pos": {
+                        "x": 21.07,
+                        "y": 14.0
+                    },
+                    "uuid": "4e3c5bf9-71c7-46d0-8578-7108c61d4397"
+                },
+                {
+                    "description": "Reference field of R4",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 15.07
+                    },
+                    "uuid": "5bb69ca1-5353-4aa1-964b-69e8f0b57a1f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C4",
+                    "pos": {
+                        "x": 19.82,
+                        "y": 9.0
+                    },
+                    "uuid": "7ee01550-3895-4d64-9185-63ff7b52fbdb"
+                },
+                {
+                    "description": "Segment of C4 on F.Silkscreen",
+                    "pos": {
+                        "x": 20.765,
+                        "y": 9.261252
+                    },
+                    "uuid": "f654f266-ced8-40af-80cb-4e3c4e764761"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of D2 on F.Silkscreen",
+                    "pos": {
+                        "x": 3.515,
+                        "y": 6.235
+                    },
+                    "uuid": "3aa4b5b0-7f92-408b-9229-64b21a2db472"
+                },
+                {
+                    "description": "Reference field of R10",
+                    "pos": {
+                        "x": 5.0,
+                        "y": 5.87
+                    },
+                    "uuid": "b2533e2f-02e0-4b7c-a5fe-b9a8c0ee4c3b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        }
+    ]
+}

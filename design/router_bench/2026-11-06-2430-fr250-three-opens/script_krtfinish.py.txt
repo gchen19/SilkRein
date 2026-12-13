@@ -1,0 +1,35 @@
+"""KRT residual finish (the orchestrator's cooperative stage, standalone) on a routed solar board.
+usage: krtfinish.py <routed.kicad_pcb> <outdir> [nets,comma]"""
+import json, shutil, sys, re, collections, time
+from pathlib import Path
+from kicad_mcp.autorouter.cooperative import krt_finish_residual, poured_plane_nets
+from kicad_mcp.autorouter import finish_adoption as fa
+from kicad_mcp.cli import KiCadCli
+SRC = Path("/tmp/scratch")
+routed_in, out = Path(sys.argv[1]), Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+pre = out / "pre.kicad_pcb"
+for ext in (".kicad_pcb", ".kicad_pro", ".kicad_prl"):
+    shutil.copy(SRC / f"pre{ext}", out / f"pre{ext}")
+b = out / "fr.kicad_pcb"; shutil.copy(routed_in, b); shutil.copy(pre.with_suffix(".kicad_pro"), b.with_suffix(".kicad_pro"))
+cli = KiCadCli()
+def grade(board):
+    probe = out / (board.stem + ".coopcount.kicad_pcb"); shutil.copy(board, probe)
+    cli.refill_zones(probe, rules_from=pre)
+    return cli.drc(probe, schematic_parity=False, rules_from=pre).report or {}
+fr_rep = grade(b)
+planes = poured_plane_nets(b)
+rn = ["*"] + [f"!{n}" for n in planes]
+if len(sys.argv) > 3:
+    rn = sys.argv[3].split(",")
+t0 = time.time()
+fin = krt_finish_residual(b, out_pcb=out / "fin.kicad_pcb", route_nets=rn, sidecar_src=pre, cli=cli, timeout_s=1800)
+print("finish", fin.get("stage"), "closed", fin.get("closed"), round(time.time()-t0,1), "s")
+summ = {"stage": fin.get("stage"), "closed": fin.get("closed"), "needs_placement": fin.get("needs_placement"),
+        "classification": fin.get("classification"), "secs": round(time.time()-t0,1)}
+if fin.get("finished"):
+    adopt, judged = fa.judge_finish(b, Path(fin["pcb_out"]), fr_report=fr_rep, grade=grade, workdir=out)
+    summ.update({k: v for k, v in judged.items()}); summ["adopted"] = adopt is not None
+    if adopt: shutil.copy(adopt, out / "adopted.kicad_pcb")
+summ["fr_unconnected"] = fa.unconnected(fr_rep)
+(out / "summary.json").write_text(json.dumps(summ, indent=1, default=str))
+print(json.dumps({k: summ.get(k) for k in ("stage","closed","adopted","fr_unconnected","finished_unrouted","errors_added_by_type","rolled_back_nets","rejected_reason")}, default=str))

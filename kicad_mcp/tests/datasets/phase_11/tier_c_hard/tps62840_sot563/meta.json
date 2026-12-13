@@ -1,0 +1,17 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": null,
+  "part_number": "TPS62840",
+  "manufacturer": "Texas Instruments",
+  "package_family": "SOT-563",
+  "pin_count": 6,
+  "topology": "buck_sync",
+  "edge_case_tags": [
+    "ultra_low_iq",
+    "mode_pins"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Tiny ultra-low-Iq buck; MODE/EN pins; fixed + adjustable.",
+  "tier": "hard"
+}

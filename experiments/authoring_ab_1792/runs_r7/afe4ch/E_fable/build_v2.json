@@ -1,0 +1,1815 @@
+{
+ "ok": true,
+ "engine": "sch_gd",
+ "strict_defaults": {
+  "strict_wire_on_pin": true,
+  "strict_visual_short": false,
+  "strict_wire_on_body": false,
+  "strict_net_merge": true
+ },
+ "isolation_ok": true,
+ "isolation": {
+  "checked": false,
+  "ok": true,
+  "strict": true,
+  "standard": "iec60601-1",
+  "topology": {
+   "checked": false,
+   "ok": true,
+   "reason": "no isolation domains declared in the spec"
+  },
+  "derived": null,
+  "emitted": {
+   "verified": false,
+   "reason": "no isolation domains declared in the spec"
+  }
+ },
+ "out_dir": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r7/afe4ch/E_fable",
+ "sheet_uuid": "3ec1d6dc-7cf1-5d0c-ac3f-6a93769f4948",
+ "files": {
+  "pro": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r7/afe4ch/E_fable/afe4ch.kicad_pro",
+  "sch": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r7/afe4ch/E_fable/afe4ch.kicad_sch",
+  "pcb": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r7/afe4ch/E_fable/afe4ch.kicad_pcb",
+  "lock": null,
+  "dru": null
+ },
+ "part_count": 46,
+ "net_count": 27,
+ "preserved_refs": [],
+ "placed_refs": [
+  "C1",
+  "C10",
+  "C11",
+  "C12",
+  "C2",
+  "C3",
+  "C4",
+  "C5",
+  "C6",
+  "C7",
+  "C8",
+  "C9",
+  "D1",
+  "D2",
+  "D3",
+  "D4",
+  "D5",
+  "J1",
+  "J2",
+  "R1",
+  "R10",
+  "R11",
+  "R12",
+  "R13",
+  "R14",
+  "R15",
+  "R16",
+  "R17",
+  "R18",
+  "R19",
+  "R2",
+  "R20",
+  "R3",
+  "R4",
+  "R5",
+  "R6",
+  "R7",
+  "R8",
+  "R9",
+  "U1#u1",
+  "U1#u2",
+  "U1#u3",
+  "U1#u4",
+  "U1#u5",
+  "U2",
+  "U3"
+ ],
+ "lethal_wire_on_pin": [],
+ "lethal_net_merge": {
+  "total": 0,
+  "items": []
+ },
+ "lethal_visual_short": {
+  "overlay": 0,
+  "crossing": 0,
+  "total": 0,
+  "items": []
+ },
+ "lethal_wire_on_body": {
+  "wire_through_body": 0,
+  "wire_on_body": 0,
+  "cross": 0,
+  "total": 0,
+  "items": []
+ },
+ "lethal_other": {
+  "total": 0,
+  "by_kind": {},
+  "items": []
+ },
+ "netlist_partition": {
+  "checked": true,
+  "ok": true,
+  "spec_nets": 27,
+  "merged": [],
+  "split": [],
+  "unverified_pins": 0,
+  "names_checked": true,
+  "renamed": [],
+  "pins_compared": 115,
+  "pins_without_pad": 0,
+  "pads_without_pin": 0
+ },
+ "layout_recipes": {},
+ "silk_pin_labels": 0,
+ "auto_split": {
+  "applied": false,
+  "skipped_reason": "auto_split=False",
+  "split_report": {},
+  "warnings": []
+ },
+ "warnings": [
+  "pin/pad mismatch on U3: Regulator_Linear:AMS1117-3.3 has 3 pins but footprint Package_TO_SOT_SMD:SOT-223-3_TabPin2 has 4 pads (more pads than pins)",
+  "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen room)",
+  "draw: 6 of 28 entries not honoured \u2014 draw[5] declined: foreign wire (304.8, 12.7)->(313.69, 12.7) runs through posed body C1; draw[7] declined: R3 has no pin on net AMP1; draw[8] declined: foreign wire (313.69, 43.18)->(304.8, 43.18) runs through posed body C3 \u2026 (see result['draw']['entries'])"
+ ],
+ "draw": {
+  "entries": [
+   {
+    "index": 0,
+    "verb": "place",
+    "ref": "U1#u2",
+    "decision": "posed",
+    "rationale": "place U1#u2 below of U1#u1 at (321.31, 43.18) rot 0",
+    "placed": [
+     "U1#u2"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 1,
+    "verb": "place",
+    "ref": "U1#u3",
+    "decision": "posed",
+    "rationale": "place U1#u3 below of U1#u2 at (321.31, 76.20) rot 0",
+    "placed": [
+     "U1#u3"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 2,
+    "verb": "place",
+    "ref": "U1#u4",
+    "decision": "posed",
+    "rationale": "place U1#u4 below of U1#u3 at (321.31, 109.22) rot 0",
+    "placed": [
+     "U1#u4"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 3,
+    "verb": "place",
+    "ref": "U1#u5",
+    "decision": "posed",
+    "rationale": "place U1#u5 below of U1#u4 at (321.31, 134.62) rot 0",
+    "placed": [
+     "U1#u5"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 4,
+    "verb": "place",
+    "ref": "C9",
+    "decision": "posed",
+    "rationale": "place C9 right of U1#u5 at (336.55, 134.62) rot 0",
+    "placed": [
+     "C9"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 5,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "declined",
+    "rationale": "foreign wire (304.8, 12.7)->(313.69, 12.7) runs through posed body C1"
+   },
+   {
+    "index": 6,
+    "verb": "place",
+    "ref": "D2",
+    "decision": "posed",
+    "rationale": "place D2 above of U1#u1 at (313.69, -2.54) rot 0, align pin:U1#u1.3=D2.3",
+    "placed": [
+     "D2"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 7,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "declined",
+    "rationale": "R3 has no pin on net AMP1"
+   },
+   {
+    "index": 8,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "declined",
+    "rationale": "foreign wire (313.69, 43.18)->(304.8, 43.18) runs through posed body C3"
+   },
+   {
+    "index": 9,
+    "verb": "place",
+    "ref": "D3",
+    "decision": "posed",
+    "rationale": "place D3 above of U1#u2 at (313.69, 30.48) rot 0, align pin:U1#u2.5=D3.3",
+    "placed": [
+     "D3"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 10,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "declined",
+    "rationale": "R7 has no pin on net AMP2"
+   },
+   {
+    "index": 11,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "posed",
+    "rationale": "anchor U1#u3.10; placed ['C5', 'R9']; adopted ['D4']; mirrored []; claimed ['AIN3_F']; left to the router ['AIN3_RAW', 'GND']",
+    "placed": [
+     "C5",
+     "R9"
+    ],
+    "adopted": [
+     "D4"
+    ],
+    "claimed": [
+     "AIN3_F"
+    ]
+   },
+   {
+    "index": 12,
+    "verb": "place",
+    "ref": "D4",
+    "decision": "posed",
+    "rationale": "place D4 above of U1#u3 at (313.69, 63.50) rot 0, align pin:U1#u3.10=D4.3",
+    "placed": [
+     "D4"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 13,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "declined",
+    "rationale": "R11 has no pin on net AMP3"
+   },
+   {
+    "index": 14,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "posed",
+    "rationale": "anchor U1#u4.12; placed ['C7', 'R13']; adopted ['D5']; mirrored []; claimed ['AIN4_F']; left to the router ['AIN4_RAW', 'GND']",
+    "placed": [
+     "C7",
+     "R13"
+    ],
+    "adopted": [
+     "D5"
+    ],
+    "claimed": [
+     "AIN4_F"
+    ]
+   },
+   {
+    "index": 15,
+    "verb": "place",
+    "ref": "D5",
+    "decision": "posed",
+    "rationale": "place D5 above of U1#u4 at (313.69, 96.52) rot 0, align pin:U1#u4.12=D5.3",
+    "placed": [
+     "D5"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 16,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "declined",
+    "rationale": "R15 has no pin on net AMP4"
+   },
+   {
+    "index": 17,
+    "verb": "place",
+    "ref": "J1",
+    "decision": "posed",
+    "rationale": "place J1 left of U1#u2 at (262.89, 43.18) rot 0 mirror y",
+    "placed": [
+     "J1"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 18,
+    "verb": "place",
+    "ref": "U2",
+    "decision": "posed",
+    "rationale": "place U2 right of U1#u2 at (377.19, 43.18) rot 0, align pin:U1#u2.7=U2.5",
+    "placed": [
+     "U2"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 19,
+    "verb": "chain",
+    "ref": "U2",
+    "decision": "posed",
+    "rationale": "anchor U2.2; placed ['R20']; adopted []; mirrored []; claimed []; left to the router ['+3V3']; drawn and labelled ['ALERT'] (the pins the chain did not reach connect by name)",
+    "placed": [
+     "R20"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "partial": [
+     "ALERT"
+    ],
+    "labelled": [
+     "ALERT"
+    ]
+   },
+   {
+    "index": 20,
+    "verb": "chain",
+    "ref": "U2",
+    "decision": "posed",
+    "rationale": "anchor U2.10; placed ['R19']; adopted []; mirrored []; claimed []; left to the router ['+3V3']; drawn and labelled ['SCL'] (the pins the chain did not reach connect by name)",
+    "placed": [
+     "R19"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "partial": [
+     "SCL"
+    ],
+    "labelled": [
+     "SCL"
+    ]
+   },
+   {
+    "index": 21,
+    "verb": "chain",
+    "ref": "U2",
+    "decision": "posed",
+    "rationale": "anchor U2.9; placed ['R18']; adopted []; mirrored []; claimed []; left to the router ['+3V3']; drawn and labelled ['SDA'] (the pins the chain did not reach connect by name)",
+    "placed": [
+     "R18"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "partial": [
+     "SDA"
+    ],
+    "labelled": [
+     "SDA"
+    ]
+   },
+   {
+    "index": 22,
+    "verb": "place",
+    "ref": "C10",
+    "decision": "posed",
+    "rationale": "place C10 left of U2 at (359.41, 26.67) rot 0, align pin:U2.8=C10.2",
+    "placed": [
+     "C10"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 23,
+    "verb": "place",
+    "ref": "J2",
+    "decision": "posed",
+    "rationale": "place J2 right of U2 at (440.69, 41.91) rot 0",
+    "placed": [
+     "J2"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 24,
+    "verb": "place",
+    "ref": "U3",
+    "decision": "posed",
+    "rationale": "place U3 below of U2 at (377.19, 86.36) rot 0",
+    "placed": [
+     "U3"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 25,
+    "verb": "chain",
+    "ref": "U3",
+    "decision": "posed",
+    "rationale": "anchor U3.3; placed ['C11']; adopted []; mirrored []; claimed []; left to the router ['GND']; drawn and labelled ['+5V'] (the pins the chain did not reach connect by name)",
+    "placed": [
+     "C11"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "partial": [
+     "+5V"
+    ],
+    "labelled": [
+     "+5V"
+    ]
+   },
+   {
+    "index": 26,
+    "verb": "chain",
+    "ref": "U3",
+    "decision": "posed",
+    "rationale": "anchor U3.2; placed ['C12', 'R17']; adopted []; mirrored []; claimed []; left to the router ['GND', 'LED_PWR']; drawn and labelled ['+3V3'] (the pins the chain did not reach connect by name)",
+    "placed": [
+     "C12",
+     "R17"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "partial": [
+     "+3V3"
+    ],
+    "labelled": [
+     "+3V3"
+    ]
+   },
+   {
+    "index": 27,
+    "verb": "place",
+    "ref": "D1",
+    "decision": "posed",
+    "rationale": "place D1 below of R17 at (397.51, 100.33) rot 90; followed R17 to its posed position",
+    "placed": [
+     "D1"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "leader_moved": {
+     "leader": "R17",
+     "from": [
+      [
+       85.09,
+       66.04
+      ],
+      0.0
+     ],
+     "to": [
+      [
+       397.51,
+       90.17
+      ],
+      0.0
+     ],
+     "followed": true,
+     "note": "followed R17 to its posed position"
+    }
+   }
+  ],
+  "retracted": [
+   {
+    "template": "opamp_noninverting",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "AIN2_F",
+     "AMP2",
+     "FB2"
+    ],
+    "kept_nets": [],
+    "cause": 0,
+    "rationale": "user pose re-posed ['U1#u2']; opamp_noninverting dropped nets ['AIN2_F', 'AMP2', 'FB2'], kept nets [] and parts ['R6', 'R7']"
+   },
+   {
+    "template": "opamp_noninverting",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "AIN3_F",
+     "AMP3",
+     "FB3"
+    ],
+    "kept_nets": [],
+    "cause": 1,
+    "rationale": "user pose re-posed ['U1#u3']; opamp_noninverting dropped nets ['AIN3_F', 'AMP3', 'FB3'], kept nets [] and parts ['R10', 'R11']"
+   },
+   {
+    "template": "opamp_noninverting",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "AIN4_F",
+     "AMP4",
+     "FB4"
+    ],
+    "kept_nets": [],
+    "cause": 2,
+    "rationale": "user pose re-posed ['U1#u4']; opamp_noninverting dropped nets ['AIN4_F', 'AMP4', 'FB4'], kept nets [] and parts ['R14', 'R15']"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 4,
+    "rationale": "user pose re-posed ['C9']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 22,
+    "rationale": "user pose re-posed ['C10']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "rc_lowpass",
+    "decision": "retracted",
+    "dropped_nets": [
+     "AIN3_F"
+    ],
+    "kept_nets": [],
+    "cause": 11,
+    "rationale": "user pose re-posed ['C5', 'R9']; rc_lowpass dropped nets ['AIN3_F'] (nothing retained)"
+   },
+   {
+    "template": "rc_lowpass",
+    "decision": "retracted",
+    "dropped_nets": [
+     "AIN4_F"
+    ],
+    "kept_nets": [],
+    "cause": 14,
+    "rationale": "user pose re-posed ['C7', 'R13']; rc_lowpass dropped nets ['AIN4_F'] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 25,
+    "rationale": "user pose re-posed ['C11']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 26,
+    "rationale": "user pose re-posed ['C12']; decoupler dropped nets [] (nothing retained)"
+   }
+  ],
+  "drift": {},
+  "stretched": [
+   {
+    "ref": "J1",
+    "rationale": "placing J1 leaves net AIN4_RAW spanning 72.2 mm to R13 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U1#u4",
+    "rationale": "placing U1#u4 leaves net AMP4 spanning 64.3 mm to R16 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J2",
+    "rationale": "placing J2 leaves net ALERT spanning 63.5 mm to U2 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J2",
+    "rationale": "placing J2 leaves net SCL spanning 63.5 mm to U2 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J2",
+    "rationale": "placing J2 leaves net SDA spanning 63.5 mm to U2 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U2",
+    "rationale": "placing U2 leaves net ALERT spanning 63.5 mm to J2 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U2",
+    "rationale": "placing U2 leaves net SCL spanning 63.5 mm to J2 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U2",
+    "rationale": "placing U2 leaves net SDA spanning 63.5 mm to J2 \u2014 it ships as labels across the sheet, not a readable wire"
+   }
+  ],
+  "anomalies": [],
+  "rewritten_wires": [],
+  "counts": {
+   "entries": 28,
+   "posed": 22,
+   "declined": 6,
+   "not_reached": 0,
+   "retracted": 6,
+   "partially_retracted": 3,
+   "drifted": 0,
+   "stretched": 8,
+   "anomalies": 0,
+   "rewritten_wires": 0
+  }
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u1",
+    "owns_refs": [
+     "R2",
+     "R3",
+     "U1#u1"
+    ],
+    "owns_nets": [
+     "AIN1_F",
+     "AMP1",
+     "FB1"
+    ]
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [
+     "R6",
+     "R7"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u3",
+    "owns_refs": [
+     "R10",
+     "R11"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u4",
+    "owns_refs": [
+     "R14",
+     "R15"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U1#u1",
+    "owns_refs": [
+     "C1",
+     "R1"
+    ],
+    "owns_nets": [
+     "AIN1_F"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C2",
+     "R4"
+    ],
+    "owns_nets": [
+     "ADC1"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [
+     "C3",
+     "R5"
+    ],
+    "owns_nets": [
+     "AIN2_F"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C4",
+     "R8"
+    ],
+    "owns_nets": [
+     "ADC2"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C6",
+     "R12"
+    ],
+    "owns_nets": [
+     "ADC3"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C8",
+     "R16"
+    ],
+    "owns_nets": [
+     "ADC4"
+    ]
+   },
+   {
+    "template": "i2c_pullup_pair",
+    "anchor_ref": "U2",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [
+     "U1#u2"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u3",
+    "owns_refs": [
+     "U1#u3"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u4",
+    "owns_refs": [
+     "U1#u4"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u5",
+    "owns_refs": [
+     "U1#u5"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u4"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C9",
+    "owns_refs": [
+     "C9"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D2",
+    "owns_refs": [
+     "D2"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D3",
+    "owns_refs": [
+     "D3"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D4",
+    "owns_refs": [
+     "D4"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D5",
+    "owns_refs": [
+     "D5"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u4"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J1",
+    "owns_refs": [
+     "J1"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "U2"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1#u2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C10",
+    "owns_refs": [
+     "C10"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J2",
+    "owns_refs": [
+     "J2"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U3",
+    "owns_refs": [
+     "U3"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u1",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u1",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u3",
+    "owns_refs": [
+     "C5",
+     "D4",
+     "R9"
+    ],
+    "owns_nets": [
+     "AIN3_F"
+    ],
+    "holds_refs": [
+     "U1#u3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u3",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u4",
+    "owns_refs": [
+     "C7",
+     "D5",
+     "R13"
+    ],
+    "owns_nets": [
+     "AIN4_F"
+    ],
+    "holds_refs": [
+     "U1#u4"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u4",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "R20"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U2"
+    ],
+    "wired_pins": [
+     [
+      "R20",
+      "2"
+     ],
+     [
+      "U2",
+      "2"
+     ]
+    ],
+    "partial_nets": [
+     "ALERT"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "R19"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U2"
+    ],
+    "wired_pins": [
+     [
+      "R19",
+      "2"
+     ],
+     [
+      "U2",
+      "10"
+     ]
+    ],
+    "partial_nets": [
+     "SCL"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "R18"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U2"
+    ],
+    "wired_pins": [
+     [
+      "R18",
+      "2"
+     ],
+     [
+      "U2",
+      "9"
+     ]
+    ],
+    "partial_nets": [
+     "SDA"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U3",
+    "owns_refs": [
+     "C11"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U3"
+    ],
+    "wired_pins": [
+     [
+      "C11",
+      "1"
+     ],
+     [
+      "U3",
+      "3"
+     ]
+    ],
+    "partial_nets": [
+     "+5V"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U3",
+    "owns_refs": [
+     "C12",
+     "R17"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U3"
+    ],
+    "wired_pins": [
+     [
+      "C12",
+      "1"
+     ],
+     [
+      "R17",
+      "1"
+     ],
+     [
+      "U3",
+      "2"
+     ]
+    ],
+    "partial_nets": [
+     "+3V3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D1",
+    "owns_refs": [
+     "D1"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "R17"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 5
+ },
+ "one_global_label": {
+  "promoted": [
+   "AIN1_F",
+   "AIN3_RAW",
+   "AIN4_RAW",
+   "ALERT",
+   "SCL",
+   "SDA",
+   "AMP1",
+   "AMP2",
+   "AMP3",
+   "AMP4",
+   "FB1",
+   "FB2",
+   "FB3",
+   "FB4",
+   "AIN2_F",
+   "ADC1",
+   "ADC2",
+   "ADC3",
+   "ADC4",
+   "AIN1_RAW",
+   "AIN2_RAW",
+   "AIN3_F",
+   "AIN4_F",
+   "LED_PWR"
+  ],
+  "added": [
+   "SDA",
+   "ADC1",
+   "ADC2",
+   "ADC3",
+   "ADC4",
+   "AIN1_RAW",
+   "AIN2_RAW",
+   "AIN3_F",
+   "AIN4_F",
+   "LED_PWR"
+  ],
+  "unlabelled": [],
+  "costly": [
+   {
+    "net": "AIN3_RAW",
+    "lex": [
+     0,
+     42,
+     45,
+     105
+    ],
+    "was": [
+     0,
+     42,
+     42,
+     103
+    ]
+   },
+   {
+    "net": "SCL",
+    "lex": [
+     0,
+     44,
+     45,
+     105
+    ],
+    "was": [
+     0,
+     42,
+     45,
+     105
+    ]
+   },
+   {
+    "net": "FB1",
+    "lex": [
+     0,
+     44,
+     51,
+     102
+    ],
+    "was": [
+     0,
+     44,
+     45,
+     103
+    ]
+   },
+   {
+    "net": "FB2",
+    "lex": [
+     0,
+     44,
+     53,
+     102
+    ],
+    "was": [
+     0,
+     44,
+     51,
+     102
+    ]
+   },
+   {
+    "net": "FB3",
+    "lex": [
+     0,
+     45,
+     53,
+     102
+    ],
+    "was": [
+     0,
+     44,
+     53,
+     102
+    ]
+   },
+   {
+    "net": "ADC2",
+    "lex": [
+     0,
+     45,
+     54,
+     100
+    ],
+    "was": [
+     0,
+     45,
+     53,
+     98
+    ]
+   },
+   {
+    "net": "ADC3",
+    "lex": [
+     0,
+     45,
+     56,
+     104
+    ],
+    "was": [
+     0,
+     45,
+     54,
+     100
+    ]
+   },
+   {
+    "net": "AIN3_F",
+    "lex": [
+     0,
+     45,
+     57,
+     108
+    ],
+    "was": [
+     0,
+     45,
+     56,
+     104
+    ]
+   },
+   {
+    "net": "AIN4_F",
+    "lex": [
+     0,
+     45,
+     57,
+     112
+    ],
+    "was": [
+     0,
+     45,
+     57,
+     108
+    ]
+   }
+  ],
+  "lens": "eyeball",
+  "across_wires": [
+   {
+    "net": "ADC2",
+    "over": [
+     "ADC1"
+    ]
+   },
+   {
+    "net": "ADC3",
+    "over": [
+     "ADC1",
+     "ADC2"
+    ]
+   },
+   {
+    "net": "AIN3_RAW",
+    "over": [
+     ""
+    ]
+   },
+   {
+    "net": "FB1",
+    "over": [
+     "AIN1_F"
+    ]
+   }
+  ],
+  "candidates": [
+   {
+    "net": "AIN3_RAW",
+    "offered": 6,
+    "clear": null,
+    "scored": 6
+   },
+   {
+    "net": "SCL",
+    "offered": 19,
+    "clear": null,
+    "scored": 19
+   },
+   {
+    "net": "SDA",
+    "offered": 27,
+    "clear": null,
+    "scored": 27
+   },
+   {
+    "net": "FB1",
+    "offered": 6,
+    "clear": null,
+    "scored": 6
+   },
+   {
+    "net": "FB2",
+    "offered": 6,
+    "clear": null,
+    "scored": 6
+   },
+   {
+    "net": "FB3",
+    "offered": 6,
+    "clear": null,
+    "scored": 6
+   },
+   {
+    "net": "ADC1",
+    "offered": 51,
+    "clear": null,
+    "scored": 51
+   },
+   {
+    "net": "ADC2",
+    "offered": 27,
+    "clear": null,
+    "scored": 27
+   },
+   {
+    "net": "ADC3",
+    "offered": 27,
+    "clear": null,
+    "scored": 27
+   },
+   {
+    "net": "ADC4",
+    "offered": 61,
+    "clear": null,
+    "scored": 61
+   },
+   {
+    "net": "AIN1_RAW",
+    "offered": 46,
+    "clear": null,
+    "scored": 46
+   },
+   {
+    "net": "AIN2_RAW",
+    "offered": 18,
+    "clear": null,
+    "scored": 18
+   },
+   {
+    "net": "AIN3_F",
+    "offered": 37,
+    "clear": null,
+    "scored": 37
+   },
+   {
+    "net": "AIN4_F",
+    "offered": 37,
+    "clear": null,
+    "scored": 37
+   },
+   {
+    "net": "LED_PWR",
+    "offered": 8,
+    "clear": null,
+    "scored": 8
+   }
+  ],
+  "kept_labels": [
+   "SDA"
+  ],
+  "already_bare": [],
+  "lex_before": [
+   0,
+   42,
+   42,
+   103
+  ],
+  "restub_vetoed": [],
+  "restubbed": [],
+  "lex_after": [
+   0,
+   45,
+   57,
+   112
+  ],
+  "guard": "passed"
+ },
+ "lever_selection": {
+  "ran": false,
+  "reason": "explicit_levers",
+  "parts": 46,
+  "max_parts": 30,
+  "combo": {
+   "label_outward_justify": false
+  }
+ },
+ "placement": {
+  "clusters": {},
+  "cluster_order": [],
+  "connectors": [],
+  "decouplers_snapped": [],
+  "decouples_inferred": {},
+  "orphans_pulled_to_ic": [],
+  "relative_anchors_placed": [],
+  "relative_anchors": {},
+  "locked_anchors": {
+   "C1": [
+    23.8,
+    29.0
+   ],
+   "C10": [
+    46.0,
+    12.6
+   ],
+   "C11": [
+    51.0,
+    12.4
+   ],
+   "C12": [
+    47.5,
+    6.5
+   ],
+   "C2": [
+    44.5,
+    28.0
+   ],
+   "C3": [
+    28.2,
+    29.0
+   ],
+   "C4": [
+    51.7,
+    28.0
+   ],
+   "C5": [
+    28.2,
+    15.0
+   ],
+   "C6": [
+    51.7,
+    16.0
+   ],
+   "C7": [
+    23.8,
+    15.0
+   ],
+   "C8": [
+    44.5,
+    16.0
+   ],
+   "C9": [
+    26.0,
+    28.0
+   ],
+   "D1": [
+    60.0,
+    12.0
+   ],
+   "D2": [
+    23.8,
+    33.0
+   ],
+   "D3": [
+    28.2,
+    33.0
+   ],
+   "D4": [
+    28.2,
+    11.0
+   ],
+   "D5": [
+    23.8,
+    11.0
+   ],
+   "J1": [
+    3.5,
+    17.0
+   ],
+   "J2": [
+    60.5,
+    16.0
+   ],
+   "R1": [
+    19.9,
+    31.0
+   ],
+   "R10": [
+    30.8,
+    16.1
+   ],
+   "R11": [
+    33.7,
+    15.3
+   ],
+   "R12": [
+    48.2,
+    16.0
+   ],
+   "R13": [
+    19.9,
+    13.0
+   ],
+   "R14": [
+    21.2,
+    16.1
+   ],
+   "R15": [
+    18.3,
+    15.3
+   ],
+   "R16": [
+    41.0,
+    16.0
+   ],
+   "R17": [
+    56.5,
+    12.0
+   ],
+   "R18": [
+    55.0,
+    21.1
+   ],
+   "R19": [
+    55.0,
+    23.6
+   ],
+   "R2": [
+    21.2,
+    27.9
+   ],
+   "R20": [
+    55.0,
+    26.2
+   ],
+   "R3": [
+    18.3,
+    28.7
+   ],
+   "R4": [
+    41.0,
+    28.0
+   ],
+   "R5": [
+    32.1,
+    31.0
+   ],
+   "R6": [
+    30.8,
+    27.9
+   ],
+   "R7": [
+    33.7,
+    28.7
+   ],
+   "R8": [
+    48.2,
+    28.0
+   ],
+   "R9": [
+    32.1,
+    13.0
+   ],
+   "U1": [
+    26.0,
+    22.0
+   ],
+   "U2": [
+    46.0,
+    22.0
+   ],
+   "U3": [
+    54.5,
+    6.5
+   ]
+  },
+  "soft_anchors": {},
+  "regions": {},
+  "routing_channel_mm": 0.25,
+  "global_place": {
+   "enabled": false
+  },
+  "refine": {
+   "enabled": false
+  },
+  "outline_bbox": [
+   0.0,
+   0.0,
+   64.0,
+   38.0
+  ],
+  "pad_short_notes": [],
+  "cluster_clearance_notes": [],
+  "between_pins_notes": [],
+  "board_score": {
+   "summary": {
+    "constraint_violations": 7,
+    "courtyard_overlaps": 0,
+    "off_board_parts": 0,
+    "keepout_violations": 2,
+    "total": 9,
+    "hpwl": 273.3338
+   },
+   "lex_tuple": [
+    7,
+    0,
+    0,
+    2
+   ],
+   "violations": {
+    "constraint_violations": [
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "J2",
+       "D1"
+      ],
+      "detail": "locked parts J2/D1 spacing envelopes overlap 1.931 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.9305,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "D1",
+       "R17"
+      ],
+      "detail": "locked parts D1/R17 spacing envelopes overlap 0.020 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.0201,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R20",
+       "C4"
+      ],
+      "detail": "locked parts R20/C4 spacing envelopes overlap 0.044 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.0441,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R4",
+       "C2"
+      ],
+      "detail": "locked parts R4/C2 spacing envelopes overlap 0.020 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.0201,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R8",
+       "C4"
+      ],
+      "detail": "locked parts R8/C4 spacing envelopes overlap 0.020 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.0201,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R12",
+       "C6"
+      ],
+      "detail": "locked parts R12/C6 spacing envelopes overlap 0.020 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.0201,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R16",
+       "C8"
+      ],
+      "detail": "locked parts R16/C8 spacing envelopes overlap 0.020 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.0201,
+      "kicad": "spacing_only"
+     }
+    ],
+    "courtyard_overlaps": [],
+    "off_board_parts": [],
+    "keepout_violations": [
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J1"
+      ],
+      "detail": "J1 (connector) courtyard (1.46,13.42)-(5.54,29.20) not within 1.00 mm of any board edge",
+      "value": 0.0
+     },
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J2"
+      ],
+      "detail": "J2 (connector) courtyard (58.45,12.42)-(62.55,28.20) not within 1.00 mm of any board edge",
+      "value": 0.0
+     }
+    ]
+   }
+  },
+  "hpwl": {
+   "before": null,
+   "after": 273.334
+  },
+  "legal": true,
+  "courtyard_overlaps": 0,
+  "off_board_parts": 0,
+  "locked_overlaps": {
+   "total": 7,
+   "collisions": 0,
+   "spacing_only": 7,
+   "unjudged": 0
+  },
+  "movable_overlaps": {
+   "total": 0,
+   "collisions": 0,
+   "spacing_only": 0,
+   "unjudged": 0
+  },
+  "locked_collisions": [],
+  "locked_off_board": {
+   "total": 0,
+   "pads_off_board": 0,
+   "pads_over_edge": 0,
+   "courtyard_only": 0
+  },
+  "locked_off_board_parts": []
+ },
+ "outline_fit": {
+  "checked": true,
+  "ok": true,
+  "severity": null,
+  "outline_mm": [
+   0.0,
+   0.0,
+   64.0,
+   38.0
+  ],
+  "pads_off_board": 0,
+  "pads_over_edge": 0,
+  "refs_pads_off_board": [],
+  "refs_pads_over_edge": [],
+  "refs_courtyard_over_edge": [],
+  "parts": []
+ },
+ "outline_ok": true,
+ "schematic_sync": {
+  "synced": true,
+  "fields_added": 2,
+  "pads_named": 0
+ },
+ "build_s": 79.53,
+ "pipeline_runs": 2,
+ "build_work": {
+  "place_reruns": 0,
+  "declash_reruns": 0,
+  "legibility_refine_runs": 2,
+  "legibility_refine_scores": 2016,
+  "legibility_refine_budget_hits": 0
+ },
+ "_wall_s": 79.6
+}

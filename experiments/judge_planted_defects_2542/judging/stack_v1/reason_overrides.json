@@ -1,0 +1,4 @@
+{
+ "daq_node/xtal_far__far": {"j1/o": true},
+ "daq_node/signal_on_plane__4_tracks": {"j1/m": false}
+}

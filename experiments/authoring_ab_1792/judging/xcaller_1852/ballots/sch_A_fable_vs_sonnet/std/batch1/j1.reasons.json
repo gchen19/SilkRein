@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "LEFT has several text collisions: the bypass note runs into D2/GND, the ESD note into the USB_CONN labels, and the crystal and C2 labels overlap. LEFT also scatters blocks and leans on net labels. RIGHT groups parts into framed functional blocks and wires the flash, crystal and decoupling directly to the MCU, with cleaner text.",
+ "b1_pair_02": "No meaningful difference is visible: both drawings have the same block layout, labelling, junctions and part placement in every section, so neither communicates the circuit better.",
+ "b1_pair_03": "No meaningful difference is visible between the two drawings: the blocks, wiring, label placement and legibility are essentially identical.",
+ "b1_pair_04": "RIGHT wires each channel straight through (RC, clamp, gain stage, anti-alias, ADC) with little crowding. LEFT breaks short connections with redundant net labels (AIN_F, FB, AMP) and crowds the clamp-diode and capacitor text together, as well as the PWR text on the LED."
+}

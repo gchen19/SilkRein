@@ -1,0 +1,185 @@
+{
+  "ok": true,
+  "error": null,
+  "model": "claude-opus-5-5",
+  "changed_fields": [],
+  "claimed_changes": [],
+  "notes": "Verified against the P (R-PDIP-T8) drawing on page 13. Body width 6.10-6.60 mm gives 6.35, length 9.02-10.16 mm gives 9.585, and height 5.08 mm is the max. Pitch 0.100 in (2.54 mm) and 0.300 in (7.62 mm) row spacing are confirmed, and pin order and positions match the top view. The PDIP package has no printed land pattern, so pad size (1.6 mm) and drill (0.8 mm) could not be verified. They are left unchanged. Printed lead width is 0.38-0.53 mm, so a 0.8 mm drill clears it.",
+  "input_tokens": 36271,
+  "output_tokens": 1797,
+  "cache_read_tokens": 5128,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 16.41,
+  "extraction": {
+    "part_number": "NE555N",
+    "package_family": "DIP-8",
+    "pin_count": 8,
+    "body_mm": {
+      "width": 6.35,
+      "length": 9.585,
+      "height": 5.08
+    },
+    "pitch_mm": 2.54,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          -3.81,
+          -3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "rect",
+        "drill_mm": 0.8
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          -3.81,
+          -1.27
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 0.8
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          -3.81,
+          1.27
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 0.8
+      },
+      {
+        "number": "4",
+        "position_mm": [
+          -3.81,
+          3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 0.8
+      },
+      {
+        "number": "5",
+        "position_mm": [
+          3.81,
+          3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 0.8
+      },
+      {
+        "number": "6",
+        "position_mm": [
+          3.81,
+          1.27
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 0.8
+      },
+      {
+        "number": "7",
+        "position_mm": [
+          3.81,
+          -1.27
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 0.8
+      },
+      {
+        "number": "8",
+        "position_mm": [
+          3.81,
+          -3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 0.8
+      }
+    ],
+    "exposed_pad": null,
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "GND",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": "TRIG",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "3",
+        "name": "OUT",
+        "function": "digital_io",
+        "confidence": "low"
+      },
+      {
+        "number": "4",
+        "name": "RESET",
+        "function": "reset",
+        "confidence": "high"
+      },
+      {
+        "number": "5",
+        "name": "CONT",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "6",
+        "name": "THRES",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "7",
+        "name": "DISCH",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "8",
+        "name": "VCC",
+        "function": "power_in",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 13,
+    "overall_confidence": "low",
+    "notes": "NE555N is assumed to correspond to TI's P (PDIP-8, R-PDIP-T8, JEDEC MS-001 BA) package. The PDIP mechanical drawing (page 13) has no land pattern. Pitch 2.54 mm and row spacing 7.62 mm (0.300 in) come from the drawing. The 0.8 mm drill and 1.6 mm pad are inferred from standard DIP-8 practice; they are consistent with the CDIP JG land pattern on page 6, which uses a 1.6 mm pad and a 1.0 mm drill. Body dimensions are midpoints of the min/max ranges: width 0.240-0.260 in and length 0.355-0.400 in. Height is the 5.08 mm maximum. TRIG, THRES, DISCH and CONT are classified as analog_io by inference, because they are comparator inputs, an open-collector discharge and a control voltage. OUT is classified as digital_io because the datasheet describes it as TTL-compatible."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "combo": {
+    "connection_aware_orient": true,
+    "decap_power_hop": true
+  }
+}

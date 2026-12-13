@@ -1,0 +1,123 @@
+{
+  "circuit_spec": {
+    "board": {
+      "design_rules": {
+        "default_clearance_mm": 0.2,
+        "default_track_width_mm": 0.25,
+        "min_clearance_mm": 0.15,
+        "min_track_width_mm": 0.15
+      },
+      "fab_profile": "generic_2layer",
+      "layers": 2,
+      "size_mm": [
+        36.0,
+        24.0
+      ]
+    },
+    "nets": [
+      {
+        "direction": "in",
+        "driver": "J1/1",
+        "name": "VIN",
+        "nodes": [
+          [
+            "J1",
+            "1"
+          ],
+          [
+            "U1",
+            "1"
+          ],
+          [
+            "C1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "direction": "out",
+        "driver": "U1/8",
+        "name": "VOUT",
+        "nodes": [
+          [
+            "U1",
+            "8"
+          ],
+          [
+            "C2",
+            "1"
+          ],
+          [
+            "J2",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "J1",
+            "2"
+          ],
+          [
+            "J2",
+            "2"
+          ],
+          [
+            "U1",
+            "4"
+          ],
+          [
+            "U1",
+            "5"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+        "ref": "J1",
+        "role": "connector",
+        "value": "VIN_IN"
+      },
+      {
+        "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+        "ref": "J2",
+        "role": "connector",
+        "value": "VOUT_OUT"
+      },
+      {
+        "footprint": "SOIC-8",
+        "ref": "U1",
+        "value": "TOYREG"
+      },
+      {
+        "decouples": "U1.1",
+        "footprint": "0805",
+        "ref": "C1",
+        "value": "10u"
+      },
+      {
+        "decouples": "U1.8",
+        "footprint": "0805",
+        "ref": "C2",
+        "value": "10u"
+      }
+    ]
+  },
+  "isolates": "IC edge assignment from circuit flow",
+  "name": "which_edge",
+  "placed": true,
+  "recipe": null,
+  "tag": "T4"
+}

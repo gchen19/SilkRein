@@ -1,0 +1,16 @@
+{
+ "krt_ok": true,
+ "secs": 8.4,
+ "closed": [
+  "DISPLAY_RESET"
+ ],
+ "adopted": false,
+ "fr_unconnected": 114,
+ "finished_unrouted": 117,
+ "errors_added_by_type": {
+  "starved_thermal": 1
+ },
+ "rolled_back_nets": [],
+ "rolled_back_closures": [],
+ "rejected_reason": "finish leaves 117 unconnected, Freerouting 114 \u2014 it routes no more"
+}

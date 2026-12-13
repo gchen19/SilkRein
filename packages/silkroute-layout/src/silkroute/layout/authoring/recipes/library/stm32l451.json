@@ -1,0 +1,38 @@
+{
+  "_status": "AUTO-EXTRACTED 2026-06-21 — a datasheet->recipe extraction (recipes.recipe_extractor), NOT hand-transcribed. Item 6 follow-on (design/greenfield/kickoffs/6_datasheet_nogold_recipe.md): the solar_charger MCU, no recipe + no gold board. Blind agent-as-VLM read of solar_charger/Components/stm32l431cc.pdf (ST DS11453 Rev 3; pin-compatible L451 LQFP48). bind + held-out only (NO true epsilon). See tests/stm32l451_build.py. Binds 0-unresolved.",
+  "_comment": "STM32L451 (U-ref STM32L451CET6, LQFP48) — the Cortex-M4 MCU in solar_charger. An MCU has essentially NO board-layout design rules beyond 'place the decoupling caps as close as possible to the power pins' (datasheet Fig 18 caution). So this recipe is intentionally MINIMAL: the per-supply decoupling network + a GND plane. NO keepout / hot_loop / wide_nets (no switching node, no high-current path, no sensitive analog tap that the datasheet calls out). Read off the L431 datasheet (pin-compatible with the L451 in the same LQFP48; the L451 datasheet is not vendored, but the power pinout + decoupling scheme are identical across the L4 Cx LQFP48 family).",
+  "name": "STM32L451 Cortex-M4 MCU (LQFP48 decoupling)",
+  "part_match": { "value_regex": "STM32L4[0-9]1C[BCE]" },
+  "_provenance": {
+    "datasheet_pdf": "solar_charger/Components/stm32l431cc.pdf, ST DS11453 Rev 3 (STM32L431xx; pin-compatible L451 in LQFP48)",
+    "pinout_figure_12_p58": "STM32L431Cx LQFP48 (= STM32L451CET6 layout): VBAT=1, VSSA/VREF-=8, VDDA/VREF+=9, VSS=23/35/47, VDD=24/36/48. VREF+ shares pin 9 with VDDA and VREF- shares pin 8 with VSSA on this 48-pin package.",
+    "power_management_p20": "Sec 3.9.1: VDD=1.71-3.6V (I/Os via VDDIO1 + internal regulator + system analog); VDDA=1.62-3.6V (ADC/DAC/COMP/OPAMP/VREFBUF); VBAT=1.55-3.6V (RTC, 32kHz LSE, backup registers). 'When the functions supplied by VDDA are not used, this supply should preferably be shorted to VDD.'",
+    "power_supply_scheme_figure_18_p85": "Sec 6.1.6 (the decoupling network): VDD = n x 100nF + 1 x 4.7uF; VDDA = 10nF + 1uF; VREF = 100nF + 1uF; VBAT bypass. CAUTION: 'Each power supply pair (VDD/VSS, VDDA/VSSA etc.) must be decoupled with filtering ceramic capacitors as shown above. These capacitors must be placed as close as possible to, or below, the appropriate pins on the underside of the PCB.' This is the entire layout intent -> decaps-close-to-pins (proximity).",
+    "no_board_figure": "The power-supply scheme is a schematic, not a board placement diagram; the datasheet gives no MCU board layout example -> figure_type='none', side_hints stripped (a decap sits on whatever side its power pin is)."
+  },
+  "pin_map": {
+    "VDD": "24", "VDDA": "9", "VBAT": "1", "GND": "23",
+    "VSSA": "8", "VREF": "9"
+  },
+  "_pin_map_note": "LQFP48 power pins (Fig 12). One representative pin per role (VDD also at 36/48, VSS/GND also at 35/47); the binder resolves a role to its whole net. VSSA(8) ties to GND. VDDA(9) carries VREF+ on this package.",
+  "companions": [
+    { "net_role": "VDD",  "role": "decouple", "max_dist_mm": 1.0, "gnd_stitch": true },
+    { "net_role": "VDD",  "role": "bulk",     "max_dist_mm": 3.0, "gnd_stitch": true },
+    { "net_role": "VDDA", "role": "decouple", "max_dist_mm": 1.0, "gnd_stitch": true },
+    { "net_role": "VDDA", "role": "bulk",     "max_dist_mm": 2.0, "gnd_stitch": true },
+    { "net_role": "VBAT", "role": "decouple", "max_dist_mm": 1.0, "gnd_stitch": true }
+  ],
+  "_companions_note": "Fig 18: VDD = one 100nF per VDD pin (decouple) + one 4.7uF (bulk); VDDA = 10nF/100nF (decouple) + 1uF (bulk), which also absorbs the VREF+ 100nF+1uF since VREF+ shares the VDDA pin on LQFP48; VBAT = a backup-domain bypass. All carry a small max_dist_mm to encode 'as close as possible to the pins'. NO side_hints (no board figure).",
+  "pours": [
+    { "net_role": "GND", "shape": "plane" }
+  ],
+  "_pours_note": "An inner solid ground plane (4-layer board) — the decoupling return + the 'VDD/VSS ... decoupled ... pair' caution. VSSA returns to the same GND.",
+  "_no_keepout_note": "No keepout / guard_ring / hot_loop / wide_nets: an MCU has no switching node, no high-current path, and the datasheet specifies no sensitive-net separation beyond decap proximity.",
+  "layout_considerations": [
+    { "type": "decouple", "net_role": "VDD", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "VDDA", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "VBAT", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "plane", "net": "GND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

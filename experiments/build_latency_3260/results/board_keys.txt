@@ -1,0 +1,15 @@
+ne555_pwm_tht
+  at_mm moved        sheet identical: True  (0 of 2454 lines differ)
+  rotation_deg +90   sheet identical: False  (585 of 2454 lines differ)
+  board.size_mm +10  sheet identical: True  (0 of 2454 lines differ)
+respin_change_request
+  at_mm moved        sheet identical: True  (0 of 3344 lines differ)
+  rotation_deg +90   sheet identical: False  (747 of 3344 lines differ)
+  board.size_mm +10  sheet identical: True  (0 of 3344 lines differ)
+connector_constrained
+  at_mm moved        sheet identical: True  (0 of 3460 lines differ)
+  rotation_deg +90   sheet identical: False  (756 of 3460 lines differ)
+  board.size_mm +10  sheet identical: True  (0 of 3460 lines differ)
+
+⚠ The at_mm rows above are a near-uniform shift of every part with the combo pinned.
+They do not show that at_mm is ignored: it is not (README, "Corrected 2026-12-06").

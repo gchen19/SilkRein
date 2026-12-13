@@ -1,0 +1,204 @@
+[
+ {
+  "place": "U7",
+  "relative_to": "sheet",
+  "side": "above"
+ },
+ {
+  "place": "USB1",
+  "relative_to": "U7",
+  "side": "left",
+  "gap_mm": 40.64,
+  "mirror": "y"
+ },
+ {
+  "place": "U2",
+  "relative_to": "U7",
+  "side": "below",
+  "gap_mm": 40.64,
+  "mirror": "y",
+  "align": "pin:U7.2=U2.6"
+ },
+ {
+  "place": "C1",
+  "relative_to": "USB1",
+  "side": "left",
+  "gap_mm": 22.86,
+  "align": "pin:USB1.1=C1.2"
+ },
+ {
+  "place": "R3",
+  "relative_to": "C1",
+  "side": "left",
+  "gap_mm": 7.62,
+  "rotation": 90,
+  "align": "pin:C1.2=R3.2"
+ },
+ {
+  "place": "C3",
+  "relative_to": "U2",
+  "side": "right",
+  "gap_mm": 50.8,
+  "rotation": 90,
+  "align": "pin:U2.2=C3.2"
+ },
+ {
+  "anchor": "USB1.A6",
+  "chain": [
+   {
+    "gap_mm": 5.08
+   },
+   {
+    "label": true
+   }
+  ]
+ },
+ {
+  "anchor": "USB1.A7",
+  "chain": [
+   {
+    "gap_mm": 5.08
+   },
+   {
+    "label": true
+   }
+  ]
+ },
+ {
+  "anchor": "USB1.A5",
+  "chain": [
+   {
+    "gap_mm": 20.32
+   },
+   {
+    "shunt_down": "R1"
+   }
+  ]
+ },
+ {
+  "anchor": "USB1.B5",
+  "chain": [
+   {
+    "gap_mm": 12.7
+   },
+   {
+    "shunt_down": "R2"
+   }
+  ]
+ },
+ {
+  "anchor": "U7.8",
+  "chain": [
+   {
+    "gap_mm": 2.54
+   },
+   {
+    "shunt_up": "R45"
+   }
+  ]
+ },
+ {
+  "anchor": "U7.7",
+  "captions": true,
+  "chain": [
+   {
+    "series": "F1",
+    "gap_mm": 7.62
+   },
+   {
+    "gap_mm": 12.7
+   },
+   {
+    "shunt_down": "C2",
+    "drop_mm": 7.62
+   },
+   {
+    "gap_mm": 17.78
+   },
+   {
+    "shunt_down": "C14",
+    "drop_mm": 7.62
+   }
+  ]
+ },
+ {
+  "anchor": "U2.5",
+  "chain": [
+   {
+    "gap_mm": 10.16
+   },
+   {
+    "shunt_down": "C5",
+    "drop_mm": 10.16
+   },
+   {
+    "gap_mm": 12.7
+   },
+   {
+    "shunt_down": "C50",
+    "drop_mm": 10.16
+   }
+  ]
+ },
+ {
+  "anchor": "U2.7",
+  "chain": [
+   {
+    "gap_mm": 35.56
+   },
+   {
+    "shunt_down": "R57"
+   }
+  ]
+ },
+ {
+  "anchor": "U2.8",
+  "chain": [
+   {
+    "gap_mm": 48.26
+   },
+   {
+    "shunt_down": "C4"
+   }
+  ]
+ },
+ {
+  "anchor": "U2.9",
+  "chain": [
+   {
+    "gap_mm": 60.96
+   },
+   {
+    "branch": [
+     [
+      {
+       "shunt_up": "R52"
+      }
+     ],
+     [
+      {
+       "shunt_down": "R56"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "anchor": "U2.2",
+  "captions": true,
+  "chain": [
+   {
+    "series": "L3",
+    "gap_mm": 12.7
+   },
+   {
+    "gap_mm": 12.7
+   },
+   {
+    "shunt_down": "C63",
+    "drop_mm": 7.62
+   }
+  ]
+ }
+]

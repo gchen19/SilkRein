@@ -1,0 +1,6 @@
+stage,hard_total,hard_REAL,hard_BORDERLINE,hard_PHANTOM,hard_NEW,soft_wirexcap_total,soft_wirexcap_REAL,soft_wirexcap_BORDERLINE,soft_wirexcap_PHANTOM,soft_wirexcap_NEW,annotation_over_annotation_SOFT,cosmetic_wirexcap,corpus_lex_flag_ON
+0-baseline (origin/main),48,11,7,30,0,0,0,0,0,0,14,155,"(6, 92, 491, 473)"
+1-ink_bbox in the wire + stack branches,47,11,7,29,0,0,0,0,0,0,9,156,"(6, 91, 486, 479)"
+2-traversal on the glyph band (reading axis),25,11,6,8,0,0,0,0,0,0,9,178,"(6, 69, 486, 501)"
+3-ACROSS test on the glyph band,21,11,6,3,1,0,0,0,0,0,9,182,"(6, 65, 486, 505)"
+4-strike-through HARD / perpendicular SOFT,4,4,0,0,0,17,7,6,3,1,9,182,"(6, 48, 503, 505)"

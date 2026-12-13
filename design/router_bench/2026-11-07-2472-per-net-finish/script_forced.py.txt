@@ -1,0 +1,31 @@
+"""#2472 fallback alone on a fixed FR 2.5.0 solar board (the #2430 arm A board after neck_repair),
+forced as if the batch had been refused. Candidates = the offline batch's classification; batch_closed
+= run 1's closed list. usage: forced.py <outdir>"""
+import json, shutil, sys, time
+from pathlib import Path
+from kicad_mcp.autorouter import per_net_finish as pnf
+from kicad_mcp.cli import KiCadCli
+S = Path(__file__).parent
+SRC = S.parent / "fu2117/item3/work_fr250/solar_charger"
+out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
+pre = out / "pre.kicad_pcb"
+for ext in (".kicad_pcb", ".kicad_pro", ".kicad_prl"):
+    shutil.copy(SRC / f"pre{ext}", out / f"pre{ext}")
+b = out / "fr.kicad_pcb"; shutil.copy(S.parent / "i2430/runs/A250_shipped/after_neck.kicad_pcb", b)
+shutil.copy(pre.with_suffix(".kicad_pro"), b.with_suffix(".kicad_pro"))
+cli = KiCadCli()
+def grade(board):
+    probe = out / (board.stem + ".coopcount.kicad_pcb"); shutil.copy(board, probe)
+    cli.refill_zones(probe, rules_from=pre)
+    return cli.drc(probe, schematic_parity=False, rules_from=pre).report or {}
+fr_rep = grade(b)
+cands = json.load(open(S / "off_A250/summary.json"))["batch"]["candidates"]
+closed = json.load(open(S / "solar_r1_noplaneguard/head/solar_charger.json"))["result"]["cooperative"]["closed"]
+t0 = time.time()
+board, pn = pnf.after_refusal(pre, b, {"classification": {"finish": cands}, "closed": closed},
+                              base_report=fr_rep, grade=grade, workdir=out)
+if board: shutil.copy(board, out / "per_net.kicad_pcb")
+(out / "summary.json").write_text(json.dumps(pn, indent=1, default=str))
+print(json.dumps({k: v for k, v in pn.items() if k != "nets"}, default=str))
+for r in pn["nets"]:
+    print(f'{r["outcome"]:9s} {r["net"].split("/")[-1]:24s} o={r["opens"]} m={r["mean_open_mm"]:6.2f} bc={int(r["batch_closed"])} {r["unconnected_before"]}->{r["unconnected_after"]} {r["errors_added_by_type"]} {r["secs"]}s {r["reason"] or ""}'[:200])

@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "Both drawings appear identical in placement, wiring, labels and text; no discernible difference in connectivity clarity, legibility or organisation.",
+ "b1_pair_02": "RIGHT lays out the four identical channels in a clean repeated row with the clamp diode drawn clearly between rails, separate tidy ADC/pull-up/supply blocks, and no ambiguous wiring; LEFT routes the ADC1\u2013ADC4 wires as near-collinear vertical segments into the ADS1115 that read like a single bus and crowds the clamp/COM/AINx_F labels and the C9/U1E pin text.",
+ "b1_pair_03": "Both drawings are essentially identical in layout, labeling, and wiring, with the same minor text crowding (C9 value near U1E V+) and the same block organisation.",
+ "b1_pair_04": "LEFT has several text collisions (vertical USB_CONN labels and notes around U4, XTAL_R/15pF/GND clutter at the crystal, note text over D2, LED_STAT/GND crowding at D1) and a scattered layout; RIGHT groups each function into a clearly titled block with cleaner, non-overlapping labelling despite its denser text."
+}

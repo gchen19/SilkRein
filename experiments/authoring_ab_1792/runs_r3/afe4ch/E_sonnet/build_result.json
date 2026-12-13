@@ -1,0 +1,618 @@
+{
+ "ok": true,
+ "engine": "sch_gd",
+ "strict_defaults": {
+  "strict_wire_on_pin": true,
+  "strict_visual_short": false,
+  "strict_wire_on_body": false,
+  "strict_net_merge": true
+ },
+ "isolation_ok": true,
+ "isolation": {
+  "checked": false,
+  "ok": true,
+  "strict": true,
+  "standard": "iec60601-1",
+  "topology": {
+   "checked": false,
+   "ok": true,
+   "reason": "no isolation domains declared in the spec"
+  },
+  "derived": null,
+  "emitted": {
+   "verified": false,
+   "reason": "no isolation domains declared in the spec"
+  }
+ },
+ "out_dir": ".",
+ "sheet_uuid": "3ec1d6dc-7cf1-5d0c-ac3f-6a93769f4948",
+ "files": {
+  "pro": "afe4ch.kicad_pro",
+  "sch": "afe4ch.kicad_sch",
+  "pcb": "afe4ch.kicad_pcb",
+  "lock": "afe4ch.kicad_mcp.lock.json",
+  "dru": null
+ },
+ "part_count": 46,
+ "net_count": 27,
+ "preserved_refs": [],
+ "placed_refs": [
+  "C1",
+  "C10",
+  "C11",
+  "C12",
+  "C2",
+  "C3",
+  "C4",
+  "C5",
+  "C6",
+  "C7",
+  "C8",
+  "C9",
+  "D1",
+  "D2",
+  "D3",
+  "D4",
+  "D5",
+  "J1",
+  "J2",
+  "R1",
+  "R10",
+  "R11",
+  "R12",
+  "R13",
+  "R14",
+  "R15",
+  "R16",
+  "R17",
+  "R18",
+  "R19",
+  "R2",
+  "R20",
+  "R3",
+  "R4",
+  "R5",
+  "R6",
+  "R7",
+  "R8",
+  "R9",
+  "U1#u1",
+  "U1#u2",
+  "U1#u3",
+  "U1#u4",
+  "U1#u5",
+  "U2",
+  "U3"
+ ],
+ "lethal_wire_on_pin": [],
+ "lethal_net_merge": {
+  "total": 0,
+  "items": []
+ },
+ "lethal_visual_short": {
+  "overlay": 0,
+  "crossing": 0,
+  "total": 0,
+  "items": []
+ },
+ "lethal_wire_on_body": {
+  "wire_through_body": 0,
+  "wire_on_body": 0,
+  "cross": 0,
+  "total": 0,
+  "items": []
+ },
+ "layout_recipes": {},
+ "silk_pin_labels": 0,
+ "auto_split": {
+  "applied": false,
+  "skipped_reason": "auto_split=False",
+  "split_report": {},
+  "warnings": []
+ },
+ "warnings": [
+  "pin/pad mismatch on U3: Regulator_Linear:AMS1117-3.3 has 3 pins but footprint Package_TO_SOT_SMD:SOT-223-3_TabPin2 has 4 pads (more pads than pins)",
+  "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen room)"
+ ],
+ "layer2": {
+  "engaged": [
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u1",
+    "owns_refs": [
+     "R2",
+     "R3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [
+     "R6",
+     "R7"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u3",
+    "owns_refs": [
+     "R10",
+     "R11"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u4",
+    "owns_refs": [
+     "R14",
+     "R15"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "i2c_pullup_pair",
+    "anchor_ref": "U2",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u1",
+    "owns_refs": [
+     "U1#u1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [
+     "U1#u2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u3",
+    "owns_refs": [
+     "U1#u3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u4",
+    "owns_refs": [
+     "U1#u4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u5",
+    "owns_refs": [
+     "U1#u5"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J1",
+    "owns_refs": [
+     "J1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J2",
+    "owns_refs": [
+     "J2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U3",
+    "owns_refs": [
+     "U3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C9",
+    "owns_refs": [
+     "C9"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C10",
+    "owns_refs": [
+     "C10"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R17",
+    "owns_refs": [
+     "R17"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D1",
+    "owns_refs": [
+     "D1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D2",
+    "owns_refs": [
+     "D2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D3",
+    "owns_refs": [
+     "D3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D4",
+    "owns_refs": [
+     "D4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D5",
+    "owns_refs": [
+     "D5"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C11",
+    "owns_refs": [
+     "C11"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C12",
+    "owns_refs": [
+     "C12"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u1",
+    "owns_refs": [
+     "C1",
+     "R1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u1",
+    "owns_refs": [
+     "C2",
+     "R4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [
+     "C3",
+     "R5"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [
+     "C4",
+     "R8",
+     "U2"
+    ],
+    "owns_nets": [
+     "ADC2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u3",
+    "owns_refs": [
+     "C5",
+     "R9"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u3",
+    "owns_refs": [
+     "C6",
+     "R12"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u4",
+    "owns_refs": [
+     "C7",
+     "R13"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1#u4",
+    "owns_refs": [
+     "C8",
+     "R16"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "R20"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "R19"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "R18"
+    ],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 5
+ },
+ "lever_selection": {
+  "ran": false,
+  "reason": "size_gate",
+  "parts": 46,
+  "max_parts": 30,
+  "combo": null
+ },
+ "placement": {
+  "clusters": {},
+  "cluster_order": [],
+  "connectors": [],
+  "decouplers_snapped": [],
+  "decouples_inferred": {},
+  "orphans_pulled_to_ic": [],
+  "relative_anchors_placed": [],
+  "relative_anchors": {},
+  "locked_anchors": {
+   "C1": [
+    36.0,
+    11.2
+   ],
+   "C10": [
+    52.0,
+    28.6
+   ],
+   "C11": [
+    54.85,
+    11.9
+   ],
+   "C12": [
+    62.0,
+    10.5
+   ],
+   "C2": [
+    43.4,
+    14.6
+   ],
+   "C3": [
+    28.0,
+    11.2
+   ],
+   "C4": [
+    20.6,
+    14.6
+   ],
+   "C5": [
+    28.0,
+    34.8
+   ],
+   "C6": [
+    20.6,
+    31.4
+   ],
+   "C7": [
+    36.0,
+    34.8
+   ],
+   "C8": [
+    43.4,
+    31.4
+   ],
+   "C9": [
+    32.0,
+    16.9
+   ],
+   "D1": [
+    55.0,
+    40.0
+   ],
+   "D2": [
+    34.6,
+    14.8
+   ],
+   "D3": [
+    29.4,
+    14.8
+   ],
+   "D4": [
+    29.4,
+    31.2
+   ],
+   "D5": [
+    34.6,
+    31.2
+   ],
+   "J1": [
+    3.0,
+    18.0
+   ],
+   "J2": [
+    66.0,
+    13.0
+   ],
+   "R1": [
+    33.66,
+    11.2
+   ],
+   "R10": [
+    24.6,
+    28.7
+   ],
+   "R11": [
+    26.8,
+    31.4
+   ],
+   "R12": [
+    21.4,
+    28.7
+   ],
+   "R13": [
+    33.66,
+    34.8
+   ],
+   "R14": [
+    39.4,
+    28.7
+   ],
+   "R15": [
+    37.2,
+    31.4
+   ],
+   "R16": [
+    42.6,
+    28.7
+   ],
+   "R17": [
+    52.0,
+    40.0
+   ],
+   "R18": [
+    57.0,
+    29.5
+   ],
+   "R19": [
+    57.0,
+    31.8
+   ],
+   "R2": [
+    39.4,
+    17.3
+   ],
+   "R20": [
+    57.0,
+    17.5
+   ],
+   "R3": [
+    37.2,
+    14.6
+   ],
+   "R4": [
+    42.6,
+    17.3
+   ],
+   "R5": [
+    30.34,
+    11.2
+   ],
+   "R6": [
+    24.6,
+    17.3
+   ],
+   "R7": [
+    26.8,
+    14.6
+   ],
+   "R8": [
+    21.4,
+    17.3
+   ],
+   "R9": [
+    30.34,
+    34.8
+   ],
+   "U1": [
+    32.0,
+    23.0
+   ],
+   "U2": [
+    52.0,
+    23.0
+   ],
+   "U3": [
+    58.0,
+    6.0
+   ]
+  },
+  "soft_anchors": {},
+  "regions": {},
+  "routing_channel_mm": 0.25,
+  "global_place": {
+   "enabled": false
+  },
+  "refine": {
+   "enabled": false
+  },
+  "outline_bbox": [
+   0.0,
+   0.0,
+   70.0,
+   46.0
+  ],
+  "pad_short_notes": [],
+  "cluster_clearance_notes": [],
+  "between_pins_notes": [],
+  "hpwl": {
+   "before": null,
+   "after": 309.962
+  }
+ }
+}

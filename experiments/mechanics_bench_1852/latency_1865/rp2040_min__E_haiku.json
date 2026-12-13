@@ -1,0 +1,329 @@
+{
+ "id": "rp2040_min__E_haiku",
+ "uptime": "07:18:04 up 40 days, 8 min,  1 user,  load average: 4.63, 4.29, 4.28",
+ "plain_s": 510.8,
+ "plain_load": [
+  4.6259765625,
+  2.5146484375
+ ],
+ "ok": true,
+ "declined": 7,
+ "profiled_s": 1714.2,
+ "profiled_load": [
+  2.5146484375,
+  27.44873046875
+ ],
+ "functions": {
+  "authoring.py:build_project": {
+   "calls": 1,
+   "cum_s": 1714.22,
+   "self_s": 0.0
+  },
+  "project_builder.py:build_project": {
+   "calls": 1,
+   "cum_s": 1714.22,
+   "self_s": 0.0
+  },
+  "glue.py:_run_once": {
+   "calls": 3,
+   "cum_s": 1532.65,
+   "self_s": 0.01
+  },
+  "glue_stages_refine.py:_stage_legibility_refine": {
+   "calls": 2,
+   "cum_s": 1212.85,
+   "self_s": 0.01
+  },
+  "legibility_refine.py:refine_for_legibility": {
+   "calls": 2,
+   "cum_s": 1212.83,
+   "self_s": 0.0
+  },
+  "legibility_refine.py:_score": {
+   "calls": 11260,
+   "cum_s": 1191.94,
+   "self_s": 11.22
+  },
+  "glue_stages_refine.py:_stage_power_glyph_pierce": {
+   "calls": 2,
+   "cum_s": 251.8,
+   "self_s": 0.0
+  },
+  "glue_stages_hygiene.py:_stage_wire_hygiene": {
+   "calls": 2,
+   "cum_s": 29.84,
+   "self_s": 0.0
+  },
+  "glue_stages_hygiene.py:_stage_crossing_reroute": {
+   "calls": 2,
+   "cum_s": 18.2,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_trunk_and_column_labels": {
+   "calls": 2,
+   "cum_s": 16.18,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_trunk_to_label": {
+   "calls": 2,
+   "cum_s": 10.43,
+   "self_s": 0.01
+  },
+  "glue_stages_hygiene.py:_stage_hygiene_pin_text_pass": {
+   "calls": 2,
+   "cum_s": 9.94,
+   "self_s": 0.0
+  },
+  "glue_stages_hygiene.py:_stage_hygiene_uncross_pass": {
+   "calls": 2,
+   "cum_s": 7.6,
+   "self_s": 0.0
+  },
+  "glue_stages_hygiene.py:_stage_hygiene_first_pass": {
+   "calls": 2,
+   "cum_s": 4.22,
+   "self_s": 0.0
+  },
+  "serialize_glyphs.py:_score": {
+   "calls": 8,
+   "cum_s": 3.02,
+   "self_s": 0.05
+  },
+  "glue_stages_hygiene.py:_stage_hygiene_pin_stub_pass": {
+   "calls": 2,
+   "cum_s": 2.86,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_guarded_label_slide": {
+   "calls": 2,
+   "cum_s": 1.35,
+   "self_s": 0.0
+  },
+  "glue_stages_place.py:_stage_place_parts": {
+   "calls": 3,
+   "cum_s": 0.58,
+   "self_s": 0.0
+  },
+  "glue_stages_place.py:_stage_place_solve": {
+   "calls": 3,
+   "cum_s": 0.58,
+   "self_s": 0.0
+  },
+  "placement.py:solve_layout": {
+   "calls": 3,
+   "cum_s": 0.57,
+   "self_s": 0.06
+  },
+  "glue_stages_frame.py:_stage_prepare": {
+   "calls": 3,
+   "cum_s": 0.43,
+   "self_s": 0.0
+  },
+  "glue_stages_refine.py:_stage_legibility_score": {
+   "calls": 2,
+   "cum_s": 0.4,
+   "self_s": 0.0
+  },
+  "glue_stages_wire.py:_stage_route_wire_nets": {
+   "calls": 2,
+   "cum_s": 0.24,
+   "self_s": 0.0
+  },
+  "glue_stages_wire.py:_stage_route_hops": {
+   "calls": 2,
+   "cum_s": 0.24,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_port_labels": {
+   "calls": 2,
+   "cum_s": 0.17,
+   "self_s": 0.0
+  },
+  "glue_stages_place.py:_stage_layer2_templates": {
+   "calls": 3,
+   "cum_s": 0.16,
+   "self_s": 0.0
+  },
+  "primitive.py:apply_templates": {
+   "calls": 3,
+   "cum_s": 0.15,
+   "self_s": 0.0
+  },
+  "glue_stages_frame.py:_stage_terminal_fuse_gate": {
+   "calls": 2,
+   "cum_s": 0.13,
+   "self_s": 0.0
+  },
+  "glue_stages_place.py:_stage_layout_plan": {
+   "calls": 3,
+   "cum_s": 0.09,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_dangling_label_gate": {
+   "calls": 2,
+   "cum_s": 0.08,
+   "self_s": 0.0
+  },
+  "glue_stages_wire.py:_stage_complete_geometry": {
+   "calls": 2,
+   "cum_s": 0.06,
+   "self_s": 0.0
+  },
+  "wire_cleanup.py:_stage_clean": {
+   "calls": 59,
+   "cum_s": 0.06,
+   "self_s": 0.0
+  },
+  "glue_stages_wire.py:_stage_place_power_glyphs": {
+   "calls": 2,
+   "cum_s": 0.04,
+   "self_s": 0.0
+  },
+  "glue_stages_place.py:_stage_center_on_sheet": {
+   "calls": 3,
+   "cum_s": 0.03,
+   "self_s": 0.0
+  },
+  "glue_stages_place.py:_stage_post_template_placement": {
+   "calls": 2,
+   "cum_s": 0.02,
+   "self_s": 0.0
+  },
+  "glue_stages_wire.py:_stage_net_glyphs": {
+   "calls": 2,
+   "cum_s": 0.02,
+   "self_s": 0.0
+  },
+  "glue_stages_frame.py:_stage_pin_tip_declash": {
+   "calls": 2,
+   "cum_s": 0.01,
+   "self_s": 0.0
+  },
+  "glue_stages_hygiene.py:_stage_flag_occupancy": {
+   "calls": 2,
+   "cum_s": 0.01,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_label_slide": {
+   "calls": 2,
+   "cum_s": 0.01,
+   "self_s": 0.0
+  },
+  "glue_stages_frame.py:_stage_terminal_open_gate": {
+   "calls": 2,
+   "cum_s": 0.01,
+   "self_s": 0.0
+  },
+  "glue_stages_place.py:_stage_comb_orient_settle": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_hygiene.py:_stage_flag_place": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_hygiene.py:_stage_reroute_scorers": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_hygiene.py:_stage_flag_need": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_frame.py:_stage_result": {
+   "calls": 1,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_place.py:_stage_pack_blocks": {
+   "calls": 3,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_place.py:_stage_pair_motifs": {
+   "calls": 3,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_interior_pin_leaders": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_convert_label_rescue": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_refine.py:_stage_derake_uncross": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_refine.py:_stage_glyph_label_refine": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_wire.py:_stage_classify_nets": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_wire.py:_stage_declash_seed": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_levers.py:_stage_group_pin_labels": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_levers.py:_stage_host_nudge": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_trunk_label_tools": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_bus_span_check": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_levers.py:_stage_divider_restack": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_hygiene.py:_stage_hygiene_scorers": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_place.py:_stage_pin_geometry": {
+   "calls": 3,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  },
+  "glue_stages_labels.py:_stage_label_column_tools": {
+   "calls": 2,
+   "cum_s": 0.0,
+   "self_s": 0.0
+  }
+ },
+ "refine_calls": 2,
+ "refine_p1_iters": [
+  40,
+  40
+ ],
+ "refine_converged": 0
+}

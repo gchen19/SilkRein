@@ -1,0 +1,458 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-10-05T09:51:40",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/23047819-85f3-5ead-b53b-e45942c13d39",
+            "violations": [
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol C11 [C_100n_0402]",
+                            "pos": {
+                                "x": 0.8382,
+                                "y": 0.8763
+                            },
+                            "uuid": "1b639295-38fd-5155-8d03-2b194a2538dc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroCapacitors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol C11 [C_100n_0402]",
+                            "pos": {
+                                "x": 0.8382,
+                                "y": 0.8763
+                            },
+                            "uuid": "1b639295-38fd-5155-8d03-2b194a2538dc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol R11 [R_100k_0402]",
+                            "pos": {
+                                "x": 1.0668,
+                                "y": 0.8509
+                            },
+                            "uuid": "f7877f4d-1f62-52bd-934c-5e7ce5593ccc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroResistors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol R11 [R_100k_0402]",
+                            "pos": {
+                                "x": 1.0668,
+                                "y": 0.8509
+                            },
+                            "uuid": "f7877f4d-1f62-52bd-934c-5e7ce5593ccc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol Y1 [Oscillator_100MHz_NX324]",
+                            "pos": {
+                                "x": 1.2446,
+                                "y": 0.8255
+                            },
+                            "uuid": "f7c42e6b-77b9-5f32-9b1f-952d18aea08c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroOscillators'",
+                    "items": [
+                        {
+                            "description": "Symbol Y1 [Oscillator_100MHz_NX324]",
+                            "pos": {
+                                "x": 1.2446,
+                                "y": 0.8255
+                            },
+                            "uuid": "f7c42e6b-77b9-5f32-9b1f-952d18aea08c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol C199 [C_100n_0402]",
+                            "pos": {
+                                "x": 0.8382,
+                                "y": 1.2827
+                            },
+                            "uuid": "f98ff6a9-93ae-5b1e-995e-ff8d7ce6c141"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroCapacitors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol C199 [C_100n_0402]",
+                            "pos": {
+                                "x": 0.8382,
+                                "y": 1.2827
+                            },
+                            "uuid": "f98ff6a9-93ae-5b1e-995e-ff8d7ce6c141"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol R1 [R_100k_0402]",
+                            "pos": {
+                                "x": 1.0668,
+                                "y": 1.2573
+                            },
+                            "uuid": "ffb0705a-a2d3-5640-8cd9-c718028d1788"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroResistors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol R1 [R_100k_0402]",
+                            "pos": {
+                                "x": 1.0668,
+                                "y": 1.2573
+                            },
+                            "uuid": "ffb0705a-a2d3-5640-8cd9-c718028d1788"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol Y5 [Oscillator_156.25MHz_AK3LPHEF1]",
+                            "pos": {
+                                "x": 1.2446,
+                                "y": 1.2319
+                            },
+                            "uuid": "5a96c646-e28f-5d42-bae6-740a530c6af5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroOscillators'",
+                    "items": [
+                        {
+                            "description": "Symbol Y5 [Oscillator_156.25MHz_AK3LPHEF1]",
+                            "pos": {
+                                "x": 1.2446,
+                                "y": 1.2319
+                            },
+                            "uuid": "5a96c646-e28f-5d42-bae6-740a530c6af5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol R8 [R_33R_0402]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 0.8255
+                            },
+                            "uuid": "4614d771-c1dc-5496-b0f4-84c3970f3172"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroResistors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol R8 [R_33R_0402]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 0.8255
+                            },
+                            "uuid": "4614d771-c1dc-5496-b0f4-84c3970f3172"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol R190 [R_33R_0402]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 0.8509
+                            },
+                            "uuid": "12303b66-44d3-5fe8-9358-82ed91a9494a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroResistors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol R190 [R_33R_0402]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 0.8509
+                            },
+                            "uuid": "12303b66-44d3-5fe8-9358-82ed91a9494a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol R2 [R_33R_0402]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 1.2319
+                            },
+                            "uuid": "dc720f16-e785-5a2f-b76b-511603a8368c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroResistors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol R2 [R_33R_0402]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 1.2319
+                            },
+                            "uuid": "dc720f16-e785-5a2f-b76b-511603a8368c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol R3 [R_33R_0402]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 1.2573
+                            },
+                            "uuid": "37e2679e-8446-5b3a-a040-5cc871bd4ea3"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroResistors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol R3 [R_33R_0402]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 1.2573
+                            },
+                            "uuid": "37e2679e-8446-5b3a-a040-5cc871bd4ea3"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol R193 [R_49R9_0402]",
+                            "pos": {
+                                "x": 1.8288,
+                                "y": 0.8763
+                            },
+                            "uuid": "9fadd326-52bb-5634-80f9-1f72a95ca714"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroResistors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol R193 [R_49R9_0402]",
+                            "pos": {
+                                "x": 1.8288,
+                                "y": 0.8763
+                            },
+                            "uuid": "9fadd326-52bb-5634-80f9-1f72a95ca714"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol R191 [R_49R9_0402]",
+                            "pos": {
+                                "x": 2.032,
+                                "y": 0.8763
+                            },
+                            "uuid": "cc1f3ee2-5e43-559a-b88d-638e02dd63bc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroResistors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol R191 [R_49R9_0402]",
+                            "pos": {
+                                "x": 2.032,
+                                "y": 0.8763
+                            },
+                            "uuid": "cc1f3ee2-5e43-559a-b88d-638e02dd63bc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol R5 [R_49R9_0402]",
+                            "pos": {
+                                "x": 1.8288,
+                                "y": 1.2827
+                            },
+                            "uuid": "9832678d-2244-5b6b-bc32-0de5aad5e9ec"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroResistors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol R5 [R_49R9_0402]",
+                            "pos": {
+                                "x": 1.8288,
+                                "y": 1.2827
+                            },
+                            "uuid": "9832678d-2244-5b6b-bc32-0de5aad5e9ec"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'antmicro-footprints'",
+                    "items": [
+                        {
+                            "description": "Symbol R4 [R_49R9_0402]",
+                            "pos": {
+                                "x": 2.032,
+                                "y": 1.2827
+                            },
+                            "uuid": "11d742a5-39e4-534b-bc4f-2bf916c303f4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'antmicroResistors0402'",
+                    "items": [
+                        {
+                            "description": "Symbol R4 [R_49R9_0402]",
+                            "pos": {
+                                "x": 2.032,
+                                "y": 1.2827
+                            },
+                            "uuid": "11d742a5-39e4-534b-bc4f-2bf916c303f4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                }
+            ]
+        }
+    ],
+    "source": "jetson_agx_thor_baseboard_som_io2_blk0.kicad_sch"
+}

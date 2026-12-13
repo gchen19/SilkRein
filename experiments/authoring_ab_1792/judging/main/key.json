@@ -1,0 +1,156 @@
+{
+ "pair_01": {
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "A",
+  "right": "Br",
+  "control": false
+ },
+ "pair_02": {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "D",
+  "right": "A",
+  "control": false
+ },
+ "pair_03": {
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "A",
+  "right": "C",
+  "control": false
+ },
+ "pair_04": {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "C",
+  "right": "B",
+  "control": false
+ },
+ "pair_05": {
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "C",
+  "right": "Br",
+  "control": false
+ },
+ "pair_06": {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "Br",
+  "right": "A",
+  "control": false
+ },
+ "pair_07": {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "A",
+  "right": "C",
+  "control": false
+ },
+ "pair_08": {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "A",
+  "right": "C",
+  "control": false
+ },
+ "pair_09": {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "B",
+  "right": "B",
+  "control": true
+ },
+ "pair_10": {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "D",
+  "right": "C",
+  "control": false
+ },
+ "pair_11": {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "D",
+  "right": "A",
+  "control": false
+ },
+ "pair_12": {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "C",
+  "right": "D",
+  "control": false
+ },
+ "pair_13": {
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "A",
+  "right": "C",
+  "control": false
+ },
+ "pair_14": {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "B",
+  "right": "D",
+  "control": false
+ },
+ "pair_15": {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "Br",
+  "right": "C",
+  "control": false
+ },
+ "pair_16": {
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "C",
+  "right": "C",
+  "control": true
+ },
+ "pair_17": {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "D",
+  "right": "D",
+  "control": true
+ },
+ "pair_18": {
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "C",
+  "right": "B",
+  "control": false
+ },
+ "pair_19": {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "D",
+  "right": "Br",
+  "control": false
+ },
+ "pair_20": {
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "B",
+  "right": "A",
+  "control": false
+ },
+ "pair_21": {
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "Br",
+  "right": "Br",
+  "control": true
+ },
+ "pair_22": {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "A",
+  "right": "B",
+  "control": false
+ }
+}

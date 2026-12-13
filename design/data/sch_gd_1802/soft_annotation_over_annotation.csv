@@ -1,0 +1,15 @@
+fixture,item_a,item_b,scorer_area_mm2,svg_ink_mm2,min_pen_clearance_mm,verdict
+adp5052,[Reference] C4,[Value] 100k,3.148,0.42872,-0.1524,REAL
+adp5052,[Reference] L1,[Value] 100k,4.173,0.41225,-0.1524,REAL
+crystal_damping_r,[Value] 1k,[Value] 12MHz,2.724,0.21405,-0.1524,REAL
+diff_pair_mirror,driver,[Reference] Cdrv,7.837,0.00000,+3.4864,PHANTOM
+opamp_noninverting,amp,[Value] 100nF,9.669,0.00000,+12.3677,PHANTOM
+opamp_sallen_key,filter,[Value] 100nF,9.669,0.00000,+46.3777,PHANTOM
+opamp_summing,summer,[Value] 100nF,9.669,0.00000,+14.8467,PHANTOM
+tps546c23,[Value] 10uF,[Value] 10uF,1.372,0.08007,-0.1521,REAL
+tps546c23,[Reference] R3,[Value] 10k,1.037,0.02057,-0.1524,REAL
+tps59124,[Value] 100uF,[Value] 1uH,1.274,0.09182,-0.1044,REAL
+tps59124,[Value] 100uF,[Value] 26.7k,1.457,0.10126,-0.1524,REAL
+tps7h4012,[Reference] C2,[Value] 0.1uF,1.145,0.10266,-0.1522,REAL
+tps7h4012,[Value] 1uF,[Value] 100k,3.419,0.36460,-0.1524,REAL
+usb_front_end_c,usb,[Value] USBLC6-2SC6,16.904,0.00000,+65.9114,PHANTOM

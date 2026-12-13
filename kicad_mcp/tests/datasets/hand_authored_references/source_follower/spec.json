@@ -1,0 +1,37 @@
+{
+  "_comment": "Source follower / common-drain buffer (research note design/greenfield/motif_library/research/bjt_mosfet_stages.md motif #4). An N-MOSFET Q1 whose DRAIN ties DIRECTLY to the +5V rail (the 'common' terminal, AC-grounded through the supply), GATE driven from the LEFT by the input through the gate series-R Rg, and SOURCE taken as the OUTPUT node: the source carries a load resistor Rs to GND AND an output coupling cap Cout to the OUT port. The DEFINING feature vs a common-source amp (motif #5) is that the OUTPUT is taken at the SOURCE, not the drain; and vs a low-side switch (motif #1) the source is NOT tied directly to GND (it reaches GND only through Rs) and the drain sits directly on the rail rather than through a load. Real symbols (NOT Conn_01x03 stand-ins): Device:Q_NMOS letter pads G/S/D; the emitter resolves terminals by NET ROLE (drain->rail, source->Rs->GND + output, gate<-Rg), NEVER by pad string. Idiomatic: Q1 vertical, drain UP to the rail, source DOWN to the output node, gate from the LEFT through Rg, Rs pull-down straight to GND beneath the source, Cout off the source to the right toward OUT.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "Q1", "value": "BSS138",
+      "symbol": "Device:Q_NMOS", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "buffer", "sheet": "main",
+      "at_mm": [120.0, 100.0],
+      "purpose": "Source-follower N-MOSFET. Terminals resolved by net role: drain->+5V rail directly (common drain), source->output node (Rs to GND + Cout to OUT), gate<-Rg. Pads are letters G/S/D." },
+
+    { "ref": "Rg", "value": "1k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "buffer", "sheet": "main",
+      "at_mm": [104.0, 100.0], "rotation_deg": 90.0,
+      "purpose": "Gate series resistor: IN port -> Rg -> Q1 gate. Damps gate ringing / sets input series-Z." },
+
+    { "ref": "Rs", "value": "10k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "buffer", "sheet": "main",
+      "at_mm": [120.0, 116.0], "rotation_deg": 0.0,
+      "purpose": "Source load resistor: Q1 source -> Rs -> GND. The follower's output sinks through this to GND." },
+
+    { "ref": "Cout", "value": "1u",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "buffer", "sheet": "main",
+      "at_mm": [130.0, 108.0], "rotation_deg": 90.0,
+      "purpose": "Output coupling cap: Q1 source (VOUT) -> Cout -> OUT port. The OUTPUT is taken at the SOURCE -- the defining follower feature." }
+  ],
+  "nets": [
+    { "name": "IN",   "nodes": [["Rg", "1"]], "driver": "Rg/1" },
+    { "name": "GATE", "nodes": [["Rg", "2"], ["Q1", "G"]] },
+    { "name": "+5V",  "nodes": [["Q1", "D"]] },
+    { "name": "VOUT", "nodes": [["Q1", "S"], ["Rs", "1"], ["Cout", "1"]] },
+    { "name": "GND",  "nodes": [["Rs", "2"]] },
+    { "name": "OUT",  "nodes": [["Cout", "2"]], "driver": "Cout/2" }
+  ]
+}

@@ -1,0 +1,442 @@
+{
+ "b1_pair_01": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Appears largely routed (RP2040, flash, USB-C, LDO, crystal present) but there is no ground pour\u2014GND/3V3 are carried as long wide bottom traces with several vias that look dangling\u2014decoupling caps are clustered beside the MCU rather than at the pins, and the silkscreen is heavily overlapping and cluttered.",
+   "scores": {
+    "craft": 4,
+    "electrical": 4,
+    "manufacturable": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "Routing appears complete with no obvious shorts, but many bottom-layer vias float with no visible ground pour (ground return relies on a few wide traces), several RP2040 decoupling caps (C5/C6 100nF) sit far from the IC, and silkscreen values overlap traces/pads making it hard to read.",
+   "scores": {
+    "craft": 5,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  }
+ },
+ "b1_pair_02": {
+  "LEFT": {
+   "overall": 4,
+   "reason": "Appears fully routed with a bottom ground pour, but vias sit on/against J1 and J2 through-hole pads (likely DRC hits), C10 decoupling is far from the ADS1115 with no visible cap at the op-amp, the 3.3V feed snakes a long diagonal path, and the silkscreen is badly overlapping while half the board is empty.",
+   "scores": {
+    "craft": 3,
+    "electrical": 4,
+    "manufacturable": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 4,
+   "reason": "J2 HOST header hangs past the right board edge (pads outside outline, unbuildable as drawn); routing otherwise complete with solid bottom ground, but U2 decoupling C10 is far from the ADS1115, placement is sprawled on an oversized board with loose diagonal tracks, many vias, and overlapping silkscreen values.",
+   "scores": {
+    "craft": 4,
+    "electrical": 5,
+    "manufacturable": 4
+   }
+  }
+ },
+ "b1_pair_03": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Mix of redundant net labels and direct wires into the ADS1115 with crossing verticals near AIN1-3 pins and a floating ADC3 label is ambiguous, J2/J1 use inconsistent plain-text vs label shapes; many labels (AIN1_F, COM, AMPx, SDA/ALERT at J2, SCL near R19) overlap wires and pin numbers, though the four-channel left-to-right structure and power block are reasonably organised.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 6,
+    "text": 4
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "Several ambiguous spots: the vertical ADC4 wire runs through the ADC3 label, AMP/FB net labels sit directly on top of wires at junctions, the shared x=333 bus between R5/R9 and the stacked AIN3/AIN4_RAW labels at J1 make channel sourcing unclear, and R15's hooked ground run is odd; many rotated labels (COM, AIN_RAW, ADC2, U1E pins) and PWR/C10 text crowding hurt legibility, though the four channel blocks, ADC and supply section are otherwise recognisably organised left-to-right.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 6,
+    "text": 6
+   }
+  }
+ },
+ "b1_pair_04": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Appears fully routed with no obvious shorts, but long diagonal B.Cu traces from the RP2040 to both headers slice up any ground return, decoupling caps are clustered a bit off the RP2040 pins, the USB pair isn't routed as a tight pair, and the silkscreen is heavily overlapping and unreadable with lots of wasted board area.",
+   "scores": {
+    "craft": 4,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 4,
+   "reason": "Mostly routed with a top pour and wide power traces, but the RED LED/R10 and a few pads appear unconnected, decoupling caps sit a cluster away from the RP2040 pins behind vias, USB D+/D- are not run as a tight pair, the pour is heavily sliced by long diagonal traces with many vias, and silkscreen labels overlap pads and each other.",
+   "scores": {
+    "craft": 4,
+    "electrical": 4,
+    "manufacturable": 5
+   }
+  }
+ },
+ "b1_pair_05": {
+  "LEFT": {
+   "overall": 2,
+   "reason": "Severe overlaps around the ADC/regulator block (U3 pins buried under R4/C2/R8/AIN labels, J1 labels stacked on the connector, +3V3 symbols colliding with C10/C12/R20), capacitor bodies drawn across op-amp input wires, and unreadable net labels; blocks are scattered with long detours and wires routed through component areas.",
+   "scores": {
+    "connectivity": 2,
+    "flow": 3,
+    "text": 2
+   }
+  },
+  "RIGHT": {
+   "overall": 1,
+   "reason": "Dozens of long diagonal wires criss-cross the whole sheet, passing through component bodies and pins (ADS1115, op-amps, diodes), with ambiguous crossings and wires leaving the sheet border; labels, values and refs overlap each other and bodies (R4/R8, ADC labels, D2/D4 pin text, R1/10k); no discernible functional blocks or left-to-right flow.",
+   "scores": {
+    "connectivity": 1,
+    "flow": 1,
+    "text": 2
+   }
+  }
+ },
+ "b1_pair_06": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Appears fully routed with ground pours on both sides and no obvious shorts, but routing uses long perimeter loops around U1 and the regulator instead of direct paths, power traces are thin, analog inputs travel far across the board, odd two-via stub traces on the bottom, and the silkscreen is cluttered with heavily overlapping value/reference labels.",
+   "scores": {
+    "craft": 4,
+    "electrical": 5,
+    "manufacturable": 7
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "Appears fully routed with a solid bottom ground plane and reasonably placed decoupling, but the top-side routing around the op-amp and clamp diodes is a jagged spaghetti of diagonals and stub vias, and the silkscreen is badly cluttered with overlapping refdes/value text (BAT54S, 10nF, R-labels colliding), hurting readability and craft.",
+   "scores": {
+    "craft": 4,
+    "electrical": 6,
+    "manufacturable": 7
+   }
+  }
+ },
+ "b1_pair_07": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Appears fully routed with a bottom ground pour, but the fan-out is a tangle of long diagonal traces that slice the ground plane, decoupling caps are scattered below the RP2040 rather than tight to each supply pin, the flash sits far from the MCU, and silkscreen labels overlap heavily.",
+   "scores": {
+    "craft": 4,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "Appears fully routed with top ground pour, but the pour is badly fragmented by dozens of long GPIO traces, decoupling caps are grouped in a row several mm from the RP2040 rather than at the pins, USB pair and flash runs are long, and silkscreen labels (C6/C9/100nF, crystal caps) overlap and are unreadable.",
+   "scores": {
+    "craft": 4,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  }
+ },
+ "b1_pair_08": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Several ambiguous spots (vertical CC1/CC2 labels laid over the R2/R3 wires, rotated +3V3 symbol crowding J3 pins 17-18, unclear R6/R7 junctions on QSPI_SS, DVDD pin 23 with no visible connection) and heavy label-on-wire overlap (U1 power pins, C5/C14 refs, GPIO zig-zag labels, USB_CONN_DP at J1), though the block layout (USB left, MCU centre, headers right, decoupling grouped) is sensible.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 6,
+    "text": 4
+   }
+  },
+  "RIGHT": {
+   "overall": 7,
+   "reason": "Clear titled functional blocks with sensible left-to-right flow and consistent supply/ground orientation; connectivity reads unambiguously except for the cramped USBLC6 ESD area where stacked USB_CONN_DP/DM labels crowd the pin numbers, and text legibility suffers from small crowded labels (crystal 12MHz value and pin numbers, HOLD/RESET/IO3 running past the flash body, U1 refdes amid supply wires).",
+   "scores": {
+    "connectivity": 8,
+    "flow": 8,
+    "text": 6
+   }
+  }
+ },
+ "b1_pair_09": {
+  "LEFT": {
+   "overall": 4,
+   "reason": "Appears fully routed with a bottom ground pour, but C10 decoupling sits far from the ADC, I2C runs are long diagonals, placement is crammed into one corner of an oversized board with heavily overlapping unreadable silkscreen, meandering traces and many vias.",
+   "scores": {
+    "craft": 3,
+    "electrical": 4,
+    "manufacturable": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 1,
+   "reason": "Footprints for the AMS1117, MCP3004 and header are stacked on top of each other with merged/shorted pads, no routed traces, and overlapping silkscreen \u2014 unbuildable and essentially unrouted.",
+   "scores": {
+    "craft": 1,
+    "electrical": 1,
+    "manufacturable": 1
+   }
+  }
+ },
+ "b1_pair_10": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Mostly routed with a bottom ground pour, but the F.Cu routing is tangled around U1/U2 with tracks squeezed between pads and apparent clearance/possible missing connections, long diagonal bottom traces slice the ground pour, power paths are thin, and placement is sprawling with overlapping silkscreen labels.",
+   "scores": {
+    "craft": 4,
+    "electrical": 5,
+    "manufacturable": 5
+   }
+  },
+  "RIGHT": {
+   "overall": 2,
+   "reason": "Large fraction of pads (U2, U3, D1, R17, C11/C12, many passives) have no copper connections so the board is clearly unrouted; no ground pour, bizarre large loop traces around the perimeter on both layers, and decoupling/regulator caps left unconnected despite tidy symmetric placement.",
+   "scores": {
+    "craft": 3,
+    "electrical": 2,
+    "manufacturable": 2
+   }
+  }
+ },
+ "b1_pair_11": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Appears fully routed with a bottom ground pour, but the pour is sliced by long diagonal traces on both layers, decoupling/flash routing is loose and sprawling, USB pair is not tightly coupled, and silkscreen labels heavily overlap components and each other.",
+   "scores": {
+    "craft": 4,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "Appears fully routed with no obvious shorts, but there is no visible ground pour (many vias dangle on the bottom layer), decoupling and USB paths are only moderately tight, the USB/ESD routing is long and convoluted, and silkscreen labels overlap heavily making it cluttered.",
+   "scores": {
+    "craft": 4,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  }
+ },
+ "b1_pair_12": {
+  "LEFT": {
+   "overall": 6,
+   "reason": "Well-organised titled blocks with good left-to-right flow, but the USBLC6 ESD section has net labels, pin numbers and part name piled on top of each other making its connections hard to read, the ADS1115 input wiring and BAT54S clamp areas are cramped with crossings and tiny pin text, and the RP2040 top supply pins are crowded.",
+   "scores": {
+    "connectivity": 6,
+    "flow": 8,
+    "text": 5
+   }
+  },
+  "RIGHT": {
+   "overall": 4,
+   "reason": "Clear functional blocks and sensible overall layout, but many crowded/overlapping labels (e.g. '+3V3C4', 'SCL' over pin names, 'R6' on 'QSPI_SS', '+5V'/'+3V3' at J3/J4 pins, 'ANALOG_IN' floating by J3) and power symbols placed hard against op-amp input pins and header pins create ambiguous connectivity for the reader.",
+   "scores": {
+    "connectivity": 4,
+    "flow": 6,
+    "text": 4
+   }
+  }
+ },
+ "b1_pair_13": {
+  "LEFT": {
+   "overall": 4,
+   "reason": "Appears fully routed with decoupling and crystal placed near the RP2040, but the bottom ground pour is carved into isolated slivers by a large X of long diagonal traces, USB pair isn't routed as a tight pair, and the top is a tangle of meandering tracks with silkscreen text overlapping pads and components.",
+   "scores": {
+    "craft": 3,
+    "electrical": 4,
+    "manufacturable": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "RP2040-class board appears fully routed with no obvious shorts or open nets, but the QFN fanout is extremely tight, USB D+/D- take a long detour around the series resistors, bottom ground pour is sliced by many long diagonal signal traces, and silkscreen refs/values overlap badly (C6/C5, C1/C9, R2/R3) making the board look cluttered.",
+   "scores": {
+    "craft": 4,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  }
+ },
+ "b1_pair_14": {
+  "LEFT": {
+   "overall": 6,
+   "reason": "Clear left-to-right block layout with labelled sections, but the J1 fan-out and the ADC1-4 feeds into the ADS1115 use near-collinear vertical segments with tiny gaps and an uncoloured crossing that could be misread as joined, and the BAT54S pin names/numbers and C9 value crowd the symbols.",
+   "scores": {
+    "connectivity": 6,
+    "flow": 8,
+    "text": 7
+   }
+  },
+  "RIGHT": {
+   "overall": 3,
+   "reason": "Net labels are dropped on top of resistor bodies (R1/R5/R9/R13, R18/R19) and op-amp pins, the SDA label collides with a +3V3 symbol above C10, and ADC/AIN labels and diode pin text overlap the ADS1115 pin names and clamp-diode bodies, making several attachments ambiguous and much of the text unreadable; block layout (inputs left, ADC/host right) is otherwise sensible.",
+   "scores": {
+    "connectivity": 3,
+    "flow": 5,
+    "text": 2
+   }
+  }
+ },
+ "b1_pair_15": {
+  "LEFT": {
+   "overall": 7,
+   "reason": "Clear four-channel left-to-right flow with ADC, host and power blocks well separated, but the ADC1\u2013ADC4 wires converge in a cramped crossing bundle at the ADS1115 inputs (near-collinear verticals, multiple undotted crossings) and J1 fan-out crosses itself; BAT54S pin text (A/COM/K/numbers) is tiny and crowded against the symbol.",
+   "scores": {
+    "connectivity": 7,
+    "flow": 8,
+    "text": 7
+   }
+  },
+  "RIGHT": {
+   "overall": 4,
+   "reason": "ADC1 and U1C/ADC3 feed wires run on the same vertical track into the ADS1115 and look merged, pull-ups R19/R20 overlap the SCL/ALERT labels so their attachment is unclear, J2 mixes plain text and net labels; heavy text collisions (COM/K/A on diodes, C7-13, AMP labels on resistors) while block layout is otherwise reasonable.",
+   "scores": {
+    "connectivity": 4,
+    "flow": 5,
+    "text": 3
+   }
+  }
+ },
+ "b1_pair_16": {
+  "LEFT": {
+   "overall": 3,
+   "reason": "Several ambiguous/misleading junctions (labels stacked on J4 pins GPIO16-21 overlapping each other, GPIO11-15 labels overlapping the RP2040 pins and wires, wires routing through label fields near U6A/U7, BOOTSEL label running through SW1); heavy text overlap on decoupling caps (C7/C8/C9 values collide), U5/U3/U6E/U7 pin names and refs collide with values and nets; blocks are recognisable but connector J4 wiring is a tangle and power sections scattered.",
+   "scores": {
+    "connectivity": 3,
+    "flow": 5,
+    "text": 3
+   }
+  },
+  "RIGHT": {
+   "overall": 6,
+   "reason": "Well-organised titled blocks with clear left-to-right flow and supplies up/ground down, but the USB ESD part (U4) is buried under overlapping net labels and its value text, and several labels (ADS1115 ALERT/RDY, flash HOLD/RESET/IO3, LDO GND, clamp pin numbers) collide with symbol bodies, making a few pin connections hard to read with confidence.",
+   "scores": {
+    "connectivity": 6,
+    "flow": 8,
+    "text": 5
+   }
+  }
+ },
+ "b1_pair_17": {
+  "LEFT": {
+   "overall": 8,
+   "reason": "Clean, repeated channel blocks with clear junctions and left-to-right flow (inputs \u2192 filter/amp \u2192 ADC \u2192 host); only minor nits such as net labels (AMPx, FBx) hanging off junctions and the clamp-diode centre tap being slightly cramped against the signal wire.",
+   "scores": {
+    "connectivity": 8,
+    "flow": 8,
+    "text": 8
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "Four channels stack neatly left-to-right, but the J1 input fan-out runs wires through the AIN_RAW net labels (ambiguous whether pins 1-3 are shorted or routed), rotated side-pointing ground symbols on D2-D5/U1E/R15 look like dangling pins, vertical COM pin names sit on wires, and several texts collide (C7 100nF over R13 10k, U2 over pin 10, AMS1117 over +5V, D1 pin over PWR).",
+   "scores": {
+    "connectivity": 5,
+    "flow": 6,
+    "text": 5
+   }
+  }
+ },
+ "b1_pair_18": {
+  "LEFT": {
+   "overall": 7,
+   "reason": "Simple NFC-style coil with connector is fully routed and buildable (inner tap brought out via bottom layer), but the feed traces zig-zag needlessly across each other and a stray silkscreen footprint outline sits in the coil centre, hurting tidiness.",
+   "scores": {
+    "craft": 5,
+    "electrical": 7,
+    "manufacturable": 8
+   }
+  },
+  "RIGHT": {
+   "overall": 1,
+   "reason": "All components are piled on top of each other outside the empty board outline with no routing at all \u2014 overlapping footprints, an empty board, and nothing connected make it completely unbuildable.",
+   "scores": {
+    "craft": 1,
+    "electrical": 1,
+    "manufacturable": 1
+   }
+  }
+ },
+ "b1_pair_19": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Trivial single-connector drawing; the ANT net label sits ambiguously near pin 2 with pins drawn as short stubs and the second pin apparently floating without any visible wire or no-connect, and the reference/value text crowds the symbol.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 5,
+    "text": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 4,
+   "reason": "A single 2-pin connector with net label 'ANT' crowding pin 2's number and pin 1 apparently unconnected with no no-connect flag; text overlaps and the stub is ambiguous, though little else exists to misread.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 5,
+    "text": 4
+   }
+  }
+ },
+ "b1_pair_20": {
+  "LEFT": {
+   "overall": 4,
+   "reason": "J1 pin-4 ground symbol sits on/next to the long AIN4_RAW drop wire so channel 4 looks grounded, and the FB1-4 feedback labels float beside R3/R7/R11/R15 with no visible wire to the inverting node; text is mostly readable but COM/Dx and R13 10k/C7 100nF crowd each other; left-to-right flow is otherwise sensible with odd detours (label-only feedback, R15 sideways ground).",
+   "scores": {
+    "connectivity": 4,
+    "flow": 6,
+    "text": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "Clear four-channel left-to-right layout, but channel D's bottom wire makes R15's ground, C7's ground and R14's feedback return look like one continuous net, J1 fanout wires are crowded and hard to trace, AIN2/AIN3 verticals run through the C4 '10nF' label, pin-3 numbers overlap 'COM' on every BAT54S, and C7's value sits on R13's label.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 7,
+    "text": 5
+   }
+  }
+ },
+ "b1_pair_21": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Blocks are well separated with sensible left-to-right flow, but J3 has ambiguous no-connect marks and a floating ANALOG_IN label near GPIO4/5 wires, GPIO25 label sits inline on a wire, and many labels/values overlap parts (BOOT/C22, BUCK_VCC/C23, LED_PWR/R10, AFE op-amp pin numbers and capacitor values, crowded +3V3/+1V1 symbols above the RP2040).",
+   "scores": {
+    "connectivity": 6,
+    "flow": 7,
+    "text": 5
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "No outright wiring errors, but many cramped/overlapping texts (+3V3 stacked on RP2040 pins 43/48 and 45/23, '+3V3C4' at the LDO, 100nF values straddling decoupling-cap wires, vertical BOOTSEL/SW1, QSPI_SS, OPAMP/AIN_F labels sitting on junctions, R4/R5/27 refs ambiguously placed on the USB resistors) and some ambiguous spots (COM/BAT54S protection labels, J6 pin 4 routing to a far-away AIN4_RAW) reduce clarity despite sensible functional blocks.",
+   "scores": {
+    "connectivity": 6,
+    "flow": 6,
+    "text": 4
+   }
+  }
+ },
+ "b1_pair_22": {
+  "LEFT": {
+   "overall": 3,
+   "reason": "Net labels and power symbols are stamped directly over resistor/capacitor/diode bodies and pin names (AIN_RAW over R1/R5/R9/R13, FB over R3/R7, AMP over R2, ADC labels on C2/C4 and over ADS1115 pin names, SDA/SCL over R18/R19/J2), making attachment ambiguous and text largely illegible, although the four-channel left-to-right structure and power/ADC blocks are otherwise well organised.",
+   "scores": {
+    "connectivity": 3,
+    "flow": 6,
+    "text": 2
+   }
+  },
+  "RIGHT": {
+   "overall": 3,
+   "reason": "Net labels sit on top of component bodies and pin names (AINx_RAW/AINx_F on R1/R5/R9/R13, ADC1-4 over the ADS1115 AIN pins, BAV99 pin text, R4/ADC1, '10k +3V3' at U1E), making attachments ambiguous and much text unreadable; the left-to-right channel layout and repeated blocks are otherwise reasonably organised but the I2C pull-ups/decoupling around U2 are scattered.",
+   "scores": {
+    "connectivity": 4,
+    "flow": 6,
+    "text": 2
+   }
+  }
+ }
+}

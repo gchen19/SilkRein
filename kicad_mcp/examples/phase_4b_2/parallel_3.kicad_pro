@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "filename": "parallel_3.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "5d4b8cb6-8b6a-59c1-812e-41410903fe84",
+      "Root"
+    ]
+  ],
+  "board": {},
+  "boards": [],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "text_variables": {}
+}

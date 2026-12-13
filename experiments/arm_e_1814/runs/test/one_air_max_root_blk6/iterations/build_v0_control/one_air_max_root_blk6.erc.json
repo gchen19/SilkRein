@@ -1,0 +1,66 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-10-05T10:07:32",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/e1959063-1e83-58a0-8a0c-1f27c9b422f0",
+            "violations": [
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol R5 Pin 1 [1, Input, Line]",
+                            "pos": {
+                                "x": 1.2446,
+                                "y": 1.0541
+                            },
+                            "uuid": "fb668db0-c97f-5d73-bda0-a72dffcf18f3"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                },
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol R7 Pin 2 [2, Input, Line]",
+                            "pos": {
+                                "x": 1.7145,
+                                "y": 1.0033
+                            },
+                            "uuid": "8397a01a-9ae4-5a8a-9dc1-bb3dfb91651e"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                }
+            ]
+        }
+    ],
+    "source": "one_air_max_root_blk6.kicad_sch"
+}

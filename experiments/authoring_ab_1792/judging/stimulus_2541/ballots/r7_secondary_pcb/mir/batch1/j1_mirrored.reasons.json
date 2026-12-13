@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Both sides show the same placement, routing and layer usage on every panel, and no meaningful difference between them is visible.",
+ "b1_pair_02": "RIGHT looks under-routed: the flash, the decoupling caps and several parts have few or no connecting tracks, and the caps sit far from U1. LEFT is crowded but appears fully routed, with its decoupling caps and crystal clustered tight around the RP2040.",
+ "b1_pair_03": "RIGHT has a more orderly, spread-out placement with readable silkscreen and tidy routing. LEFT is crammed: overlapping labels, dense tangled tracks around U1, and an odd thick blob track near C8 that looks suspect.",
+ "b1_pair_04": "The two layouts look identical, with the same placement, routing, vias and pours on both layers, so there is no meaningful difference to judge.",
+ "b1_pair_05": "LEFT has a more orderly, legible layout, with the crystal and decoupling grouped cleanly around the MCU and tidy routing. RIGHT packs parts tightly around U1 and the regulator, with heavily overlapping silkscreen and possibly overlapping footprints, plus tangled, jogging traces near the headers.",
+ "b1_pair_06": "The two layouts look identical: the same placement, the same routing on F.Cu and B.Cu, and the same vias and pours, with no visible functional or craft difference.",
+ "b1_pair_07": "RIGHT has clearer functional zoning, with the analog section kept apart from the MCU and power. Its routing is more orderly. LEFT is crammed, with crowded overlapping silkscreen and tangled dense routing.",
+ "b1_pair_08": "RIGHT keeps both inner layers as unbroken planes, routes signals only on the outer layers, and has a cleaner sectioned placement. LEFT cuts up In2 with long signal runs and has a dense, crossing tangle of tracks around the MCU.",
+ "b1_pair_09": "The LEFT and RIGHT layouts look identical in placement, routing, vias and pours on every layer, so there is no meaningful difference to judge.",
+ "b1_pair_10": "LEFT is cramped, with overlapping silkscreen and parts packed so tightly that clearance looks doubtful, and its HOST connector sits inset from the edge. RIGHT has orderly, readable placement, 45\u00b0 routing and both connectors on the board edges, though its tracks are longer.",
+ "b1_pair_11": "Both boards look routable. LEFT keeps two solid inner planes, places decoupling caps directly under the MCU on the back, and packs parts more compactly. RIGHT is more sprawling, with long criss-crossing tracks, and gives up the second inner plane to signal routing.",
+ "b1_pair_12": "LEFT packs its parts so tightly that silkscreen labels pile on top of each other, and footprints around the op-amp and ADC look close to colliding. RIGHT is spread out more evenly and is clearly readable, with its regulator caps placed sensibly, though it uses a larger board, longer routes and has an odd void in the bottom pour.",
+ "b1_pair_13": "LEFT has a more compact, orderly placement with readable silkscreen, regulator caps close to U3, and connectors on the board edges. RIGHT is a wider board with parts packed tightly around U1, heavily overlapping silkscreen and more meandering long tracks."
+}

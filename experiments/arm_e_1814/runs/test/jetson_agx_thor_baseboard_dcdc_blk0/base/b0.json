@@ -1,0 +1,158 @@
+{
+ "sch": "base/b0.kicad_sch",
+ "seconds": 253.4,
+ "parity": true,
+ "total": 26,
+ "matched": 26,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {
+  "pin_not_connected": 1
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "C197",
+    "owns_refs": [
+     "C197"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C217",
+    "owns_refs": [
+     "C217"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C267",
+    "owns_refs": [
+     "C267"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C271",
+    "owns_refs": [
+     "C271"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C387",
+    "owns_refs": [
+     "C387"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C42",
+    "owns_refs": [
+     "C42"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C45",
+    "owns_refs": [
+     "C45"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C48",
+    "owns_refs": [
+     "C48"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C52",
+    "owns_refs": [
+     "C52"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C55",
+    "owns_refs": [
+     "C55"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C63",
+    "owns_refs": [
+     "C63"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C66",
+    "owns_refs": [
+     "C66"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C69",
+    "owns_refs": [
+     "C69"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C72",
+    "owns_refs": [
+     "C72"
+    ],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [
+   "C382",
+   "C383",
+   "C384",
+   "C59",
+   "D62",
+   "D8",
+   "D9",
+   "L1",
+   "R258",
+   "R314",
+   "R315",
+   "R316",
+   "R36",
+   "R366",
+   "R367",
+   "R368",
+   "R369",
+   "R37",
+   "R42",
+   "R52",
+   "R53",
+   "R77",
+   "U12",
+   "U50",
+   "U60",
+   "U76"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ }
+}

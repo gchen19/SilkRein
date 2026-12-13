@@ -1,0 +1,92 @@
+{
+  "part_number": "LM7805",
+  "package_family": "TO-220",
+  "pin_count": 3,
+  "body_mm": {
+    "width": "TODO",
+    "length": "TODO"
+  },
+  "pitch_mm": 2.54,
+  "pads": [
+    {
+      "number": "1",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "2",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    },
+    {
+      "number": "3",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "oval",
+      "drill_mm": "TODO_DRILL",
+      "layers": [
+        "*.Cu",
+        "*.Mask"
+      ]
+    }
+  ],
+  "exposed_pad": null,
+  "ball_grid": null,
+  "pins": [
+    {
+      "number": "1",
+      "name": "IN",
+      "function": "power_in",
+      "evidence": "TODO p1 pin description: 'Input: unregulated DC, up to 35V'",
+      "confidence": "high",
+      "power_rail_hint": "VIN"
+    },
+    {
+      "number": "2",
+      "name": "GND",
+      "function": "ground",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "high"
+    },
+    {
+      "number": "3",
+      "name": "OUT",
+      "function": "power_out",
+      "evidence": "TODO: 'regulated 5V output, up to 1A'",
+      "confidence": "high",
+      "power_rail_hint": "+5V"
+    }
+  ],
+  "source_citations": [],
+  "notes": ""
+}

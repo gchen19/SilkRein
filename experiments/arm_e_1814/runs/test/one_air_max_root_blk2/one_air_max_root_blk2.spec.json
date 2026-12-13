@@ -1,0 +1,828 @@
+{
+ "_comment": "#1777 sealed-large candidate: kicad_demos/openair-max/One-Air-Max.kicad_pro sheet / (blk2), 24 parts; nets from kicad-cli netlist, symbols from the sheet's lib_symbols.",
+ "_lib_symbols": {
+  "easyeda2kicad:CL05A105KP5NNNC": "\t(symbol \"easyeda2kicad:CL05A105KP5NNNC\"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 0 5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"CL05A105KP5NNNC\"\n\t\t\t(at 0 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"easyeda2kicad:C0402\"\n\t\t\t(at 0 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://lcsc.com/product-detail/Multilayer-Ceramic-Capacitors-MLCC-SMD-SMT_SAMSUNG_CL05A105KP5NNNC_1uF-105-10-10V_C14445.html\"\n\t\t\t(at 0 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"LCSC Part\" \"C14445\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CL05A105KP5NNNC_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -1.27 0) (xy -0.51 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -0.51 2.03) (xy -0.51 -2.03)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 0.51 2.03) (xy 0.51 -2.03)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 0.51 0) (xy 1.27 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at -3.81 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 3.81 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "easyeda2kicad:GRM155R61E225KE11D": "\t(symbol \"easyeda2kicad:GRM155R61E225KE11D\"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 0 10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"GRM155R61E225KE11D\"\n\t\t\t(at 0 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"easyeda2kicad:C0402\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://lcsc.com/product-detail/Multilayer-Ceramic-Capacitors-MLCC-SMD-SMT_Murata-Electronics-GRM155R61E225KE11D_C385032.html\"\n\t\t\t(at 0 -15.24 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"LCSC Part\" \"C385032\"\n\t\t\t(at 0 -17.78 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"GRM155R61E225KE11D_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.03 0.51) (xy 2.03 0.51)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 0 2.54) (xy 0 0.51)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 0 -0.51) (xy 0 -2.54)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.03 -0.51) (xy -2.03 -0.51)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin unspecified line\n\t\t\t\t(at 0 5.08 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin unspecified line\n\t\t\t\t(at 0 -5.08 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "easyeda2kicad:MR04X1002FTL": "\t(symbol \"easyeda2kicad:MR04X1002FTL\"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"R\"\n\t\t\t(at 0 5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"MR04X1002FTL\"\n\t\t\t(at 0 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"easyeda2kicad:R0402\"\n\t\t\t(at 0 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://lcsc.com/product-detail/Others_Huaxin-S-T-MR04X1002FTL_C327797.html\"\n\t\t\t(at 0 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"LCSC Part\" \"C327797\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"MR04X1002FTL_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -2.54 1.02)\n\t\t\t\t(end 2.54 -1.02)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin unspecified line\n\t\t\t\t(at -5.08 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin unspecified line\n\t\t\t\t(at 5.08 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "easyeda2kicad:TPS27081ADDCR": "\t(symbol \"easyeda2kicad:TPS27081ADDCR\"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"TPS27081ADDCR\"\n\t\t\t(at 0 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"easyeda2kicad:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR\"\n\t\t\t(at 0 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://lcsc.com/product-detail/PMIC-Power-Distribution-Switches_TI_TPS27081ADDCR_TPS27081ADDCR_C128404.html\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"LCSC Part\" \"C128404\"\n\t\t\t(at 0 -15.24 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"TPS27081ADDCR_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -12.7 5.59)\n\t\t\t\t(end 12.7 -5.59)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(circle\n\t\t\t\t(center -11.43 4.32)\n\t\t\t\t(radius 0.38)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(circle\n\t\t\t\t(center -11.43 4.32)\n\t\t\t\t(radius 0.38)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin unspecified line\n\t\t\t\t(at -15.24 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"R2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin unspecified line\n\t\t\t\t(at -15.24 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VOUT\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin unspecified line\n\t\t\t\t(at -15.24 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VOUT\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin unspecified line\n\t\t\t\t(at 15.24 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"R1/C1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin unspecified line\n\t\t\t\t(at 15.24 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"ON/OFF\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin unspecified line\n\t\t\t\t(at 15.24 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VIN\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)"
+ },
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "C66",
+     "2"
+    ],
+    [
+     "C73",
+     "2"
+    ],
+    [
+     "R66",
+     "2"
+    ],
+    [
+     "R67",
+     "2"
+    ],
+    [
+     "U15",
+     "4"
+    ],
+    [
+     "U17",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "C57",
+     "2"
+    ],
+    [
+     "C58",
+     "2"
+    ],
+    [
+     "C68",
+     "2"
+    ],
+    [
+     "C74",
+     "2"
+    ],
+    [
+     "R64",
+     "2"
+    ],
+    [
+     "R65",
+     "2"
+    ],
+    [
+     "R69",
+     "2"
+    ],
+    [
+     "R70",
+     "2"
+    ],
+    [
+     "U13",
+     "4"
+    ],
+    [
+     "U14",
+     "4"
+    ],
+    [
+     "U16",
+     "4"
+    ],
+    [
+     "U18",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "EN_CE",
+   "nodes": [
+    [
+     "U15",
+     "5"
+    ],
+    [
+     "U16",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "EN_CO2",
+   "nodes": [
+    [
+     "U14",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "EN_NO2",
+   "nodes": [
+    [
+     "U17",
+     "5"
+    ],
+    [
+     "U18",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "EN_PM",
+   "nodes": [
+    [
+     "U13",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "VOUT1",
+   "nodes": [
+    [
+     "C32",
+     "2"
+    ],
+    [
+     "U13",
+     "2"
+    ],
+    [
+     "U13",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "VOUT2",
+   "nodes": [
+    [
+     "C59",
+     "2"
+    ],
+    [
+     "U14",
+     "2"
+    ],
+    [
+     "U14",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "VOUT3",
+   "nodes": [
+    [
+     "C60",
+     "2"
+    ],
+    [
+     "U15",
+     "2"
+    ],
+    [
+     "U15",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "VOUT4",
+   "nodes": [
+    [
+     "C62",
+     "2"
+    ],
+    [
+     "U16",
+     "2"
+    ],
+    [
+     "U16",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "VOUT5",
+   "nodes": [
+    [
+     "C61",
+     "2"
+    ],
+    [
+     "U17",
+     "2"
+    ],
+    [
+     "U17",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "VOUT6",
+   "nodes": [
+    [
+     "C64",
+     "2"
+    ],
+    [
+     "U18",
+     "2"
+    ],
+    [
+     "U18",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C32",
+     "1"
+    ],
+    [
+     "C57",
+     "1"
+    ],
+    [
+     "C58",
+     "1"
+    ],
+    [
+     "C59",
+     "1"
+    ],
+    [
+     "C60",
+     "1"
+    ],
+    [
+     "C61",
+     "1"
+    ],
+    [
+     "C62",
+     "1"
+    ],
+    [
+     "C64",
+     "1"
+    ],
+    [
+     "C66",
+     "1"
+    ],
+    [
+     "C68",
+     "1"
+    ],
+    [
+     "C73",
+     "1"
+    ],
+    [
+     "C74",
+     "1"
+    ],
+    [
+     "U13",
+     "1"
+    ],
+    [
+     "U14",
+     "1"
+    ],
+    [
+     "U15",
+     "1"
+    ],
+    [
+     "U16",
+     "1"
+    ],
+    [
+     "U17",
+     "1"
+    ],
+    [
+     "U18",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U13-R1/C1)",
+   "nodes": [
+    [
+     "R64",
+     "1"
+    ],
+    [
+     "U13",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U14-R1/C1)",
+   "nodes": [
+    [
+     "R65",
+     "1"
+    ],
+    [
+     "U14",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U15-R1/C1)",
+   "nodes": [
+    [
+     "R66",
+     "1"
+    ],
+    [
+     "U15",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U16-R1/C1)",
+   "nodes": [
+    [
+     "R69",
+     "1"
+    ],
+    [
+     "U16",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U17-R1/C1)",
+   "nodes": [
+    [
+     "R67",
+     "1"
+    ],
+    [
+     "U17",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U18-R1/C1)",
+   "nodes": [
+    [
+     "R70",
+     "1"
+    ],
+    [
+     "U18",
+     "6"
+    ]
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C32",
+   "symbol": "easyeda2kicad:GRM155R61E225KE11D",
+   "value": "2.2uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C57",
+   "symbol": "easyeda2kicad:CL05A105KP5NNNC",
+   "value": "22uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C58",
+   "symbol": "easyeda2kicad:CL05A105KP5NNNC",
+   "value": "22uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C59",
+   "symbol": "easyeda2kicad:GRM155R61E225KE11D",
+   "value": "2.2uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C60",
+   "symbol": "easyeda2kicad:GRM155R61E225KE11D",
+   "value": "2.2uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C61",
+   "symbol": "easyeda2kicad:GRM155R61E225KE11D",
+   "value": "2.2uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C62",
+   "symbol": "easyeda2kicad:GRM155R61E225KE11D",
+   "value": "2.2uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C64",
+   "symbol": "easyeda2kicad:GRM155R61E225KE11D",
+   "value": "2.2uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C66",
+   "symbol": "easyeda2kicad:CL05A105KP5NNNC",
+   "value": "1uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C68",
+   "symbol": "easyeda2kicad:CL05A105KP5NNNC",
+   "value": "22uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C73",
+   "symbol": "easyeda2kicad:CL05A105KP5NNNC",
+   "value": "1uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:C0402",
+   "ref": "C74",
+   "symbol": "easyeda2kicad:CL05A105KP5NNNC",
+   "value": "22uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "easyeda2kicad:R0402",
+   "ref": "R64",
+   "symbol": "easyeda2kicad:MR04X1002FTL",
+   "value": "10K"
+  },
+  {
+   "footprint": "easyeda2kicad:R0402",
+   "ref": "R65",
+   "symbol": "easyeda2kicad:MR04X1002FTL",
+   "value": "10K"
+  },
+  {
+   "footprint": "easyeda2kicad:R0402",
+   "ref": "R66",
+   "symbol": "easyeda2kicad:MR04X1002FTL",
+   "value": "10K"
+  },
+  {
+   "footprint": "easyeda2kicad:R0402",
+   "ref": "R67",
+   "symbol": "easyeda2kicad:MR04X1002FTL",
+   "value": "10K"
+  },
+  {
+   "footprint": "easyeda2kicad:R0402",
+   "ref": "R69",
+   "symbol": "easyeda2kicad:MR04X1002FTL",
+   "value": "10K"
+  },
+  {
+   "footprint": "easyeda2kicad:R0402",
+   "ref": "R70",
+   "symbol": "easyeda2kicad:MR04X1002FTL",
+   "value": "10K"
+  },
+  {
+   "footprint": "easyeda2kicad:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+   "ref": "U13",
+   "symbol": "easyeda2kicad:TPS27081ADDCR",
+   "value": "TPS27081ADDCR"
+  },
+  {
+   "footprint": "easyeda2kicad:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+   "ref": "U14",
+   "symbol": "easyeda2kicad:TPS27081ADDCR",
+   "value": "TPS27081ADDCR"
+  },
+  {
+   "footprint": "easyeda2kicad:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+   "ref": "U15",
+   "symbol": "easyeda2kicad:TPS27081ADDCR",
+   "value": "TPS27081ADDCR"
+  },
+  {
+   "footprint": "easyeda2kicad:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+   "ref": "U16",
+   "symbol": "easyeda2kicad:TPS27081ADDCR",
+   "value": "TPS27081ADDCR"
+  },
+  {
+   "footprint": "easyeda2kicad:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+   "ref": "U17",
+   "symbol": "easyeda2kicad:TPS27081ADDCR",
+   "value": "TPS27081ADDCR"
+  },
+  {
+   "footprint": "easyeda2kicad:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+   "ref": "U18",
+   "symbol": "easyeda2kicad:TPS27081ADDCR",
+   "value": "TPS27081ADDCR"
+  }
+ ],
+ "draw": [
+  {
+   "place": "U13",
+   "relative_to": "sheet",
+   "side": "left",
+   "rotation": 180
+  },
+  {
+   "place": "U14",
+   "relative_to": "U13",
+   "side": "right",
+   "gap_mm": 58.42,
+   "align": "pin:U13.4=U14.4",
+   "rotation": 180
+  },
+  {
+   "place": "U15",
+   "relative_to": "U13",
+   "side": "below",
+   "gap_mm": 22.86,
+   "align": "pin:U13.4=U15.4",
+   "rotation": 180
+  },
+  {
+   "place": "U16",
+   "relative_to": "U15",
+   "side": "right",
+   "gap_mm": 58.42,
+   "align": "pin:U15.4=U16.4",
+   "rotation": 180
+  },
+  {
+   "place": "U17",
+   "relative_to": "U15",
+   "side": "below",
+   "gap_mm": 22.86,
+   "align": "pin:U15.4=U17.4",
+   "rotation": 180
+  },
+  {
+   "place": "U18",
+   "relative_to": "U17",
+   "side": "right",
+   "gap_mm": 58.42,
+   "align": "pin:U17.4=U18.4",
+   "rotation": 180
+  },
+  {
+   "place": "C57",
+   "relative_to": "U13",
+   "side": "left",
+   "gap_mm": 20.32,
+   "align": "pin:U13.4=C57.2",
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "anchor": "U13.6",
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_up": "R64"
+    }
+   ]
+  },
+  {
+   "anchor": "U13.2",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_down": "C32"
+    },
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "place": "C58",
+   "relative_to": "U14",
+   "side": "left",
+   "gap_mm": 20.32,
+   "align": "pin:U14.4=C58.2",
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "anchor": "U14.6",
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_up": "R65"
+    }
+   ]
+  },
+  {
+   "anchor": "U14.2",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_down": "C59"
+    },
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "place": "C66",
+   "relative_to": "U15",
+   "side": "left",
+   "gap_mm": 20.32,
+   "align": "pin:U15.4=C66.2",
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "anchor": "U15.6",
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_up": "R66"
+    }
+   ]
+  },
+  {
+   "anchor": "U15.2",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_down": "C60"
+    },
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "place": "C68",
+   "relative_to": "U16",
+   "side": "left",
+   "gap_mm": 20.32,
+   "align": "pin:U16.4=C68.2",
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "anchor": "U16.6",
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_up": "R69"
+    }
+   ]
+  },
+  {
+   "anchor": "U16.2",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_down": "C62"
+    },
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "place": "C73",
+   "relative_to": "U17",
+   "side": "left",
+   "gap_mm": 20.32,
+   "align": "pin:U17.4=C73.2",
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "anchor": "U17.6",
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_up": "R67"
+    }
+   ]
+  },
+  {
+   "anchor": "U17.2",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_down": "C61"
+    },
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "place": "C74",
+   "relative_to": "U18",
+   "side": "left",
+   "gap_mm": 20.32,
+   "align": "pin:U18.4=C74.2",
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "anchor": "U18.6",
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_up": "R70"
+    }
+   ]
+  },
+  {
+   "anchor": "U18.2",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "shunt_down": "C64"
+    },
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "label": true
+    }
+   ]
+  }
+ ]
+}

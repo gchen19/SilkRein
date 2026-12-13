@@ -1,0 +1,442 @@
+{
+ "b1_pair_01": {
+  "LEFT": {
+   "overall": 3,
+   "reason": "Much of the signal routing is complete, but there is no ground pour on either layer. Many vias, especially on B.Cu, end with no connection, so ground looks effectively unrouted and the board would not work as drawn. With no solid return plane, the decoupling caps are not tight to the RP2040 supply pins and the USB/crystal return quality is poor. Fanout and header routing are orderly, but there are many stray vias and the silkscreen overlaps and is cramped.",
+   "scores": {
+    "craft": 5,
+    "electrical": 3,
+    "manufacturable": 3
+   }
+  },
+  "RIGHT": {
+   "overall": 4,
+   "reason": "Signals are fanned out cleanly, but there is no ground pour on either layer. Many vias on B.Cu go nowhere, so ground looks unrouted or depends on a missing plane, and there is no solid return path. Decoupling caps sit at some distance from the RP2040 supply pins. The power tracks on the bottom layer are thin. Silkscreen labels overlap heavily and are hard to read.",
+   "scores": {
+    "craft": 4,
+    "electrical": 3,
+    "manufacturable": 4
+   }
+  }
+ },
+ "b1_pair_02": {
+  "LEFT": {
+   "overall": 3,
+   "reason": "J2 hangs off the board edge. Silkscreen labels overlap pads and each other heavily (R2/R3, R9, U1 area), and several pads look crowded or near-overlapping. Placement is scattered: decoupling caps C9 and C10 sit far from U1 and U2, and long meandering top-layer tracks give poor power and return paths. Large empty board area and many ad-hoc vias/jumpers make it look sloppy.",
+   "scores": {
+    "craft": 3,
+    "electrical": 3,
+    "manufacturable": 4
+   }
+  },
+  "RIGHT": {
+   "overall": 4,
+   "reason": "The board appears routed, with a ground pour on both layers. However, the top layer is a sparse web of long thin diagonal tracks and there are many short bottom-layer jumper segments. Some pads look questionably connected. U2's decoupling sits off to the side, and the regulator caps are only reasonably close. The analog input network is spread out, with long runs back to U1. The large empty board area and overlapping silkscreen labels reduce craft.",
+   "scores": {
+    "craft": 4,
+    "electrical": 4,
+    "manufacturable": 5
+   }
+  }
+ },
+ "b1_pair_03": {
+  "LEFT": {
+   "overall": 4,
+   "reason": "The four-channel layout and the ADC/regulator grouping read reasonably well. However, connectivity is often unclear: ADC1-ADC4 run on long crossing wires into the ADS1115, and the vertical traces cross each other near the C2/C4/C6 filters. Net labels (AMP1-4, AIN_F) are drawn over wires, and the AIN4_RAW channel uses a different style from the others, so its connection is hard to confirm. The J2 SCL/SDA labels, R17/D1 LED_PWR and +5V power flags are crowded and ambiguous. Text collides in several places, for example the C1/R3 values, the C5/R9 pin numbers, '1k' over wires and BAT54S overlapping wires.",
+   "scores": {
+    "connectivity": 4,
+    "flow": 6,
+    "text": 4
+   }
+  },
+  "RIGHT": {
+   "overall": 4,
+   "reason": "Each channel's layout is repeated clearly, but connectivity is hard to read. The AIN3_RAW/AIN4_RAW labels share one vertical wire that J1 pin 3 crosses without a junction. The BAT54S COM pins drop onto the AINx_F labels, so pins and wires cross the label text. The ADC2 and AMP2 labels sit on crossing wires, and R15's ground symbol is oddly placed. The ADC routing makes long detours, and the power and pull-up parts are scattered along the top.",
+   "scores": {
+    "connectivity": 4,
+    "flow": 6,
+    "text": 4
+   }
+  }
+ },
+ "b1_pair_04": {
+  "LEFT": {
+   "overall": 4,
+   "reason": "An RP2040 board with a buck regulator, LDO, flash and an MCP6004 analog front end. Many vias end without connecting to anything and many pads look unrouted, so the board appears incompletely routed. There is no visible ground pour on either layer and few power tracks, so a solid ground return is doubtful. Silkscreen overlaps badly around U5, the D4\u2013D7 area and the analog section. Decoupling caps do sit reasonably near the RP2040 and the crystal is close to it, but the whole design does not look ready to build.",
+   "scores": {
+    "craft": 4,
+    "electrical": 4,
+    "manufacturable": 4
+   }
+  },
+  "RIGHT": {
+   "overall": 4,
+   "reason": "This is an RP2040 board with a full pour. Many pads look unconnected or only stitched to the pour, and the analog, ADC and buck sections are sparsely routed, so completeness is doubtful. Silkscreen overlaps heavily, with illegible stacked labels. Decoupling is clustered but not tight to the IC supply pins. The bottom layer is cut by many long signal traces, fragmenting the ground return. The buck regulator and inductor sit near the input with long power paths, and the USB pair routing is meandering.",
+   "scores": {
+    "craft": 4,
+    "electrical": 4,
+    "manufacturable": 5
+   }
+  }
+ },
+ "b1_pair_05": {
+  "LEFT": {
+   "overall": 2,
+   "reason": "The top-left cluster (U3, R4/R8/R12/R16, C2/C6/C8, ADS1115 inputs) is jammed together: wires run through resistor and capacitor bodies, the U1E supply unit overlaps them, and a long wire loops from the AMP3 area into this cluster, making connectivity ambiguous. Labels such as +3V3, 10k, 100nF, AMP1\u2013AMP4 and ADC1 overlap each other and nearby parts, and the J1 net labels collide. The op-amp blocks are recognisable, but the layout is scattered, J1 sits isolated at the bottom, and the power parts near D1/C10/C12 are cramped and messy.",
+   "scores": {
+    "connectivity": 2,
+    "flow": 3,
+    "text": 2
+   }
+  },
+  "RIGHT": {
+   "overall": 1,
+   "reason": "Dozens of long diagonal wires criss-cross the sheet and pass through part bodies, pins and labels. Junctions are ambiguous and wires run off the frame, so the true connectivity cannot be read. Resistors and labels around the ADS1115 sit stacked on top of each other and are illegible. There is no functional grouping or signal flow: parts of the same op-amp channel are scattered across the page.",
+   "scores": {
+    "connectivity": 1,
+    "flow": 1,
+    "text": 2
+   }
+  }
+ },
+ "b1_pair_06": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "The board looks routed and buildable: ground pours are on both layers, there are few vias, and the analog front end is symmetric around the op-amp. However, the traces are thin and long and loop around the board perimeter, which suggests long signal paths to the ADC. The ADC decoupling cap is not clearly at its supply pin. Silkscreen overlaps the parts and is hard to read, and the regulator area is cramped.",
+   "scores": {
+    "craft": 5,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "The board looks fully routed, with ground pours on both layers and stitching vias, and the quad op-amp front-end is laid out symmetrically. However, the power traces are thin, the regulator caps (C11 by J2, C12) are not tight to U3, and the long ADC signal runs cross the board. Silkscreen is badly overlapped and largely unreadable around U1, which drags down craft.",
+   "scores": {
+    "craft": 4,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  }
+ },
+ "b1_pair_07": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "This is an RP2040-style board with a bottom ground pour, and it appears largely routed. Some header pins on both GPIO headers seem to have no tracks. The silkscreen around the MCU is cluttered and overlapping, which is a manufacturability and readability concern. Decoupling caps sit near the MCU, but with long, thin power traces and limited top-side ground. The crystal is reasonably close. USB routing to the connector is acceptable. Many long diagonal fan-out traces and the bottom-layer routing chop up the ground plane.",
+   "scores": {
+    "craft": 5,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 6,
+   "reason": "The board looks fully routed, with pours on both layers, and the USB pair runs together reasonably directly to the RP2040. Decoupling is the main weakness: the caps sit in a row away from the U1 supply pins, so their returns are long. Long bottom-layer traces break up the ground pour around the MCU. Silkscreen labels overlap in several places (C6/C9/C5 values, around U4 and U1), which hurts readability.",
+   "scores": {
+    "craft": 5,
+    "electrical": 5,
+    "manufacturable": 7
+   }
+  }
+ },
+ "b1_pair_08": {
+  "LEFT": {
+   "overall": 3,
+   "reason": "Several connectivity hazards: the GPIO labels on the J3 lines sit directly on the wires, the decoupling cap labels (C5, C13, C14) float ambiguously between parts, the +3V3/VBUS symbols near J3 pins 17\u201320 are cramped and unclear, and the USB_CONN labels and QSPI labels overlap wires. Text collides in many places (crowded +3V3 labels above U1, the C5 label, R4/R5 values, J3 power pins). Block layout is reasonable (USB top-left, LDO top-right, decoupling row, MCU centre, headers right), but the decoupling caps are detached from their pins and J3/J4 labels are inconsistent.",
+   "scores": {
+    "connectivity": 3,
+    "flow": 5,
+    "text": 3
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "Mostly readable labelled blocks, but the USBLC6 ESD area is cramped: USB_CONN_DP/DM labels and wires crowd U4's pins, so attachment is ambiguous. The crystal's GND pins and the sideways SWD GND symbol are also cluttered. Blocks are scattered loosely around the MCU, with a large unused area at the bottom.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 6,
+    "text": 5
+   }
+  }
+ },
+ "b1_pair_09": {
+  "LEFT": {
+   "overall": 3,
+   "reason": "Connectors J1 and J2 hang off the board edge. Placement is very sparse, with large empty areas. Routing is mostly top-layer, long and meandering, with many bottom-layer jumper stubs cutting up the ground pour. Decoupling caps C9/C10 sit far from U1 and U2. Silkscreen labels overlap and parts are crammed together around U1 and the BAT54S diodes.",
+   "scores": {
+    "craft": 3,
+    "electrical": 3,
+    "manufacturable": 4
+   }
+  },
+  "RIGHT": {
+   "overall": 1,
+   "reason": "The board is unrouted: there are no tracks on either copper layer. Components are piled on top of each other, with the MCP3004 SOIC, the AMS1117 regulator, the caps and the header all overlapping and their silkscreen illegible, so it cannot be built.",
+   "scores": {
+    "craft": 1,
+    "electrical": 1,
+    "manufacturable": 1
+   }
+  }
+ },
+ "b1_pair_10": {
+  "LEFT": {
+   "overall": 4,
+   "reason": "Top copper has no pour while the bottom is a GND plane, so routing looks plausibly complete, but traces are very thin, including the power paths. Silkscreen labels overlap the pads and each other (C1/R2, C9, R19/R20), and one J1 pin looks unconnected. Decoupling-cap placement around the op-amp and ADC is uncertain. Long meandering top-layer routes give an irregular, sprawling layout with a large unused board area.",
+   "scores": {
+    "craft": 4,
+    "electrical": 4,
+    "manufacturable": 5
+   }
+  },
+  "RIGHT": {
+   "overall": 6,
+   "reason": "Appears fully routed with ground pours on both layers and no obvious shorts; the symmetric 4-channel AFE placement is orderly. However, the long thin traces snake around the board perimeter, and the regulator caps are not tight to U3. Power traces are thin, and many bottom-layer traces slice the ground plane. Some decoupling caps are placed away from the IC pins.",
+   "scores": {
+    "craft": 6,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  }
+ },
+ "b1_pair_11": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "RP2040 dev board that appears fully routed, with a bottom ground pour and GPIO fanout to the headers. The layout is cramped. Silkscreen labels overlap one another and the pads around U1, the crystal and the caps, which hurts buildability and readability. Decoupling caps sit reasonably close to U1. The crystal is fairly near the MCU, but the USB pair route and the power trace widths are only modest, and many long bottom-layer jumper traces chop up the ground plane.",
+   "scores": {
+    "craft": 5,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 3,
+   "reason": "There is no ground pour on either layer, and many vias and pads (likely GND) are left dangling, so ground looks unrouted. Decoupling caps sit a fair distance from the RP2040 supply pins, and with no plane they have no clear return path. Fan-out is reasonably orderly, but the bottom layer is sparse and ad hoc, and the silkscreen overlaps heavily.",
+   "scores": {
+    "craft": 4,
+    "electrical": 3,
+    "manufacturable": 3
+   }
+  }
+ },
+ "b1_pair_12": {
+  "LEFT": {
+   "overall": 6,
+   "reason": "Well-organised drawing with clear framed blocks and largely label-based connectivity. Weak spots: 1) The ESD part in the USB-C block is cramped, so its labels and wires crowd the pins. 2) The clamp diodes and power symbols in the analog front end are tightly packed, making their attachment points hard to confirm. 3) Small text overlaps in the buck regulator area (BOOT/SW and the C22 region) and in the clamp-diode clusters. 4) A large empty margin at the bottom and a sparse GPIO header area leave space poorly used. Signal flow is otherwise sensible.",
+   "scores": {
+    "connectivity": 6,
+    "flow": 7,
+    "text": 5
+   }
+  },
+  "RIGHT": {
+   "overall": 4,
+   "reason": "The sheet is split into sensible blocks: Power, MCU, USB and AFE. However, it has several connectivity ambiguities: the USBLC6 is drawn with labels overlapping its pins, power flags sit crowded near the J3/J4 header pins, the AFE has an ambiguous junction near the BAT54S/R30 wiring, and the ADS1115 inputs are routed as long parallel wires. Text overlaps in many places, including C21/C23 and the BUCK_VCC label, the U5 values, the C30/C32 labels, the R3/CC2 area, the +3V3/+1V1 stacking above the RP2040, and the dense label clusters around the GPIO headers.",
+   "scores": {
+    "connectivity": 4,
+    "flow": 6,
+    "text": 3
+   }
+  }
+ },
+ "b1_pair_13": {
+  "LEFT": {
+   "overall": 4,
+   "reason": "The board appears fully routed, but several odd fat copper blobs near J3 and the regulator area look like possible shorts or artifacts, making manufacturability doubtful. The bottom ground pour is badly fragmented by long diagonal traces, weakening the return path. Decoupling caps sit near U1, but their placement is cluttered. Silkscreen is heavily overlapped and unreadable, and the routing is messy with long, meandering tracks.",
+   "scores": {
+    "craft": 3,
+    "electrical": 4,
+    "manufacturable": 5
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "An RP2040-style board that appears mostly routed, with a bottom ground pour. Two unrouted-looking items keep manufacturability at 6: the SW1 and SW2 pads look partly disconnected, and some header pins show no trace. Electrical quality is middling. Decoupling caps sit near the QFN, but power traces are thin and the bottom ground plane is badly sliced by long diagonal routes. The USB pair is reasonably short. Silkscreen is a concern: reference designators overlap heavily and are hard to read.",
+   "scores": {
+    "craft": 5,
+    "electrical": 5,
+    "manufacturable": 6
+   }
+  }
+ },
+ "b1_pair_14": {
+  "LEFT": {
+   "overall": 7,
+   "reason": "Four identical channels flow cleanly left to right into the ADC, with supplies up and grounds down. The clamp-diode/cap clusters are cramped, though: COM and pin-number text crowd the wires and shared GND nodes, making connections there hard to verify. Net labels (AIN_RAW/AIN_F/FB/AMP) sit inline or float beside wires, so their attachment points are slightly ambiguous, and the parallel ADC routing runs very close. Smaller text collisions near C9/U1E and LED_PWR.",
+   "scores": {
+    "connectivity": 7,
+    "flow": 8,
+    "text": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 3,
+   "reason": "Rows of channels are recognisable, but connectivity is unclear. Many labels sit on top of pins. The op-amp feedback wires run around the bodies with odd junctions. The ADS1115 inputs carry overlapping ADC labels, and the J2 pins are crowded by SDA/SCL labels. Text overlap is widespread: resistor names over values, diode BAT54S text on the body, AIN labels piled onto the capacitors, and R5/C3 and R9/C5 colliding.",
+   "scores": {
+    "connectivity": 3,
+    "flow": 5,
+    "text": 2
+   }
+  }
+ },
+ "b1_pair_15": {
+  "LEFT": {
+   "overall": 8,
+   "reason": "Four identical, well-separated channel blocks read cleanly left to right into the ADC, with labelled I2C, host and power sections. There are no wire-through-pin or ambiguous-junction problems. Deductions: the BAT54S clamps are cramped, with pin numbers, A/COM/K labels and GND/+3V3 symbols crowding each other. The LED's GND symbol sits on its emission arrows. The I2C nets rely on loose label stubs, and ADC routing uses long vertical runs.",
+   "scores": {
+    "connectivity": 8,
+    "flow": 8,
+    "text": 7
+   }
+  },
+  "RIGHT": {
+   "overall": 3,
+   "reason": "Several connectivity problems: in channel 4 the C7/R15 ground return is drawn to a dangling ground symbol, ADC3/ADC4 labels sit on crossing wires near the ADC, the feedback wires run through the resistor bodies, and the J2 pins and the +5V flag are cramped and ambiguous. Text collides throughout: diode pin/COM labels overlap the D2\u2013D5 references, C1/C3/C5/C7 labels overlap wires, and R20/R19 values crowd the SCL/SDA nets. The four repeated input channels and the left-to-right flow into the ADC are reasonable, but the supply/regulator and connector placement is scattered.",
+   "scores": {
+    "connectivity": 3,
+    "flow": 5,
+    "text": 3
+   }
+  }
+ },
+ "b1_pair_16": {
+  "LEFT": {
+   "overall": 2,
+   "reason": "Many labels and power symbols sit on top of pins and wires (e.g. GPIO labels stacked over J4 pins, VIN_12V and BUCK_FB near U5, FB labels across op-amp pins, +3V3 symbols crowding the RP2040 supply pins), which makes it unclear what connects to what. Overlapping text is widespread: decoupling cap values, USB net names, op-amp feedback labels and the GPIO label clusters are hard to read. There is some block grouping (MCU, buck, four analog channels), but wires run long distances, the crystal routing detours, and parts like the USB_C connector and the protection network are scattered.",
+   "scores": {
+    "connectivity": 2,
+    "flow": 4,
+    "text": 2
+   }
+  },
+  "RIGHT": {
+   "overall": 6,
+   "reason": "Well-blocked sheet: buck, USB/ESD, LDO, analog front end, MCU, headers and debug each sit in their own titled frame, and supplies run up and ground down. Connectivity is mostly clear, but a few areas are cramped enough to make pin attachment hard to confirm: the USBLC6 ESD part with its stacked labels, the BAT54S clamp diodes with their +3V3 and GND symbols, and the ADS1115 input wiring. Text has some crowding and small overlaps around the clamp diodes, the ESD chip, the boot cap and the crystal area, which hurts legibility. The drawing occupies only a small part of a mostly empty page, so it reads very small.",
+   "scores": {
+    "connectivity": 6,
+    "flow": 7,
+    "text": 5
+   }
+  }
+ },
+ "b1_pair_17": {
+  "LEFT": {
+   "overall": 8,
+   "reason": "Clean, repeated four-channel layout. Junctions are clearly dotted, and labels and power symbols sit firmly on their nets. The only connectivity nit is that the BAT54S midpoint tap is a little hard to trace to the + input node. Some small labels (FB1, AMP1, 10k values) crowd the feedback parts but stay readable. Flow runs inputs \u2192 filter/gain \u2192 ADC \u2192 host, with supplies up and grounds down and well-titled blocks, though there is unused whitespace and the supply sections are tucked loosely at the bottom right.",
+   "scores": {
+    "connectivity": 9,
+    "flow": 8,
+    "text": 8
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "Clear left-to-right flow (input connector, four filter/clamp/gain channels, ADC, host connector), but several spots obscure connectivity and text. The J2 SCL/SDA/ALERT labels sit directly on through-wires, and the FB/AMP labels are inline on the feedback wires. C7 uses a sideways ground with an odd wire to R15, and a red marker sits on the +5V symbol. Text collides in places: C7's value sits under R13, and the diode A/K/COM marks, U3/C12 labels and D1's PWR text overlap wires or each other.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 6,
+    "text": 4
+   }
+  }
+ },
+ "b1_pair_18": {
+  "LEFT": {
+   "overall": 7,
+   "reason": "A simple flex-style NFC/RFID antenna coil with a two-pin connector tail. The coil looks fully routed, and the bottom-layer crossover returns the inner end to the tail with only two vias. Trace spacing and clearance look consistent, and there are no shorts or overlaps. The parallel feed lines down the tail are routed reasonably together. Weak points: the routing on the neck jogs and crosses a little more than needed, and the silkscreen is minimal.",
+   "scores": {
+    "craft": 7,
+    "electrical": 7,
+    "manufacturable": 8
+   }
+  },
+  "RIGHT": {
+   "overall": 1,
+   "reason": "Components are piled on top of each other outside the board outline, header pins overlap the cluster, silkscreen is an illegible jumble, there is no visible routing on either layer, and the board outline is empty, so this is unrouted and unbuildable.",
+   "scores": {
+    "craft": 1,
+    "electrical": 1,
+    "manufacturable": 1
+   }
+  }
+ },
+ "b1_pair_19": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "The pin 1 wire bends up into the pin 2 / ANT label area, so it is unclear whether pin 1 ties to ANT or to pin 2; the ANT label is also crowded against the pin end and wire, though the tiny layout is otherwise simple.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 6,
+    "text": 6
+   }
+  },
+  "RIGHT": {
+   "overall": 7,
+   "reason": "A simple connector with the ANT label attached to pin 2 is mostly clear, but pin 1 is left dangling with no no-connect marker, and the ANT label sits cramped against the pin number.",
+   "scores": {
+    "connectivity": 7,
+    "flow": 7,
+    "text": 7
+   }
+  }
+ },
+ "b1_pair_20": {
+  "LEFT": {
+   "overall": 5,
+   "reason": "Channel flow into the ADS1115 is clear and laid out left to right, but readability suffers in several places. Each op-amp feedback loop is closed only through local FB/AMP labels instead of drawn wires. Channel 4 is drawn differently from the others: the C7/R15 ground returns are routed together to a sideways ground symbol, and C7's 100nF value sits under R13 where it reads as R13's value. The U1E power unit has no body and a sideways ground. The +5V symbol at C11 carries an odd X marker. Text collides in places: the BAT54S A/K/COM pin names crowd the D2\u2013D5 references, and the ALERT/SCL/SDA labels crowd the J2 pins.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 6,
+    "text": 4
+   }
+  },
+  "RIGHT": {
+   "overall": 5,
+   "reason": "Clear left-to-right flow from the connector through four buffered channels into the ADC and out to the host. However, the channel-4 input cap C7 and R15 are tied to a ground symbol that hangs oddly, and R13's '100nF' value sits near C7, making the labels ambiguous. Feedback resistor labels (10k near the output vs R2/R6) are confusing. The +5V label at J2 overlaps a ground symbol, and the SDA/SCL junctions crossing the pull-up resistors are crowded. Several value and reference labels crowd or overlap wires (U1E's '11', D2-D5 'COM'/'3'), and the R13 value text overlaps.",
+   "scores": {
+    "connectivity": 5,
+    "flow": 7,
+    "text": 5
+   }
+  }
+ },
+ "b1_pair_21": {
+  "LEFT": {
+   "overall": 4,
+   "reason": "Clear functional blocks, but connectivity is hard to verify: the long parallel GPIO buses run into header J3/J4 with stray labels and no-connect marks, and the analog front-end diode/clamp wiring is cramped and ambiguous. Text collides throughout: power-section labels overlap wires and parts, the MCU pin labels are crowded and the AFE refs/values overlap, and the USB block is sparse and scattered.",
+   "scores": {
+    "connectivity": 4,
+    "flow": 6,
+    "text": 3
+   }
+  },
+  "RIGHT": {
+   "overall": 3,
+   "reason": "Functional blocks are framed sensibly, but connectivity is hard to trust: many labels and power symbols sit on or beside the wrong pins (U5 power section, AMS1117, the crystal area, the CC1/CC2 resistors), wires run through the USB U4 body, and the GPIO bus to J3/J4 has crowded, ambiguous junctions. Text overlaps heavily (component values, ref-des on op-amps and diodes, stacked +3V3 labels), and the analog front end has long wire detours, which hurts readability.",
+   "scores": {
+    "connectivity": 3,
+    "flow": 5,
+    "text": 3
+   }
+  }
+ },
+ "b1_pair_22": {
+  "LEFT": {
+   "overall": 2,
+   "reason": "Many misleading connections: dangling wires and power symbols floating near pins, op-amp feedback wires running through resistor bodies, labels such as SDA/+3V3 and FB1 stacked on pins, and ADC/net labels merged with resistor leads. Text collides heavily throughout (diode values over pins, AIN labels over op-amp inputs, ADS1115 pin labels overlapping). The four-channel repetition and left-to-right flow are recognisable, but the layout is cramped and the supply and pull-up area is cluttered.",
+   "scores": {
+    "connectivity": 2,
+    "flow": 5,
+    "text": 2
+   }
+  },
+  "RIGHT": {
+   "overall": 2,
+   "reason": "Connectivity is badly ambiguous. The feedback node at R2/R6 runs straight into the R4/R8 resistor bodies. ADC2 is drawn as a long direct wire into AIN1 while the other channels use labels that pile onto the U2 pins. The C9/D3 +3V3 wiring crosses the op-amp area, and power symbols on R18\u2013R20 and J2 crowd their pins. Text is largely illegible: R1/R5/R9/R13 net labels collide with resistor bodies, BAT54S pin numbers overlap, ADC labels stack on U2 inputs, and J2 labels hit the wires. Layout is only partly organised: the four channel blocks repeat cleanly, but the pull-ups and decoupling caps are scattered and some supplies point downward.",
+   "scores": {
+    "connectivity": 2,
+    "flow": 4,
+    "text": 2
+   }
+  }
+ }
+}

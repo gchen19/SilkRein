@@ -1,0 +1,29 @@
+{
+ "project": "kicad_demos/openair-max/One-Air-Max.kicad_pro",
+ "sheet_file": "kicad_demos/openair-max/One-Air-Max.kicad_sch",
+ "sheet_name": "/",
+ "instance_path": "/",
+ "carve": "blk4",
+ "refs": [
+  "C53",
+  "C54",
+  "C55",
+  "C56",
+  "D4",
+  "D5",
+  "D6",
+  "D7",
+  "R25",
+  "R32",
+  "R41",
+  "R46",
+  "R47",
+  "R48",
+  "R49",
+  "U8",
+  "X1"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "aeb4813e29625d4156505b6984f3a00e9b068f0a2600580be51e007161295898"
+}

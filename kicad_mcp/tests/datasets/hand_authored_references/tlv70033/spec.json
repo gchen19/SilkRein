@@ -1,0 +1,16 @@
+{
+  "_comment": "TLV70033 (TLV700-family 3.3V fixed) 200-mA low-IQ LDO, SC-70-5 (TI DCK package = SOT-353; the variant used on solar_charger). Same logical pinout as the SOT-23 (DDC) variant — IN1/GND2/EN3/NC4/OUT5 — but the smaller SC-70 body (0.65 mm pitch), so the footprint is SOT-353_SC-70-5, NOT SOT-23-5. Datasheet-faithful minimal circuit: 1-uF input cap + 1-uF output cap (both ceramic, X5R/X7R; both part of keeping the regulator stable per datasheet p13/p4), and an EN pull-up to IN (always-on enable, p4/p6). Pin 4 = NC, tied to GND (the datasheet's optional 'can be tied to ground to improve thermal dissipation', p4). NO switching node — the loop-via gate stays OFF; thermal is MARGINAL (no exposed pad). Provenance: datasheet.pdf (co-located), pinout p4 (DCK column), layout p15, caps p13. See kicad_mcp/authoring/recipes/library/tlv70033.json.",
+  "board": { "layers": 2, "fab_profile": "jlcpcb_2layer" },
+  "parts": [
+    { "ref": "U1", "value": "TLV70033", "footprint": "SOT-353_SC-70-5" },
+    { "ref": "C1", "value": "1uF", "footprint": "0402" },
+    { "ref": "C2", "value": "1uF", "footprint": "0402" },
+    { "ref": "R1", "value": "100k", "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["U1", "1"], ["C1", "1"], ["R1", "1"]] },
+    { "name": "VOUT", "nodes": [["U1", "5"], ["C2", "1"]] },
+    { "name": "EN",   "nodes": [["U1", "3"], ["R1", "2"]] },
+    { "name": "GND",  "nodes": [["U1", "2"], ["U1", "4"], ["C1", "2"], ["C2", "2"]] }
+  ]
+}

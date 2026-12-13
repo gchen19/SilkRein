@@ -1,0 +1,203 @@
+{
+  "_comment": "BQ25622 golden + EXP-C per-net F.Cu power ISLANDS (TI Fig 11-2's defining look): compact copper hugging each rail's pad cluster, clustered+side-filtered (EXP-B) with per-island fill priorities. OPT-IN ONLY: island fill fragments count as unconnected_items (zones aren't bridged by the router), so this variant trades the 0-unconnected wire-up gate for the datasheet top-layer look. See design/phase17_datasheet_fidelity_experiments_2026-06-09.md.",
+  "name": "BQ25620/BQ25622 buck-boost charger (golden + F.Cu power islands)",
+  "part_match": {
+    "value_regex": "BQ2562[02]"
+  },
+  "pin_map": {
+    "VBUS": "18",
+    "PMID": "17",
+    "SYS": "9",
+    "REGN": "2",
+    "GND": "15",
+    "SCL": "13",
+    "SDA": "12",
+    "SW": "16",
+    "BAT": "8",
+    "BTST": "1"
+  },
+  "companions": [
+    {
+      "net_role": "PMID",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.0,
+      "order": 0,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "N"
+    },
+    {
+      "net_role": "PMID",
+      "role": "bulk",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "order": 1,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "N"
+    },
+    {
+      "net_role": "VBUS",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.0,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "NW"
+    },
+    {
+      "net_role": "BAT",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.0,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "S"
+    },
+    {
+      "net_role": "REGN",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.0,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "SYS",
+      "role": "output",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "gnd_stitch": true,
+      "gnd_stitch_vias": 2,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "SYS",
+      "role": "inductor",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "SDA",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 1.5
+    },
+    {
+      "net_role": "SCL",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 1.5
+    },
+    {
+      "net_role": "BTST",
+      "role": "boot",
+      "side": "opposite"
+    }
+  ],
+  "hot_loop": [
+    "VBUS",
+    "PMID",
+    "PGND"
+  ],
+  "wide_nets": [
+    {
+      "net_role": "SW",
+      "inner_layer": true,
+      "min_vias": 2
+    },
+    {
+      "net_role": "PMID",
+      "inner_layer": false,
+      "width_mm": 0.5
+    },
+    {
+      "net_role": "SYS",
+      "inner_layer": false,
+      "width_mm": 0.5
+    }
+  ],
+  "keepout": {
+    "aggressor": "SW",
+    "victims": [
+      "SDA",
+      "SCL"
+    ]
+  },
+  "pours": [
+    {
+      "net_role": "PGND",
+      "layers": [
+        "In1.Cu",
+        "B.Cu"
+      ]
+    },
+    {
+      "net_role": "SW",
+      "layers": [
+        "In2.Cu"
+      ]
+    },
+    {
+      "net_role": "PMID",
+      "layers": [
+        "F.Cu"
+      ],
+      "shape": "island",
+      "style": "solid",
+      "margin_mm": 0.8
+    },
+    {
+      "net_role": "VBUS",
+      "layers": [
+        "F.Cu"
+      ],
+      "shape": "island",
+      "style": "solid",
+      "margin_mm": 0.8
+    },
+    {
+      "net_role": "SYS",
+      "layers": [
+        "F.Cu"
+      ],
+      "shape": "island",
+      "style": "solid",
+      "margin_mm": 0.8
+    },
+    {
+      "net_role": "BAT",
+      "layers": [
+        "F.Cu"
+      ],
+      "shape": "island",
+      "style": "solid",
+      "margin_mm": 0.8
+    },
+    {
+      "net_role": "REGN",
+      "layers": [
+        "F.Cu"
+      ],
+      "shape": "island",
+      "style": "solid",
+      "margin_mm": 0.8
+    }
+  ],
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["PMID", "PGND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "PMID", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "VBUS", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "BAT", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "REGN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "isolation", "sensitive": "SDA", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "SCL", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "node_min", "net": "SW", "derived": "keepout" },
+    { "type": "path_short", "nets": ["PMID", "SYS"], "derived": "wide_nets" },
+    { "type": "plane", "net": "PGND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

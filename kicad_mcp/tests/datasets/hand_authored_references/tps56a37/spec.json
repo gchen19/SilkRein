@@ -1,0 +1,30 @@
+{
+  "_comment": "TPS56A37 4.5-28V 10A synchronous buck (HotRod VQFN-HR-10). Datasheet-faithful typical-application circuit (SLVSHC9). 4-layer per datasheet §7.4.1 #1 (2-1-1-2oz, two inner PGND planes). The IC has NO VOUT pin — output is post-inductor (VOUT net does not touch U1); the output caps are placed near L1's output. AGND(3)/PGND(9) merged to GND here for buildability (single-point tie is recipe intent). Footprint = cleaned LCSC C22392669, registered by the scaffold script. Provenance: pinout p3, layout p20.",
+  "board": { "layers": 4, "fab_profile": "jlcpcb_4layer" },
+  "parts": [
+    { "ref": "U1", "value": "TPS56A37", "footprint": "VQFN-HR-10_TPS56A37", "symbol": "TPS56A37RPAR:TPS56A37RPAR" },
+    { "ref": "L1", "value": "1uH",   "footprint": "1206" },
+    { "ref": "C1", "value": "10uF",  "footprint": "0805" },
+    { "ref": "C2", "value": "0.1uF", "footprint": "0402" },
+    { "ref": "C3", "value": "22uF",  "footprint": "0805" },
+    { "ref": "C4", "value": "22uF",  "footprint": "0805" },
+    { "ref": "C5", "value": "0.1uF", "footprint": "0402" },
+    { "ref": "C6", "value": "10nF",  "footprint": "0402" },
+    { "ref": "R1", "value": "10k",   "footprint": "0402" },
+    { "ref": "R2", "value": "3.3k",  "footprint": "0402" },
+    { "ref": "R3", "value": "52.3k", "footprint": "0402" },
+    { "ref": "R4", "value": "100k",  "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["U1","8"], ["U1","1"], ["C1","1"], ["C2","1"], ["R4","2"]] },
+    { "name": "SW",   "nodes": [["U1","6"], ["L1","1"], ["C5","2"]] },
+    { "name": "BOOT", "nodes": [["U1","7"], ["C5","1"]] },
+    { "name": "VOUT", "nodes": [["L1","2"], ["C3","1"], ["C4","1"], ["R1","1"]] },
+    { "name": "FB",   "nodes": [["U1","2"], ["R1","2"], ["R2","1"]] },
+    { "name": "SS",   "nodes": [["U1","5"], ["C6","1"]] },
+    { "name": "MODE", "nodes": [["U1","10"], ["R3","1"]] },
+    { "name": "PG",   "nodes": [["U1","4"], ["R4","1"]] },
+    { "name": "GND",  "nodes": [["U1","3"], ["U1","9"], ["C1","2"], ["C2","2"], ["C3","2"],
+                                 ["C4","2"], ["C6","2"], ["R2","2"], ["R3","2"]] }
+  ]
+}

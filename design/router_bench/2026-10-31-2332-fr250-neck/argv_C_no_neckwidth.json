@@ -1,0 +1,17 @@
+[
+ "<home>/.local/opt/jdk25/bin/java",
+ "-jar",
+ "<home>/.local/opt/freerouting/freerouting-2.5.0.jar",
+ "-de",
+ "/tmp/scratch",
+ "-do",
+ "/tmp/scratch",
+ "--user_data_path=/tmp/scratch",
+ "-host",
+ "kicad-mcp",
+ "-mt",
+ "1",
+ "--router.optimizer.max_threads=1",
+ "--router.automatic_neckdown=false",
+ "--router.autorouter.max_passes=25"
+]

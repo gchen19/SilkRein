@@ -1,0 +1,1070 @@
+{
+ "production/spec": {
+  "lex": [
+   9,
+   24,
+   48,
+   78
+  ],
+  "kinds": {
+   "lethal:wire_through_body": 2,
+   "lethal:wire_over_power_glyph": 1,
+   "lethal:inter_net_wire_crossing": 4,
+   "lethal:power_glyph_on_label": 2,
+   "hard:critical_attach_far": 8,
+   "hard:cluster_bbox_overlap": 5,
+   "hard:annotation_over_foreign_body": 2,
+   "hard:label_inside_body": 5,
+   "hard:label_over_annotation": 1,
+   "hard:label_over_label": 3
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (1.52 mm\u00b2)",
+    "location": [
+     316.23,
+     139.7
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (2.54 mm\u00b2)",
+    "location": [
+     323.85,
+     127.0
+    ]
+   },
+   {
+    "kind": "wire_over_power_glyph",
+    "description": "wire '' drawn across power symbol 'AVCC' glyph (reads as a short \u2014 foreign net, no junction)",
+    "location": [
+     323.85,
+     109.22
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (326.39, 109.22) (different nets \u2014 visually busy)",
+    "location": [
+     326.39,
+     109.22
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'SENS_INT' (3.03 mm\u00b2 of text, 19% of the label obscured) \u2014 reads as the GND rail on net SENS_INT",
+    "location": [
+     262.89,
+     314.382
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'RS485_A' (2.38 mm\u00b2 of text, 17% of the label obscured) \u2014 reads as the GND rail on net RS485_A",
+    "location": [
+     196.85,
+     325.78
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (340.36, 124.46) (different nets \u2014 visually busy)",
+    "location": [
+     340.36,
+     124.46
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (298.45, 139.7) (different nets \u2014 visually busy)",
+    "location": [
+     298.45,
+     139.7
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (341.63, 142.24) (different nets \u2014 visually busy)",
+    "location": [
+     341.63,
+     142.24
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 39.9 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     304.165,
+     121.92
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C9 is 137.5 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     347.345,
+     165.1
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C3 is 54.6 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     302.895,
+     109.855
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C4 is 40.5 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     302.26,
+     118.745
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C7 is 146.4 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     234.95,
+     183.515
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C10 is 152.8 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     354.33,
+     168.275
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 46.2 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     305.435,
+     125.73
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C5 is 65.6 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     314.96,
+     122.555
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 80.5 \u00d7 100.4 mm",
+    "location": [
+     311.376,
+     129.295
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 4.3 \u00d7 46.8 mm",
+    "location": [
+     361.95,
+     156.092
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 111.9 \u00d7 100.4 mm",
+    "location": [
+     308.185,
+     129.295
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 80.5 \u00d7 121.2 mm",
+    "location": [
+     311.376,
+     139.69
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 14.8 \u00d7 95.5 mm",
+    "location": [
+     367.155,
+     180.457
+    ]
+   },
+   {
+    "kind": "annotation_over_foreign_body",
+    "description": "annotation 'Clock, reset, ISP' overlaps body 'Device:C' (1.51 mm\u00b2)",
+    "location": [
+     322.58,
+     86.094
+    ]
+   },
+   {
+    "kind": "annotation_over_foreign_body",
+    "description": "annotation 'Sensor + analog headers' overlaps body 'Device:C' (1.51 mm\u00b2)",
+    "location": [
+     322.58,
+     86.094
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'XTAL2' overlaps body 'Device:C' (2.79 mm\u00b2 of text)",
+    "location": [
+     353.06,
+     139.09
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'TX_LED' overlaps body 'Device:LED' (1.94 mm\u00b2 of text)",
+    "location": [
+     195.199,
+     285.75
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SCL' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     299.422,
+     331.894
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'STAT' overlaps body 'Device:R' (4.03 mm\u00b2 of text)",
+    "location": [
+     342.544,
+     152.146
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'XTAL2' overlaps body 'Device:Crystal' (7.05 mm\u00b2 of text)",
+    "location": [
+     345.559,
+     137.16
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'XTAL2' overlaps body 'Device:Crystal' (7.55 mm\u00b2 of text)",
+    "location": [
+     346.1,
+     136.366
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'MISO' overlaps global_label 'AIN0_F' (6.45 mm\u00b2 of text, 27% of the smaller text obscured)",
+    "location": [
+     342.9,
+     129.54
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'STAT' overlaps global_label 'AIN0_F' (6.45 mm\u00b2 of text, 27% of the smaller text obscured)",
+    "location": [
+     342.9,
+     121.92
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'XTAL2' overlaps global_label 'AIN1_F' (3.23 mm\u00b2 of text, 12% of the smaller text obscured)",
+    "location": [
+     337.185,
+     137.16
+    ]
+   }
+  ]
+ },
+ "production/nospec": {
+  "lex": [
+   9,
+   16,
+   47,
+   78
+  ],
+  "kinds": {
+   "lethal:wire_through_body": 2,
+   "lethal:wire_over_power_glyph": 1,
+   "lethal:inter_net_wire_crossing": 4,
+   "lethal:power_glyph_on_label": 2,
+   "hard:cluster_bbox_overlap": 5,
+   "hard:annotation_over_foreign_body": 2,
+   "hard:label_inside_body": 5,
+   "hard:label_over_annotation": 1,
+   "hard:label_over_label": 3
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (1.52 mm\u00b2)",
+    "location": [
+     316.23,
+     139.7
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (2.54 mm\u00b2)",
+    "location": [
+     323.85,
+     127.0
+    ]
+   },
+   {
+    "kind": "wire_over_power_glyph",
+    "description": "wire '' drawn across power symbol 'AVCC' glyph (reads as a short \u2014 foreign net, no junction)",
+    "location": [
+     323.85,
+     109.22
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (326.39, 109.22) (different nets \u2014 visually busy)",
+    "location": [
+     326.39,
+     109.22
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'SENS_INT' (3.03 mm\u00b2 of text, 19% of the label obscured) \u2014 reads as the GND rail on net SENS_INT",
+    "location": [
+     262.89,
+     314.382
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'RS485_A' (2.38 mm\u00b2 of text, 17% of the label obscured) \u2014 reads as the GND rail on net RS485_A",
+    "location": [
+     196.85,
+     325.78
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (340.36, 124.46) (different nets \u2014 visually busy)",
+    "location": [
+     340.36,
+     124.46
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (298.45, 139.7) (different nets \u2014 visually busy)",
+    "location": [
+     298.45,
+     139.7
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (341.63, 142.24) (different nets \u2014 visually busy)",
+    "location": [
+     341.63,
+     142.24
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 80.5 \u00d7 100.4 mm",
+    "location": [
+     311.376,
+     129.295
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 4.3 \u00d7 46.8 mm",
+    "location": [
+     361.95,
+     156.092
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 111.9 \u00d7 100.4 mm",
+    "location": [
+     308.185,
+     129.295
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 80.5 \u00d7 121.2 mm",
+    "location": [
+     311.376,
+     139.69
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 14.8 \u00d7 95.5 mm",
+    "location": [
+     367.155,
+     180.457
+    ]
+   },
+   {
+    "kind": "annotation_over_foreign_body",
+    "description": "annotation 'Clock, reset, ISP' overlaps body 'Device:C' (1.51 mm\u00b2)",
+    "location": [
+     322.58,
+     86.094
+    ]
+   },
+   {
+    "kind": "annotation_over_foreign_body",
+    "description": "annotation 'Sensor + analog headers' overlaps body 'Device:C' (1.51 mm\u00b2)",
+    "location": [
+     322.58,
+     86.094
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'XTAL2' overlaps body 'Device:C' (2.79 mm\u00b2 of text)",
+    "location": [
+     353.06,
+     139.09
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'TX_LED' overlaps body 'Device:LED' (1.94 mm\u00b2 of text)",
+    "location": [
+     195.199,
+     285.75
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SCL' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     299.422,
+     331.894
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'STAT' overlaps body 'Device:R' (4.03 mm\u00b2 of text)",
+    "location": [
+     342.544,
+     152.146
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'XTAL2' overlaps body 'Device:Crystal' (7.05 mm\u00b2 of text)",
+    "location": [
+     345.559,
+     137.16
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'XTAL2' overlaps body 'Device:Crystal' (7.55 mm\u00b2 of text)",
+    "location": [
+     346.1,
+     136.366
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'MISO' overlaps global_label 'AIN0_F' (6.45 mm\u00b2 of text, 27% of the smaller text obscured)",
+    "location": [
+     342.9,
+     129.54
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'STAT' overlaps global_label 'AIN0_F' (6.45 mm\u00b2 of text, 27% of the smaller text obscured)",
+    "location": [
+     342.9,
+     121.92
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'XTAL2' overlaps global_label 'AIN1_F' (3.23 mm\u00b2 of text, 12% of the smaller text obscured)",
+    "location": [
+     337.185,
+     137.16
+    ]
+   }
+  ]
+ },
+ "eyeball/spec": {
+  "lex": [
+   8,
+   28,
+   21,
+   83
+  ],
+  "kinds": {
+   "lethal:wire_through_body": 2,
+   "lethal:inter_net_wire_crossing": 4,
+   "lethal:power_glyph_on_label": 2,
+   "hard:critical_attach_far": 8,
+   "hard:cluster_bbox_overlap": 5,
+   "hard:annotation_over_foreign_body": 2,
+   "hard:annotation_stack_illegible": 2,
+   "hard:label_inside_body": 5,
+   "hard:label_over_annotation": 2,
+   "hard:wire_through_own_power_body": 1,
+   "hard:label_over_label": 3
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (1.52 mm\u00b2)",
+    "location": [
+     316.23,
+     139.7
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (2.54 mm\u00b2)",
+    "location": [
+     323.85,
+     127.0
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (326.39, 109.22) (different nets \u2014 visually busy)",
+    "location": [
+     326.39,
+     109.22
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'SENS_INT' (3.03 mm\u00b2 of text, 19% of the label obscured) \u2014 reads as the GND rail on net SENS_INT",
+    "location": [
+     262.89,
+     314.382
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'RS485_A' (2.38 mm\u00b2 of text, 17% of the label obscured) \u2014 reads as the GND rail on net RS485_A",
+    "location": [
+     196.85,
+     325.78
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (340.36, 124.46) (different nets \u2014 visually busy)",
+    "location": [
+     340.36,
+     124.46
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (298.45, 139.7) (different nets \u2014 visually busy)",
+    "location": [
+     298.45,
+     139.7
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (341.63, 142.24) (different nets \u2014 visually busy)",
+    "location": [
+     341.63,
+     142.24
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 39.9 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     304.165,
+     121.92
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C9 is 137.5 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     347.345,
+     165.1
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C3 is 54.6 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     302.895,
+     109.855
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C4 is 40.5 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     302.26,
+     118.745
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C7 is 146.4 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     234.95,
+     183.515
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C10 is 152.8 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     354.33,
+     168.275
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 46.2 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     305.435,
+     125.73
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C5 is 65.6 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     314.96,
+     122.555
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 80.5 \u00d7 100.4 mm",
+    "location": [
+     311.376,
+     129.295
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 4.3 \u00d7 46.8 mm",
+    "location": [
+     361.95,
+     156.092
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 111.9 \u00d7 100.4 mm",
+    "location": [
+     308.185,
+     129.295
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 80.5 \u00d7 121.2 mm",
+    "location": [
+     311.376,
+     139.69
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 14.8 \u00d7 95.5 mm",
+    "location": [
+     367.155,
+     180.457
+    ]
+   },
+   {
+    "kind": "annotation_over_foreign_body",
+    "description": "annotation 'Clock, reset, ISP' overlaps body 'Device:C' (1.51 mm\u00b2)",
+    "location": [
+     322.58,
+     86.094
+    ]
+   },
+   {
+    "kind": "annotation_stack_illegible",
+    "description": "annotations 'MCU' and 'Sensor + analog headers' are printed over each other (3.86 mm\u00b2 of glyph band) \u2014 they read as one merged token",
+    "location": [
+     311.377,
+     82.685
+    ]
+   },
+   {
+    "kind": "annotation_stack_illegible",
+    "description": "annotations 'Power 12V > 5V > 3V3' and '[Reference] R12' are printed over each other (3.80 mm\u00b2 of glyph band) \u2014 they read as one merged token",
+    "location": [
+     363.569,
+     137.924
+    ]
+   },
+   {
+    "kind": "annotation_over_foreign_body",
+    "description": "annotation 'Sensor + analog headers' overlaps body 'Device:C' (1.51 mm\u00b2)",
+    "location": [
+     322.58,
+     86.094
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'XTAL2' overlaps body 'Device:C' (2.79 mm\u00b2 of text)",
+    "location": [
+     353.06,
+     139.09
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'TX_LED' overlaps body 'Device:LED' (1.94 mm\u00b2 of text)",
+    "location": [
+     195.199,
+     285.75
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Value] 1k' (strikes through 100% of its glyphs; 0.25 mm\u00b2)",
+    "location": [
+     355.331,
+     144.78
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SCL' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     299.422,
+     331.894
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'STAT' overlaps body 'Device:R' (4.03 mm\u00b2 of text)",
+    "location": [
+     342.544,
+     152.146
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'XTAL2' overlaps body 'Device:Crystal' (7.05 mm\u00b2 of text)",
+    "location": [
+     345.559,
+     137.16
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'XTAL2' overlaps body 'Device:Crystal' (7.55 mm\u00b2 of text)",
+    "location": [
+     346.1,
+     136.366
+    ]
+   },
+   {
+    "kind": "wire_through_own_power_body",
+    "description": "wire '' runs 3.03 mm through power symbol 'AVCC' glyph body (penetrates 2.54 mm into the body; a wire may only touch the anchor, approach from the pin side)",
+    "location": [
+     323.85,
+     109.22
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'MISO' overlaps global_label 'AIN0_F' (6.45 mm\u00b2 of text, 27% of the smaller text obscured)",
+    "location": [
+     342.9,
+     129.54
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'STAT' overlaps global_label 'AIN0_F' (6.45 mm\u00b2 of text, 27% of the smaller text obscured)",
+    "location": [
+     342.9,
+     121.92
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'XTAL2' overlaps global_label 'AIN1_F' (3.23 mm\u00b2 of text, 12% of the smaller text obscured)",
+    "location": [
+     337.185,
+     137.16
+    ]
+   }
+  ]
+ },
+ "eyeball/nospec": {
+  "lex": [
+   8,
+   20,
+   20,
+   83
+  ],
+  "kinds": {
+   "lethal:wire_through_body": 2,
+   "lethal:inter_net_wire_crossing": 4,
+   "lethal:power_glyph_on_label": 2,
+   "hard:cluster_bbox_overlap": 5,
+   "hard:annotation_over_foreign_body": 2,
+   "hard:annotation_stack_illegible": 2,
+   "hard:label_inside_body": 5,
+   "hard:label_over_annotation": 2,
+   "hard:wire_through_own_power_body": 1,
+   "hard:label_over_label": 3
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (1.52 mm\u00b2)",
+    "location": [
+     316.23,
+     139.7
+    ]
+   },
+   {
+    "kind": "wire_through_body",
+    "description": "wire '' crosses body 'MCU_Microchip_ATmega:ATmega328P-A' interior (2.54 mm\u00b2)",
+    "location": [
+     323.85,
+     127.0
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (326.39, 109.22) (different nets \u2014 visually busy)",
+    "location": [
+     326.39,
+     109.22
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'SENS_INT' (3.03 mm\u00b2 of text, 19% of the label obscured) \u2014 reads as the GND rail on net SENS_INT",
+    "location": [
+     262.89,
+     314.382
+    ]
+   },
+   {
+    "kind": "power_glyph_on_label",
+    "description": "power_symbol 'GND' glyph drawn on label 'RS485_A' (2.38 mm\u00b2 of text, 17% of the label obscured) \u2014 reads as the GND rail on net RS485_A",
+    "location": [
+     196.85,
+     325.78
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (340.36, 124.46) (different nets \u2014 visually busy)",
+    "location": [
+     340.36,
+     124.46
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (298.45, 139.7) (different nets \u2014 visually busy)",
+    "location": [
+     298.45,
+     139.7
+    ]
+   },
+   {
+    "kind": "inter_net_wire_crossing",
+    "description": "wires cross at (341.63, 142.24) (different nets \u2014 visually busy)",
+    "location": [
+     341.63,
+     142.24
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 80.5 \u00d7 100.4 mm",
+    "location": [
+     311.376,
+     129.295
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 4.3 \u00d7 46.8 mm",
+    "location": [
+     361.95,
+     156.092
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 111.9 \u00d7 100.4 mm",
+    "location": [
+     308.185,
+     129.295
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 80.5 \u00d7 121.2 mm",
+    "location": [
+     311.376,
+     139.69
+    ]
+   },
+   {
+    "kind": "cluster_bbox_overlap",
+    "description": "cluster 'cluster' bbox overlaps cluster 'cluster' bbox by 14.8 \u00d7 95.5 mm",
+    "location": [
+     367.155,
+     180.457
+    ]
+   },
+   {
+    "kind": "annotation_over_foreign_body",
+    "description": "annotation 'Clock, reset, ISP' overlaps body 'Device:C' (1.51 mm\u00b2)",
+    "location": [
+     322.58,
+     86.094
+    ]
+   },
+   {
+    "kind": "annotation_stack_illegible",
+    "description": "annotations 'MCU' and 'Sensor + analog headers' are printed over each other (3.86 mm\u00b2 of glyph band) \u2014 they read as one merged token",
+    "location": [
+     311.377,
+     82.685
+    ]
+   },
+   {
+    "kind": "annotation_stack_illegible",
+    "description": "annotations 'Power 12V > 5V > 3V3' and '[Reference] R12' are printed over each other (3.80 mm\u00b2 of glyph band) \u2014 they read as one merged token",
+    "location": [
+     363.569,
+     137.924
+    ]
+   },
+   {
+    "kind": "annotation_over_foreign_body",
+    "description": "annotation 'Sensor + analog headers' overlaps body 'Device:C' (1.51 mm\u00b2)",
+    "location": [
+     322.58,
+     86.094
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'XTAL2' overlaps body 'Device:C' (2.79 mm\u00b2 of text)",
+    "location": [
+     353.06,
+     139.09
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'TX_LED' overlaps body 'Device:LED' (1.94 mm\u00b2 of text)",
+    "location": [
+     195.199,
+     285.75
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Value] 1k' (strikes through 100% of its glyphs; 0.25 mm\u00b2)",
+    "location": [
+     355.331,
+     144.78
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'SCL' overprints annotation '[Value] 4.7k' (3.71 mm\u00b2 of text, 47% of the smaller text obscured)",
+    "location": [
+     299.422,
+     331.894
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'STAT' overlaps body 'Device:R' (4.03 mm\u00b2 of text)",
+    "location": [
+     342.544,
+     152.146
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "global_label 'XTAL2' overlaps body 'Device:Crystal' (7.05 mm\u00b2 of text)",
+    "location": [
+     345.559,
+     137.16
+    ]
+   },
+   {
+    "kind": "label_inside_body",
+    "description": "label 'XTAL2' overlaps body 'Device:Crystal' (7.55 mm\u00b2 of text)",
+    "location": [
+     346.1,
+     136.366
+    ]
+   },
+   {
+    "kind": "wire_through_own_power_body",
+    "description": "wire '' runs 3.03 mm through power symbol 'AVCC' glyph body (penetrates 2.54 mm into the body; a wire may only touch the anchor, approach from the pin side)",
+    "location": [
+     323.85,
+     109.22
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'MISO' overlaps global_label 'AIN0_F' (6.45 mm\u00b2 of text, 27% of the smaller text obscured)",
+    "location": [
+     342.9,
+     129.54
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'STAT' overlaps global_label 'AIN0_F' (6.45 mm\u00b2 of text, 27% of the smaller text obscured)",
+    "location": [
+     342.9,
+     121.92
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "global_label 'XTAL2' overlaps global_label 'AIN1_F' (3.23 mm\u00b2 of text, 12% of the smaller text obscured)",
+    "location": [
+     337.185,
+     137.16
+    ]
+   }
+  ]
+ }
+}

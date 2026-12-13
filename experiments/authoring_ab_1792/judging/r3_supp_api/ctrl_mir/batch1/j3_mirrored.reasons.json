@@ -1,0 +1,6 @@
+{
+ "b1_pair_04": "Both drawings are identical: a single J1 connector with pin 2 labelled ANT and pin 1 unconnected, with no legibility or connectivity differences.",
+ "b1_pair_06": "Both layouts appear identical in placement, routing, pours and via usage across all three views; no discernible functional or quality difference.",
+ "b1_pair_08": "The two drawings appear pixel-identical in placement, routing, and labeling, with the same overlapping text and long detour wires in both, so there is no communicative difference.",
+ "b1_pair_19": "Both layouts have identical placement, identical top-side routing, the same via pattern and the same single bottom trace; no meaningful electrical or manufacturability difference is visible."
+}

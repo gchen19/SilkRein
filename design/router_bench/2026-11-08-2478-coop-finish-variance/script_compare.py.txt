@@ -1,0 +1,30 @@
+import hashlib, json, re, sys
+from pathlib import Path
+from kicad_mcp.autorouter import finish_adoption as fa
+B = Path(sys.argv[1])
+def canon(p):
+    t = p.read_text()
+    spans = fa._copper_spans(t)
+    copper = sorted(fa._geometry(t[a:b]) for a, b in spans)
+    rest = fa._drop_spans(t, spans)
+    rest = re.sub(r'\(uuid "[^"]*"\)|\(tstamp [^)]*\)', "", rest)
+    h = lambda s: hashlib.sha256(s.encode()).hexdigest()[:12]
+    return h("\n".join(copper)), h(rest), len(copper)
+tot = {"head": [0, 0, 0, 0.0], "main": [0, 0, 0, 0.0]}
+print("| board | main u/e · v · mm · wall | head u/e · v · mm · wall | batch | per-net | copper multiset | rest |")
+for name in ["ams1117","lm2662","lmr33630","max38641","tps25810","tps61235","bq25622","adp5052","tps65263","tps546c23"]:
+    rows = {}
+    for side in ("main", "head"):
+        d = json.load(open(B / side / f"{name}.json"))["row"]
+        g = d["grade"]
+        rows[side] = d
+        t = tot[side]; t[0] += g["unconnected"]; t[1] += g["net_new_errors"]; t[2] += g["vias"]; t[3] += g["track_mm"]
+    ch, rh, n = canon(B / "head/work" / name / "coop.shipped.kicad_pcb")
+    cm, rm, m = canon(B / "main/work" / name / "coop.shipped.kicad_pcb")
+    def cell(d): g = d["grade"]; return f'{g["unconnected"]}/{g["net_new_errors"]} · {g["vias"]}v · {g["track_mm"]} · {d["wall_s"]} s'
+    c = rows["head"]["coop"]
+    batch = "—" if c["adopted"] is None else ("adopted" if c["adopted"] else "refused")
+    pn = rows["head"].get("per_net")
+    pns = "did not run" if not pn else f'ran: {pn["tried"]} tried, {pn["adopted"]} adopted, {pn["unconnected_before"]}→{pn["unconnected_after"]}'
+    print(f'| {name} | {cell(rows["main"])} | {cell(rows["head"])} | {batch} | {pns} | {"identical" if ch == cm else "DIFFERS"} ({n}) | {"identical" if rh == rm else "DIFFERS"} |')
+for s, t in tot.items(): print(s, f"{t[0]}u / {t[1]}e · {t[2]}v · {round(t[3],2)} mm")

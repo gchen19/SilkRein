@@ -1,0 +1,164 @@
+{
+  "lex": [
+    0,
+    1,
+    9,
+    1
+  ],
+  "violations": [
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "8a014343-54bd-53ca-bc88-db9d018f13d4",
+        "d5cc3821-8bde-5e8f-a8e5-fb872bdeb9c7/0"
+      ],
+      "overlap_area_mm2": 0.254,
+      "location": [
+        121.92,
+        129.54000000000002
+      ],
+      "description": "wire '' runs 2.54 mm through power symbol 'GND' glyph body (penetrates 2.54 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "soft",
+      "kind": "critical_attach_far",
+      "items": [
+        "C1",
+        "U1"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        146.05,
+        103.505
+      ],
+      "description": "decoupler C1 is 59.2 mm from U1 (max 40 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance"
+    },
+    {
+      "tier": "soft",
+      "kind": "critical_attach_far",
+      "items": [
+        "C2",
+        "U1"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        152.4,
+        103.505
+      ],
+      "description": "decoupler C2 is 49.4 mm from U1 (max 40 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance"
+    },
+    {
+      "tier": "soft",
+      "kind": "critical_attach_far",
+      "items": [
+        "C4",
+        "U1"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        142.24,
+        113.66499999999999
+      ],
+      "description": "decoupler C4 is 38.2 mm from U1 (max 20 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance"
+    },
+    {
+      "tier": "soft",
+      "kind": "critical_attach_far",
+      "items": [
+        "C5",
+        "U1"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        148.59,
+        104.775
+      ],
+      "description": "decoupler C5 is 57.8 mm from U1 (max 20 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance"
+    },
+    {
+      "tier": "soft",
+      "kind": "label_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "fddf0ff3-c6d4-5877-baa8-c857c323f97c"
+      ],
+      "overlap_area_mm2": 4.6548,
+      "location": [
+        126.30149999999999,
+        88.73490000000001
+      ],
+      "description": "label 'REGN' overlaps pin_text 'REGN' (4.65 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "label_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/8",
+        "9c6ec592-a885-50c9-b714-89b72a8ca431"
+      ],
+      "overlap_area_mm2": 3.6403,
+      "location": [
+        125.76174999999999,
+        106.51490000000001
+      ],
+      "description": "label 'SYS' overlaps pin_text 'SYS' (3.64 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "label_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9",
+        "b4e32bc7-4391-50b4-a576-add6065b2ffa"
+      ],
+      "overlap_area_mm2": 2.9839,
+      "location": [
+        169.22750000000002,
+        86.19489999999999
+      ],
+      "description": "label 'VBUS' overlaps pin_text 'VBUS' (2.98 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "label_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9",
+        "1144d57e-b3e1-57ec-b0dc-1a2d870689f3"
+      ],
+      "overlap_area_mm2": 2.9839,
+      "location": [
+        169.22750000000002,
+        86.19489999999999
+      ],
+      "description": "label 'VBUS' overlaps pin_text 'VBUS' (2.98 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "label_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10",
+        "66222492-e606-57b4-a576-1f00e31a943c"
+      ],
+      "overlap_area_mm2": 2.9839,
+      "location": [
+        169.22750000000002,
+        88.73490000000001
+      ],
+      "description": "label 'PMID' overlaps pin_text 'PMID' (2.98 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "same_net_label_overlap",
+      "items": [
+        "b4e32bc7-4391-50b4-a576-add6065b2ffa",
+        "1144d57e-b3e1-57ec-b0dc-1a2d870689f3"
+      ],
+      "overlap_area_mm2": 12.5419,
+      "location": [
+        171.06900000000002,
+        85.7504
+      ],
+      "description": "label 'VBUS' overlaps label 'VBUS' (same net, 12.54 mm\u00b2)"
+    }
+  ]
+}

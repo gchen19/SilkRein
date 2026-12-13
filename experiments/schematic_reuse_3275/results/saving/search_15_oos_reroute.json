@@ -1,0 +1,67 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/oos_reroute.t0/oos_reroute/20261204_130936Z_claude-opus-5-5_0a53dcb9e_d5j211gt",
+ "scenario": "oos_reroute",
+ "arm": "search",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 4.0,
+   "eval_ok": true,
+   "eval_passes": 14,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 14,
+   "cpu_s": 5.1,
+   "wall_s": 5.1,
+   "load": 8.7
+  },
+  {
+   "n": 1,
+   "eval_s": 5.7,
+   "eval_ok": true,
+   "eval_passes": 11,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 11,
+   "cpu_s": 8.2,
+   "wall_s": 8.2,
+   "load": 8.7
+  },
+  {
+   "n": 2,
+   "eval_s": 5.5,
+   "eval_ok": true,
+   "eval_passes": 11,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 11,
+   "cpu_s": 8.2,
+   "wall_s": 8.2,
+   "load": 8.6
+  },
+  {
+   "n": 3,
+   "eval_s": 8.5,
+   "eval_ok": true,
+   "eval_passes": 23,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 23,
+   "cpu_s": 12.3,
+   "wall_s": 12.4,
+   "load": 8.5
+  }
+ ]
+}

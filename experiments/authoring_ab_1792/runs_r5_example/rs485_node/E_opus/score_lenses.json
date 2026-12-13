@@ -1,0 +1,306 @@
+{
+ "production/spec": {
+  "lex": [
+   0,
+   11,
+   47,
+   37
+  ],
+  "kinds": {
+   "hard:critical_attach_far": 9,
+   "hard:label_over_annotation": 1,
+   "hard:label_over_label": 1
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator Y1 is 48.3 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     83.82,
+     77.47
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator Y1 is 55.9 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     87.63,
+     78.74
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 22.5 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     52.07,
+     45.085
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C9 is 129.6 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     124.46,
+     38.1
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C3 is 30.5 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     44.45,
+     37.465
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C4 is 86.3 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     40.64,
+     75.565
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C7 is 135.8 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     124.46,
+     57.15
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C10 is 137.2 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     128.27,
+     38.1
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 17.3 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     49.53,
+     45.085
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'AVCC' overprints annotation '[Value] 600R@100MHz' (4.31 mm\u00b2 of text, 21% of the smaller text obscured)",
+    "location": [
+     46.99,
+     31.061
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "label 'RS485_A' overlaps label 'RS485_B' (1.35 mm\u00b2 of text, 10% of the smaller text obscured)",
+    "location": [
+     218.44,
+     102.895
+    ]
+   }
+  ]
+ },
+ "production/nospec": {
+  "lex": [
+   0,
+   2,
+   44,
+   37
+  ],
+  "kinds": {
+   "hard:label_over_annotation": 1,
+   "hard:label_over_label": 1
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'AVCC' overprints annotation '[Value] 600R@100MHz' (4.31 mm\u00b2 of text, 21% of the smaller text obscured)",
+    "location": [
+     46.99,
+     31.061
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "label 'RS485_A' overlaps label 'RS485_B' (1.35 mm\u00b2 of text, 10% of the smaller text obscured)",
+    "location": [
+     218.44,
+     102.895
+    ]
+   }
+  ]
+ },
+ "eyeball/spec": {
+  "lex": [
+   0,
+   13,
+   14,
+   39
+  ],
+  "kinds": {
+   "hard:critical_attach_far": 9,
+   "hard:label_over_annotation": 2,
+   "hard:wire_through_own_power_body": 1,
+   "hard:label_over_label": 1
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator Y1 is 48.3 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     83.82,
+     77.47
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator Y1 is 55.9 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     87.63,
+     78.74
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 22.5 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     52.07,
+     45.085
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C9 is 129.6 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     124.46,
+     38.1
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C3 is 30.5 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     44.45,
+     37.465
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C4 is 86.3 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     40.64,
+     75.565
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C7 is 135.8 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     124.46,
+     57.15
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "load_cap C10 is 137.2 mm from L1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     128.27,
+     38.1
+    ]
+   },
+   {
+    "kind": "critical_attach_far",
+    "description": "oscillator L1 is 17.3 mm from U1 (max 12 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance",
+    "location": [
+     49.53,
+     45.085
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'AVCC' overprints annotation '[Value] 600R@100MHz' (4.31 mm\u00b2 of text, 21% of the smaller text obscured)",
+    "location": [
+     46.99,
+     31.061
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Reference] R13' (strikes through 100% of its glyphs; 0.35 mm\u00b2)",
+    "location": [
+     142.24,
+     166.37
+    ]
+   },
+   {
+    "kind": "wire_through_own_power_body",
+    "description": "wire '' runs 3.04 mm through power symbol 'AVCC' glyph body (penetrates 3.04 mm into the body; a wire may only touch the anchor, approach from the pin side)",
+    "location": [
+     46.99,
+     51.82
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "label 'RS485_A' overlaps label 'RS485_B' (1.35 mm\u00b2 of text, 10% of the smaller text obscured)",
+    "location": [
+     218.44,
+     102.895
+    ]
+   }
+  ]
+ },
+ "eyeball/nospec": {
+  "lex": [
+   0,
+   4,
+   11,
+   39
+  ],
+  "kinds": {
+   "hard:label_over_annotation": 2,
+   "hard:wire_through_own_power_body": 1,
+   "hard:label_over_label": 1
+  },
+  "ok": true,
+  "items": [
+   {
+    "kind": "label_over_annotation",
+    "description": "global_label 'AVCC' overprints annotation '[Value] 600R@100MHz' (4.31 mm\u00b2 of text, 21% of the smaller text obscured)",
+    "location": [
+     46.99,
+     31.061
+    ]
+   },
+   {
+    "kind": "label_over_annotation",
+    "description": "a wire is drawn THROUGH annotation '[Reference] R13' (strikes through 100% of its glyphs; 0.35 mm\u00b2)",
+    "location": [
+     142.24,
+     166.37
+    ]
+   },
+   {
+    "kind": "wire_through_own_power_body",
+    "description": "wire '' runs 3.04 mm through power symbol 'AVCC' glyph body (penetrates 3.04 mm into the body; a wire may only touch the anchor, approach from the pin side)",
+    "location": [
+     46.99,
+     51.82
+    ]
+   },
+   {
+    "kind": "label_over_label",
+    "description": "label 'RS485_A' overlaps label 'RS485_B' (1.35 mm\u00b2 of text, 10% of the smaller text obscured)",
+    "location": [
+     218.44,
+     102.895
+    ]
+   }
+  ]
+ }
+}

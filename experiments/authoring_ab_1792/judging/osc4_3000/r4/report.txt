@@ -1,0 +1,18 @@
+head vs base: head wins 9, ties 1, base wins 1 (of 11 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (5): panel false preferences 0; per judge j1 0
+- b1_pair_01 max14830 CONTROL: panel TIE [j1=TT]
+- b1_pair_02 sx1276 head vs base: panel head [j1=LL] — RIGHT has many overlapping labels (DIO2/DIO3 labels jammed over C2, +3V3 symbols crowding VR_ANA, C4/VR_ANA text overlapping) and wires that
+- b1_pair_03 atsamd21e CONTROL: panel TIE [j1=TT]
+- b1_pair_04 sx1276 CONTROL: panel TIE [j1=TT]
+- b1_pair_05 max14830 head vs base: panel head [j1=LL] — LEFT has the crystal circuit beside the XIN/XOUT pins and the decoupling caps grouped above the IC, even though that crystal area is somewha
+- b1_pair_06 stm32g431 base vs head: panel TIE [j1=LR] — RIGHT crowds the crystal, R1 and C1/C2 against the MCU's left pins. There the OSC_OUT and XTAL_R labels and the 220/10pF values overlap pin 
+- b1_pair_07 dp83825i base vs head: panel head [j1=RR] — RIGHT draws crystal Y1 with its two load capacitors C1/C2 right at U1's XI/XO pins in the usual oscillator form. LEFT leaves the crystal iso
+- b1_pair_08 atmega1284p base vs head: panel head [j1=RR] — RIGHT keeps the decoupling caps in an orderly row with supplies up and ground down, and puts the crystal and load caps next to the XTAL pins
+- b1_pair_09 atsamd21e head vs base: panel head [j1=LL] — RIGHT has cramped, overlapping text and wires at the decoupling caps, C1/C2 and the LED near the MCU pins, and its crystal is detached far t
+- b1_pair_10 mcp2517fd base vs head: panel base [j1=LL] — RIGHT crams the crystal, C1/C2, R1 and the J1 connector tightly around U1, so labels (R1 100, C2 8pF, SDO, OSC2, XTAL_R) overlap each other 
+- b1_pair_11 esp32c3 CONTROL: panel TIE [j1=TT]
+- b1_pair_12 tusb2036 base vs head: panel head [j1=RR] — RIGHT puts the reset capacitor at the RESET pin and the crystal with its load caps next to the XTAL pins, though that cluster is cramped. LE
+- b1_pair_13 cy7c68013a base vs head: panel head [j1=RR] — RIGHT draws the crystal and its 12pF load caps as a normal oscillator right at the XTALIN/XTALOUT pins and lays out the decoupling caps more
+- b1_pair_14 esp32c3 head vs base: panel head [j1=LL] — RIGHT is cramped and confusing: crystal Y1 is isolated in a corner, decoupling caps are scattered with power labels overlapping wires, and t
+- b1_pair_15 nrf52810 head vs base: panel head [j1=LL] — RIGHT has more overlapping text, around ANT/C10, XC1/XC2, RESET/SWCLK and the decoupling labels. It also cramps parts together and places th
+- b1_pair_16 cy7c68013a CONTROL: panel TIE [j1=TT]

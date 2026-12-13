@@ -1,0 +1,46 @@
+{
+  "_comment": "Inverting op-amp: V_IN → Rin → (−) input of U1; output → Rf → (−) input; (+) input grounded. 5 parts. Tests feedback-wire-vs-label decision: the Rf path from output to inverting input is a SHORT 2-pin wire that should be DRAWN, not label-routed. The 'give-up-to-label' fallback can fire incorrectly here when the route briefly grazes U1's body — the hand-wired reference encodes the conventional 'feedback resistor sits above the op-amp' layout where the wire is short and clean.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LM358",
+      "symbol": "Connector_Generic:Conn_01x08", "footprint": "SOIC-8",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 90.0],
+      "purpose": "Op-amp, one half. Pin 1=OUT, 2=−IN, 3=+IN, 4=V-, 5=+IN_B, 6=−IN_B, 7=OUT_B, 8=V+. Only pins 1-4 + 8 used here." },
+
+    { "ref": "Rin", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [95.0, 87.0],
+      "rotation_deg": 90.0,
+      "purpose": "Input resistor: V_IN → −IN (pin 2 of U1)." },
+
+    { "ref": "Rf", "value": "100k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 78.0],
+      "rotation_deg": 0.0,
+      "purpose": "Feedback resistor: OUT (pin 1) → −IN (pin 2). Gain = -Rf/Rin = -10. THE TEST: this MUST be drawn as a wire, not label-routed." },
+
+    { "ref": "Cvp", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [125.0, 87.0],
+      "purpose": "V+ supply bypass (pin 8)." },
+
+    { "ref": "Cvn", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [125.0, 97.0],
+      "purpose": "V- supply bypass (pin 4)." }
+  ],
+  "nets": [
+    { "name": "V_IN",  "nodes": [["Rin", "1"]] },
+    { "name": "NINV",  "nodes": [["Rin", "2"], ["U1", "2"], ["Rf", "1"]] },
+    { "name": "PINV",  "nodes": [["U1", "3"]] },
+    { "name": "OUT",   "nodes": [["U1", "1"], ["Rf", "2"]] },
+    { "name": "V+",    "nodes": [["U1", "8"], ["Cvp", "1"]] },
+    { "name": "V-",    "nodes": [["U1", "4"], ["Cvn", "1"]] },
+    { "name": "GND",   "nodes": [["Cvp", "2"], ["Cvn", "2"]] }
+  ]
+}

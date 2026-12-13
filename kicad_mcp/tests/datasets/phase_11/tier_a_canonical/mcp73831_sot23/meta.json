@@ -1,0 +1,17 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+  "part_number": "MCP73831",
+  "manufacturer": "Microchip",
+  "package_family": "SOT-23-5",
+  "pin_count": 5,
+  "topology": "charger_linear",
+  "edge_case_tags": [
+    "prog_resistor",
+    "status_led"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Ubiquitous 1-cell LiPo charger; PROG resistor sets I_chg, STAT->LED net. Microchip doc-ID URL (manual hint).",
+  "tier": "canonical"
+}

@@ -1,0 +1,9 @@
+{
+ "decision": "posed",
+ "claimed": [
+  "MID",
+  "MIN"
+ ],
+ "netlist_ok": true,
+ "poses": 2
+}

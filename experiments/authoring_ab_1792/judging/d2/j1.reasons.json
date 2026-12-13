@@ -1,0 +1,6 @@
+{"pair_01": "Both sides are pixel-identical on every layer (verified by aligned diff).",
+ "pair_02": "RIGHT routes shorter and more directly around the op-amps and ADC, with fewer long loops and vias. LEFT's F.Cu snakes in long detours around the board.",
+ "pair_03": "Both schematics are pixel-identical (verified by aligned diff).",
+ "pair_04": "LEFT has tidy orthogonal fan-out from U1 and clear silkscreen. RIGHT has large, odd diagonal copper slabs on both layers that chop the ground pours between the headers.",
+ "pair_05": "Both sides are pixel-identical on every layer (verified by aligned diff).",
+ "pair_06": "Both schematics are pixel-identical (verified by aligned diff)."}

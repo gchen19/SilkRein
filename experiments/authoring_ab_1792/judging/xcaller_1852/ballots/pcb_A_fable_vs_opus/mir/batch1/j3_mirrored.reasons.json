@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "Layouts are otherwise identical, but RIGHT is missing the bottom-layer (blue) vertical trace between the vias near the ADS1115 (x\u22482075) that LEFT has, leaving that net apparently unrouted/incomplete.",
+ "b1_pair_02": "LEFT has a solid ground pour, decoupling caps and crystal clustered tight to the RP2040, and orderly 45\u00b0 routing with connectors at the edges; RIGHT lacks a ground plane, scatters decoupling (C7, C11) far from U1, routes GND as long looping traces, and has cluttered, crossing tracks and overlapping silkscreen.",
+ "b1_pair_03": "LEFT is compact with a stitched ground plane, decoupling and regulator caps near their ICs, and short routes; RIGHT is sprawling with long meandering tracks, the regulator and its caps isolated far from the circuits, decouplers remote from IC pins, and a wide track crowding U1's pin row.",
+ "b1_pair_04": "Both layouts appear identical in placement, routing, via count and silkscreen; no discernible functional or craft difference."
+}

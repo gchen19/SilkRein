@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "RIGHT reads more cleanly: USB-C and the regulator feed the RP2040 from the top-left, and the LED/resistor chains are drawn as recognisable units. LEFT has more illegible overlaps: the USBLC6 pin labels collide, the rotated LED_PWR/LED_STAT labels cover R9/R10, and the crystal-area labels are crowded. RIGHT still has some cramped text around R3\u2013R5.",
+ "b1_pair_02": "LEFT has confusing connectivity and overlapping text around J1, where the AIN wires and labels collide (AIN2_RAW is drawn over another label). C10 is strung off C2 by an odd detour, and R17/C12/LED text crowds together. RIGHT routes J1 cleanly to each channel and keeps the regulator and ADC blocks orderly, with only minor value-text crowding.",
+ "b1_pair_03": "Side by side, the two drawings look effectively identical. Part placement, wiring, labels and block organisation match, with no visible difference in connectivity clarity or text legibility.",
+ "b1_pair_04": "The two drawings look essentially identical in placement, labelling and wiring. I could not find any difference in connectivity clarity, text legibility or block organisation.",
+ "b1_pair_05": "No meaningful difference is visible: both drawings show the same layout, wiring, labels and text placement, with no connectivity, legibility or organisation advantage on either side.",
+ "b1_pair_06": "LEFT has heavily congested wiring and overlapping labels around the RP2040 GPIO pins, the J3/J4 connectors and the flash/boot section, which makes connectivity hard to trace. RIGHT separates the blocks clearly (power at top, decoupling row, MCU, analog front-end) with fewer overlaps, though it leans more on net labels."
+}

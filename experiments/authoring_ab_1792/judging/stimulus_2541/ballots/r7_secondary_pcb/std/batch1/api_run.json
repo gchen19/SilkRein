@@ -1,0 +1,1407 @@
+{
+ "ballots": [
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_10.png",
+   "images": 1,
+   "input_tokens": 5697,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 399,
+   "pair": "b1_pair_10",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2511,
+    3258
+   ],
+   "px_sent": [
+    1700,
+    2205
+   ],
+   "usd": 0.015384,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_06.png",
+   "images": 1,
+   "input_tokens": 5697,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 144,
+   "pair": "b1_pair_06",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2164,
+    2748
+   ],
+   "px_sent": [
+    1718,
+    2182
+   ],
+   "usd": 0.012834,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_07.png",
+   "images": 1,
+   "input_tokens": 4647,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 1170,
+   "pair": "b1_pair_07",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2661,
+    6142
+   ],
+   "px_sent": [
+    1116,
+    2576
+   ],
+   "usd": 0.052485,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_09.png",
+   "images": 1,
+   "input_tokens": 5263,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 55,
+   "pair": "b1_pair_09",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1546,
+    3084
+   ],
+   "px_sent": [
+    1291,
+    2576
+   ],
+   "usd": 0.011076,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_12.png",
+   "images": 1,
+   "input_tokens": 5699,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 563,
+   "pair": "b1_pair_12",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2322,
+    2274
+   ],
+   "px_sent": [
+    1956,
+    1916
+   ],
+   "usd": 0.017028,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_05.png",
+   "images": 1,
+   "input_tokens": 5691,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 1569,
+   "pair": "b1_pair_05",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1865,
+    3084
+   ],
+   "px_sent": [
+    1505,
+    2490
+   ],
+   "usd": 0.06768,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_03.png",
+   "images": 1,
+   "input_tokens": 5709,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 347,
+   "pair": "b1_pair_03",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1818,
+    3075
+   ],
+   "px_sent": [
+    1488,
+    2518
+   ],
+   "usd": 0.014888,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_02.png",
+   "images": 1,
+   "input_tokens": 5695,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 543,
+   "pair": "b1_pair_02",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2354,
+    3351
+   ],
+   "px_sent": [
+    1623,
+    2310
+   ],
+   "usd": 0.04205,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_13.png",
+   "images": 1,
+   "input_tokens": 5675,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 1214,
+   "pair": "b1_pair_13",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1881,
+    2151
+   ],
+   "px_sent": [
+    1810,
+    2070
+   ],
+   "usd": 0.058725,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_11.png",
+   "images": 1,
+   "input_tokens": 5567,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 383,
+   "pair": "b1_pair_11",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2641,
+    4940
+   ],
+   "px_sent": [
+    1377,
+    2575
+   ],
+   "usd": 0.014964,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_02.png",
+   "images": 1,
+   "input_tokens": 5695,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 320,
+   "pair": "b1_pair_02",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2354,
+    3351
+   ],
+   "px_sent": [
+    1623,
+    2310
+   ],
+   "usd": 0.01459,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_11.png",
+   "images": 1,
+   "input_tokens": 5567,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 729,
+   "pair": "b1_pair_11",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2641,
+    4940
+   ],
+   "px_sent": [
+    1377,
+    2575
+   ],
+   "usd": 0.04606,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_04.png",
+   "images": 1,
+   "input_tokens": 5718,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 76,
+   "pair": "b1_pair_04",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2480,
+    1824
+   ],
+   "px_sent": [
+    2258,
+    1660
+   ],
+   "usd": 0.012196,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_09_m.png",
+   "images": 1,
+   "input_tokens": 5263,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 86,
+   "pair": "b1_pair_09",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1546,
+    3084
+   ],
+   "px_sent": [
+    1291,
+    2576
+   ],
+   "usd": 0.005693,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_01_m.png",
+   "images": 1,
+   "input_tokens": 5751,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 93,
+   "pair": "b1_pair_01",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2780,
+    4940
+   ],
+   "px_sent": [
+    1449,
+    2575
+   ],
+   "usd": 0.006216,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_11_m.png",
+   "images": 1,
+   "input_tokens": 5567,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 157,
+   "pair": "b1_pair_11",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2641,
+    4940
+   ],
+   "px_sent": [
+    1377,
+    2575
+   ],
+   "usd": 0.006352,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_03_m.png",
+   "images": 1,
+   "input_tokens": 5709,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 241,
+   "pair": "b1_pair_03",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1818,
+    3075
+   ],
+   "px_sent": [
+    1488,
+    2518
+   ],
+   "usd": 0.006914,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_13.png",
+   "images": 1,
+   "input_tokens": 5675,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 442,
+   "pair": "b1_pair_13",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1881,
+    2151
+   ],
+   "px_sent": [
+    1810,
+    2070
+   ],
+   "usd": 0.01577,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_08.png",
+   "images": 1,
+   "input_tokens": 4739,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 813,
+   "pair": "b1_pair_08",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    3060,
+    6962
+   ],
+   "px_sent": [
+    1132,
+    2576
+   ],
+   "usd": 0.04402,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_03.png",
+   "images": 1,
+   "input_tokens": 5709,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 1457,
+   "pair": "b1_pair_03",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1818,
+    3075
+   ],
+   "px_sent": [
+    1488,
+    2518
+   ],
+   "usd": 0.06497,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_06_m.png",
+   "images": 1,
+   "input_tokens": 5697,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 92,
+   "pair": "b1_pair_06",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2164,
+    2748
+   ],
+   "px_sent": [
+    1718,
+    2182
+   ],
+   "usd": 0.006157,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_01.png",
+   "images": 1,
+   "input_tokens": 5751,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 944,
+   "pair": "b1_pair_01",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2780,
+    4940
+   ],
+   "px_sent": [
+    1449,
+    2575
+   ],
+   "usd": 0.052355,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_07_m.png",
+   "images": 1,
+   "input_tokens": 4647,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 176,
+   "pair": "b1_pair_07",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2661,
+    6142
+   ],
+   "px_sent": [
+    1116,
+    2576
+   ],
+   "usd": 0.005527,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_10_m.png",
+   "images": 1,
+   "input_tokens": 5697,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 172,
+   "pair": "b1_pair_10",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2511,
+    3258
+   ],
+   "px_sent": [
+    1700,
+    2205
+   ],
+   "usd": 0.006557,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_10.png",
+   "images": 1,
+   "input_tokens": 5697,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 578,
+   "pair": "b1_pair_10",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2511,
+    3258
+   ],
+   "px_sent": [
+    1700,
+    2205
+   ],
+   "usd": 0.042935,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_06.png",
+   "images": 1,
+   "input_tokens": 5697,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 1595,
+   "pair": "b1_pair_06",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2164,
+    2748
+   ],
+   "px_sent": [
+    1718,
+    2182
+   ],
+   "usd": 0.06836,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_08.png",
+   "images": 1,
+   "input_tokens": 4739,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 475,
+   "pair": "b1_pair_08",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    3060,
+    6962
+   ],
+   "px_sent": [
+    1132,
+    2576
+   ],
+   "usd": 0.014228,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_04_m.png",
+   "images": 1,
+   "input_tokens": 5718,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 77,
+   "pair": "b1_pair_04",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2480,
+    1824
+   ],
+   "px_sent": [
+    2258,
+    1660
+   ],
+   "usd": 0.006103,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_05.png",
+   "images": 1,
+   "input_tokens": 5691,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 587,
+   "pair": "b1_pair_05",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1865,
+    3084
+   ],
+   "px_sent": [
+    1505,
+    2490
+   ],
+   "usd": 0.017252,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_07.png",
+   "images": 1,
+   "input_tokens": 4647,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 461,
+   "pair": "b1_pair_07",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2661,
+    6142
+   ],
+   "px_sent": [
+    1116,
+    2576
+   ],
+   "usd": 0.013904,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_04.png",
+   "images": 1,
+   "input_tokens": 5718,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 2348,
+   "pair": "b1_pair_04",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2480,
+    1824
+   ],
+   "px_sent": [
+    2258,
+    1660
+   ],
+   "usd": 0.08729,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_02_m.png",
+   "images": 1,
+   "input_tokens": 5695,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 178,
+   "pair": "b1_pair_02",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2354,
+    3351
+   ],
+   "px_sent": [
+    1623,
+    2310
+   ],
+   "usd": 0.006585,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_01.png",
+   "images": 1,
+   "input_tokens": 5751,
+   "judge": "j1",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 71,
+   "pair": "b1_pair_01",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2780,
+    4940
+   ],
+   "px_sent": [
+    1449,
+    2575
+   ],
+   "usd": 0.012212,
+   "worst_case_usd": 0.092596
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_05_m.png",
+   "images": 1,
+   "input_tokens": 5691,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 190,
+   "pair": "b1_pair_05",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1865,
+    3084
+   ],
+   "px_sent": [
+    1505,
+    2490
+   ],
+   "usd": 0.006641,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_12_m.png",
+   "images": 1,
+   "input_tokens": 5699,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 141,
+   "pair": "b1_pair_12",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2322,
+    2274
+   ],
+   "px_sent": [
+    1956,
+    1916
+   ],
+   "usd": 0.006404,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_12.png",
+   "images": 1,
+   "input_tokens": 5699,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 817,
+   "pair": "b1_pair_12",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2322,
+    2274
+   ],
+   "px_sent": [
+    1956,
+    1916
+   ],
+   "usd": 0.04892,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_09.png",
+   "images": 1,
+   "input_tokens": 5263,
+   "judge": "j3",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 2002,
+   "pair": "b1_pair_09",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1546,
+    3084
+   ],
+   "px_sent": [
+    1291,
+    2576
+   ],
+   "usd": 0.076365,
+   "worst_case_usd": 0.23149
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_08_m.png",
+   "images": 1,
+   "input_tokens": 4739,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 177,
+   "pair": "b1_pair_08",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    3060,
+    6962
+   ],
+   "px_sent": [
+    1132,
+    2576
+   ],
+   "usd": 0.005624,
+   "worst_case_usd": 0.046298
+  },
+  {
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "failure": null,
+   "image": "b1_pair_13_m.png",
+   "images": 1,
+   "input_tokens": 5675,
+   "judge": "j2_mirrored",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 192,
+   "pair": "b1_pair_13",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    1881,
+    2151
+   ],
+   "px_sent": [
+    1810,
+    2070
+   ],
+   "usd": 0.006635,
+   "worst_case_usd": 0.046298
+  }
+ ],
+ "runs": [
+  {
+   "ask": "Compare LEFT and RIGHT in this image. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_01PQTmG1ZrUsUD3Mei3Ag8cw",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j1": "claude-opus-5-5",
+    "j2_mirrored": "claude-sonnet-5-5",
+    "j3": "claude-fable-5-1"
+   },
+   "max_tokens": 8000,
+   "requests": 39,
+   "stimulus_kind": {
+    "pcb": "pcb_stack_v1"
+   },
+   "system_sha256": {
+    "pcb": "27472b914ca6623de1e893167436b3dd816de2d48ff7877571a3bfd59f6f21fb"
+   },
+   "tiles": false,
+   "worst_case_usd": 4.814992
+  }
+ ],
+ "usd_by_judge": {
+  "j1": 0.186326,
+  "j2_mirrored": 0.081408,
+  "j3": 0.752215
+ },
+ "usd_total": 1.019949
+}

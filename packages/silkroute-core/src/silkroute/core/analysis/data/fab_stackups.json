@@ -1,0 +1,1374 @@
+{
+  "schema_version": 1,
+  "description": "Fab stackups as the fabs publish them (#2553). Every entry cites a source in 'sources' with its retrieval date. A value the fab does not publish is null; where the board emitter needs one anyway it sits under 'assumed' with its basis and is reported as assumed. Do not add an entry without a source.",
+  "sources": {
+    "jlcpcb_impedance": {
+      "url": "https://jlcpcb.com/impedance",
+      "title": "Controlled Impedance PCB Layer Stackup - JLCPCB",
+      "retrieved": "2026-11-09",
+      "notes": "Server-rendered selection: thickness 1.6mm, outer copper 1oz, inner copper 0.5oz. The other thicknesses (4L: 0.8/1.0/1.2/2.0; 6L: 1.2/2.0) and copper weights are rendered by script and were NOT retrieved. Prepreg dielectric constants (7628 4.4, 3313 4.1, 1080 3.91, 2116 4.16) and 'Core dielectric constant 4.6' are page-level tables with no stated frequency. No loss tangent is published. Inner copper is listed as 0.0152mm (0.5 oz)."
+    },
+    "jlcpcb_capabilities": {
+      "url": "https://jlcpcb.com/capabilities/pcb-capabilities",
+      "title": "PCB Manufacturing & Assembly Capabilities - JLCPCB",
+      "retrieved": "2026-11-09",
+      "notes": "'FR-4 Dielectric Constants: 4.5 (2-Layer PCB), 7628 Prepreg 4.4, 3313 Prepreg 4.1, 2116 Prepreg 4.16'. 'Thickness Tolerance (Thickness>=1.0mm) +/- 10%' and '+/- 0.1mm' below 1.0 mm. 'Finished copper weight of inner layer is 0.5oz by default.' Standard thicknesses 0.4/0.6/0.8/1.0/1.2/1.6/2.0."
+    },
+    "jlcpcb_impedance_calculator_guide": {
+      "url": "https://jlcpcb.com/help/article/User-Guide-to-the-JLCPCB-Impedance-Calculator",
+      "title": "User Guide to the JLCPCB Impedance Calculator",
+      "retrieved": "2026-11-09",
+      "notes": "Read through a text summary, not the raw page. States that 3313 replaces 2313 with the same thickness and dielectric constant, that 0.5 oz inner copper is 15.2 um, and that 4- to 8-layer results assume Nan Ya NP-155F."
+    },
+    "oshpark_2layer": {
+      "url": "https://docs.oshpark.com/services/two-layer/",
+      "title": "OSH Park Docs - 2 Layer Prototype Service",
+      "retrieved": "2026-11-09",
+      "notes": ""
+    },
+    "oshpark_4layer": {
+      "url": "https://docs.oshpark.com/services/four-layer/",
+      "title": "OSH Park Docs - 4 Layer Prototype Service",
+      "retrieved": "2026-11-09",
+      "notes": "The core row has no dk; no df anywhere on the page."
+    },
+    "jlcpcb_impedance_mask": {
+      "url": "https://jlcpcb.com/impedance",
+      "title": "Controlled Impedance PCB Layer Stackup - JLCPCB",
+      "retrieved": "2026-12-01",
+      "notes": "Table '2. Solder mask Parameters': 'Coating Above Substrate C1 1.2mil', 'Coating Above Trace C2 0.6mil', 'Coating Between Traces C3 1.2mil', 'Coating Dielectric CEr 3.8'. No frequency is stated for the dielectric constant. The same four figures are in the impedance calculator guide (https://jlcpcb.com/help/article/User-Guide-to-the-JLCPCB-Impedance-Calculator, 'Calculation Parameters Used': base soldermask thickness 1.2 mil, copper-surface soldermask thickness 0.6 mil, soldermask thickness in between traces 1.2 mil, soldermask dielectric constant 3.8), and https://jlcpcb.com/capabilities/pcb-capabilities lists 'Solder mask dielectric constant 3.8' and 'Solder mask ink thickness >= 10 um'; both read the same day."
+    },
+    "oshpark_mask_datasheet": {
+      "url": "https://docs.oshpark.com/resources/rigid-soldermask-taiyo-PSR-4000BN.pdf",
+      "title": "Taiyo PSR-4000BN solder mask datasheet, as hosted by OSH Park ('Mask Datasheet' on each service page)",
+      "retrieved": "2026-12-01",
+      "notes": "'Dielectric Constant, internal test at 1 MHz: 4.5', 'Dissipation Factor, internal test at 1 MHz: 0.0290'. 1 MHz is the only frequency given; a solder mask reads lower at 1 GHz, and nothing published says by how much. The thickness is not in the datasheet: it is the 'solder resist' row of each service page's stackup table, 0.6 mil (0.0152 mm) +/- 0.2 mil, one figure, with no statement of whether it is over the copper or over the laminate (two-layer, four-layer and six-layer pages, read 2026-12-01)."
+    },
+    "oshpark_6layer": {
+      "url": "https://docs.oshpark.com/services/six-layer/",
+      "title": "OSH Park Docs - 6 Layer Prototype Service",
+      "retrieved": "2026-11-09",
+      "notes": "df is given without a frequency."
+    }
+  },
+  "fabs": {
+    "jlcpcb": {
+      "display_name": "JLCPCB",
+      "solder_mask": {
+        "source": "jlcpcb_impedance_mask",
+        "over_copper_mm": 0.01524,
+        "over_laminate_mm": 0.03048,
+        "between_traces_mm": 0.03048,
+        "epsilon_r": 3.8,
+        "epsilon_r_at_hz": null,
+        "published_as": "C2 'Coating Above Trace' 0.6 mil, C1 'Coating Above Substrate' 1.2 mil, C3 'Coating Between Traces' 1.2 mil, CEr 3.8"
+      },
+      "thickness_tolerance": "+/- 10 % at >= 1.0 mm, +/- 0.1 mm below (source jlcpcb_capabilities)",
+      "assumed": {
+        "loss_tangent": {
+          "value": 0.02,
+          "basis": "JLCPCB publishes no loss tangent; the repo's generic FR4 value (board_spec_model._MATERIALS['FR4']) is emitted so a loss-aware consumer does not read the laminate as lossless"
+        }
+      }
+    },
+    "oshpark": {
+      "display_name": "OSH Park",
+      "solder_mask": {
+        "source": "oshpark_mask_datasheet",
+        "over_copper_mm": 0.0152,
+        "over_laminate_mm": null,
+        "between_traces_mm": null,
+        "epsilon_r": 4.5,
+        "epsilon_r_at_hz": 1000000.0,
+        "published_as": "stackup row 'solder resist' 0.6 mil (0.0152 mm), taken as the coat over the copper AND over the laminate because one figure is all that is published; dielectric constant 4.5 at 1 MHz from the mask datasheet OSH Park links"
+      },
+      "thickness_tolerance": "no board-level figure is published; each entry's tolerance is the sum of its published per-layer tolerances (dielectric rows plus 4 x 0.00508 mm for mask and silkscreen). 'other_layers_mm' is the published solder resist + silkscreen (4 x 0.0152 mm), which the finished thickness includes and the copper/dielectric rows do not",
+      "assumed": {}
+    }
+  },
+  "stackups": [
+    {
+      "name": "JLC-2L-1.6",
+      "fab": "jlcpcb",
+      "fab_code": null,
+      "layers": 2,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.16,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": null,
+      "source": "jlcpcb_capabilities",
+      "published_as": "no per-layer table: 'FR-4 Dielectric Constants 4.5 (2-Layer PCB)', thickness 1.6 mm, finished outer copper 1 oz",
+      "notes": [
+        "JLCPCB publishes no per-layer table for 2-layer boards. The core height is DERIVED as finished thickness minus two 0.035 mm copper layers (1.6 - 0.07 = 1.53 mm); only the 1.6 mm total, the 1 oz copper and the dielectric constant are published."
+      ],
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "thickness_basis": "derived: 1.6 mm finished - 2 x 0.035 mm copper",
+          "plies": [
+            {
+              "material": "FR4",
+              "thickness_mm": 1.53,
+              "epsilon_r": 4.5,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": true,
+      "fab_default_basis": "the only 1.6 mm 2-layer build"
+    },
+    {
+      "name": "JLC04161H-7628",
+      "fab": "jlcpcb",
+      "fab_code": "JLC04161H-7628",
+      "layers": 4,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.16,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "jlcpcb_impedance",
+      "published_as": "4-Layer Impedance Control Stackup, 1.6mm / 1oz outer / 0.5oz inner: '2) JLC04161H-7628 Stackup' (identical rows to '1) No requirement Stackup')",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "7628",
+              "thickness_mm": 0.2104,
+              "epsilon_r": 4.4,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "1.1mm H/HOZ with copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 1.065,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "7628",
+              "thickness_mm": 0.2104,
+              "epsilon_r": 4.4,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": true,
+      "fab_default_basis": "identical rows to the page's '1) No requirement Stackup' \u2014 what JLCPCB builds when a 4-layer order names no stackup"
+    },
+    {
+      "name": "JLC04161H-3313",
+      "fab": "jlcpcb",
+      "fab_code": "JLC04161H-3313",
+      "layers": 4,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.16,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "jlcpcb_impedance",
+      "published_as": "4-Layer Impedance Control Stackup, 1.6mm / 1oz outer / 0.5oz inner: '3) JLC04161H-3313 Stackup'",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "3313",
+              "thickness_mm": 0.0994,
+              "epsilon_r": 4.1,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "1.3mm H/HOZ with copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 1.265,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "3313",
+              "thickness_mm": 0.0994,
+              "epsilon_r": 4.1,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": false
+    },
+    {
+      "name": "JLC04161H-1080",
+      "fab": "jlcpcb",
+      "fab_code": "JLC04161H-1080",
+      "layers": 4,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.16,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "jlcpcb_impedance",
+      "published_as": "4-Layer Impedance Control Stackup, 1.6mm / 1oz outer / 0.5oz inner: '4) JLC04161H-1080 Stackup'",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "1080",
+              "thickness_mm": 0.0764,
+              "epsilon_r": 3.91,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "1.3mm H/HOZ with copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 1.265,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "1080",
+              "thickness_mm": 0.0764,
+              "epsilon_r": 3.91,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": false
+    },
+    {
+      "name": "JLC04161H-2116",
+      "fab": "jlcpcb",
+      "fab_code": "JLC04161H-2116",
+      "layers": 4,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.16,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "jlcpcb_impedance",
+      "published_as": "4-Layer Impedance Control Stackup, 1.6mm / 1oz outer / 0.5oz inner: '14) JLC04161H-2116 Stackup'",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "2116",
+              "thickness_mm": 0.1164,
+              "epsilon_r": 4.16,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "1.3mm H/HOZ with copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 1.265,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "2116",
+              "thickness_mm": 0.1164,
+              "epsilon_r": 4.16,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": false
+    },
+    {
+      "name": "JLC-6L-1.6-no-requirement",
+      "fab": "jlcpcb",
+      "fab_code": null,
+      "layers": 6,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.16,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "jlcpcb_impedance",
+      "published_as": "6-Layer Impedance Control Stackup, 1.6mm / 1oz outer / 0.5oz inner: '1) No requirement Stackup'",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "3313",
+              "thickness_mm": 0.0994,
+              "epsilon_r": 4.1,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "0.55mm H/H without copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 0.55,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "2116",
+              "thickness_mm": 0.1164,
+              "epsilon_r": 4.16,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In3.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "0.55mm H/H without copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 0.55,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In4.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "3313",
+              "thickness_mm": 0.0994,
+              "epsilon_r": 4.1,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        }
+      ],
+      "notes": [
+        "What JLCPCB builds when the order names no impedance stackup. It differs from JLC06161H-3313 only in the centre prepreg (0.1164 vs 0.1088 mm)."
+      ],
+      "fab_default": true,
+      "fab_default_basis": "the page's '1) No requirement Stackup' \u2014 what JLCPCB builds when a 6-layer order names no stackup"
+    },
+    {
+      "name": "JLC06161H-3313",
+      "fab": "jlcpcb",
+      "fab_code": "JLC06161H-3313",
+      "layers": 6,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.16,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "jlcpcb_impedance",
+      "published_as": "6-Layer Impedance Control Stackup, 1.6mm / 1oz outer / 0.5oz inner: '2) JLC06161H-3313 Stackup'",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "3313",
+              "thickness_mm": 0.0994,
+              "epsilon_r": 4.1,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "0.55mm H/H without copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 0.55,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "2116",
+              "thickness_mm": 0.1088,
+              "epsilon_r": 4.16,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In3.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "0.55mm H/H without copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 0.55,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In4.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "3313",
+              "thickness_mm": 0.0994,
+              "epsilon_r": 4.1,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": false
+    },
+    {
+      "name": "JLC06161H-7628",
+      "fab": "jlcpcb",
+      "fab_code": "JLC06161H-7628",
+      "layers": 6,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.16,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "jlcpcb_impedance",
+      "published_as": "6-Layer Impedance Control Stackup, 1.6mm / 1oz outer / 0.5oz inner: '3) JLC06161H-7628 Stackup'",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "7628",
+              "thickness_mm": 0.2104,
+              "epsilon_r": 4.4,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "0.4mm H/HOZ without copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 0.4,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "7628",
+              "thickness_mm": 0.2028,
+              "epsilon_r": 4.4,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In3.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "0.4mm H/HOZ without copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 0.4,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In4.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "7628",
+              "thickness_mm": 0.2104,
+              "epsilon_r": 4.4,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": false
+    },
+    {
+      "name": "JLC06161H-1080",
+      "fab": "jlcpcb",
+      "fab_code": "JLC06161H-1080",
+      "layers": 6,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.16,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "jlcpcb_impedance",
+      "published_as": "6-Layer Impedance Control Stackup, 1.6mm / 1oz outer / 0.5oz inner: '5) JLC06161H-1080 Stackup'",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "1080",
+              "thickness_mm": 0.0764,
+              "epsilon_r": 3.91,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "0.55mm H/H without copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 0.55,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "7628",
+              "thickness_mm": 0.2104,
+              "epsilon_r": 4.4,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In3.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "0.55mm H/H without copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 0.55,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In4.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "1080",
+              "thickness_mm": 0.0764,
+              "epsilon_r": 3.91,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": false
+    },
+    {
+      "name": "JLC06161H-2116",
+      "fab": "jlcpcb",
+      "fab_code": "JLC06161H-2116",
+      "layers": 6,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.16,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "jlcpcb_impedance",
+      "published_as": "6-Layer Impedance Control Stackup, 1.6mm / 1oz outer / 0.5oz inner: '15) JLC06161H-2116 Stackup'",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "2116",
+              "thickness_mm": 0.127,
+              "epsilon_r": 4.16,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            },
+            {
+              "material": "2313",
+              "thickness_mm": 0.0964,
+              "epsilon_r": null,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null,
+              "assumed": {
+                "epsilon_r": {
+                  "value": 4.1,
+                  "basis": "2313 is absent from the impedance page's prepreg table; JLCPCB's impedance-calculator guide states 'The 3313 prepreg replaces the previously available 2313. Their thickness and dielectric constant are the same.' (source jlcpcb_impedance_calculator_guide)"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "0.30mm H/HOZ without copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 0.3,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "7628",
+              "thickness_mm": 0.2084,
+              "epsilon_r": 4.4,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            },
+            {
+              "material": "7628",
+              "thickness_mm": 0.2084,
+              "epsilon_r": 4.4,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In3.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "published_label": "0.30mm H/HOZ without copper",
+          "plies": [
+            {
+              "material": "FR-4 core",
+              "thickness_mm": 0.3,
+              "epsilon_r": 4.6,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In4.Cu",
+          "thickness_mm": 0.0152,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "2313",
+              "thickness_mm": 0.0964,
+              "epsilon_r": null,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null,
+              "assumed": {
+                "epsilon_r": {
+                  "value": 4.1,
+                  "basis": "2313 is absent from the impedance page's prepreg table; JLCPCB's impedance-calculator guide states 'The 3313 prepreg replaces the previously available 2313. Their thickness and dielectric constant are the same.' (source jlcpcb_impedance_calculator_guide)"
+                }
+              }
+            },
+            {
+              "material": "2116",
+              "thickness_mm": 0.127,
+              "epsilon_r": 4.16,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.035,
+          "weight_oz": 1.0
+        }
+      ],
+      "notes": [
+        "Two prepreg plies sit between each pair of copper layers. The board model has one dielectric per copper gap, so the loader merges the plies: heights add, and the dielectric constant is the series (thickness-weighted harmonic) combination."
+      ],
+      "fab_default": false
+    },
+    {
+      "name": "OSHPark-2L",
+      "fab": "oshpark",
+      "fab_code": null,
+      "layers": 2,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.1727,
+      "other_layers_mm": 0.0608,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": null,
+      "source": "oshpark_2layer",
+      "published_as": "2 Layer Prototype Service: Stackup + Material Specs (175Tg FR4, Kingboard KB6167F; 'Dielectric 4.5 at 10Mhz'; 'Board Thickness 63mil (1.6mm) nominal')",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.0356,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "plies": [
+            {
+              "material": "FR4",
+              "thickness_mm": 1.524,
+              "tolerance_mm": 0.1524,
+              "epsilon_r": 4.5,
+              "epsilon_r_at_hz": 10000000.0,
+              "loss_tangent": null,
+              "assumed": {
+                "loss_tangent": {
+                  "value": 0.02,
+                  "basis": "not published on the page; the repo's generic FR4 value (board_spec_model._MATERIALS['FR4']) is emitted"
+                }
+              }
+            }
+          ],
+          "published_label": "core"
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.0356,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": true,
+      "fab_default_basis": "the service's only stackup"
+    },
+    {
+      "name": "OSHPark-4L-FR408HR",
+      "fab": "oshpark",
+      "fab_code": null,
+      "layers": 4,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.1598,
+      "other_layers_mm": 0.0608,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "oshpark_4layer",
+      "published_as": "4 Layer Prototype Service: Stackup + Material Specs (190Tg FR408-HR; 'Dielectric 3.61 at 1GHz'; 'Board Thickness 63mil (1.6mm) nominal')",
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.0432,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "FR408HR 2113 prepreg",
+              "thickness_mm": 0.1999,
+              "tolerance_mm": 0.0202,
+              "epsilon_r": 3.61,
+              "epsilon_r_at_hz": 1000000000.0,
+              "loss_tangent": null,
+              "assumed": {
+                "loss_tangent": {
+                  "value": 0.009,
+                  "basis": "not published for this row; OSH Park's 6-layer page gives df 0.009 for its FR408HR 2113 row (source oshpark_6layer)"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0175,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "plies": [
+            {
+              "material": "FR408HR core",
+              "thickness_mm": 0.9906,
+              "tolerance_mm": 0.0991,
+              "epsilon_r": null,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null,
+              "assumed": {
+                "epsilon_r": {
+                  "value": 3.61,
+                  "basis": "the core row carries no dk; the page's Material Specs give one board-level value, 'Dielectric 3.61 at 1GHz'"
+                },
+                "loss_tangent": {
+                  "value": 0.009,
+                  "basis": "not published for this row; OSH Park's 6-layer page gives df 0.009 for its FR408HR 2113 row (source oshpark_6layer)"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0175,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "FR408HR 2113 prepreg",
+              "thickness_mm": 0.1999,
+              "tolerance_mm": 0.0202,
+              "epsilon_r": 3.61,
+              "epsilon_r_at_hz": 1000000000.0,
+              "loss_tangent": null,
+              "assumed": {
+                "loss_tangent": {
+                  "value": 0.009,
+                  "basis": "not published for this row; OSH Park's 6-layer page gives df 0.009 for its FR408HR 2113 row (source oshpark_6layer)"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.0432,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": true,
+      "fab_default_basis": "the service's only stackup"
+    },
+    {
+      "name": "OSHPark-6L-FR408HR",
+      "fab": "oshpark",
+      "fab_code": null,
+      "layers": 6,
+      "finished_thickness_mm": 1.6,
+      "thickness_tolerance_mm": 0.1554,
+      "other_layers_mm": 0.0608,
+      "outer_copper_oz": 1.0,
+      "inner_copper_oz": 0.5,
+      "source": "oshpark_6layer",
+      "published_as": "6 Layer Prototype Service: Stackup + Material Specs (175Tg FR4, ISOLA FR408-HR; 'Board Thickness 63mil (1.6mm) nominal')",
+      "notes": [
+        "The page gives df without a frequency. The centre 'FR408HR core' row carries neither dk nor df."
+      ],
+      "rows": [
+        {
+          "kind": "copper",
+          "name": "F.Cu",
+          "thickness_mm": 0.0432,
+          "weight_oz": 1.0
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "FR408HR 106 75% prepreg",
+              "thickness_mm": 0.1107,
+              "tolerance_mm": 0.0111,
+              "epsilon_r": 3.23,
+              "epsilon_r_at_hz": 1000000000.0,
+              "loss_tangent": 0.011
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In1.Cu",
+          "thickness_mm": 0.0175,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "plies": [
+            {
+              "material": "FR408HR 2113 core",
+              "thickness_mm": 0.1016,
+              "tolerance_mm": 0.0102,
+              "epsilon_r": 3.66,
+              "epsilon_r_at_hz": 1000000000.0,
+              "loss_tangent": 0.009
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In2.Cu",
+          "thickness_mm": 0.0175,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "plies": [
+            {
+              "material": "FR408HR core",
+              "thickness_mm": 0.9256,
+              "tolerance_mm": 0.0925,
+              "epsilon_r": null,
+              "epsilon_r_at_hz": null,
+              "loss_tangent": null,
+              "assumed": {
+                "epsilon_r": {
+                  "value": 3.66,
+                  "basis": "the centre core row carries no dk; the same page's FR408HR 2113 core row (3.66 @ 1 GHz) is used"
+                },
+                "loss_tangent": {
+                  "value": 0.009,
+                  "basis": "the centre core row carries no df; the same page's FR408HR 2113 core row (0.009) is used"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In3.Cu",
+          "thickness_mm": 0.0175,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "core",
+          "plies": [
+            {
+              "material": "FR408HR 2113 core",
+              "thickness_mm": 0.1016,
+              "tolerance_mm": 0.0102,
+              "epsilon_r": 3.66,
+              "epsilon_r_at_hz": 1000000000.0,
+              "loss_tangent": 0.009
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "In4.Cu",
+          "thickness_mm": 0.0175,
+          "weight_oz": 0.5
+        },
+        {
+          "kind": "dielectric",
+          "type": "prepreg",
+          "plies": [
+            {
+              "material": "FR408HR 106 75% prepreg",
+              "thickness_mm": 0.1107,
+              "tolerance_mm": 0.0111,
+              "epsilon_r": 3.23,
+              "epsilon_r_at_hz": 1000000000.0,
+              "loss_tangent": 0.011
+            }
+          ]
+        },
+        {
+          "kind": "copper",
+          "name": "B.Cu",
+          "thickness_mm": 0.0432,
+          "weight_oz": 1.0
+        }
+      ],
+      "fab_default": true,
+      "fab_default_basis": "the service's only stackup"
+    }
+  ]
+}

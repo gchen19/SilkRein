@@ -1,0 +1,3 @@
+# Render evidence is regenerable via `scripts/pcb_to_spec.py corpus --validate --render`.
+# Keep the repo lean — commit specs + provenance + scorecard, not binaries.
+*/render/

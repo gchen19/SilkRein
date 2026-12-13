@@ -1,0 +1,49 @@
+{
+  "_comment": "TPS25810 USB Type-C source-only controller + power switch — layout recipe transcribed from the datasheet (SLVSCR1C, Sept 2015 / rev July 2017) section 10 'Layout' + Figure 29 'Layout Example'. UNLIKE the BQ25622 buck-boost and the TPS61235 boost, this is a power SWITCH with no inductor / no SW node: the internal switch connects IN1 -> OUT, so the critical loop is the INPUT bypass capacitor, not an output/switch loop. §10.1: 'minimize the loop area formed by the bypass-capacitor connection, the IN1 pin, and the GND pin' — so the hot loop is the input cap between IN1 and GND, with a 120uF bulk cap closest to IN1/GND and a 10uF cap near the Type-C receptacle. Power paths (IN1 / OUT VBUS) are wide + short, sized for >=2x full-load current (the datasheet's voltage-drop budget). The current-set resistor (100k, 1%, 100ppm) bridges REF (pin 10) and REF_RTN (pin 9) — two ADJACENT bottom-edge pins — with the shortest possible routing (the between-pins case); REF_RTN is a quiet analog reference return kept isolated from the GND plane (it is its own net, not GND). Each open-drain status output (FAULT/DEBUG/AUDIO/POL/UFP/LD_DET) gets a 100k pull-up placed close to its pin. CC1/CC2 (Type-C config) are kept short and length-matched. The bottom layer is a GND plane and the thermal pad (GND) via-stitches the device to it. The RVC 20-pin WQFN pinout: left edge FAULT(1)/IN1(2,3)/IN2(4)/AUX(5)/EN(6), bottom CHG(7)/CHG_HI(8)/REF_RTN(9)/REF(10), right edge CC1(11)/GND(12)/CC2(13)/OUT(14,15)/DEBUG(16), top AUDIO(17)/POL(18)/UFP(19)/LD_DET(20).",
+  "name": "TPS25810 USB Type-C source controller",
+  "part_match": { "value_regex": "TPS25810" },
+  "_intent_dropped_note": "intent_ref ('tps25810') + intent_gap_mm (0.5) were REMOVED 2026-06-17: the distilled intent pose drove C1/R2 to a diagonal (NW) angle that REGRESSED the ratcheted cardinal side_fidelity floor (test_tps25810_side_fidelity_floor; the floor's own comment notes NW is the bad corner-slide, not datasheet-faithful). With them gone the part uses the side_hint placement (W/E/N below) and the floor passes. TRADEOFF (to weigh before restoring): the intent path claimed an M1 datasheet-pose win (1.06 vs D1 1.52) and FR-2.2.4 floor-0 routability with intent_gap_mm=0.5 (design/intent_gap_tuning_2026-06-16.md). To restore, re-add 'intent_ref':'tps25810' + 'intent_gap_mm':0.5 — but the intent-realizer's angle origin (pad-centroid vs the floor's pin-octant) needs reconciling first so it doesn't re-trip the floor.",
+  "pin_map": {
+    "IN1": "2",
+    "IN2": "4",
+    "AUX": "5",
+    "EN": "6",
+    "OUT": "14",
+    "GND": "12",
+    "REF": "10",
+    "REF_RTN": "9",
+    "CC1": "11",
+    "CC2": "13",
+    "CHG": "7",
+    "CHG_HI": "8",
+    "FAULT": "1",
+    "DEBUG": "16",
+    "AUDIO": "17",
+    "POL": "18",
+    "UFP": "19",
+    "LD_DET": "20"
+  },
+  "companions": [
+    { "net_role": "IN1", "role": "bulk",     "side": "near", "max_dist_mm": 2.0, "order": 0, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "IN1", "role": "decouple", "side": "near", "max_dist_mm": 1.5, "order": 1, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "OUT", "role": "output",   "side": "near", "max_dist_mm": 2.0, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "REF", "role": "resistor", "between": "REF_RTN", "max_dist_mm": 1.0, "side_hint": "S" },
+    { "net_role": "FAULT", "role": "pullup", "side": "near", "max_dist_mm": 1.5, "side_hint": "N" }
+  ],
+  "hot_loop": ["IN1", "GND"],
+  "wide_nets": [
+    { "net_role": "IN1", "inner_layer": false, "width_mm": 0.6 },
+    { "net_role": "OUT", "inner_layer": false, "width_mm": 0.6 }
+  ],
+  "pours": [
+    { "net_role": "GND", "layers": ["B.Cu"] }
+  ],
+  "_local_power_pours_note": "Phase 19 S2: extend the BQ Fig-11-2 top-layer move to this part — a top F.Cu GND flood with a LOCAL power island carved out for each power cap+pin cluster (OUT and IN1). Stamped POST-build via hot_loop.local_power_pour_specs at priority ABOVE the flood, so each island voids the flood around it. The two power rails of this USB-C switch are IN1 (input bypass: C1 bulk + C2 decouple) and OUT (the switched VBUS output: C3). List only roles a single F.Cu island can bridge; the control nets (REF/FAULT) are not power rails. See design/phase19_krt_layout_closure_kickoff_2026-06-13.md S2.",
+  "local_power_pours": ["OUT", "IN1"],
+  "_layout_considerations_note": "SLVSCR1C §10.1 made machine-scorable (score_layout_considerations; design/switcher_considerations_calibration_2026-06-23). Validated: the hand gold scores placement_mean=1.000, every placement rule=1.00. APPLICABILITY FINDING for the LOAD-SWITCH / Type-C power-path archetype: this part has NO switching converter — no SW node, no inductor, no commutation. Only THREE of the seven rule types apply: loop_min (the input-bypass loop, §10.1 'minimise the loop area formed by the bypass cap, IN1 pin and GND pin' — graded by the loop-AREA band since there are no switching electricals), path_short (§10.1 high-current power path short + >=2x load current), and plane (§10.1 dedicated GND plane / thermal pad). DELIBERATELY OMITTED: decouple is SUBSUMED by loop_min — both IN1 caps bind as bulk reservoirs and ARE the loop_min loop, so there is no separate decouple-role cap (the rule came back N/A in calibration); isolation N/A (§10.1's REF/REF_RTN 'avoid coupling to switching signals' has no aggressor — there are NO switching signals on a load switch); node_min N/A (no switch node); thermal is a copper/fab follow-up.",
+  "layout_considerations": [
+    { "rule": 1, "type": "loop_min",   "nets": ["IN1", "GND"], "cite": "SLVSCR1C §10.1 — minimise the loop area formed by the bypass cap, IN1 pin and GND pin (the 120uF cap closest to IN1/GND); Fig 29" },
+    { "rule": 2, "type": "path_short", "nets": ["IN1", "OUT"], "cite": "SLVSCR1C §10.1 — high-current power-path connections as short as possible, sized >=2x full-load current; input/output traces short and wide" },
+    { "rule": 3, "type": "plane",      "net": "GND", "cite": "SLVSCR1C §10.1 — dedicated ground plane layer; thermal pad soldered to board GND plane" }
+  ]
+}

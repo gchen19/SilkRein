@@ -1,0 +1,23 @@
+{
+ "b1_pair_01": "RIGHT reroutes the trace to the SWD header as a fragmented chain of short segments hopping layers through many vias near the bottom-right, and adds a stray via hop near SW2. LEFT runs the same nets as clean, continuous diagonal tracks with fewer vias.",
+ "b1_pair_02": "RIGHT moves the 12V input connector J5 off the board edge into the interior. Its trace then makes an odd sharp spike upward, so LEFT is the cleaner layout with the connector properly on the edge.",
+ "b1_pair_03": "I could not find any meaningful difference: both layouts appear essentially identical in placement, routing, via count and layer usage, though small details at this resolution may have been missed.",
+ "b1_pair_04": "The LEFT and RIGHT layouts appear identical in placement, routing, vias and both copper layers, so there is no meaningful difference to judge between them.",
+ "b1_pair_05": "The two layouts are nearly identical, but RIGHT shows green ratsnest lines (near the GPIO_A header, the ADS1115 and ANALOG_IN areas) and is missing a top-copper trace near SW2, so it has unrouted nets; LEFT appears fully routed.",
+ "b1_pair_06": "RIGHT leaves the RUN switch (SW2) and R8 area partly unrouted: the top SW2 pads are bare and the R8 track to its via is missing. LEFT completes these connections.",
+ "b1_pair_07": "The LEFT and RIGHT layouts look identical in placement, routing and layers, and I can see no meaningful difference between them.",
+ "b1_pair_08": "The LEFT and RIGHT layouts look essentially identical in placement, routing, vias and copper on both layers, with no visible difference that matters.",
+ "b1_pair_09": "The two layouts share the same placement and routing. LEFT uses wide power tracks: the thick red supply run along the bottom to J4 and the thick blue vertical trunk from the regulator. RIGHT routes these same supply nets with thin signal-width traces, so LEFT has the better power paths.",
+ "b1_pair_10": "The two layouts look identical in placement, routing and layers on both copper sides, with no discernible difference.",
+ "b1_pair_11": "The two layouts look the same in placement, routing, vias and ratsnest lines, with no meaningful difference visible on any layer.",
+ "b1_pair_12": "Placement is essentially identical on both. LEFT routes more directly with 45\u00b0 diagonals. RIGHT uses long orthogonal detours and right-angle jogs, notably on the 3.3V power trace, the D3 path and the analog-connector routes.",
+ "b1_pair_13": "The two layouts look identical in placement, routing on both copper layers and silkscreen, with no visible difference to judge between them.",
+ "b1_pair_14": "The two boards are electrically equivalent, so this comes down to craft. LEFT routes the thick bottom-layer power trace with a 45\u00b0 bend into the header, and its D3-to-AMS1117 input trace also uses a diagonal. RIGHT makes both connections with orthogonal right-angle jogs.",
+ "b1_pair_15": "I could find no meaningful difference: both layouts have the same placement, routing on both copper layers, via usage and connector positions.",
+ "b1_pair_16": "The two layouts are nearly identical. The one real difference is near SW2/R8: LEFT routes that net through extra vias and a short bottom-layer hop, while RIGHT uses one continuous top-copper track, which is cleaner and needs fewer vias.",
+ "b1_pair_17": "The two layouts look identical in placement, routing, vias and copper on both layers, with no visible difference to separate them.",
+ "b1_pair_18": "Placement and routing are essentially identical. RIGHT widens the power paths (USB VBUS, the buck and LDO outputs, and the supply runs down to the J4 and GPIO headers), while LEFT carries power on thin signal-width tracks.",
+ "b1_pair_19": "The layouts are nearly identical, but RIGHT adds a small part near the USB/SW1 area whose pads and vias appear unconnected, so it looks unrouted, while LEFT appears fully routed.",
+ "b1_pair_20": "The two layouts are nearly identical. The one real difference is that RIGHT moves a 100nF decoupling cap off the MCU, out toward the left GPIO header, where it sits with a stray stub. LEFT keeps that cap close to U1's supply pins, which gives better decoupling.",
+ "b1_pair_21": "The RIGHT layout places the 12 MHz crystal and its load caps close to the MCU. In LEFT the crystal sits far down near the RUN button, which needs longer oscillator traces. The rest of the two layouts is essentially identical."
+}

@@ -1,0 +1,7 @@
+(version 1)
+(rule "ko_L1_SDA"
+	(condition "A.insideArea('switcher_ko_L1') && A.NetName == 'SDA'")
+	(constraint disallow track via))
+(rule "ko_L1_SCL"
+	(condition "A.insideArea('switcher_ko_L1') && A.NetName == 'SCL'")
+	(constraint disallow track via))

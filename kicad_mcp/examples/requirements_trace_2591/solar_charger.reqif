@@ -1,0 +1,1097 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<REQ-IF xmlns="http://www.omg.org/spec/ReqIF/20110401/reqif.xsd">
+  <THE-HEADER>
+    <REQ-IF-HEADER IDENTIFIER="trace-2aa80667e9a968d4">
+      <COMMENT>Exported from a kicad_mcp requirements trace (kicad_mcp.requirements_trace 1.0); the JSON trace is the source of truth.</COMMENT>
+      <CREATION-TIME>2026-11-11T01:08:07+00:00</CREATION-TIME>
+      <REQ-IF-TOOL-ID>kicad_mcp</REQ-IF-TOOL-ID>
+      <REQ-IF-VERSION>1.0</REQ-IF-VERSION>
+      <SOURCE-TOOL-ID>kicad_mcp</SOURCE-TOOL-ID>
+      <TITLE>solar_charger — release requirements</TITLE>
+    </REQ-IF-HEADER>
+  </THE-HEADER>
+  <CORE-CONTENT>
+    <REQ-IF-CONTENT>
+      <DATATYPES>
+        <DATATYPE-DEFINITION-STRING IDENTIFIER="dt-string" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="String" MAX-LENGTH="1000000" />
+        <DATATYPE-DEFINITION-ENUMERATION IDENTIFIER="dt-method" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Verification method">
+          <SPECIFIED-VALUES>
+            <ENUM-VALUE IDENTIFIER="ev-method-test" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="test">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="0" OTHER-CONTENT="test" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+            <ENUM-VALUE IDENTIFIER="ev-method-analysis" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="analysis">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="1" OTHER-CONTENT="analysis" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+            <ENUM-VALUE IDENTIFIER="ev-method-inspection" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="inspection">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="2" OTHER-CONTENT="inspection" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+            <ENUM-VALUE IDENTIFIER="ev-method-demonstration" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="demonstration">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="3" OTHER-CONTENT="demonstration" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+          </SPECIFIED-VALUES>
+        </DATATYPE-DEFINITION-ENUMERATION>
+        <DATATYPE-DEFINITION-ENUMERATION IDENTIFIER="dt-status" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Verification status">
+          <SPECIFIED-VALUES>
+            <ENUM-VALUE IDENTIFIER="ev-status-verified" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="verified">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="0" OTHER-CONTENT="verified" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+            <ENUM-VALUE IDENTIFIER="ev-status-failed" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="failed">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="1" OTHER-CONTENT="failed" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+            <ENUM-VALUE IDENTIFIER="ev-status-stale" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="stale">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="2" OTHER-CONTENT="stale" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+            <ENUM-VALUE IDENTIFIER="ev-status-inconclusive" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="inconclusive">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="3" OTHER-CONTENT="inconclusive" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+            <ENUM-VALUE IDENTIFIER="ev-status-unverified" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="unverified">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="4" OTHER-CONTENT="unverified" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+            <ENUM-VALUE IDENTIFIER="ev-status-retired" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="retired">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="5" OTHER-CONTENT="retired" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+          </SPECIFIED-VALUES>
+        </DATATYPE-DEFINITION-ENUMERATION>
+        <DATATYPE-DEFINITION-ENUMERATION IDENTIFIER="dt-outcome" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Check outcome">
+          <SPECIFIED-VALUES>
+            <ENUM-VALUE IDENTIFIER="ev-outcome-pass" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="pass">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="0" OTHER-CONTENT="pass" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+            <ENUM-VALUE IDENTIFIER="ev-outcome-fail" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="fail">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="1" OTHER-CONTENT="fail" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+            <ENUM-VALUE IDENTIFIER="ev-outcome-inconclusive" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="inconclusive">
+              <PROPERTIES>
+                <EMBEDDED-VALUE KEY="2" OTHER-CONTENT="inconclusive" />
+              </PROPERTIES>
+            </ENUM-VALUE>
+          </SPECIFIED-VALUES>
+        </DATATYPE-DEFINITION-ENUMERATION>
+      </DATATYPES>
+      <SPEC-TYPES>
+        <SPEC-OBJECT-TYPE IDENTIFIER="st-requirement" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Requirement">
+          <SPEC-ATTRIBUTES>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-req-id" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="ReqIF.ForeignID">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-req-text" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="ReqIF.Text">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-req-rationale" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Rationale">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-req-source" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Source">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-req-kind" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Kind">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-req-parameters" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Parameters">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-req-revision" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Revision">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-ENUMERATION IDENTIFIER="ad-req-verification-method" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="VerificationMethod" MULTI-VALUED="false">
+              <TYPE>
+                <DATATYPE-DEFINITION-ENUMERATION-REF>dt-method</DATATYPE-DEFINITION-ENUMERATION-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-ENUMERATION>
+            <ATTRIBUTE-DEFINITION-ENUMERATION IDENTIFIER="ad-req-status" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="VerificationStatus" MULTI-VALUED="false">
+              <TYPE>
+                <DATATYPE-DEFINITION-ENUMERATION-REF>dt-status</DATATYPE-DEFINITION-ENUMERATION-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-ENUMERATION>
+          </SPEC-ATTRIBUTES>
+        </SPEC-OBJECT-TYPE>
+        <SPEC-OBJECT-TYPE IDENTIFIER="st-check" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Verification check">
+          <SPEC-ATTRIBUTES>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-id" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="ReqIF.ForeignID">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-tool" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="ReqIF.Name">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-parameters" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Parameters">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-verdict-field" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="VerdictField">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-verdict-value" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="VerdictValue">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-pass-when" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="PassWhen">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-ENUMERATION IDENTIFIER="ad-chk-outcome" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Outcome" MULTI-VALUED="false">
+              <TYPE>
+                <DATATYPE-DEFINITION-ENUMERATION-REF>dt-outcome</DATATYPE-DEFINITION-ENUMERATION-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-ENUMERATION>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-evidence-state" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="EvidenceState">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-evidence-problems" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="EvidenceProblems">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-key-numbers" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="KeyNumbers">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-artifacts" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Artifacts">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-result-sha256" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="ResultSHA256">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-tool-version" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="ToolVersion">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-recorded-at" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="RecordedAt">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+            <ATTRIBUTE-DEFINITION-STRING IDENTIFIER="ad-chk-note" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Note">
+              <TYPE>
+                <DATATYPE-DEFINITION-STRING-REF>dt-string</DATATYPE-DEFINITION-STRING-REF>
+              </TYPE>
+            </ATTRIBUTE-DEFINITION-STRING>
+          </SPEC-ATTRIBUTES>
+        </SPEC-OBJECT-TYPE>
+        <SPEC-RELATION-TYPE IDENTIFIER="rt-verifies" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="verifies" />
+        <SPECIFICATION-TYPE IDENTIFIER="spt-list" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="Trace section" />
+      </SPEC-TYPES>
+      <SPEC-OBJECTS>
+        <SPEC-OBJECT IDENTIFIER="req-SC-REQ-001" LAST-CHANGE="2026-11-11T01:07:34+00:00" LONG-NAME="SC-REQ-001">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="SC-REQ-001">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="The schematic shall pass ERC with zero errors, counting a net merge (two names on one net) as an error.">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-text</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="KiCad reports multiple_net_names as a warning, but it means a declared net was silently discarded.">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-rationale</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="kicad_mcp CLAUDE.md, authoring loop step 2">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-source</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="erc">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-kind</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="1">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-revision</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-verification-method</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-method-analysis</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-status</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-status-failed</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-requirement</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="req-SC-REQ-002" LAST-CHANGE="2026-11-11T01:07:34+00:00" LONG-NAME="SC-REQ-002">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="SC-REQ-002">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="Every net shall be fully routed: DRC shall report zero unconnected items.">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-text</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="fab release checklist">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-source</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="drc">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-kind</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="1">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-revision</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-verification-method</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-method-analysis</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-status</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-status-verified</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-requirement</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="req-SC-REQ-003" LAST-CHANGE="2026-11-11T01:07:34+00:00" LONG-NAME="SC-REQ-003">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="SC-REQ-003">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="No control pin (enable, reset, mode strap) shall be left floating.">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-text</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="floating_pins">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-kind</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="1">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-revision</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-verification-method</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-method-analysis</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-status</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-status-verified</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-requirement</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="req-SC-REQ-004" LAST-CHANGE="2026-11-11T01:07:34+00:00" LONG-NAME="SC-REQ-004">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="SC-REQ-004">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="Every signal pin of an external connector shall be protected by a TVS, ESD array or clamp, or carry a recorded waiver.">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-text</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="IEC 61000-4-2 design practice">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-source</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="esd">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-kind</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="1">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-revision</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-verification-method</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-method-analysis</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-status</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-status-failed</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-requirement</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="req-SC-REQ-005" LAST-CHANGE="2026-11-11T01:07:34+00:00" LONG-NAME="SC-REQ-005">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="SC-REQ-005">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="A complete fabrication package (gerbers, drill, placement, BOM, drawings) shall be exported with a SHA-256 per file.">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-text</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="fab_output">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-kind</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="1">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-revision</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-verification-method</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-method-inspection</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-status</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-status-stale</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-requirement</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="req-SC-REQ-006" LAST-CHANGE="2026-11-11T01:07:34+00:00" LONG-NAME="SC-REQ-006">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="SC-REQ-006">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="USB D+/D- shall be routed as a 90 Ω ±10 % differential pair.">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-text</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="USB 2.0 specification, section 7.1.1.3">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-source</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="impedance">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-kind</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="1">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-req-revision</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-verification-method</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-method-analysis</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-req-status</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-status-unverified</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-requirement</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="chk-CHK-0001" LAST-CHANGE="2026-11-11T01:07:43+00:00" LONG-NAME="CHK-0001 verify">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="CHK-0001">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="verify">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;project_path&quot;: &quot;solar_charger.kicad_pro&quot;}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-parameters</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="erc_completeness.clean">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-field</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="false">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-value</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-chk-outcome</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-outcome-fail</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="failed">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-evidence-state</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;erc_completeness.errors&quot;: 39, &quot;erc_completeness.kicad_errors&quot;: 37, &quot;erc_completeness.net_merges&quot;: 2}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-key-numbers</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="solar_charger.evidence/CHK-0001_verify.json sha256:e89691456cc1dc33d0e9fbf40041c4ac49a29a41a59badbfd3b38fc4dd8a05f3">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-artifacts</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="605eca9a464395f47b7de07016d5528649280a457055c4db39866a12367b112c">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-result-sha256</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="package=kicad_mcp version=0.1.0 git_sha=0ceab0dd1a818e2766fb0f88c03cdb96560f45db kicad_cli=10.0.0">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool-version</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="2026-11-11T01:07:43+00:00">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-recorded-at</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-check</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="chk-CHK-0002" LAST-CHANGE="2026-11-11T01:07:43+00:00" LONG-NAME="CHK-0002 verify">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="CHK-0002">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="verify">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;project_path&quot;: &quot;solar_charger.kicad_pro&quot;}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-parameters</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="drc.report.unconnected_items.len()">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-field</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="0">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-value</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;op&quot;: &quot;eq&quot;, &quot;value&quot;: 0}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-pass-when</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-chk-outcome</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-outcome-pass</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="verified">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-evidence-state</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;drc.report.schematic_parity.len()&quot;: 121, &quot;drc.report.violations.len()&quot;: 134}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-key-numbers</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="solar_charger.evidence/CHK-0002_verify.json sha256:e89691456cc1dc33d0e9fbf40041c4ac49a29a41a59badbfd3b38fc4dd8a05f3">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-artifacts</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="605eca9a464395f47b7de07016d5528649280a457055c4db39866a12367b112c">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-result-sha256</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="package=kicad_mcp version=0.1.0 git_sha=0ceab0dd1a818e2766fb0f88c03cdb96560f45db kicad_cli=10.0.0">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool-version</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="2026-11-11T01:07:43+00:00">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-recorded-at</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="Unconnected items only; other DRC findings are not this requirement.">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-note</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-check</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="chk-CHK-0003" LAST-CHANGE="2026-11-11T01:07:44+00:00" LONG-NAME="CHK-0003 check_floating_pins">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="CHK-0003">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="check_floating_pins">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;project_path&quot;: &quot;solar_charger.kicad_pro&quot;}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-parameters</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="violation_count">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-field</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="0">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-value</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;op&quot;: &quot;eq&quot;, &quot;value&quot;: 0}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-pass-when</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-chk-outcome</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-outcome-pass</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="verified">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-evidence-state</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;suppressed_count&quot;: 1}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-key-numbers</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="solar_charger.evidence/CHK-0003_check_floating_pins.json sha256:bb25d9d96fc6c65ea3b184dd498a914fcf4f5b67c2cf51243692e6f283a869cb">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-artifacts</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="0b2c1b001e0e563714208940aaff06d1840b0c2699f443684062d12ae8171c47">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-result-sha256</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="package=kicad_mcp version=0.1.0 git_sha=0ceab0dd1a818e2766fb0f88c03cdb96560f45db kicad_cli=10.0.0">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool-version</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="2026-11-11T01:07:44+00:00">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-recorded-at</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-check</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="chk-CHK-0004" LAST-CHANGE="2026-11-11T01:07:46+00:00" LONG-NAME="CHK-0004 check_connector_protection">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="CHK-0004">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="check_connector_protection">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;project_path&quot;: &quot;solar_charger.kicad_pro&quot;}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-parameters</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="error_count">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-field</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="6">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-value</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;op&quot;: &quot;eq&quot;, &quot;value&quot;: 0}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-pass-when</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-chk-outcome</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-outcome-fail</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="failed">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-evidence-state</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;protection_parts.len()&quot;: 0, &quot;unprotected.len()&quot;: 14, &quot;warning_count&quot;: 8}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-key-numbers</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="solar_charger.evidence/CHK-0004_check_connector_protection.json sha256:eac27778176eb4c6fb41b41f46ec27fc2af39760610289dc7fc15195f9dc04d2">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-artifacts</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="43e3830c08f9111939f6dc3fd43f1404f319dc10f8f04c4cf347807af3a6f41d">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-result-sha256</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="package=kicad_mcp version=0.1.0 git_sha=0ceab0dd1a818e2766fb0f88c03cdb96560f45db kicad_cli=10.0.0">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool-version</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="2026-11-11T01:07:46+00:00">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-recorded-at</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-check</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="chk-CHK-0005" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="CHK-0005 export_fab_package">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="CHK-0005">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="export_fab_package">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;include_3d&quot;: false, &quot;out_dir&quot;: &quot;fab&quot;, &quot;project&quot;: &quot;solar_charger.kicad_pro&quot;}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-parameters</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="ok">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-field</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="true">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-value</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-chk-outcome</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-outcome-pass</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="stale">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-evidence-state</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="fab/gerbers/solar_charger-F_Cu.gtl: modified">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-evidence-problems</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;errors.len()&quot;: 0, &quot;files.len()&quot;: 37}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-key-numbers</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="solar_charger.evidence/CHK-0005_export_fab_package.json sha256:570ac474df9cf162facc0dd718d78392212f5b9ec2f875d316ed886ef4298abc&#10;fab/manifest.json sha256:9ae19ac581cdbb2ad43a5a08a1edc2ba3b840d4dadf2e0114c55e41f45aafea7">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-artifacts</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="c30ffcb49aad82b9713452a68f3dd3b419b952a647178bed081abe5752b7a393">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-result-sha256</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="package=kicad_mcp version=0.1.0 git_sha=0ceab0dd1a818e2766fb0f88c03cdb96560f45db kicad_cli=10.0.0">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool-version</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="2026-11-11T01:08:07+00:00">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-recorded-at</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-check</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+        <SPEC-OBJECT IDENTIFIER="chk-CHK-0006" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="CHK-0006 export_fab_package">
+          <VALUES>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="CHK-0006">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-id</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="export_fab_package">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;include_3d&quot;: false, &quot;out_dir&quot;: &quot;fab&quot;, &quot;project&quot;: &quot;solar_charger.kicad_pro&quot;}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-parameters</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="drc.error_count">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-field</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="9">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-verdict-value</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;op&quot;: &quot;eq&quot;, &quot;value&quot;: 0}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-pass-when</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-ENUMERATION>
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-ENUMERATION-REF>ad-chk-outcome</ATTRIBUTE-DEFINITION-ENUMERATION-REF>
+              </DEFINITION>
+              <VALUES>
+                <ENUM-VALUE-REF>ev-outcome-fail</ENUM-VALUE-REF>
+              </VALUES>
+            </ATTRIBUTE-VALUE-ENUMERATION>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="failed">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-evidence-state</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="{&quot;drc.unconnected_count&quot;: 0, &quot;drc.verdict&quot;: &quot;fail&quot;, &quot;drc.warning_count&quot;: 125}">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-key-numbers</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="fab/drc.json sha256:e1af0ebf6cbcff44f9bc2a56c6cfd43cca21b96d294307e2245200ce28ee1cd8">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-artifacts</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="c30ffcb49aad82b9713452a68f3dd3b419b952a647178bed081abe5752b7a393">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-result-sha256</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="package=kicad_mcp version=0.1.0 git_sha=0ceab0dd1a818e2766fb0f88c03cdb96560f45db kicad_cli=10.0.0">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-tool-version</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+            <ATTRIBUTE-VALUE-STRING THE-VALUE="2026-11-11T01:08:07+00:00">
+              <DEFINITION>
+                <ATTRIBUTE-DEFINITION-STRING-REF>ad-chk-recorded-at</ATTRIBUTE-DEFINITION-STRING-REF>
+              </DEFINITION>
+            </ATTRIBUTE-VALUE-STRING>
+          </VALUES>
+          <TYPE>
+            <SPEC-OBJECT-TYPE-REF>st-check</SPEC-OBJECT-TYPE-REF>
+          </TYPE>
+        </SPEC-OBJECT>
+      </SPEC-OBJECTS>
+      <SPEC-RELATIONS>
+        <SPEC-RELATION IDENTIFIER="rel-CHK-0001--SC-REQ-001" LAST-CHANGE="2026-11-11T01:07:43+00:00" LONG-NAME="CHK-0001 verifies SC-REQ-001">
+          <SOURCE>
+            <SPEC-OBJECT-REF>chk-CHK-0001</SPEC-OBJECT-REF>
+          </SOURCE>
+          <TARGET>
+            <SPEC-OBJECT-REF>req-SC-REQ-001</SPEC-OBJECT-REF>
+          </TARGET>
+          <TYPE>
+            <SPEC-RELATION-TYPE-REF>rt-verifies</SPEC-RELATION-TYPE-REF>
+          </TYPE>
+        </SPEC-RELATION>
+        <SPEC-RELATION IDENTIFIER="rel-CHK-0002--SC-REQ-002" LAST-CHANGE="2026-11-11T01:07:43+00:00" LONG-NAME="CHK-0002 verifies SC-REQ-002">
+          <SOURCE>
+            <SPEC-OBJECT-REF>chk-CHK-0002</SPEC-OBJECT-REF>
+          </SOURCE>
+          <TARGET>
+            <SPEC-OBJECT-REF>req-SC-REQ-002</SPEC-OBJECT-REF>
+          </TARGET>
+          <TYPE>
+            <SPEC-RELATION-TYPE-REF>rt-verifies</SPEC-RELATION-TYPE-REF>
+          </TYPE>
+        </SPEC-RELATION>
+        <SPEC-RELATION IDENTIFIER="rel-CHK-0003--SC-REQ-003" LAST-CHANGE="2026-11-11T01:07:44+00:00" LONG-NAME="CHK-0003 verifies SC-REQ-003">
+          <SOURCE>
+            <SPEC-OBJECT-REF>chk-CHK-0003</SPEC-OBJECT-REF>
+          </SOURCE>
+          <TARGET>
+            <SPEC-OBJECT-REF>req-SC-REQ-003</SPEC-OBJECT-REF>
+          </TARGET>
+          <TYPE>
+            <SPEC-RELATION-TYPE-REF>rt-verifies</SPEC-RELATION-TYPE-REF>
+          </TYPE>
+        </SPEC-RELATION>
+        <SPEC-RELATION IDENTIFIER="rel-CHK-0004--SC-REQ-004" LAST-CHANGE="2026-11-11T01:07:46+00:00" LONG-NAME="CHK-0004 verifies SC-REQ-004">
+          <SOURCE>
+            <SPEC-OBJECT-REF>chk-CHK-0004</SPEC-OBJECT-REF>
+          </SOURCE>
+          <TARGET>
+            <SPEC-OBJECT-REF>req-SC-REQ-004</SPEC-OBJECT-REF>
+          </TARGET>
+          <TYPE>
+            <SPEC-RELATION-TYPE-REF>rt-verifies</SPEC-RELATION-TYPE-REF>
+          </TYPE>
+        </SPEC-RELATION>
+        <SPEC-RELATION IDENTIFIER="rel-CHK-0005--SC-REQ-005" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="CHK-0005 verifies SC-REQ-005">
+          <SOURCE>
+            <SPEC-OBJECT-REF>chk-CHK-0005</SPEC-OBJECT-REF>
+          </SOURCE>
+          <TARGET>
+            <SPEC-OBJECT-REF>req-SC-REQ-005</SPEC-OBJECT-REF>
+          </TARGET>
+          <TYPE>
+            <SPEC-RELATION-TYPE-REF>rt-verifies</SPEC-RELATION-TYPE-REF>
+          </TYPE>
+        </SPEC-RELATION>
+      </SPEC-RELATIONS>
+      <SPECIFICATIONS>
+        <SPECIFICATION IDENTIFIER="spec-requirements" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="solar_charger — release requirements — requirements">
+          <CHILDREN>
+            <SPEC-HIERARCHY IDENTIFIER="sh-req-SC-REQ-001" LAST-CHANGE="2026-11-11T01:07:34+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>req-SC-REQ-001</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+            <SPEC-HIERARCHY IDENTIFIER="sh-req-SC-REQ-002" LAST-CHANGE="2026-11-11T01:07:34+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>req-SC-REQ-002</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+            <SPEC-HIERARCHY IDENTIFIER="sh-req-SC-REQ-003" LAST-CHANGE="2026-11-11T01:07:34+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>req-SC-REQ-003</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+            <SPEC-HIERARCHY IDENTIFIER="sh-req-SC-REQ-004" LAST-CHANGE="2026-11-11T01:07:34+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>req-SC-REQ-004</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+            <SPEC-HIERARCHY IDENTIFIER="sh-req-SC-REQ-005" LAST-CHANGE="2026-11-11T01:07:34+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>req-SC-REQ-005</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+            <SPEC-HIERARCHY IDENTIFIER="sh-req-SC-REQ-006" LAST-CHANGE="2026-11-11T01:07:34+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>req-SC-REQ-006</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+          </CHILDREN>
+          <TYPE>
+            <SPECIFICATION-TYPE-REF>spt-list</SPECIFICATION-TYPE-REF>
+          </TYPE>
+        </SPECIFICATION>
+        <SPECIFICATION IDENTIFIER="spec-checks" LAST-CHANGE="2026-11-11T01:08:07+00:00" LONG-NAME="solar_charger — release requirements — verification checks">
+          <CHILDREN>
+            <SPEC-HIERARCHY IDENTIFIER="sh-chk-CHK-0001" LAST-CHANGE="2026-11-11T01:07:43+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>chk-CHK-0001</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+            <SPEC-HIERARCHY IDENTIFIER="sh-chk-CHK-0002" LAST-CHANGE="2026-11-11T01:07:43+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>chk-CHK-0002</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+            <SPEC-HIERARCHY IDENTIFIER="sh-chk-CHK-0003" LAST-CHANGE="2026-11-11T01:07:44+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>chk-CHK-0003</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+            <SPEC-HIERARCHY IDENTIFIER="sh-chk-CHK-0004" LAST-CHANGE="2026-11-11T01:07:46+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>chk-CHK-0004</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+            <SPEC-HIERARCHY IDENTIFIER="sh-chk-CHK-0005" LAST-CHANGE="2026-11-11T01:08:07+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>chk-CHK-0005</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+            <SPEC-HIERARCHY IDENTIFIER="sh-chk-CHK-0006" LAST-CHANGE="2026-11-11T01:08:07+00:00">
+              <OBJECT>
+                <SPEC-OBJECT-REF>chk-CHK-0006</SPEC-OBJECT-REF>
+              </OBJECT>
+            </SPEC-HIERARCHY>
+          </CHILDREN>
+          <TYPE>
+            <SPECIFICATION-TYPE-REF>spt-list</SPECIFICATION-TYPE-REF>
+          </TYPE>
+        </SPECIFICATION>
+      </SPECIFICATIONS>
+    </REQ-IF-CONTENT>
+  </CORE-CONTENT>
+</REQ-IF>

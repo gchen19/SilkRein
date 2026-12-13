@@ -1,0 +1,308 @@
+[
+ {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "B",
+  "right": "E_opus",
+  "control": false,
+  "pair": "b1_pair_01",
+  "votes": {
+   "j1": "E_opus",
+   "j2": "E_opus",
+   "j3": "E_opus"
+  },
+  "judges": "E_opus",
+  "veto": null,
+  "final": "E_opus"
+ },
+ {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "E_sonnet",
+  "right": "B",
+  "control": false,
+  "pair": "b1_pair_02",
+  "votes": {
+   "j1": "E_sonnet",
+   "j2": "E_sonnet",
+   "j3": "E_sonnet"
+  },
+  "judges": "E_sonnet",
+  "veto": null,
+  "final": "E_sonnet"
+ },
+ {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "B",
+  "right": "E",
+  "control": false,
+  "pair": "b1_pair_03",
+  "votes": {
+   "j1": "E",
+   "j2": "E",
+   "j3": "E"
+  },
+  "judges": "E",
+  "veto": null,
+  "final": "E"
+ },
+ {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "B",
+  "right": "E_haiku",
+  "control": false,
+  "pair": "b1_pair_05",
+  "votes": {
+   "j1": "E_haiku",
+   "j2": "TIE",
+   "j3": "E_haiku"
+  },
+  "judges": "E_haiku",
+  "veto": null,
+  "final": "E_haiku"
+ },
+ {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "B",
+  "right": "A_haiku",
+  "control": false,
+  "pair": "b1_pair_07",
+  "votes": {
+   "j1": "B",
+   "j2": "B",
+   "j3": "TIE"
+  },
+  "judges": "B",
+  "veto": null,
+  "final": "B"
+ },
+ {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "B",
+  "right": "E",
+  "control": false,
+  "pair": "b1_pair_09",
+  "votes": {
+   "j1": "E",
+   "j2": "E",
+   "j3": "E"
+  },
+  "judges": "E",
+  "veto": null,
+  "final": "E"
+ },
+ {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "B",
+  "right": "E_opus",
+  "control": false,
+  "pair": "b1_pair_10",
+  "votes": {
+   "j1": "E_opus",
+   "j2": "E_opus",
+   "j3": "E_opus"
+  },
+  "judges": "E_opus",
+  "veto": null,
+  "final": "E_opus"
+ },
+ {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "E_sonnet",
+  "right": "B",
+  "control": false,
+  "pair": "b1_pair_11",
+  "votes": {
+   "j1": "E_sonnet",
+   "j2": "E_sonnet",
+   "j3": "E_sonnet"
+  },
+  "judges": "E_sonnet",
+  "veto": "B",
+  "final": "B"
+ },
+ {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "E_sonnet",
+  "right": "B",
+  "control": false,
+  "pair": "b1_pair_12",
+  "votes": {
+   "j1": "E_sonnet",
+   "j2": "E_sonnet",
+   "j3": "E_sonnet"
+  },
+  "judges": "E_sonnet",
+  "veto": null,
+  "final": "E_sonnet"
+ },
+ {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "B",
+  "right": "E_opus",
+  "control": false,
+  "pair": "b1_pair_13",
+  "votes": {
+   "j1": "E_opus",
+   "j2": "E_opus",
+   "j3": "E_opus"
+  },
+  "judges": "E_opus",
+  "veto": null,
+  "final": "E_opus"
+ },
+ {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "E",
+  "right": "B",
+  "control": false,
+  "pair": "b1_pair_14",
+  "votes": {
+   "j1": "E",
+   "j2": "E",
+   "j3": "E"
+  },
+  "judges": "E",
+  "veto": null,
+  "final": "E"
+ },
+ {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "B",
+  "right": "A_haiku",
+  "control": false,
+  "pair": "b1_pair_15",
+  "votes": {
+   "j1": "A_haiku",
+   "j2": "B",
+   "j3": "TIE"
+  },
+  "judges": "TIE",
+  "veto": null,
+  "final": "TIE"
+ },
+ {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "B",
+  "right": "E_sonnet",
+  "control": false,
+  "pair": "b1_pair_16",
+  "votes": {
+   "j1": "E_sonnet",
+   "j2": "E_sonnet",
+   "j3": "E_sonnet"
+  },
+  "judges": "E_sonnet",
+  "veto": null,
+  "final": "E_sonnet"
+ },
+ {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "A_haiku",
+  "right": "B",
+  "control": false,
+  "pair": "b1_pair_17",
+  "votes": {
+   "j1": "B",
+   "j2": "B",
+   "j3": "B"
+  },
+  "judges": "B",
+  "veto": "B",
+  "final": "B"
+ },
+ {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "B",
+  "right": "E_opus",
+  "control": false,
+  "pair": "b1_pair_18",
+  "votes": {
+   "j1": "E_opus",
+   "j2": "E_opus",
+   "j3": "E_opus"
+  },
+  "judges": "E_opus",
+  "veto": null,
+  "final": "E_opus"
+ },
+ {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "E_haiku",
+  "right": "B",
+  "control": false,
+  "pair": "b1_pair_20",
+  "votes": {
+   "j1": "B",
+   "j2": "B",
+   "j3": "B"
+  },
+  "judges": "B",
+  "veto": "B",
+  "final": "B"
+ },
+ {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "B",
+  "right": "E",
+  "control": false,
+  "pair": "b1_pair_21",
+  "votes": {
+   "j1": "E",
+   "j2": "E",
+   "j3": "E"
+  },
+  "judges": "E",
+  "veto": null,
+  "final": "E"
+ },
+ {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "A_haiku",
+  "right": "B",
+  "control": false,
+  "pair": "b1_pair_22",
+  "votes": {
+   "j1": "B",
+   "j2": "B",
+   "j3": "B"
+  },
+  "judges": "B",
+  "veto": null,
+  "final": "B"
+ }
+]

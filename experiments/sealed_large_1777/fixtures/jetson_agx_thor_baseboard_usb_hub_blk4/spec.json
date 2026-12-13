@@ -1,0 +1,238 @@
+{
+ "_comment": "#1777 sealed-large candidate: kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro sheet /USB Hub/ (blk4), 9 parts; nets from kicad-cli netlist, symbols from the sheet's lib_symbols.",
+ "_lib_symbols": {
+  "antmicroCapacitors0402:C_100n_0402": "\t(symbol \"antmicroCapacitors0402:C_100n_0402\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 20.32 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"C_100n_0402\"\n\t\t\t(at 20.32 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"antmicro-footprints:C_0402_1005Metric\"\n\t\t\t(at 20.32 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://www.murata.com/products/productdetail?partno=GRM155R61H104KE14%23\"\n\t\t\t(at 20.32 -15.24 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"SMD Multilayer Ceramic Capacitor, 0.1 \u00b5F, 50 V, 0402 [1005 Metric], \u00b1 10%, X5R, GRM Series\"\n\t\t\t(at 20.32 -33.02 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"MPN\" \"GRM155R61H104KE14D\"\n\t\t\t(at 20.32 -17.78 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"Murata\"\n\t\t\t(at 20.32 -20.32 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"Apache-2.0\"\n\t\t\t(at 20.32 -22.86 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"Antmicro\"\n\t\t\t(at 20.32 -25.4 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Val\" \"100n\"\n\t\t\t(at 20.32 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Voltage\" \"50V\"\n\t\t\t(at 20.32 -27.94 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Dielectric\" \"X5R\"\n\t\t\t(at 20.32 -30.48 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"C_100n_0402_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.032 -1.524) (xy 2.032 1.524)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3048)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 3.048 -1.524) (xy 3.048 1.524)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3302)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"C_100n_0402_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 2.032)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 5.08 0 180)\n\t\t\t\t(length 2.032)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "antmicroDiodesRectifiersSingle:RB521S30T1G": "\t(symbol \"antmicroDiodesRectifiersSingle:RB521S30T1G\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"D\"\n\t\t\t(at 22.86 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"RB521S30T1G\"\n\t\t\t(at 22.86 -15.24 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"antmicro-footprints:SOD-523\"\n\t\t\t(at 22.86 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://www.onsemi.com/pdf/datasheet/rb521s30t1-d.pdf\"\n\t\t\t(at 22.86 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Small Signal Schottky Diode, Single, 30 V, 200 mA, 500 mV, 1 A, 125 \u00b0C\"\n\t\t\t(at 22.86 -25.4 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"MPN\" \"RB521S30T1G\"\n\t\t\t(at 22.86 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"ON Semiconductor\"\n\t\t\t(at 22.86 -17.78 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"Antmicro\"\n\t\t\t(at 22.86 -20.32 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"Apache-2.0\"\n\t\t\t(at 22.86 -22.86 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"SMT, SEMICONDUCTOR, DIODE, SCHOTTKY\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"RB521S30T1G_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 1.905 0) (xy 0.635 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 4.445 0) (xy 3.175 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"RB521S30T1G_1_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 1.778 1.016) (xy 1.778 -1.016)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 1.778 1.016) (xy 1.397 1.016) (xy 1.397 0.762)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 1.778 -1.016) (xy 2.159 -1.016) (xy 2.159 -0.762)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 3.302 1.016) (xy 3.302 -1.016) (xy 1.778 0) (xy 3.302 1.016)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type outline)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 0.635)\n\t\t\t\t(name \"C\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 5.08 0 180)\n\t\t\t\t(length 0.635)\n\t\t\t\t(name \"A\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "antmicroMemory:SST26VF064B": "\t(symbol \"antmicroMemory:SST26VF064B\"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 35.56 -2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"SST26VF064B\"\n\t\t\t(at 35.56 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"antmicro-footprints:SOIJ-8_5.28x5.28x2.0mm_P1.27mm\"\n\t\t\t(at 35.56 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://www.mouser.com/datasheet/3/282/1/SST26VF064B-SST26VF064BA-2-5V-3-0V-64-Mbit-Serial-Quad-IO--SQI--Flash-Memory-20005119K.pdf\"\n\t\t\t(at 35.56 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"64-Mbit 2.3V-3.6V, SQI Flash Memory, -40\u00b0C to +85\u00b0C\"\n\t\t\t(at 35.56 -22.86 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"MPN\" \"SST26VF064B-104I/SM\"\n\t\t\t(at 35.56 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"Microchip Technology\"\n\t\t\t(at 35.56 -15.24 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"Antmicro\"\n\t\t\t(at 35.56 -17.78 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"Apache-2.0\"\n\t\t\t(at 35.56 -20.32 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"IC, SMT, FLASH\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"SST26VF064B_0_0\"\n\t\t\t(pin input line\n\t\t\t\t(at 0 -12.7 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SCK\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"SST26VF064B_1_0\"\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"V_{DD}\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 0 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"WP#\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"SIO2\" bidirectional line)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 0 -7.62 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"HOLD#\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"SIO3\" bidirectional line)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 0 -10.16 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"CE#\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 0 -15.24 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SI\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"SIO0\" bidirectional line)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 0 -17.78 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SO\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"SIO1\" bidirectional line)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -22.86 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"V_{SS}\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"SST26VF064B_1_1\"\n\t\t\t(rectangle\n\t\t\t\t(start 2.54 2.54)\n\t\t\t\t(end 21.59 -25.4)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "antmicroResistors0402:R_0R_0402": "\t(symbol \"antmicroResistors0402:R_0R_0402\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"R\"\n\t\t\t(at 20.32 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"R_0R_0402\"\n\t\t\t(at 20.32 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"antmicro-footprints:R_0402_1005Metric\"\n\t\t\t(at 20.32 -15.24 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://industrial.panasonic.com/cdbs/www-data/pdf/RDA0000/AOA0000C301.pdf\"\n\t\t\t(at 20.32 -17.78 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"SMD Chip Resistor, Jumper, 0 ohm, 100 mW, 0402 [1005 Metric], Thick Film, General Purpose\"\n\t\t\t(at 20.32 -33.02 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"MPN\" \"ERJ2GE0R00X\"\n\t\t\t(at 20.32 -20.32 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"Panasonic\"\n\t\t\t(at 20.32 -22.86 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"Apache-2.0\"\n\t\t\t(at 20.32 -25.4 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"Antmicro\"\n\t\t\t(at 20.32 -27.94 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Val\" \"0R\"\n\t\t\t(at 20.32 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Tolerance\" \"~\"\n\t\t\t(at 20.32 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Current\" \"1A\"\n\t\t\t(at 20.32 -30.48 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"0402, SMT, RESISTOR, PASSIVE\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"R_0R_0402_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start 0.635 0.889)\n\t\t\t\t(end 4.445 -0.889)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"R_0R_0402_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 0.635)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 5.08 0 180)\n\t\t\t\t(length 0.635)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)"
+ },
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "D15",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "HUB_SPI_CE_N",
+   "nodes": [
+    [
+     "R90",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "HUB_SPI_CLK",
+   "nodes": [
+    [
+     "R89",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "HUB_SPI_D0",
+   "nodes": [
+    [
+     "R88",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "HUB_SPI_D1",
+   "nodes": [
+    [
+     "R378",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "HUB_SPI_D2",
+   "nodes": [
+    [
+     "R379",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "HUB_SPI_D3",
+   "nodes": [
+    [
+     "R380",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "HUB_~{HOLD}",
+   "nodes": [
+    [
+     "R380",
+     "2"
+    ],
+    [
+     "U52",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "HUB_~{WP}",
+   "nodes": [
+    [
+     "R379",
+     "2"
+    ],
+    [
+     "U52",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SPI_{HUB_DEBUG}.MISO",
+   "nodes": [
+    [
+     "R88",
+     "2"
+    ],
+    [
+     "U52",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "SPI_{HUB_DEBUG}.MOSI",
+   "nodes": [
+    [
+     "R378",
+     "2"
+    ],
+    [
+     "U52",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SPI_{HUB_DEBUG}.SCK",
+   "nodes": [
+    [
+     "R89",
+     "2"
+    ],
+    [
+     "U52",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "SPI_{HUB_DEBUG}.~{CS0}",
+   "nodes": [
+    [
+     "R90",
+     "2"
+    ],
+    [
+     "U52",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "FLASH_PWR",
+   "nodes": [
+    [
+     "C111",
+     "2"
+    ],
+    [
+     "D15",
+     "1"
+    ],
+    [
+     "U52",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C111",
+     "1"
+    ],
+    [
+     "U52",
+     "4"
+    ]
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "footprint": "antmicro-footprints:C_0402_1005Metric",
+   "ref": "C111",
+   "symbol": "antmicroCapacitors0402:C_100n_0402",
+   "value": "C_100n_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:SOD-523",
+   "ref": "D15",
+   "symbol": "antmicroDiodesRectifiersSingle:RB521S30T1G",
+   "value": "RB521S30T1G"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R88",
+   "symbol": "antmicroResistors0402:R_0R_0402",
+   "value": "R_0R_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R89",
+   "symbol": "antmicroResistors0402:R_0R_0402",
+   "value": "R_0R_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R90",
+   "symbol": "antmicroResistors0402:R_0R_0402",
+   "value": "R_0R_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R378",
+   "symbol": "antmicroResistors0402:R_0R_0402",
+   "value": "R_0R_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R379",
+   "symbol": "antmicroResistors0402:R_0R_0402",
+   "value": "R_0R_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R380",
+   "symbol": "antmicroResistors0402:R_0R_0402",
+   "value": "R_0R_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:SOIJ-8_5.28x5.28x2.0mm_P1.27mm",
+   "ref": "U52",
+   "symbol": "antmicroMemory:SST26VF064B",
+   "value": "SST26VF064B"
+  }
+ ]
+}

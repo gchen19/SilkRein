@@ -1,0 +1,15 @@
+== MCU_RESET: 5 paths in A, 4 in B; A length 15.0 mm
+   blocked-by ('+3V0', 'B.Cu') 2
+== SWDIO: 1 paths in A, 0 in B; A length 28.9 mm
+   blocked-by ('Net-(U1-PC13)', 'B.Cu') 1
+   blocked-by ('+3V0', 'B.Cu') 1
+== DISPLAY_RESET: 1 paths in A, 0 in B; A length 35.6 mm
+   blocked-by ('+3V0', 'B.Cu') 1
+   blocked-by ('DISPLAY_BUSY', 'B.Cu') 1
+---- detail
+MCU_RESET <- +3V0 B.Cu 1500 len 1.6mm [(152.3843, 101.9545), (150.977, 101.9545), (150.8325, 101.81)] same wire in A: False
+MCU_RESET <- +3V0 B.Cu 2000 len 0.7mm [(152.9, 102.33), (152.7598, 102.33), (152.3843, 101.9545)] same wire in A: False
+SWDIO <- Net-(U1-PC13) B.Cu 2000 len 35.7mm [(118.86, 107.4), (119.0472, 107.2128), (135.099, 107.2128), (138.368, 103.9438), (143.455, 103.9438), (149.0888, 98.31), (150.8325, 98.31)] same wire in A: False
+SWDIO <- +3V0 B.Cu 2000 len 1.9mm [(150.8325, 97.525), (150.5475, 97.525), (149.42, 96.3975)] same wire in A: False
+DISPLAY_RESET <- +3V0 B.Cu 2000 len 7.1mm [(150.05, 94.7), (151.59, 94.7), (155.49, 90.8)] same wire in A: False
+DISPLAY_RESET <- DISPLAY_BUSY B.Cu 2000 len 35.1mm [(178.06, 98.235), (172.7082, 98.235), (171.5935, 97.1203), (171.5935, 96.6992), (169.985, 95.0907), (151.631, 95.0907), (151.4792, 95.2425), (145.9031, 95.2425), (145.42, 95.7256), (145.42, 96.3975)] same wire in A: False

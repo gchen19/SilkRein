@@ -1,0 +1,3242 @@
+{
+ "id": "usb_hs_si",
+ "scenario": "usb_hs_si",
+ "repo_rev": "a60fee6ff",
+ "run": "20261204_160955Z_claude-opus-5-5_a60fee6ff_e__uojjg",
+ "builds": [
+  {
+   "n": 0,
+   "ts": "2026-12-04T16:14:39.632+00:00",
+   "eval_s": 45.7,
+   "eval_ok": true,
+   "eval_error": null,
+   "eval_result_ok": true,
+   "eval_pipeline_runs": 1,
+   "eval_lever_work": null,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "spec": {
+    "board": {
+     "layers": 4,
+     "fab_profile": "jlcpcb_4layer",
+     "fab_stackup": "JLC04161H-7628",
+     "size_mm": [
+      50,
+      37
+     ],
+     "impedance_targets": [
+      {
+       "nets": [
+        "USB_DP",
+        "USB_DM"
+       ],
+       "zdiff": 90,
+       "layer": "F.Cu"
+      }
+     ]
+    },
+    "parts": [
+     {
+      "ref": "J1",
+      "value": "USB_C_Receptacle_USB2.0_16P",
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "at_mm": [
+       5,
+       16
+      ],
+      "rotation_deg": 270
+     },
+     {
+      "ref": "U1",
+      "value": "FT232HL",
+      "symbol": "Interface_USB:FT232H",
+      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+      "at_mm": [
+       24,
+       16
+      ],
+      "rotation_deg": 0,
+      "properties": {
+       "MPN": "FT232HL-REEL",
+       "Manufacturer": "FTDI"
+      }
+     },
+     {
+      "ref": "J2",
+      "value": "Conn_01x14",
+      "symbol": "Connector_Generic:Conn_01x14",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x14_P2.54mm_Vertical",
+      "at_mm": [
+       11.57,
+       32
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "Y1",
+      "value": "12MHz",
+      "symbol": "Device:Crystal_GND24",
+      "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+      "at_mm": [
+       14.5,
+       9.5
+      ]
+     },
+     {
+      "ref": "C1",
+      "value": "27pF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       11,
+       7
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C2",
+      "value": "27pF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       18,
+       7
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "R1",
+      "value": "12k 1%",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       17.5,
+       13
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "R2",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       12.5,
+       12.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "R3",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       12.5,
+       20.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "R4",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       31.5,
+       13
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C3",
+      "value": "4.7uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       28,
+       5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C4",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       28,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C5",
+      "value": "4.7uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       24,
+       5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C6",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       24,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C9",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       20.5,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C12",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       31.5,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C10",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       20.5,
+       3.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C11",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       17.5,
+       19.5
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C7",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       15.5,
+       19.5
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C8",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       30,
+       22
+      ],
+      "rotation_deg": 0
+     }
+    ],
+    "nets": [
+     {
+      "name": "USB_DP",
+      "nodes": [
+       [
+        "J1",
+        "A6"
+       ],
+       [
+        "J1",
+        "B6"
+       ],
+       [
+        "U1",
+        "7"
+       ]
+      ]
+     },
+     {
+      "name": "USB_DM",
+      "nodes": [
+       [
+        "J1",
+        "A7"
+       ],
+       [
+        "J1",
+        "B7"
+       ],
+       [
+        "U1",
+        "6"
+       ]
+      ]
+     },
+     {
+      "name": "VBUS",
+      "nodes": [
+       [
+        "J1",
+        "A4"
+       ],
+       [
+        "J1",
+        "A9"
+       ],
+       [
+        "J1",
+        "B4"
+       ],
+       [
+        "J1",
+        "B9"
+       ],
+       [
+        "U1",
+        "40"
+       ],
+       [
+        "C3",
+        "1"
+       ],
+       [
+        "C4",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "+3V3",
+      "nodes": [
+       [
+        "U1",
+        "39"
+       ],
+       [
+        "U1",
+        "12"
+       ],
+       [
+        "U1",
+        "24"
+       ],
+       [
+        "U1",
+        "46"
+       ],
+       [
+        "U1",
+        "3"
+       ],
+       [
+        "U1",
+        "8"
+       ],
+       [
+        "C5",
+        "1"
+       ],
+       [
+        "C6",
+        "1"
+       ],
+       [
+        "C7",
+        "1"
+       ],
+       [
+        "C8",
+        "1"
+       ],
+       [
+        "C9",
+        "1"
+       ],
+       [
+        "C10",
+        "1"
+       ],
+       [
+        "C11",
+        "1"
+       ],
+       [
+        "R4",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "+1V8",
+      "nodes": [
+       [
+        "U1",
+        "37"
+       ],
+       [
+        "U1",
+        "38"
+       ],
+       [
+        "C12",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "GND",
+      "nodes": [
+       [
+        "J1",
+        "A1"
+       ],
+       [
+        "J1",
+        "A12"
+       ],
+       [
+        "J1",
+        "B1"
+       ],
+       [
+        "J1",
+        "B12"
+       ],
+       [
+        "J1",
+        "S1"
+       ],
+       [
+        "U1",
+        "4"
+       ],
+       [
+        "U1",
+        "9"
+       ],
+       [
+        "U1",
+        "10"
+       ],
+       [
+        "U1",
+        "11"
+       ],
+       [
+        "U1",
+        "22"
+       ],
+       [
+        "U1",
+        "23"
+       ],
+       [
+        "U1",
+        "35"
+       ],
+       [
+        "U1",
+        "36"
+       ],
+       [
+        "U1",
+        "41"
+       ],
+       [
+        "U1",
+        "42"
+       ],
+       [
+        "U1",
+        "47"
+       ],
+       [
+        "U1",
+        "48"
+       ],
+       [
+        "Y1",
+        "2"
+       ],
+       [
+        "Y1",
+        "4"
+       ],
+       [
+        "C1",
+        "2"
+       ],
+       [
+        "C2",
+        "2"
+       ],
+       [
+        "C3",
+        "2"
+       ],
+       [
+        "C4",
+        "2"
+       ],
+       [
+        "C5",
+        "2"
+       ],
+       [
+        "C6",
+        "2"
+       ],
+       [
+        "C7",
+        "2"
+       ],
+       [
+        "C8",
+        "2"
+       ],
+       [
+        "C9",
+        "2"
+       ],
+       [
+        "C10",
+        "2"
+       ],
+       [
+        "C11",
+        "2"
+       ],
+       [
+        "C12",
+        "2"
+       ],
+       [
+        "R1",
+        "2"
+       ],
+       [
+        "R2",
+        "2"
+       ],
+       [
+        "R3",
+        "2"
+       ],
+       [
+        "J2",
+        "1"
+       ],
+       [
+        "J2",
+        "14"
+       ]
+      ]
+     },
+     {
+      "name": "CC1",
+      "nodes": [
+       [
+        "J1",
+        "A5"
+       ],
+       [
+        "R2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC2",
+      "nodes": [
+       [
+        "J1",
+        "B5"
+       ],
+       [
+        "R3",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "XTAL_IN",
+      "nodes": [
+       [
+        "U1",
+        "1"
+       ],
+       [
+        "Y1",
+        "1"
+       ],
+       [
+        "C1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "XTAL_OUT",
+      "nodes": [
+       [
+        "U1",
+        "2"
+       ],
+       [
+        "Y1",
+        "3"
+       ],
+       [
+        "C2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "REF",
+      "nodes": [
+       [
+        "U1",
+        "5"
+       ],
+       [
+        "R1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "RESET_N",
+      "nodes": [
+       [
+        "U1",
+        "34"
+       ],
+       [
+        "R4",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "D0",
+      "nodes": [
+       [
+        "U1",
+        "13"
+       ],
+       [
+        "J2",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "D1",
+      "nodes": [
+       [
+        "U1",
+        "14"
+       ],
+       [
+        "J2",
+        "3"
+       ]
+      ]
+     },
+     {
+      "name": "D2",
+      "nodes": [
+       [
+        "U1",
+        "15"
+       ],
+       [
+        "J2",
+        "4"
+       ]
+      ]
+     },
+     {
+      "name": "D3",
+      "nodes": [
+       [
+        "U1",
+        "16"
+       ],
+       [
+        "J2",
+        "5"
+       ]
+      ]
+     },
+     {
+      "name": "D4",
+      "nodes": [
+       [
+        "U1",
+        "17"
+       ],
+       [
+        "J2",
+        "6"
+       ]
+      ]
+     },
+     {
+      "name": "D5",
+      "nodes": [
+       [
+        "U1",
+        "18"
+       ],
+       [
+        "J2",
+        "7"
+       ]
+      ]
+     },
+     {
+      "name": "D6",
+      "nodes": [
+       [
+        "U1",
+        "19"
+       ],
+       [
+        "J2",
+        "8"
+       ]
+      ]
+     },
+     {
+      "name": "D7",
+      "nodes": [
+       [
+        "U1",
+        "20"
+       ],
+       [
+        "J2",
+        "9"
+       ]
+      ]
+     },
+     {
+      "name": "RXF_N",
+      "nodes": [
+       [
+        "U1",
+        "21"
+       ],
+       [
+        "J2",
+        "10"
+       ]
+      ]
+     },
+     {
+      "name": "TXE_N",
+      "nodes": [
+       [
+        "U1",
+        "25"
+       ],
+       [
+        "J2",
+        "11"
+       ]
+      ]
+     },
+     {
+      "name": "RD_N",
+      "nodes": [
+       [
+        "U1",
+        "26"
+       ],
+       [
+        "J2",
+        "12"
+       ]
+      ]
+     },
+     {
+      "name": "WR_N",
+      "nodes": [
+       [
+        "U1",
+        "27"
+       ],
+       [
+        "J2",
+        "13"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "n": 1,
+   "ts": "2026-12-04T16:16:02.450+00:00",
+   "eval_s": 47.4,
+   "eval_ok": true,
+   "eval_error": null,
+   "eval_result_ok": true,
+   "eval_pipeline_runs": 1,
+   "eval_lever_work": null,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "spec": {
+    "board": {
+     "layers": 4,
+     "fab_profile": "jlcpcb_4layer",
+     "fab_stackup": "JLC04161H-7628",
+     "size_mm": [
+      50,
+      37
+     ],
+     "impedance_targets": [
+      {
+       "nets": [
+        "USB_DP",
+        "USB_DM"
+       ],
+       "zdiff": 90,
+       "layer": "F.Cu"
+      }
+     ]
+    },
+    "parts": [
+     {
+      "ref": "J1",
+      "value": "USB_C_Receptacle_USB2.0_16P",
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "at_mm": [
+       5,
+       16
+      ],
+      "rotation_deg": 270,
+      "pin_map": {
+       "S1": "SH"
+      }
+     },
+     {
+      "ref": "U1",
+      "value": "FT232HL",
+      "symbol": "Interface_USB:FT232H",
+      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+      "at_mm": [
+       24,
+       16
+      ],
+      "rotation_deg": 0,
+      "properties": {
+       "MPN": "FT232HL-REEL",
+       "Manufacturer": "FTDI"
+      }
+     },
+     {
+      "ref": "J2",
+      "value": "Conn_01x14",
+      "symbol": "Connector_Generic:Conn_01x14",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x14_P2.54mm_Vertical",
+      "at_mm": [
+       11.57,
+       32
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "Y1",
+      "value": "12MHz",
+      "symbol": "Device:Crystal_GND24",
+      "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+      "at_mm": [
+       14.5,
+       9.5
+      ]
+     },
+     {
+      "ref": "C1",
+      "value": "27pF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       11,
+       7
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C2",
+      "value": "27pF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       18,
+       7
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "R1",
+      "value": "12k 1%",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       17.5,
+       13
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "R2",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       12.5,
+       12.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "R3",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       12.5,
+       20.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "R4",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       31.5,
+       13
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C3",
+      "value": "4.7uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       28,
+       5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C4",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       28,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C5",
+      "value": "4.7uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       24,
+       5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C6",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       24,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C9",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       20.5,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C12",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       31.5,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C10",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       20.5,
+       3.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C11",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       17.5,
+       19.5
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C7",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       15.5,
+       19.5
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C8",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       30,
+       22
+      ],
+      "rotation_deg": 0
+     }
+    ],
+    "nets": [
+     {
+      "name": "USB_DP",
+      "nodes": [
+       [
+        "J1",
+        "A6"
+       ],
+       [
+        "J1",
+        "B6"
+       ],
+       [
+        "U1",
+        "7"
+       ]
+      ]
+     },
+     {
+      "name": "USB_DM",
+      "nodes": [
+       [
+        "J1",
+        "A7"
+       ],
+       [
+        "J1",
+        "B7"
+       ],
+       [
+        "U1",
+        "6"
+       ]
+      ]
+     },
+     {
+      "name": "VBUS",
+      "nodes": [
+       [
+        "J1",
+        "A4"
+       ],
+       [
+        "J1",
+        "A9"
+       ],
+       [
+        "J1",
+        "B4"
+       ],
+       [
+        "J1",
+        "B9"
+       ],
+       [
+        "U1",
+        "40"
+       ],
+       [
+        "C3",
+        "1"
+       ],
+       [
+        "C4",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "+3V3",
+      "nodes": [
+       [
+        "U1",
+        "39"
+       ],
+       [
+        "U1",
+        "12"
+       ],
+       [
+        "U1",
+        "24"
+       ],
+       [
+        "U1",
+        "46"
+       ],
+       [
+        "U1",
+        "3"
+       ],
+       [
+        "U1",
+        "8"
+       ],
+       [
+        "C5",
+        "1"
+       ],
+       [
+        "C6",
+        "1"
+       ],
+       [
+        "C7",
+        "1"
+       ],
+       [
+        "C8",
+        "1"
+       ],
+       [
+        "C9",
+        "1"
+       ],
+       [
+        "C10",
+        "1"
+       ],
+       [
+        "C11",
+        "1"
+       ],
+       [
+        "R4",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "+1V8",
+      "nodes": [
+       [
+        "U1",
+        "37"
+       ],
+       [
+        "U1",
+        "38"
+       ],
+       [
+        "C12",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "GND",
+      "nodes": [
+       [
+        "J1",
+        "A1"
+       ],
+       [
+        "J1",
+        "A12"
+       ],
+       [
+        "J1",
+        "B1"
+       ],
+       [
+        "J1",
+        "B12"
+       ],
+       [
+        "J1",
+        "S1"
+       ],
+       [
+        "U1",
+        "4"
+       ],
+       [
+        "U1",
+        "9"
+       ],
+       [
+        "U1",
+        "10"
+       ],
+       [
+        "U1",
+        "11"
+       ],
+       [
+        "U1",
+        "22"
+       ],
+       [
+        "U1",
+        "23"
+       ],
+       [
+        "U1",
+        "35"
+       ],
+       [
+        "U1",
+        "36"
+       ],
+       [
+        "U1",
+        "41"
+       ],
+       [
+        "U1",
+        "42"
+       ],
+       [
+        "U1",
+        "47"
+       ],
+       [
+        "U1",
+        "48"
+       ],
+       [
+        "Y1",
+        "2"
+       ],
+       [
+        "Y1",
+        "4"
+       ],
+       [
+        "C1",
+        "2"
+       ],
+       [
+        "C2",
+        "2"
+       ],
+       [
+        "C3",
+        "2"
+       ],
+       [
+        "C4",
+        "2"
+       ],
+       [
+        "C5",
+        "2"
+       ],
+       [
+        "C6",
+        "2"
+       ],
+       [
+        "C7",
+        "2"
+       ],
+       [
+        "C8",
+        "2"
+       ],
+       [
+        "C9",
+        "2"
+       ],
+       [
+        "C10",
+        "2"
+       ],
+       [
+        "C11",
+        "2"
+       ],
+       [
+        "C12",
+        "2"
+       ],
+       [
+        "R1",
+        "2"
+       ],
+       [
+        "R2",
+        "2"
+       ],
+       [
+        "R3",
+        "2"
+       ],
+       [
+        "J2",
+        "1"
+       ],
+       [
+        "J2",
+        "14"
+       ]
+      ]
+     },
+     {
+      "name": "CC1",
+      "nodes": [
+       [
+        "J1",
+        "A5"
+       ],
+       [
+        "R2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC2",
+      "nodes": [
+       [
+        "J1",
+        "B5"
+       ],
+       [
+        "R3",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "XTAL_IN",
+      "nodes": [
+       [
+        "U1",
+        "1"
+       ],
+       [
+        "Y1",
+        "1"
+       ],
+       [
+        "C1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "XTAL_OUT",
+      "nodes": [
+       [
+        "U1",
+        "2"
+       ],
+       [
+        "Y1",
+        "3"
+       ],
+       [
+        "C2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "REF",
+      "nodes": [
+       [
+        "U1",
+        "5"
+       ],
+       [
+        "R1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "RESET_N",
+      "nodes": [
+       [
+        "U1",
+        "34"
+       ],
+       [
+        "R4",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "D0",
+      "nodes": [
+       [
+        "U1",
+        "13"
+       ],
+       [
+        "J2",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "D1",
+      "nodes": [
+       [
+        "U1",
+        "14"
+       ],
+       [
+        "J2",
+        "3"
+       ]
+      ]
+     },
+     {
+      "name": "D2",
+      "nodes": [
+       [
+        "U1",
+        "15"
+       ],
+       [
+        "J2",
+        "4"
+       ]
+      ]
+     },
+     {
+      "name": "D3",
+      "nodes": [
+       [
+        "U1",
+        "16"
+       ],
+       [
+        "J2",
+        "5"
+       ]
+      ]
+     },
+     {
+      "name": "D4",
+      "nodes": [
+       [
+        "U1",
+        "17"
+       ],
+       [
+        "J2",
+        "6"
+       ]
+      ]
+     },
+     {
+      "name": "D5",
+      "nodes": [
+       [
+        "U1",
+        "18"
+       ],
+       [
+        "J2",
+        "7"
+       ]
+      ]
+     },
+     {
+      "name": "D6",
+      "nodes": [
+       [
+        "U1",
+        "19"
+       ],
+       [
+        "J2",
+        "8"
+       ]
+      ]
+     },
+     {
+      "name": "D7",
+      "nodes": [
+       [
+        "U1",
+        "20"
+       ],
+       [
+        "J2",
+        "9"
+       ]
+      ]
+     },
+     {
+      "name": "RXF_N",
+      "nodes": [
+       [
+        "U1",
+        "21"
+       ],
+       [
+        "J2",
+        "10"
+       ]
+      ]
+     },
+     {
+      "name": "TXE_N",
+      "nodes": [
+       [
+        "U1",
+        "25"
+       ],
+       [
+        "J2",
+        "11"
+       ]
+      ]
+     },
+     {
+      "name": "RD_N",
+      "nodes": [
+       [
+        "U1",
+        "26"
+       ],
+       [
+        "J2",
+        "12"
+       ]
+      ]
+     },
+     {
+      "name": "WR_N",
+      "nodes": [
+       [
+        "U1",
+        "27"
+       ],
+       [
+        "J2",
+        "13"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "n": 2,
+   "ts": "2026-12-04T16:17:13.461+00:00",
+   "eval_s": 44.2,
+   "eval_ok": true,
+   "eval_error": null,
+   "eval_result_ok": true,
+   "eval_pipeline_runs": 1,
+   "eval_lever_work": null,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "spec": {
+    "board": {
+     "layers": 4,
+     "fab_profile": "jlcpcb_4layer",
+     "fab_stackup": "JLC04161H-7628",
+     "size_mm": [
+      50,
+      37
+     ],
+     "impedance_targets": [
+      {
+       "nets": [
+        "USB_DP",
+        "USB_DM"
+       ],
+       "zdiff": 90,
+       "layer": "F.Cu"
+      }
+     ]
+    },
+    "parts": [
+     {
+      "ref": "J1",
+      "value": "USB_C_Receptacle_USB2.0_16P",
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "at_mm": [
+       5,
+       16
+      ],
+      "rotation_deg": 270,
+      "pin_map": {
+       "S1": "SH"
+      }
+     },
+     {
+      "ref": "U1",
+      "value": "FT232HL",
+      "symbol": "Interface_USB:FT232H",
+      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+      "at_mm": [
+       24,
+       16
+      ],
+      "rotation_deg": 0,
+      "properties": {
+       "MPN": "FT232HL-REEL",
+       "Manufacturer": "FTDI"
+      }
+     },
+     {
+      "ref": "J2",
+      "value": "Conn_01x14",
+      "symbol": "Connector_Generic:Conn_01x14",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x14_P2.54mm_Vertical",
+      "at_mm": [
+       11.57,
+       32
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "Y1",
+      "value": "12MHz",
+      "symbol": "Device:Crystal_GND24",
+      "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+      "at_mm": [
+       14.5,
+       9.5
+      ]
+     },
+     {
+      "ref": "C1",
+      "value": "27pF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       11,
+       7
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C2",
+      "value": "27pF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       18,
+       7
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "R1",
+      "value": "12k 1%",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       17.5,
+       13
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "R2",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       12.5,
+       12.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "R3",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       12.5,
+       20.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "R4",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       31.5,
+       13
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C3",
+      "value": "4.7uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       28,
+       5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C4",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       28,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C5",
+      "value": "4.7uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       24,
+       5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C6",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       24,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C9",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       20.5,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C12",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       31.5,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C10",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       20.5,
+       3.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C11",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       17.5,
+       19.5
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C7",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       15.5,
+       19.5
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C8",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       30,
+       22
+      ],
+      "rotation_deg": 0
+     }
+    ],
+    "nets": [
+     {
+      "name": "USB_DP",
+      "nodes": [
+       [
+        "J1",
+        "A6"
+       ],
+       [
+        "J1",
+        "B6"
+       ],
+       [
+        "U1",
+        "7"
+       ]
+      ]
+     },
+     {
+      "name": "USB_DM",
+      "nodes": [
+       [
+        "J1",
+        "A7"
+       ],
+       [
+        "J1",
+        "B7"
+       ],
+       [
+        "U1",
+        "6"
+       ]
+      ]
+     },
+     {
+      "name": "VBUS",
+      "nodes": [
+       [
+        "J1",
+        "A4"
+       ],
+       [
+        "J1",
+        "A9"
+       ],
+       [
+        "J1",
+        "B4"
+       ],
+       [
+        "J1",
+        "B9"
+       ],
+       [
+        "U1",
+        "40"
+       ],
+       [
+        "C3",
+        "1"
+       ],
+       [
+        "C4",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "+3V3",
+      "nodes": [
+       [
+        "U1",
+        "39"
+       ],
+       [
+        "U1",
+        "12"
+       ],
+       [
+        "U1",
+        "24"
+       ],
+       [
+        "U1",
+        "46"
+       ],
+       [
+        "U1",
+        "3"
+       ],
+       [
+        "U1",
+        "8"
+       ],
+       [
+        "C5",
+        "1"
+       ],
+       [
+        "C6",
+        "1"
+       ],
+       [
+        "C7",
+        "1"
+       ],
+       [
+        "C8",
+        "1"
+       ],
+       [
+        "C9",
+        "1"
+       ],
+       [
+        "C10",
+        "1"
+       ],
+       [
+        "C11",
+        "1"
+       ],
+       [
+        "R4",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "+1V8",
+      "nodes": [
+       [
+        "U1",
+        "37"
+       ],
+       [
+        "U1",
+        "38"
+       ],
+       [
+        "C12",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "GND",
+      "nodes": [
+       [
+        "J1",
+        "A1"
+       ],
+       [
+        "J1",
+        "A12"
+       ],
+       [
+        "J1",
+        "B1"
+       ],
+       [
+        "J1",
+        "B12"
+       ],
+       [
+        "J1",
+        "SH"
+       ],
+       [
+        "U1",
+        "4"
+       ],
+       [
+        "U1",
+        "9"
+       ],
+       [
+        "U1",
+        "10"
+       ],
+       [
+        "U1",
+        "11"
+       ],
+       [
+        "U1",
+        "22"
+       ],
+       [
+        "U1",
+        "23"
+       ],
+       [
+        "U1",
+        "35"
+       ],
+       [
+        "U1",
+        "36"
+       ],
+       [
+        "U1",
+        "41"
+       ],
+       [
+        "U1",
+        "42"
+       ],
+       [
+        "U1",
+        "47"
+       ],
+       [
+        "U1",
+        "48"
+       ],
+       [
+        "Y1",
+        "2"
+       ],
+       [
+        "Y1",
+        "4"
+       ],
+       [
+        "C1",
+        "2"
+       ],
+       [
+        "C2",
+        "2"
+       ],
+       [
+        "C3",
+        "2"
+       ],
+       [
+        "C4",
+        "2"
+       ],
+       [
+        "C5",
+        "2"
+       ],
+       [
+        "C6",
+        "2"
+       ],
+       [
+        "C7",
+        "2"
+       ],
+       [
+        "C8",
+        "2"
+       ],
+       [
+        "C9",
+        "2"
+       ],
+       [
+        "C10",
+        "2"
+       ],
+       [
+        "C11",
+        "2"
+       ],
+       [
+        "C12",
+        "2"
+       ],
+       [
+        "R1",
+        "2"
+       ],
+       [
+        "R2",
+        "2"
+       ],
+       [
+        "R3",
+        "2"
+       ],
+       [
+        "J2",
+        "1"
+       ],
+       [
+        "J2",
+        "14"
+       ]
+      ]
+     },
+     {
+      "name": "CC1",
+      "nodes": [
+       [
+        "J1",
+        "A5"
+       ],
+       [
+        "R2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC2",
+      "nodes": [
+       [
+        "J1",
+        "B5"
+       ],
+       [
+        "R3",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "XTAL_IN",
+      "nodes": [
+       [
+        "U1",
+        "1"
+       ],
+       [
+        "Y1",
+        "1"
+       ],
+       [
+        "C1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "XTAL_OUT",
+      "nodes": [
+       [
+        "U1",
+        "2"
+       ],
+       [
+        "Y1",
+        "3"
+       ],
+       [
+        "C2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "REF",
+      "nodes": [
+       [
+        "U1",
+        "5"
+       ],
+       [
+        "R1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "RESET_N",
+      "nodes": [
+       [
+        "U1",
+        "34"
+       ],
+       [
+        "R4",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "D0",
+      "nodes": [
+       [
+        "U1",
+        "13"
+       ],
+       [
+        "J2",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "D1",
+      "nodes": [
+       [
+        "U1",
+        "14"
+       ],
+       [
+        "J2",
+        "3"
+       ]
+      ]
+     },
+     {
+      "name": "D2",
+      "nodes": [
+       [
+        "U1",
+        "15"
+       ],
+       [
+        "J2",
+        "4"
+       ]
+      ]
+     },
+     {
+      "name": "D3",
+      "nodes": [
+       [
+        "U1",
+        "16"
+       ],
+       [
+        "J2",
+        "5"
+       ]
+      ]
+     },
+     {
+      "name": "D4",
+      "nodes": [
+       [
+        "U1",
+        "17"
+       ],
+       [
+        "J2",
+        "6"
+       ]
+      ]
+     },
+     {
+      "name": "D5",
+      "nodes": [
+       [
+        "U1",
+        "18"
+       ],
+       [
+        "J2",
+        "7"
+       ]
+      ]
+     },
+     {
+      "name": "D6",
+      "nodes": [
+       [
+        "U1",
+        "19"
+       ],
+       [
+        "J2",
+        "8"
+       ]
+      ]
+     },
+     {
+      "name": "D7",
+      "nodes": [
+       [
+        "U1",
+        "20"
+       ],
+       [
+        "J2",
+        "9"
+       ]
+      ]
+     },
+     {
+      "name": "RXF_N",
+      "nodes": [
+       [
+        "U1",
+        "21"
+       ],
+       [
+        "J2",
+        "10"
+       ]
+      ]
+     },
+     {
+      "name": "TXE_N",
+      "nodes": [
+       [
+        "U1",
+        "25"
+       ],
+       [
+        "J2",
+        "11"
+       ]
+      ]
+     },
+     {
+      "name": "RD_N",
+      "nodes": [
+       [
+        "U1",
+        "26"
+       ],
+       [
+        "J2",
+        "12"
+       ]
+      ]
+     },
+     {
+      "name": "WR_N",
+      "nodes": [
+       [
+        "U1",
+        "27"
+       ],
+       [
+        "J2",
+        "13"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "n": 3,
+   "ts": "2026-12-04T16:26:01.145+00:00",
+   "eval_s": 484.2,
+   "eval_ok": true,
+   "eval_error": null,
+   "eval_result_ok": true,
+   "eval_pipeline_runs": 11,
+   "eval_lever_work": 25786,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true,
+    "lever_budget_seconds": 120
+   },
+   "spec": {
+    "board": {
+     "layers": 4,
+     "fab_profile": "jlcpcb_4layer",
+     "fab_stackup": "JLC04161H-7628",
+     "size_mm": [
+      50,
+      37
+     ],
+     "impedance_targets": [
+      {
+       "nets": [
+        "USB_DP",
+        "USB_DM"
+       ],
+       "zdiff": 90,
+       "layer": "F.Cu"
+      }
+     ]
+    },
+    "parts": [
+     {
+      "ref": "J1",
+      "value": "USB_C_Receptacle_USB2.0_16P",
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "at_mm": [
+       5,
+       16
+      ],
+      "rotation_deg": 270,
+      "pin_map": {
+       "S1": "SH"
+      }
+     },
+     {
+      "ref": "U1",
+      "value": "FT232HL",
+      "symbol": "Interface_USB:FT232H",
+      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+      "at_mm": [
+       24,
+       16
+      ],
+      "rotation_deg": 0,
+      "properties": {
+       "MPN": "FT232HL-REEL",
+       "Manufacturer": "FTDI"
+      }
+     },
+     {
+      "ref": "J2",
+      "value": "Conn_01x14",
+      "symbol": "Connector_Generic:Conn_01x14",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x14_P2.54mm_Vertical",
+      "at_mm": [
+       11.57,
+       32
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "Y1",
+      "value": "12MHz",
+      "symbol": "Device:Crystal_GND24",
+      "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+      "at_mm": [
+       14.5,
+       9.5
+      ]
+     },
+     {
+      "ref": "C1",
+      "value": "27pF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       11,
+       7
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C2",
+      "value": "27pF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       18,
+       7
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "R1",
+      "value": "12k 1%",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       17.5,
+       13
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "R2",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       12.5,
+       12.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "R3",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       12.5,
+       20.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "R4",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "at_mm": [
+       31.5,
+       13
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C3",
+      "value": "4.7uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       28,
+       5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C4",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       28,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C5",
+      "value": "4.7uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       24,
+       5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C6",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       24,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C9",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       20.5,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C12",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       31.5,
+       8.5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C13",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       31.5,
+       5
+      ],
+      "rotation_deg": 0
+     },
+     {
+      "ref": "C10",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       15,
+       13
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C11",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       17.5,
+       19.5
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C7",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       15.5,
+       19.5
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "C8",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "at_mm": [
+       30,
+       22
+      ],
+      "rotation_deg": 0
+     }
+    ],
+    "nets": [
+     {
+      "name": "USB_DP",
+      "nodes": [
+       [
+        "J1",
+        "A6"
+       ],
+       [
+        "J1",
+        "B6"
+       ],
+       [
+        "U1",
+        "7"
+       ]
+      ]
+     },
+     {
+      "name": "USB_DM",
+      "nodes": [
+       [
+        "J1",
+        "A7"
+       ],
+       [
+        "J1",
+        "B7"
+       ],
+       [
+        "U1",
+        "6"
+       ]
+      ]
+     },
+     {
+      "name": "VBUS",
+      "nodes": [
+       [
+        "J1",
+        "A4"
+       ],
+       [
+        "J1",
+        "A9"
+       ],
+       [
+        "J1",
+        "B4"
+       ],
+       [
+        "J1",
+        "B9"
+       ],
+       [
+        "U1",
+        "40"
+       ],
+       [
+        "C3",
+        "1"
+       ],
+       [
+        "C4",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "+3V3",
+      "nodes": [
+       [
+        "U1",
+        "39"
+       ],
+       [
+        "U1",
+        "12"
+       ],
+       [
+        "U1",
+        "24"
+       ],
+       [
+        "U1",
+        "46"
+       ],
+       [
+        "U1",
+        "3"
+       ],
+       [
+        "U1",
+        "8"
+       ],
+       [
+        "C5",
+        "1"
+       ],
+       [
+        "C6",
+        "1"
+       ],
+       [
+        "C7",
+        "1"
+       ],
+       [
+        "C8",
+        "1"
+       ],
+       [
+        "C9",
+        "1"
+       ],
+       [
+        "C10",
+        "1"
+       ],
+       [
+        "C11",
+        "1"
+       ],
+       [
+        "R4",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "VCCA_1V8",
+      "nodes": [
+       [
+        "U1",
+        "37"
+       ],
+       [
+        "C12",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "VCORE_1V8",
+      "nodes": [
+       [
+        "U1",
+        "38"
+       ],
+       [
+        "C13",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "GND",
+      "nodes": [
+       [
+        "J1",
+        "A1"
+       ],
+       [
+        "J1",
+        "A12"
+       ],
+       [
+        "J1",
+        "B1"
+       ],
+       [
+        "J1",
+        "B12"
+       ],
+       [
+        "J1",
+        "SH"
+       ],
+       [
+        "U1",
+        "4"
+       ],
+       [
+        "U1",
+        "9"
+       ],
+       [
+        "U1",
+        "10"
+       ],
+       [
+        "U1",
+        "11"
+       ],
+       [
+        "U1",
+        "22"
+       ],
+       [
+        "U1",
+        "23"
+       ],
+       [
+        "U1",
+        "35"
+       ],
+       [
+        "U1",
+        "36"
+       ],
+       [
+        "U1",
+        "41"
+       ],
+       [
+        "U1",
+        "42"
+       ],
+       [
+        "U1",
+        "47"
+       ],
+       [
+        "U1",
+        "48"
+       ],
+       [
+        "Y1",
+        "2"
+       ],
+       [
+        "Y1",
+        "4"
+       ],
+       [
+        "C1",
+        "2"
+       ],
+       [
+        "C2",
+        "2"
+       ],
+       [
+        "C3",
+        "2"
+       ],
+       [
+        "C4",
+        "2"
+       ],
+       [
+        "C5",
+        "2"
+       ],
+       [
+        "C6",
+        "2"
+       ],
+       [
+        "C7",
+        "2"
+       ],
+       [
+        "C8",
+        "2"
+       ],
+       [
+        "C9",
+        "2"
+       ],
+       [
+        "C10",
+        "2"
+       ],
+       [
+        "C11",
+        "2"
+       ],
+       [
+        "C12",
+        "2"
+       ],
+       [
+        "C13",
+        "2"
+       ],
+       [
+        "R1",
+        "2"
+       ],
+       [
+        "R2",
+        "2"
+       ],
+       [
+        "R3",
+        "2"
+       ],
+       [
+        "J2",
+        "1"
+       ],
+       [
+        "J2",
+        "14"
+       ]
+      ]
+     },
+     {
+      "name": "CC1",
+      "nodes": [
+       [
+        "J1",
+        "A5"
+       ],
+       [
+        "R2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC2",
+      "nodes": [
+       [
+        "J1",
+        "B5"
+       ],
+       [
+        "R3",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "XTAL_IN",
+      "nodes": [
+       [
+        "U1",
+        "1"
+       ],
+       [
+        "Y1",
+        "1"
+       ],
+       [
+        "C1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "XTAL_OUT",
+      "nodes": [
+       [
+        "U1",
+        "2"
+       ],
+       [
+        "Y1",
+        "3"
+       ],
+       [
+        "C2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "REF",
+      "nodes": [
+       [
+        "U1",
+        "5"
+       ],
+       [
+        "R1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "RESET_N",
+      "nodes": [
+       [
+        "U1",
+        "34"
+       ],
+       [
+        "R4",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "D0",
+      "nodes": [
+       [
+        "U1",
+        "13"
+       ],
+       [
+        "J2",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "D1",
+      "nodes": [
+       [
+        "U1",
+        "14"
+       ],
+       [
+        "J2",
+        "3"
+       ]
+      ]
+     },
+     {
+      "name": "D2",
+      "nodes": [
+       [
+        "U1",
+        "15"
+       ],
+       [
+        "J2",
+        "4"
+       ]
+      ]
+     },
+     {
+      "name": "D3",
+      "nodes": [
+       [
+        "U1",
+        "16"
+       ],
+       [
+        "J2",
+        "5"
+       ]
+      ]
+     },
+     {
+      "name": "D4",
+      "nodes": [
+       [
+        "U1",
+        "17"
+       ],
+       [
+        "J2",
+        "6"
+       ]
+      ]
+     },
+     {
+      "name": "D5",
+      "nodes": [
+       [
+        "U1",
+        "18"
+       ],
+       [
+        "J2",
+        "7"
+       ]
+      ]
+     },
+     {
+      "name": "D6",
+      "nodes": [
+       [
+        "U1",
+        "19"
+       ],
+       [
+        "J2",
+        "8"
+       ]
+      ]
+     },
+     {
+      "name": "D7",
+      "nodes": [
+       [
+        "U1",
+        "20"
+       ],
+       [
+        "J2",
+        "9"
+       ]
+      ]
+     },
+     {
+      "name": "RXF_N",
+      "nodes": [
+       [
+        "U1",
+        "21"
+       ],
+       [
+        "J2",
+        "10"
+       ]
+      ]
+     },
+     {
+      "name": "TXE_N",
+      "nodes": [
+       [
+        "U1",
+        "25"
+       ],
+       [
+        "J2",
+        "11"
+       ]
+      ]
+     },
+     {
+      "name": "RD_N",
+      "nodes": [
+       [
+        "U1",
+        "26"
+       ],
+       [
+        "J2",
+        "12"
+       ]
+      ]
+     },
+     {
+      "name": "WR_N",
+      "nodes": [
+       [
+        "U1",
+        "27"
+       ],
+       [
+        "J2",
+        "13"
+       ]
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

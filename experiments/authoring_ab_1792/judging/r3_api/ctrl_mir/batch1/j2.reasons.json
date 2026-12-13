@@ -1,0 +1,7 @@
+{
+ "b1_pair_01": "The two drawings look essentially identical: same placement, same long AIN2_F/AIN4_F wires crossing the sheet, the same crowded areas around the RP2040 and decoupling caps, and the same overlapping text near the ADS1115 and U5. Neither has a clear advantage in connectivity, legibility or flow.",
+ "b1_pair_06": "The two layouts look identical in placement, routing, vias, ground pour and silkscreen, with only a negligible offset in the picture, so neither is better.",
+ "b1_pair_10": "The two layouts are essentially identical in placement, routing on F.Cu and B.Cu, via positions, and silkscreen. No visible difference in routing completeness, shorts, decoupling, or crystal placement.",
+ "b1_pair_14": "The two drawings are nearly identical in placement, wiring, and labeling. The only differences are small, such as the HOST pin order and a minor label offset, and none changes how clearly the connectivity or flow reads.",
+ "b1_pair_16": "LEFT and RIGHT look identical in placement, routing on F.Cu and B.Cu, vias and silkscreen, so neither has a manufacturability or layout-quality advantage."
+}

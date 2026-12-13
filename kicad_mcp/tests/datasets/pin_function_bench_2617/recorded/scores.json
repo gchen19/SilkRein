@@ -1,0 +1,473 @@
+{
+ "F407": {
+  "part": "STM32F407V(E-G)Tx",
+  "xml": "STM32F407V(E-G)Tx.xml",
+  "pins": {
+   "xml_pads": 82,
+   "xml_pads_with_functions": 81,
+   "extracted_pads": 82,
+   "covered": 81,
+   "coverage": 1.0,
+   "pads_not_in_package": [],
+   "wrong_number": []
+  },
+  "serial": {
+   "true_pos": 58,
+   "false_pos": 0,
+   "false_neg": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "error_counts": {
+    "pin_missing": 0,
+    "page_miss": 0,
+    "missed_function": 0,
+    "wrong_pin": 0,
+    "instance_not_in_package": 0,
+    "invented": 0,
+    "pad_not_in_package": 0
+   },
+   "errors": {
+    "pin_missing": [],
+    "page_miss": [],
+    "missed_function": [],
+    "wrong_pin": [],
+    "instance_not_in_package": [],
+    "invented": [],
+    "pad_not_in_package": []
+   }
+  },
+  "all": {
+   "true_pos": 352,
+   "false_pos": 4,
+   "false_neg": 21,
+   "precision": 0.9888,
+   "recall": 0.9437,
+   "error_counts": {
+    "pin_missing": 0,
+    "page_miss": 0,
+    "missed_function": 21,
+    "wrong_pin": 0,
+    "instance_not_in_package": 0,
+    "invented": 4,
+    "pad_not_in_package": 0
+   },
+   "errors": {
+    "pin_missing": [],
+    "page_miss": [],
+    "missed_function": [
+     "PC13:RTC_AF1",
+     "PC14:OSC32_IN",
+     "PC15:OSC32_OUT",
+     "PD0:FSMC_DA2",
+     "PD1:FSMC_DA3",
+     "PD10:FSMC_DA15",
+     "PD14:FSMC_DA0",
+     "PD15:FSMC_DA1",
+     "PD8:FSMC_DA13",
+     "PD9:FSMC_DA14",
+     "PE10:FSMC_DA7",
+     "PE11:FSMC_DA8",
+     "PE12:FSMC_DA9",
+     "PE13:FSMC_DA10",
+     "PE14:FSMC_DA11",
+     "PE15:FSMC_DA12",
+     "PE7:FSMC_DA4",
+     "PE8:FSMC_DA5",
+     "PE9:FSMC_DA6",
+     "PH0:OSC_IN",
+     "PH1:OSC_OUT"
+    ],
+    "wrong_pin": [],
+    "instance_not_in_package": [],
+    "invented": [
+     "PC13:RTC_OUT_ALARM",
+     "PC13:RTC_OUT_CALIB",
+     "PC13:RTC_TAMP1",
+     "PC13:RTC_TS"
+    ],
+    "pad_not_in_package": []
+   }
+  },
+  "after_2668": {
+   "dropped_instances": [],
+   "serial": {
+    "true_pos": 58,
+    "false_pos": 0,
+    "false_neg": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "error_counts": {
+     "pin_missing": 0,
+     "page_miss": 0,
+     "missed_function": 0,
+     "wrong_pin": 0,
+     "instance_not_in_package": 0,
+     "invented": 0,
+     "pad_not_in_package": 0
+    },
+    "errors": {
+     "pin_missing": [],
+     "page_miss": [],
+     "missed_function": [],
+     "wrong_pin": [],
+     "instance_not_in_package": [],
+     "invented": [],
+     "pad_not_in_package": []
+    }
+   },
+   "all": {
+    "true_pos": 352,
+    "false_pos": 4,
+    "false_neg": 21,
+    "precision": 0.9888,
+    "recall": 0.9437,
+    "error_counts": {
+     "pin_missing": 0,
+     "page_miss": 0,
+     "missed_function": 21,
+     "wrong_pin": 0,
+     "instance_not_in_package": 0,
+     "invented": 4,
+     "pad_not_in_package": 0
+    },
+    "errors": {
+     "pin_missing": [],
+     "page_miss": [],
+     "missed_function": [
+      "PC13:RTC_AF1",
+      "PC14:OSC32_IN",
+      "PC15:OSC32_OUT",
+      "PD0:FSMC_DA2",
+      "PD1:FSMC_DA3",
+      "PD10:FSMC_DA15",
+      "PD14:FSMC_DA0",
+      "PD15:FSMC_DA1",
+      "PD8:FSMC_DA13",
+      "PD9:FSMC_DA14",
+      "PE10:FSMC_DA7",
+      "PE11:FSMC_DA8",
+      "PE12:FSMC_DA9",
+      "PE13:FSMC_DA10",
+      "PE14:FSMC_DA11",
+      "PE15:FSMC_DA12",
+      "PE7:FSMC_DA4",
+      "PE8:FSMC_DA5",
+      "PE9:FSMC_DA6",
+      "PH0:OSC_IN",
+      "PH1:OSC_OUT"
+     ],
+     "wrong_pin": [],
+     "instance_not_in_package": [],
+     "invented": [
+      "PC13:RTC_OUT_ALARM",
+      "PC13:RTC_OUT_CALIB",
+      "PC13:RTC_TAMP1",
+      "PC13:RTC_TS"
+     ],
+     "pad_not_in_package": []
+    }
+   }
+  }
+ },
+ "L412": {
+  "part": "STM32L412T8Yx",
+  "xml": "STM32L412T8Yx.xml",
+  "pins": {
+   "xml_pads": 29,
+   "xml_pads_with_functions": 28,
+   "extracted_pads": 29,
+   "covered": 28,
+   "coverage": 1.0,
+   "pads_not_in_package": [],
+   "wrong_number": []
+  },
+  "serial": {
+   "true_pos": 34,
+   "false_pos": 6,
+   "false_neg": 0,
+   "precision": 0.85,
+   "recall": 1.0,
+   "error_counts": {
+    "pin_missing": 0,
+    "page_miss": 0,
+    "missed_function": 0,
+    "wrong_pin": 0,
+    "instance_not_in_package": 6,
+    "invented": 0,
+    "pad_not_in_package": 0
+   },
+   "errors": {
+    "pin_missing": [],
+    "page_miss": [],
+    "missed_function": [],
+    "wrong_pin": [],
+    "instance_not_in_package": [
+     "PA15:USART3_RTS",
+     "PA6:USART3_CTS",
+     "PB1:USART3_RTS",
+     "PB10:I2C2_SCL",
+     "PB10:SPI2_SCK",
+     "PB10:USART3_TX"
+    ],
+    "invented": [],
+    "pad_not_in_package": []
+   }
+  },
+  "all": {
+   "true_pos": 161,
+   "false_pos": 9,
+   "false_neg": 0,
+   "precision": 0.9471,
+   "recall": 1.0,
+   "error_counts": {
+    "pin_missing": 0,
+    "page_miss": 0,
+    "missed_function": 0,
+    "wrong_pin": 0,
+    "instance_not_in_package": 9,
+    "invented": 0,
+    "pad_not_in_package": 0
+   },
+   "errors": {
+    "pin_missing": [],
+    "page_miss": [],
+    "missed_function": [],
+    "wrong_pin": [],
+    "instance_not_in_package": [
+     "PA15:USART3_DE",
+     "PA15:USART3_RTS",
+     "PA6:USART3_CTS",
+     "PB0:USART3_CK",
+     "PB1:USART3_DE",
+     "PB1:USART3_RTS",
+     "PB10:I2C2_SCL",
+     "PB10:SPI2_SCK",
+     "PB10:USART3_TX"
+    ],
+    "invented": [],
+    "pad_not_in_package": []
+   }
+  },
+  "after_2668": {
+   "dropped_instances": [
+    {
+     "instance": "I2C2",
+     "kind": "I2C",
+     "functions": [
+      "PB10:I2C2_SCL"
+     ],
+     "evidence": "completeness",
+     "reason": "only SCL of I2C2 is on this package's pins (needs SCL+SDA); the AF table is die-level"
+    },
+    {
+     "instance": "SPI2",
+     "kind": "SPI",
+     "functions": [
+      "PB10:SPI2_SCK"
+     ],
+     "evidence": "completeness",
+     "reason": "only SCK of SPI2 is on this package's pins (needs MOSI+SCK or MISO+SCK); the AF table is die-level"
+    },
+    {
+     "instance": "USART3",
+     "kind": "USART",
+     "functions": [
+      "PA15:USART3_RTS_DE",
+      "PB1:USART3_RTS_DE",
+      "PA6:USART3_CTS",
+      "PB10:USART3_TX",
+      "PB0:USART3_CK"
+     ],
+     "evidence": "completeness",
+     "reason": "only CK, CTS, RTS, TX of USART3 is on this package's pins (needs RX+TX); the AF table is die-level"
+    }
+   ],
+   "serial": {
+    "true_pos": 34,
+    "false_pos": 0,
+    "false_neg": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "error_counts": {
+     "pin_missing": 0,
+     "page_miss": 0,
+     "missed_function": 0,
+     "wrong_pin": 0,
+     "instance_not_in_package": 0,
+     "invented": 0,
+     "pad_not_in_package": 0
+    },
+    "errors": {
+     "pin_missing": [],
+     "page_miss": [],
+     "missed_function": [],
+     "wrong_pin": [],
+     "instance_not_in_package": [],
+     "invented": [],
+     "pad_not_in_package": []
+    }
+   },
+   "all": {
+    "true_pos": 161,
+    "false_pos": 0,
+    "false_neg": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "error_counts": {
+     "pin_missing": 0,
+     "page_miss": 0,
+     "missed_function": 0,
+     "wrong_pin": 0,
+     "instance_not_in_package": 0,
+     "invented": 0,
+     "pad_not_in_package": 0
+    },
+    "errors": {
+     "pin_missing": [],
+     "page_miss": [],
+     "missed_function": [],
+     "wrong_pin": [],
+     "instance_not_in_package": [],
+     "invented": [],
+     "pad_not_in_package": []
+    }
+   }
+  }
+ },
+ "L431": {
+  "part": "STM32L431C(B-C)Tx",
+  "xml": "STM32L431C(B-C)Tx.xml",
+  "pins": {
+   "xml_pads": 38,
+   "xml_pads_with_functions": 37,
+   "extracted_pads": 38,
+   "covered": 37,
+   "coverage": 1.0,
+   "pads_not_in_package": [],
+   "wrong_number": []
+  },
+  "serial": {
+   "true_pos": 56,
+   "false_pos": 0,
+   "false_neg": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "error_counts": {
+    "pin_missing": 0,
+    "page_miss": 0,
+    "missed_function": 0,
+    "wrong_pin": 0,
+    "instance_not_in_package": 0,
+    "invented": 0,
+    "pad_not_in_package": 0
+   },
+   "errors": {
+    "pin_missing": [],
+    "page_miss": [],
+    "missed_function": [],
+    "wrong_pin": [],
+    "instance_not_in_package": [],
+    "invented": [],
+    "pad_not_in_package": []
+   }
+  },
+  "all": {
+   "true_pos": 246,
+   "false_pos": 4,
+   "false_neg": 0,
+   "precision": 0.984,
+   "recall": 1.0,
+   "error_counts": {
+    "pin_missing": 0,
+    "page_miss": 0,
+    "missed_function": 0,
+    "wrong_pin": 0,
+    "instance_not_in_package": 2,
+    "invented": 2,
+    "pad_not_in_package": 0
+   },
+   "errors": {
+    "pin_missing": [],
+    "page_miss": [],
+    "missed_function": [],
+    "wrong_pin": [],
+    "instance_not_in_package": [
+     "PB8:SDMMC1_D4",
+     "PB9:SDMMC1_D5"
+    ],
+    "invented": [
+     "PA15:TSC_G3_IO1",
+     "PH3:BOOT0"
+    ],
+    "pad_not_in_package": []
+   }
+  },
+  "after_2668": {
+   "dropped_instances": [
+    {
+     "instance": "SDMMC1",
+     "kind": "SDMMC",
+     "functions": [
+      "PB8:SDMMC1_D4",
+      "PB9:SDMMC1_D5"
+     ],
+     "evidence": "completeness",
+     "reason": "only D4, D5 of SDMMC1 is on this package's pins (needs CK+CMD+D0); the AF table is die-level"
+    }
+   ],
+   "serial": {
+    "true_pos": 56,
+    "false_pos": 0,
+    "false_neg": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "error_counts": {
+     "pin_missing": 0,
+     "page_miss": 0,
+     "missed_function": 0,
+     "wrong_pin": 0,
+     "instance_not_in_package": 0,
+     "invented": 0,
+     "pad_not_in_package": 0
+    },
+    "errors": {
+     "pin_missing": [],
+     "page_miss": [],
+     "missed_function": [],
+     "wrong_pin": [],
+     "instance_not_in_package": [],
+     "invented": [],
+     "pad_not_in_package": []
+    }
+   },
+   "all": {
+    "true_pos": 246,
+    "false_pos": 2,
+    "false_neg": 0,
+    "precision": 0.9919,
+    "recall": 1.0,
+    "error_counts": {
+     "pin_missing": 0,
+     "page_miss": 0,
+     "missed_function": 0,
+     "wrong_pin": 0,
+     "instance_not_in_package": 0,
+     "invented": 2,
+     "pad_not_in_package": 0
+    },
+    "errors": {
+     "pin_missing": [],
+     "page_miss": [],
+     "missed_function": [],
+     "wrong_pin": [],
+     "instance_not_in_package": [],
+     "invented": [
+      "PA15:TSC_G3_IO1",
+      "PH3:BOOT0"
+     ],
+     "pad_not_in_package": []
+    }
+   }
+  }
+ }
+}

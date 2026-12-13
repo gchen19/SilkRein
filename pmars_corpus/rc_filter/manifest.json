@@ -1,0 +1,54 @@
+{
+  "id": "rc_filter",
+  "name": "RC low-pass filter",
+  "role": "filter",
+  "source": "silkroute",
+  "version": "1.0.0",
+  "description": "Series resistor + shunt capacitor — first-order RC low-pass on a signal line.",
+  "netlist": {
+    "boxes": [
+      {
+        "box_id": "R1",
+        "left_pin_count": 1,
+        "right_pin_count": 1,
+        "width_grid": 2,
+        "height_grid": 1
+      },
+      {
+        "box_id": "C1",
+        "left_pin_count": 1,
+        "right_pin_count": 1,
+        "width_grid": 2,
+        "height_grid": 1
+      }
+    ],
+    "connections": [
+      {
+        "connected_ports": [
+          {"box_id": "R1", "pin_number": "1"},
+          {"net_id": "SIG_IN"}
+        ]
+      },
+      {
+        "connected_ports": [
+          {"box_id": "R1", "pin_number": "2"},
+          {"box_id": "C1", "pin_number": "1"},
+          {"net_id": "SIG_OUT"}
+        ]
+      },
+      {
+        "connected_ports": [
+          {"box_id": "C1", "pin_number": "2"},
+          {"net_id": "GND"}
+        ]
+      }
+    ]
+  },
+  "layout": {
+    "grid_pitch_mm": 2.54,
+    "box_positions": {
+      "R1": [0, 0],
+      "C1": [2, 1]
+    }
+  }
+}

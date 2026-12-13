@@ -1,0 +1,1308 @@
+{
+ "_comment": "#1777 sealed-large candidate: kicad_demos/video/video.kicad_pro sheet /modul/ (sheet), 39 parts; nets from kicad-cli netlist, symbols from the sheet's lib_symbols.",
+ "_lib_symbols": {
+  "video_schlib:C": "\t(symbol \"video_schlib:C\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 0.254)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 0 2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"C\"\n\t\t\t(at 0.1524 -2.159 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0.9652 -3.81 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 0.762 0.762)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 0.762 0.762)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"SM* C? C1-1\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"C_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.032 0.762) (xy 2.032 0.762)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.508)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.032 -0.762) (xy 2.032 -0.762)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.508)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"C_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 5.08 270)\n\t\t\t\t(length 4.318)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -5.08 90)\n\t\t\t\t(length 4.318)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "video_schlib:CP": "\t(symbol \"video_schlib:CP\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 0.254)\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 1.27 2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"CP\"\n\t\t\t(at 1.27 -2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 2.54 -3.81 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 0.762 0.762)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 1.27 2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 0.762 0.762)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"CP* SM*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CP_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.032 1.27) (xy -2.032 -1.27) (xy 2.032 -1.27) (xy 2.032 1.27)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.2032)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -1.27 1.27) (xy -1.27 -0.508) (xy 1.27 -0.508) (xy 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type outline)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CP_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 5.08 270)\n\t\t\t\t(length 3.81)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -5.08 90)\n\t\t\t\t(length 3.81)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "video_schlib:CRYSTAL": "\t(symbol \"video_schlib:CRYSTAL\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"X\"\n\t\t\t(at 0 3.81 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"CRYSTAL\"\n\t\t\t(at 0 -3.81 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CRYSTAL_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.54 2.54) (xy -2.54 -2.54)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.4064)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -1.27 1.27) (xy 1.27 1.27) (xy 1.27 -1.27) (xy -1.27 -1.27) (xy -1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3048)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.54 2.54) (xy 2.54 -2.54)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.4064)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CRYSTAL_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -7.62 0 0)\n\t\t\t\t(length 5.08)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 7.62 0 180)\n\t\t\t\t(length 5.08)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "video_schlib:CTRIM": "\t(symbol \"video_schlib:CTRIM\"\n\t\t(pin_names\n\t\t\t(offset 0.254)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 3.302 -2.032 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"CTRIM\"\n\t\t\t(at 3.81 -4.064 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CTRIM_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.54 0.762) (xy 2.54 0.762)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3048)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.54 -0.762) (xy 2.54 -0.762)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3048)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.286 -2.286) (xy 1.905 1.905)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3048)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 1.27 2.54) (xy 2.54 2.54) (xy 2.54 1.27)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type outline)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CTRIM_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 5.08 270)\n\t\t\t\t(length 4.318)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -5.08 90)\n\t\t\t\t(length 4.318)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "video_schlib:INDUCTOR": "\t(symbol \"video_schlib:INDUCTOR\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"L\"\n\t\t\t(at -1.27 0 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"INDUCTOR\"\n\t\t\t(at 2.54 0 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"INDUCTOR_0_1\"\n\t\t\t(arc\n\t\t\t\t(start 0.0254 4.9784)\n\t\t\t\t(mid 1.1942 3.7719)\n\t\t\t\t(end 0.0254 2.5654)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 0.0254 2.5908)\n\t\t\t\t(mid 1.2704 1.3081)\n\t\t\t\t(end 0.0254 0.0254)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 0.0254 0.0508)\n\t\t\t\t(mid 1.2704 -1.2319)\n\t\t\t\t(end 0.0254 -2.5146)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 0.0254 -2.54)\n\t\t\t\t(mid 1.245 -3.7973)\n\t\t\t\t(end 0.0254 -5.0546)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"INDUCTOR_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 7.62 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.778 1.778)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.778 1.778)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -7.62 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.778 1.778)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.778 1.778)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "video_schlib:LIGNE_A_RETARD": "\t(symbol \"video_schlib:LIGNE_A_RETARD\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"L\"\n\t\t\t(at 0 2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.778 1.778)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"LIGNE_A_RETARD\"\n\t\t\t(at 0 -2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.778 1.778)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"LIGNE_A_RETARD_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.54 5.08) (xy -2.54 -5.08)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 1.27 3.81)\n\t\t\t\t(mid 0.8839 2.9337)\n\t\t\t\t(end 0 2.5654)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 1.27 1.27)\n\t\t\t\t(mid 0.8839 0.3937)\n\t\t\t\t(end 0 0.0254)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 1.27 -1.27)\n\t\t\t\t(mid 0.8839 -2.1463)\n\t\t\t\t(end 0 -2.5146)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 1.27 -3.81)\n\t\t\t\t(mid 0.8839 -4.6863)\n\t\t\t\t(end 0 -5.0546)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 0 5.08)\n\t\t\t\t(mid 0.898 4.708)\n\t\t\t\t(end 1.27 3.81)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 0 2.54)\n\t\t\t\t(mid 0.898 2.168)\n\t\t\t\t(end 1.27 1.27)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 0 0)\n\t\t\t\t(mid 0.898 -0.372)\n\t\t\t\t(end 1.27 -1.27)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(arc\n\t\t\t\t(start 0 -2.54)\n\t\t\t\t(mid 0.898 -2.912)\n\t\t\t\t(end 1.27 -3.81)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"LIGNE_A_RETARD_1_1\"\n\t\t\t(pin input line\n\t\t\t\t(at -5.08 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"COMMUN\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 7.62 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -7.62 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "video_schlib:NPN": "\t(symbol \"video_schlib:NPN\"\n\t\t(pin_names\n\t\t\t(offset 0)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"Q\"\n\t\t\t(at 0 -3.81 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify right)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"NPN\"\n\t\t\t(at 0 3.81 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify right)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"NPN_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 0 1.905) (xy 0 -1.905) (xy 0 -1.905)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 0 0) (xy 2.54 2.54)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(circle\n\t\t\t\t(center 1.27 0)\n\t\t\t\t(radius 2.8194)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 1.27 -1.27) (xy 0 0) (xy 0 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.286 -2.286) (xy 2.54 -2.54) (xy 2.54 -2.54)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.286 -2.286) (xy 1.778 -0.762) (xy 0.762 -1.778) (xy 2.286 -2.286) (xy 2.286 -2.286)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type outline)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"NPN_1_1\"\n\t\t\t(pin input line\n\t\t\t\t(at -5.08 0 0)\n\t\t\t\t(length 5.08)\n\t\t\t\t(name \"B\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 2.54 5.08 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"C\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 2.54 -5.08 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"E\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "video_schlib:POT": "\t(symbol \"video_schlib:POT\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"RV\"\n\t\t\t(at 0 -2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"POT\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"POT_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -3.81 1.27)\n\t\t\t\t(end 3.81 -1.27)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 0 1.27) (xy -0.508 1.778) (xy 0.508 1.778)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type outline)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"POT_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -6.35 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 3.81 270)\n\t\t\t\t(length 2.032)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 6.35 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "video_schlib:R": "\t(symbol \"video_schlib:R\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 0)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"R\"\n\t\t\t(at 2.032 0 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"R\"\n\t\t\t(at 0.1778 0.0254 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.016 1.016)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at -1.778 0 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 0.762 0.762)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 0.762 0.762)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"R? SM0603 SM0805 R?-* SM1206\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"R_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -1.016 3.81)\n\t\t\t\t(end 1.016 -3.81)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3048)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"R_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 6.35 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -6.35 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "video_schlib:TDA8501": "\t(symbol \"video_schlib:TDA8501\"\n\t\t(pin_names\n\t\t\t(offset 0.762)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 8.89 24.13 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"TDA8501\"\n\t\t\t(at 8.89 -21.59 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"TDA8501_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -15.24 21.59)\n\t\t\t\t(end 15.24 -19.05)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"TDA8501_1_1\"\n\t\t\t(pin input line\n\t\t\t\t(at -22.86 20.32 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"CS\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"24\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at -22.86 15.24 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"-R.Y\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at -22.86 12.7 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"-B.Y\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -22.86 10.16 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"H/2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at -22.86 7.62 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"Y\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at -22.86 5.08 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"UOFF\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at -22.86 2.54 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"MCTR\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at -22.86 -2.54 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"R\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at -22.86 -5.08 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"G\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at -22.86 -7.62 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"B\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at -22.86 -12.7 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"VOFF\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at -22.86 -17.78 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"OSC\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"23\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 0 29.21 270)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 0 -26.67 90)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"VSS\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 22.86 20.32 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"Y+SOUT\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"22\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 22.86 17.78 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"Y+SIN\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 22.86 10.16 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"VREF\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 22.86 5.08 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"Y/OUT\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 22.86 2.54 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"CVBS\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 22.86 0 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"C/OUT\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 22.86 -5.08 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"B/ADJ\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"21\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 22.86 -7.62 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"NOTCH\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 22.86 -10.16 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"NTSC/PAL\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 22.86 -12.7 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"FLT\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.524 1.524)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)"
+ },
+ "nets": [
+  {
+   "name": "+5F",
+   "nodes": [
+    [
+     "C55",
+     "1"
+    ],
+    [
+     "L3",
+     "2"
+    ],
+    [
+     "Q1",
+     "3"
+    ],
+    [
+     "Q2",
+     "3"
+    ],
+    [
+     "Q3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "L2",
+     "1"
+    ],
+    [
+     "L3",
+     "1"
+    ],
+    [
+     "R4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "BLUE_OUT",
+   "nodes": [
+    [
+     "C60",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "CSYNC-OUT",
+   "nodes": [
+    [
+     "R30",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "C_OUT",
+   "nodes": [
+    [
+     "R39",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GREEN_OUT",
+   "nodes": [
+    [
+     "C59",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "RED_OUT",
+   "nodes": [
+    [
+     "C58",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Y_OUT",
+   "nodes": [
+    [
+     "R40",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "CHROM",
+   "nodes": [
+    [
+     "R16",
+     "2"
+    ],
+    [
+     "U20",
+     "14"
+    ]
+   ]
+  },
+  {
+   "name": "CVBS",
+   "nodes": [
+    [
+     "R18",
+     "2"
+    ],
+    [
+     "U20",
+     "16"
+    ]
+   ]
+  },
+  {
+   "name": "CVBSOUT",
+   "nodes": [
+    [
+     "R41",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LUM",
+   "nodes": [
+    [
+     "R17",
+     "2"
+    ],
+    [
+     "U20",
+     "19"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C43",
+     "2"
+    ],
+    [
+     "C44",
+     "2"
+    ],
+    [
+     "C45",
+     "2"
+    ],
+    [
+     "C46",
+     "2"
+    ],
+    [
+     "C48",
+     "1"
+    ],
+    [
+     "C53",
+     "2"
+    ],
+    [
+     "C54",
+     "2"
+    ],
+    [
+     "C55",
+     "2"
+    ],
+    [
+     "C64",
+     "2"
+    ],
+    [
+     "CV1",
+     "2"
+    ],
+    [
+     "L6",
+     "3"
+    ],
+    [
+     "POT1",
+     "1"
+    ],
+    [
+     "POT1",
+     "2"
+    ],
+    [
+     "R31",
+     "1"
+    ],
+    [
+     "R32",
+     "2"
+    ],
+    [
+     "R33",
+     "2"
+    ],
+    [
+     "R34",
+     "2"
+    ],
+    [
+     "U20",
+     "10"
+    ],
+    [
+     "U20",
+     "17"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(C46-Pad1)",
+   "nodes": [
+    [
+     "C46",
+     "1"
+    ],
+    [
+     "C53",
+     "1"
+    ],
+    [
+     "L1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(C61-Pad1)",
+   "nodes": [
+    [
+     "C61",
+     "1"
+    ],
+    [
+     "R30",
+     "1"
+    ],
+    [
+     "R31",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(CV1-Pad1)",
+   "nodes": [
+    [
+     "CV1",
+     "1"
+    ],
+    [
+     "X3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(L6-Pad1)",
+   "nodes": [
+    [
+     "L6",
+     "1"
+    ],
+    [
+     "R10",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(POT1-Pad3)",
+   "nodes": [
+    [
+     "POT1",
+     "3"
+    ],
+    [
+     "R9",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(Q1-B)",
+   "nodes": [
+    [
+     "Q1",
+     "2"
+    ],
+    [
+     "R16",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(Q1-E)",
+   "nodes": [
+    [
+     "Q1",
+     "1"
+    ],
+    [
+     "R32",
+     "1"
+    ],
+    [
+     "R39",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(Q2-B)",
+   "nodes": [
+    [
+     "Q2",
+     "2"
+    ],
+    [
+     "R17",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(Q2-E)",
+   "nodes": [
+    [
+     "Q2",
+     "1"
+    ],
+    [
+     "R33",
+     "1"
+    ],
+    [
+     "R40",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(Q3-B)",
+   "nodes": [
+    [
+     "Q3",
+     "2"
+    ],
+    [
+     "R18",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(Q3-E)",
+   "nodes": [
+    [
+     "Q3",
+     "1"
+    ],
+    [
+     "R34",
+     "1"
+    ],
+    [
+     "R41",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-B)",
+   "nodes": [
+    [
+     "C58",
+     "1"
+    ],
+    [
+     "U20",
+     "11"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-B/ADJ)",
+   "nodes": [
+    [
+     "R9",
+     "2"
+    ],
+    [
+     "U20",
+     "21"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-CS)",
+   "nodes": [
+    [
+     "C61",
+     "2"
+    ],
+    [
+     "U20",
+     "24"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-FLT)",
+   "nodes": [
+    [
+     "C45",
+     "1"
+    ],
+    [
+     "U20",
+     "15"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-G)",
+   "nodes": [
+    [
+     "C59",
+     "1"
+    ],
+    [
+     "U20",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-MCTR)",
+   "nodes": [
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "U20",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-NOTCH)",
+   "nodes": [
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "U20",
+     "18"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-OSC)",
+   "nodes": [
+    [
+     "U20",
+     "23"
+    ],
+    [
+     "X3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-R)",
+   "nodes": [
+    [
+     "C60",
+     "1"
+    ],
+    [
+     "U20",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-UOFF)",
+   "nodes": [
+    [
+     "C44",
+     "1"
+    ],
+    [
+     "U20",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-VCC)",
+   "nodes": [
+    [
+     "C54",
+     "1"
+    ],
+    [
+     "L2",
+     "2"
+    ],
+    [
+     "U20",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-VOFF)",
+   "nodes": [
+    [
+     "C43",
+     "1"
+    ],
+    [
+     "U20",
+     "12"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-VREF)",
+   "nodes": [
+    [
+     "C48",
+     "2"
+    ],
+    [
+     "C64",
+     "1"
+    ],
+    [
+     "R11",
+     "2"
+    ],
+    [
+     "U20",
+     "13"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-Y+SIN)",
+   "nodes": [
+    [
+     "L6",
+     "2"
+    ],
+    [
+     "R11",
+     "1"
+    ],
+    [
+     "U20",
+     "20"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U20-Y+SOUT)",
+   "nodes": [
+    [
+     "R10",
+     "2"
+    ],
+    [
+     "U20",
+     "22"
+    ]
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C43",
+   "symbol": "video_schlib:C",
+   "value": "220nF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C44",
+   "symbol": "video_schlib:C",
+   "value": "220nF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C45",
+   "symbol": "video_schlib:C",
+   "value": "220nF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C46",
+   "symbol": "video_schlib:C",
+   "value": "220pF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C48",
+   "symbol": "video_schlib:C",
+   "value": "22nF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C53",
+   "symbol": "video_schlib:C",
+   "value": "330pF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C54",
+   "symbol": "video_schlib:CP",
+   "value": "4.7uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1210_3225Metric_Pad1.30x2.65mm_HandSolder",
+   "ref": "C55",
+   "symbol": "video_schlib:CP",
+   "value": "4.7uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C58",
+   "symbol": "video_schlib:C",
+   "value": "47nF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C59",
+   "symbol": "video_schlib:C",
+   "value": "47nF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C60",
+   "symbol": "video_schlib:C",
+   "value": "47nF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "C61",
+   "symbol": "video_schlib:C",
+   "value": "47nF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1210_3225Metric_Pad1.30x2.65mm_HandSolder",
+   "ref": "C64",
+   "symbol": "video_schlib:CP",
+   "value": "6,8uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "footprints:CV3-30PF",
+   "ref": "CV1",
+   "symbol": "video_schlib:CTRIM",
+   "value": "5/30pF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1812_4532Metric_Pad1.30x3.40mm_HandSolder",
+   "ref": "L1",
+   "symbol": "video_schlib:INDUCTOR",
+   "value": "2,2uH"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1812_4532Metric_Pad1.30x3.40mm_HandSolder",
+   "ref": "L2",
+   "symbol": "video_schlib:INDUCTOR",
+   "value": "22uH"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1812_4532Metric_Pad1.30x3.40mm_HandSolder",
+   "ref": "L3",
+   "symbol": "video_schlib:INDUCTOR",
+   "value": "22uH"
+  },
+  {
+   "footprint": "footprints:LRTDK",
+   "ref": "L6",
+   "symbol": "video_schlib:LIGNE_A_RETARD",
+   "value": "470ns"
+  },
+  {
+   "footprint": "Potentiometer_SMD:Potentiometer_Bourns_3314G_Vertical",
+   "ref": "POT1",
+   "symbol": "video_schlib:POT",
+   "value": "100K"
+  },
+  {
+   "footprint": "footprints:SOT23EBC",
+   "ref": "Q1",
+   "symbol": "video_schlib:NPN",
+   "value": "BC848"
+  },
+  {
+   "footprint": "footprints:SOT23EBC",
+   "ref": "Q2",
+   "symbol": "video_schlib:NPN",
+   "value": "BC848"
+  },
+  {
+   "footprint": "footprints:SOT23EBC",
+   "ref": "Q3",
+   "symbol": "video_schlib:NPN",
+   "value": "BC848"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R4",
+   "symbol": "video_schlib:R",
+   "value": "10K"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R9",
+   "symbol": "video_schlib:R",
+   "value": "150K"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R10",
+   "symbol": "video_schlib:R",
+   "value": "1K"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R11",
+   "symbol": "video_schlib:R",
+   "value": "1K"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R16",
+   "symbol": "video_schlib:R",
+   "value": "220"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R17",
+   "symbol": "video_schlib:R",
+   "value": "220"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R18",
+   "symbol": "video_schlib:R",
+   "value": "220"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R30",
+   "symbol": "video_schlib:R",
+   "value": "3,3K"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R31",
+   "symbol": "video_schlib:R",
+   "value": "470"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R32",
+   "symbol": "video_schlib:R",
+   "value": "470"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R33",
+   "symbol": "video_schlib:R",
+   "value": "470"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R34",
+   "symbol": "video_schlib:R",
+   "value": "470"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R39",
+   "symbol": "video_schlib:R",
+   "value": "68"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R40",
+   "symbol": "video_schlib:R",
+   "value": "68"
+  },
+  {
+   "footprint": "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder",
+   "ref": "R41",
+   "symbol": "video_schlib:R",
+   "value": "68"
+  },
+  {
+   "footprint": "Package_SO:SOIC-24W_7.5x15.4mm_P1.27mm",
+   "ref": "U20",
+   "symbol": "video_schlib:TDA8501",
+   "value": "TDA8501"
+  },
+  {
+   "footprint": "Crystal:Crystal_HC18-U_Horizontal",
+   "ref": "X3",
+   "symbol": "video_schlib:CRYSTAL",
+   "value": "4.433618MHz"
+  }
+ ],
+ "draw": [
+  {
+   "place": "L2",
+   "relative_to": "U20",
+   "side": "above",
+   "gap_mm": 12.7,
+   "override": true,
+   "align": "pin:U20.8=L2.2"
+  },
+  {
+   "place": "C54",
+   "relative_to": "L2",
+   "side": "right",
+   "gap_mm": 5.08,
+   "override": true,
+   "align": "pin:L2.2=C54.1"
+  },
+  {
+   "place": "L3",
+   "relative_to": "L2",
+   "side": "left",
+   "gap_mm": 15.24,
+   "override": true,
+   "align": "pin:L2.1=L3.1"
+  },
+  {
+   "place": "C55",
+   "relative_to": "L3",
+   "side": "right",
+   "gap_mm": 2.54,
+   "override": true,
+   "align": "pin:L3.2=C55.1"
+  },
+  {
+   "place": "R30",
+   "relative_to": "U20",
+   "side": "left",
+   "gap_mm": 35.56,
+   "override": true,
+   "align": "pin:U20.24=R30.1",
+   "rotation": 270
+  },
+  {
+   "anchor": "U20.24",
+   "override": true,
+   "chain": [
+    {
+     "series": "C61",
+     "gap_mm": 20.32
+    },
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "shunt_down": "R31"
+    },
+    {
+     "to": "R30.1"
+    }
+   ]
+  },
+  {
+   "anchor": "U20.6",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "shunt_up": "C44"
+    }
+   ],
+   "captions": true
+  },
+  {
+   "anchor": "U20.2",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 15.24
+    },
+    {
+     "shunt_up": "R4"
+    }
+   ],
+   "captions": true
+  },
+  {
+   "place": "C60",
+   "relative_to": "U20",
+   "side": "left",
+   "gap_mm": 50.8,
+   "override": true,
+   "align": "pin:U20.7=C60.1"
+  },
+  {
+   "place": "C59",
+   "relative_to": "U20",
+   "side": "left",
+   "gap_mm": 38.1,
+   "override": true,
+   "align": "pin:U20.9=C59.1"
+  },
+  {
+   "place": "C58",
+   "relative_to": "U20",
+   "side": "left",
+   "gap_mm": 25.4,
+   "override": true,
+   "align": "pin:U20.11=C58.1"
+  },
+  {
+   "anchor": "U20.7",
+   "override": true,
+   "chain": [
+    {
+     "to": "C60.1"
+    }
+   ]
+  },
+  {
+   "anchor": "U20.9",
+   "override": true,
+   "chain": [
+    {
+     "to": "C59.1"
+    }
+   ]
+  },
+  {
+   "anchor": "U20.11",
+   "override": true,
+   "chain": [
+    {
+     "to": "C58.1"
+    }
+   ]
+  },
+  {
+   "anchor": "U20.12",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "shunt_down": "C43"
+    }
+   ]
+  },
+  {
+   "place": "X3",
+   "relative_to": "U20",
+   "side": "below",
+   "gap_mm": 7.62,
+   "override": true,
+   "align": "pin:U20.23=X3.2"
+  },
+  {
+   "anchor": "U20.23",
+   "override": true,
+   "chain": [
+    {
+     "to": "X3.2",
+     "corner": "vh"
+    }
+   ]
+  },
+  {
+   "anchor": "X3.1",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "shunt_down": "CV1"
+    }
+   ]
+  },
+  {
+   "place": "L6",
+   "relative_to": "U20",
+   "side": "right",
+   "gap_mm": 30.48,
+   "override": true,
+   "align": "pin:U20.8=L6.1",
+   "rotation": 90
+  },
+  {
+   "anchor": "U20.22",
+   "override": true,
+   "chain": [
+    {
+     "series": "R10",
+     "gap_mm": 17.78
+    }
+   ]
+  },
+  {
+   "anchor": "U20.13",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 17.78
+    },
+    {
+     "shunt_down": "C48"
+    },
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "shunt_down": "C64"
+    },
+    {
+     "series": "R11",
+     "gap_mm": 7.62
+    },
+    {
+     "to": "L6.2"
+    }
+   ]
+  },
+  {
+   "anchor": "U20.19",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "U20.16",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "U20.14",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "place": "POT1",
+   "relative_to": "U20",
+   "side": "right",
+   "gap_mm": 58.42,
+   "override": true,
+   "align": "pin:U20.21=POT1.3",
+   "rotation": 180
+  },
+  {
+   "anchor": "U20.21",
+   "override": true,
+   "chain": [
+    {
+     "series": "R9",
+     "gap_mm": 43.18
+    },
+    {
+     "to": "POT1.3"
+    }
+   ]
+  },
+  {
+   "anchor": "U20.18",
+   "override": true,
+   "chain": [
+    {
+     "series": "L1",
+     "gap_mm": 2.54,
+     "mirror": "x"
+    },
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "shunt_down": "C46"
+    },
+    {
+     "gap_mm": 10.16
+    },
+    {
+     "shunt_down": "C53"
+    }
+   ],
+   "captions": true
+  },
+  {
+   "anchor": "U20.15",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "shunt_down": "C45"
+    }
+   ]
+  },
+  {
+   "place": "Q3",
+   "relative_to": "U20",
+   "side": "right",
+   "gap_mm": 96.52,
+   "override": true,
+   "align": "pin:U20.16=Q3.2"
+  },
+  {
+   "place": "Q2",
+   "relative_to": "Q3",
+   "side": "above",
+   "gap_mm": 25.4,
+   "override": true,
+   "align": "pin:Q3.2=Q2.2"
+  },
+  {
+   "place": "Q1",
+   "relative_to": "Q3",
+   "side": "below",
+   "gap_mm": 25.4,
+   "override": true,
+   "align": "pin:Q3.2=Q1.2"
+  },
+  {
+   "place": "R33",
+   "relative_to": "Q2",
+   "side": "below",
+   "gap_mm": 2.54,
+   "override": true,
+   "align": "pin:Q2.1=R33.1"
+  },
+  {
+   "place": "R34",
+   "relative_to": "Q3",
+   "side": "below",
+   "gap_mm": 2.54,
+   "override": true,
+   "align": "pin:Q3.1=R34.1"
+  },
+  {
+   "place": "R32",
+   "relative_to": "Q1",
+   "side": "below",
+   "gap_mm": 2.54,
+   "override": true,
+   "align": "pin:Q1.1=R32.1"
+  },
+  {
+   "place": "R40",
+   "relative_to": "Q2",
+   "side": "right",
+   "gap_mm": 2.54,
+   "override": true,
+   "align": "pin:Q2.1=R40.1",
+   "rotation": 90
+  },
+  {
+   "place": "R41",
+   "relative_to": "Q3",
+   "side": "right",
+   "gap_mm": 2.54,
+   "override": true,
+   "align": "pin:Q3.1=R41.2",
+   "rotation": 270
+  },
+  {
+   "place": "R39",
+   "relative_to": "Q1",
+   "side": "right",
+   "gap_mm": 2.54,
+   "override": true,
+   "align": "pin:Q1.1=R39.2",
+   "rotation": 270
+  },
+  {
+   "anchor": "Q2.2",
+   "override": true,
+   "chain": [
+    {
+     "series": "R17",
+     "gap_mm": 2.54
+    },
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "Q3.2",
+   "override": true,
+   "chain": [
+    {
+     "series": "R18",
+     "gap_mm": 2.54
+    },
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "Q1.2",
+   "override": true,
+   "chain": [
+    {
+     "series": "R16",
+     "gap_mm": 2.54
+    },
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "label": true
+    }
+   ]
+  }
+ ]
+}

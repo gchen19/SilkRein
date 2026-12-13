@@ -1,0 +1,22 @@
+{
+ "project": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_pro",
+ "sheet_file": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_sch",
+ "sheet_name": "/",
+ "instance_path": "/",
+ "carve": "blk3",
+ "refs": [
+  "C28",
+  "D1",
+  "D2",
+  "D3",
+  "D4",
+  "R15",
+  "R17",
+  "R18",
+  "R19",
+  "X1"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "30143c19ed61ea942a8b5ca0c004ee9745de6dbf9ad8a0a8bc5229580d14c7a5"
+}

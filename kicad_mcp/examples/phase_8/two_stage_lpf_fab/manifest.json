@@ -1,0 +1,121 @@
+{
+  "project_name": "two_stage_lpf",
+  "generated_at": "2026-04-22T19:53:22+00:00",
+  "kicad_version": "10.0.1",
+  "source": {
+    "sch": "<home>/SilkRoute/kicad_mcp/examples/phase_8/two_stage_lpf.kicad_sch",
+    "pcb": "<home>/SilkRoute/kicad_mcp/examples/phase_8/two_stage_lpf.kicad_pcb"
+  },
+  "files": [
+    {
+      "path": "gerbers/two_stage_lpf-B_Courtyard.gbr",
+      "size_bytes": 431,
+      "sha256": "caa54191279057f7a2a1329a400c3bec62c7b51a085f1b1c2ba5ea283caa4c76",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-B_Cu.gbl",
+      "size_bytes": 462,
+      "sha256": "eae9d58192b5a10affdc95d023eafc3721760149158d8e7bebcb72ee3f8183e7",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-B_Fab.gbr",
+      "size_bytes": 440,
+      "sha256": "1b77d1264bd6c7d8f21ad7940686b1be4969fdef1aa6b185f849f49c957d61db",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-B_Mask.gbs",
+      "size_bytes": 463,
+      "sha256": "a2f057845e74e0fc990cbc9b93a5928be7df494fd6df31c933ccedcda56ed7b7",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-B_Silkscreen.gbo",
+      "size_bytes": 459,
+      "sha256": "fac3c84a611fda2d9790436622733246ed86e08c794869c3107fc4326900a632",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-Edge_Cuts.gm1",
+      "size_bytes": 610,
+      "sha256": "c785335c8da84129aab663e9edb4a89231280d7dd4f8fc63cdbef99d59f7d86f",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-F_Courtyard.gbr",
+      "size_bytes": 431,
+      "sha256": "caa54191279057f7a2a1329a400c3bec62c7b51a085f1b1c2ba5ea283caa4c76",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-F_Cu.gtl",
+      "size_bytes": 2153,
+      "sha256": "feaecee59b6ecbecc7a07c25ddfb5739c45aaa67d10cbf19294e4c2dcbb4cc79",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-F_Fab.gbr",
+      "size_bytes": 8438,
+      "sha256": "4be76f54bb25b10066041f136a310af01ab38460ce0c4683a7280835c0e8e349",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-F_Mask.gts",
+      "size_bytes": 1385,
+      "sha256": "0f77ce0428cc642f056c28c15c222a317c7073490360b3e9864f4570f6ee83d9",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-F_Silkscreen.gto",
+      "size_bytes": 4561,
+      "sha256": "b04208063d910049c95b200c522a0e8738475b66100a4532785781cbb2655ee7",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-Margin.gbr",
+      "size_bytes": 431,
+      "sha256": "caa54191279057f7a2a1329a400c3bec62c7b51a085f1b1c2ba5ea283caa4c76",
+      "category": "gerbers"
+    },
+    {
+      "path": "gerbers/two_stage_lpf-job.gbrjob",
+      "size_bytes": 2534,
+      "sha256": "97f66dbd30cf1a17fdd99732f88889de4ab57a55085c47c3befe39741ddb10c8",
+      "category": "gerbers"
+    },
+    {
+      "path": "drill/two_stage_lpf.drl",
+      "size_bytes": 262,
+      "sha256": "3df578b0cc8bb093f8b1c40258cbb960811a86b77b53449dd97bce28bf847952",
+      "category": "drill"
+    },
+    {
+      "path": "pick_and_place.csv",
+      "size_bytes": 257,
+      "sha256": "aecea6f9931b19d4b132f03a874701edec0099a48b611821da0a79be161ae6d4",
+      "category": "pos"
+    },
+    {
+      "path": "bom.jlcpcb.csv",
+      "size_bytes": 90,
+      "sha256": "8054401f9fa7e18c7728dc219fde72ea998507cca8828f5056168ddc2acb5705",
+      "category": "bom"
+    },
+    {
+      "path": "pcb.pdf",
+      "size_bytes": 24669,
+      "sha256": "269c641ffea71117f6cf7607cd468f542d2cd66b352abba5ed0b91287adbf50b",
+      "category": "pdf"
+    },
+    {
+      "path": "schematic.pdf",
+      "size_bytes": 29084,
+      "sha256": "53fa69a002982ea9d4b0b2f44e1e7010133671625a550adf7e001afc0fd9c0f1",
+      "category": "pdf"
+    }
+  ],
+  "warnings": [],
+  "errors": []
+}

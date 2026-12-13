@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Placement, routing, layer usage and silkscreen look essentially identical on both sides. Any differences in the bottom-copper routing are too small to make one layout clearly better than the other.",
+ "b1_pair_02": "Both layouts look effectively identical: same placement, four-layer stackup with inner ground and power planes, and routing. There is no meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_03": "The two layouts are nearly identical. RIGHT routes the SWD connector traces with a string of extra layer-hopping vias near the bottom-right edge, where LEFT uses clean direct tracks with fewer unnecessary vias.",
+ "b1_pair_04": "Both boards look complete and buildable with the same placement. LEFT routes several signal tracks on In1.Cu, cutting into its ground plane. RIGHT leaves In1.Cu as an unbroken ground plane, giving a cleaner return path.",
+ "b1_pair_05": "Both layouts appear essentially identical in placement, routing, layer usage and pours, with no meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_06": "Both sides show essentially the same placement, routing, layer usage and pours. I could not find any meaningful difference in manufacturability, electrical layout or craft.",
+ "b1_pair_07": "The layouts are nearly identical, but LEFT has a solid ground plane on In1.Cu. RIGHT's In1.Cu has bare vias and no pour, so its ground vias likely connect to nothing, leaving ground unrouted and with no solid return path.",
+ "b1_pair_08": "The two layouts are nearly identical, but RIGHT has a slot cut into the In1.Cu ground plane near the MCU, which interrupts the solid ground return. LEFT keeps that plane intact.",
+ "b1_pair_09": "Placement, routing and the stackup look essentially identical on both sides, with the same four layers, parts positions and track topology. No meaningful electrical or manufacturability difference is visible.",
+ "b1_pair_10": "The two layouts look essentially identical: placement, routing, layer usage and pours match, with no meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_11": "Both layouts are essentially identical in placement, routing, layer usage and ground planes. The only visible difference is a slightly moved small cap near the USB protection IC, which has no meaningful effect on function or quality.",
+ "b1_pair_12": "Both layouts look essentially identical in placement, routing and stackup, with no meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_13": "The two layouts are nearly identical. The difference is the 12 MHz crystal and its load caps: RIGHT places them right beside the MCU, while LEFT puts them far away near the RUN button, which needs long, noise-prone traces."
+}

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "kicad": {
+      "command": "<home>/SilkRoute/kicad_mcp/.venv/bin/python",
+      "args": [
+        "-m",
+        "kicad_mcp.server"
+      ]
+    }
+  }
+}

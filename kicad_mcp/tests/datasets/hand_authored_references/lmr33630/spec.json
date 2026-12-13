@@ -1,0 +1,26 @@
+{
+  "_comment": "LMR33630 3A synchronous BUCK (SNVSAN3F), datasheet-faithful typical-application circuit (12V->5V @ 400 kHz design example, p21-23). U1 footprint = generic catalog SOIC-8-EP (HSOIC DDA: pins 1-8 + EP=pin 9 the centre PowerPAD). The DDA0008J land pattern (pad_len 1.55 / pad_w 0.6 / pitch 1.27 / span 5.4) matches the catalog exactly; EP is 3.0x3.0 vs the real ~2.6x3.1 thermal pad — topology-faithful, NOT fab-exact (real DDA land + gold board = USER follow-up). Pinout VERIFIED against Table 6-1 (p5): PGND=1, VIN=2, EN=3, PG=4, FB=5, VCC=6, BOOT=7, SW=8, AGND/PowerPAD=pin 9. Board = 4-layer so the inner GND plane fires BOTH the thermal-via and loop-via gates (design/strategic_via_stamping_scoping_2026-06-16.md §1b). SYNCHRONOUS + internally compensated -> no external catch diode, no COMP network. EN tied to VIN (datasheet-endorsed). PG left open. AGND/PGND/EP merged into one GND net for buildability; star-ground tie is gold-board intent.",
+  "board": { "layers": 4, "fab_profile": "jlcpcb_4layer" },
+  "parts": [
+    { "ref": "U1", "value": "LMR33630", "footprint": "SOIC-8-EP" },
+    { "ref": "C1", "value": "4.7uF",  "footprint": "0805" },
+    { "ref": "C2", "value": "220nF",  "footprint": "0402" },
+    { "ref": "C3", "value": "100nF",  "footprint": "0402" },
+    { "ref": "C4", "value": "1uF",    "footprint": "0402" },
+    { "ref": "C5", "value": "22uF",   "footprint": "0805" },
+    { "ref": "C6", "value": "22uF",   "footprint": "0805" },
+    { "ref": "L1", "value": "8uH",    "footprint": "1206" },
+    { "ref": "R1", "value": "100k",   "footprint": "0402" },
+    { "ref": "R2", "value": "24.9k",  "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["U1","2"], ["U1","3"], ["C1","1"], ["C2","1"]] },
+    { "name": "BOOT", "nodes": [["U1","7"], ["C3","1"]] },
+    { "name": "SW",   "nodes": [["U1","8"], ["C3","2"], ["L1","1"]] },
+    { "name": "VCC",  "nodes": [["U1","6"], ["C4","1"]] },
+    { "name": "VOUT", "nodes": [["L1","2"], ["C5","1"], ["C6","1"], ["R1","1"]] },
+    { "name": "FB",   "nodes": [["U1","5"], ["R1","2"], ["R2","1"]] },
+    { "name": "GND",  "nodes": [["U1","1"], ["U1","9"],
+                                 ["C1","2"], ["C2","2"], ["C4","2"], ["C5","2"], ["C6","2"], ["R2","2"]] }
+  ]
+}

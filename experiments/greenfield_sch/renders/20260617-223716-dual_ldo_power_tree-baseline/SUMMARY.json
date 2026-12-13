@@ -1,0 +1,46 @@
+{
+  "gold": {
+    "name": "gold",
+    "lex": [
+      0,
+      0,
+      7,
+      3
+    ],
+    "defects": {
+      "soft:critical_attach_far": 1,
+      "soft:wire_over_pin_text": 6,
+      "cosmetic:sub_threshold_graze": 2,
+      "cosmetic:same_net_power_symbol_overlap": 1
+    },
+    "n_defects": 10,
+    "png": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-223716-dual_ldo_power_tree-baseline/gold.png",
+    "render_ok": true,
+    "sch": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-223716-dual_ldo_power_tree-baseline/gold.kicad_sch"
+  },
+  "sch_gd": {
+    "name": "sch_gd",
+    "lex": [
+      0,
+      1,
+      6,
+      10
+    ],
+    "defects": {
+      "hard:wire_through_own_power_body": 1,
+      "soft:label_over_pin_text": 2,
+      "soft:wire_over_pin_text": 4,
+      "cosmetic:sub_threshold_graze": 6,
+      "cosmetic:structural_pin_label": 2,
+      "cosmetic:same_net_power_symbol_overlap": 2
+    },
+    "n_defects": 17,
+    "png": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-223716-dual_ldo_power_tree-baseline/sch_gd.png",
+    "render_ok": true,
+    "sch": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-223716-dual_ldo_power_tree-baseline/sch_gd.kicad_sch",
+    "combo": {
+      "align_decaps": true,
+      "cap_caption_decrowd": true
+    }
+  }
+}

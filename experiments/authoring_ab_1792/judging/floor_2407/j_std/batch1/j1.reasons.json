@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "Both drawings are essentially identical. They share the same crowded decoupling-capacitor cluster with overlapping labels in the mcu sheet and the same XTAL_R label and wiring overlapping R1 in the xtal sheet, so neither communicates the circuit better.",
+ "b1_pair_02": "The two drawings are effectively identical. Both share the same flaws: the GPIO15 and RUN labels overlap the connector pins and pin numbers, and the VBUS wire takes a long loop outside the frame. Neither is clearer than the other.",
+ "b1_pair_03": "The flash sections are identical, so the debug/ui section decides it. In LEFT, the LED_STAT label sits on top of the SWCLK label, and the J2 pin-2 ground wire runs through LED_STAT, which is badly misleading near J2. LEFT's LED_STAT wire also crosses the GPIO25 label. RIGHT puts J2 apart and cleanly wired, and keeps the LED circuit readable; its only flaw is the 10k value touching the RUN label, which LEFT shares.",
+ "b1_pair_04": "The two drawings look identical. Both share the same flaws: the GPIO15 and RUN labels sit on top of the connector pins and bodies, and the VBUS wire loops outside the frame.",
+ "b1_pair_05": "Both drawings appear identical: the same layout, the same overlapping labels (LED_STAT/SWCLK, RUN/10k) and the same wire routing, so neither communicates the circuit better.",
+ "b1_pair_06": "No meaningful difference: both drawings appear essentially identical in placement, labels and wiring, with the same minor flaws (crowded U4 area, the +3V3 label overlapping VBUS).",
+ "b1_pair_07": "Both drawings are effectively identical: the same decoupling-cap layout around the RP2040 and the same crystal wiring with its overlapping XTAL_R label, so neither communicates the circuit better.",
+ "b1_pair_08": "USB sections are identical, but LEFT's power block has a +3V3 symbol overlapping the VBUS label, ground symbols floating detached and upside-down, and a scattered LED/resistor loop running across the regulator. RIGHT draws the regulator cleanly with grounds down, decoupling caps at their pins and the LED circuit in its own block, though U3's value is placed oddly."
+}

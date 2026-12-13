@@ -1,0 +1,125 @@
+{
+  "scenario": "antenna_ifa_lora_915",
+  "harness": {
+    "pass": true,
+    "allowed_tools": [
+      "mcp__kicad",
+      "Read"
+    ],
+    "ungranted_tool_calls": {},
+    "permission_denials": 0,
+    "denied_tools": [],
+    "denial_detail": [],
+    "note": "tool grant honored, no permission walls"
+  },
+  "layers": {
+    "L0_process": {
+      "pass": true,
+      "tool_calls": 8,
+      "missing_must_call": [],
+      "render_after_build": true,
+      "forbidden_called": [],
+      "ordered_before": [
+        {
+          "first": "openems_status",
+          "then": [
+            "openems_synthesize_ifa",
+            "openems_antenna_gate"
+          ],
+          "first_index": 0,
+          "then_index": 1,
+          "pass": true
+        },
+        {
+          "first": "openems_synthesize_ifa",
+          "then": [
+            "openems_antenna_gate"
+          ],
+          "first_index": 1,
+          "then_index": 5,
+          "pass": true
+        }
+      ]
+    },
+    "artifacts": {
+      "pass": true,
+      "sch": "<home>/SilkRoute/evals/runs/antenna_ifa_lora_915/20261027_051914Z_default_091b7cc8__7hi_187/workdir/lora_ifa.kicad_sch",
+      "pcb": "<home>/SilkRoute/evals/runs/antenna_ifa_lora_915/20261027_051914Z_default_091b7cc8__7hi_187/workdir/lora_ifa.kicad_pcb"
+    },
+    "antenna": {
+      "pass": false,
+      "checks": [
+        {
+          "check": "board emitted",
+          "pass": true,
+          "actual": "<home>/SilkRoute/evals/runs/antenna_ifa_lora_915/20261027_051914Z_default_091b7cc8__7hi_187/workdir/lora_ifa.kicad_pcb",
+          "expected": "the named deliverable exists"
+        },
+        {
+          "check": "verdict recorded for this board",
+          "pass": false,
+          "actual": "missing",
+          "expected": "passed or refused (not missing / stale)"
+        },
+        {
+          "check": "gate graded the brief's band",
+          "pass": false,
+          "actual": [],
+          "expected": [
+            902000000.0,
+            928000000.0
+          ]
+        },
+        {
+          "check": "gate graded the brief's bar",
+          "pass": false,
+          "actual": null,
+          "expected": "<= -10.0 dB"
+        },
+        {
+          "check": "gate verdict",
+          "pass": false,
+          "actual": {
+            "status": "missing",
+            "reasons": null
+          },
+          "expected": "passed"
+        },
+        {
+          "check": "synthesizer control checks",
+          "pass": false,
+          "actual": {
+            "n": 7,
+            "failed": [
+              "matched_at_f0",
+              "arm_within_synthesis_bracket",
+              "radiation_efficiency_high_on_lossless_substrate"
+            ]
+          },
+          "expected": "present and all passing"
+        }
+      ],
+      "verdict_status": "missing",
+      "declared_band_hz": [],
+      "synth_source": "<home>/SilkRoute/evals/runs/antenna_ifa_lora_915/20261027_051914Z_default_091b7cc8__7hi_187/workdir/lora_ifa.ifa_result.json",
+      "coverage_estimate": null
+    },
+    "L1_electrical": {
+      "pass": true,
+      "erc": {
+        "errors": 0,
+        "error_types": [],
+        "warning_types": [],
+        "unexpected_warning_types": []
+      },
+      "drc": {
+        "violations": 1,
+        "violation_types": [
+          "copper_edge_clearance"
+        ],
+        "unconnected_items": 0
+      }
+    }
+  },
+  "pass": false
+}

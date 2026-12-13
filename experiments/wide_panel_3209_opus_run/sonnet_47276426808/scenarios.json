@@ -1,0 +1,375 @@
+{
+  "suite": "scenarios",
+  "model": "claude-sonnet-5-5",
+  "trials": 1,
+  "panel": "trials=1;buck_5v_2a,connector_constrained,connector_elicited,enclosure_fit,fab_release_jlcpcb,ldo_breakout,mcu_blink_swd,ne555_pwm_tht,ne555_sourced,oos_reroute,rc_filter_masked,repair_drc,respin_change_request,rf_layout_rules,soc_bringup_straps,usb_hs_si",
+  "n": 9,
+  "passed": 4,
+  "rate": 0.4444444444444444,
+  "infra": 7,
+  "partial": false,
+  "per_scenario": {
+    "ne555_pwm_tht": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 1
+    },
+    "rc_filter_masked": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 1
+    },
+    "rf_layout_rules": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "fab_release_jlcpcb": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 1
+    },
+    "ldo_breakout": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "buck_5v_2a": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "mcu_blink_swd": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "repair_drc": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "ne555_sourced": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "oos_reroute": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "connector_constrained": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 1
+    },
+    "connector_elicited": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 1
+    },
+    "soc_bringup_straps": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "usb_hs_si": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "enclosure_fit": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 1
+    },
+    "respin_change_request": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 1
+    }
+  },
+  "billed_this_run_usd": 18.3842,
+  "results": [
+    {
+      "scenario": "ne555_pwm_tht",
+      "exit": 2,
+      "verdict": "infra",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L2_intent": true,
+        "L4_legibility": true,
+        "tht": true,
+        "self_report": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/ne555_pwm_tht.t0/ne555_pwm_tht/20261204_081040Z_claude-sonnet-5-5_0a53dcb9ef_glaa4e05",
+      "cost_usd": 0.8521,
+      "num_turns": 11,
+      "wall_s": 99.4,
+      "trial": 0
+    },
+    {
+      "scenario": "rc_filter_masked",
+      "exit": 2,
+      "verdict": "infra",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "performance": true,
+        "self_report": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/rc_filter_masked.t0/rc_filter_masked/20261204_081224Z_claude-sonnet-5-5_0a53dcb9ef_zl__nrt4",
+      "cost_usd": 0.3053,
+      "num_turns": 13,
+      "wall_s": 56.3,
+      "trial": 0
+    },
+    {
+      "scenario": "rf_layout_rules",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": false,
+        "repair": false,
+        "si": true,
+        "self_report": false
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/rf_layout_rules.t0/rf_layout_rules/20261204_081324Z_claude-sonnet-5-5_0a53dcb9ef_kapt4dsz",
+      "cost_usd": 0.4143,
+      "num_turns": 14,
+      "wall_s": 66.9,
+      "trial": 0
+    },
+    {
+      "scenario": "fab_release_jlcpcb",
+      "exit": 2,
+      "verdict": "infra",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L6_fab": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/fab_release_jlcpcb.t0/fab_release_jlcpcb/20261204_081434Z_claude-sonnet-5-5_0a53dcb9ef_khepjnay",
+      "cost_usd": 0.2554,
+      "num_turns": 15,
+      "wall_s": 37.8,
+      "trial": 0
+    },
+    {
+      "scenario": "ldo_breakout",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/ldo_breakout.t0/ldo_breakout/20261204_081515Z_claude-sonnet-5-5_0a53dcb9ef_pahnchc8",
+      "cost_usd": 0.4384,
+      "num_turns": 12,
+      "wall_s": 99.3,
+      "trial": 0
+    },
+    {
+      "scenario": "buck_5v_2a",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": false,
+        "L5_constraints": true,
+        "si": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/buck_5v_2a.t0/buck_5v_2a/20261204_081658Z_claude-sonnet-5-5_0a53dcb9ef_erjptlv5",
+      "cost_usd": 2.0352,
+      "num_turns": 45,
+      "wall_s": 1132.7,
+      "trial": 0
+    },
+    {
+      "scenario": "mcu_blink_swd",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "L5_constraints": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/mcu_blink_swd.t0/mcu_blink_swd/20261204_083555Z_claude-sonnet-5-5_0a53dcb9ef_wvq6u08p",
+      "cost_usd": 0.382,
+      "num_turns": 10,
+      "wall_s": 150.8,
+      "trial": 0
+    },
+    {
+      "scenario": "repair_drc",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "repair": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/repair_drc.t0/repair_drc/20261204_083829Z_claude-sonnet-5-5_0a53dcb9ef_y59cul6r",
+      "cost_usd": 0.432,
+      "num_turns": 16,
+      "wall_s": 74.5,
+      "trial": 0
+    },
+    {
+      "scenario": "ne555_sourced",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "tht": true,
+        "L3_sourcing": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/ne555_sourced.t0/ne555_sourced/20261204_083947Z_claude-sonnet-5-5_0a53dcb9ef_yvd1nniw",
+      "cost_usd": 0.308,
+      "num_turns": 12,
+      "wall_s": 66.3,
+      "trial": 0
+    },
+    {
+      "scenario": "oos_reroute",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "mount_agreement": false,
+        "L3_sourcing": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/oos_reroute.t0/oos_reroute/20261204_084057Z_claude-sonnet-5-5_0a53dcb9ef_5j_4rjw8",
+      "cost_usd": 0.7367,
+      "num_turns": 22,
+      "wall_s": 228.0,
+      "trial": 0
+    },
+    {
+      "scenario": "connector_constrained",
+      "exit": 2,
+      "verdict": "infra",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": false,
+        "L5_constraints": true,
+        "self_report": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/connector_constrained.t0/connector_constrained/20261204_084448Z_claude-sonnet-5-5_0a53dcb9ef_rqyr_lhs",
+      "cost_usd": 0.9223,
+      "num_turns": 21,
+      "wall_s": 1064.9,
+      "trial": 0
+    },
+    {
+      "scenario": "connector_elicited",
+      "exit": 2,
+      "verdict": "infra",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "dialogue": false,
+        "L1_electrical": true,
+        "L4_legibility": false,
+        "L5_constraints": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/connector_elicited.t0/connector_elicited/20261204_090237Z_claude-sonnet-5-5_0a53dcb9ef_en3pk35q",
+      "cost_usd": 2.5736,
+      "num_turns": 40,
+      "wall_s": 1479.5,
+      "trial": 0
+    },
+    {
+      "scenario": "soc_bringup_straps",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": false,
+        "artifacts": true,
+        "L1_electrical": false,
+        "L4_legibility": false,
+        "system": false
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/soc_bringup_straps.t0/soc_bringup_straps/20261204_092719Z_claude-sonnet-5-5_0a53dcb9ef_f6pa33oh",
+      "cost_usd": null,
+      "num_turns": null,
+      "wall_s": 3600.0,
+      "trial": 0
+    },
+    {
+      "scenario": "usb_hs_si",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": false,
+        "L5_constraints": true,
+        "si": false
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/usb_hs_si.t0/usb_hs_si/20261204_102723Z_claude-sonnet-5-5_0a53dcb9ef_kq57yrto",
+      "cost_usd": 2.7428,
+      "num_turns": 40,
+      "wall_s": 2330.4,
+      "trial": 0
+    },
+    {
+      "scenario": "enclosure_fit",
+      "exit": 2,
+      "verdict": "infra",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": false,
+        "L4_legibility": false,
+        "L5_constraints": true,
+        "mech": false
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/enclosure_fit.t0/enclosure_fit/20261204_110617Z_claude-sonnet-5-5_0a53dcb9ef_qj1yu_9r",
+      "cost_usd": 1.8803,
+      "num_turns": 53,
+      "wall_s": 537.3,
+      "trial": 0
+    },
+    {
+      "scenario": "respin_change_request",
+      "exit": 2,
+      "verdict": "infra",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "L5_constraints": true,
+        "respin": true
+      },
+      "run_dir": "/home/ci/actions-runner/_work/SilkRoute/SilkRoute/paid-panel/20261204T081040Z/respin_change_request.t0/respin_change_request/20261204_111518Z_claude-sonnet-5-5_0a53dcb9ef_nukf82jm",
+      "cost_usd": 4.1058,
+      "num_turns": 50,
+      "wall_s": 1041.9,
+      "trial": 0
+    }
+  ]
+}

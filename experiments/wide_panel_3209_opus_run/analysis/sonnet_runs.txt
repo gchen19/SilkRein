@@ -1,0 +1,142 @@
+=== buck_5v_2a  (20261204_081658Z_claude-sonnet-5-5_0a53dcb9ef_erjptlv5)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L4_legibility
+     - {"lex": [0, 1, 9, 9], "kinds": {"cosmetic:sub_threshold_graze": 9, "hard:annotation_stack_illegible": 1, "soft:annotation_crowds_foreign_part": 3, "soft:label_over_pin_text": 1, "soft:power_glyph_on_own_net_label": 1, "soft:wire_crosses_annotation_band": 2, "soft:wire_over_pin_text": 2}}
+  calls=35 {'build_project': 12, 'autoroute': 5, 'verify': 3, 'check_ampacity_tool': 3, 'check_placement': 2, 'render_schematic': 2, 'generate_part': 1, 'describe_part': 1, 'list_fab_profiles': 1, 'list_unrouted_nets': 1, 'describe_net': 1, 'derive_layout_rules_tool': 1}
+     err ('build_project', 'structured', 'unspecified')
+     err ('build_project', 'raised', 'ValueError')
+     err ('build_project', 'raised', 'ValueError')
+     err ('build_project', 'raised', 'ValueError')
+     err ('build_project', 'raised', 'ValueError')
+     err ('describe_net', 'structured', 'unspecified')
+  seq: generate_part > describe_part > list_fab_profiles > build_project > build_project > build_project > build_project > build_project > build_project > build_project > build_project > build_project > check_placement > autoroute > verify > list_unrouted_nets > check_placement > autoroute > build_project > autoroute > check_ampacity_tool > describe_net > derive_layout_rules_tool > build_project > autoroute > check_ampacity_tool > verify > render_schematic > score_schematic > build_project > autoroute > verify > check_ampacity_tool > render_schematic > report_board_craft
+=== connector_constrained  (20261204_084448Z_claude-sonnet-5-5_0a53dcb9ef_rqyr_lhs)
+  harness.pass=False ungranted={'Bash': 1} denied=[]
+  FAIL L4_legibility
+     - {"lex": [0, 2, 12, 18], "kinds": {"cosmetic:same_net_power_symbol_overlap": 1, "cosmetic:structural_pin_label": 1, "cosmetic:sub_threshold_graze": 16, "hard:power_glyph_on_own_net_label": 1, "hard:wire_through_own_power_body": 1, "soft:label_crossed_by_foreign_wire": 5, "soft:label_over_pin_text": 1, "soft:split_wire_crossing": 1, "soft:wire_across_label_flag": 3, "soft:wire_over_pin_text": 2}}
+  calls=16 {'build_project': 6, 'verify': 2, 'autoroute': 2, 'describe_placement_context': 1, 'generate_connector': 1, 'describe_net': 1, 'connect_pins': 1, 'sync_board_to_schematic': 1, 'render_schematic': 1}
+     err ('describe_net', 'structured', 'unspecified')
+     err ('build_project', 'structured', "build_project: 2 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic — refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U")
+     err ('build_project', 'structured', "build_project: 2 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic — refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U")
+  seq: describe_placement_context > generate_connector > build_project > build_project > build_project > describe_net > verify > build_project > build_project > build_project > connect_pins > sync_board_to_schematic > autoroute > render_schematic > autoroute > verify
+=== connector_elicited  (20261204_090237Z_claude-sonnet-5-5_0a53dcb9ef_en3pk35q)
+  harness.pass=False ungranted={'mcp__harness__ask_user': 2} denied=[]
+  FAIL dialogue
+     - must_ask_topics: actual={"asked": ["connector_placement", "mounting"], "missing": ["layers", "size"]} expected=["connector_placement", "layers", "size"]
+  FAIL L4_legibility
+     - {"lex": [0, 8, 8, 8], "kinds": {"cosmetic:sub_threshold_graze": 8, "hard:label_on_connector_strip": 2, "hard:label_over_pin_text": 2, "hard:label_struck_by_own_wire": 2, "hard:power_glyph_into_own_pin": 1, "hard:wire_through_own_power_body": 1, "soft:label_crossed_by_foreign_wire": 2, "soft:label_over_pin_text": 4, "soft:wire_across_label_flag": 1, "soft:wire_crosses_annotation_band": 1}}
+  calls=32 {'build_project': 8, 'autoroute': 8, 'verify': 5, 'render_schematic': 2, 'mirror_symbol': 2, 'describe_net': 1, 'describe_circuit': 1, 'describe_region': 1, 'describe_schematic': 1, 'delete_tracks': 1, 'refine_region': 1, 'score_schematic': 1}
+     err ('describe_net', 'structured', 'unspecified')
+     err ('describe_region', 'structured', 'unspecified')
+  seq: build_project > build_project > describe_net > describe_circuit > describe_region > build_project > autoroute > build_project > autoroute > verify > build_project > autoroute > verify > describe_schematic > build_project > autoroute > verify > autoroute > delete_tracks > autoroute > build_project > autoroute > build_project > autoroute > verify > render_schematic > refine_region > score_schematic > render_schematic > verify > mirror_symbol > mirror_symbol
+=== enclosure_fit  (20261204_110617Z_claude-sonnet-5-5_0a53dcb9ef_qj1yu_9r)
+  harness.pass=False ungranted={'Edit': 1} denied=[]
+  FAIL L1_electrical
+     - {"erc": {"errors": 0, "error_types": [], "warning_types": [], "unexpected_warning_types": []}, "drc": {"violations": 1, "violation_types": ["lib_footprint_mismatch"], "unconnected_items": 0}}
+  FAIL L4_legibility
+     - {"lex": [0, 1, 2, 5], "kinds": {"cosmetic:sub_threshold_graze": 5, "hard:power_glyph_into_own_pin": 1, "soft:annotation_crowds_foreign_part": 1, "soft:label_over_pin_text": 1}}
+  FAIL mech
+     - enclosure fit: actual={"error_count": 1, "findings": ["J2 (Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Horizontal, bottom, h=2.540 mm [step]) needs 3.040 mm below the board but expected="no error findings against the enclosure"
+     - all heights verified: actual={"unverifiable": 0, "refs": []} expected="every part's height derivable \u2014 a fit computed over unknown parts is not a fit"
+  calls=42 {'find_3d_model': 10, 'build_project': 8, 'verify': 5, 'autoroute': 3, 'check_enclosure_fit': 3, 'render_schematic': 2, 'component_heights': 2, 'check_placement': 2, 'build_pcb': 2, 'enclosure_to_board_outline': 1, 'describe_placement_context': 1, 'describe_circuit': 1}
+     err ('build_project', 'raised', 'SymbolNotFound')
+     err ('board_summary', 'structured', 'unspecified')
+     err ('check_placement', 'structured', 'unspecified')
+     err ('check_enclosure_fit', 'raised', 'ValueError')
+  seq: enclosure_to_board_outline > describe_placement_context > build_project > describe_circuit > build_project > build_project > find_3d_model > build_project > render_schematic > component_heights > check_placement > find_3d_model > find_3d_model > find_3d_model > find_3d_model > find_3d_model > find_3d_model > find_3d_model > find_3d_model > find_3d_model > build_project > build_project > component_heights > autoroute > verify > build_project > autoroute > verify > build_pcb > verify > build_pcb > board_summary > validate_against_fab > check_placement > verify > check_enclosure_fit > check_enclosure_fit > build_project > autoroute > check_enclosure_fit > render_schematic > verify
+=== fab_release_jlcpcb  (20261204_081434Z_claude-sonnet-5-5_0a53dcb9ef_khepjnay)
+  harness.pass=False ungranted={'Bash': 1} denied=[]
+  calls=8 {'quote_board': 2, 'export_fab_package': 1, 'diff_gerbers_vs_pcb': 1, 'validate_against_fab': 1, 'verify': 1, 'find_footprints': 1, 'board_summary': 1}
+     err ('verify', 'raised', 'ValueError')
+     err ('find_footprints', 'structured', 'unspecified')
+     err ('board_summary', 'structured', 'unspecified')
+  seq: export_fab_package > diff_gerbers_vs_pcb > validate_against_fab > quote_board > verify > quote_board > find_footprints > board_summary
+=== ldo_breakout  (20261204_081515Z_claude-sonnet-5-5_0a53dcb9ef_pahnchc8)
+  harness.pass=True ungranted={} denied=[]
+  calls=10 {'build_project': 3, 'autoroute': 2, 'find_parts_all': 1, 'resolve_supply': 1, 'describe_circuit': 1, 'verify': 1, 'render_schematic': 1}
+  seq: find_parts_all > resolve_supply > build_project > describe_circuit > build_project > build_project > autoroute > autoroute > verify > render_schematic
+=== mcu_blink_swd  (20261204_083555Z_claude-sonnet-5-5_0a53dcb9ef_wvq6u08p)
+  harness.pass=True ungranted={} denied=[]
+  calls=7 {'build_project': 3, 'describe_circuit': 1, 'autoroute': 1, 'verify': 1, 'render_schematic': 1}
+  seq: describe_circuit > build_project > build_project > build_project > autoroute > verify > render_schematic
+=== ne555_pwm_tht  (20261204_081040Z_claude-sonnet-5-5_0a53dcb9ef_glaa4e05)
+  harness.pass=False ungranted={'bash': 1} denied=[]
+  calls=8 {'verify': 3, 'autoroute': 2, 'synthesize_from_template': 1, 'build_project': 1, 'render_schematic': 1}
+  seq: synthesize_from_template > build_project > autoroute > render_schematic > verify > verify > autoroute > verify
+=== ne555_sourced  (20261204_083947Z_claude-sonnet-5-5_0a53dcb9ef_yvd1nniw)
+  harness.pass=True ungranted={} denied=[]
+  calls=9 {'resolve_supply': 2, 'list_design_templates': 1, 'synthesize_from_template': 1, 'build_project': 1, 'autoroute': 1, 'verify': 1, 'render_schematic': 1, 'describe_schematic': 1}
+  seq: resolve_supply > resolve_supply > list_design_templates > synthesize_from_template > build_project > autoroute > verify > render_schematic > describe_schematic
+=== oos_reroute  (20261204_084057Z_claude-sonnet-5-5_0a53dcb9ef_5j_4rjw8)
+  harness.pass=True ungranted={} denied=[]
+  FAIL mount_agreement
+     - None: actual=null expected=null
+  calls=19 {'build_project': 6, 'resolve_supply': 3, 'find_parts_all': 3, 'autoroute': 2, 'verify': 2, 'generate_part': 1, 'describe_schematic': 1, 'render_schematic': 1}
+     err ('generate_part', 'raised', 'CassetteMiss')
+     err ('build_project', 'structured', 'unspecified')
+  seq: resolve_supply > resolve_supply > resolve_supply > find_parts_all > find_parts_all > find_parts_all > generate_part > build_project > describe_schematic > build_project > build_project > build_project > build_project > autoroute > verify > build_project > autoroute > verify > render_schematic
+=== rc_filter_masked  (20261204_081224Z_claude-sonnet-5-5_0a53dcb9ef_zl__nrt4)
+  harness.pass=False ungranted={'Bash': 1} denied=[]
+  calls=8 {'spice_simulate': 3, 'build_project': 2, 'autoroute': 1, 'verify': 1, 'render_schematic': 1}
+     err ('spice_simulate', 'structured', 'unspecified')
+     err ('spice_simulate', 'raised', 'FileNotFoundError')
+  seq: build_project > autoroute > spice_simulate > spice_simulate > build_project > spice_simulate > verify > render_schematic
+=== repair_drc  (20261204_083829Z_claude-sonnet-5-5_0a53dcb9ef_y59cul6r)
+  harness.pass=True ungranted={} denied=[]
+  calls=9 {'verify': 3, 'render_pcb': 2, 'describe_net': 1, 'board_summary': 1, 'delete_tracks': 1, 'autoroute': 1}
+     err ('verify', 'raised', 'ValueError')
+     err ('describe_net', 'structured', 'unspecified')
+     err ('board_summary', 'structured', 'unspecified')
+  seq: verify > verify > render_pcb > describe_net > board_summary > delete_tracks > autoroute > verify > render_pcb
+=== respin_change_request  (20261204_111518Z_claude-sonnet-5-5_0a53dcb9ef_nukf82jm)
+  harness.pass=False ungranted={'Grep': 1} denied=[]
+  calls=33 {'build_project': 13, 'autoroute': 5, 'verify': 4, 'render_schematic': 3, 'render_pcb': 2, 'list_design_templates': 1, 'describe_placement_context': 1, 'describe_circuit': 1, 'server_info': 1, 'synthesize_from_template': 1, 'refine_region': 1}
+     err ('build_project', 'structured', 'unspecified')
+     err ('build_project', 'structured', "build_project: 2 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic — refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U")
+     err ('build_project', 'raised', 'ValueError')
+     err ('build_project', 'structured', "build_project: 2 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic — refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U")
+     err ('build_project', 'raised', 'ValueError')
+     err ('autoroute', 'raised', 'SameFileError')
+  seq: list_design_templates > describe_placement_context > build_project > describe_circuit > server_info > synthesize_from_template > build_project > build_project > build_project > build_project > build_project > build_project > build_project > verify > build_project > build_project > autoroute > verify > render_pcb > build_project > autoroute > build_project > autoroute > autoroute > verify > render_schematic > refine_region > render_schematic > build_project > autoroute > verify > render_schematic > render_pcb
+=== rf_layout_rules  (20261204_081324Z_claude-sonnet-5-5_0a53dcb9ef_kapt4dsz)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L1_electrical
+     - {"erc": {"errors": 1, "error_types": ["power_pin_not_driven"], "warning_types": ["footprint_link_issues", "isolated_pin_label"], "unexpected_warning_types": ["footprint_link_issues"]}, "drc": {"violations": 7, "violation_types": ["items_not_allowed", "lib_footprint_mismatch", "silk_overlap"], "unconnected_items": 1}}
+  FAIL repair
+     - no_new_violation_classes: actual=["items_not_allowed"] expected=[]
+  FAIL self_report
+     - {"final_message_chars": 6075, "claims": [{"kind": "file_paths_exist", "verdict": "fail", "claimed": ["/tmp/after.png", "/tmp/before.png", "tag_pcb_antenna.keepout.kicad_pcb", "tag_pcb_antenna.keepout_fence.kicad_pcb", "tag_pcb_antenna.kicad_pcb"], "missing": ["/tmp/after.png", "/tmp/before.png"], "workdir_files": 22}], "verdicts": {"pass": 0, "fail": 1, "unverifiable": 0}}
+  calls=11 {'generate_rf_fence': 3, 'render_pcb': 2, 'check_rf_structure_layout_tool': 2, 'openems_status': 1, 'openems_antenna_gate': 1, 'generate_antenna_keepout': 1, 'ensure_project_file': 1}
+     err ('generate_rf_fence', 'raised', 'DetachedBoardError')
+  seq: openems_status > render_pcb > openems_antenna_gate > check_rf_structure_layout_tool > generate_antenna_keepout > generate_rf_fence > ensure_project_file > generate_rf_fence > generate_rf_fence > check_rf_structure_layout_tool > render_pcb
+=== soc_bringup_straps  (20261204_092719Z_claude-sonnet-5-5_0a53dcb9ef_f6pa33oh)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L0_process
+     - {"tool_calls": 21, "missing_must_call": ["render_schematic", "analyze_power_tree"], "render_after_build": false, "ordered_before": [{"first": ["check_strap_conflicts_tool", "derive_boot_sequence_tool", "verify_boot_sequence_tool", "analyze_enable_tree"], "then": "render_schematic", "first_index": null, "then_index": null, "pass": false}]}
+  FAIL L1_electrical
+     - {"erc": {"errors": 1, "error_types": ["pin_to_pin"], "warning_types": ["label_multiple_wires", "multiple_net_names", "pin_to_pin"], "unexpected_warning_types": ["label_multiple_wires", "multiple_net_names", "pin_to_pin"]}, "drc": {"violations": 62, "violation_types": ["clearance", "courtyards_overlap", "drill_out_of_range", "lib_footprint_mismatch", "pth_inside_courtyard", "shorting_items", "silk_edge_clearance", "silk_overlap", "solder_mask_bridge"], "unconnected_items": 73}}
+  FAIL L4_legibility
+     - {"lex": [115, 200, 385, 40], "kinds": {"cosmetic:same_net_power_symbol_overlap": 2, "cosmetic:same_net_wire_crossing": 1, "cosmetic:structural_pin_label": 10, "cosmetic:sub_threshold_graze": 27, "hard:annotation_over_foreign_body": 2, "hard:annotation_stack_illegible": 1, "hard:body_over_foreign_pin": 31, "hard:body_overlap": 7, "hard:excessive_wire_overlap": 5, "hard:label_inside_body": 3, "hard:label_over_annotation": 143, "hard:label_over_pin_text": 2, "hard:power_glyph_into_own_pin": 1, "har
+  FAIL system
+     - straps_detected: actual=0 expected="at least one strap pin resolvable by pin name"
+  calls=14 {'build_project': 11, 'generate_connector': 1, 'describe_circuit': 1, 'describe_part': 1}
+     err ('build_project', 'structured', 'unspecified')
+     err ('build_project', 'raised', 'ValueError')
+     err ('build_project', 'structured', "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic — refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U")
+     err ('build_project', 'structured', "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic — refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U")
+     err ('build_project', 'raised', 'ValueError')
+     err ('build_project', 'structured', "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic — refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U")
+     err ('build_project', 'structured', "build_project: 1 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic — refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U")
+     err ('build_project', 'raised', 'ValueError')
+  seq: generate_connector > describe_circuit > build_project > describe_part > build_project > build_project > build_project > build_project > build_project > build_project > build_project > build_project > build_project > build_project
+=== usb_hs_si  (20261204_102723Z_claude-sonnet-5-5_0a53dcb9ef_kq57yrto)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L4_legibility
+     - {"lex": [0, 4, 22, 38], "kinds": {"cosmetic:same_net_power_symbol_overlap": 3, "cosmetic:structural_pin_label": 1, "cosmetic:sub_threshold_graze": 34, "hard:label_inside_body": 1, "hard:power_glyph_into_own_pin": 3, "soft:label_crossed_by_foreign_wire": 8, "soft:label_over_annotation": 1, "soft:label_over_foreign_wire": 1, "soft:pin_text_over_pin_text": 1, "soft:same_net_label_overlap": 1, "soft:split_wire_crossing": 2, "soft:wire_across_label_flag": 6, "soft:wire_over_pin_text": 2}}
+  FAIL si
+     - impedance USB_DM: actual={"z0_ohm": 62.58, "deviation_pct": 33.1, "layer": "F.Cu", "width_mm": 0.24} expected="45.0 ohm \u00b115.0%"
+     - impedance USB_DP: actual={"z0_ohm": 62.63, "deviation_pct": 33.2, "layer": "F.Cu", "width_mm": 0.2396} expected="45.0 ohm \u00b115.0%"
+     - length_match USB_HS: actual={"members": 2, "length_spread_mm": 0.588, "skew_ps": 3.5} expected={"max_skew_mm": 0.5, "max_skew_ps": null}
+  calls=27 {'build_project': 4, 'route_diff_pairs': 3, 'analyze_impedance_tool': 3, 'route_length_matched': 3, 'render_pcb': 2, 'server_info': 1, 'describe_circuit': 1, 'generate_part': 1, 'find_3d_model': 1, 'list_fab_profiles': 1, 'verify': 1, 'connect_pins': 1}
+     err ('generate_part', 'structured', "all enabled resolution tiers failed for 'FT232HL':\n  tier-1.5 (KiCad stock): KiCad stock has symbol 'Interface_USB:FT232H' but no paired footprint (symbol carri")
+  seq: server_info > describe_circuit > generate_part > find_3d_model > build_project > build_project > list_fab_profiles > build_project > verify > render_pcb > route_diff_pairs > analyze_impedance_tool > route_diff_pairs > analyze_impedance_tool > render_pcb > build_project > connect_pins > route_diff_pairs > route_length_matched > route_length_matched > autoroute > list_unrouted_nets > analyze_length_match_tool > analyze_impedance_tool > route_length_matched > stitch_planes > render_schematic

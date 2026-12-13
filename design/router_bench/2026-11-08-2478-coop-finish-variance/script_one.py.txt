@@ -1,0 +1,22 @@
+"""Route ONE net with KRT over a saved FR board (all other copper locked), report signal tracks on plane layers.
+usage: one.py <fr_board> <pre_dir> <outdir> <net> [extra env K=V ...]"""
+import json, os, shutil, sys
+from pathlib import Path
+from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+from kicad_mcp.autorouter import plane_layers as pl
+fr_in, pre_dir, out, net = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
+env = dict(a.split("=", 1) for a in sys.argv[5:])
+out.mkdir(parents=True, exist_ok=True)
+b = out / "fr.kicad_pcb"; shutil.copy(fr_in, b)
+for ext in (".kicad_pro", ".kicad_prl"):
+    shutil.copy(pre_dir / f"pre{ext}", b.with_suffix(ext))
+o = out / "one.kicad_pcb"
+krt = KiCadRoutingToolsBackend()
+import kicad_mcp.autorouter.routability_backend as rb
+orig = rb._krt_run.run_streamed
+def rec(cmd, **kw):
+    r = orig(cmd, **kw); (out / "krt.stdout").write_text(r.stdout or ""); (out / "krt.cmd").write_text(" ".join(map(str, cmd))); return r
+rb._krt_run.run_streamed = rec
+br = krt.route_pcb(b, o, nets=[net], locked_nets=[net], options={"krt_env": env} if env else {}, timeout_s=600)
+info = pl.detect_plane_layers(b)
+print(br.ok, br.reason, json.dumps(pl.signal_tracks_added_by_net(info, b, o)), br.stats.get("route_secs"))

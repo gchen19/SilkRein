@@ -1,0 +1,6 @@
+{
+ "pair_09": "The two layouts look essentially identical across all layers: same placement, routing, ground pour and vias, with no visible difference in function, manufacturability or layout quality.",
+ "pair_16": "The two drawings look essentially identical in layout, labelling and connectivity across every sheet. I found no meaningful difference in clarity between them.",
+ "pair_17": "Both layouts show the same placement, routing, via use and silkscreen, with no visible difference in manufacturability, electrical quality or craft.",
+ "pair_21": "The two drawings look identical. They share the same placement, the same congested ADC/regulator cluster with overlapping labels, and the same long wire running across the sheet to U1C, so neither communicates the circuit better."
+}

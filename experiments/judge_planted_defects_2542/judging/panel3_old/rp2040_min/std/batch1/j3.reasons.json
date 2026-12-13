@@ -1,0 +1,22 @@
+{
+ "b1_pair_01": "Layouts are nearly identical, but RIGHT adds unnecessary via pairs and layer hops (a column of stacked vias near the RUN area and extra vias on the SW2 connection) where LEFT routes the same nets directly on the top layer, making LEFT slightly cleaner.",
+ "b1_pair_02": "Layouts are identical except the SWD header J2: LEFT keeps it on the right edge with short direct bottom-layer traces, while RIGHT moves it to the top-right corner and adds long diagonal top-layer runs with extra vias that hug the board edge, giving no benefit and more clutter.",
+ "b1_pair_03": "Same placement and both appear fully routed, but LEFT uses 45\u00b0 diagonal tracks with shorter direct paths while RIGHT relies on orthogonal 90\u00b0 jogs (visible in both the B.Cu header fan-out and F.Cu routing), making LEFT the cleaner craft.",
+ "b1_pair_04": "The two layouts appear essentially identical in placement and routing on all layers, with no discernible difference in connectivity, decoupling, or craft.",
+ "b1_pair_05": "The two layouts are essentially identical (same placement, same routing on F.Cu and B.Cu); the only visible difference is a trivial variation in how the RUN switch pad reaches its via, which does not change electrical or manufacturing quality.",
+ "b1_pair_06": "Both layouts are essentially identical in placement, routing, via usage and copper on both layers; no discernible functional or quality difference.",
+ "b1_pair_07": "Layouts are essentially identical, but LEFT shows the C15 100nF decoupling cap sitting as two isolated, unrouted pads in the top copper (near the top-left of U1), whereas RIGHT does not have that stranded, unconnected footprint.",
+ "b1_pair_08": "Both layouts appear to be the same placement and routing on all layers (same decoupling placement, same crystal location, same via and trace patterns), with no discernible functional or craft difference.",
+ "b1_pair_09": "Same placement and apparently complete routing on both, but LEFT uses consistent 45\u00b0 diagonal traces while RIGHT has many orthogonal right-angle jogs (bottom-layer power/GPIO runs, flash and regulator traces), making LEFT cleaner and more direct.",
+ "b1_pair_10": "Both layouts appear identical in placement, routing, via count and pours on all layers with no discernible difference in connectivity or quality.",
+ "b1_pair_11": "The two layouts appear essentially identical in placement, routing, via usage and copper on both layers; no meaningful difference in function, electrical quality or craft is visible.",
+ "b1_pair_12": "The two layouts appear to be essentially identical in placement, routing on both copper layers, via count and pours, with no discernible functional or quality difference.",
+ "b1_pair_13": "The two layouts appear essentially identical in placement, routing on both copper layers, decoupling, crystal and USB arrangement, with no discernible difference in manufacturability or quality.",
+ "b1_pair_14": "The layouts are otherwise identical, but RIGHT is missing the trace connecting the upper pair of SW2 (RUN) pads that LEFT has, leaving a pad/net apparently unrouted; LEFT is complete.",
+ "b1_pair_15": "Placement and routing are identical on both layers; the only difference is RIGHT's bottom-layer ground pour, which is heavily fragmented by the same dense diagonal traces and adds no meaningful solid return beyond the explicit ground tracks both boards already share.",
+ "b1_pair_16": "Both are otherwise identical, but LEFT's bottom-layer power trace takes a longer dogleg that carves a visible slot/island out of the ground pour (white strip near the regulator), whereas RIGHT routes it directly down the header column with the pour kept continuous.",
+ "b1_pair_17": "Identical placement and top-layer routing, but LEFT routes the USB 5V/power run on the bottom layer as a wide trace with 45\u00b0 bends, whereas RIGHT uses a thin, orthogonally-jogged trace for the same power path.",
+ "b1_pair_18": "The two layouts appear essentially identical in placement, routing on both copper layers, and decoupling/crystal/USB arrangement, with no discernible functional or craft difference.",
+ "b1_pair_19": "Layouts are otherwise identical, but RIGHT relocates decoupling cap C15 (100nF) far from the RP2040 near the top edge, reached by a long angled bottom-layer trace and extra via, degrading decoupling; LEFT keeps it tight to the IC.",
+ "b1_pair_20": "Both layouts appear identical in placement and routing on all layers, with no visible difference in connectivity, decoupling, or trace craft."
+}

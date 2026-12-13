@@ -1,0 +1,45 @@
+{
+ "arm_dir": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r5_example/rs485_node/BASE_default",
+ "erc": {
+  "warning:lib_symbol_mismatch": 1,
+  "warning:unconnected_wire_endpoint": 1
+ },
+ "erc_errors": 0,
+ "sheets": 1,
+ "netlist_exact": true,
+ "netlist_missing": [],
+ "netlist_extra": [],
+ "footprint_mismatch": [],
+ "refs": 45,
+ "score_lex_nospec": [
+  12,
+  22,
+  43,
+  57
+ ],
+ "score_kinds": {
+  "lethal:power_glyph_on_body": 1,
+  "lethal:wire_over_pin_stub": 2,
+  "lethal:wire_through_body": 2,
+  "lethal:wire_over_power_glyph": 1,
+  "lethal:power_glyph_on_label": 1,
+  "lethal:inter_net_wire_crossing": 5,
+  "hard:label_inside_body": 10,
+  "hard:label_on_connector_strip": 6,
+  "hard:label_over_annotation": 2,
+  "hard:label_over_pin_text": 2,
+  "hard:label_over_label": 2
+ },
+ "sch_pages": [
+  "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r5_example/rs485_node/BASE_default/_eval/sch_p1.png"
+ ],
+ "sch_stats": {
+  "wire": 94,
+  "label": 36,
+  "global_label": 26,
+  "hierarchical_label": 0,
+  "junction": 3,
+  "no_connect": 9,
+  "power_symbols": 57
+ }
+}

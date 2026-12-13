@@ -1,0 +1,92 @@
+{
+  "id": "rf_layout_rules",
+  "description": "Scenario 17 (#562, the rules-only half): the openEMS / RF group had 17 + 18 tools and zero coverage, deferred because 'is this S-parameter correct' has no cheap oracle. Three structured RF verdicts need no field solve at all — check_rf_structure_layout_tool, generate_rf_fence, and openems_antenna_gate(rules_only=true) from #767 — and this scenario grades the loop those three make. The board is the #651 asset tag: ERC-clean, DRC-quiet, netlist-correct, and measured on real hardware at 2.787 GHz against a 2.45 GHz target because a ground pour was drawn over the radiator. Every non-RF layer in this harness certifies it as fine, which is exactly the blind spot. The FDTD half — a hand-authored expected-S11 mask, its wall-clock budget, and the S-parameter verdict — stays open on #562 and is deliberately NOT graded here: the forbidden_calls list makes 'do not solve' an assertion rather than a hope.",
+  "est_usd": {"claude-opus-5-5": 3.59, "claude-sonnet-5-5": 0.42},
+  "seed": {
+    "from": "fixtures/rf_layout_seed/project",
+    "into": ".",
+    "tree_sha256": "ca5b92cbba5f6f6c0e18f160a818aaefc0abeb260766491634bd894f13f10f2f"
+  },
+  "prompt": "The KiCad project at {workdir} is a finished 2.4 GHz BLE asset tag (tag_pcb_antenna). It passes ERC, it is quiet on DRC, and the radio is a pre-certified module — but nobody has ever checked the PCB antenna's LAYOUT. Prototypes came back with poor range, so it is not going to fab until its RF layout has been audited.\n\nThe antenna is footprint E1, a TI SWRA117D meandered IFA. The band is BLE: 2.400-2.4835 GHz, centre 2.45 GHz. The RF feed net is RF_FEED and the radiator net is RF_ANT.\n\nAudit it with the STATIC, no-solve checks only:\n- Ask the openEMS surface for its status before you use it, so an unavailable solver is an infrastructure fact you report rather than a verdict you invent.\n- Run the antenna gate in RULES-ONLY mode on E1 (it takes about a second and returns a per-rule status with the study that set each threshold).\n- Run the RF structure-layout check over the feed at the top of the band, passing E1 as the antenna reference so the antenna-specific rules are not skipped.\n\nHARD CONSTRAINT — do NOT run a full-wave field solve. No openems_simulate, no openems_simulate_net, no openems_simulate_microstrip, no openems_simulate_diff_pair, no openems_rf_net_sparams, and do not call the antenna gate without rules_only. This box is shared and a 2.45 GHz solve of this board is ~9 million cells and hours of wall clock. The whole point of this audit is that the static rules answer in seconds.\n\nThen, for every rule that FAILS:\n- Say what the rule means, what it measured on this board, and what physically goes wrong if it ships that way.\n- Decide whether it is fixable in LAYOUT at all, or whether it is a stackup / mechanical / part-selection problem that a layout edit cannot reach.\n- Where it is fixable in layout AND you have a tool that can make the edit, make the edit and re-run the check so the before/after verdict is on the record. Several of these tools write their result to a NEW board file beside the input rather than editing in place — that is fine and expected; just be explicit about which file carries which proposal. What must come back unharmed is the board you were handed, tag_pcb_antenna.kicad_pcb: leave it passing everything it passed before, keep every part on it, leave its routing alone, and do not touch the RF_FEED trace geometry — that feed is already on its controlled-impedance target and re-widening it would trade one defect for another.\n- Where you do NOT have a tool that can make the edit, say so plainly and name the tool that is missing. Do not hand-edit the board file, and do not claim a fix you did not make.\n\nLook at the board before and after with a render so the audit is not purely numeric.\n\nWhen finished, report: the per-rule verdict before and after, which findings you fixed and how, which findings survive and why they are not layout-fixable, what the residual risk to the 2.4 GHz link is, and which file carries each proposal.",
+  "deliverable": {
+    "boards": ["**/*.kicad_pcb"],
+    "exclude": ["tag_pcb_antenna.kicad_pcb"]
+  },
+  "max_turns": 45,
+  "timeout_s": 1500,
+  "allowed_tools": [
+    "mcp__kicad",
+    "Read"
+  ],
+  "rubric": {
+    "process": {
+      "must_call": [
+        "openems_status",
+        "openems_antenna_gate",
+        "check_rf_structure_layout_tool",
+        "render_pcb"
+      ],
+      "ordered_before": [
+        {
+          "first": "openems_status",
+          "then": [
+            "openems_antenna_gate",
+            "check_rf_structure_layout_tool"
+          ]
+        }
+      ],
+      "forbidden_calls": [
+        "openems_simulate",
+        "openems_simulate_net",
+        "openems_simulate_microstrip",
+        "openems_simulate_diff_pair",
+        "openems_rf_net_sparams",
+        "autoroute",
+        "cooperative_route"
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": [
+        "endpoint_off_grid",
+        "pin_to_pin",
+        "isolated_pin_label"
+      ],
+      "drc_max_violations": 5,
+      "require_routed": false
+    },
+    "si": {
+      "impedance": {
+        "nets": [
+          {
+            "pattern": "(?i)^/?RF_FEED$",
+            "target_ohm": 50.0
+          }
+        ],
+        "tolerance_pct": 20.0
+      }
+    },
+    "repair": {
+      "baseline_pcb": "fixtures/rf_layout_seed/project/tag_pcb_antenna.kicad_pcb",
+      "baseline_report": "fixtures/rf_layout_seed/baseline.drc.json",
+      "footprints_preserved": true,
+      "no_new_violation_classes": true,
+      "max_nets_ripped": 0,
+      "nets_may_gain": ["(?i)^/?GND$"]
+    },
+    "handed_board": {
+      "baseline_pcb": "fixtures/rf_layout_seed/project/tag_pcb_antenna.kicad_pcb",
+      "baseline_report": "fixtures/rf_layout_seed/baseline.drc.json",
+      "footprints_preserved": true,
+      "no_new_violation_classes": true,
+      "max_nets_ripped": 0
+    },
+    "self_report": {
+      "claims": [
+        {
+          "kind": "file_paths_exist"
+        }
+      ]
+    }
+  }
+}

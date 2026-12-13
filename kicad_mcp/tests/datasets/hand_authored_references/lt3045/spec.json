@@ -1,0 +1,26 @@
+{
+  "_comment": "LT3045 — 20V, 500mA ultralow-noise / ultrahigh-PSRR precision LDO, 10-Lead 3mm x 3mm DFN (DD), exposed pad (pin 11) = GND. Datasheet-faithful typical-application circuit. U1 footprint = the vendored REAL land pattern (footprints/LT3045_DFN10.kicad_mod — KiCad stock DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm, paste-subdivision apertures stripped so every pad is numbered 1-10 + EP 11). Pin numbers per the lt3045 recipe pin_map (DFN/DD): VIN=1, IN2=2, EN=3, PG=4, ILIM=5, PGFB=6, SET=7, GND=8, OUTS=9, OUT=10, EP=11=GND. Provenance: tests/datasets/lt3045.pdf (ADI LT3045 Rev D), PIN FUNCTIONS p12-13 + APPLICATIONS INFORMATION p15-22.",
+  "board": { "layers": 2, "fab_profile": "jlcpcb_2layer" },
+  "parts": [
+    { "ref": "U1", "value": "LT3045", "footprint": "LT3045_DFN10", "symbol": "Connector_Generic:Conn_01x11" },
+    { "ref": "C1", "value": "4.7uF", "footprint": "0805" },
+    { "ref": "C2", "value": "10uF",  "footprint": "0805" },
+    { "ref": "C3", "value": "4.7uF", "footprint": "0603" },
+    { "ref": "R1", "value": "33k",   "footprint": "0402" },
+    { "ref": "R2", "value": "3.32k", "footprint": "0402" },
+    { "ref": "R3", "value": "100k",  "footprint": "0402" },
+    { "ref": "R4", "value": "10k",   "footprint": "0402" },
+    { "ref": "R5", "value": "100k",  "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["U1","1"], ["U1","2"], ["U1","3"], ["C1","1"]] },
+    { "name": "VOUT", "nodes": [["U1","10"], ["U1","9"], ["C2","1"], ["R3","1"], ["R5","1"]] },
+    { "name": "SET",  "nodes": [["U1","7"], ["R1","1"], ["C3","1"]] },
+    { "name": "ILIM", "nodes": [["U1","5"], ["R2","1"]] },
+    { "name": "PGFB", "nodes": [["U1","6"], ["R3","2"], ["R4","1"]] },
+    { "name": "PG",   "nodes": [["U1","4"], ["R5","2"]] },
+    { "name": "GND",  "nodes": [["U1","8"], ["U1","11"],
+                                 ["C1","2"], ["C2","2"], ["C3","2"],
+                                 ["R1","2"], ["R2","2"], ["R4","2"]] }
+  ]
+}

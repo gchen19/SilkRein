@@ -1,0 +1,5 @@
+{
+ "b1_pair_01": "The two layouts look essentially identical: same placement, same fan-out routing on F.Cu and the same B.Cu ground and power routing, with no visible differences in shorts, unrouted nets, decoupling or crystal placement.",
+ "b1_pair_02": "The two layouts look identical in placement, routing, vias, and ground pour on all layers, so neither has a manufacturability or electrical advantage.",
+ "b1_pair_04": "The two layouts look identical in placement, routing, vias and silkscreen, and I can see no meaningful difference in manufacturability, electrical quality or craft."
+}

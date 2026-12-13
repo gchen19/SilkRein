@@ -1,0 +1,8 @@
+{
+ "b5_pair_89": "RIGHT is slightly clearer. Its SW and EN net labels sit at the ends of their stubs rather than on top of the wires, and C2's 22uF value is placed clear of the wire instead of overlapping it. The RSEL and VOUT labels still crowd the U1 pins in both drawings, and RIGHT's EN label sits very close to the ground wire.",
+ "b5_pair_90": "The two drawings are otherwise identical, but in RIGHT the VIN label sits on top of the green wire and is struck through by it, making it harder to read; in LEFT it sits cleanly beside the wire end.",
+ "b5_pair_91": "In LEFT the receiver's VCC label sits on top of its power arrow and wire, making it hard to read. RIGHT places VCC cleanly beside the arrow; the rest of the two drawings is identical.",
+ "b5_pair_92": "The drawings are otherwise identical, but in RIGHT the C2 value label '1uF' touches the ground wire below C2, which hurts legibility. In LEFT that label sits clear to the right, beside the capacitor.",
+ "b5_pair_93": "RIGHT has more misleading overlaps: its DISCH net label sits on U1's pin 7 number and pin name, the TIMING label at pin 2 has the wire running through its text, and C1's 15nF value overlaps its wire. LEFT keeps these labels mostly clear, though it shares the TIMING/THRES overlap at pin 6.",
+ "b5_pair_94": "LEFT keeps each VDD label cleanly above its arrow and draws the C4 power flag as a separate diamond. In RIGHT the VDD labels sit off to the side of their arrows, and the C4 VDD arrow overlaps its power-flag diamond into an ambiguous, cluttered mark."
+}

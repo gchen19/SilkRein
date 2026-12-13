@@ -1,0 +1,46 @@
+{
+  "_readme": [
+    "Issue #745 -- the substrate each antenna footprint was drawn for.",
+    "",
+    "Keyed by KiCad `Lib:Footprint` id. Values follow the property convention in",
+    "`kicad_mcp/analysis/antenna_substrate.py` (SUBSTRATE_KEYS), so an entry here",
+    "and a footprint stamped with `stamp_reference_substrate` parse identically.",
+    "",
+    "RULES FOR ADDING AN ENTRY -- these are the point of the file, not decoration:",
+    "  1. Every number must come from a vendor document, and Antenna_Ref_Source must",
+    "     name it precisely enough that a reader can re-fetch it and check.",
+    "  2. If you cannot source a value, write \"unknown\". Do NOT guess, and do NOT",
+    "     back-solve it from the footprint's copper -- a design frequency inferred",
+    "     from geometry is plausible and unfalsifiable, which is the exact failure",
+    "     mode #583 spent three slices learning to distrust.",
+    "  3. Antenna_Ref_Board_mm is copper + dielectric, solder mask excluded.",
+    "     Antenna_Ref_Dielectric_mm is dielectric only, and is \"unknown\" whenever",
+    "     the vendor quotes a finished board thickness without itemising the stack."
+  ],
+  "footprints": {
+    "RF_Antenna:Texas_SWRA117D_2.4GHz_Left": {
+      "Antenna_Ref_Board_mm": "1.14",
+      "Antenna_Ref_Dielectric_mm": "1.00",
+      "Antenna_Ref_Eps_R": "4.5",
+      "Antenna_Design_F0_Hz": "2.45e9",
+      "Antenna_Ref_Stackup": "4-layer FR4, dielectrics 0.25 / 0.50 / 0.25 mm nominal (L1-L2 / L2-L3 / L3-L4), 35 um Cu per layer, er 4.5",
+      "Antenna_Ref_Source": "TI SWRC062C 'CC2511 USB Dongle Reference Design' (swrc062c.zip, sha256 554fc9527ba4ad0b35172b1771f4ba9f188725a3e7618560daa51b2f746c2689), file CC2511_USB_Dongle_Reference_Design_readme_1_3.txt rev 1.3 2007-10-08, PCB DESCRIPTION block: '1-2 LAYER PCB 0.25 MM NOMINAL / 2-3 LAYER PCB 0.50 MM NOMINAL / 3-4 LAYER PCB 0.25 MM NOMINAL / THICKNESS FR4 WITH 35um Cu PER LAYER / Dielectric constant for FR4 is 4.5'. This is the readme SWRA117D 4.3 defers to -- the same zip carries IFA_USB.spl and IFA_USB.dxf, the antenna artwork files 4.3 names. Board_mm = 0.25+0.50+0.25 dielectric + 4x0.035 Cu = 1.14 mm (derived; the readme quotes layer-pair separations, and whether a '0.25 MM NOMINAL' pair thickness includes the foil is not stated, so read Board_mm as 1.14 +/- 0.07). f0 from SWRA117D rev D section 3: 'The IFA was designed to match an impedance of 50 ohm at 2.45 GHz'. Sourced 2026-08-03 via curl + pdftotext -layout, not model recall."
+    },
+    "RF_Antenna:Texas_SWRA117D_2.4GHz_Right": {
+      "Antenna_Ref_Board_mm": "1.14",
+      "Antenna_Ref_Dielectric_mm": "1.00",
+      "Antenna_Ref_Eps_R": "4.5",
+      "Antenna_Design_F0_Hz": "2.45e9",
+      "Antenna_Ref_Stackup": "4-layer FR4, dielectrics 0.25 / 0.50 / 0.25 mm nominal (L1-L2 / L2-L3 / L3-L4), 35 um Cu per layer, er 4.5",
+      "Antenna_Ref_Source": "Same reference design as RF_Antenna:Texas_SWRA117D_2.4GHz_Left -- the two KiCad footprints are the same TI SWRA117D IFA_USB artwork mirrored, and both carry the swra117d.pdf URL in their descr. See the Left entry for the full citation chain (TI SWRC062C readme rev 1.3 + SWRA117D rev D section 3). The substrate does not change with the mirroring."
+    },
+    "RF_Antenna:Texas_SWRA416_868MHz_915MHz": {
+      "Antenna_Ref_Board_mm": "0.8",
+      "Antenna_Ref_Dielectric_mm": "unknown",
+      "Antenna_Ref_Eps_R": "unknown",
+      "Antenna_Design_F0_Hz": "868e6",
+      "Antenna_Ref_Stackup": "CC110L EM 868/915 MHz reference design, 0.8 mm FR4, 2 copper layers used by the antenna (top + bottom, stitched with 0.38 mm vias); layer count and dielectric breakdown not published",
+      "Antenna_Ref_Source": "TI SWRA416 (Design Note DN038) 'Miniature Helical PCB Antenna for 868 MHz or 915/920 MHz', section 3.1: 'PCB board thickness for the CC110L EM 868 / 915 MHz reference design [3] is 0.8 mm. Another PCB thickness can be used but then the antenna match must be re-calculated.' Section 4 adds: 'The same match has been tested at 1.24 mm thick PCB and the performance was still good but generally if the PCB thickness is changed then the antenna match should be re-calculated.' er is DECLARED-UNKNOWN: SWRA416 names the material only as FR4 (abbreviation table) and never prints a permittivity, and the dielectric breakdown is not published either, so Dielectric_mm is unknown rather than 0.8-minus-a-guessed-foil-thickness. f0 = 868 MHz, the frequency the reference antenna is matched at (section 7.2 heading: 'CTIA OTA REPORT - 915 MHZ (ANTENNA MATCHED AT 868 MHZ)'); the same footprint is usable at 915/920 MHz with a re-calculated match. Sourced 2026-08-03 via curl + pdftotext -layout, not model recall."
+    }
+  }
+}

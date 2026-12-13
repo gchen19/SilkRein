@@ -1,0 +1,19 @@
+{
+ "b1_pair_01": "LEFT runs long vertical wires through several decoupling capacitor bodies, which misleads about connectivity, and its xtal sheet has large overlaps and a looping detour. RIGHT is also cluttered in the cap cluster, but its connectivity is less misleading and the parts are kept more separate.",
+ "b1_pair_02": "RIGHT is crammed into a tiny area with many overlapping labels: LED_STAT over R9, QSPI_SS over 330, and GREEN over +3V3. Its wires also run through net labels, making connectivity ambiguous. LEFT has a few flaws (the CS wire passing the QSPI labels, RUN overlapping 10k) but is far more legible and better organised into blocks.",
+ "b1_pair_03": "The two drawings look identical. They share the same flaws: the GPIO15 and RUN labels overlap pin numbers and the connector bodies, and the same long VBUS wire detours outside the frame.",
+ "b1_pair_04": "RIGHT is cramped, with many text collisions (AMS1117-3.3 over the 10uF value, USB_DM over a USB_CONN_DP label, USBLC6-2SC6 over the VBUS label, 1k over LED_PWR). LEFT has only minor flaws, such as CC1 near R2 and a label crossing the sheet border, and keeps its blocks clearer.",
+ "b1_pair_05": "The LEFT and RIGHT drawings look identical, with the same wiring, symbols, power flags and label placement, so neither communicates the circuit better.",
+ "b1_pair_06": "The two drawings are identical. In both, the LOAD_B wire runs vertically through the SIG label body, so neither has an advantage.",
+ "b1_pair_07": "The two drawings are effectively identical. Both route the pin-2 wire up through the end of the SIG_AB label to reach SIG_LOCAL_B, so they share the same flaw, and their part placement and text are the same.",
+ "b1_pair_08": "The two drawings are identical in layout, wiring and label placement, so neither communicates the circuit better.",
+ "b1_pair_09": "The two drawings are essentially identical: same placement, same wiring, and the same flaws (the SIG_BUS label overlapping R3's lead, and a wire running alongside R3's body), so neither communicates the circuit better.",
+ "b1_pair_10": "The two drawings look identical: the same +3V3 symbol at the top pin, the same ground symbol pointing left at the bottom pin, the same no-connect markers, and the same reference and value placement, so neither communicates the circuit better.",
+ "b1_pair_11": "The two drawings look identical. Both share the same flaw: the green wire from pin 2 runs up through the end of the SIG_AB label's outline, which makes it look connected to SIG_AB. The layout, labels and text placement are otherwise the same in both.",
+ "b1_pair_12": "Both drawings appear identical, with the same symbol placement, wiring, power and ground symbols, no-connect markers and text positions, so neither communicates the circuit better.",
+ "b1_pair_13": "The two drawings are effectively identical: the same layout, the same routing (including the wire crossing the SIG label) and the same text placement, so neither communicates the circuit better.",
+ "b1_pair_14": "The two drawings are identical. Both have the same flaw: the green wire from pin 2 runs up through the SIG_AB label body, which makes the connectivity ambiguous in each.",
+ "b1_pair_15": "The two drawings look identical: the same +3V3 and ground connections, the same no-connect markers, and the same label placement, so neither communicates the circuit better.",
+ "b1_pair_16": "Both drawings are identical: the same connector with the +3V3 symbol at the top pin, the ground symbol at the bottom pin, no-connect marks on the remaining pins, and the same label placement, so there is no meaningful difference.",
+ "b1_pair_17": "The two drawings look identical in layout, labels and wiring, so neither communicates the circuit better."
+}

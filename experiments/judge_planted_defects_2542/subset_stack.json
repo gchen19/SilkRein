@@ -1,0 +1,19 @@
+{
+ "rp2040_min": [
+  "open_net__long",
+  "open_net__short",
+  "decap_far__10mm",
+  "gnd_pour_removed__all"
+ ],
+ "daq_node": [
+  "open_net__long",
+  "open_net__short",
+  "decap_far__10mm",
+  "decap_far__20mm",
+  "xtal_far__far",
+  "gnd_pour_removed__all",
+  "gnd_cut_usb__slot",
+  "signal_on_plane__4_tracks",
+  "extra_vias__12"
+ ]
+}

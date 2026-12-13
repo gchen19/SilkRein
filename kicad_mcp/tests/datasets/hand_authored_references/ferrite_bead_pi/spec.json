@@ -1,0 +1,35 @@
+{
+  "_comment": "FERRITE-BEAD PI (supply filter) motif fixture -- the canonical 'quiet rail' network feeding an analog/ADC supply pin (research note design/greenfield/motif_library/research/rc_rlc_filters.md sec.1, ranked #1). A series ferrite bead FB1 sits on the supply rail between +3V3 (RAIL_IN) and AVDD (RAIL_OUT), with a shunt Device:C to GND on EACH side: C1 on the +3V3 input node, C2 on the AVDD output node. U1 is the downstream consumer (an ADC stand-in) whose AVDD supply pin sits on the filtered rail. The motif must: draw FB1 horizontal on the L->R rail (signal flow IN->OUT), drop a shunt cap vertically to a GND power symbol under EACH rail node, resolve pins by NET ROLE, claim only the internal SIGNAL rail node(s) in handled_nets (NEVER GND -> leave it to the power-symbol router, like decoupler.py), and leave the recognised supply rail (+3V3) to the generic power router so it keeps its rail glyph. Recognizer: a 2-pin ferrite-bead-family series element between two non-GND rails, each rail also carrying a shunt cap to GND (distinguishes from a plain decap pair -- which has no series bead -- and from an LC output filter -- which uses a power Device:L on a switch node, not a bead). The bead lib_id is resolved via the catalog (Device:FerriteBead resolves in this KiCad 10 install; the underscore Device:Ferrite_Bead does not). Pin map: U1 1=AVDD (filtered supply), 8=GND.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "FB1", "value": "600R@100MHz",
+      "symbol": "Device:FerriteBead", "footprint": "Inductor_SMD:L_0603_1608Metric",
+      "subsystem": "afe", "sheet": "main",
+      "at_mm": [108.0, 90.0], "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Series ferrite bead on the analog supply rail. +3V3 -> AVDD; horizontal, L->R." },
+    { "ref": "C1", "value": "1uF",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "afe", "sheet": "main",
+      "at_mm": [100.0, 96.0],
+      "role": "filter",
+      "purpose": "Input shunt cap. +3V3 -> GND; hangs vertically below the +3V3 node to a GND symbol." },
+    { "ref": "C2", "value": "100nF",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "afe", "sheet": "main",
+      "at_mm": [116.0, 96.0],
+      "role": "filter",
+      "purpose": "Output shunt cap. AVDD -> GND; hangs vertically below the AVDD node to a GND symbol, nearest the consumer." },
+
+    { "ref": "U1", "value": "ADC",
+      "symbol": "Connector_Generic:Conn_01x08", "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "afe", "sheet": "main",
+      "at_mm": [130.0, 90.0],
+      "purpose": "Downstream ADC consumer (interface stand-in). Pin 1=AVDD (filtered supply), 8=GND." }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["FB1", "1"], ["C1", "1"]] },
+    { "name": "AVDD", "nodes": [["FB1", "2"], ["C2", "1"], ["U1", "1"]] },
+    { "name": "GND",  "nodes": [["C1", "2"], ["C2", "2"], ["U1", "8"]] }
+  ]
+}

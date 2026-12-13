@@ -1,0 +1,59 @@
+{
+  "part": "lm2662",
+  "source": "lm2662 hand-authored GOOD board",
+  "ic_ref": "U1",
+  "ic_half": 3.3044,
+  "poses": {
+    "C1": {
+      "ref": "C1",
+      "net_role": "CAP+",
+      "role": "decouple",
+      "ic_pin": "2",
+      "footprint": "0805",
+      "rel": [
+        -5.1,
+        0.6975
+      ],
+      "angle_deg": 187.79,
+      "radius_norm": 1.5578,
+      "rot_deg": -90.0,
+      "active_pad": "1",
+      "active_gap": 0.925
+    },
+    "C3": {
+      "ref": "C3",
+      "net_role": "V+",
+      "role": "decouple",
+      "ic_pin": "8",
+      "footprint": "0805",
+      "rel": [
+        3.85,
+        -3.5025
+      ],
+      "angle_deg": 42.29,
+      "radius_norm": 1.5751,
+      "rot_deg": 0.0,
+      "active_pad": "1",
+      "active_gap": 0.5975
+    },
+    "C2": {
+      "ref": "C2",
+      "net_role": "OUT",
+      "role": "output",
+      "ic_pin": "5",
+      "footprint": "0805",
+      "rel": [
+        4.75,
+        1.4975
+      ],
+      "angle_deg": 342.5,
+      "radius_norm": 1.5072,
+      "rot_deg": 90.0,
+      "active_pad": "1",
+      "active_gap": 0.575
+    }
+  },
+  "columns": [],
+  "chains": [],
+  "interchangeable": []
+}

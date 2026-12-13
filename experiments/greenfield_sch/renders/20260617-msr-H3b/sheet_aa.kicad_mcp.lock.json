@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "parts": {
+    "U1": {
+      "at_mm": [
+        101.6,
+        50.0
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "101.6000/50.0000/0.0"
+    }
+  }
+}

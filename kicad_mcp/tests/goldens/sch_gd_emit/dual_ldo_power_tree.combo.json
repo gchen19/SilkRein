@@ -1,0 +1,7 @@
+{
+  "combo": {
+    "align_decaps": true,
+    "cap_caption_decrowd": true,
+    "decap_anchor": true
+  }
+}

@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "RIGHT sits USB-C and every connector on the board edge and clusters the analog section away from the MCU. LEFT is densely tangled, with the USB-C connector not at the edge, J3/SWD stranded mid-board and many crossing tracks and vias near the MCU, which suggests a higher risk of manufacturability problems.",
+ "b1_pair_02": "The two layouts look essentially identical in placement, routing, decoupling and connector positions. I could not make out any meaningful difference in function, manufacturability or craft.",
+ "b1_pair_03": "RIGHT packs parts so tightly around U1/U2 that footprints and silkscreen overlap, which risks shorts and makes it hard to build. LEFT is orderly, readable and routed cleanly, despite being larger and having an odd pour void near the regulator.",
+ "b1_pair_04": "The two layouts look essentially identical: same placement, routing, decoupling, crystal position and connector arrangement, with no meaningful difference visible in function or craft.",
+ "b1_pair_05": "LEFT keeps the RP2040 decoupling caps and crystal clustered tightly around U1 on a compact, orderly board, though its silkscreen there is crowded. RIGHT scatters several 100nF caps (C16, C1) far from the IC and spreads parts loosely over a larger board with longer tracks.",
+ "b1_pair_06": "The two layouts look essentially identical in placement, routing, vias and pours, with no visible difference in manufacturability, electrical quality or craft."
+}

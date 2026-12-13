@@ -1,0 +1,37 @@
+{
+  "_comment": "TPS61235P / TPS61236P boost — the AGND/PGND GROUND SPLIT variant (Phase 17 T5a) of the boost recipe, transcribed from datasheet SLVSCK4A section 11: 'separate the analog (AGND) and power (PGND) grounds, joined at a single point near the IC'. UNLIKE the main tps61235.json (a 4-layer PDN stack: PGND planes on In1+B.Cu, SW dropped to In2), this is a SINGLE-GROUND-PLANE / 2-LAYER grounding strategy: GND is poured as ONE slotted F.Cu plane so the slot genuinely steers the power-return current. The two strategies are mutually exclusive — a slot on F.Cu is electrically meaningless if a solid inner/bottom GND plane bypasses it (the inner plane carries the return under the analog region once stitch-vias route), so the split needs the slotted plane to be the SOLE GND return. The slot isolates the analog domain — the AGND pad (pin 5) + the CC compensation network's grounds (the R-C on the CC pin) — from the power return (PGND pin 1 + the input/output caps), leaving the two halves joined only at a single-point tie. The CC compensation resistor is anchored near the CC pin (role=resistor) so the analog cluster co-locates (without it the resistor floats far away and the slot can't cleanly isolate the domain). tie_pad names the output bulk cap's ground (C2.2) as the star-ground point: that is the one board-specific field — a deliberate star-ground design choice — and it should match the grading reference. Proven on the GENUINE part (real RWL0009A footprint + real TPS61235PRWLR symbol): the necktie slot couples ~49% less power-return current into the analog reference than the equivalent solid F.Cu plane (grade_ground_coupling Z_t), DRC error-clean. See tests/test_tps61235_split.py.",
+  "name": "TPS61235P/TPS61236P boost — AGND/PGND ground split",
+  "part_match": { "value_regex": "TPS6123[56]" },
+  "pin_map": {
+    "VIN": "3",
+    "SW": "2",
+    "VOUT": "9",
+    "PGND": "1",
+    "AGND": "5",
+    "FB": "6",
+    "CC": "4",
+    "EN": "7",
+    "INACT": "8"
+  },
+  "companions": [
+    { "net_role": "VOUT", "role": "output", "side": "near", "max_dist_mm": 1.5, "order": 0, "side_hint": "E" },
+    { "net_role": "VOUT", "role": "bulk",   "side": "near", "max_dist_mm": 2.0, "order": 1, "side_hint": "E" },
+    { "net_role": "VIN",  "role": "decouple", "side": "near", "max_dist_mm": 1.0, "side_hint": "W" },
+    { "net_role": "SW",   "role": "inductor", "side": "near", "max_dist_mm": 2.0, "side_hint": "N" },
+    { "net_role": "CC",   "role": "resistor", "side": "near", "max_dist_mm": 1.5, "order": 0, "side_hint": "S" },
+    { "net_role": "CC",   "role": "decouple", "side": "near", "max_dist_mm": 1.5, "order": 1, "side_hint": "S" }
+  ],
+  "hot_loop": ["VOUT", "PGND"],
+  "pours": [
+    { "net_role": "GND", "layers": ["F.Cu"], "shape": "slot",
+      "isolate_signal_roles": ["CC"], "isolate_ground_role": "AGND",
+      "tie_pad": "C2.2", "style": "solid" }
+  ],
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["VOUT", "PGND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "VIN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "CC", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "plane", "net": "GND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

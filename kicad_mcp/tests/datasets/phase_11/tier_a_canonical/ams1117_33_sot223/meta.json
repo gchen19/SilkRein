@@ -1,0 +1,17 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+  "part_number": "AMS1117-3.3",
+  "manufacturer": "Advanced Monolithic Systems (AMS)",
+  "package_family": "SOT-223",
+  "pin_count": 3,
+  "topology": "ldo_fixed",
+  "edge_case_tags": [
+    "fixed_output",
+    "minimal_bom"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Simplest possible app circuit: IN + 2 caps + OUT. Off-brand jellybean \u2014 no resolver; URL from vendor site (manual hint).",
+  "tier": "canonical"
+}

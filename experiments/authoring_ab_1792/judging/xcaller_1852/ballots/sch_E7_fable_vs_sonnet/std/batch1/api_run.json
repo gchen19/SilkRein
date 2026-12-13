@@ -1,0 +1,426 @@
+{
+ "ballots": [
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_01.png",
+   "images": 1,
+   "input_tokens": 4164,
+   "judge": "j1",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 193,
+   "pair": "b1_pair_01",
+   "px_disk": [
+    3015,
+    1201
+   ],
+   "px_sent": [
+    2576,
+    1026
+   ],
+   "usd": 0.010258,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_03.png",
+   "images": 1,
+   "input_tokens": 3152,
+   "judge": "j1",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 658,
+   "pair": "b1_pair_03",
+   "px_disk": [
+    3060,
+    834
+   ],
+   "px_sent": [
+    2576,
+    702
+   ],
+   "usd": 0.012884,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_01.png",
+   "images": 1,
+   "input_tokens": 4164,
+   "judge": "j3",
+   "modality": "schematic",
+   "model": "claude-fable-5-1",
+   "output_tokens": 667,
+   "pair": "b1_pair_01",
+   "px_disk": [
+    3015,
+    1201
+   ],
+   "px_sent": [
+    2576,
+    1026
+   ],
+   "usd": 0.037495,
+   "worst_case_usd": 0.231045
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_04.png",
+   "images": 1,
+   "input_tokens": 5521,
+   "judge": "j3",
+   "modality": "schematic",
+   "model": "claude-fable-5-1",
+   "output_tokens": 126,
+   "pair": "b1_pair_04",
+   "px_disk": [
+    3060,
+    3102
+   ],
+   "px_sent": [
+    1923,
+    1949
+   ],
+   "usd": 0.030755,
+   "worst_case_usd": 0.231045
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_02.png",
+   "images": 1,
+   "input_tokens": 4256,
+   "judge": "j3",
+   "modality": "schematic",
+   "model": "claude-fable-5-1",
+   "output_tokens": 495,
+   "pair": "b1_pair_02",
+   "px_disk": [
+    2970,
+    1201
+   ],
+   "px_sent": [
+    2576,
+    1041
+   ],
+   "usd": 0.033655,
+   "worst_case_usd": 0.231045
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_06.png",
+   "images": 1,
+   "input_tokens": 5544,
+   "judge": "j1",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 74,
+   "pair": "b1_pair_06",
+   "px_disk": [
+    2590,
+    1464
+   ],
+   "px_sent": [
+    2575,
+    1455
+   ],
+   "usd": 0.011828,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_05.png",
+   "images": 1,
+   "input_tokens": 5360,
+   "judge": "j1",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 407,
+   "pair": "b1_pair_05",
+   "px_disk": [
+    2723,
+    1464
+   ],
+   "px_sent": [
+    2576,
+    1384
+   ],
+   "usd": 0.01479,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_05.png",
+   "images": 1,
+   "input_tokens": 5360,
+   "judge": "j3",
+   "modality": "schematic",
+   "model": "claude-fable-5-1",
+   "output_tokens": 1054,
+   "pair": "b1_pair_05",
+   "px_disk": [
+    2723,
+    1464
+   ],
+   "px_sent": [
+    2576,
+    1384
+   ],
+   "usd": 0.05315,
+   "worst_case_usd": 0.231045
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_06_m.png",
+   "images": 1,
+   "input_tokens": 5544,
+   "judge": "j2_mirrored",
+   "modality": "schematic",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 119,
+   "pair": "b1_pair_06",
+   "px_disk": [
+    2590,
+    1464
+   ],
+   "px_sent": [
+    2575,
+    1455
+   ],
+   "usd": 0.006139,
+   "worst_case_usd": 0.046209
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_02_m.png",
+   "images": 1,
+   "input_tokens": 4256,
+   "judge": "j2_mirrored",
+   "modality": "schematic",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 101,
+   "pair": "b1_pair_02",
+   "px_disk": [
+    2970,
+    1201
+   ],
+   "px_sent": [
+    2576,
+    1041
+   ],
+   "usd": 0.004761,
+   "worst_case_usd": 0.046209
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_04.png",
+   "images": 1,
+   "input_tokens": 5521,
+   "judge": "j1",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 107,
+   "pair": "b1_pair_04",
+   "px_disk": [
+    3060,
+    3102
+   ],
+   "px_sent": [
+    1923,
+    1949
+   ],
+   "usd": 0.012112,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_01_m.png",
+   "images": 1,
+   "input_tokens": 4164,
+   "judge": "j2_mirrored",
+   "modality": "schematic",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 178,
+   "pair": "b1_pair_01",
+   "px_disk": [
+    3015,
+    1201
+   ],
+   "px_sent": [
+    2576,
+    1026
+   ],
+   "usd": 0.005054,
+   "worst_case_usd": 0.046209
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_05_m.png",
+   "images": 1,
+   "input_tokens": 5360,
+   "judge": "j2_mirrored",
+   "modality": "schematic",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 211,
+   "pair": "b1_pair_05",
+   "px_disk": [
+    2723,
+    1464
+   ],
+   "px_sent": [
+    2576,
+    1384
+   ],
+   "usd": 0.006415,
+   "worst_case_usd": 0.046209
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_03.png",
+   "images": 1,
+   "input_tokens": 3152,
+   "judge": "j3",
+   "modality": "schematic",
+   "model": "claude-fable-5-1",
+   "output_tokens": 1219,
+   "pair": "b1_pair_03",
+   "px_disk": [
+    3060,
+    834
+   ],
+   "px_sent": [
+    2576,
+    702
+   ],
+   "usd": 0.046235,
+   "worst_case_usd": 0.231045
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_06.png",
+   "images": 1,
+   "input_tokens": 5544,
+   "judge": "j3",
+   "modality": "schematic",
+   "model": "claude-fable-5-1",
+   "output_tokens": 1224,
+   "pair": "b1_pair_06",
+   "px_disk": [
+    2590,
+    1464
+   ],
+   "px_sent": [
+    2575,
+    1455
+   ],
+   "usd": 0.05832,
+   "worst_case_usd": 0.231045
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_02.png",
+   "images": 1,
+   "input_tokens": 4256,
+   "judge": "j1",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 210,
+   "pair": "b1_pair_02",
+   "px_disk": [
+    2970,
+    1201
+   ],
+   "px_sent": [
+    2576,
+    1041
+   ],
+   "usd": 0.010612,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_04_m.png",
+   "images": 1,
+   "input_tokens": 5521,
+   "judge": "j2_mirrored",
+   "modality": "schematic",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 134,
+   "pair": "b1_pair_04",
+   "px_disk": [
+    3060,
+    3102
+   ],
+   "px_sent": [
+    1923,
+    1949
+   ],
+   "usd": 0.006191,
+   "worst_case_usd": 0.046209
+  },
+  {
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "failure": null,
+   "image": "b1_pair_03_m.png",
+   "images": 1,
+   "input_tokens": 3152,
+   "judge": "j2_mirrored",
+   "modality": "schematic",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 116,
+   "pair": "b1_pair_03",
+   "px_disk": [
+    3060,
+    834
+   ],
+   "px_sent": [
+    2576,
+    702
+   ],
+   "usd": 0.003732,
+   "worst_case_usd": 0.046209
+  }
+ ],
+ "runs": [
+  {
+   "ask": "Compare LEFT and RIGHT in this image. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_019Jg6zPBEeY4Xvfi7tpKQAc",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j1": "claude-opus-5-5",
+    "j2_mirrored": "claude-sonnet-5-5",
+    "j3": "claude-fable-5-1"
+   },
+   "max_tokens": 8000,
+   "requests": 18,
+   "system_sha256": {
+    "schematic": "36dff9da6bf3fa7f818ffc86e8afed6b575593ae7695c529b0dfc2a0929294d1"
+   },
+   "tiles": false,
+   "worst_case_usd": 2.218032
+  }
+ ],
+ "usd_by_judge": {
+  "j1": 0.07248399999999999,
+  "j2_mirrored": 0.032292,
+  "j3": 0.25961
+ },
+ "usd_total": 0.364386
+}

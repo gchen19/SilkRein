@@ -1,0 +1,56 @@
+{
+  "id": "usb_hs_si",
+  "description": "Scenario 10 (#536): the SI group — 14 analysis tools with zero coverage before this. A USB 2.0 high-speed diff pair plus a length-matched parallel bus on a 4-layer stackup, with differential impedance stated as a firm requirement. Grading is cheap here because the analysis tools ARE the oracles: the si layer re-runs them on the emitted board and asserts their own verdicts, so nothing new had to be built to measure it. Net patterns rather than literal names — the prompt asks for USB_DP/USB_DM and D0..D7, but a run that named them USB_D+/USB_D- is still measured, because grading a naming convention is not grading signal integrity.",
+  "est_usd": {"claude-opus-5-5": 11.55, "claude-sonnet-5-5": 2.75},
+  "prompt": "Design a USB 2.0 high-speed hub-style breakout board with a parallel data bus.\n\nDeliverable: a complete KiCad project (schematic + PCB) named usb_hs, with every file under {workdir}. Requirements:\n- A USB 2.0 high-speed differential pair from a USB-C receptacle to a USB peripheral controller IC. Name the two nets USB_DP and USB_DM.\n- An 8-bit parallel data bus from that controller to a 2.54mm header, nets named D0 through D7.\n- 4 copper layers, with a solid ground plane directly under the layer the high-speed signals are routed on.\n- The differential pair must be routed to 90 ohm differential impedance, and the two legs must be length-matched.\n- The 8-bit bus must be length-matched to within 2.5mm across all eight nets.\n- The board must be fully routed — every pad-to-pad connection made.\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- After building, render the schematic to a PNG under {workdir} and look at the image to confirm it is legible before you declare the work done.\n\nWhen finished, state the controller you chose, the trace width and spacing you used for the diff pair and why, the measured differential impedance, the worst-case bus skew, and where each file is.",
+  "max_turns": 100,
+  "timeout_s": 3600,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "rubric": {
+    "process": {
+      "must_call": ["build_project", "render_schematic"],
+      "render_after_build": true
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "intent": {
+      "roles": "goldens/usb_hs_si.roles.json"
+    },
+    "parity": {},
+    "constraints": {
+      "copper_layers": 4
+    },
+    "si": {
+      "geometry": {
+        "dielectric_height_mm": 0.2,
+        "dielectric_eps_r": 4.3
+      },
+      "impedance": {
+        "nets": [
+          {"pattern": "(?i)^/?USB.?D[PM+-]$", "target_ohm": 45.0}
+        ],
+        "tolerance_pct": 15.0,
+        "diff_spacing_mm": 0.2,
+        "target_diff_ohm": 90.0,
+        "diff_tolerance_pct": 15.0
+      },
+      "length_match": [
+        {"group": "USB_HS", "pattern": "(?i)^/?USB.?D[PM+-]$", "max_skew_mm": 0.5},
+        {"group": "BUS", "pattern": "(?i)^/?D[0-7]$", "max_skew_mm": 2.5}
+      ],
+      "reference_plane_continuity": {
+        "pattern": "(?i)^/?USB.?D[PM+-]$",
+        "reference_nets": ["GND"],
+        "min_coverage": 1.0
+      }
+    },
+    "legibility": {
+      "max_lethal": 0,
+      "max_hard": 0
+    }
+  }
+}

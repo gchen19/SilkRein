@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "mcu_bus_crossing",
+ "spec": "datasets/trace_vs_body/mcu_bus_crossing.spec.json",
+ "spec_sha256": "0a71fcd39e8ec0520d0616d03551077c5e73e7b9620f1a980098393d39dab4d1"
+}

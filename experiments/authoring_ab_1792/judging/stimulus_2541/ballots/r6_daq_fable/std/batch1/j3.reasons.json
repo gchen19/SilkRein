@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "Both layouts appear identical across all five layers\u2014same placement, same routing, same vias and pours\u2014with no discernible difference in function, electrical quality, or craft.",
+ "b1_pair_02": "Both sides show the same placement, same 4-layer stackup with identical GND/power inner planes, and essentially the same top/bottom routing (same wide B.Cu power trace, same bus fan-out), with no visible unrouted or shorted nets or meaningful quality differences.",
+ "b1_pair_03": "Both layouts are essentially identical in placement, routing on all four copper layers, via count and pours; no meaningful functional, electrical or craft difference is discernible.",
+ "b1_pair_04": "RIGHT has much more orderly routing with fewer long chaotic diagonal traces, connectors (SWD, USB, VIN, ANALOG_IN) on board edges, and a tidier power section; LEFT's front/back copper is tangled with long diagonal bus runs crisscrossing the board and the SWD header stranded mid-board.",
+ "b1_pair_05": "Both layouts are essentially identical in placement, routing, layer usage and via count; any differences are minor trace jogs with no meaningful electrical or manufacturability impact.",
+ "b1_pair_06": "RIGHT is a compact 4-layer layout with solid inner ground/power planes and decoupling clustered at the MCU, while LEFT wastes its inner layers (no planes), spreads parts over a huge board with long orthogonal runs and places its 100nF decoupling caps in a grid far from the IC pins."
+}

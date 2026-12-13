@@ -1,0 +1,23 @@
+{
+  "pair_01": "Same scattered decoupling caps with the same odd C10/C11-C13 wire loops on both sides; only positions shuffled, no real difference.",
+  "pair_02": "LEFT scatters caps with long part-number strings overlapping refs and wires (C195/C203/C201 cluster); RIGHT groups caps on labelled P1V2/P2V5/GND rails and is readable despite minor value overlap at row ends.",
+  "pair_03": "LEFT buries U1/U4 pin names under net labels and routes wires through text; RIGHT reads cleanly with pins labelled, despite a few floating net labels at the far right.",
+  "pair_04": "LEFT scatters parts far from their ICs with net labels overlapping U3 pins; RIGHT shows USB -> charger -> boost flow left to right with legible labels.",
+  "pair_05": "LEFT strews the SIC431 support parts across the sheet with labels over wires and MODE pins; RIGHT clusters them around U75 with only minor ref overlaps (R309/R310, C371/C372).",
+  "pair_06": "LEFT overlaps cap refs/values at top-left and net labels over U5 pin names (POL_N/CC_POL); RIGHT lines caps up and keeps U5 pins legible.",
+  "pair_07": "LEFT is a clean 3x2 grid of identical load switches; RIGHT scatters them with 'VOUT' pin names stacked on each other on every IC.",
+  "pair_08": "LEFT scatters caps and overlaps R39/R40/R73 labels with Net-(U6-EN)/+5VBAT text around U6; RIGHT centres U6 with input caps in a row and the FB divider readable.",
+  "pair_09": "LEFT draws the oscillator and four LEDs cleanly; RIGHT is cropped with annotation text overlapping and a rotated R47 cut off at the edge.",
+  "pair_10": "LEFT stacks +5V/+3V3 power symbols over the EN labels at the ON/OFF pin so the supply looks attached to the wrong pin; RIGHT grid is clean with GND and caps placed.",
+  "pair_11": "LEFT lines up USB, pull-ups, caps and mounting holes in rows; RIGHT scatters them with SW101 overlapping H103/nRPIBOOT text and D+/D- wires looping around the connector.",
+  "pair_12": "Essentially identical layouts (same cap chain, same J701 pin-label overlaps); only trivial positional differences.",
+  "pair_13": "LEFT fans out the eight pull-ups readably; RIGHT crams them rotated and overlapping into an unreadable staircase.",
+  "pair_14": "LEFT runs long off-sheet wires to a vertical LED column; RIGHT gives each LED its own resistor with LC labels in a readable grid.",
+  "pair_15": "LEFT is a jumble of overlapping refs, values and net labels with U12/U76/U60 scattered; RIGHT shows three clean titled DC/DC blocks.",
+  "pair_16": "LEFT places TVS diodes inconsistently with long detour wires per connector; RIGHT repeats a tidy identical connector+TVS cell seven times.",
+  "pair_17": "LEFT organises U6 with input/output caps in rows and the divider below; RIGHT scatters parts with R40/R73/VSET/Net-(U6-EN) labels overlapping.",
+  "pair_18": "RIGHT wires C8 in series between VBUSOUT and L1 which misreads the power chain, and overlaps C4/C6/VSYS at top; LEFT keeps VOUT2->L1->VDD clear despite overlapping labels on the left pins.",
+  "pair_19": "RIGHT stacks +3.3V/+1V8 power symbols over the VCC33/VCC18 pin numbers so they are unreadable; LEFT groups supplies and caps cleanly per rail.",
+  "pair_20": "LEFT keeps signals left, socket central, regulator below with legible pins; RIGHT mirrors the socket and crowds NC/PET pin labels and the regulator pins.",
+  "pair_21": "LEFT is a consistent column of USB connectors each with its TVS pair; RIGHT scatters the same cells with long detour wires and inconsistent TVS placement."
+}

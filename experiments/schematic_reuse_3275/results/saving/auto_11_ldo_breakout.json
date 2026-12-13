@@ -1,0 +1,67 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/ldo_breakout.t0/ldo_breakout/20261204_124151Z_claude-opus-5-5_0a53dcb9e_mon3s8u3",
+ "scenario": "ldo_breakout",
+ "arm": "auto",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 0.0,
+   "eval_ok": false,
+   "eval_passes": null,
+   "ok": false,
+   "error": null,
+   "how": null,
+   "sheets": null,
+   "reused_1231": null,
+   "passes": null,
+   "cpu_s": 0.0,
+   "wall_s": 0.0,
+   "load": 17.4
+  },
+  {
+   "n": 1,
+   "eval_s": 34.8,
+   "eval_ok": true,
+   "eval_passes": 31,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 31,
+   "cpu_s": 42.6,
+   "wall_s": 42.7,
+   "load": 17.0
+  },
+  {
+   "n": 2,
+   "eval_s": 31.4,
+   "eval_ok": true,
+   "eval_passes": 30,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 30,
+   "cpu_s": 47.9,
+   "wall_s": 48.0,
+   "load": 16.6
+  },
+  {
+   "n": 3,
+   "eval_s": 31.8,
+   "eval_ok": true,
+   "eval_passes": 29,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 29,
+   "cpu_s": 49.4,
+   "wall_s": 49.5,
+   "load": 16.2
+  }
+ ]
+}

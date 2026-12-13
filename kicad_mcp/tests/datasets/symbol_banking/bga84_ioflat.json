@@ -1,0 +1,429 @@
+{
+ "_comment": "Golden pinout fixture for #87 session 2: BGA-style flat IO numbering. IO_0..IO_63 is ONE oversized flat group -> paginates into 48+16 chunks (one IO unit each); ball designators exercise natural_pin_key ordering; NC balls land in the power unit.",
+ "part_number": "BGA84DEMO",
+ "package_family": "BGA-84",
+ "footprint_catalog_key": "BGA-84",
+ "pin_count": 84,
+ "pins": [
+  {
+   "number": "A1",
+   "name": "IO_0",
+   "function": "digital_io"
+  },
+  {
+   "number": "A2",
+   "name": "IO_1",
+   "function": "digital_io"
+  },
+  {
+   "number": "A3",
+   "name": "IO_2",
+   "function": "digital_io"
+  },
+  {
+   "number": "A4",
+   "name": "IO_3",
+   "function": "digital_io"
+  },
+  {
+   "number": "A5",
+   "name": "IO_4",
+   "function": "digital_io"
+  },
+  {
+   "number": "A6",
+   "name": "IO_5",
+   "function": "digital_io"
+  },
+  {
+   "number": "A7",
+   "name": "IO_6",
+   "function": "digital_io"
+  },
+  {
+   "number": "A8",
+   "name": "IO_7",
+   "function": "digital_io"
+  },
+  {
+   "number": "A9",
+   "name": "IO_8",
+   "function": "digital_io"
+  },
+  {
+   "number": "A10",
+   "name": "IO_9",
+   "function": "digital_io"
+  },
+  {
+   "number": "B1",
+   "name": "IO_10",
+   "function": "digital_io"
+  },
+  {
+   "number": "B2",
+   "name": "IO_11",
+   "function": "digital_io"
+  },
+  {
+   "number": "B3",
+   "name": "IO_12",
+   "function": "digital_io"
+  },
+  {
+   "number": "B4",
+   "name": "IO_13",
+   "function": "digital_io"
+  },
+  {
+   "number": "B5",
+   "name": "IO_14",
+   "function": "digital_io"
+  },
+  {
+   "number": "B6",
+   "name": "IO_15",
+   "function": "digital_io"
+  },
+  {
+   "number": "B7",
+   "name": "IO_16",
+   "function": "digital_io"
+  },
+  {
+   "number": "B8",
+   "name": "IO_17",
+   "function": "digital_io"
+  },
+  {
+   "number": "B9",
+   "name": "IO_18",
+   "function": "digital_io"
+  },
+  {
+   "number": "B10",
+   "name": "IO_19",
+   "function": "digital_io"
+  },
+  {
+   "number": "C1",
+   "name": "IO_20",
+   "function": "digital_io"
+  },
+  {
+   "number": "C2",
+   "name": "IO_21",
+   "function": "digital_io"
+  },
+  {
+   "number": "C3",
+   "name": "IO_22",
+   "function": "digital_io"
+  },
+  {
+   "number": "C4",
+   "name": "IO_23",
+   "function": "digital_io"
+  },
+  {
+   "number": "C5",
+   "name": "IO_24",
+   "function": "digital_io"
+  },
+  {
+   "number": "C6",
+   "name": "IO_25",
+   "function": "digital_io"
+  },
+  {
+   "number": "C7",
+   "name": "IO_26",
+   "function": "digital_io"
+  },
+  {
+   "number": "C8",
+   "name": "IO_27",
+   "function": "digital_io"
+  },
+  {
+   "number": "C9",
+   "name": "IO_28",
+   "function": "digital_io"
+  },
+  {
+   "number": "C10",
+   "name": "IO_29",
+   "function": "digital_io"
+  },
+  {
+   "number": "D1",
+   "name": "IO_30",
+   "function": "digital_io"
+  },
+  {
+   "number": "D2",
+   "name": "IO_31",
+   "function": "digital_io"
+  },
+  {
+   "number": "D3",
+   "name": "IO_32",
+   "function": "digital_io"
+  },
+  {
+   "number": "D4",
+   "name": "IO_33",
+   "function": "digital_io"
+  },
+  {
+   "number": "D5",
+   "name": "IO_34",
+   "function": "digital_io"
+  },
+  {
+   "number": "D6",
+   "name": "IO_35",
+   "function": "digital_io"
+  },
+  {
+   "number": "D7",
+   "name": "IO_36",
+   "function": "digital_io"
+  },
+  {
+   "number": "D8",
+   "name": "IO_37",
+   "function": "digital_io"
+  },
+  {
+   "number": "D9",
+   "name": "IO_38",
+   "function": "digital_io"
+  },
+  {
+   "number": "D10",
+   "name": "IO_39",
+   "function": "digital_io"
+  },
+  {
+   "number": "E1",
+   "name": "IO_40",
+   "function": "digital_io"
+  },
+  {
+   "number": "E2",
+   "name": "IO_41",
+   "function": "digital_io"
+  },
+  {
+   "number": "E3",
+   "name": "IO_42",
+   "function": "digital_io"
+  },
+  {
+   "number": "E4",
+   "name": "IO_43",
+   "function": "digital_io"
+  },
+  {
+   "number": "E5",
+   "name": "IO_44",
+   "function": "digital_io"
+  },
+  {
+   "number": "E6",
+   "name": "IO_45",
+   "function": "digital_io"
+  },
+  {
+   "number": "E7",
+   "name": "IO_46",
+   "function": "digital_io"
+  },
+  {
+   "number": "E8",
+   "name": "IO_47",
+   "function": "digital_io"
+  },
+  {
+   "number": "E9",
+   "name": "IO_48",
+   "function": "digital_io"
+  },
+  {
+   "number": "E10",
+   "name": "IO_49",
+   "function": "digital_io"
+  },
+  {
+   "number": "F1",
+   "name": "IO_50",
+   "function": "digital_io"
+  },
+  {
+   "number": "F2",
+   "name": "IO_51",
+   "function": "digital_io"
+  },
+  {
+   "number": "F3",
+   "name": "IO_52",
+   "function": "digital_io"
+  },
+  {
+   "number": "F4",
+   "name": "IO_53",
+   "function": "digital_io"
+  },
+  {
+   "number": "F5",
+   "name": "IO_54",
+   "function": "digital_io"
+  },
+  {
+   "number": "F6",
+   "name": "IO_55",
+   "function": "digital_io"
+  },
+  {
+   "number": "F7",
+   "name": "IO_56",
+   "function": "digital_io"
+  },
+  {
+   "number": "F8",
+   "name": "IO_57",
+   "function": "digital_io"
+  },
+  {
+   "number": "F9",
+   "name": "IO_58",
+   "function": "digital_io"
+  },
+  {
+   "number": "F10",
+   "name": "IO_59",
+   "function": "digital_io"
+  },
+  {
+   "number": "G1",
+   "name": "IO_60",
+   "function": "digital_io"
+  },
+  {
+   "number": "G2",
+   "name": "IO_61",
+   "function": "digital_io"
+  },
+  {
+   "number": "G3",
+   "name": "IO_62",
+   "function": "digital_io"
+  },
+  {
+   "number": "G4",
+   "name": "IO_63",
+   "function": "digital_io"
+  },
+  {
+   "number": "G5",
+   "name": "VCCINT",
+   "function": "power_in"
+  },
+  {
+   "number": "G6",
+   "name": "VCCINT",
+   "function": "power_in"
+  },
+  {
+   "number": "G7",
+   "name": "VCCINT",
+   "function": "power_in"
+  },
+  {
+   "number": "G8",
+   "name": "VCCINT",
+   "function": "power_in"
+  },
+  {
+   "number": "G9",
+   "name": "VCCIO",
+   "function": "power_in"
+  },
+  {
+   "number": "G10",
+   "name": "VCCIO",
+   "function": "power_in"
+  },
+  {
+   "number": "H1",
+   "name": "VCCIO",
+   "function": "power_in"
+  },
+  {
+   "number": "H2",
+   "name": "VCCIO",
+   "function": "power_in"
+  },
+  {
+   "number": "H3",
+   "name": "GND",
+   "function": "ground"
+  },
+  {
+   "number": "H4",
+   "name": "GND",
+   "function": "ground"
+  },
+  {
+   "number": "H5",
+   "name": "GND",
+   "function": "ground"
+  },
+  {
+   "number": "H6",
+   "name": "GND",
+   "function": "ground"
+  },
+  {
+   "number": "H7",
+   "name": "GND",
+   "function": "ground"
+  },
+  {
+   "number": "H8",
+   "name": "GND",
+   "function": "ground"
+  },
+  {
+   "number": "H9",
+   "name": "NC",
+   "function": "nc"
+  },
+  {
+   "number": "H10",
+   "name": "NC",
+   "function": "nc"
+  },
+  {
+   "number": "J1",
+   "name": "NC",
+   "function": "nc"
+  },
+  {
+   "number": "J2",
+   "name": "NC",
+   "function": "nc"
+  },
+  {
+   "number": "J3",
+   "name": "TCK",
+   "function": "unclassified"
+  },
+  {
+   "number": "J4",
+   "name": "TMS",
+   "function": "unclassified"
+  }
+ ]
+}

@@ -1,0 +1,463 @@
+[
+ {
+  "part": "BGA-256 0.8 pad0.32",
+  "profile": "jlcpcb_4layer",
+  "built": true,
+  "rules": {
+   "via_size": 0.6,
+   "via_drill": 0.3,
+   "track_width": 0.2,
+   "clearance": 0.15
+  },
+  "pad_mm": 0.32,
+  "pitch_mm": 0.8,
+  "stamped": {
+   "ball": "C3",
+   "net": "N0",
+   "via_at": [
+    149.595,
+    97.015
+   ],
+   "pad_mm": 0.32,
+   "neighbours": [
+    "C3",
+    "C4",
+    "D3",
+    "D4"
+   ]
+  },
+  "arithmetic_copper_gap_mm": 0.1057,
+  "arithmetic_hole_to_pad_mm": 0.2557,
+  "min_hole_clearance_rule": 0.25,
+  "drc_errors_before": 0,
+  "drc_errors_on_dogbone": 1,
+  "by_type": {
+   "clearance": 1
+  },
+  "errors": [
+   {
+    "type": "clearance",
+    "description": "Clearance violation ( clearance 0.1500 mm; actual 0.1057 mm)",
+    "items": "Pad D4 [unconnected-(U1-IO2_D4-PadD4)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   }
+  ],
+  "fits": false,
+  "board": "<work>/coupon/BGA_256_0_8_pad0_32_jlcpcb_4layer/coupon.kicad_pcb"
+ },
+ {
+  "part": "BGA-256 0.8 pad0.32",
+  "profile": "jlcpcb_hdi_6layer",
+  "built": true,
+  "rules": {
+   "via_size": 0.3,
+   "via_drill": 0.15,
+   "track_width": 0.1,
+   "clearance": 0.1
+  },
+  "pad_mm": 0.32,
+  "pitch_mm": 0.8,
+  "stamped": {
+   "ball": "C3",
+   "net": "N0",
+   "via_at": [
+    149.845,
+    97.265
+   ],
+   "pad_mm": 0.32,
+   "neighbours": [
+    "C3",
+    "C4",
+    "D3",
+    "D4"
+   ]
+  },
+  "arithmetic_copper_gap_mm": 0.2557,
+  "arithmetic_hole_to_pad_mm": 0.3307,
+  "min_hole_clearance_rule": 0.25,
+  "drc_errors_before": 0,
+  "drc_errors_on_dogbone": 0,
+  "by_type": {},
+  "errors": [],
+  "fits": true,
+  "board": "<work>/coupon/BGA_256_0_8_pad0_32_jlcpcb_hdi_6layer/coupon.kicad_pcb"
+ },
+ {
+  "part": "TFBGA-216 0.8 pad0.40",
+  "profile": "jlcpcb_4layer",
+  "built": true,
+  "rules": {
+   "via_size": 0.6,
+   "via_drill": 0.3,
+   "track_width": 0.2,
+   "clearance": 0.15
+  },
+  "pad_mm": 0.4,
+  "pitch_mm": 0.8,
+  "stamped": {
+   "ball": "C3",
+   "net": "N0",
+   "via_at": [
+    149.925,
+    96.985
+   ],
+   "pad_mm": 0.4,
+   "neighbours": [
+    "C3",
+    "C4",
+    "D3",
+    "D4"
+   ]
+  },
+  "arithmetic_copper_gap_mm": 0.0657,
+  "arithmetic_hole_to_pad_mm": 0.2157,
+  "min_hole_clearance_rule": 0.25,
+  "drc_errors_before": 0,
+  "drc_errors_on_dogbone": 4,
+  "by_type": {
+   "clearance": 1,
+   "hole_clearance": 3
+  },
+  "errors": [
+   {
+    "type": "clearance",
+    "description": "Clearance violation ( clearance 0.1500 mm; actual 0.0657 mm)",
+    "items": "Pad D4 [unconnected-(U1-PI7-PadD4)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.2157 mm)",
+    "items": "Pad C4 [N1] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.2157 mm)",
+    "items": "Pad D3 [unconnected-(U1-PI5-PadD3)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.2157 mm)",
+    "items": "Pad D4 [unconnected-(U1-PI7-PadD4)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   }
+  ],
+  "fits": false,
+  "board": "<work>/coupon/TFBGA_216_0_8_pad0_40_jlcpcb_4layer/coupon.kicad_pcb"
+ },
+ {
+  "part": "TFBGA-216 0.8 pad0.40",
+  "profile": "jlcpcb_hdi_6layer",
+  "built": true,
+  "rules": {
+   "via_size": 0.3,
+   "via_drill": 0.15,
+   "track_width": 0.1,
+   "clearance": 0.1
+  },
+  "pad_mm": 0.4,
+  "pitch_mm": 0.8,
+  "stamped": {
+   "ball": "C3",
+   "net": "N0",
+   "via_at": [
+    150.175,
+    97.235
+   ],
+   "pad_mm": 0.4,
+   "neighbours": [
+    "C3",
+    "C4",
+    "D3",
+    "D4"
+   ]
+  },
+  "arithmetic_copper_gap_mm": 0.2157,
+  "arithmetic_hole_to_pad_mm": 0.2907,
+  "min_hole_clearance_rule": 0.25,
+  "drc_errors_before": 0,
+  "drc_errors_on_dogbone": 0,
+  "by_type": {},
+  "errors": [],
+  "fits": true,
+  "board": "<work>/coupon/TFBGA_216_0_8_pad0_40_jlcpcb_hdi_6layer/coupon.kicad_pcb"
+ },
+ {
+  "part": "LFBGA-100 0.8 pad0.50",
+  "profile": "jlcpcb_4layer",
+  "built": true,
+  "rules": {
+   "via_size": 0.6,
+   "via_drill": 0.3,
+   "track_width": 0.2,
+   "clearance": 0.15
+  },
+  "pad_mm": 0.5,
+  "pitch_mm": 0.8,
+  "stamped": {
+   "ball": "C3",
+   "net": "N0",
+   "via_at": [
+    152.15,
+    97.26
+   ],
+   "pad_mm": 0.5,
+   "neighbours": [
+    "C3",
+    "C4",
+    "D3",
+    "D4"
+   ]
+  },
+  "arithmetic_copper_gap_mm": 0.0157,
+  "arithmetic_hole_to_pad_mm": 0.1657,
+  "min_hole_clearance_rule": 0.25,
+  "drc_errors_before": 0,
+  "drc_errors_on_dogbone": 7,
+  "by_type": {
+   "clearance": 1,
+   "hole_clearance": 3,
+   "solder_mask_bridge": 3
+  },
+  "errors": [
+   {
+    "type": "clearance",
+    "description": "Clearance violation ( clearance 0.1500 mm; actual 0.0157 mm)",
+    "items": "Pad C4 [N1] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.1657 mm)",
+    "items": "Pad C4 [N1] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.1657 mm)",
+    "items": "Pad D3 [unconnected-(U1-PE5-PadD3)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.1657 mm)",
+    "items": "Pad D4 [unconnected-(U1-PE0-PadD4)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "solder_mask_bridge",
+    "description": "Front solder mask aperture bridges items with different nets",
+    "items": "Via [N0] on F.Cu - B.Cu | Pad C4 [N1] of U1 on F.Cu"
+   },
+   {
+    "type": "solder_mask_bridge",
+    "description": "Front solder mask aperture bridges items with different nets",
+    "items": "Via [N0] on F.Cu - B.Cu | Pad D3 [unconnected-(U1-PE5-PadD3)] of U1 on F.Cu"
+   },
+   {
+    "type": "solder_mask_bridge",
+    "description": "Front solder mask aperture bridges items with different nets",
+    "items": "Via [N0] on F.Cu - B.Cu | Pad D4 [unconnected-(U1-PE0-PadD4)] of U1 on F.Cu"
+   }
+  ],
+  "fits": false,
+  "board": "<work>/coupon/LFBGA_100_0_8_pad0_50_jlcpcb_4layer/coupon.kicad_pcb"
+ },
+ {
+  "part": "LFBGA-100 0.8 pad0.50",
+  "profile": "jlcpcb_hdi_6layer",
+  "built": true,
+  "rules": {
+   "via_size": 0.3,
+   "via_drill": 0.15,
+   "track_width": 0.1,
+   "clearance": 0.1
+  },
+  "pad_mm": 0.5,
+  "pitch_mm": 0.8,
+  "stamped": {
+   "ball": "C3",
+   "net": "N0",
+   "via_at": [
+    152.4,
+    97.51
+   ],
+   "pad_mm": 0.5,
+   "neighbours": [
+    "C3",
+    "C4",
+    "D3",
+    "D4"
+   ]
+  },
+  "arithmetic_copper_gap_mm": 0.1657,
+  "arithmetic_hole_to_pad_mm": 0.2407,
+  "min_hole_clearance_rule": 0.25,
+  "drc_errors_before": 0,
+  "drc_errors_on_dogbone": 4,
+  "by_type": {
+   "hole_clearance": 4
+  },
+  "errors": [
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.2407 mm)",
+    "items": "Pad C4 [N1] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.2407 mm)",
+    "items": "Pad C4 [N1] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.2407 mm)",
+    "items": "Pad D3 [unconnected-(U1-PE5-PadD3)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.2407 mm)",
+    "items": "Pad D4 [unconnected-(U1-PE0-PadD4)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   }
+  ],
+  "fits": false,
+  "board": "<work>/coupon/LFBGA_100_0_8_pad0_50_jlcpcb_hdi_6layer/coupon.kicad_pcb"
+ },
+ {
+  "part": "UFBGA-81 0.5 pad0.25",
+  "profile": "jlcpcb_4layer",
+  "built": true,
+  "rules": {
+   "via_size": 0.6,
+   "via_drill": 0.3,
+   "track_width": 0.2,
+   "clearance": 0.15
+  },
+  "pad_mm": 0.25,
+  "pitch_mm": 0.5,
+  "stamped": {
+   "ball": "C3",
+   "net": "N0",
+   "via_at": [
+    152.6125,
+    95.9975
+   ],
+   "pad_mm": 0.25,
+   "neighbours": [
+    "C3",
+    "C4",
+    "D3",
+    "D4"
+   ]
+  },
+  "arithmetic_copper_gap_mm": -0.0714,
+  "arithmetic_hole_to_pad_mm": 0.0786,
+  "min_hole_clearance_rule": 0.25,
+  "drc_errors_before": 0,
+  "drc_errors_on_dogbone": 8,
+  "by_type": {
+   "clearance": 1,
+   "hole_clearance": 3,
+   "shorting_items": 1,
+   "solder_mask_bridge": 3
+  },
+  "errors": [
+   {
+    "type": "clearance",
+    "description": "Clearance violation ( clearance 0.1500 mm; actual 0.1286 mm)",
+    "items": "Pad C4 [N1] of U1 on F.Cu | Track [N0] on F.Cu, length 0.3536 mm"
+   },
+   {
+    "type": "shorting_items",
+    "description": "Items shorting two nets (nets N0 and N1)",
+    "items": "Via [N0] on F.Cu - B.Cu | Pad C4 [N1] of U1 on F.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.0786 mm)",
+    "items": "Pad C4 [N1] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.0786 mm)",
+    "items": "Pad D3 [unconnected-(U1-VDD-PadD3)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.0786 mm)",
+    "items": "Pad D4 [unconnected-(U1-VSS-PadD4)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "solder_mask_bridge",
+    "description": "Front solder mask aperture bridges items with different nets",
+    "items": "Via [N0] on F.Cu - B.Cu | Pad C4 [N1] of U1 on F.Cu"
+   },
+   {
+    "type": "solder_mask_bridge",
+    "description": "Front solder mask aperture bridges items with different nets",
+    "items": "Via [N0] on F.Cu - B.Cu | Pad D3 [unconnected-(U1-VDD-PadD3)] of U1 on F.Cu"
+   },
+   {
+    "type": "solder_mask_bridge",
+    "description": "Front solder mask aperture bridges items with different nets",
+    "items": "Via [N0] on F.Cu - B.Cu | Pad D4 [unconnected-(U1-VSS-PadD4)] of U1 on F.Cu"
+   }
+  ],
+  "fits": false,
+  "board": "<work>/coupon/UFBGA_81_0_5_pad0_25_jlcpcb_4layer/coupon.kicad_pcb"
+ },
+ {
+  "part": "UFBGA-81 0.5 pad0.25",
+  "profile": "jlcpcb_hdi_6layer",
+  "built": true,
+  "rules": {
+   "via_size": 0.3,
+   "via_drill": 0.15,
+   "track_width": 0.1,
+   "clearance": 0.1
+  },
+  "pad_mm": 0.25,
+  "pitch_mm": 0.5,
+  "stamped": {
+   "ball": "C3",
+   "net": "N0",
+   "via_at": [
+    152.8625,
+    96.2475
+   ],
+   "pad_mm": 0.25,
+   "neighbours": [
+    "C3",
+    "C4",
+    "D3",
+    "D4"
+   ]
+  },
+  "arithmetic_copper_gap_mm": 0.0786,
+  "arithmetic_hole_to_pad_mm": 0.1536,
+  "min_hole_clearance_rule": 0.25,
+  "drc_errors_before": 0,
+  "drc_errors_on_dogbone": 4,
+  "by_type": {
+   "clearance": 1,
+   "hole_clearance": 3
+  },
+  "errors": [
+   {
+    "type": "clearance",
+    "description": "Clearance violation ( clearance 0.1000 mm; actual 0.0786 mm)",
+    "items": "Pad C4 [N1] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.1536 mm)",
+    "items": "Pad C4 [N1] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.1536 mm)",
+    "items": "Pad D3 [unconnected-(U1-VDD-PadD3)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   },
+   {
+    "type": "hole_clearance",
+    "description": "Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.1536 mm)",
+    "items": "Pad D4 [unconnected-(U1-VSS-PadD4)] of U1 on F.Cu | Via [N0] on F.Cu - B.Cu"
+   }
+  ],
+  "fits": false,
+  "board": "<work>/coupon/UFBGA_81_0_5_pad0_25_jlcpcb_hdi_6layer/coupon.kicad_pcb"
+ }
+]

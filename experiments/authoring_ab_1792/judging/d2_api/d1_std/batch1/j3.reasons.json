@@ -1,0 +1,8 @@
+{
+ "pair_01": "Routing and placement are essentially identical, but RIGHT trims the empty board area below the headers/SWD connector for a more compact outline without sacrificing anything.",
+ "pair_02": "LEFT keeps the bottom ground plane essentially intact with only a few short bottom traces and few vias, whereas RIGHT carves long diagonal bottom-layer traces (including the AIN4 analog input and signals to the host header) across the whole board, slicing the ground return plane under the op-amp/ADC and adding extra vias, which degrades the analog front end despite similar top-side placement.",
+ "pair_03": "Both drawings are essentially the same layout with identical blocks, labels and routing; the only differences are slight horizontal scaling and sub-millimetre placement shifts with no impact on connectivity clarity, legibility or flow.",
+ "pair_04": "LEFT has clean, orderly routing with intact ground pours and readable silkscreen; RIGHT's routing is chaotic with large diagonal bottom-layer pour cuts shredding the ground return, many extra vias, and sprawling traces that make it far worse electrically and in craft.",
+ "pair_05": "Both sides show the same placement and routing on all layers with only a trivial image offset; no meaningful electrical or manufacturability difference.",
+ "pair_06": "Both drawings use essentially identical layout, routing, labelling and block organisation with no meaningful difference in connectivity clarity or legibility."
+}

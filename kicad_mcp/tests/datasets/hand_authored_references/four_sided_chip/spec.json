@@ -1,0 +1,218 @@
+{
+  "_comment": "Synthetic 16-pin QFN (4 pins per side, body 10x10mm) with one Vcc + one GND on each cardinal side, plus 4 decouplers (one per side) and 2 GPIO pullups. 7 parts. Tests rotation handling: each decoupler should rotate to face its own side's Vcc/GND pin pair (cap on top side rotated 0/180, cap on left/right rotated 90/270). The hand-wired version asserts each cap is on its own side, oriented so pin 1 (positive) sits next to the Vcc pin tip, pin 2 (GND triangle outward) faces away from the chip.",
+  "_lib_symbols": {
+    "QFN16_SYM:QFN16": "\t(symbol \"QFN16_SYM:QFN16\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"QFN16\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Description\" \"Synthetic 16-pin QFN for autoplacer 4-sided rotation testing.\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"QFN16_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 -7.62)\n\t\t\t\t(end 7.62 7.62)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"QFN16_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -3.81 -10.16 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO_B1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -1.27 -10.16 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND_B\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 1.27 -10.16 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC_B\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 3.81 -10.16 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO_B2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO_R1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC_R\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND_R\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO_R2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 3.81 10.16 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO_T1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 1.27 10.16 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC_T\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -1.27 10.16 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND_T\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -3.81 10.16 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO_T2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO_L1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND_L\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC_L\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO_L2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)"
+  },
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "QFN16",
+      "symbol": "QFN16_SYM:QFN16",
+      "footprint": "QFN-16",
+      "subsystem": "mcu4",
+      "sheet": "main",
+      "at_mm": [
+        110.0,
+        95.0
+      ]
+    },
+    {
+      "ref": "C1",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu4",
+      "sheet": "main",
+      "at_mm": [
+        112.0,
+        110.0
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Decoupler on BOTTOM side (Vcc_B = U1.pin3).",
+      "decouples": "U1.3"
+    },
+    {
+      "ref": "C2",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu4",
+      "sheet": "main",
+      "at_mm": [
+        128.0,
+        92.0
+      ],
+      "rotation_deg": 270.0,
+      "purpose": "Decoupler on RIGHT side (Vcc_R = U1.pin6). Cap rotated horizontal.",
+      "decouples": "U1.6"
+    },
+    {
+      "ref": "C3",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu4",
+      "sheet": "main",
+      "at_mm": [
+        108.0,
+        80.0
+      ],
+      "rotation_deg": 180.0,
+      "purpose": "Decoupler on TOP side (Vcc_T = U1.pin10). Cap inverted.",
+      "decouples": "U1.10"
+    },
+    {
+      "ref": "C4",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu4",
+      "sheet": "main",
+      "at_mm": [
+        92.0,
+        98.0
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Decoupler on LEFT side (Vcc_L = U1.pin15). Cap rotated horizontal.",
+      "decouples": "U1.15"
+    },
+    {
+      "ref": "R1",
+      "value": "10K",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "mcu4",
+      "sheet": "main",
+      "at_mm": [
+        104.0,
+        113.0
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Pullup on IO_B1 (pin 1)."
+    },
+    {
+      "ref": "R2",
+      "value": "10K",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "mcu4",
+      "sheet": "main",
+      "at_mm": [
+        120.0,
+        113.0
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Pullup on IO_B2 (pin 4)."
+    }
+  ],
+  "nets": [
+    {
+      "name": "VCC",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "U1",
+          "10"
+        ],
+        [
+          "U1",
+          "15"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "C3",
+          "1"
+        ],
+        [
+          "C4",
+          "1"
+        ],
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "U1",
+          "11"
+        ],
+        [
+          "U1",
+          "14"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "C4",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "IO1",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "R1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "IO2",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "R2",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

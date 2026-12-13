@@ -1,0 +1,14 @@
+{
+  "_comment": "Toy A3 — Two 4-pin connectors flanking a SOIC-20 MCU. Four SIG nets go J1 ↔ J2 directly (MCU is NOT on these nets — its body is just in the geometric path). Trace solver MUST detour around U_MCU or drop to labels. Failure mode: greedy MST emits horizontal bus segments straight through U_MCU's bbox.",
+  "parts": [
+    { "ref": "J1",    "value": "CONN_L", "footprint": "SOIC-8", "symbol": "Connector_Generic:Conn_01x04", "at_mm": [38.10, 76.20] },
+    { "ref": "U_MCU", "value": "MCU",    "footprint": "SOIC-16", "at_mm": [101.60, 76.20] },
+    { "ref": "J2",    "value": "CONN_R", "footprint": "SOIC-8", "symbol": "Connector_Generic:Conn_01x04", "at_mm": [165.10, 76.20] }
+  ],
+  "nets": [
+    { "name": "SIG0", "nodes": [["J1", "1"], ["J2", "1"]] },
+    { "name": "SIG1", "nodes": [["J1", "2"], ["J2", "2"]] },
+    { "name": "SIG2", "nodes": [["J1", "3"], ["J2", "3"]] },
+    { "name": "SIG3", "nodes": [["J1", "4"], ["J2", "4"]] }
+  ]
+}

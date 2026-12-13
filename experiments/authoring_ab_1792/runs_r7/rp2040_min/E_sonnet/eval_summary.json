@@ -1,0 +1,58 @@
+{
+ "arm_dir": "<home>/tmp/judge_r7/arms/rp2040_min/E7_sonnet",
+ "erc": {},
+ "erc_errors": 0,
+ "sheets": 1,
+ "netlist_exact": true,
+ "netlist_missing": [],
+ "netlist_extra": [],
+ "footprint_mismatch": [],
+ "refs": 40,
+ "score_lex_nospec": [
+  0,
+  13,
+  99,
+  126
+ ],
+ "score_kinds": {
+  "hard:label_inside_body": 7,
+  "hard:body_overlap": 1,
+  "hard:label_over_label": 5
+ },
+ "sch_pages": [
+  "<home>/tmp/judge_r7/arms/rp2040_min/E7_sonnet/_eval/sch_p1.png"
+ ],
+ "sch_stats": {
+  "wire": 107,
+  "label": 43,
+  "global_label": 53,
+  "hierarchical_label": 0,
+  "junction": 0,
+  "no_connect": 2,
+  "power_symbols": 65
+ },
+ "drc": {
+  "warning:silk_overlap": 23,
+  "warning:via_dangling": 8
+ },
+ "drc_errors": 0,
+ "unconnected": 10,
+ "parity_items": 0,
+ "parity_kinds": {},
+ "board_mm": [
+  60.0,
+  62.0
+ ],
+ "board_area_mm2": 3720.0,
+ "track_mm": 1398.9,
+ "segments": 698,
+ "vias": 107,
+ "zones": 1,
+ "pcb_render": "<home>/tmp/judge_r7/arms/rp2040_min/E7_sonnet/_eval/pcb.png",
+ "pcb_render_pour_alpha": 0.35,
+ "pcb_track_visibility": {
+  "visible_px": 68965,
+  "reference_px": 71037,
+  "fraction": 0.971
+ }
+}

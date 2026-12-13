@@ -1,0 +1,15 @@
+{
+  "_comment": "Toy E3 — mixed sheet-local and cross-sheet nets. Sheet A has U1 + R1, sheet B has U2 + R2. Net SIG_AB spans both sheets (cross-sheet → global_label). Net SIG_LOCAL_A is fully on sheet_a (sheet-local → plain label). Net SIG_LOCAL_B is fully on sheet_b (sheet-local → plain label). Verifies the emitter's cross-sheet classifier doesn't accidentally promote sheet-local nets to global_label (false positives), AND verifies the cross-sheet net DOES get global_label on both sheets (false negatives). Hard bars per sheet + structural asserts (global_label only for SIG_AB, plain label for SIG_LOCAL_*).",
+  "parts": [
+    { "ref": "U1", "value": "SRC_A", "footprint": "SOIC-8", "sheet": "sheet_a", "at_mm": [76.20, 76.20] },
+    { "ref": "R1", "value": "10k",   "footprint": "0603",   "sheet": "sheet_a", "at_mm": [101.60, 76.20] },
+    { "ref": "U2", "value": "SNK_B", "footprint": "SOIC-8", "sheet": "sheet_b", "at_mm": [76.20, 76.20] },
+    { "ref": "R2", "value": "10k",   "footprint": "0603",   "sheet": "sheet_b", "at_mm": [101.60, 76.20] }
+  ],
+  "nets": [
+    { "name": "SIG_AB",      "nodes": [["U1", "1"], ["U2", "1"]] },
+    { "name": "SIG_LOCAL_A", "nodes": [["U1", "2"], ["R1", "1"]] },
+    { "name": "SIG_LOCAL_B", "nodes": [["U2", "2"], ["R2", "1"]] },
+    { "name": "GND",         "nodes": [["U1", "8"], ["U2", "8"], ["R1", "2"], ["R2", "2"]] }
+  ]
+}

@@ -1,0 +1,1969 @@
+{
+ "id": "usb_hs_si",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "rev": "bd7c3a984",
+ "eval_rev": "a60fee6ff",
+ "import_s": 0.99,
+ "bound": {
+  "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+  "phases": {
+   "_resolve_engine": 2,
+   "_parse_and_gate": 2,
+   "_compile_layout_recipes": 2,
+   "_project_rules": 2,
+   "_plan_sheets": 2,
+   "gate_authored_splits": 2,
+   "_emit_schematic_multi": 2,
+   "_emit_schematic_single": 2,
+   "_renumber_package_pins": 2,
+   "_emit_board": 2,
+   "_scan_and_grade": 2,
+   "_grade_antennas": 2,
+   "_single_sheet_result": 2,
+   "_multi_sheet_result": 2,
+   "_run_once": 1,
+   "_gate_connection_aware_orient": 1,
+   "_gate_legibility_refine_final_frame": 1,
+   "_auto_select_levers": 2,
+   "ship_build": 1,
+   "select_lever_combo_registry": 2,
+   "rescue_levers": 2,
+   "guard_ship": 1
+  },
+  "probes": {
+   "_stage_pin_tip_declash": 2,
+   "_stage_result": 2,
+   "_stage_terminal_fuse_gate": 2,
+   "_stage_terminal_open_gate": 2,
+   "_stage_prepare": 2,
+   "_stage_wire_hygiene": 2,
+   "_stage_hygiene_scorers": 2,
+   "_stage_hygiene_first_pass": 2,
+   "_stage_hygiene_uncross_pass": 2,
+   "_stage_hygiene_pin_text_pass": 2,
+   "_stage_hygiene_pin_stub_pass": 2,
+   "_stage_flag_occupancy": 2,
+   "_stage_flag_need": 2,
+   "_stage_flag_place": 2,
+   "_stage_crossing_reroute": 2,
+   "_stage_reroute_scorers": 2,
+   "_stage_clean": 1,
+   "_stage_dangling_label_gate": 2,
+   "_stage_interior_pin_leaders": 2,
+   "_stage_ipll_targets": 2,
+   "_stage_ipll_tools": 2,
+   "_stage_convert_label_rescue": 2,
+   "_stage_trunk_and_column_labels": 2,
+   "_stage_bus_span_check": 2,
+   "_stage_label_column_tools": 2,
+   "_stage_trunk_to_label": 2,
+   "_stage_trunk_label_tools": 2,
+   "_stage_port_labels": 2,
+   "_stage_guarded_label_slide": 2,
+   "_stage_label_slide": 2,
+   "_stage_divider_restack": 2,
+   "_stage_group_pin_labels": 2,
+   "_stage_host_nudge": 2,
+   "_stage_post_template_placement": 2,
+   "_stage_comb_orient_settle": 1,
+   "_stage_layer2_templates": 2,
+   "_stage_center_on_sheet": 2,
+   "_stage_pin_geometry": 2,
+   "_stage_pair_motifs": 2,
+   "_stage_pack_blocks": 2,
+   "_stage_place_parts": 2,
+   "_stage_place_solve": 1,
+   "_stage_layout_plan": 2,
+   "_stage_legibility_score": 2,
+   "_stage_derake_uncross": 2,
+   "_stage_derake_convert": 2,
+   "_stage_derake_diagnosis": 2,
+   "_stage_glyph_label_refine": 2,
+   "_stage_emit_obj_lex_scorer": 2,
+   "_stage_power_glyph_pierce": 2,
+   "_stage_legibility_refine": 2,
+   "_stage_complete_geometry": 2,
+   "_stage_place_power_glyphs": 1,
+   "_stage_net_glyphs": 1,
+   "_stage_route_wire_nets": 2,
+   "_stage_route_hops": 1,
+   "_stage_classify_nets": 2,
+   "_stage_declash_seed": 2,
+   "refine_for_legibility": 1,
+   "refine_glyph_pierce": 1,
+   "serialize": 3,
+   "score_schematic": 4,
+   "score_pool": 10,
+   "_build_candidate": 3
+  }
+ },
+ "builds": [
+  {
+   "n": 0,
+   "eval_s": 45.7,
+   "eval_ok": true,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "parts": 20,
+   "nets": 24,
+   "pins": 104,
+   "uptime_before": "22:06:12 up 24 days, 11:16,  4 users,  load average: 6.82, 7.84, 10.28",
+   "load_before": 6.82177734375,
+   "calib_before": 0.1698,
+   "wall_s": 49.41,
+   "cpu_s": 49.37,
+   "uptime_after": "22:07:02 up 24 days, 11:17,  4 users,  load average: 6.46, 7.59, 10.08",
+   "load_after": 6.46044921875,
+   "calib_after": 0.1404,
+   "result": {
+    "ok": true,
+    "lever_selection": {
+     "ran": false,
+     "reason": "pin_gate",
+     "parts": 20,
+     "max_parts": 30,
+     "pins": 104,
+     "max_pins": 100,
+     "combo": null
+    },
+    "work_bound": {
+     "ok": true,
+     "hits": [],
+     "stages": {
+      "crossing_reroute": {
+       "count": 7,
+       "limit": 600,
+       "unit": "hop reroutes tried",
+       "hit": false
+      },
+      "emit_pierce_clear": {
+       "count": 7,
+       "limit": 200,
+       "unit": "pierced glyphs tried",
+       "hit": false
+      },
+      "label_column_bus": {
+       "count": 2,
+       "limit": 60,
+       "unit": "label columns tried",
+       "hit": false
+      },
+      "legibility_refine": {
+       "count": 3107,
+       "limit": 4000,
+       "unit": "full-sheet scores",
+       "hit": false
+      },
+      "one_global_label": {
+       "count": 76,
+       "limit": 8000,
+       "unit": "label choices scored",
+       "hit": false
+      },
+      "pin_stub_maze": {
+       "count": 1,
+       "limit": 50,
+       "unit": "raking runs tried",
+       "hit": false
+      },
+      "power_glyph_pierce": {
+       "count": 409,
+       "limit": 8000,
+       "unit": "glyph moves tried",
+       "hit": false
+      },
+      "trunk_to_label": {
+       "count": 2,
+       "limit": 60,
+       "unit": "tied nets tried",
+       "hit": false
+      }
+     }
+    },
+    "auto_split_pages": 1
+   },
+   "phases": {
+    "_emit_schematic_single>_run_once": [
+     1,
+     37.776,
+     37.78
+    ],
+    "_emit_schematic_single": [
+     1,
+     10.533,
+     10.5
+    ],
+    "_emit_board": [
+     1,
+     0.614,
+     0.59
+    ],
+    "_scan_and_grade": [
+     1,
+     0.32,
+     0.32
+    ],
+    "_plan_sheets": [
+     1,
+     0.023,
+     0.04
+    ],
+    "_single_sheet_result": [
+     1,
+     0.043,
+     0.04
+    ],
+    "_renumber_package_pins": [
+     1,
+     0.015,
+     0.02
+    ],
+    "_parse_and_gate": [
+     1,
+     0.017,
+     0.01
+    ],
+    "_resolve_engine": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_compile_layout_recipes": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_project_rules": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_grade_antennas": [
+     1,
+     0.0,
+     0.0
+    ]
+   },
+   "probes": {
+    "refine_for_legibility": [
+     1,
+     29.587,
+     29.58
+    ],
+    "_stage_legibility_refine": [
+     1,
+     29.587,
+     29.58
+    ],
+    "score_pool": [
+     2789,
+     11.958,
+     12.13
+    ],
+    "score_schematic": [
+     279,
+     10.843,
+     10.98
+    ],
+    "_stage_power_glyph_pierce": [
+     1,
+     5.676,
+     5.68
+    ],
+    "refine_glyph_pierce": [
+     1,
+     5.676,
+     5.67
+    ],
+    "_stage_trunk_to_label": [
+     8,
+     3.214,
+     3.2
+    ],
+    "serialize": [
+     69,
+     2.296,
+     2.19
+    ],
+    "_stage_wire_hygiene": [
+     1,
+     1.34,
+     1.34
+    ],
+    "_stage_trunk_and_column_labels": [
+     1,
+     0.673,
+     0.68
+    ],
+    "_stage_hygiene_pin_text_pass": [
+     1,
+     0.317,
+     0.32
+    ],
+    "_stage_hygiene_first_pass": [
+     1,
+     0.288,
+     0.29
+    ],
+    "_stage_crossing_reroute": [
+     1,
+     0.249,
+     0.25
+    ],
+    "_stage_hygiene_uncross_pass": [
+     1,
+     0.235,
+     0.23
+    ],
+    "_stage_hygiene_pin_stub_pass": [
+     1,
+     0.167,
+     0.16
+    ],
+    "_stage_guarded_label_slide": [
+     1,
+     0.148,
+     0.15
+    ],
+    "_stage_layer2_templates": [
+     1,
+     0.031,
+     0.03
+    ],
+    "_stage_prepare": [
+     1,
+     0.02,
+     0.02
+    ],
+    "_stage_flag_occupancy": [
+     1,
+     0.001,
+     0.01
+    ],
+    "_stage_legibility_score": [
+     1,
+     0.014,
+     0.01
+    ],
+    "_stage_label_slide": [
+     1,
+     0.002,
+     0.01
+    ],
+    "_stage_place_solve": [
+     1,
+     0.006,
+     0.01
+    ],
+    "_stage_place_parts": [
+     1,
+     0.006,
+     0.01
+    ],
+    "_stage_route_hops": [
+     1,
+     0.002,
+     0.01
+    ],
+    "_stage_route_wire_nets": [
+     1,
+     0.003,
+     0.01
+    ],
+    "_stage_result": [
+     1,
+     0.005,
+     0.01
+    ],
+    "_stage_layout_plan": [
+     1,
+     0.003,
+     0.0
+    ],
+    "_stage_pack_blocks": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_pair_motifs": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_pin_geometry": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_center_on_sheet": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_comb_orient_settle": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_post_template_placement": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_declash_seed": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_classify_nets": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_net_glyphs": [
+     1,
+     0.001,
+     0.0
+    ],
+    "_stage_place_power_glyphs": [
+     1,
+     0.007,
+     0.0
+    ],
+    "_stage_complete_geometry": [
+     1,
+     0.007,
+     0.0
+    ],
+    "_stage_reroute_scorers": [
+     1,
+     0.001,
+     0.0
+    ],
+    "_stage_hygiene_scorers": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_clean": [
+     10,
+     0.002,
+     0.0
+    ],
+    "_stage_flag_need": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_flag_place": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_port_labels": [
+     1,
+     0.003,
+     0.0
+    ],
+    "_stage_trunk_label_tools": [
+     8,
+     0.0,
+     0.0
+    ],
+    "_stage_label_column_tools": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_bus_span_check": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_host_nudge": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_glyph_label_refine": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_group_pin_labels": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_divider_restack": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_derake_uncross": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_convert_label_rescue": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_interior_pin_leaders": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_terminal_open_gate": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_terminal_fuse_gate": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_dangling_label_gate": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_pin_tip_declash": [
+     1,
+     0.0,
+     0.0
+    ]
+   },
+   "run_once_calls": 1,
+   "files": {
+    "usb_hs.kicad_pcb": "99e70769b0db8da8",
+    "usb_hs.kicad_sch": "58be218df8ec27d7"
+   }
+  },
+  {
+   "n": 1,
+   "eval_s": 47.4,
+   "eval_ok": true,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "parts": 20,
+   "nets": 24,
+   "pins": 104,
+   "uptime_before": "22:07:02 up 24 days, 11:17,  4 users,  load average: 6.46, 7.59, 10.08",
+   "load_before": 6.46044921875,
+   "calib_before": 0.1416,
+   "wall_s": 54.25,
+   "cpu_s": 54.08,
+   "uptime_after": "22:07:56 up 24 days, 11:18,  4 users,  load average: 6.28, 7.35, 9.85",
+   "load_after": 6.2841796875,
+   "calib_after": 0.1493,
+   "result": {
+    "ok": true,
+    "lever_selection": {
+     "ran": false,
+     "reason": "pin_gate",
+     "parts": 20,
+     "max_parts": 30,
+     "pins": 104,
+     "max_pins": 100,
+     "combo": null
+    },
+    "work_bound": {
+     "ok": true,
+     "hits": [],
+     "stages": {
+      "crossing_reroute": {
+       "count": 7,
+       "limit": 600,
+       "unit": "hop reroutes tried",
+       "hit": false
+      },
+      "emit_pierce_clear": {
+       "count": 7,
+       "limit": 200,
+       "unit": "pierced glyphs tried",
+       "hit": false
+      },
+      "label_column_bus": {
+       "count": 2,
+       "limit": 60,
+       "unit": "label columns tried",
+       "hit": false
+      },
+      "legibility_refine": {
+       "count": 3107,
+       "limit": 4000,
+       "unit": "full-sheet scores",
+       "hit": false
+      },
+      "one_global_label": {
+       "count": 76,
+       "limit": 8000,
+       "unit": "label choices scored",
+       "hit": false
+      },
+      "pin_stub_maze": {
+       "count": 1,
+       "limit": 50,
+       "unit": "raking runs tried",
+       "hit": false
+      },
+      "power_glyph_pierce": {
+       "count": 409,
+       "limit": 8000,
+       "unit": "glyph moves tried",
+       "hit": false
+      },
+      "trunk_to_label": {
+       "count": 2,
+       "limit": 60,
+       "unit": "tied nets tried",
+       "hit": false
+      }
+     }
+    },
+    "auto_split_pages": 1
+   },
+   "phases": {
+    "_emit_schematic_single>_run_once": [
+     1,
+     42.332,
+     42.32
+    ],
+    "_emit_schematic_single": [
+     1,
+     10.81,
+     10.78
+    ],
+    "_emit_board": [
+     1,
+     0.708,
+     0.57
+    ],
+    "_scan_and_grade": [
+     1,
+     0.32,
+     0.32
+    ],
+    "_plan_sheets": [
+     1,
+     0.02,
+     0.02
+    ],
+    "_renumber_package_pins": [
+     1,
+     0.014,
+     0.02
+    ],
+    "_single_sheet_result": [
+     1,
+     0.013,
+     0.02
+    ],
+    "_parse_and_gate": [
+     1,
+     0.017,
+     0.01
+    ],
+    "_resolve_engine": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_compile_layout_recipes": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_project_rules": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_grade_antennas": [
+     1,
+     0.0,
+     0.0
+    ]
+   },
+   "probes": {
+    "refine_for_legibility": [
+     1,
+     32.645,
+     32.64
+    ],
+    "_stage_legibility_refine": [
+     1,
+     32.645,
+     32.64
+    ],
+    "score_pool": [
+     2789,
+     13.274,
+     13.16
+    ],
+    "score_schematic": [
+     279,
+     10.839,
+     10.85
+    ],
+    "refine_glyph_pierce": [
+     1,
+     6.696,
+     6.69
+    ],
+    "_stage_power_glyph_pierce": [
+     1,
+     6.697,
+     6.69
+    ],
+    "_stage_trunk_to_label": [
+     8,
+     3.767,
+     3.76
+    ],
+    "serialize": [
+     69,
+     2.663,
+     2.65
+    ],
+    "_stage_wire_hygiene": [
+     1,
+     1.833,
+     1.84
+    ],
+    "_stage_trunk_and_column_labels": [
+     1,
+     0.677,
+     0.68
+    ],
+    "_stage_hygiene_pin_text_pass": [
+     1,
+     0.431,
+     0.43
+    ],
+    "_stage_hygiene_first_pass": [
+     1,
+     0.391,
+     0.39
+    ],
+    "_stage_hygiene_uncross_pass": [
+     1,
+     0.328,
+     0.32
+    ],
+    "_stage_hygiene_pin_stub_pass": [
+     1,
+     0.228,
+     0.24
+    ],
+    "_stage_crossing_reroute": [
+     1,
+     0.232,
+     0.23
+    ],
+    "_stage_guarded_label_slide": [
+     1,
+     0.146,
+     0.15
+    ],
+    "_stage_layer2_templates": [
+     1,
+     0.031,
+     0.03
+    ],
+    "_stage_prepare": [
+     1,
+     0.019,
+     0.02
+    ],
+    "_stage_legibility_score": [
+     1,
+     0.014,
+     0.02
+    ],
+    "_stage_place_solve": [
+     1,
+     0.006,
+     0.01
+    ],
+    "_stage_place_parts": [
+     1,
+     0.006,
+     0.01
+    ],
+    "_stage_place_power_glyphs": [
+     1,
+     0.007,
+     0.01
+    ],
+    "_stage_complete_geometry": [
+     1,
+     0.007,
+     0.01
+    ],
+    "_stage_flag_occupancy": [
+     1,
+     0.001,
+     0.01
+    ],
+    "_stage_layout_plan": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_pack_blocks": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_pair_motifs": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_pin_geometry": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_center_on_sheet": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_comb_orient_settle": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_post_template_placement": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_declash_seed": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_classify_nets": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_route_hops": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_route_wire_nets": [
+     1,
+     0.003,
+     0.0
+    ],
+    "_stage_net_glyphs": [
+     1,
+     0.001,
+     0.0
+    ],
+    "_stage_label_slide": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_reroute_scorers": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_hygiene_scorers": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_clean": [
+     10,
+     0.003,
+     0.0
+    ],
+    "_stage_flag_need": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_flag_place": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_port_labels": [
+     1,
+     0.005,
+     0.0
+    ],
+    "_stage_trunk_label_tools": [
+     8,
+     0.0,
+     0.0
+    ],
+    "_stage_label_column_tools": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_bus_span_check": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_host_nudge": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_glyph_label_refine": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_group_pin_labels": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_divider_restack": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_derake_uncross": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_convert_label_rescue": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_interior_pin_leaders": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_terminal_open_gate": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_terminal_fuse_gate": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_dangling_label_gate": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_pin_tip_declash": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_result": [
+     1,
+     0.005,
+     0.0
+    ]
+   },
+   "run_once_calls": 1,
+   "files": {
+    "usb_hs.kicad_pcb": "ca5f8981d2f88ef6",
+    "usb_hs.kicad_sch": "58be218df8ec27d7"
+   }
+  },
+  {
+   "n": 2,
+   "eval_s": 44.2,
+   "eval_ok": true,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "parts": 20,
+   "nets": 24,
+   "pins": 104,
+   "uptime_before": "22:07:56 up 24 days, 11:18,  4 users,  load average: 6.28, 7.35, 9.85",
+   "load_before": 6.2841796875,
+   "calib_before": 0.1663,
+   "wall_s": 57.39,
+   "cpu_s": 57.4,
+   "uptime_after": "22:08:54 up 24 days, 11:19,  4 users,  load average: 6.42, 7.20, 9.64",
+   "load_after": 6.41943359375,
+   "calib_after": 0.1492,
+   "result": {
+    "ok": true,
+    "lever_selection": {
+     "ran": false,
+     "reason": "pin_gate",
+     "parts": 20,
+     "max_parts": 30,
+     "pins": 104,
+     "max_pins": 100,
+     "combo": null
+    },
+    "work_bound": {
+     "ok": true,
+     "hits": [],
+     "stages": {
+      "crossing_reroute": {
+       "count": 7,
+       "limit": 600,
+       "unit": "hop reroutes tried",
+       "hit": false
+      },
+      "emit_pierce_clear": {
+       "count": 7,
+       "limit": 200,
+       "unit": "pierced glyphs tried",
+       "hit": false
+      },
+      "label_column_bus": {
+       "count": 2,
+       "limit": 60,
+       "unit": "label columns tried",
+       "hit": false
+      },
+      "legibility_refine": {
+       "count": 3047,
+       "limit": 4000,
+       "unit": "full-sheet scores",
+       "hit": false
+      },
+      "one_global_label": {
+       "count": 76,
+       "limit": 8000,
+       "unit": "label choices scored",
+       "hit": false
+      },
+      "pin_stub_maze": {
+       "count": 1,
+       "limit": 50,
+       "unit": "raking runs tried",
+       "hit": false
+      },
+      "power_glyph_pierce": {
+       "count": 420,
+       "limit": 8000,
+       "unit": "glyph moves tried",
+       "hit": false
+      },
+      "trunk_to_label": {
+       "count": 2,
+       "limit": 60,
+       "unit": "tied nets tried",
+       "hit": false
+      }
+     }
+    },
+    "auto_split_pages": 1
+   },
+   "phases": {
+    "_emit_schematic_single>_run_once": [
+     1,
+     43.353,
+     43.35
+    ],
+    "_emit_schematic_single": [
+     1,
+     13.05,
+     13.05
+    ],
+    "_emit_board": [
+     1,
+     0.57,
+     0.57
+    ],
+    "_scan_and_grade": [
+     1,
+     0.324,
+     0.33
+    ],
+    "_plan_sheets": [
+     1,
+     0.021,
+     0.02
+    ],
+    "_parse_and_gate": [
+     1,
+     0.016,
+     0.02
+    ],
+    "_renumber_package_pins": [
+     1,
+     0.014,
+     0.02
+    ],
+    "_single_sheet_result": [
+     1,
+     0.018,
+     0.01
+    ],
+    "_resolve_engine": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_compile_layout_recipes": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_project_rules": [
+     1,
+     0.001,
+     0.0
+    ],
+    "_grade_antennas": [
+     1,
+     0.0,
+     0.0
+    ]
+   },
+   "probes": {
+    "refine_for_legibility": [
+     1,
+     31.866,
+     31.87
+    ],
+    "_stage_legibility_refine": [
+     1,
+     31.867,
+     31.87
+    ],
+    "score_pool": [
+     2805,
+     14.151,
+     14.04
+    ],
+    "score_schematic": [
+     274,
+     13.11,
+     13.13
+    ],
+    "refine_glyph_pierce": [
+     1,
+     8.213,
+     8.22
+    ],
+    "_stage_power_glyph_pierce": [
+     1,
+     8.214,
+     8.22
+    ],
+    "_stage_trunk_to_label": [
+     7,
+     3.781,
+     3.78
+    ],
+    "serialize": [
+     64,
+     2.754,
+     2.76
+    ],
+    "_stage_wire_hygiene": [
+     1,
+     1.836,
+     1.83
+    ],
+    "_stage_trunk_and_column_labels": [
+     1,
+     0.939,
+     0.94
+    ],
+    "_stage_hygiene_pin_text_pass": [
+     1,
+     0.428,
+     0.43
+    ],
+    "_stage_hygiene_first_pass": [
+     1,
+     0.394,
+     0.39
+    ],
+    "_stage_hygiene_uncross_pass": [
+     1,
+     0.322,
+     0.32
+    ],
+    "_stage_hygiene_pin_stub_pass": [
+     1,
+     0.234,
+     0.23
+    ],
+    "_stage_guarded_label_slide": [
+     1,
+     0.21,
+     0.2
+    ],
+    "_stage_crossing_reroute": [
+     1,
+     0.178,
+     0.18
+    ],
+    "_stage_layer2_templates": [
+     1,
+     0.031,
+     0.03
+    ],
+    "_stage_prepare": [
+     1,
+     0.019,
+     0.02
+    ],
+    "_stage_legibility_score": [
+     1,
+     0.019,
+     0.02
+    ],
+    "_stage_result": [
+     1,
+     0.007,
+     0.01
+    ],
+    "_stage_place_solve": [
+     1,
+     0.006,
+     0.01
+    ],
+    "_stage_place_parts": [
+     1,
+     0.006,
+     0.01
+    ],
+    "_stage_route_hops": [
+     1,
+     0.002,
+     0.01
+    ],
+    "_stage_route_wire_nets": [
+     1,
+     0.003,
+     0.01
+    ],
+    "_stage_label_slide": [
+     1,
+     0.002,
+     0.01
+    ],
+    "_stage_layout_plan": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_pack_blocks": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_pair_motifs": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_pin_geometry": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_center_on_sheet": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_comb_orient_settle": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_post_template_placement": [
+     1,
+     0.002,
+     0.0
+    ],
+    "_stage_declash_seed": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_classify_nets": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_net_glyphs": [
+     1,
+     0.001,
+     0.0
+    ],
+    "_stage_place_power_glyphs": [
+     1,
+     0.007,
+     0.0
+    ],
+    "_stage_complete_geometry": [
+     1,
+     0.007,
+     0.0
+    ],
+    "_stage_reroute_scorers": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_hygiene_scorers": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_clean": [
+     13,
+     0.004,
+     0.0
+    ],
+    "_stage_flag_occupancy": [
+     1,
+     0.001,
+     0.0
+    ],
+    "_stage_flag_need": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_flag_place": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_port_labels": [
+     1,
+     0.005,
+     0.0
+    ],
+    "_stage_trunk_label_tools": [
+     7,
+     0.0,
+     0.0
+    ],
+    "_stage_label_column_tools": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_bus_span_check": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_host_nudge": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_glyph_label_refine": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_group_pin_labels": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_divider_restack": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_derake_uncross": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_convert_label_rescue": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_interior_pin_leaders": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_stage_terminal_open_gate": [
+     1,
+     0.001,
+     0.0
+    ],
+    "_stage_terminal_fuse_gate": [
+     1,
+     0.003,
+     0.0
+    ],
+    "_stage_dangling_label_gate": [
+     1,
+     0.003,
+     0.0
+    ],
+    "_stage_pin_tip_declash": [
+     1,
+     0.0,
+     0.0
+    ]
+   },
+   "run_once_calls": 1,
+   "files": {
+    "usb_hs.kicad_pcb": "ca5f8981d2f88ef6",
+    "usb_hs.kicad_sch": "4b1111f7468d6edb"
+   }
+  },
+  {
+   "n": 3,
+   "eval_s": 484.2,
+   "eval_ok": true,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true,
+    "lever_budget_seconds": 120
+   },
+   "parts": 21,
+   "nets": 25,
+   "pins": 106,
+   "uptime_before": "22:08:54 up 24 days, 11:19,  4 users,  load average: 6.42, 7.20, 9.64",
+   "load_before": 6.41943359375,
+   "calib_before": 0.168,
+   "wall_s": 222.46,
+   "cpu_s": 222.3,
+   "uptime_after": "22:12:37 up 24 days, 11:23,  4 users,  load average: 6.29, 6.72, 8.92",
+   "load_after": 6.29248046875,
+   "calib_after": 0.1492,
+   "result": {
+    "ok": true,
+    "lever_selection": {
+     "ran": true,
+     "reason": "budget_exhausted",
+     "parts": 21,
+     "max_parts": 30,
+     "combo": {},
+     "budget_seconds": 120.0,
+     "search_seconds": 112.3,
+     "est_pass_seconds": 30.9,
+     "est_pass_source": "measured",
+     "pin_model_pass_seconds": 52.1,
+     "baseline_pass_seconds": 30.9,
+     "candidates_afforded": 4,
+     "candidates_run": 4,
+     "candidates_run_combos": [
+      "{}",
+      "decap_anchor",
+      "align_decaps",
+      "align_decaps+decap_anchor"
+     ],
+     "stop_reason": "budget_spent",
+     "stop_detail": "Search stopped after 4 candidates, 112 s into the 120 s budget: one more is estimated at 31 s. The pick is the best of those 4.",
+     "budget_exhausted": true,
+     "candidates_tried": 4,
+     "candidates_available": 4,
+     "budget_units_spent": 4,
+     "candidates_skipped_cost": 1,
+     "est_orient_pass_seconds": 1451.0,
+     "rescue_builds_used": 0,
+     "rescue_truncated": true
+    },
+    "work_bound": {
+     "ok": true,
+     "hits": [],
+     "stages": {
+      "crossing_reroute": {
+       "count": 7,
+       "limit": 600,
+       "unit": "hop reroutes tried",
+       "hit": false
+      },
+      "emit_pierce_clear": {
+       "count": 6,
+       "limit": 200,
+       "unit": "pierced glyphs tried",
+       "hit": false
+      },
+      "label_column_bus": {
+       "count": 2,
+       "limit": 60,
+       "unit": "label columns tried",
+       "hit": false
+      },
+      "legibility_refine": {
+       "count": 2958,
+       "limit": 4000,
+       "unit": "full-sheet scores",
+       "hit": false
+      },
+      "lever_candidates": {
+       "count": 4,
+       "limit": 180,
+       "unit": "candidate builds",
+       "hit": false
+      },
+      "lever_work": {
+       "count": 10690,
+       "limit": 1200000,
+       "unit": "units over all candidate builds",
+       "hit": false
+      },
+      "one_global_label": {
+       "count": 293,
+       "limit": 8000,
+       "unit": "label choices scored",
+       "hit": false
+      },
+      "pin_stub_maze": {
+       "count": 2,
+       "limit": 50,
+       "unit": "raking runs tried",
+       "hit": false
+      },
+      "power_glyph_pierce": {
+       "count": 407,
+       "limit": 8000,
+       "unit": "glyph moves tried",
+       "hit": false
+      },
+      "trunk_to_label": {
+       "count": 3,
+       "limit": 60,
+       "unit": "tied nets tried",
+       "hit": false
+      }
+     }
+    },
+    "auto_split_pages": 1
+   },
+   "phases": {
+    "_emit_schematic_single>_auto_select_levers>select_lever_combo_registry>_run_once": [
+     4,
+     111.522,
+     111.49
+    ],
+    "_emit_schematic_single>_auto_select_levers>ship_build>_run_once": [
+     1,
+     37.605,
+     37.57
+    ],
+    "_emit_schematic_single>_auto_select_levers>_run_once": [
+     1,
+     37.572,
+     37.56
+    ],
+    "_emit_schematic_single": [
+     1,
+     32.621,
+     32.53
+    ],
+    "_emit_schematic_single>_auto_select_levers>select_lever_combo_registry": [
+     1,
+     0.792,
+     0.82
+    ],
+    "_emit_schematic_single>_auto_select_levers>guard_ship": [
+     1,
+     0.709,
+     0.69
+    ],
+    "_emit_schematic_single>_auto_select_levers>ship_build": [
+     1,
+     0.639,
+     0.64
+    ],
+    "_emit_board": [
+     1,
+     0.56,
+     0.56
+    ],
+    "_scan_and_grade": [
+     1,
+     0.348,
+     0.34
+    ],
+    "_parse_and_gate": [
+     1,
+     0.016,
+     0.02
+    ],
+    "_plan_sheets": [
+     1,
+     0.02,
+     0.02
+    ],
+    "_renumber_package_pins": [
+     1,
+     0.014,
+     0.02
+    ],
+    "_single_sheet_result": [
+     1,
+     0.018,
+     0.02
+    ],
+    "_resolve_engine": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_compile_layout_recipes": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_project_rules": [
+     1,
+     0.001,
+     0.0
+    ],
+    "_emit_schematic_single>_auto_select_levers>rescue_levers": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_emit_schematic_single>_auto_select_levers": [
+     1,
+     0.0,
+     0.0
+    ],
+    "_grade_antennas": [
+     1,
+     0.0,
+     0.0
+    ]
+   },
+   "probes": {
+    "refine_for_legibility": [
+     6,
+     149.912,
+     149.89
+    ],
+    "_stage_legibility_refine": [
+     6,
+     149.914,
+     149.89
+    ],
+    "_build_candidate": [
+     4,
+     112.224,
+     112.22
+    ],
+    "score_pool": [
+     13963,
+     58.407,
+     59.4
+    ],
+    "score_schematic": [
+     945,
+     40.462,
+     40.5
+    ],
+    "_stage_power_glyph_pierce": [
+     6,
+     17.062,
+     17.06
+    ],
+    "refine_glyph_pierce": [
+     2,
+     17.061,
+     17.06
+    ],
+    "_stage_trunk_to_label": [
+     20,
+     13.135,
+     13.13
+    ],
+    "_stage_wire_hygiene": [
+     6,
+     11.859,
+     11.87
+    ],
+    "serialize": [
+     323,
+     9.708,
+     9.68
+    ],
+    "_stage_trunk_and_column_labels": [
+     6,
+     5.284,
+     5.24
+    ],
+    "_stage_hygiene_pin_text_pass": [
+     6,
+     3.056,
+     3.06
+    ],
+    "_stage_hygiene_uncross_pass": [
+     6,
+     1.698,
+     1.69
+    ],
+    "_stage_hygiene_first_pass": [
+     6,
+     1.698,
+     1.69
+    ],
+    "_stage_hygiene_pin_stub_pass": [
+     6,
+     1.443,
+     1.44
+    ],
+    "_stage_crossing_reroute": [
+     6,
+     1.337,
+     1.34
+    ],
+    "_stage_guarded_label_slide": [
+     6,
+     0.719,
+     0.73
+    ],
+    "_stage_layer2_templates": [
+     6,
+     0.156,
+     0.15
+    ],
+    "_stage_legibility_score": [
+     6,
+     0.092,
+     0.12
+    ],
+    "_stage_prepare": [
+     6,
+     0.085,
+     0.08
+    ],
+    "_stage_place_parts": [
+     6,
+     0.031,
+     0.05
+    ],
+    "_stage_place_solve": [
+     6,
+     0.029,
+     0.04
+    ],
+    "_stage_complete_geometry": [
+     6,
+     0.027,
+     0.03
+    ],
+    "_stage_place_power_glyphs": [
+     6,
+     0.024,
+     0.02
+    ],
+    "_stage_route_hops": [
+     6,
+     0.03,
+     0.02
+    ],
+    "_stage_route_wire_nets": [
+     6,
+     0.031,
+     0.02
+    ],
+    "_stage_clean": [
+     102,
+     0.024,
+     0.02
+    ],
+    "_stage_post_template_placement": [
+     6,
+     0.011,
+     0.01
+    ],
+    "_stage_declash_seed": [
+     6,
+     0.002,
+     0.01
+    ],
+    "_stage_net_glyphs": [
+     6,
+     0.003,
+     0.01
+    ],
+    "_stage_label_slide": [
+     6,
+     0.009,
+     0.01
+    ],
+    "_stage_flag_occupancy": [
+     6,
+     0.005,
+     0.01
+    ],
+    "_stage_flag_need": [
+     6,
+     0.002,
+     0.01
+    ],
+    "_stage_port_labels": [
+     6,
+     0.018,
+     0.01
+    ],
+    "_stage_layout_plan": [
+     6,
+     0.009,
+     0.0
+    ],
+    "_stage_pack_blocks": [
+     6,
+     0.001,
+     0.0
+    ],
+    "_stage_pair_motifs": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_pin_geometry": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_center_on_sheet": [
+     6,
+     0.001,
+     0.0
+    ],
+    "_stage_comb_orient_settle": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_classify_nets": [
+     6,
+     0.002,
+     0.0
+    ],
+    "_stage_reroute_scorers": [
+     6,
+     0.001,
+     0.0
+    ],
+    "_stage_hygiene_scorers": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_flag_place": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_trunk_label_tools": [
+     20,
+     0.001,
+     0.0
+    ],
+    "_stage_label_column_tools": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_bus_span_check": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_host_nudge": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_glyph_label_refine": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_group_pin_labels": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_divider_restack": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_derake_uncross": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_convert_label_rescue": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_interior_pin_leaders": [
+     6,
+     0.0,
+     0.0
+    ],
+    "_stage_terminal_open_gate": [
+     6,
+     0.005,
+     0.0
+    ],
+    "_stage_terminal_fuse_gate": [
+     6,
+     0.004,
+     0.0
+    ],
+    "_stage_dangling_label_gate": [
+     6,
+     0.005,
+     0.0
+    ],
+    "_stage_pin_tip_declash": [
+     6,
+     0.001,
+     0.0
+    ],
+    "_stage_result": [
+     6,
+     0.03,
+     0.0
+    ]
+   },
+   "run_once_calls": 6,
+   "files": {
+    "usb_hs.kicad_pcb": "595045cbd7cb9cb7",
+    "usb_hs.kicad_sch": "2c920ecbfc68c9ae"
+   }
+  }
+ ]
+}

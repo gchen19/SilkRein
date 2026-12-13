@@ -1,0 +1,19 @@
+{"board": "hand", "crossing": {"B.Cu": 37, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": [], "not_crossing": []}
+{"board": "fan_krt_2l", "crossing": {"B.Cu": 38, "F.Cu": 18}, "distinct": 54, "of": 57, "on_two_layers": ["SD_DQ10", "VDDA"], "not_crossing": ["SD_A7", "SD_DQ5", "SD_NWE"]}
+{"board": "fan_fr_2l", "crossing": {"B.Cu": 35, "F.Cu": 20}, "distinct": 54, "of": 57, "on_two_layers": ["SD_DQ9"], "not_crossing": ["SD_A7", "SD_DQ5", "SD_NWE"]}
+{"board": "sp_fan_fr_2l", "crossing": {"B.Cu": 35, "F.Cu": 20}, "distinct": 54, "of": 57, "on_two_layers": ["SD_DQ15"], "not_crossing": ["SD_A7", "SD_DQ5", "SD_NWE"]}
+{"board": "fan_krt_4l", "crossing": {"B.Cu": 7, "F.Cu": 18, "In3.Cu": 20, "In4.Cu": 14}, "distinct": 57, "of": 57, "on_two_layers": ["SD_DQ12", "SD_DQ15"], "not_crossing": []}
+{"board": "hand_krt", "crossing": {"B.Cu": 35, "F.Cu": 19}, "distinct": 54, "of": 57, "on_two_layers": [], "not_crossing": ["SD_A8", "SD_A9", "SD_LDQM"]}
+{"board": "hand_fr", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_CKE"], "not_crossing": []}
+{"board": "sp_hand_fr", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_DQ9"], "not_crossing": []}
+{"board": "sp_hand_refr", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_DQ9"], "not_crossing": []}
+{"board": "c4_compact", "crossing": {"B.Cu": 37, "F.Cu": 20, "In3.Cu": 2}, "distinct": 57, "of": 57, "on_two_layers": ["SD_A10", "SD_CKE"], "not_crossing": []}
+{"board": "c4_spaced", "crossing": {"B.Cu": 37, "F.Cu": 20, "In4.Cu": 1}, "distinct": 57, "of": 57, "on_two_layers": ["SD_DQ9"], "not_crossing": []}
+{"board": "k_compact", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_CKE"], "not_crossing": []}
+{"board": "k_spaced", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_DQ9"], "not_crossing": []}
+{"board": "kc1", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_CKE"], "not_crossing": []}
+{"board": "kc2", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_CKE"], "not_crossing": []}
+{"board": "kc3", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_CKE"], "not_crossing": []}
+{"board": "kc4", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_CKE"], "not_crossing": []}
+{"board": "ks1", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_DQ9"], "not_crossing": []}
+{"board": "ks2", "crossing": {"B.Cu": 38, "F.Cu": 20}, "distinct": 57, "of": 57, "on_two_layers": ["SD_DQ9"], "not_crossing": []}

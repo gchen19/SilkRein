@@ -1,0 +1,477 @@
+{
+ "_comment": "nRF52810 (QFN-32) BLE core: 32 MHz crystal on XC1/XC2 beside DEC3/VDD, LDO mode, DEC caps, ANT pi match, SWD.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "nRF52810-QCAA",
+   "symbol": "MCU_Nordic:nRF52810-QCxx",
+   "footprint": "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.6x3.6mm"
+  },
+  {
+   "ref": "Y1",
+   "value": "32MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "C1",
+   "value": "12pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "12pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C4",
+   "value": "1uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.9"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.25"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.32"
+  },
+  {
+   "ref": "C8",
+   "value": "4.7uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "L1",
+   "value": "3.9nH",
+   "symbol": "Device:L",
+   "footprint": "Inductor_SMD:L_0402_1005Metric"
+  },
+  {
+   "ref": "C9",
+   "value": "0.8pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C10",
+   "value": "1.5pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "J1",
+   "value": "U.FL",
+   "symbol": "Connector:Conn_Coaxial",
+   "footprint": "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "R1",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "D1",
+   "value": "GREEN",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0603_1608Metric"
+  },
+  {
+   "ref": "SW1",
+   "value": "USER",
+   "symbol": "Switch:SW_Push",
+   "footprint": "Button_Switch_SMD:SW_SPST_TL3342"
+  },
+  {
+   "ref": "J2",
+   "value": "SWD",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J3",
+   "value": "UART_I2C",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "U1",
+     "25"
+    ],
+    [
+     "U1",
+     "32"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "20"
+    ],
+    [
+     "U1",
+     "29"
+    ],
+    [
+     "U1",
+     "33"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "J2",
+     "5"
+    ],
+    [
+     "J3",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "DEC1",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "DEC4",
+   "nodes": [
+    [
+     "U1",
+     "30"
+    ],
+    [
+     "C4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XC1",
+   "nodes": [
+    [
+     "U1",
+     "23"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XC2",
+   "nodes": [
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RF",
+   "nodes": [
+    [
+     "U1",
+     "19"
+    ],
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "C9",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RESET",
+   "nodes": [
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "SWCLK",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SWDIO",
+   "nodes": [
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "TXD",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "J3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RXD",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "LED",
+   "nodes": [
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "D1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BTN",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "SW1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SDA",
+   "nodes": [
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SCL",
+   "nodes": [
+    [
+     "U1",
+     "12"
+    ],
+    [
+     "J3",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "ANT",
+   "nodes": [
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "C10",
+     "1"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "D1_A",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  }
+ ]
+}

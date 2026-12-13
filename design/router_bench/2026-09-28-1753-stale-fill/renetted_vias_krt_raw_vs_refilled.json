@@ -1,0 +1,217 @@
+[
+ {
+  "via": "031f8b7f-7de6-469b-afdb-f014b1611c3e",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "05296677-0765-4516-a987-83cb4848f318",
+  "before": "Net-(J7-Pin_1)",
+  "after": "+BATT"
+ },
+ {
+  "via": "07753c15-5ef0-4d25-be07-5723b6423c1c",
+  "before": "+3V0",
+  "after": "+VSYS"
+ },
+ {
+  "via": "10aebd19-e3aa-40a1-9e4b-602a134b8efa",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "1b070ae6-6e4d-429e-8ce1-41b54ba7cd98",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "1dc93a4f-8398-4152-afb7-91410bca072e",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "31c6982a-6f22-4151-b6ec-b152c1381089",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "37122ad1-5f2b-4031-940c-30d003c66dc7",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "393d4485-28d1-4c3d-9ccf-30884e54152d",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "3d0bb631-e934-4cd8-ac98-a8ed291839f1",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "40e34739-b705-44ca-ad47-6c418c2b7bd4",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "41d96782-6ed5-4b48-9cd0-d03eaba1292d",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "4247f8a4-1357-4690-96ce-b628b6bd6557",
+  "before": "+3V0",
+  "after": "+BATT"
+ },
+ {
+  "via": "49fe026d-afb6-461f-9f30-b53beb0d694c",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "571ff8fb-cda4-4f12-ac18-6f14ef9a19b6",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "59d193f5-2b94-4673-9ae3-9684f8a353b1",
+  "before": "Net-(J7-Pin_1)",
+  "after": "GND"
+ },
+ {
+  "via": "59d69c9c-ed2b-4d05-b264-a467e5b88837",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "5d368899-cd1c-4fdb-b69b-d5f38c4643e2",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "615b0bf1-6fd1-4723-9bf6-58ef9e7c5ff2",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "629b724b-7908-4dba-b3dd-7c2d5cae6842",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "62bdbd75-fe8d-4859-8b11-b7960802240f",
+  "before": "+3V0",
+  "after": "+5V"
+ },
+ {
+  "via": "62e13fde-e33b-4351-ab68-fc7175353ce8",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "6a77cbce-1afc-4a82-ac63-d671530d905b",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "6b2da070-749e-493e-b93a-84774d4e74ec",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "6d6f8f15-f706-45e4-9546-930842a77f59",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "70899fa3-b3f5-4917-bb07-1192111894c5",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "79ce2ff0-7cfb-4c8b-a069-be4c470e712b",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "838e3264-0292-4b58-ab0f-240861527376",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "86b45d95-d83f-471d-812e-45f84a708991",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "9c42e31f-db70-4caf-8a0a-6b32de19a663",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "b60b090f-7cb4-45ba-a944-33ee3ad95220",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "b87f6cd9-95ff-44b9-9ea3-ea2f7627691a",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "bb95be06-ac69-42b7-a08c-f1bda25a74ff",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "cbc0370f-e3ac-4bc6-b85d-bb13825ad6c5",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "d13c18a0-361e-4594-89b1-867dc0d14b9e",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "d398578a-040a-4814-be70-4be2e9a6e0ca",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "dd10389e-41de-42aa-a9e2-4d204f3b6064",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "e2317414-0def-44e8-aebe-755cf4ee3a5a",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "e2f2389e-1542-4f15-8d4e-7ae4b5766114",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "e3cab38c-6595-401c-95f8-f44b74c372f1",
+  "before": "+3V0",
+  "after": "+BATT"
+ },
+ {
+  "via": "e9872598-d13d-4526-b85a-2e3c87b415e6",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "e99d7f8b-ca09-4dc0-9013-e970ed224dee",
+  "before": "+3V0",
+  "after": "GND"
+ },
+ {
+  "via": "ff005bfe-e0b5-4485-9b9e-bec5b3a4231d",
+  "before": "+3V0",
+  "after": "GND"
+ }
+]

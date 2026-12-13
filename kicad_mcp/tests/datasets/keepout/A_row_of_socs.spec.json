@@ -1,0 +1,17 @@
+{
+  "_comment": "Keepout fixture A — 4 SOIC-8s in a row sharing one wide bus net plus a long-named signal. Exercises label-vs-neighbor-body and inter-IC body collision when no subsystem grouping engages K23.",
+  "parts": [
+    { "ref": "U1", "value": "U_FN1", "footprint": "SOIC-8" },
+    { "ref": "U2", "value": "U_FN2", "footprint": "SOIC-8" },
+    { "ref": "U3", "value": "U_FN3", "footprint": "SOIC-8" },
+    { "ref": "U4", "value": "U_FN4", "footprint": "SOIC-8" }
+  ],
+  "nets": [
+    { "name": "VCC", "nodes": [["U1", "8"], ["U2", "8"], ["U3", "8"], ["U4", "8"]] },
+    { "name": "GND", "nodes": [["U1", "4"], ["U2", "4"], ["U3", "4"], ["U4", "4"]] },
+    { "name": "ESP32_GPIO12_TOUCH9_LONG_NET_NAME",
+      "nodes": [["U1", "1"], ["U2", "1"], ["U3", "1"], ["U4", "1"]] },
+    { "name": "BUS_DATA",
+      "nodes": [["U1", "2"], ["U2", "2"], ["U3", "2"], ["U4", "2"]] }
+  ]
+}

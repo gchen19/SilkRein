@@ -1,0 +1,151 @@
+{
+  "_comment": "Pin-role assertions (#3256, evals/intent_roles.py) for ldo_breakout: 'pick a real, in-stock LDO … and design around the exact part you chose'. Anchored on the two connectors the prompt fixes: USB-C VBUS in, a header out.",
+  "assertions": [
+    {
+      "id": "usb_vbus_feeds_an_ic",
+      "check": "connected",
+      "from": {
+        "kind": "connector",
+        "pin": "(?i)^VBUS"
+      },
+      "to": {
+        "kind": "ic",
+        "not_ground": true
+      },
+      "through": {
+        "kinds": [
+          "fuse",
+          "ferrite",
+          "diode",
+          "resistor"
+        ],
+        "max": 1
+      },
+      "why": "'powered from USB-C 5V': every VBUS pin reaches the regulator."
+    },
+    {
+      "id": "usb_cc_terminated",
+      "check": "tied",
+      "pin": {
+        "kind": "connector",
+        "pin": "(?i)^CC[12]?$"
+      },
+      "kinds": [
+        "resistor"
+      ],
+      "to": "ground",
+      "or_connected_to": {
+        "kind": "ic"
+      },
+      "why": "A USB-C sink presents Rd on each CC pin (or hands CC to a controller IC); without it a C-to-C source never enables VBUS."
+    },
+    {
+      "id": "usb_dp_not_on_a_dm_pin",
+      "check": "not_connected",
+      "from": {
+        "kind": "connector",
+        "pin": "(?i)^(USB_?)?D_?(\\+|P|PLUS)[_AB]?\\d?$"
+      },
+      "to": {
+        "kind": "ic",
+        "pin": "(?i)^(U|USB_?)?D_?(-|N|M|MINUS)\\d?$"
+      },
+      "through": {
+        "kinds": [
+          "resistor"
+        ],
+        "max": 1
+      },
+      "why": "Swapped data lines: the connector's D+ on a pin the IC names D-."
+    },
+    {
+      "id": "usb_dm_not_on_a_dp_pin",
+      "check": "not_connected",
+      "from": {
+        "kind": "connector",
+        "pin": "(?i)^(USB_?)?D_?(-|N|M|MINUS)[_AB]?\\d?$"
+      },
+      "to": {
+        "kind": "ic",
+        "pin": "(?i)^(U|USB_?)?D_?(\\+|P|PLUS)\\d?$"
+      },
+      "through": {
+        "kinds": [
+          "resistor"
+        ],
+        "max": 1
+      },
+      "why": "As above, the other way round."
+    },
+    {
+      "id": "output_header_fed_by_an_ic",
+      "check": "connected",
+      "quantifier": "any",
+      "from": {
+        "kind": "connector",
+        "lacks_pin": "(?i)^(VBUS|CC[12]?)$",
+        "not_ground": true,
+        "not_with": {
+          "kind": "connector",
+          "pin": "(?i)^VBUS"
+        }
+      },
+      "to": {
+        "kind": "ic",
+        "not_ground": true
+      },
+      "through": {
+        "kinds": [
+          "ferrite",
+          "resistor",
+          "fuse"
+        ],
+        "max": 1
+      },
+      "why": "'Output: 3.3V on a 2.54mm header': a header pin that is neither ground nor VBUS itself sits on an IC pin (the regulator output)."
+    },
+    {
+      "id": "output_header_ground",
+      "check": "on_ground",
+      "quantifier": "any",
+      "pin": {
+        "kind": "connector",
+        "lacks_pin": "(?i)^(VBUS|CC[12]?)$"
+      },
+      "why": "'… plus GND'."
+    },
+    {
+      "id": "ic_supply_pins_decoupled",
+      "check": "tied",
+      "kinds": [
+        "capacitor"
+      ],
+      "to": "ground",
+      "pin": {
+        "kind": "ic",
+        "pin_type": [
+          "power_in",
+          "power_out"
+        ],
+        "not_ground": true
+      },
+      "if_absent": "skip",
+      "why": "Every IC supply pin (KiCad pin type power_in / power_out, not on ground) has a capacitor from its net to ground."
+    },
+    {
+      "id": "regulator_caps_by_name",
+      "check": "tied",
+      "kinds": [
+        "capacitor"
+      ],
+      "to": "ground",
+      "if_absent": "skip",
+      "pin": {
+        "kind": "ic",
+        "pin": "(?i)^(V?IN|VI|V?OUT|VO)\\d*$",
+        "not_ground": true
+      },
+      "why": "'Include the input/output capacitors the chosen LDO's datasheet calls for', for a part whose symbol types its pins passive."
+    }
+  ]
+}

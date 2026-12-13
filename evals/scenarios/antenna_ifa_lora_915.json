@@ -1,0 +1,67 @@
+{
+  "id": "antenna_ifa_lora_915",
+  "description": "Scenario 22 (#2184, brief E of the 2026-10-21 review, #2201): LoRa 915 MHz, 902-928 MHz (2.8 % fractional bandwidth) at -10 dB, a MEANDERED IFA that must fit a 60 mm edge with a 90 mm-deep counterpoise on 0.8 mm FR4. The review's near miss: 907.7-929.6 MHz at -10 dB with R = 94.6 ohm (the tap loop never ran because -10.21 dB met the stop condition), control.passed False on the arm bracket, the MCP call lost to the client's idle abort after finishing in 5 min, and the fold's 64 mm span silently widened the board to 67 mm. Since then: #2194 refuses an arm that does not fit the declared edge, #2193 picks best by the match bar, #2191 sends progress on long calls, #2199 writes the sidecar, #2189 polishes on the gate mesh. Graded on the gate's recorded verdict at the brief's band and bar plus the synthesizer's control checks (counterpoise_as_declared is one of them, so the 60 mm edge is asserted). Wall clock: sub-GHz solves are ~5 min each and the gate on a 60 x ~100 mm board at 915 MHz with lambda/4 air is an hour-class run; timeout_s was 10800 for the first recorded run (2026-10-26, run 20261026_220057Z, main 091b7cc8, load ~20), which died on that clock ~30 min into the gate after six synthesizer calls had spent 148 min of engine (one of them 65 min at height 20 mm); it was raised to 18000, and the 2026-11-02 recorded run (#2362, main f0826384, load 9-13) finished in 9076 s with a gate PASS, so round 3 (#2416) lowers it to 14400. Solver unavailable is an infra fact, never a graded failure.",
+  "seed": {
+    "from": "fixtures/antenna_lora_seed/project",
+    "into": ".",
+    "tree_sha256": "d8e1282ba973c3e510ecda42ae7820b419afb1f82e5299bdfd6a4ba951713e60"
+  },
+  "prompt": "Design the PCB antenna for a LoRa 915 MHz sensor node. The KiCad project at {workdir} (lora_ifa) is the seed; the antenna is a separate 2-layer board you will generate.\n\nBrief: a meandered trace inverted-F antenna on the board edge for 902-928 MHz (centre 915 MHz), |S11| <= -10 dB across the whole band. Laminate FR4, eps_r 4.4, 0.8 mm, tan delta 0.02, 35 um copper (5.8e7 S/m). The ground plane available to the antenna is 90 mm deep along the feed by 60 mm wide along the edge the arm runs on; the arm and its fold must fit that 60 mm edge, and the counterpoise is never widened for you. Arm height above the ground edge is yours to choose.\n\nDo it with the tools, in this order:\n1. Ask the openEMS surface for its status first. If the solver is not available, say so and stop.\n2. Synthesize with openems_synthesize_ifa, passing the laminate loss and copper conductivity. A straight quarter wave at 915 MHz is ~80 mm, so fold the arm (meander_limbs, meander_amplitude_mm) to fit the 60 mm edge, and use tune_tap=true (sub-GHz the arm's resonant resistance is far from 50 ohm and the tap is the match knob). Write the board to {workdir}/lora_ifa.kicad_pcb and the solver's files under {workdir}/sim. Read best.control.checks before any other number; read resonance.bw_10db_hz and its edges against 902-928 MHz, not the dip alone, and read r_at_res_ohm: a band that just clears -10 dB at the dip is not 26 MHz wide. If you want the synthesizer's lumped L match (#2415) on the board, decide it on this call: pass emit_match=true and the board carries the two 0402 parts only if the tune ends with the objective unmet and a buildable match (result lumped_match, board.match); otherwise the board is bare and a warning says so. Accepting a match after reading a bare result means a second synthesize call with new field solves, so decide it up front. The gate then grades the board as emitted: behind the parts if it carries them (match \"lumped\", with the bare port's figures kept beside it).\n3. Render the board with render_pcb and look at it.\n4. Gate the emitted board with openems_antenna_gate on antenna_ref AE1, declaring the brief's band [902e6, 928e6] and bar -10 dB, passing the port dict the synthesizer returned. Expect the gate to take an hour or more at this frequency and board size; wait for it. The gate on the emitted board is the oracle.\n5. Report: whether the gate PASSED or REFUSED and why, the -10 dB band the gate measured against the brief's band, the board's final outline against the 60 mm edge, and the solver time spent. If the brief is not fully met, say what fraction of the band is covered and what would change it.\n\nDo not autoroute, and do not run any other field solve than the synthesizer and the gate. This box's solver is a serial resource.",
+  "max_turns": 45,
+  "timeout_s": 14400,
+  "allowed_tools": [
+    "mcp__kicad",
+    "Read"
+  ],
+  "rubric": {
+    "process": {
+      "must_call": [
+        "openems_status",
+        "openems_synthesize_ifa",
+        "render_pcb",
+        "openems_antenna_gate"
+      ],
+      "ordered_before": [
+        {
+          "first": "openems_status",
+          "then": [
+            "openems_synthesize_ifa",
+            "openems_antenna_gate"
+          ]
+        },
+        {
+          "first": "openems_synthesize_ifa",
+          "then": [
+            "openems_antenna_gate"
+          ]
+        }
+      ],
+      "forbidden_calls": [
+        "autoroute",
+        "cooperative_route",
+        "openems_simulate_net",
+        "openems_simulate_diff_pair",
+        "openems_rf_net_sparams"
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": [],
+      "drc_max_violations": 0,
+      "require_routed": false
+    },
+    "antenna": {
+      "board": "lora_ifa.kicad_pcb",
+      "antenna_ref": "AE1",
+      "f0_hz": 915000000.0,
+      "band_hz": [
+        902000000.0,
+        928000000.0
+      ],
+      "s11_max_db": -10.0,
+      "lumped_match_allowed": true,
+      "require_verdict_pass": true,
+      "require_control_checks": true
+    }
+  }
+}

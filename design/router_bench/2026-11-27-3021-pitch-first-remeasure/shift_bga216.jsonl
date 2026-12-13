@@ -1,0 +1,10 @@
+{"plan": "ref_order", "dx": 0.0, "dy": 0.0, "s": 16.8, "escaped": 95, "to_escape": 100, "krt": [57, 55], "krt_unescaped": ["PA1", "SD_A11"], "unconnected_after": 144, "vias": 76}
+{"plan": "ref_order", "dx": 0.1, "dy": 0.0, "s": 17.5, "escaped": 96, "to_escape": 100, "krt": [57, 55], "krt_unescaped": ["PA1", "SD_A11"], "unconnected_after": 144, "vias": 76}
+{"plan": "ref_order", "dx": 0.3, "dy": 0.0, "s": 18.2, "escaped": 95, "to_escape": 100, "krt": [57, 55], "krt_unescaped": ["PA1", "SD_A11"], "unconnected_after": 144, "vias": 76}
+{"plan": "ref_order", "dx": 0.3, "dy": 2.0, "s": 19.9, "escaped": 95, "to_escape": 100, "krt": [57, 55], "krt_unescaped": ["PA1", "SD_A11"], "unconnected_after": 144, "vias": 76}
+{"plan": "ref_order", "dx": 0.8, "dy": 0.0, "s": 18.4, "escaped": 95, "to_escape": 100, "krt": [57, 55], "krt_unescaped": ["PA1", "SD_A11"], "unconnected_after": 144, "vias": 76}
+{"plan": "pitch_first", "dx": 0.0, "dy": 0.0, "s": 17.6, "escaped": 97, "to_escape": 100, "krt": [57, 55], "krt_unescaped": ["PA1", "SD_A11"], "unconnected_after": 142, "vias": 78}
+{"plan": "pitch_first", "dx": -0.3, "dy": 0.0, "s": 16.7, "escaped": 97, "to_escape": 100, "krt": [57, 55], "krt_unescaped": ["PA1", "SD_A11"], "unconnected_after": 142, "vias": 78}
+{"plan": "pitch_first", "dx": -0.2, "dy": 0.0, "s": 17.7, "escaped": 97, "to_escape": 100, "krt": [57, 55], "krt_unescaped": ["PA1", "SD_A11"], "unconnected_after": 143, "vias": 77}
+{"plan": "pitch_first", "dx": -0.3, "dy": -2.0, "s": 16.6, "escaped": 97, "to_escape": 100, "krt": [57, 55], "krt_unescaped": ["PA1", "SD_A11"], "unconnected_after": 142, "vias": 78}
+{"plan": "pitch_first", "dx": 0.5, "dy": 0.0, "s": 17.1, "escaped": 97, "to_escape": 100, "krt": [57, 55], "krt_unescaped": ["PA1", "SD_A11"], "unconnected_after": 142, "vias": 78}

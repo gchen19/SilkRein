@@ -1,0 +1,20 @@
+(footprint "Bare"
+	(version 20241229)
+	(generator "silkroute_test_3528")
+	(layer "F.Cu")
+	(descr "Hand-written for #3528: a two-pad part with no courtyard")
+	(property "Reference" "REF**"
+		(at 0 -1.6 0)
+		(layer "F.SilkS")
+		(effects (font (size 0.5 0.5) (thickness 0.08)))
+	)
+	(property "Value" "Bare"
+		(at 0 1.6 0)
+		(layer "F.Fab")
+		(effects (font (size 0.5 0.5) (thickness 0.08)))
+	)
+	(attr smd)
+	(pad "1" smd roundrect (at -0.8 0) (size 0.6 0.6) (layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio 0.25))
+	(pad "2" smd roundrect (at 0.8 0) (size 0.6 0.6) (layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio 0.25))
+	(embedded_fonts no)
+)

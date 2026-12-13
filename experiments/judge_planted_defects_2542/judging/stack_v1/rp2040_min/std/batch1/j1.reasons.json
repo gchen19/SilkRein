@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "Both sides show the same parts placement, the same routing on F.Cu and B.Cu, and the same ground pour, with no visible difference in completeness or quality.",
+ "b1_pair_02": "In LEFT, decoupling cap C15 sits isolated far from the RP2040 and is fed by an awkward zig-zag bottom-layer track. RIGHT places that 100nF cap near the IC supply pins and drops the odd routing. The two layouts are otherwise essentially identical.",
+ "b1_pair_03": "LEFT leaves the RUN switch (SW2) and its R8 pull-up pads, plus a header connection, unrouted. RIGHT completes these traces and is otherwise essentially identical.",
+ "b1_pair_04": "The two layouts look essentially identical in placement, routing, vias and pours, and no meaningful difference is visible between them.",
+ "b1_pair_05": "The two layouts look essentially identical in placement, routing, and ground pour, and neither shows a meaningful difference in manufacturability, electrical quality, or craft.",
+ "b1_pair_06": "The two layouts look the same in every panel, with the same placement, routing and ground pour, so neither side is better.",
+ "b1_pair_07": "Placement and routing look essentially identical on both copper layers, with no visible functional or quality difference between LEFT and RIGHT.",
+ "b1_pair_08": "Placement and routing are otherwise identical, but RIGHT's B.Cu ground pour ties together the stitching and ground vias. On LEFT those same vias sit isolated on B.Cu, so the ground net looks unconnected and there is no solid return path."
+}

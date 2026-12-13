@@ -1,0 +1,655 @@
+{
+ "candidates": [
+  {
+   "combo": {},
+   "s": 28.5
+  },
+  {
+   "combo": {
+    "decap_anchor": true
+   },
+   "s": 29.2
+  },
+  {
+   "combo": {
+    "align_decaps": true
+   },
+   "s": 44.4
+  },
+  {
+   "combo": {
+    "align_decaps": true,
+    "decap_anchor": true
+   },
+   "s": 25.6
+  },
+  {
+   "combo": {
+    "joint_power_annotation": true
+   },
+   "s": 45.6
+  },
+  {
+   "combo": {
+    "comb_planner": true
+   },
+   "s": 30.8
+  },
+  {
+   "combo": {
+    "comb_planner": true,
+    "pin_anchor": true
+   },
+   "s": 28.1
+  },
+  {
+   "combo": {
+    "cap_caption_decrowd": true
+   },
+   "s": 45.6
+  },
+  {
+   "combo": {
+    "port_labels": true
+   },
+   "s": 50.8
+  },
+  {
+   "combo": {
+    "port_labels": true,
+    "pullup_column": true
+   },
+   "s": 53.1
+  },
+  {
+   "combo": {
+    "cap_caption_decrowd": true,
+    "port_labels": true
+   },
+   "s": 39.3
+  },
+  {
+   "combo": {
+    "connection_aware_orient": true
+   },
+   "s": 34.2
+  },
+  {
+   "combo": {
+    "pin_anchor": true,
+    "port_labels": true
+   },
+   "s": 31.9
+  },
+  {
+   "combo": {
+    "decap_anchor": true,
+    "port_labels": true
+   },
+   "s": 28.7
+  },
+  {
+   "combo": {
+    "decap_anchor": true,
+    "pullup_column": true
+   },
+   "s": 36.0
+  },
+  {
+   "combo": {
+    "decap_anchor": true,
+    "power_avoid_wires": true
+   },
+   "s": 23.5
+  },
+  {
+   "combo": {
+    "align_decaps": true,
+    "decap_anchor": true,
+    "port_labels": true
+   },
+   "s": 21.6
+  },
+  {
+   "combo": {
+    "align_decaps": true,
+    "decap_anchor": true,
+    "pullup_column": true
+   },
+   "s": 32.4
+  },
+  {
+   "combo": {
+    "align_decaps": true,
+    "decap_anchor": true,
+    "power_avoid_wires": true
+   },
+   "s": 22.3
+  },
+  {
+   "combo": {
+    "cap_caption_decrowd": true,
+    "connection_aware_orient": true
+   },
+   "s": 36.0
+  },
+  {
+   "combo": {
+    "connection_aware_orient": true,
+    "port_labels": true
+   },
+   "s": 32.0
+  },
+  {
+   "combo": {
+    "connection_aware_orient": true,
+    "pullup_column": true
+   },
+   "s": 371.0
+  },
+  {
+   "combo": {
+    "cap_caption_decrowd": true,
+    "connection_aware_orient": true,
+    "pullup_column": true
+   },
+   "s": 508.4
+  },
+  {
+   "combo": {
+    "cap_caption_decrowd": true,
+    "connection_aware_orient": true,
+    "port_labels": true,
+    "pullup_column": true
+   },
+   "s": 523.8
+  },
+  {
+   "combo": {
+    "cap_caption_decrowd": true,
+    "pin_anchor": true,
+    "port_labels": true
+   },
+   "s": 19.6
+  },
+  {
+   "combo": {
+    "pin_anchor": true,
+    "port_labels": true,
+    "pullup_column": true
+   },
+   "s": 37.4
+  },
+  {
+   "combo": {
+    "pin_anchor": true
+   },
+   "s": 19.8
+  },
+  {
+   "combo": {
+    "pin_anchor": true,
+    "pullup_column": true
+   },
+   "s": 38.0
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54",
+    "port_labels": true
+   },
+   "s": 46.1
+  }
+ ],
+ "emits": [
+  {
+   "combo": {
+    "decap_anchor": true,
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 33.1
+  },
+  {
+   "combo": {
+    "decap_anchor": true
+   },
+   "ctx": {},
+   "s": 33.4
+  },
+  {
+   "combo": {
+    "align_decaps": true,
+    "decap_anchor": true,
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 21.5
+  },
+  {
+   "combo": {
+    "align_decaps": true,
+    "decap_anchor": true
+   },
+   "ctx": {},
+   "s": 21.6
+  },
+  {
+   "combo": {
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 29.8
+  },
+  {
+   "combo": {
+    "_ship_member_body_repair": true,
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 31.2
+  },
+  {
+   "combo": {
+    "open_lanes": "R5:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 30.2
+  },
+  {
+   "combo": {
+    "_ship_member_body_repair": true,
+    "open_lanes": "R5:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 39.4
+  },
+  {
+   "combo": {
+    "open_lanes": "R5:-2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 33.4
+  },
+  {
+   "combo": {
+    "_ship_member_body_repair": true,
+    "open_lanes": "R5:-2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 32.9
+  },
+  {
+   "combo": {
+    "open_lanes": "R5:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 36.3
+  },
+  {
+   "combo": {
+    "_ship_member_body_repair": true,
+    "open_lanes": "R5:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 34.6
+  },
+  {
+   "combo": {
+    "open_lanes": "R5:0,-2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 30.8
+  },
+  {
+   "combo": {
+    "_ship_member_body_repair": true,
+    "open_lanes": "R5:0,-2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 33.3
+  },
+  {
+   "combo": {
+    "open_lanes": "R8:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 28.5
+  },
+  {
+   "combo": {
+    "_ship_member_body_repair": true,
+    "open_lanes": "R8:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 31.4
+  },
+  {
+   "combo": {
+    "open_lanes": "R8:-2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 26.9
+  },
+  {
+   "combo": {
+    "_ship_member_body_repair": true,
+    "open_lanes": "R8:-2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 34.9
+  },
+  {
+   "combo": {
+    "open_lanes": "R8:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 38.1
+  },
+  {
+   "combo": {
+    "_ship_member_body_repair": true,
+    "open_lanes": "R8:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 35.6
+  },
+  {
+   "combo": {
+    "open_lanes": "R8:0,-2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 60.8
+  },
+  {
+   "combo": {
+    "_ship_member_body_repair": true,
+    "open_lanes": "R8:0,-2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 75.0
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 52.4
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:-2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 52.1
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 33.2
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R5:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 38.8
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R5:-2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 25.9
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R5:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 24.6
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R5:0,-2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 24.2
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R8:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 21.6
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R8:-2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 23.2
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R8:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 26.7
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R8:0,-2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 47.8
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R6:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 24.6
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R6:-2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 24.9
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R6:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 28.6
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R6:0,-2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 26.5
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R1:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 29.1
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R1:-2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 26.2
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R1:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 24.9
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R1:0,-2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 30.2
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R2:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 25.4
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R2:-2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 29.3
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R2:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 24.4
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;R2:0,-2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 27.5
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54;C12:2.54,0",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 28.6
+  },
+  {
+   "combo": {
+    "label_outward_justify": true,
+    "open_lanes": "L1:0,-7.62;R8:2.54,5.08",
+    "pin_pose": "U1.4=down.R7:33.02;U1.5=down.C10:22.86;U1.6=down.C11:12.7;U1.21=up.R5:12.7;U1.22=up.R3:22.86,series.R4:30.48;U1.28=up.R2:15.24;U1.30=down.R6:12.7",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 18.3
+  },
+  {
+   "combo": {
+    "label_outward_justify": true,
+    "open_lanes": "C11:0,2.54;L1:0,-5.08;R3:0,7.62;R4:0,-2.54;R5:-5.08,-2.54",
+    "pin_pose": "U1.19=down.C12:45.72;U1.27=series.R1:12.7;U1.28=up.R2:55.88;U1.30=down.R6:12.7",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 45.4
+  },
+  {
+   "combo": {},
+   "ctx": {},
+   "s": 54.4
+  },
+  {
+   "combo": {
+    "fb_divider": true,
+    "open_lanes": "C11:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 41.5
+  },
+  {
+   "combo": {
+    "open_lanes": "C11:0,2.54",
+    "port_labels": true,
+    "stack_divider_floaters": true
+   },
+   "ctx": {},
+   "s": 50.6
+  },
+  {
+   "combo": {
+    "derake_body_ride": true,
+    "open_lanes": "C11:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 49.8
+  },
+  {
+   "combo": {
+    "connection_aware_orient": true,
+    "derake_body_ride": true,
+    "open_lanes": "C11:0,2.54",
+    "port_labels": true
+   },
+   "ctx": {},
+   "s": 856.5
+  },
+  {
+   "combo": {
+    "derake_body_ride": true,
+    "open_lanes": "C11:0,2.54",
+    "port_labels": true,
+    "slide_salvage": true
+   },
+   "ctx": {},
+   "s": 36.7
+  }
+ ],
+ "fixture": "tps546c25",
+ "spec_sha": "51816796b659e54a"
+}

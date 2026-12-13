@@ -1,0 +1,10 @@
+{
+ "decision": "posed",
+ "claimed": [
+  "VDD"
+ ],
+ "netlist_ok": true,
+ "poses": 1,
+ "declined": 1,
+ "decline_reason": "foreign wire"
+}

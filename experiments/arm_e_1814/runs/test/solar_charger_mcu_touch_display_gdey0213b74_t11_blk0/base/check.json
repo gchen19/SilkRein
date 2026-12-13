@@ -1,0 +1,103 @@
+{
+ "sch": "base/base.kicad_sch",
+ "seconds": 19.9,
+ "parity": true,
+ "total": 13,
+ "matched": 13,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {
+  "pin_to_pin": 1
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "C25",
+    "owns_refs": [
+     "C25"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C26",
+    "owns_refs": [
+     "C26"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C27",
+    "owns_refs": [
+     "C27"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C29",
+    "owns_refs": [
+     "C29"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C30",
+    "owns_refs": [
+     "C30"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C31",
+    "owns_refs": [
+     "C31"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C32",
+    "owns_refs": [
+     "C32"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C33",
+    "owns_refs": [
+     "C33"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C34",
+    "owns_refs": [
+     "C34"
+    ],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [
+   "C28",
+   "D1",
+   "D2",
+   "D3",
+   "J5",
+   "J6",
+   "L4",
+   "Q1",
+   "R17",
+   "R4",
+   "U7"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ }
+}

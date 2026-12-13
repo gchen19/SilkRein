@@ -1,0 +1,603 @@
+{
+ "ballot_id": "pcb_anchor2_2547",
+ "seed": 2547,
+ "pairs": [
+  {
+   "id": "afe4ch__A_opus~A_sonnet",
+   "circuit": "afe4ch",
+   "layers": 2,
+   "sides": {
+    "x": {
+     "arm": "experiments/authoring_ab_1792/runs_r3/afe4ch/A_opus",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    },
+    "y": {
+     "arm": "experiments/authoring_ab_1792/runs_r3/afe4ch/A_sonnet",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/xcaller_pcb",
+    "fixture": "afe4ch__A~opus~sonnet"
+   },
+   "panel_at_registration": "x",
+   "class": "fabclean_2L"
+  },
+  {
+   "id": "afe4ch__E6_fable~E7_fable",
+   "circuit": "afe4ch",
+   "layers": 2,
+   "sides": {
+    "E6": {
+     "arm": "experiments/authoring_ab_1792/runs_r6/afe4ch/E_fable",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    },
+    "E7": {
+     "arm": "experiments/authoring_ab_1792/runs_r7/afe4ch/E_fable",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/r7_secondary_pcb",
+    "fixture": "afe4ch__fable"
+   },
+   "panel_at_registration": "TIE",
+   "class": "fabclean_2L"
+  },
+  {
+   "id": "afe4ch__A_opus~E7_opus",
+   "circuit": "afe4ch",
+   "layers": 2,
+   "sides": {
+    "A": {
+     "arm": "experiments/authoring_ab_1792/runs_r3/afe4ch/A_opus",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    },
+    "E7": {
+     "arm": "experiments/authoring_ab_1792/runs_r7/afe4ch/E_opus",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/r7_primary_pcb",
+    "fixture": "afe4ch__opus"
+   },
+   "panel_at_registration": "A",
+   "class": "fabclean_2L"
+  },
+  {
+   "id": "rp2040_min__A_fable~E7_fable",
+   "circuit": "rp2040_min",
+   "layers": 2,
+   "sides": {
+    "A": {
+     "arm": "experiments/authoring_ab_1792/runs/rp2040_min/A",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    },
+    "E7": {
+     "arm": "experiments/authoring_ab_1792/runs_r7/rp2040_min/E_fable",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/r7_primary_pcb",
+    "fixture": "rp2040_min__fable"
+   },
+   "panel_at_registration": "A",
+   "class": "fabclean_2L"
+  },
+  {
+   "id": "rp2040_min__A_fable~A_sonnet",
+   "circuit": "rp2040_min",
+   "layers": 2,
+   "sides": {
+    "x": {
+     "arm": "experiments/authoring_ab_1792/runs/rp2040_min/A",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    },
+    "y": {
+     "arm": "experiments/authoring_ab_1792/runs_r3/rp2040_min/A_sonnet",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/xcaller_pcb",
+    "fixture": "rp2040_min__A~fable~sonnet"
+   },
+   "panel_at_registration": "TIE",
+   "class": "fabclean_2L"
+  },
+  {
+   "id": "rp2040_min__A_fable~A_opus",
+   "circuit": "rp2040_min",
+   "layers": 2,
+   "sides": {
+    "x": {
+     "arm": "experiments/authoring_ab_1792/runs/rp2040_min/A",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    },
+    "y": {
+     "arm": "experiments/authoring_ab_1792/runs_r3/rp2040_min/A_opus",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/xcaller_pcb",
+    "fixture": "rp2040_min__A~fable~opus"
+   },
+   "panel_at_registration": "TIE",
+   "class": "fabclean_2L"
+  },
+  {
+   "id": "daq_node__A~E7_opus",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "A": {
+     "arm": "experiments/authoring_ab_1792/runs_r3/daq_node/A",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    },
+    "E7": {
+     "arm": "experiments/authoring_ab_1792/runs_r7/daq_node/E_opus",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/r7_primary_pcb",
+    "fixture": "daq_node__opus"
+   },
+   "panel_at_registration": "E7",
+   "class": "fabclean_4L"
+  },
+  {
+   "id": "daq_node__E6_fable~E5_fable",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "ref": {
+     "arm": "experiments/authoring_ab_1792/runs_r5/daq_node/E_fable",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    },
+    "E6_fable": {
+     "arm": "experiments/authoring_ab_1792/runs_r6/daq_node/E_fable",
+     "drc_errors": 0,
+     "unconnected": 4,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/r6_daq_fable",
+    "fixture": "daq_node__E5_fable"
+   },
+   "panel_at_registration": "TIE",
+   "class": "nearclean_4L"
+  },
+  {
+   "id": "daq_node__E6_fable~E7_fable",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "E6": {
+     "arm": "experiments/authoring_ab_1792/runs_r6/daq_node/E_fable",
+     "drc_errors": 0,
+     "unconnected": 4,
+     "netlist_exact": true
+    },
+    "E7": {
+     "arm": "experiments/authoring_ab_1792/runs_r7/daq_node/E_fable",
+     "drc_errors": 0,
+     "unconnected": 2,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/r7_secondary_pcb",
+    "fixture": "daq_node__fable"
+   },
+   "panel_at_registration": "E6",
+   "class": "nearclean_4L"
+  },
+  {
+   "id": "daq_node__E6_opus~E7_opus",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "E6": {
+     "arm": "experiments/authoring_ab_1792/runs_r6/daq_node/E_opus",
+     "drc_errors": 0,
+     "unconnected": 1,
+     "netlist_exact": true
+    },
+    "E7": {
+     "arm": "experiments/authoring_ab_1792/runs_r7/daq_node/E_opus",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/r7_secondary_pcb",
+    "fixture": "daq_node__opus"
+   },
+   "panel_at_registration": "TIE",
+   "class": "nearclean_4L"
+  },
+  {
+   "id": "daq_node__E7_fable~E7_opus",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "x": {
+     "arm": "experiments/authoring_ab_1792/runs_r7/daq_node/E_fable",
+     "drc_errors": 0,
+     "unconnected": 2,
+     "netlist_exact": true
+    },
+    "y": {
+     "arm": "experiments/authoring_ab_1792/runs_r7/daq_node/E_opus",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    }
+   },
+   "judge": {
+    "set": "natural/xcaller_pcb",
+    "fixture": "daq_node__E7~fable~opus"
+   },
+   "panel_at_registration": "y",
+   "class": "nearclean_4L"
+  },
+  {
+   "id": "daq_node__E5_fable~E7_opus",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "E5_fable": {
+     "arm": "experiments/authoring_ab_1792/runs_r5/daq_node/E_fable",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    },
+    "E7_opus": {
+     "arm": "experiments/authoring_ab_1792/runs_r7/daq_node/E_opus",
+     "drc_errors": 0,
+     "unconnected": 0,
+     "netlist_exact": true
+    }
+   },
+   "judge": null,
+   "panel_at_registration": null,
+   "class": "fabclean_4L"
+  },
+  {
+   "id": "rp2040_min__planted__gnd_pour_removed__all",
+   "circuit": "rp2040_min",
+   "layers": 2,
+   "sides": {
+    "clean": {
+     "planted": [
+      "rp2040_min",
+      "clean"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    },
+    "defect": {
+     "planted": [
+      "rp2040_min",
+      "gnd_pour_removed__all"
+     ],
+     "drc_errors": 0,
+     "unconnected": 15
+    }
+   },
+   "judge": {
+    "set": "planted/rp2040_min",
+    "fixture": "gnd_pour_removed__all"
+   },
+   "defect": "gnd_pour_removed",
+   "magnitude": "all",
+   "priority": 2,
+   "panel_at_registration": "clean",
+   "clean_ballots_at_registration": 6,
+   "class": "planted_seen"
+  },
+  {
+   "id": "daq_node__planted__gnd_cut_usb__slot",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "clean": {
+     "planted": [
+      "daq_node",
+      "clean"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    },
+    "defect": {
+     "planted": [
+      "daq_node",
+      "gnd_cut_usb__slot"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    }
+   },
+   "judge": {
+    "set": "planted/daq_node",
+    "fixture": "gnd_cut_usb__slot"
+   },
+   "defect": "gnd_cut_usb",
+   "magnitude": "slot",
+   "priority": 2,
+   "panel_at_registration": "clean",
+   "clean_ballots_at_registration": 6,
+   "class": "planted_seen"
+  },
+  {
+   "id": "daq_node__planted__signal_on_plane__4_tracks",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "clean": {
+     "planted": [
+      "daq_node",
+      "clean"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    },
+    "defect": {
+     "planted": [
+      "daq_node",
+      "signal_on_plane__4_tracks"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    }
+   },
+   "judge": {
+    "set": "planted/daq_node",
+    "fixture": "signal_on_plane__4_tracks"
+   },
+   "defect": "signal_on_plane",
+   "magnitude": "4_tracks",
+   "priority": 2,
+   "panel_at_registration": "clean",
+   "clean_ballots_at_registration": 6,
+   "class": "planted_seen"
+  },
+  {
+   "id": "rp2040_min__planted__decap_far__10mm",
+   "circuit": "rp2040_min",
+   "layers": 2,
+   "sides": {
+    "clean": {
+     "planted": [
+      "rp2040_min",
+      "clean"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    },
+    "defect": {
+     "planted": [
+      "rp2040_min",
+      "decap_far__10mm"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    }
+   },
+   "judge": {
+    "set": "planted/rp2040_min",
+    "fixture": "decap_far__10mm"
+   },
+   "defect": "decap_far",
+   "magnitude": "10mm",
+   "priority": 2,
+   "panel_at_registration": "clean",
+   "clean_ballots_at_registration": 5,
+   "class": "planted_seen"
+  },
+  {
+   "id": "rp2040_min__planted__open_net__long",
+   "circuit": "rp2040_min",
+   "layers": 2,
+   "sides": {
+    "clean": {
+     "planted": [
+      "rp2040_min",
+      "clean"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    },
+    "defect": {
+     "planted": [
+      "rp2040_min",
+      "open_net__long"
+     ],
+     "drc_errors": 0,
+     "unconnected": 4
+    }
+   },
+   "judge": {
+    "set": "planted/rp2040_min",
+    "fixture": "open_net__long"
+   },
+   "defect": "open_net",
+   "magnitude": "long",
+   "priority": 1,
+   "panel_at_registration": "TIE",
+   "clean_ballots_at_registration": 4,
+   "class": "planted_missed"
+  },
+  {
+   "id": "daq_node__planted__open_net__short",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "clean": {
+     "planted": [
+      "daq_node",
+      "clean"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    },
+    "defect": {
+     "planted": [
+      "daq_node",
+      "open_net__short"
+     ],
+     "drc_errors": 0,
+     "unconnected": 1
+    }
+   },
+   "judge": {
+    "set": "planted/daq_node",
+    "fixture": "open_net__short"
+   },
+   "defect": "open_net",
+   "magnitude": "short",
+   "priority": 1,
+   "panel_at_registration": "TIE",
+   "clean_ballots_at_registration": 0,
+   "class": "planted_missed"
+  },
+  {
+   "id": "daq_node__planted__decap_far__20mm",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "clean": {
+     "planted": [
+      "daq_node",
+      "clean"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    },
+    "defect": {
+     "planted": [
+      "daq_node",
+      "decap_far__20mm"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    }
+   },
+   "judge": {
+    "set": "planted/daq_node",
+    "fixture": "decap_far__20mm"
+   },
+   "defect": "decap_far",
+   "magnitude": "20mm",
+   "priority": 2,
+   "panel_at_registration": "TIE",
+   "clean_ballots_at_registration": 0,
+   "class": "planted_missed"
+  },
+  {
+   "id": "daq_node__planted__extra_vias__12",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "clean": {
+     "planted": [
+      "daq_node",
+      "clean"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    },
+    "defect": {
+     "planted": [
+      "daq_node",
+      "extra_vias__12"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    }
+   },
+   "judge": {
+    "set": "planted/daq_node",
+    "fixture": "extra_vias__12"
+   },
+   "defect": "extra_vias",
+   "magnitude": "12",
+   "priority": 3,
+   "panel_at_registration": "TIE",
+   "clean_ballots_at_registration": 4,
+   "class": "planted_missed"
+  },
+  {
+   "id": "rp2040_min__identical",
+   "circuit": "rp2040_min",
+   "layers": 2,
+   "sides": {
+    "clean": {
+     "planted": [
+      "rp2040_min",
+      "clean"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    }
+   },
+   "judge": null,
+   "panel_at_registration": null,
+   "class": "control"
+  },
+  {
+   "id": "daq_node__identical",
+   "circuit": "daq_node",
+   "layers": 4,
+   "sides": {
+    "clean": {
+     "planted": [
+      "daq_node",
+      "clean"
+     ],
+     "drc_errors": 0,
+     "unconnected": 0
+    }
+   },
+   "judge": null,
+   "panel_at_registration": null,
+   "class": "control"
+  }
+ ]
+}

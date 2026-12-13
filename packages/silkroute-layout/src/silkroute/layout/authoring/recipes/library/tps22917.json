@@ -1,0 +1,38 @@
+{
+  "_status": "AUTO-EXTRACTED 2026-06-21 — a datasheet->recipe extraction (recipes.recipe_extractor), NOT hand-transcribed. Item 6 follow-on (design/greenfield/kickoffs/6_datasheet_nogold_recipe.md): a solar_charger no-gold part. Blind agent-as-VLM read of solar_charger/Components/tps22917.pdf (TI SLVSDW8B; downloaded into the repo to mirror the other solar_charger parts). NO sibling recipe + NO gold board -> bind + held-out only (NO true epsilon). See tests/tps22917_build.py. Binds 0-unresolved.",
+  "_comment": "TPS22917 — single-channel load switch, 6-pin SOT-23 (DBV). The load switch in solar_charger. A pass FET with adjustable slew rate (CT cap to VIN limits inrush), an active-high enable (ON), and a configurable Quick Output Discharge (QOD: external R from VOUT to QOD sets the fall time). No switching node (slow turn-on), so no hot loop / keepout; layout intent = input + output caps close to the device, slew cap at CT, discharge R at QOD.",
+  "name": "TPS22917 load switch (SOT-23 DBV)",
+  "part_match": { "value_regex": "TPS22917" },
+  "_provenance": {
+    "datasheet_pdf": "solar_charger/Components/tps22917.pdf, TI SLVSDW8B (Sep 2017, Rev Dec 2021)",
+    "pin_functions_p4": "DBV 6-pin SOT-23 (Fig 6-1 / Table 6-1): 1=VIN (switch input), 2=GND (device ground), 3=ON (active-high switch control, 'do not leave floating'), 4=CT (slew-rate control: 'connect capacitor from this pin to VIN to increase output slew rate and turn-on time; can be left floating for fastest timing'), 5=QOD (Quick Output Discharge: external R between VOUT and QOD, or tie QOD to VOUT for the internal RPD, or float to disable), 6=VOUT (switch output).",
+    "typical_application_p17": "Fig 10-1: CIN at VIN, CT cap from CT to VIN, output/load cap CL + RQOD (VOUT->QOD) at VOUT, ON driven from a GPIO. Design example: VIN 3.6V, RL 1k, CL 47uF, tFALL 40ms, IRUSH 150mA.",
+    "power_supply_p19": "Sec 11: 'VIN range 1 V to 5.5 V ... placed as close to the device terminal as possible. In most situations, using an input capacitance (CIN) of 1uF is sufficient ... additional bulk capacitance can be required on the input.'",
+    "layout_guidelines_p20": "Sec 12.1: 'all traces must be as short as possible. To be most effective, the input and output capacitors must be placed close to the device to minimize the effects that parasitic trace inductances can have on normal operation. Using wide traces for VIN, VOUT, and GND helps minimize the parasitic electrical effects.'",
+    "layout_example_figure_12_1_p20": "A LABELLED board layout: CIN on the LEFT/WEST of VIN, CT on the TOP/NORTH, RQOD on the RIGHT/EAST at VOUT/QOD; the output cap sits at VOUT (east). -> figure_type='labelled', sides trustworthy.",
+    "no_switch_node": "A load switch is a slow pass FET, not a converter -> no commutation loop, no noisy switching node, hence no hot_loop / keepout. Load current is application-dependent (example RL=1k; device rated to 2A continuous) -> no fixed wide_net."
+  },
+  "pin_map": {
+    "VIN": "1", "GND": "2", "ON": "3", "CT": "4", "QOD": "5", "VOUT": "6"
+  },
+  "_pin_map_note": "DBV SOT-23-6 numbering (Fig 6-1). ON (3) is the active-high enable (driven from a GPIO; not a passive companion). CT (4) carries the slew-rate cap to VIN; QOD (5) the discharge resistor to VOUT.",
+  "companions": [
+    { "net_role": "VIN",  "role": "decouple", "side_hint": "W", "max_dist_mm": 1.0, "gnd_stitch": true },
+    { "net_role": "VOUT", "role": "output",   "side_hint": "E", "max_dist_mm": 1.5, "gnd_stitch": true },
+    { "net_role": "CT",   "role": "decouple", "side_hint": "N", "max_dist_mm": 1.0 },
+    { "net_role": "QOD",  "role": "resistor", "side_hint": "E", "max_dist_mm": 2.0 }
+  ],
+  "_companions_note": "CIN (1uF, 'close to the device terminal', Fig 12-1 W) + COUT (output cap 'close to the device', E). CT slew-rate cap (CT->VIN, N) limits inrush — gnd_stitch false (it returns to VIN, not GND). RQOD discharge resistor (VOUT->QOD, E) sets the fall time. CT/QOD are optional in general (CT floats for fastest timing, QOD floats to disable) but present in the typical application.",
+  "pours": [
+    { "net_role": "GND", "shape": "plane" }
+  ],
+  "_pours_note": "Sec 12.1 'wide traces for ... GND' + sec 12.3 thermal (theta-JA 'highly dependent upon board layout') -> a GND return/heat-spread pour. (The datasheet does not print the word 'plane'; this is the conventional GND return for a SOT-23 part, inferred from the wide-GND + thermal guidance.)",
+  "_no_keepout_note": "No keepout / guard_ring / hot_loop / wide_nets: a load switch has no switching node, the pass current is load-dependent (no stated value), and the datasheet calls out no sensitive-net separation.",
+  "layout_considerations": [
+    { "type": "decouple", "net_role": "VIN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "VOUT", "role": "output", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "CT", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "plane", "net": "GND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

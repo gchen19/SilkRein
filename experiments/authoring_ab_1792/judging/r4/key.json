@@ -1,0 +1,354 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "A_opus",
+  "right": "A_opus",
+  "control": true
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "E4_haiku",
+  "right": "E4_haiku",
+  "control": true
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "E4",
+  "right": "E",
+  "control": false
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "circuit": "daq_node",
+  "modality": "pcb",
+  "left": "E4_opus",
+  "right": "E4_opus",
+  "control": true
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "E_haiku",
+  "right": "E4_haiku",
+  "control": false
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "A",
+  "right": "E4",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "E4",
+  "right": "A",
+  "control": false
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "E4_opus",
+  "right": "A_opus",
+  "control": false
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "E4_haiku",
+  "right": "E_haiku",
+  "control": false
+ },
+ "b1_pair_10": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "E4_sonnet",
+  "right": "A_sonnet",
+  "control": false
+ },
+ "b1_pair_11": {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "E4_opus",
+  "right": "A_opus",
+  "control": false
+ },
+ "b1_pair_12": {
+  "batch": 1,
+  "circuit": "daq_node",
+  "modality": "schematic",
+  "left": "A",
+  "right": "E4_opus",
+  "control": false
+ },
+ "b1_pair_13": {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "E_opus",
+  "right": "E4_opus",
+  "control": false
+ },
+ "b1_pair_14": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "A_sonnet",
+  "right": "E4_sonnet",
+  "control": false
+ },
+ "b1_pair_15": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "A",
+  "right": "E4",
+  "control": false
+ },
+ "b1_pair_16": {
+  "batch": 1,
+  "circuit": "daq_node",
+  "modality": "schematic",
+  "left": "E4_sonnet",
+  "right": "A",
+  "control": false
+ },
+ "b1_pair_17": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "A_opus",
+  "right": "E4_opus",
+  "control": false
+ },
+ "b1_pair_18": {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "A_haiku",
+  "right": "E4_haiku",
+  "control": false
+ },
+ "b1_pair_19": {
+  "batch": 1,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "A_haiku",
+  "right": "A_haiku",
+  "control": true
+ },
+ "b1_pair_20": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "E4_opus",
+  "right": "E_opus",
+  "control": false
+ },
+ "b1_pair_21": {
+  "batch": 1,
+  "circuit": "daq_node",
+  "modality": "schematic",
+  "left": "E4_opus",
+  "right": "E4_opus",
+  "control": true
+ },
+ "b1_pair_22": {
+  "batch": 1,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "E4_sonnet",
+  "right": "E_sonnet",
+  "control": false
+ },
+ "b2_pair_01": {
+  "batch": 2,
+  "circuit": "daq_node",
+  "modality": "pcb",
+  "left": "E",
+  "right": "E4",
+  "control": false
+ },
+ "b2_pair_02": {
+  "batch": 2,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "E4_opus",
+  "right": "E_opus",
+  "control": false
+ },
+ "b2_pair_03": {
+  "batch": 2,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "E4_sonnet",
+  "right": "A_sonnet",
+  "control": false
+ },
+ "b2_pair_04": {
+  "batch": 2,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "E",
+  "right": "E4",
+  "control": false
+ },
+ "b2_pair_05": {
+  "batch": 2,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "E4",
+  "right": "E4",
+  "control": true
+ },
+ "b2_pair_06": {
+  "batch": 2,
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "E4_haiku",
+  "right": "A_haiku",
+  "control": false
+ },
+ "b2_pair_07": {
+  "batch": 2,
+  "circuit": "daq_node",
+  "modality": "schematic",
+  "left": "A",
+  "right": "E4",
+  "control": false
+ },
+ "b2_pair_08": {
+  "batch": 2,
+  "circuit": "daq_node",
+  "modality": "pcb",
+  "left": "E4_opus",
+  "right": "A",
+  "control": false
+ },
+ "b2_pair_09": {
+  "batch": 2,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "A_haiku",
+  "right": "E4_haiku",
+  "control": false
+ },
+ "b2_pair_10": {
+  "batch": 2,
+  "circuit": "daq_node",
+  "modality": "pcb",
+  "left": "E4",
+  "right": "A",
+  "control": false
+ },
+ "b2_pair_11": {
+  "batch": 2,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "E",
+  "right": "E4",
+  "control": false
+ },
+ "b2_pair_12": {
+  "batch": 2,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "E4_sonnet",
+  "right": "E_sonnet",
+  "control": false
+ },
+ "b2_pair_13": {
+  "batch": 2,
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "E4_sonnet",
+  "right": "E_sonnet",
+  "control": false
+ },
+ "b2_pair_14": {
+  "batch": 2,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "E4_opus",
+  "right": "A_opus",
+  "control": false
+ },
+ "b2_pair_15": {
+  "batch": 2,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "A_haiku",
+  "right": "E4_haiku",
+  "control": false
+ },
+ "b2_pair_16": {
+  "batch": 2,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "E4_sonnet",
+  "right": "A_sonnet",
+  "control": false
+ },
+ "b2_pair_17": {
+  "batch": 2,
+  "circuit": "daq_node",
+  "modality": "schematic",
+  "left": "E",
+  "right": "E4",
+  "control": false
+ },
+ "b2_pair_18": {
+  "batch": 2,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "E4",
+  "right": "A",
+  "control": false
+ },
+ "b2_pair_19": {
+  "batch": 2,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "E4_opus",
+  "right": "E_opus",
+  "control": false
+ },
+ "b2_pair_20": {
+  "batch": 2,
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "E4",
+  "right": "E",
+  "control": false
+ },
+ "b2_pair_21": {
+  "batch": 2,
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "E_sonnet",
+  "right": "E4_sonnet",
+  "control": false
+ },
+ "b2_pair_22": {
+  "batch": 2,
+  "circuit": "daq_node",
+  "modality": "pcb",
+  "left": "E4_sonnet",
+  "right": "A",
+  "control": false
+ }
+}

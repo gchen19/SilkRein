@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silkroute-layout"
+# Own version (SR-3084): bump it in a release PR, and bump the bundle with it —
+# packages/VERSIONING.md has the rule, .github/version_ratchet.py checks it.
+version = "0.1.0"
+description = "SilkRoute L2 — placement, BGA escape, board craft and layout recipes."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = [
+    "silkroute-core ~= 0.1.0",
+    "silkroute-parts ~= 0.1.0",
+    "silkroute-analysis ~= 0.1.0",
+    "silkroute-route ~= 0.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true
+
+[tool.setuptools.package-data]
+# the bundled datasheet layout recipes and their intent files (SR-3091)
+"silkroute.layout" = [
+    "authoring/recipes/library/*.json",
+    "authoring/recipes/library/intent/*.json",
+]
+
+[tool.uv.sources]
+silkroute-core = { workspace = true }
+silkroute-parts = { workspace = true }
+silkroute-analysis = { workspace = true }
+silkroute-route = { workspace = true }

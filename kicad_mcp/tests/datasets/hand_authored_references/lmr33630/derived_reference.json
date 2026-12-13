@@ -1,0 +1,179 @@
+{
+  "part": "lmr33630",
+  "source": "lmr33630 hand-authored GOOD board",
+  "ic_ref": "U1",
+  "ic_half": 3.3044,
+  "poses": {
+    "C1": {
+      "ref": "C1",
+      "net_role": "VIN",
+      "role": "decouple",
+      "ic_pin": "2",
+      "footprint": "0805",
+      "rel": [
+        -6.2375,
+        -0.6925
+      ],
+      "angle_deg": 173.66,
+      "radius_norm": 1.8992,
+      "rot_deg": 90.0,
+      "active_pad": "1",
+      "active_gap": 2.0625
+    },
+    "C2": {
+      "ref": "C2",
+      "net_role": "VIN",
+      "role": "decouple",
+      "ic_pin": "2",
+      "footprint": "0402",
+      "rel": [
+        -4.3375,
+        -1.2925
+      ],
+      "angle_deg": 163.41,
+      "radius_norm": 1.3697,
+      "rot_deg": 90.0,
+      "active_pad": "1",
+      "active_gap": 0.5425
+    },
+    "L1": {
+      "ref": "L1",
+      "net_role": "SW",
+      "role": "inductor",
+      "ic_pin": "8",
+      "footprint": "1206",
+      "rel": [
+        0.9125,
+        -4.8925
+      ],
+      "angle_deg": 79.44,
+      "radius_norm": 1.5061,
+      "rot_deg": 180.0,
+      "active_pad": "1",
+      "active_gap": 1.7875
+    },
+    "C5": {
+      "ref": "C5",
+      "net_role": "VOUT",
+      "role": "output",
+      "ic_pin": null,
+      "footprint": "0805",
+      "rel": [
+        -4.7,
+        -4.2
+      ],
+      "angle_deg": 138.22,
+      "radius_norm": 1.9075,
+      "rot_deg": -90.0,
+      "active_pad": null,
+      "active_gap": null
+    },
+    "C6": {
+      "ref": "C6",
+      "net_role": "VOUT",
+      "role": "output",
+      "ic_pin": null,
+      "footprint": "0805",
+      "rel": [
+        -2.65,
+        -4.2
+      ],
+      "angle_deg": 122.25,
+      "radius_norm": 1.5029,
+      "rot_deg": -90.0,
+      "active_pad": null,
+      "active_gap": null
+    },
+    "C3": {
+      "ref": "C3",
+      "net_role": "BOOT",
+      "role": "boot",
+      "ic_pin": "7",
+      "footprint": "0402",
+      "rel": [
+        4.7625,
+        -1.3125
+      ],
+      "angle_deg": 15.41,
+      "radius_norm": 1.495,
+      "rot_deg": 90.0,
+      "active_pad": "1",
+      "active_gap": 0.9675
+    },
+    "C4": {
+      "ref": "C4",
+      "net_role": "VCC",
+      "role": "decouple",
+      "ic_pin": "6",
+      "footprint": "0402",
+      "rel": [
+        5.25,
+        0.65
+      ],
+      "angle_deg": 352.94,
+      "radius_norm": 1.6009,
+      "rot_deg": 0.0,
+      "active_pad": "1",
+      "active_gap": 0.975
+    },
+    "R1": {
+      "ref": "R1",
+      "net_role": "FB",
+      "role": "resistor",
+      "ic_pin": "5",
+      "footprint": "0402",
+      "rel": [
+        4.25,
+        2.55
+      ],
+      "angle_deg": 329.04,
+      "radius_norm": 1.4999,
+      "rot_deg": 90.0,
+      "active_pad": "2",
+      "active_gap": 0.455
+    },
+    "R2": {
+      "ref": "R2",
+      "net_role": "FB",
+      "role": "resistor",
+      "ic_pin": "5",
+      "footprint": "0402",
+      "rel": [
+        2.35,
+        3.1
+      ],
+      "angle_deg": 307.16,
+      "radius_norm": 1.1772,
+      "rot_deg": 180.0,
+      "active_pad": "1",
+      "active_gap": 0.575
+    }
+  },
+  "columns": [
+    {
+      "role": "VOUT/output",
+      "members": [
+        "C5",
+        "C6"
+      ],
+      "axis": "horizontal",
+      "perp_spread_mm": 0.0,
+      "pitch_mm": 2.05
+    }
+  ],
+  "chains": [
+    {
+      "net": "FB",
+      "members_in_order": [
+        "R1",
+        "R2"
+      ]
+    }
+  ],
+  "interchangeable": [
+    [
+      "C5",
+      "C6"
+    ]
+  ]
+}

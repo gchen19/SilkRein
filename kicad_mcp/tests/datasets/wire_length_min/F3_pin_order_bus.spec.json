@@ -1,0 +1,37 @@
+{
+  "_comment": "F3 — Two clusters, each with one TSSOP-20 chip + 4 small resistors. Each resistor connects to one specific chip pin on the chip's left side. Optimal: smalls arranged along the left-side pin column in matching pin order so each wire is a short straight stub (no crossings). Spec pre-seeds smalls in REVERSE pin order, forcing each cluster's wires to cross each other and inflate total length. Mirrors the U1↔J6 'pin-bus' pattern on solar_charger's mcu_touch_display.",
+  "parts": [
+    { "ref": "U1", "value": "MCU", "footprint": "TSSOP-20", "subsystem": "bus_a",
+      "at_mm": [101.60, 76.20] },
+    { "ref": "R1", "value": "10K", "footprint": "0603", "subsystem": "bus_a",
+      "at_mm": [76.20, 99.06] },
+    { "ref": "R2", "value": "10K", "footprint": "0603", "subsystem": "bus_a",
+      "at_mm": [76.20, 91.44] },
+    { "ref": "R3", "value": "10K", "footprint": "0603", "subsystem": "bus_a",
+      "at_mm": [76.20, 83.82] },
+    { "ref": "R4", "value": "10K", "footprint": "0603", "subsystem": "bus_a",
+      "at_mm": [76.20, 76.20] },
+
+    { "ref": "U2", "value": "MCU", "footprint": "TSSOP-20", "subsystem": "bus_b",
+      "at_mm": [101.60, 165.10] },
+    { "ref": "R5", "value": "10K", "footprint": "0603", "subsystem": "bus_b",
+      "at_mm": [76.20, 187.96] },
+    { "ref": "R6", "value": "10K", "footprint": "0603", "subsystem": "bus_b",
+      "at_mm": [76.20, 180.34] },
+    { "ref": "R7", "value": "10K", "footprint": "0603", "subsystem": "bus_b",
+      "at_mm": [76.20, 172.72] },
+    { "ref": "R8", "value": "10K", "footprint": "0603", "subsystem": "bus_b",
+      "at_mm": [76.20, 165.10] }
+  ],
+  "nets": [
+    { "name": "A_pin1", "nodes": [["U1", "1"], ["R1", "1"]] },
+    { "name": "A_pin2", "nodes": [["U1", "2"], ["R2", "1"]] },
+    { "name": "A_pin3", "nodes": [["U1", "3"], ["R3", "1"]] },
+    { "name": "A_pin4", "nodes": [["U1", "4"], ["R4", "1"]] },
+
+    { "name": "B_pin1", "nodes": [["U2", "1"], ["R5", "1"]] },
+    { "name": "B_pin2", "nodes": [["U2", "2"], ["R6", "1"]] },
+    { "name": "B_pin3", "nodes": [["U2", "3"], ["R7", "1"]] },
+    { "name": "B_pin4", "nodes": [["U2", "4"], ["R8", "1"]] }
+  ]
+}

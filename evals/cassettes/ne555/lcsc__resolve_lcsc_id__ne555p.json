@@ -1,0 +1,25 @@
+{
+  "schema": "kicad_mcp.supply_cassette.v1",
+  "_synthetic": true,
+  "_note": "HAND-AUTHORED SYNTHETIC fixture: LCSC ID resolution for NE555P (ID-only by design — the LCSC backend serves no stock/price). Not recorded from the live EasyEDA API.",
+  "backend": "lcsc",
+  "method": "resolve_lcsc_id",
+  "request": {
+    "query": {
+      "part_number": "NE555P",
+      "extra": {}
+    }
+  },
+  "response": {
+    "result": [
+      "C46749",
+      {
+        "source": "search",
+        "hits": 3,
+        "matched_name": "NE555P",
+        "matched_package": "DIP-8"
+      }
+    ],
+    "tuple": true
+  }
+}

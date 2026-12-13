@@ -1,0 +1,107 @@
+{
+  "part": "TPS61235P/TPS61236P",
+  "board": "/sessions/cool-youthful-bardeen/mnt/SilkRoute/kicad_mcp/tests/datasets/phase17_tps61235/recipe.routed.kicad_pcb",
+  "summary": {
+    "SKIP": 1,
+    "TODO": 3,
+    "PASS": 1,
+    "PARTIAL": 1,
+    "REQUIRES_PIPELINE": 3
+  },
+  "rows": [
+    {
+      "id": "connectivity",
+      "category": "connectivity",
+      "gate": true,
+      "status": "SKIP",
+      "measured": null,
+      "detail": "kicad-cli not on PATH (the only connectivity oracle)",
+      "oracle": "kicad-cli pcb drc"
+    },
+    {
+      "id": "hot_loop_output_side",
+      "category": "hot_loop",
+      "gate": true,
+      "status": "TODO",
+      "measured": null,
+      "detail": "new oracle not yet implemented: grader.grade_recipe_compliance + compare_grades + NEW topology lint",
+      "oracle": "grader.grade_recipe_compliance + compare_grades + NEW topology lint"
+    },
+    {
+      "id": "pgnd_plane_stitch",
+      "category": "via_stitch",
+      "gate": true,
+      "status": "PASS",
+      "measured": {
+        "ground_net": "GND",
+        "stitch_via_count": 38,
+        "layer_spanning": 38,
+        "count_min": 4,
+        "evm_observed": "~9 (two clusters: ~3x3 + a short row)"
+      },
+      "detail": "max-spacing(mm) pending Gerber",
+      "oracle": "grader pour presence + NEW stitch-density measurement"
+    },
+    {
+      "id": "under_ic_via_field",
+      "category": "via_stitch",
+      "gate": true,
+      "status": "PARTIAL",
+      "measured": {
+        "ic": "U1",
+        "ground_net": "GND",
+        "method": "courtyard-bbox fallback (largest GND pad 0.55 mm^2 < 1.5)",
+        "via_field_count": 0,
+        "count_min": 6,
+        "evm_observed": null
+      },
+      "detail": "no exposed thermal pad on this package -> via field N/A; courtyard count is diagnostic",
+      "oracle": "NEW generate+grade_thermal_via_field"
+    },
+    {
+      "id": "vout_island_over_plane",
+      "category": "plane",
+      "gate": true,
+      "status": "REQUIRES_PIPELINE",
+      "measured": null,
+      "detail": "call pour_grader.grade with a BoundRecipe + circuit",
+      "oracle": "pour_grader.grade"
+    },
+    {
+      "id": "sw_wide_inner_drop",
+      "category": "via_stitch",
+      "gate": true,
+      "status": "TODO",
+      "measured": null,
+      "detail": "new oracle not yet implemented: grader pour presence + NEW via-tie + ampacity check",
+      "oracle": "grader pour presence + NEW via-tie + ampacity check"
+    },
+    {
+      "id": "agnd_pgnd_split",
+      "category": "isolation",
+      "gate": true,
+      "status": "REQUIRES_PIPELINE",
+      "measured": null,
+      "detail": "call coupling_grader.grade_ground_coupling + compare_coupling with a BoundRecipe + circuit",
+      "oracle": "coupling_grader.grade_ground_coupling + compare_coupling"
+    },
+    {
+      "id": "control_nets_away_from_sw",
+      "category": "keepout",
+      "gate": true,
+      "status": "REQUIRES_PIPELINE",
+      "measured": null,
+      "detail": "call route_grader keepout with a BoundRecipe + circuit",
+      "oracle": "route_grader keepout"
+    },
+    {
+      "id": "thermal_copper",
+      "category": "ampacity",
+      "gate": false,
+      "status": "TODO",
+      "measured": null,
+      "detail": "new oracle not yet implemented: NEW ampacity + copper-area check",
+      "oracle": "NEW ampacity + copper-area check"
+    }
+  ]
+}

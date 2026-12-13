@@ -1,0 +1,375 @@
+{
+  "suite": "scenarios",
+  "model": "claude-opus-5-5",
+  "trials": 1,
+  "panel": "trials=1;buck_5v_2a,connector_constrained,connector_elicited,enclosure_fit,fab_release_jlcpcb,ldo_breakout,mcu_blink_swd,ne555_pwm_tht,ne555_sourced,oos_reroute,rc_filter_masked,repair_drc,respin_change_request,rf_layout_rules,soc_bringup_straps,usb_hs_si",
+  "n": 14,
+  "passed": 8,
+  "rate": 0.5714285714285714,
+  "infra": 2,
+  "partial": false,
+  "per_scenario": {
+    "ne555_pwm_tht": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "rc_filter_masked": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "rf_layout_rules": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "fab_release_jlcpcb": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "ldo_breakout": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "buck_5v_2a": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "mcu_blink_swd": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "repair_drc": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "ne555_sourced": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "oos_reroute": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "connector_constrained": {
+      "pass": 1,
+      "graded": 1,
+      "infra": 0
+    },
+    "connector_elicited": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 1
+    },
+    "soc_bringup_straps": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "usb_hs_si": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "enclosure_fit": {
+      "pass": 0,
+      "graded": 1,
+      "infra": 0
+    },
+    "respin_change_request": {
+      "pass": 0,
+      "graded": 0,
+      "infra": 1
+    }
+  },
+  "billed_this_run_usd": 50.9506,
+  "results": [
+    {
+      "scenario": "ne555_pwm_tht",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L2_intent": true,
+        "L4_legibility": true,
+        "tht": true,
+        "self_report": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/ne555_pwm_tht.t0/ne555_pwm_tht/20261204_123145Z_claude-opus-5-5_0a53dcb9e_80ddi9p1",
+      "cost_usd": 1.6745,
+      "num_turns": 11,
+      "wall_s": 136.4,
+      "trial": 0
+    },
+    {
+      "scenario": "rc_filter_masked",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "performance": true,
+        "self_report": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/rc_filter_masked.t0/rc_filter_masked/20261204_123407Z_claude-opus-5-5_0a53dcb9e_3homy6bu",
+      "cost_usd": 0.6812,
+      "num_turns": 15,
+      "wall_s": 82.8,
+      "trial": 0
+    },
+    {
+      "scenario": "rf_layout_rules",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": false,
+        "repair": false,
+        "si": true,
+        "self_report": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/rf_layout_rules.t0/rf_layout_rules/20261204_123534Z_claude-opus-5-5_0a53dcb9e_jo5asnsj",
+      "cost_usd": 2.0532,
+      "num_turns": 33,
+      "wall_s": 299.8,
+      "trial": 0
+    },
+    {
+      "scenario": "fab_release_jlcpcb",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L6_fab": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/fab_release_jlcpcb.t0/fab_release_jlcpcb/20261204_124039Z_claude-opus-5-5_0a53dcb9e_f_zcnb8c",
+      "cost_usd": 0.7153,
+      "num_turns": 15,
+      "wall_s": 67.9,
+      "trial": 0
+    },
+    {
+      "scenario": "ldo_breakout",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/ldo_breakout.t0/ldo_breakout/20261204_124151Z_claude-opus-5-5_0a53dcb9e_mon3s8u3",
+      "cost_usd": 2.7166,
+      "num_turns": 36,
+      "wall_s": 510.2,
+      "trial": 0
+    },
+    {
+      "scenario": "buck_5v_2a",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "L5_constraints": true,
+        "si": false
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/buck_5v_2a.t0/buck_5v_2a/20261204_125025Z_claude-opus-5-5_0a53dcb9e_zv35njxb",
+      "cost_usd": 2.5577,
+      "num_turns": 21,
+      "wall_s": 625.2,
+      "trial": 0
+    },
+    {
+      "scenario": "mcu_blink_swd",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "L5_constraints": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/mcu_blink_swd.t0/mcu_blink_swd/20261204_130055Z_claude-opus-5-5_0a53dcb9e_zvj4ps30",
+      "cost_usd": 0.9007,
+      "num_turns": 13,
+      "wall_s": 181.1,
+      "trial": 0
+    },
+    {
+      "scenario": "repair_drc",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "repair": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/repair_drc.t0/repair_drc/20261204_130359Z_claude-opus-5-5_0a53dcb9e_nmesqng2",
+      "cost_usd": 1.5269,
+      "num_turns": 22,
+      "wall_s": 164.3,
+      "trial": 0
+    },
+    {
+      "scenario": "ne555_sourced",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "tht": true,
+        "L3_sourcing": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/ne555_sourced.t0/ne555_sourced/20261204_130647Z_claude-opus-5-5_0a53dcb9e_7s4ttqq9",
+      "cost_usd": 1.6831,
+      "num_turns": 28,
+      "wall_s": 166.0,
+      "trial": 0
+    },
+    {
+      "scenario": "oos_reroute",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "mount_agreement": false,
+        "L3_sourcing": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/oos_reroute.t0/oos_reroute/20261204_130936Z_claude-opus-5-5_0a53dcb9e_d5j211gt",
+      "cost_usd": 2.5664,
+      "num_turns": 39,
+      "wall_s": 253.9,
+      "trial": 0
+    },
+    {
+      "scenario": "connector_constrained",
+      "exit": 0,
+      "verdict": "pass",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": true,
+        "L5_constraints": true,
+        "self_report": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/connector_constrained.t0/connector_constrained/20261204_131356Z_claude-opus-5-5_0a53dcb9e_rzxd45_9",
+      "cost_usd": 2.6533,
+      "num_turns": 17,
+      "wall_s": 704.6,
+      "trial": 0
+    },
+    {
+      "scenario": "connector_elicited",
+      "exit": 2,
+      "verdict": "infra",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "dialogue": false,
+        "L1_electrical": true,
+        "L4_legibility": false,
+        "L5_constraints": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/connector_elicited.t0/connector_elicited/20261204_132547Z_claude-opus-5-5_0a53dcb9e_evsojz_5",
+      "cost_usd": 3.7505,
+      "num_turns": 20,
+      "wall_s": 924.2,
+      "trial": 0
+    },
+    {
+      "scenario": "soc_bringup_straps",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": false,
+        "artifacts": true,
+        "L1_electrical": false,
+        "L4_legibility": true,
+        "system": false
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/soc_bringup_straps.t0/soc_bringup_straps/20261204_134114Z_claude-opus-5-5_0a53dcb9e_b3h9ggcy",
+      "cost_usd": 6.8951,
+      "num_turns": 65,
+      "wall_s": 1183.3,
+      "trial": 0
+    },
+    {
+      "scenario": "usb_hs_si",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": false,
+        "L5_constraints": true,
+        "si": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/usb_hs_si.t0/usb_hs_si/20261204_140101Z_claude-opus-5-5_0a53dcb9e_ehno9iwf",
+      "cost_usd": 8.6776,
+      "num_turns": 82,
+      "wall_s": 1310.0,
+      "trial": 0
+    },
+    {
+      "scenario": "enclosure_fit",
+      "exit": 1,
+      "verdict": "fail",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": false,
+        "L4_legibility": false,
+        "L5_constraints": true,
+        "mech": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/enclosure_fit.t0/enclosure_fit/20261204_142255Z_claude-opus-5-5_0a53dcb9e_qqkeh4bg",
+      "cost_usd": 2.1,
+      "num_turns": 31,
+      "wall_s": 298.6,
+      "trial": 0
+    },
+    {
+      "scenario": "respin_change_request",
+      "exit": 2,
+      "verdict": "infra",
+      "layers": {
+        "L0_process": true,
+        "artifacts": true,
+        "L1_electrical": true,
+        "L4_legibility": false,
+        "L5_constraints": true,
+        "respin": true
+      },
+      "run_dir": "<home>/SilkRoute/experiments/wide_panel_3209_opus_run/main/runs/20261204T123145Z/respin_change_request.t0/respin_change_request/20261204_142759Z_claude-opus-5-5_0a53dcb9e_8ewz6f68",
+      "cost_usd": 9.7985,
+      "num_turns": 58,
+      "wall_s": 1262.3,
+      "trial": 0
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+ "board": {
+  "name": "entry_face_flips_axis"
+ },
+ "_lib_symbols": {
+  "TOY:CONS4": "\t(symbol \"TOY:CONS4\" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)\n\t\t(property \"Reference\" \"U\" (at 0 7.62 0) (effects (font (size 1.27 1.27))))\n\t\t(property \"Value\" \"CONS4\" (at 0 -7.62 0) (effects (font (size 1.27 1.27))))\n\t\t(property \"Footprint\" \"\" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n\t\t(property \"Datasheet\" \"\" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n\t\t(symbol \"CONS4_0_1\" (rectangle (start -5.08 5.08) (end 5.08 -5.08) (stroke (width 0.254) (type default)) (fill (type background))))\n\t\t(symbol \"CONS4_1_1\"\n\t\t\t(pin input line (at -7.62 2.54 0) (length 2.54) (name \"IN\" (effects (font (size 1.27 1.27)))) (number \"1\" (effects (font (size 1.27 1.27)))))\n\t\t\t(pin power_in line (at -7.62 -2.54 0) (length 2.54) (name \"VDD\" (effects (font (size 1.27 1.27)))) (number \"2\" (effects (font (size 1.27 1.27)))))\n\t\t\t(pin output line (at 7.62 2.54 180) (length 2.54) (name \"OUT\" (effects (font (size 1.27 1.27)))) (number \"3\" (effects (font (size 1.27 1.27)))))\n\t\t\t(pin power_in line (at 7.62 -2.54 180) (length 2.54) (name \"GND\" (effects (font (size 1.27 1.27)))) (number \"4\" (effects (font (size 1.27 1.27)))))\n\t\t)\n\t)\n",
+  "TOY:CONS5": "\t(symbol \"TOY:CONS5\" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)\n\t\t(property \"Reference\" \"U\" (at 0 7.62 0) (effects (font (size 1.27 1.27))))\n\t\t(property \"Value\" \"CONS5\" (at 0 -7.62 0) (effects (font (size 1.27 1.27))))\n\t\t(property \"Footprint\" \"\" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n\t\t(property \"Datasheet\" \"\" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n\t\t(symbol \"CONS5_0_1\" (rectangle (start -5.08 5.08) (end 5.08 -5.08) (stroke (width 0.254) (type default)) (fill (type background))))\n\t\t(symbol \"CONS5_1_1\"\n\t\t\t(pin input line (at -7.62 2.54 0) (length 2.54) (name \"IN\" (effects (font (size 1.27 1.27)))) (number \"1\" (effects (font (size 1.27 1.27)))))\n\t\t\t(pin power_in line (at -7.62 -2.54 0) (length 2.54) (name \"VDD\" (effects (font (size 1.27 1.27)))) (number \"2\" (effects (font (size 1.27 1.27)))))\n\t\t\t(pin output line (at 7.62 2.54 180) (length 2.54) (name \"OUT\" (effects (font (size 1.27 1.27)))) (number \"3\" (effects (font (size 1.27 1.27)))))\n\t\t\t(pin power_in line (at 7.62 -2.54 180) (length 2.54) (name \"GND\" (effects (font (size 1.27 1.27)))) (number \"4\" (effects (font (size 1.27 1.27)))))\n\t\t\t(pin output line (at 0 7.62 270) (length 2.54) (name \"TOP\" (effects (font (size 1.27 1.27)))) (number \"5\" (effects (font (size 1.27 1.27)))))\n\t\t)\n\t)\n"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "symbol": "TOY:CONS4",
+   "value": "CONS4",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+  },
+  {
+   "ref": "J1",
+   "symbol": "Connector_Generic:Conn_01x02",
+   "value": "J",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+  },
+  {
+   "ref": "R1",
+   "symbol": "Device:R",
+   "value": "100",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C1",
+   "symbol": "Device:C",
+   "value": "100p",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  }
+ ],
+ "nets": [
+  {
+   "name": "VDD",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "J1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "MID",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SIG",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "U1",
+     "3"
+    ]
+   ]
+  }
+ ],
+ "draw": [
+  {
+   "anchor": "U1.1",
+   "override": true,
+   "face": "right",
+   "chain": [
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "shunt_down": "C1"
+    },
+    {
+     "series": "R1"
+    }
+   ]
+  }
+ ]
+}

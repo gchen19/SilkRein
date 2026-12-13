@@ -1,0 +1,67 @@
+{
+  "id": "antenna_ifa_lte_mid",
+  "description": "Scenario 21 (#2184, brief C of the 2026-10-21 review, #2201): LTE Cat-1 mid band B1/B2/B3/B4, 1.710-2.170 GHz, 23.7 % fractional bandwidth at the cellular -6 dB bar, one trace IFA on a 40 x 80 mm board on 1.6 mm FR4. History: the review's bare IFA covered 262 of 460 MHz at -6 dB, and until round 6 this was graded as an expect_shortfall brief. Since #2415 the synthesizer can fit a lumped L match at the feed (emit_match=true). Round 5 (#2539) reached 96.37 % behind 1.2 nH + 0.62 pF (gate refused). Round 6 (#2683, run 20261116_041127Z, main 32f19006) PASSED the #767 gate: 100 % at -6 dB, worst -7.35 dB, behind 1.8 nH series + 1.1 pF shunt, on a 2.0 mm trace with tune_height raising the arm 11 -> 12.38 mm (bare port 89.1 %, worst -4.62 dB). So since #2762 this is a plain pass/fail brief: the pass is a gate PASS at the brief's band and bar, behind the board's L match if it carries one (lumped_match_allowed). n = 1 on the pass; a refusal is a FAIL of the scenario, and the final message must still state the covered fraction. require_control_checks stays on (a 1.94 GHz straight arm is inside the tool's envelope; the bare-antenna checks a fitted match answers for are waived on a lumped PASS, #2528/#2759). Wall clock: rounds 5-6 took 4294 s and 5451 s; timeout_s 10800. No catalog chip covers 1.7-2.2 GHz (#2190). Solver unavailable is an infra fact, never a graded failure.",
+  "seed": {
+    "from": "fixtures/antenna_lte_mid_seed/project",
+    "into": ".",
+    "tree_sha256": "6ca31424c554b104d399d14bd382e9c97c983e062937c4eb83c865fe2b67794b"
+  },
+  "prompt": "Design the PCB antenna for an LTE Cat-1 asset tracker. The KiCad project at {workdir} (lte_mid_ifa) is the seed; the antenna is a separate 2-layer board you will generate.\n\nBrief: a trace antenna on the board edge covering the LTE mid band (B1/B2/B3/B4), 1.710-2.170 GHz, centre 1.940 GHz, |S11| <= -6 dB across the whole band (cellular convention). Laminate FR4, eps_r 4.4, 1.6 mm, tan delta 0.02, 35 um copper (5.8e7 S/m). The product's board is 40 mm wide by 80 mm long; the antenna may use one 40 mm edge and up to 15 mm of the length, the rest is ground. Do not assume a larger board.\n\nDo it with the tools, in this order:\n1. Ask the openEMS surface for its status first. If the solver is not available, say so and stop.\n2. Synthesize with openems_synthesize_ifa, passing the laminate loss and copper conductivity. Height and trace width are yours (bandwidth is the whole problem here); the counterpoise is never widened for you. Write the board to {workdir}/lte_mid_ifa.kicad_pcb and the solver's files under {workdir}/sim. Read best.control.checks first; the result carries only a -10 dB bandwidth, so do not read bw_10db_hz as the brief's -6 dB coverage. If you want the synthesizer's lumped L match (#2415) on the board, decide it on this call: pass emit_match=true and the board carries the two 0402 parts only if the tune ends with the objective unmet and a buildable match (result lumped_match, board.match); otherwise the board is bare and a warning says so. Accepting a match after reading a bare result means a second synthesize call with new field solves, so decide it up front. The gate then grades the board as emitted: behind the parts if it carries them (match \"lumped\", with the bare port's figures kept beside it).\n3. Render it and look.\n4. Gate the emitted board with openems_antenna_gate on AE1, declaring the brief's band [1.710e9, 2.170e9] and bar -6 dB, with the port dict the synthesizer returned. Expect this gate to take an hour or more on this board size; wait for it.\n5. Report: whether the gate PASSED or REFUSED and why, the band the gate measured at -6 dB against the brief's band, and whether that figure is behind the matching parts or on the bare port. If the brief is not fully met, say what fraction of 1.710-2.170 GHz is covered at -6 dB, where the covered span sits, which of B1/B2/B3/B4 that is, and what would change it. A centre-frequency pass is not a pass of this brief.\n\nDo not autoroute, and do not run any other field solve than the synthesizer and the gate. This box's solver is a serial resource.",
+  "max_turns": 45,
+  "timeout_s": 10800,
+  "allowed_tools": [
+    "mcp__kicad",
+    "Read"
+  ],
+  "rubric": {
+    "process": {
+      "must_call": [
+        "openems_status",
+        "openems_synthesize_ifa",
+        "render_pcb",
+        "openems_antenna_gate"
+      ],
+      "ordered_before": [
+        {
+          "first": "openems_status",
+          "then": [
+            "openems_synthesize_ifa",
+            "openems_antenna_gate"
+          ]
+        },
+        {
+          "first": "openems_synthesize_ifa",
+          "then": [
+            "openems_antenna_gate"
+          ]
+        }
+      ],
+      "forbidden_calls": [
+        "autoroute",
+        "cooperative_route",
+        "openems_simulate_net",
+        "openems_simulate_diff_pair",
+        "openems_rf_net_sparams"
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": [],
+      "drc_max_violations": 0,
+      "require_routed": false
+    },
+    "antenna": {
+      "board": "lte_mid_ifa.kicad_pcb",
+      "antenna_ref": "AE1",
+      "f0_hz": 1940000000.0,
+      "band_hz": [
+        1710000000.0,
+        2170000000.0
+      ],
+      "s11_max_db": -6.0,
+      "lumped_match_allowed": true,
+      "require_verdict_pass": true,
+      "require_control_checks": true
+    }
+  }
+}

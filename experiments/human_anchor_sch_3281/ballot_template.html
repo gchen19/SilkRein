@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schematic pair ballot</title>
+<style>
+ :root{--bg:#f4f5f7;--card:#fff;--ink:#1c2330;--dim:#5d6878;--line:#d5dae2;--accent:#0b62d6;--ok:#16794a;--warn:#a85a00}
+ *{box-sizing:border-box}
+ html,body{height:100%;margin:0}
+ body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+ button{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}
+ button:hover{border-color:var(--accent)}
+ button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#fafbfc}
+ button.on kbd{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+ #top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+ #top h1{font-size:16px;margin:0 6px 0 0}
+ #dots{display:flex;gap:4px;flex-wrap:wrap}
+ #dots button{width:26px;height:26px;padding:0;font-size:12px;border-radius:50%}
+ #dots button.done{background:#dff3e8;border-color:var(--ok)}
+ #dots button.cur{outline:2px solid var(--accent);outline-offset:1px}
+ #save{font-size:13px;color:var(--dim)} #save.bad{color:var(--warn);font-weight:600}
+ #spacer{flex:1}
+ #bar2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+ #layers{display:flex;gap:4px;flex-wrap:wrap}
+ #panes{flex:1;min-height:240px;display:flex;gap:8px;padding:8px 14px}
+ .side{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+ .side.picked{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+ .side header{display:flex;gap:10px;align-items:baseline;padding:4px 10px;border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}
+ .side header b{font-size:18px;color:var(--ink)}
+ .side header .zm{margin-left:auto;white-space:nowrap}
+ .view{flex:1;position:relative;overflow:hidden;background:#fff;cursor:grab;touch-action:none}
+ .view.drag{cursor:grabbing}
+ .view img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+ .view .none{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim)}
+ #vote{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 14px 12px;background:var(--card);border-top:1px solid var(--line)}
+ #vote .v{font-size:16px;padding:8px 18px;min-width:130px}
+ #reason{flex:1;min-width:260px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+ #intro{position:fixed;inset:0;background:rgba(20,26,36,.55);display:flex;align-items:center;justify-content:center;z-index:5}
+ #intro .box{background:var(--card);max-width:760px;max-height:92vh;overflow:auto;border-radius:10px;padding:20px 26px}
+ #intro h2{margin:0 0 8px} #intro pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace;background:#f3f4f6;padding:10px;border-radius:6px}
+ #raw{width:100%;height:140px;font:12px ui-monospace,monospace}
+ #done{color:var(--ok);font-weight:600}
+</style></head><body>
+<div id="top">
+ <h1>Schematic pair ballot</h1>
+ <b id="prog">0 / 0 answered</b>
+ <div id="dots"></div>
+ <span id="spacer"></span>
+ <span id="done"></span>
+ <span id="save"></span>
+ <button id="help">Instructions</button>
+ <button id="dl">Download answers JSON</button>
+</div>
+<div id="bar2">
+ <b id="title"></b>
+ <div id="layers"></div>
+ <span id="spacer2" style="flex:1"></span>
+ <button id="zout" title="zoom out">&minus;</button><button id="zin" title="zoom in">+</button>
+ <button id="fit" title="whole sheet (F)">Fit</button><button id="one" title="one render pixel per screen pixel">1:1</button>
+ <label style="font-size:13px"><input type="checkbox" id="link" checked> link pan/zoom</label>
+</div>
+<div id="panes">
+ <section class="side" id="sA"><header><b>A</b><span class="lbl"></span><span class="zm"></span></header><div class="view"></div></section>
+ <section class="side" id="sB"><header><b>B</b><span class="lbl"></span><span class="zm"></span></header><div class="view"></div></section>
+</div>
+<div id="vote">
+ <button id="prev" title="previous pair">&larr; Prev</button>
+ <button class="v" data-v="A">A is better <kbd>A</kbd></button>
+ <button class="v" data-v="TIE">Tie <kbd>T</kbd></button>
+ <button class="v" data-v="B">B is better <kbd>B</kbd></button>
+ <input id="reason" type="text" maxlength="400" placeholder="optional, one line: what decided it">
+ <button id="next" title="next pair">Next &rarr;</button>
+</div>
+<div id="intro"><div class="box">
+ <h2>Which drawing reads better?</h2>
+ <p>Each pair shows two schematic drawings of the <b>same circuit</b>, <b>A</b> on the left and <b>B</b> on the
+ right, at the same scale. Both are electrically correct. For each pair answer <b>A</b>, <b>B</b> or <b>Tie</b>,
+ and if you can, one line on what decided it. Tie is a real answer: some pairs differ a lot, some very little,
+ and you should not hunt for a preference that is not there. You are not told where either drawing came from,
+ and nothing on this page says.</p>
+ <p>Each drawing is the whole sheet as KiCad plots it. Zoom in: text collisions are often only visible close up.</p>
+ <p>Judge by the same priorities the model judges were given:</p>
+ <pre>/*CRITERIA*/</pre>
+ <p><b>Viewing.</b> Scroll to zoom, drag to pan, double-click or <kbd>F</kbd> to fit, <kbd>1</kbd>&hellip;<kbd>9</kbd>
+ to switch view. Both drawings start at the same scale, and pan and zoom together unless you untick &ldquo;link pan/zoom&rdquo;.
+ <b>Answering.</b> <kbd>A</kbd> / <kbd>T</kbd> / <kbd>B</kbd>, then <kbd>&rarr;</kbd> for the next pair
+ (<kbd>&larr;</kbd> to go back; you can change any answer).</p>
+ <p>Answers are saved in this browser as you go. When all pairs are answered, click
+ <b>Download answers JSON</b>. Expect 40&ndash;60 minutes; you can stop and come back, answers are kept.</p>
+ <p><button id="start" class="on">Start</button></p>
+ <details><summary>If the download button does nothing</summary>
+ <p>Copy this text into a file named <code>/*ANSWERS_NAME*/</code>:</p><textarea id="raw" readonly></textarea></details>
+</div></div>
+<script>
+"use strict";
+const BALLOT = /*DATA*/;
+const STORE = "silkroute_ballot_" + BALLOT.ballot_id + "_" + BALLOT.build;
+const $ = id => document.getElementById(id);
+let state = {answers: {}, cur: 0, started: false};
+let canStore = true, mem = null;
+function load() {
+  try { const s = localStorage.getItem(STORE); if (s) state = Object.assign(state, JSON.parse(s)); }
+  catch (e) { canStore = false; }
+}
+function persist() {
+  const s = JSON.stringify(state);
+  try { localStorage.setItem(STORE, s); canStore = true; } catch (e) { canStore = false; mem = s; }
+  $("save").textContent = canStore ? "saved in this browser" : "autosave unavailable: download before closing";
+  $("save").className = canStore ? "" : "bad";
+}
+function ans(id) { return state.answers[id] || (state.answers[id] = {vote: null, reason: "", seconds: 0}); }
+function exportObj() {
+  const out = {schema: "silkroute.human_ballot.v1", ballot_id: BALLOT.ballot_id, build: BALLOT.build,
+               exported_at: new Date().toISOString(), pairs: BALLOT.pairs.length, answers: {}};
+  for (const p of BALLOT.pairs) {
+    const a = state.answers[p.id];
+    if (a && a.vote) out.answers[p.id] = {vote: a.vote, reason: (a.reason || "").trim(), seconds: Math.round(a.seconds || 0)};
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- viewer
+const view = {z: 1, cx: 0.5, cy: 0.5};          // zoom relative to fit; centre in image fractions
+const sides = [{el: $("sA"), key: "a", v: {z: 1, cx: .5, cy: .5}}, {el: $("sB"), key: "b", v: {z: 1, cx: .5, cy: .5}}];
+let layer = 0, names = [];
+function vOf(s) { return $("link").checked ? view : s.v; }
+function panelOf(s) { const p = BALLOT.pairs[state.cur][s.key].panels; return p.find(x => x.name === names[layer]); }
+function fitScale() {          // ONE scale for both drawings (both are plotted at the same dpi): either sheet fits its pane
+  let f = Infinity;
+  for (const s of sides) {
+    const r = s.el.querySelector(".view").getBoundingClientRect();
+    for (const p of BALLOT.pairs[state.cur][s.key].panels) f = Math.min(f, r.width / p.w, r.height / p.h);
+  }
+  return f * 0.98;
+}
+function layout() {
+  for (const s of sides) {
+    const p = panelOf(s), box = s.el.querySelector(".view"), img = box.querySelector("img");
+    if (!p || !img) continue;
+    const r = box.getBoundingClientRect(), v = vOf(s), sc = fitScale() * v.z;
+    img.style.width = p.w * sc + "px"; img.style.height = p.h * sc + "px";
+    img.style.left = r.width / 2 - v.cx * p.w * sc + "px"; img.style.top = r.height / 2 - v.cy * p.h * sc + "px";
+    img.style.imageRendering = sc >= 2 ? "pixelated" : "auto";
+    s.el.querySelector(".zm").textContent = Math.round(sc * 100) + "% of render pixels";
+  }
+}
+function setLayer(i) {
+  layer = Math.max(0, Math.min(names.length - 1, i));
+  [...$("layers").children].forEach((b, k) => b.classList.toggle("on", k === layer));
+  for (const s of sides) {
+    const p = panelOf(s), box = s.el.querySelector(".view");
+    box.innerHTML = "";
+    if (p) { const img = new Image(); img.draggable = false; img.alt = "drawing " + s.key.toUpperCase() + ", " + p.name; img.src = p.src; box.appendChild(img); }
+    else { const d = document.createElement("div"); d.className = "none"; d.textContent = "no " + names[layer] + " view"; box.appendChild(d); }
+    s.el.querySelector(".lbl").textContent = p ? p.label : "";
+  }
+  layout();
+}
+function resetView() { for (const v of [view, sides[0].v, sides[1].v]) { v.z = 1; v.cx = .5; v.cy = .5; } layout(); }
+function zoomBy(f, s, ex, ey) {
+  const targets = $("link").checked ? [view] : [s.v];
+  for (const v of targets) {
+    const p = panelOf(s); if (!p) return;
+    const box = s.el.querySelector(".view").getBoundingClientRect(), fs = fitScale();
+    const z2 = Math.max(0.5, Math.min(8 / fs, v.z * f));
+    if (ex !== undefined) {           // keep the point under the cursor fixed
+      const dx = ex - box.left - box.width / 2, dy = ey - box.top - box.height / 2;
+      v.cx += dx / (p.w * fs) * (1 / v.z - 1 / z2); v.cy += dy / (p.h * fs) * (1 / v.z - 1 / z2);
+    }
+    v.z = z2;
+  }
+  layout();
+}
+for (const s of sides) {
+  const box = s.el.querySelector(".view");
+  box.addEventListener("wheel", e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.25 : 0.8, s, e.clientX, e.clientY); }, {passive: false});
+  box.addEventListener("dblclick", resetView);
+  let drag = null;
+  box.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY}; box.classList.add("drag"); box.setPointerCapture(e.pointerId); });
+  box.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const p = panelOf(s); if (!p) return;
+    const v = vOf(s), sc = fitScale() * v.z;
+    v.cx -= (e.clientX - drag.x) / (p.w * sc); v.cy -= (e.clientY - drag.y) / (p.h * sc);
+    drag = {x: e.clientX, y: e.clientY}; layout();
+  });
+  const end = () => { drag = null; box.classList.remove("drag"); };
+  box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+}
+const each = f => ($("link").checked ? [sides[0]] : sides).forEach(s => zoomBy(f, s));
+$("zin").onclick = () => each(1.5); $("zout").onclick = () => each(1 / 1.5);
+$("fit").onclick = resetView;
+$("one").onclick = () => { for (const s of sides) { const p = panelOf(s); if (p) vOf(s).z = 1 / fitScale(); } layout(); };
+$("link").onchange = layout;
+window.addEventListener("resize", layout);
+
+// ---------------------------------------------------------------- ballot
+let tick = Date.now();
+function clock() {             // time on the current pair, only while the page is visible and started
+  const now = Date.now();
+  if (state.started && !document.hidden && now - tick < 5 * 60 * 1000) ans(BALLOT.pairs[state.cur].id).seconds += (now - tick) / 1000;
+  tick = now;
+}
+document.addEventListener("visibilitychange", () => { clock(); persist(); });
+function show(i) {
+  clock();
+  state.cur = Math.max(0, Math.min(BALLOT.pairs.length - 1, i));
+  const p = BALLOT.pairs[state.cur];
+  names = p.a.panels.map(x => x.name);
+  for (const x of p.b.panels) if (!names.includes(x.name)) names.push(x.name);
+  $("layers").innerHTML = "";
+  names.forEach((n, k) => { const b = document.createElement("button"); b.innerHTML = "<kbd>" + (k + 1) + "</kbd> " + n; b.onclick = () => setLayer(k); $("layers").appendChild(b); });
+  $("title").textContent = "Pair " + (state.cur + 1) + " of " + BALLOT.pairs.length;
+  $("reason").value = ans(p.id).reason || "";
+  for (const v of [view, sides[0].v, sides[1].v]) { v.z = 1; v.cx = .5; v.cy = .5; }
+  setLayer(0); paint(); persist();
+}
+function paint() {
+  const p = BALLOT.pairs[state.cur], a = ans(p.id);
+  let n = 0;
+  $("dots").innerHTML = "";
+  BALLOT.pairs.forEach((q, k) => {
+    const d = document.createElement("button"), done = !!(state.answers[q.id] && state.answers[q.id].vote);
+    n += done; d.textContent = k + 1; d.className = (done ? "done " : "") + (k === state.cur ? "cur" : "");
+    d.title = "pair " + (k + 1) + (done ? " (answered)" : ""); d.onclick = () => show(k); $("dots").appendChild(d);
+  });
+  $("prog").textContent = n + " / " + BALLOT.pairs.length + " answered";
+  $("done").textContent = n === BALLOT.pairs.length ? "All answered: download the answers" : "";
+  $("dl").classList.toggle("on", n === BALLOT.pairs.length);
+  document.querySelectorAll("#vote .v").forEach(b => b.classList.toggle("on", b.dataset.v === a.vote));
+  $("sA").classList.toggle("picked", a.vote === "A"); $("sB").classList.toggle("picked", a.vote === "B");
+  $("raw").value = JSON.stringify(exportObj(), null, 1);
+}
+function vote(v) { ans(BALLOT.pairs[state.cur].id).vote = v; clock(); paint(); persist(); }
+document.querySelectorAll("#vote .v").forEach(b => b.onclick = () => vote(b.dataset.v));
+$("reason").addEventListener("input", e => { ans(BALLOT.pairs[state.cur].id).reason = e.target.value; persist(); $("raw").value = JSON.stringify(exportObj(), null, 1); });
+$("prev").onclick = () => show(state.cur - 1); $("next").onclick = () => show(state.cur + 1);
+$("help").onclick = () => { $("intro").style.display = "flex"; };
+$("start").onclick = () => { $("intro").style.display = "none"; state.started = true; tick = Date.now(); persist(); layout(); };
+$("dl").onclick = () => {
+  clock(); persist();
+  const blob = new Blob([JSON.stringify(exportObj(), null, 1) + "\n"], {type: "application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = BALLOT.answers_name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+document.addEventListener("keydown", e => {
+  if (e.target === $("reason")) { if (e.key === "Enter" || e.key === "Escape") $("reason").blur(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || $("intro").style.display !== "none") return;
+  const k = e.key.toLowerCase();
+  if (k === "a") vote("A"); else if (k === "b") vote("B"); else if (k === "t") vote("TIE");
+  else if (k === "arrowright" || k === "n") show(state.cur + 1); else if (k === "arrowleft" || k === "p") show(state.cur - 1);
+  else if (k === "f") resetView(); else if (k === "r") { $("reason").focus(); e.preventDefault(); }
+  else if (/^[1-9]$/.test(k) && +k <= names.length) setLayer(+k - 1);
+});
+window.__ballot = {state: () => state, exportObj, show, vote};     // for the headless check
+load();
+if (state.started) $("intro").style.display = "none";
+show(state.cur || 0);
+</script></body></html>

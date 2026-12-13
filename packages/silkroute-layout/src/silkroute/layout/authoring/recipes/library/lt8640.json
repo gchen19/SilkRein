@@ -1,0 +1,77 @@
+{
+  "_loop_orient_trial": "#1511 — +25.6 % enclosed hot-loop area, side agreement UNCHANGED (0.55), placement-bound 0->0 and the broader KRT residue 1->0. Clean win; costs 13.8x placement on this board.",
+  "loop_orient_trial": true,
+  "_status": "DRAFT 2026-06-16 — PROVENANCE VERIFIED against the datasheet PDF (ADI 'LT8640/LT8640-1' Rev G, tests/datasets/lt8640/lt8640.pdf). Pin numbers from PIN CONFIGURATION (p2) + PIN FUNCTIONS (p11-12) + Block Diagram (p12); layout quotes verbatim from the 'Layout' section (p14) and Applications Information (p11, p15, p23). NO gold board / test fixture / footprint yet. For review. See design/datasheet_corpus_expansion_2026-06-16.md.",
+  "_comment": "LT8640/LT8640-1 — 42V, 5A fully-integrated synchronous step-down (BUCK) Silent Switcher, 18-lead 3mm x 4mm QFN (UDC), exposed pad = SW. Added as: (1) gap #2 'no plain buck' — the most common regulator topology, untested; (2) controlled A/B vs the boost parts (TPS61235, TPS61088) on a synchronous switcher; (3) a NEW archetype the corpus lacks: the SPLIT SYMMETRIC HOT LOOP. The buck hot loop is the INPUT loop, and this part realizes it TWICE — one input cap at VIN1/GND1, a second at VIN2/GND2 on the opposite side — so the two high-di/dt loops carry anti-parallel current and their fields CANCEL (Silent Switcher). The intent is not one small loop but two SYMMETRIC small loops — a matched-pair relation the rubric's loop archetype must learn to score. CONNECTIVITY TRAP to flag (cf. TPS59124/TPS56A37): the exposed pad here is SW, NOT GND — the datasheet is explicit (p2: 'EXPOSED PAD (PINS 21, 22) ARE SW'). Mis-stitching it to GND is a dead short. Distinct from the GND thermal-via array, which goes under the GND1/GND2 pins.",
+  "name": "LT8640 buck (Silent Switcher, split symmetric hot loop)",
+  "part_match": { "value_regex": "LT8640" },
+  "_provenance": {
+    "datasheet_pdf": "tests/datasets/lt8640/lt8640.pdf — ADI 'LT8640/LT8640-1' Rev G.",
+    "package": "p2: '18-Lead (3mm x 4mm) Plastic QFN' (UDC/UDCF). thetaJA = 40 C/W, thetaJC(PAD) = 12 C/W. 'NOTE: PINS 5 AND 12 ARE REMOVED. CONFIGURATION DOES NOT MATCH JEDEC 20-LEAD PACKAGE OUTLINE.'",
+    "headline_specs": "p1: '42V, 5A Synchronous Step-Down Silent Switcher with 2.5uA Quiescent Current'; fSW up to 3MHz; FB regulated to 0.970V (p12). Typical-app VIN 5.5V-42V; internal switches deliver up to 7A peak (p23). No VOUT pin — output is the inductor far node, sensed via the FB divider.",
+    "pinout": "p2/p11/p12 verbatim pin numbers: BIAS=1, INTVCC=2, BST=3, VIN1=4, (5 removed), GND1=6&7, SW=8&9, GND2=10&11, (12 removed), VIN2=13, EN/UV=14, RT=15, TR/SS=16, SYNC/MODE=17, GND=18, PG=19, FB=20, EXPOSED PAD pins 21&22 = SW. Block diagram (p12): SW='8, 9, 21, 22', GND1='6, 7', GND2='10, 11'.",
+    "symmetric_input_caps": "p14 'Layout' VERBATIM: 'Two small 1uF capacitors should be placed as close as possible to the LT8640/LT8640-1: One capacitor should be tied to VIN1/GND1; a second capacitor should be tied to VIN2/GND2. A third capacitor with a larger value, 2.2uF or higher, should be placed near VIN1 or VIN2.' Also p11 VIN1 pin function: 'The LT8640/LT8640-1 requires two 1uF small input bypass capacitors. One 1uF capacitor should be placed between VIN1 and GND1. A second 1uF capacitor should be placed between VIN2 and GND2. These capacitors must be placed as close as possible.'",
+    "hot_loop_input": "p14 VERBATIM: 'Note that large, switched currents flow in the LT8640/LT8640-1 VIN1, VIN2, GND1, and GND2 pins and the input capacitors (CIN1, CIN2). The loops formed by the input capacitors should be as small as possible by placing the capacitors adjacent to the VIN1/2 and GND1/2 pins. Capacitors with small case size such as 0603 are optimal due to lowest parasitic inductance.'",
+    "same_side_and_inner_plane": "p14 VERBATIM: 'The input capacitors, along with the inductor and output capacitors, should be placed on the same side of the circuit board, and their connections should be made on that layer. Place a local, unbroken ground plane under the application circuit on the layer closest to the surface layer.' Figure 1 (p14) labels 'GROUND PLANE ON LAYER 2' — i.e. an inner GND plane directly under the IC.",
+    "sw_bst_small_and_fb_rt_shield": "p14 VERBATIM: 'The SW and BOOST nodes should be as small as possible. Finally, keep the FB and RT nodes small so that the ground traces will shield them from the SW and BOOST nodes.' (Both SW and BST are aggressors; FB and RT are victims.)",
+    "exposed_pad_is_SW": "p2: 'EXPOSED PAD (PINS 21, 22) ARE SW, SHOULD BE SOLDERED TO PCB.' p11/p12 'SW (Exposed Pad Pins 21, 22): The exposed pads should be connected and soldered to the SW trace for good thermal performance. If necessary due to manufacturing limitations Pins 21 and 22 may be left disconnected, however thermal performance will be degraded.' p15: 'The exposed pad on the bottom of the package should be soldered to SW to reduce thermal resistance to ambient.'",
+    "gnd_thermal_vias": "p15 VERBATIM: 'To keep thermal resistance low, extend the ground plane from GND1 and GND2 as much as possible, and add thermal vias to additional ground planes within the circuit board and on the bottom side.' p23: 'The ground pins on the bottom of the package should be soldered to a ground plane. This ground should be tied to large copper layers below with thermal vias; these layers will spread heat dissipated by the LT8640/LT8640-1. Placing additional vias can reduce thermal resistance further.'",
+    "demo_board_ref": "p14: 'For more detail and PCB design files refer to the Demo Board guide for the LT8640/LT8640-1.' — an authoritative ADI-laid-out gold-board candidate (corpus expansion doc, demo-board accelerator)."
+  },
+  "_footprint_note": "Real package = ADI/Linear UDCF '20(18)-Lead Plastic Side Wettable QFN (3mm x 4mm)', LTC DWG 05-08-1617 (datasheet p28). Vendored at tests/datasets/lt8640/footprints.pretty/LT8640_UDCF.kicad_mod, pulled via generate_part LCSC tier (C580326 = ADI LT8640EUDC#PBF). Has the CORRECT depopulated numbering (pins 5,12 ABSENT) and exactly TWO under-package SW exposed pads (21,22). WRONG stand-ins tried first: uniform 'QFN-20' (5/side, no depop) and KiCad stock 'UDC-QFN-20-4EP' (4 exposed pads, uniform pitch) — both rejected by the user. The 2-EP depopulated land pattern is load-bearing for the under-IC SW-copper geometry. Render: renders/phase19/lt8640-udcf-real-2026-06-16/.",
+  "_pin_map_note": "pin_map maps net_role -> ONE representative IC pin; the binder resolves the NET from net_of(ic, pin). VIN1(4) and VIN2(13) are the same VIN net; GND1(6/7), GND2(10/11), GND(18) are the same GND net. The symmetric split is expressed by the two VIN 'decouple' companions with opposite side_hint (W/E), not by pin_map.",
+  "pin_map": {
+    "VIN": "4",
+    "SW": "8",
+    "BST": "3",
+    "GND": "18",
+    "FB": "20",
+    "EN": "14",
+    "RT": "15",
+    "INTVCC": "2",
+    "BIAS": "1",
+    "TR/SS": "16",
+    "SYNC/MODE": "17",
+    "PG": "19"
+  },
+  "companions": [
+    { "net_role": "VIN",    "role": "decouple", "side": "near", "max_dist_mm": 0.6, "order": 0, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "VIN",    "role": "decouple", "side": "near", "max_dist_mm": 0.6, "order": 1, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "VIN",    "role": "bulk",     "side": "near", "max_dist_mm": 2.0, "order": 2, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "SW",     "role": "inductor", "side": "near", "max_dist_mm": 2.0, "side_hint": "N" },
+    { "net_role": "BST",    "role": "boot",     "side": "near", "max_dist_mm": 1.0, "side_hint": "N" },
+    { "net_role": "INTVCC", "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "S" },
+    { "net_role": "BIAS",   "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "S" },
+    { "net_role": "FB",     "role": "resistor", "side": "near", "max_dist_mm": 2.0, "order": 0, "side_hint": "SE" },
+    { "net_role": "FB",     "role": "decouple", "side": "near", "max_dist_mm": 1.5, "order": 1, "side_hint": "SE" },
+    { "net_role": "RT",     "role": "resistor", "side": "near", "max_dist_mm": 1.5, "side_hint": "SE" }
+  ],
+  "hot_loop": ["VIN", "GND"],
+  "_hot_loop_note": "Buck hot loop is the INPUT commutation loop (input cap -> VIN -> internal high+low FETs -> GND), NOT an output loop (boost parts like TPS61088 put it on VOUT). DISTINCTIVE: this part realizes the loop TWICE, symmetrically — the two VIN 'decouple' companions (side_hint W and E) at VIN1/GND1 and VIN2/GND2. Datasheet p14 names CIN1/CIN2 explicitly and asks both loops 'as small as possible.' The rubric's loop archetype should score these as a MATCHED PAIR: both enclosed areas <= floor AND |area_W - area_E| small (field cancellation). This matched-pair check is new vs the single-loop corpus parts.",
+  "wide_nets": [
+    { "net_role": "SW",  "inner_layer": false, "width_mm": 0.4 },
+    { "net_role": "VIN", "inner_layer": false, "width_mm": 0.5 }
+  ],
+  "keepout": { "aggressor": "SW", "victims": ["FB", "RT"] },
+  "_keepout_note": "Datasheet p14: 'keep the FB and RT nodes small so that the ground traces will shield them from the SW and BOOST nodes.' BOTH SW and BST are aggressors; the single-aggressor keepout schema only carries SW here — add BST as a second aggressor once the schema supports a list (or a second keepout entry).",
+  "pours": [
+    { "net_role": "GND", "layers": ["In1.Cu", "B.Cu"] }
+  ],
+  "_pours_note": "Datasheet p14 + Figure 1: 'Place a local, unbroken ground plane under the application circuit on the layer closest to the surface layer' / 'GROUND PLANE ON LAYER 2' — an INNER GND plane directly under the IC (In1.Cu), plus bottom-side GND (B.Cu, p15). On a 2-layer build In1.Cu is N/A and this correctly degrades to B.Cu (rubric doc §2: 2-layer fails inner archetypes — the right verdict, not a coordinate mismatch).",
+  "_thermal_note": "PROPOSED (corpus expansion §thermal-gate) — TWO distinct under-IC copper intents on this part, do not conflate: (1) the EXPOSED PAD (pins 21/22) solders to SW copper for thermal (p2/p11/p15) — electrical SW + heat, NOT a GND return; (2) the GND1/GND2 pins get extended GND plane + a THERMAL-VIA ARRAY into inner/bottom GND planes (p15/p23). So the canonical under-IC thermal-via field here is on GND (at the GND pins), while SW gets its own pad-to-SW-copper thermal path. This splits cleanly into the loop-via vs thermal-via gating of design/strategic_via_stamping_scoping_2026-06-16.md §1b, and is a sharper case than BQ25622 (single under-IC GND field) because SW and GND each have a distinct exposed-copper thermal role.",
+  "local_power_pours": ["VIN"],
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["VIN", "GND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "VIN", "role": "decouple", "max_dist_mm": 0.6, "derived": "companions" },
+    { "type": "decouple", "net_role": "BST", "role": "boot", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "INTVCC", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "BIAS", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "FB", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "isolation", "sensitive": "FB", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "RT", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "node_min", "net": "SW", "derived": "keepout" },
+    { "type": "path_short", "nets": ["VIN"], "derived": "wide_nets" },
+    { "type": "plane", "net": "GND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

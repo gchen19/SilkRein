@@ -1,0 +1,297 @@
+{
+  "ok": true,
+  "pdf_path": "<home>/SilkRoute/kicad_mcp/tests/datasets/phase_10b/tier1_through_hole/SN7400_DIP14/datasheet.pdf",
+  "error": null,
+  "input_tokens": 34147,
+  "output_tokens": 2909,
+  "cache_read_tokens": 4815,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 38.83,
+  "model": "claude-opus-4-7",
+  "extraction": {
+    "part_number": "SN7400N",
+    "package_family": "PDIP-14",
+    "pin_count": 14,
+    "body_mm": {
+      "width": 6.35,
+      "length": 19.3,
+      "height": 5.08
+    },
+    "pitch_mm": 2.54,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          -7.62,
+          -3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          -5.08,
+          -3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          -2.54,
+          -3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "4",
+        "position_mm": [
+          0.0,
+          -3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "5",
+        "position_mm": [
+          2.54,
+          -3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "6",
+        "position_mm": [
+          5.08,
+          -3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "7",
+        "position_mm": [
+          7.62,
+          -3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "8",
+        "position_mm": [
+          7.62,
+          3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "9",
+        "position_mm": [
+          5.08,
+          3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "10",
+        "position_mm": [
+          2.54,
+          3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "11",
+        "position_mm": [
+          0.0,
+          3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "12",
+        "position_mm": [
+          -2.54,
+          3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "13",
+        "position_mm": [
+          -5.08,
+          3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "14",
+        "position_mm": [
+          -7.62,
+          3.81
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      }
+    ],
+    "exposed_pad": null,
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "1A",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": "1B",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "3",
+        "name": "1Y",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "4",
+        "name": "2A",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "5",
+        "name": "2B",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "6",
+        "name": "2Y",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "7",
+        "name": "GND",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "8",
+        "name": "3Y",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "9",
+        "name": "3A",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "10",
+        "name": "3B",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "11",
+        "name": "4Y",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "12",
+        "name": "4B",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "13",
+        "name": "4A",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "14",
+        "name": "VCC",
+        "function": "power_in",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 16,
+    "overall_confidence": "low",
+    "notes": "PDIP-14 N package; datasheet does not include a recommended PCB land pattern for the N (through-hole) package. Pin pitch 2.54 mm and row spacing 7.62 mm taken from JEDEC MS-001 variation AA mechanical drawing. Pad/drill sizes inferred from typical THT DIP land pattern (1.0 mm drill, 1.6 mm annular pad)."
+  }
+}

@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "The two drawings look identical in part placement, labels and wiring, with no visible difference in connectivity clarity, text legibility or organisation.",
+ "b1_pair_02": "In LEFT, the filter capacitors overlap the BAT54S clamp symbols and their text is cluttered, which makes the connectivity unclear. LEFT also joins the RC stage to the op-amp through net labels where a short wire would do. RIGHT draws each channel cleanly with wires, in a clear left-to-right flow with no overlaps.",
+ "b1_pair_03": "The two drawings look the same in placement, wiring, labelling and block organisation, with no meaningful difference in connectivity clarity, text legibility or flow.",
+ "b1_pair_04": "LEFT has several text collisions: the vertical USB_CONN labels crowd U4's wires, the D2 'RED' value runs into the bypass note and GND, and C2/XTAL_R overlap in the crystal block. RIGHT lays out the same blocks cleanly, with no comparable overlaps."
+}

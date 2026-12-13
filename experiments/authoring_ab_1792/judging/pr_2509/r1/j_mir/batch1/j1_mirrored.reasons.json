@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "In LEFT the power flag wire meets the +3V3/FB1/C1 node from the left, forming an undotted four-way cross that reads like a crossover. RIGHT places the flag as a clean T on the C1 wire, so its junctions are unambiguous.",
+ "b1_pair_02": "The two drawings are identical: the same part placement, the same wiring and the same label flaws (overlapping PA12/USB_DP and PB6 pin text, J1 reference far from its part), so neither communicates the circuit better.",
+ "b1_pair_03": "The two drawings look identical: same placement, wiring, labels and text positions, so neither communicates the circuit better.",
+ "b1_pair_04": "The two drawings are essentially identical; the only difference is the placement of the PWR_FLAG on the C4 VDD net (below in LEFT, to the left in RIGHT), and both placements are equally clear.",
+ "b1_pair_05": "The two drawings are effectively identical in layout, labelling and connectivity, so neither communicates the circuit better than the other.",
+ "b1_pair_06": "The two drawings are identical except for the orientation of the power flag at the +3V3/C1 node. Neither placement creates ambiguity or overlaps anything, so there is no meaningful readability difference."
+}

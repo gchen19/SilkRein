@@ -1,0 +1,732 @@
+"""MCP tools — fab.
+
+Split out of ``server.py`` in SR-604; the bodies moved verbatim. Importing this
+module REGISTERS its tools on the shared ``mcp`` instance.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Optional
+
+from silkroute.core.analysis.pdn_parse import NetsNotReadable
+from silkroute.server.mcp_app import (
+    _dft_coverage,
+    _insert_test_points,
+    _list_fab_profiles,
+    _list_test_profiles,
+    _parse_board_spec,
+    _plan_test_points,
+    _validate_against_fab,
+    _validate_pcb_against_fab,
+    gerber_inspect,
+    manufacturing,
+    mcp,
+    queries,
+)
+
+
+def _nets_not_readable(exc: Exception, pcb: str) -> dict:
+    """The structured refusal for a board whose nets could not be read (SR-1931).
+
+    The readers raise :class:`pdn_parse.NetsNotReadable` rather than answer
+    "nothing" for a board that has pads and no named net; at the tool boundary
+    that has to come back as a result the caller can read, not as an exception.
+    """
+    return {"ok": False, "error": "board_nets_not_readable", "pcb": str(pcb),
+            "reason": str(exc)}
+
+
+def _validate_board_file(pcb: str | None, fab_profile: str | None) -> dict:
+    """``validate_against_fab`` with no spec (SR-2553): the board file alone."""
+    if not pcb or not fab_profile:
+        return {"ok": False, "error": "missing_argument",
+                "reason": ("validate_against_fab needs either spec, or "
+                           "routed_pcb + fab_profile to validate a board "
+                           "file on its own")}
+    if not Path(pcb).is_file():
+        return {"ok": False, "error": "pcb_not_found", "pcb": str(pcb)}
+    try:
+        return _validate_pcb_against_fab(Path(pcb), fab_profile)
+    except ValueError as exc:      # unknown fab_profile
+        return {"ok": False, "error": "bad_fab_profile", "reason": str(exc)}
+
+
+@mcp.tool()
+def list_fab_profiles(profile: str | None = None,
+                      stackup_rows: bool = True) -> dict:
+    """List the PCB fab capability profiles (JLCPCB, OSH Park, PCBWay, generic).
+
+    Each profile names the floors a board must satisfy (min trace / clearance /
+    via / hole), supported layer counts, and whether controlled impedance is
+    offered. Reference these by ``fab_profile`` in a spec's ``board`` block.
+
+    SR-2553: each profile also lists the stackups the fab PUBLISHES.
+    ``offered_stackups`` (by copper count) gives every entry's name, finished
+    and laminated thickness, copper weights, source URL and retrieval date,
+    and ``layer_rows`` top to bottom (material code, height, dielectric
+    constant and the frequency it is stated at, loss tangent). A value the fab
+    does not publish is listed under ``assumed`` with its basis.
+    ``default_stackups`` says, per layer count, whether a build gets a
+    published entry (``fab_catalog`` + its name) or the repo's generic table
+    (``generic``) — the HDI and 8+ layer profiles have no published entry yet.
+    Pick another offered entry with ``board.fab_stackup: "<name>"``; an entry
+    with ``fab_default: false`` must be selected when ordering.
+
+    ``profile`` narrows the listing to one key; ``stackup_rows=False`` drops
+    the per-layer rows (the full listing is ~38 KB with them).
+    """
+    return {"profiles": _list_fab_profiles(profile, stackup_rows=stackup_rows)}
+
+
+@mcp.tool()
+def recommend_stackup(
+    spec: dict,
+    fab_profile: str | None = None,
+    quantity: int = 10,
+    board_size_mm: list[float] | None = None,
+    allowed_temp_rise_c: float = 10.0,
+    checks: bool = True,
+) -> dict:
+    """Which of the fab's published stackups suit this spec, ranked, with reasons (SR-3112).
+
+    Read-only. Holds every stackup the fab of ``fab_profile`` (default: the
+    ``spec``'s) publishes against what the ``spec`` asks. Returns
+    ``candidates`` in rank order; ``ranking_rule`` states the order. Per candidate: ``name``,
+    ``fab_profile``, ``layers``, ``fab_default`` (false = select it when
+    ordering), ``layer_roles``, ``satisfies`` / ``does_not_satisfy`` (a
+    sentence per check), ``cost_delta`` and ``spec_patch`` (the ``board`` keys
+    that select it).
+
+    ``checks`` (per candidate, each ``status`` + ``detail``):
+
+    * ``escape`` - signal layers each area array needs against those left.
+    * ``impedance`` - ``board.impedance_targets`` solved on the candidate as
+      published: ``targets[]`` carry ``width_mm``, or the refusal ``status``
+      and ``reason``. Differential (``zdiff``): ``differential_targets[]``
+      carry ``solved`` (``width`` | ``gap``), ``width_mm``, ``gap_mm``,
+      ``achieved_ohm``, ``basis``. Rule: the gap is ``gap_mm``, else the
+      fab's minimum clearance rounded up to 0.025 mm, and the width is
+      solved; under the track floor, a gap the caller did not give is
+      widened, else refused (``below_width_floor`` + ``closest``).
+      ``width_mm`` without ``gap_mm`` solves the gap (``below_gap_floor``).
+    * ``impedance_control`` - whether that fab profile tests impedance.
+    * ``planes``, ``copper`` - reported, not ranked: plane assignment; the
+      width the highest ``nets[].current_a`` needs.
+    * ``antenna_substrate`` - a footprint's reference substrate against
+      the candidate's.
+
+    ``derived``: what was read from the spec; ``not_derived``: each input
+    it lacks. The cost delta needs
+    ``board.size_mm`` or ``board_size_mm=[w, h]``; ``quantity`` is the volume.
+    ``checks=False`` drops the per-check blocks. ``ok: False`` + ``reason``
+    for an unknown profile or one whose fab publishes no stackup.
+    """
+    from silkroute.authoring.authoring.stackup_recommend import recommend_stackup as _recommend
+    res = _recommend(spec, fab_profile, quantity=quantity, board_size_mm=board_size_mm,
+                     allowed_temp_rise_c=allowed_temp_rise_c)
+    if not checks:
+        for cand in res.get("candidates", ()):
+            cand.pop("checks", None)
+    return res
+
+
+@mcp.tool()
+def list_test_profiles() -> dict:
+    """List the electrical-test (DFT) profiles a board can be evaluated against.
+
+    ``flying_probe`` (fixtureless, dual-sided, lands on vias) and
+    ``bed_of_nails`` (drilled ICT fixture, single side, needs dedicated
+    >=0.9 mm pads at >=1.27 mm pitch). Every field is a probe-access capability
+    — probe diameter, minimum landing pad, pitch floor, keep-out, tallest
+    neighbour a probe can stand beside — and every ``dft_coverage`` verdict is
+    derived from these numbers, so the same board gets different (correct)
+    answers per process. ``list_fab_profiles`` says which methods each fab
+    offers (``test_methods``).
+    """
+    return {"profiles": _list_test_profiles()}
+
+
+@mcp.tool()
+def dft_coverage(
+    pcb: str,
+    test_method: str | None = None,
+    fab_profile: str | None = None,
+    must_cover_nets: list[str] | None = None,
+    ignore_nets: list[str] | None = None,
+    accessible_sides: list[str] | None = None,
+) -> dict:
+    """Test-point / DFT coverage: which nets a test process can actually reach.
+
+    Reads a ``.kicad_pcb`` and reports, PER NET, whether a probe can land on it
+    and **why** — a dedicated test pad, a connector pin, an exposed via, an
+    incidental component pad, or nothing. Power rails, ground, and
+    reset/boot-mode/enable control nets are weighted as **must-cover**: a dark
+    one is an ``error``, because a board you cannot power up or hold in reset on
+    the fixture is a board that ships untested.
+
+    Also runs the probe-access geometry checks: test points closer together
+    than the process can build probes for, a landing pad below the process
+    minimum, and a probe point in the shadow of a component too tall for the
+    probe to stand beside.
+
+    ``test_method`` is ``"flying_probe"`` (default) or ``"bed_of_nails"`` — see
+    ``list_test_profiles``. The verdicts genuinely differ: a flying prober
+    reaches both sides and lands on vias, an ICT fixture probes one side and
+    needs dedicated pads. ``fab_profile`` additionally enforces which methods
+    that fab offers.
+
+    Returns ``{ok, counts, covered[], uncovered[], must_cover_uncovered[],
+    violations[], warnings[], nets[]}`` — counts AND full lists.
+    """
+    try:
+        return _dft_coverage(
+            pcb, test_method=test_method, fab_profile=fab_profile,
+            must_cover_nets=must_cover_nets, ignore_nets=ignore_nets,
+            accessible_sides=accessible_sides)
+    except NetsNotReadable as exc:
+        return _nets_not_readable(exc, pcb)
+
+
+@mcp.tool()
+def plan_test_points(
+    pcb: str,
+    out_pcb: str | None = None,
+    test_method: str | None = None,
+    fab_profile: str | None = None,
+    nets: list[str] | None = None,
+    side: str | None = None,
+    diameter_mm: float | None = None,
+) -> dict:
+    """Propose (and optionally insert) test pads for the uncovered must-cover nets.
+
+    Without ``out_pcb`` this is a dry run: it returns the proposed ``TP*`` pads
+    — ref, net, position, side, diameter, and how far each landed from its own
+    net — plus a ``skipped`` list with the reason any target could not be
+    placed. With ``out_pcb`` it writes a NEW board with the pads added; the
+    input is never modified.
+
+    Placement is a deterministic grid search inside the Edge.Cuts extent. Every
+    candidate must clear the test profile's probe keep-out from every courtyard
+    on the chosen side, clear every mounting hole, and honour the profile's
+    test-point pitch floor against both existing probe points and the pads
+    proposed earlier in the same run. Among the survivors the position closest
+    to a pad of the target net wins.
+
+    The inserted pads carry their net but no copper to it — that is what a
+    pre-route test point is; re-run the autorouter so the ratsnest stubs close.
+    """
+    try:
+        if out_pcb is None:
+            return _plan_test_points(
+                pcb, test_method=test_method, fab_profile=fab_profile,
+                nets=nets, side=side, diameter_mm=diameter_mm)
+        return _insert_test_points(
+            pcb, out_pcb, test_method=test_method, fab_profile=fab_profile,
+            nets=nets, side=side, diameter_mm=diameter_mm)
+    except NetsNotReadable as exc:
+        return _nets_not_readable(exc, pcb)
+
+
+@mcp.tool()
+def validate_against_fab(spec: dict | None = None,
+                         routed_pcb: str | None = None,
+                         check_fiducials: bool = False,
+                         stencil_review: bool = False,
+                         check_test_coverage: bool = False,
+                         test_method: str | None = None,
+                         fab_profile: str | None = None) -> dict:
+    """Check a spec's ``board`` config against its fab profile's capabilities.
+
+    Returns ``{ok, profile, violations[], warnings[], stackup_check}``.
+    ``violations`` are hard (a build would be refused — e.g. a 0.1 mm trace
+    under a 0.127 mm floor); ``warnings`` are advisory. Pass ``routed_pcb`` to
+    also scan a routed ``.kicad_pcb`` for tracks/vias below the fab floor. Use
+    it to pre-flight before ``build_project`` and to post-check before ordering.
+
+    SR-2553 ``stackup_check``: the stackup against the ones the fab PUBLISHES
+    (``list_fab_profiles``) — ``exact``, ``nearest`` with per-layer ``deltas``
+    (board minus catalog), ``no_match``, or ``no_catalog``. Not exact on a
+    profile with a catalog is a ``stackup`` warning; an explicit ``stackup``
+    whose copper count differs from ``layers`` is a violation. With
+    ``routed_pcb`` the stackup WRITTEN in the file is compared too
+    (``board_file``). **A board file validates on its own:** omit ``spec``,
+    pass ``routed_pcb`` + ``fab_profile`` (layer count, written stackup,
+    thickness, routed track/via floors; spec-level checks are not run).
+
+    SR-352: chip-passive footprints (0402/0201/01005) and the board's
+    ``density`` are checked against the profile's assembly floor and the
+    inter-pad gap vs the clearance floor; a 01005 under a standard profile
+    fails with a pointer to the HDI profiles (SR-371).
+
+    Opt-in reviews, all needing ``routed_pcb``, all off by default because
+    boards built before them fail wholesale:
+    ``check_fiducials`` (SR-760) — three globals, rotation ambiguity, mask
+    encroachment, copper in the contrast annulus, fine-pitch parts with no
+    local fiducial.
+    ``stencil_review`` (SR-763) — SMD pads with no ``*.Paste`` layer (errors),
+    IPC-7525B aperture ratios, window-pane segments for large exposed pads,
+    tombstoning risk on 0402-and-below; full list under ``stencil``.
+    ``check_test_coverage`` (SR-761) — the ``dft_coverage`` report (dark
+    must-cover nets, sub-floor test-point pitch, probe shadowing) under
+    ``test_coverage``.
+    """
+    if spec is None:
+        return _validate_board_file(routed_pcb, fab_profile)
+    board_raw = spec.get("board")
+    if board_raw is None:
+        return {"ok": True, "profile": None, "violations": [],
+                "warnings": [], "note": "spec has no 'board' config"}
+    # validate_fab=False so structural parsing succeeds and we *report* the
+    # fab violations rather than raising on them.
+    board = _parse_board_spec(board_raw, validate_fab=False)
+    # Collect the chip-passive families the parts actually use (SR-352).
+    from silkroute.layout.authoring.pcb_writer import supported_passive_packages
+    families = {p["key"] for p in supported_passive_packages()}
+    passives = sorted({
+        str(p.get("footprint")) for p in spec.get("parts", [])
+        if isinstance(p, dict) and str(p.get("footprint")) in families
+    })
+    return _validate_against_fab(
+        board, routed_pcb=Path(routed_pcb) if routed_pcb else None,
+        passive_packages=passives, check_fiducials=check_fiducials,
+        stencil_review=stencil_review,
+        check_test_coverage=check_test_coverage, test_method=test_method)
+
+
+@mcp.tool()
+def diff_boards(pcb_a: str, pcb_b: str) -> dict:
+    """Structural diff of two ``.kicad_pcb`` files (offline, no KiCad required).
+
+    Returns added/removed/moved footprints plus added/removed tracks and vias.
+    Useful for replaying agent decisions against a committed snapshot.
+    """
+    return queries.diff_boards(pcb_a, pcb_b)
+
+
+@mcp.tool()
+def export_fab_package(
+    project: str,
+    out_dir: str,
+    name: Optional[str] = None,
+    include_3d: bool = True,
+    three_d_format: str = "step",
+    bom_variants: Optional[list[str]] = None,
+    zip_bundle: bool = False,
+    jlc_catalog: bool = False,
+    panel: dict | None = None,
+    isolation: dict | None = None,
+    antennas: list | None = None,
+    strict_drc: bool = False,
+    refill_zones: bool = True,
+    interchange: list[str] | None = None,
+    drawings: list[str] | None = None,
+    fab_profile: str | None = None,
+    on_escaping_models: str = "refuse",
+) -> dict:
+    """One-call fabrication bundle: gerbers, drill, P&P, BOM(s), PDFs, STEP, manifest.
+
+    Writes ``gerbers/``, ``drill/`` (+ map, report),
+    ``pick_and_place.csv``, ``bom*.csv``, PDFs, ``board.step``, ``README.md``,
+    ``manifest.json`` (per-file SHA-256). A failed stage is in ``errors``
+    (``ok`` False); the rest ships.
+
+    **Stackup:** ``stackup`` names the fab stackup the board equals
+    (or says undetermined), its ``source`` and ``impedance_table``;
+    ``STACKUP_ORDER_NOTE.txt``: which to SELECT.
+
+    **KiCad's DRC runs first** into ``drc.json``; ``drc`` has counts
+    and a ``verdict`` (``pass`` | ``fail`` | ``unchecked``). Open nets or DRC
+    errors only WARN — read it before ordering; ``strict_drc=True``: errors.
+
+    P&P drops what the BOM drops: DNP follows the schematic (SR-2607);
+    ``dnp_reconcile`` names disagreeing refs.
+
+    - ``bom_variants``: ``"raw"`` (default), ``"jlcpcb"``, ``"lcsc"`` (vendor
+      columns; MPN / LCSC fill only from a sourced build).
+    - ``jlc_catalog=True`` (needs ``"jlcpcb"``): JLC basic/extended, stock,
+      MOQ; offline it only warns.
+    - ``interchange`` (SR-2588, default none): ``"ipcd356"`` (``board.d356``,
+      bare-board test netlist), ``"ipc2581"`` (``board.ipc2581.xml``),
+      ``"odb"`` (``board.odb.zip``) — hashed, checked under ``interchange``;
+      malformed is an error.
+    - ``drawings`` (SR-2589, default none): ``"assembly"`` (PDF per populated
+      side: outlines, refs, DNP crossed out), ``"fab"`` (dimensions, drill
+      table, stackup, ``fab_profile``'s floors).
+    - ``panel`` (SR-759, e.g. ``{"rows": 2, "cols": 2, "rail_mm": 5}``): also
+      ships the PANEL's gerbers / drill / P&P in ``panel/``.
+    - ``antennas`` (SR-767, ``[{"ref", "f0_hz"}]``): ``openems_antenna_gate``
+      verdicts checked; stale WARN, REFUSED errors.
+    - ``isolation`` (SR-752): domains get ``safety_spacing.json`` / ``.md``
+      (required vs DRC-measured); the spec's block cross-checks.
+    - ``refill_zones=False`` (SR-2309) plots the stored fill.
+    - ``include_3d``, ``three_d_format``, ``name``, ``zip_bundle``;
+      ``on_escaping_models``: ``export_pcb_3d``.
+    """
+    from silkroute.em.openems.antenna_gate import check_antenna_verdicts
+
+    pkg = manufacturing.export_fab_package(
+        project, out_dir,
+        name=name,
+        include_3d=include_3d,
+        three_d_format=three_d_format,
+        bom_variants=bom_variants or ["raw"],
+        zip_bundle=zip_bundle,
+        jlc_catalog=jlc_catalog,
+        panel=panel,
+        isolation=isolation,
+        antennas=antennas,
+        antenna_checker=check_antenna_verdicts,
+        strict_drc=strict_drc,
+        refill_zones=refill_zones,
+        interchange=interchange or (),
+        drawings=drawings or (),
+        fab_profile=fab_profile,
+        on_escaping_models=on_escaping_models,
+    )
+    return pkg.to_dict()
+
+
+@mcp.tool()
+def safety_spacing_report(pcb: str, out_dir: str | None = None,
+                          isolation: dict | None = None,
+                          probe_factor: float = 3.0) -> dict:
+    """Required vs MEASURED creepage/clearance per isolation domain pair (SR-752).
+
+    The standalone form of the evidence table ``export_fab_package`` ships in
+    the bundle — the same report without a 60-second full fab export, so
+    spacing can be iterated on. Point it at an emitted ``.kicad_pcb``; it reads
+    the project's own ``.kicad_dru`` and ``.kicad_pro`` off disk.
+
+    **The measured column is KiCad's, not ours.** Stock ``kicad-cli pcb drc``
+    runs against the project's own isolation rules with the constraint minimum
+    scaled up by ``probe_factor`` — report mode instead of pass/fail. The rule
+    *conditions* are the gate's emitted bytes, so the evidence and the DRC gate
+    cannot disagree about which items belong to which domain, and the measured
+    distance is a property of the geometry (verified invariant across probe
+    factors 1x/3x/10x). Nothing is measured beyond the probe window: such a
+    pair reports ``status="unmeasured"`` with the probe distance rather than an
+    invented number.
+
+    Each row carries the table-engine inputs behind its requirement plus the
+    ``row_source`` provenance. ⚠ Those required numbers are **secondary-sourced
+    from vendor application notes, NOT hand-read from the paywalled IEC
+    document** — the report says so in full, and so should anyone quoting it.
+    A declared pair the board does not gate is listed with the reason (refused
+    requirement, ``functional`` insulation, domain owns no net), never dropped.
+
+    ``isolation`` — the spec's ``isolation`` block — supplies the inputs the
+    ``.kicad_dru`` cannot preserve (pollution degree, material group, altitude,
+    working-voltage basis) and cross-checks that they still derive the enforced
+    distances. ``out_dir`` additionally writes ``safety_spacing.json`` +
+    ``safety_spacing.md`` there.
+
+    Returns the report dict, or ``{"declared": false}`` for a board with no
+    isolation domains — every ordinary board, which gets no report by design.
+    """
+    from silkroute.fab.authoring.spacing_evidence import (
+        build_spacing_evidence,
+        render_spacing_evidence_markdown,
+        write_spacing_evidence,
+    )
+
+    evidence = build_spacing_evidence(pcb, isolation=isolation,
+                                      probe_factor=probe_factor)
+    if evidence is None:
+        return {"declared": False, "pcb": str(pcb),
+                "detail": ("this board declares no isolation domains — no "
+                           "safety-spacing evidence applies")}
+    out = {"declared": True, **evidence.as_dict(),
+           "markdown": render_spacing_evidence_markdown(evidence)}
+    if out_dir:
+        out["files"] = [str(p) for p in write_spacing_evidence(evidence, out_dir)]
+    return out
+
+
+@mcp.tool()
+def panelize_board(pcb: str, out_pcb: str, panel: dict,
+                   fab_profile: str | None = None) -> dict:
+    """Turn one board into the PANEL the assembly line runs (issue SR-759).
+
+    Emits a real ``.kicad_pcb``: ``rows`` x ``cols`` copies of ``pcb`` with
+    rails, routed streets, break tabs, mouse-bite perforations (or V-score
+    lines), rail tooling holes and panel fiducials — so the ordinary DRC /
+    gerber / render loop applies to the panel unchanged. Each copy gets its own
+    UUIDs, its own ``_<n>`` refdes suffix and its own net identities.
+
+    ``panel`` keys (all optional except rows/cols):
+    ``rows``, ``cols``, ``rail_mm``, ``rail_sides``
+    (``top_bottom`` | ``left_right`` | ``all`` | ``none``), ``gap_mm``,
+    ``break_method`` (``mouse_bites`` | ``v_score`` | ``tab_route``),
+    ``tabs_per_edge``, ``tab_width_mm``, ``mouse_bite_hole_mm``,
+    ``mouse_bite_pitch_mm``, ``tooling_hole_mm``, ``tooling_hole_inset_mm``,
+    ``fiducials``, ``fiducial_copper_mm``, ``fiducial_mask_mm``,
+    ``tab_keepout_mm``, ``fab_profile``, ``coupons``. Defaults come from the
+    fab profile.
+
+    ``coupons`` (SR-2640): ``true`` or ``{"rail": "bottom"|"top"|"left"|"right",
+    "fit": "shorten"|"refuse", ...}`` puts the impedance coupon on a widened rail,
+    clear of holes, fiducials, scores and tabs (rotated 90° on a side rail, lanes
+    along y, SR-2711); ``coupons`` in the result
+    reports placement and per-lane impedance.
+
+    Every per-fab minimum — rail width, routed-street width, break-tab length,
+    tooling-hole drill and rail fit, and (from the board's own thickness) the
+    V-score window — is checked HERE and raises, so an unbuildable panel is
+    refused before it is written rather than found at fab. See
+    ``list_fab_profiles`` for each profile's panel numbers.
+
+    Break tabs are slid along the board edge to avoid overhanging SMD pads;
+    anything that cannot be cleared comes back in ``tab_pad_conflicts`` (and in
+    ``warnings``) with the pad, its rectangle and the tab position — never
+    silently placed on top of a solder joint.
+
+    ``board_load`` is KiCad's answer to loading the panel that was written; a
+    panel KiCad refuses is ``ok: False`` with a ``reason`` (SR-3518).
+    """
+    from silkroute.authoring.authoring.board_load_check import with_board_load
+    from silkroute.fab.authoring.panelize import panelize as _panelize
+    try:
+        return with_board_load(_panelize(pcb, out_pcb, panel, fab_profile=fab_profile), out_pcb)
+    except NetsNotReadable as exc:
+        return _nets_not_readable(exc, pcb)
+
+
+@mcp.tool()
+def generate_impedance_coupons(pcb: str, out_pcb: str, classes: list[dict] | None = None,
+                               length_mm: float = 150.0, probe_pitch_mm: float = 2.54,
+                               tolerance_pct: float = 10.0) -> dict:
+    """Emit a TDR impedance test coupon for a board's controlled-impedance
+    classes (SR-2631) — a standalone ``.kicad_pcb`` on the board's own stackup.
+
+    One lane per class: a straight line of the class's width on its layer
+    (an edge-coupled pair at its gap for a differential class), ``length_mm``
+    long (150 mm is the usual TDR coupon length), with plated probe pads and
+    ground pads at ``probe_pitch_mm`` — S-G for single-ended, G-S-S-G for
+    differential — and a silk label giving class, target, layer, width, gap
+    and length. The copper layers ADJACENT to the signal layer are poured as
+    GND reference planes (the planes ``analyze_impedance_tool`` models); the
+    signal layer itself is kept clear so a microstrip is not made coplanar.
+
+    ``pcb`` is only read. ``out_pcb`` is written with its own ``.kicad_pro``
+    (the board's rules, plus a net class per lane) and the board's
+    ``.kicad_dru`` when it has one. The planes are filled and the coupon is
+    DRC-checked: ``drc`` carries the counts and the first violations.
+
+    ``classes`` — omit to use what the project beside ``pcb`` declares: the
+    ``Z<ohm>_<net>`` net classes ``build_project`` writes for
+    ``board.impedance_targets``, and the ``DiffPair*`` classes that have nets.
+    A differential class records width and gap but no target, so its lane is
+    labelled with the calculated impedance and ``target_declared`` is false.
+    Or pass ``[{"z0_ohm", "kind": "single" | "differential", "layer",
+    "width_mm"?, "gap_mm"?, "name"?}]``; without ``width_mm`` the width is
+    solved from the stackup for the target.
+
+    Every lane is re-read from the WRITTEN coupon with the impedance analysis
+    (``analyzed_ohm``, ``deviation_pct``, ``within_tolerance`` against
+    ``tolerance_pct``); a declared width that misses its target is drawn as
+    declared and named in ``warnings``. Quasi-static 2-D models;
+    ``impedance_basis``: ``masked`` | ``bare_copper``.
+
+    Refuses a board with no ``(stackup)`` block. To put the coupon on a panel
+    rail instead, use ``panelize_board`` with ``panel["coupons"]``.
+    """
+    from silkroute.fab.authoring.impedance_coupon import emit_impedance_coupons
+    return emit_impedance_coupons(pcb, out_pcb, classes=classes, length_mm=length_mm,
+                                  probe_pitch_mm=probe_pitch_mm,
+                                  tolerance_pct=tolerance_pct)
+
+
+@mcp.tool()
+def copper_balance_report(pcb: str, zone_fill: str = "refill", cell_mm: float = 5.0,
+                          thresholds: dict | None = None, cross_check: bool = True,
+                          resolution_mm: float | None = None) -> dict:
+    """Per-layer copper density and stackup symmetry — the bow/twist check (SR-2594).
+
+    Read-only; ``pcb`` is never written. Copper is tracks, arcs, vias, pads, zone
+    fills and copper graphics, taken as a UNION and clipped to the Edge.Cuts
+    outline (drill holes are not subtracted).
+
+    Returns, per copper layer, ``copper_pct`` / ``copper_mm2`` / ``by_kind_mm2``
+    and a ``grid`` of ``cell_mm`` cells (``pct`` rows top to bottom, plus the
+    ``sparsest`` cells with their mm rectangle). ``symmetric_pairs`` compares the
+    layers that mirror each other across the stackup (L1/Ln, L2/Ln-1): the
+    difference in percentage points of board area, which one is heavier, and the
+    grid cell where they differ most — that pair difference is what warps a
+    board in reflow.
+
+    ``zone_fill``: ``"refill"`` (default) measures a temporary copy refilled
+    under the board's own rules, as the routing verdict does, and ``fills`` says
+    whether the stored fill was ``current`` and by how much it moved per layer.
+    ``"stored"`` measures the file as it is; a zone with no stored fill is then
+    counted as NO copper and named in ``warnings``. A board with no project
+    beside it falls back to the stored fill, with a warning.
+
+    ``cross_check.gerber`` recomputes every layer from kicad-cli's own gerber
+    plot of the same board (needs ``gerbonara``) and reports the difference;
+    ``agrees`` is false above 0.5 percentage points, and then neither number
+    should be trusted. ``cross_check.kicad_stats`` is KiCad's outer-layer
+    figure, which adds item areas without a union and is only an upper bound.
+
+    ``flags`` are raised against ``thresholds`` (``pair_delta_pct_points``,
+    default 15; ``sparse_cell_pct``, default 10). Those defaults are not a fab
+    rule — fabs publish different limits — so pass your fab's; a flag is a
+    question for the fab, not a failure. ``not_counted`` lists what the reader
+    could not draw exactly (copper text, unused-layer pad removal);
+    ``not_plotted`` the items left out as KiCad's gerber plot draws no
+    copper for them (a zero-length track).
+    """
+    from silkroute.fab.copper_balance import copper_balance_report as _report
+    return _report(pcb, zone_fill=zone_fill, cell_mm=cell_mm, thresholds=thresholds,
+                   cross_check=cross_check, resolution_mm=resolution_mm)
+
+
+@mcp.tool()
+def add_copper_thieving(pcb: str, out_pcb: str, target_pct: float = 10.0,
+                        fill_pct: float = 50.0, fill_mode: str = "hatch",
+                        net: str | None = None, cell_mm: float = 5.0,
+                        clearance_mm: float = 0.5, edge_clearance_mm: float = 1.0,
+                        rf_clearance_mm: float | None = None,
+                        keepout_margin_mm: float = 1.0, layers: list[str] | None = None,
+                        avoid_nets: list[str] | None = None,
+                        avoid_net_classes: list[str] | None = None) -> dict:
+    """Copper thieving: hatched zones in the sparse cells copper_balance_report names (SR-2630).
+
+    A MUTATION. ``pcb`` is never written; ``out_pcb`` gets the input text plus the
+    zones (named ``kicad_mcp_thieving``, filled) and the input's .kicad_pro/.kicad_dru.
+
+    Cells under ``target_pct`` (whether a board needs thieving is the fab's call) get a
+    hatch of ``fill_pct`` copper, or solid. Kept clear: the edge (``edge_clearance_mm``),
+    every copperpour-barring rule area on ANY layer + ``keepout_margin_mm`` (antenna
+    keep-outs, a footprint's own included), existing zone outlines, and all copper of
+    controlled-impedance/RF nets and antenna footprints on any layer by
+    ``rf_clearance_mm`` (default 5x the outer dielectric, 1-8 mm). KiCad's filler keeps
+    ``clearance_mm`` from other copper.
+    Layers: the outer two, minus the heavier side of a flagged pair; an inner layer only
+    as the lighter side of a flagged pair and not a plane. ``layers`` overrides.
+
+    ``net``: None = floating (the plating-balance pattern); "GND" = tied, which
+    EMC/SI reviewers prefer, but KiCad then drops islands not touching GND copper.
+
+    Before/after are refilled and DRC'd under the input's rules. A new violation, more
+    unconnected items, or fill in a keep-out REFUSES the write (``written: false``).
+    Floating zones' ``isolated_copper`` warning is under ``drc.expected_new``.
+    ``balance`` is the report re-run on the output: per-layer copper %, cells below
+    target, targeted cells and pair deltas before/after.
+    """
+    from silkroute.fab.copper_thieving import add_copper_thieving as _thieve
+    return _thieve(pcb, out_pcb, target_pct=target_pct, fill_pct=fill_pct,
+                   fill_mode=fill_mode, net=net, cell_mm=cell_mm, clearance_mm=clearance_mm,
+                   edge_clearance_mm=edge_clearance_mm, rf_clearance_mm=rf_clearance_mm,
+                   keepout_margin_mm=keepout_margin_mm, layers=layers,
+                   avoid_nets=avoid_nets, avoid_net_classes=avoid_net_classes)
+
+
+@mcp.tool()
+def inspect_gerbers(directory: str) -> dict:
+    """Inspect an exported gerber/drill folder — the read side of the fab bundle.
+
+    Parses the RS-274X gerber layers + Excellon drill files in ``directory``
+    (auto-classified by filename) into a structured summary for agent reasoning:
+    copper-layer count, board-outline bbox, and per-layer aperture list +
+    object counts (flash/line/arc/region) + approximate copper area, plus a
+    merged drill hit/size histogram (plated vs non-plated). No board file or
+    matplotlib needed. Best with the optional ``gerber`` extra (gerbonara);
+    without it the tool still runs in a **degraded header-only mode** — layer
+    set, outline extent, and drill histogram via stdlib text parsing — and the
+    result carries ``degraded: true`` plus a warning listing what was skipped.
+    """
+    return gerber_inspect.inspect_gerbers(directory).to_dict()
+
+
+@mcp.tool()
+def render_gerbers(directory: str, label: Optional[str] = None, dpi: int = 150) -> dict:
+    """Rasterize per-layer + composite PNGs of an exported gerber folder.
+
+    Renders straight from the gerbers (no ``.kicad_pcb`` needed) under the
+    ``render-outputs`` convention — ``renders/gerber/<YYYY-MM-DD>/<label>/`` with
+    an ``INDEX.md`` embedding every image — so an exported fab bundle can be
+    eyeballed on its own, mirroring ``review_board.py`` for fab output.
+    ``label`` defaults to the folder name. Needs the ``gerber`` extra (gerbonara)
+    and matplotlib (the ``dev`` extra) — rendering has no degraded fallback
+    (use ``inspect_gerbers`` / ``diff_gerbers_vs_pcb`` in a default install).
+    """
+    return gerber_inspect.render_gerbers(directory, label, dpi=dpi).to_dict()
+
+
+@mcp.tool()
+def diff_gerbers_vs_pcb(
+    directory: str, pcb: str, manifest: Optional[str] = None
+) -> dict:
+    """Sanity-diff an exported gerber folder against its routed ``.kicad_pcb``.
+
+    Verifies a fab bundle before it ships: does the gerber **copper-layer set**
+    match the board's enabled copper layers, does the gerber **board outline**
+    match the board's Edge.Cuts extent (within tolerance), is the **drill count**
+    plausible — plus, if ``manifest`` (a ``manifest.json`` path) is given, a
+    SHA-256 cross-check that every recorded gerber/drill file still hashes to its
+    manifest entry. Returns ``{ok, checks:[{name, ok, detail}], ...}``.
+
+    Works without the ``gerber`` extra: all four checks run from a degraded
+    header-only parse (``degraded: true`` in the result, with a warning that
+    the aperture/copper-area deep-parse was skipped).
+    """
+    return gerber_inspect.diff_gerbers_vs_pcb(directory, pcb, manifest=manifest).to_dict()
+
+
+@mcp.tool()
+def bom_variants_supported() -> list[str]:
+    """List the BOM vendor variants ``export_fab_package`` can emit."""
+    return manufacturing.bom_variants_supported()
+
+
+@mcp.tool()
+def audit_assembly_marks(pcb: str, spec: dict | None = None) -> dict:
+    """Audit orientation silkscreen — can a human or AOI spot a backwards part?
+
+    SR-762: every polarized or keyed part (diode/LED cathode, electrolytic ``+``,
+    IC pin 1, connector keying) should carry a visible orientation mark after
+    placement. A board can be DRC-clean, routed and fabbed and still come back
+    with every diode reversed — nothing in DRC knows what "backwards" means.
+
+    Returns ``{ok, checked_count, checked[], finding_count, by_status,
+    findings[], skipped_unpolarized[]}`` — counts AND full lists. Each finding
+    is one of three classes, kept apart because they have different owners:
+
+    * ``no_mark_in_footprint`` — the footprint carries no orientation feature.
+      **Fix the footprint**, not the placement.
+    * ``obscured`` — a neighbour's courtyard covers the mark, so it can't be
+      read once the board is populated. Fix the placement.
+    * ``silk_over_pad`` — the mark crosses a mask opening, so the fab clips it
+      and it silently vanishes from the finished board.
+
+    A mark is detected geometrically, never by footprint name: an orientation
+    mark is what makes a footprint's silk asymmetric, so silk that is unchanged
+    by a 180° rotation means "no mark". Pass ``spec`` to supply symbol/pin
+    semantics (part ``type`` and the pin names used in ``nets``) — with it,
+    polarity comes from ``A``/``K``/``+``/``-`` pin names and declared types
+    rather than the reference-designator prefix alone.
+
+    Unpolarized parts are never asked for a mark, so a board of plain passives
+    returns an empty finding list rather than noise.
+    """
+    from silkroute.layout.authoring.pcb.orientation_audit import audit_orientation_marks
+
+    part_types: dict[str, str] = {}
+    pin_names: dict[str, set[str]] = {}
+    for p in (spec or {}).get("parts", []) or []:
+        if not isinstance(p, dict):
+            continue
+        ref = str(p.get("ref") or "")
+        if ref and p.get("type"):
+            part_types[ref] = str(p["type"])
+    for n in (spec or {}).get("nets", []) or []:
+        for node in (n or {}).get("nodes", []) or []:
+            if isinstance(node, (list, tuple)) and len(node) >= 2:
+                pin_names.setdefault(str(node[0]), set()).add(str(node[1]))
+    return audit_orientation_marks(
+        pcb, part_types=part_types, pin_names=pin_names).to_dict()
+
+
+# --- autorouter (Phase 6) ---------------------------------------------------
+
+

@@ -1,0 +1,463 @@
+{
+ "rp2040_flash_gpio": {
+  "ok": true,
+  "s": 107.7,
+  "netlist_ok": true,
+  "np_checked": true,
+  "merged": [],
+  "split": [],
+  "lever": {
+   "flash_debug": "selected",
+   "gpio_headers": "selected"
+  },
+  "warnings": [
+   "12 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U2, J2, J3, J4, SW1, SW2, D1, R6, R7, R8, R9, C17.",
+   "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen ro",
+   "decouplers_far: 1 decoupler(s) landed more than 3 mm from the pin they decouple: C17->U2.8 3.4 mm"
+  ],
+  "auto_split": {
+   "applied": false,
+   "skipped_reason": "auto_split=False",
+   "split_report": {
+    "flash_debug": [
+     "flash_debug_p1",
+     "flash_debug_p2",
+     "flash_debug_p3"
+    ],
+    "gpio_headers": [
+     "gpio_headers"
+    ]
+   },
+   "pages": [
+    {
+     "sheet": "flash_debug_p1",
+     "from": "flash_debug",
+     "part_count": 5,
+     "refs": [
+      "C17",
+      "R6",
+      "R7",
+      "SW1",
+      "U2"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p2",
+     "from": "flash_debug",
+     "part_count": 4,
+     "refs": [
+      "D1",
+      "R8",
+      "R9",
+      "SW2"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p3",
+     "from": "flash_debug",
+     "part_count": 1,
+     "refs": [
+      "J2"
+     ]
+    },
+    {
+     "sheet": "gpio_headers",
+     "from": "gpio_headers",
+     "part_count": 2,
+     "refs": [
+      "J3",
+      "J4"
+     ]
+    }
+   ],
+   "warnings": [
+    "auto-split skipped (auto_split=False) but sheet 'flash_debug' overflows its paper budget \u2014 the shelf-pack fit test would split it into ['flash_debug_p1', 'flash_debug_p2', 'flash_debug_p3']; emitting on the author's sheet anyway (expect a dense sheet; the paper-size chooser may escalate where the placement path supports cluster-dim-aware paper)."
+   ]
+  },
+  "sheets": {
+   "flash_debug": {
+    "paper": "A4",
+    "symbols": 10,
+    "production": {
+     "lex": [
+      0,
+      7,
+      10,
+      7
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 1,
+      "hard:label_over_annotation": 2,
+      "hard:label_inside_body": 2,
+      "hard:label_over_pin_text": 2,
+      "soft:label_over_annotation": 2,
+      "soft:wire_over_pin_text": 6,
+      "soft:label_over_pin_text": 2,
+      "cosmetic:structural_pin_label": 1,
+      "cosmetic:sub_threshold_graze": 6
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      10,
+      6,
+      6
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 1,
+      "hard:label_over_pin_text": 3,
+      "hard:label_over_annotation": 3,
+      "hard:label_inside_body": 2,
+      "hard:label_struck_by_own_wire": 1,
+      "soft:label_over_annotation": 2,
+      "soft:label_over_pin_text": 1,
+      "soft:wire_detour": 1,
+      "soft:wire_across_label_flag": 2,
+      "cosmetic:structural_pin_label": 1,
+      "cosmetic:sub_threshold_graze": 5
+     }
+    }
+   },
+   "gpio_headers": {
+    "paper": "A4",
+    "symbols": 2,
+    "production": {
+     "lex": [
+      0,
+      2,
+      0,
+      1
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 2,
+      "cosmetic:sub_threshold_graze": 1
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      8,
+      3,
+      1
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 2,
+      "hard:label_over_pin_text": 2,
+      "hard:wire_through_own_power_body": 2,
+      "hard:label_struck_by_own_wire": 2,
+      "soft:wire_over_pin_text": 2,
+      "soft:wire_leaves_subsystem_frame": 1,
+      "cosmetic:sub_threshold_graze": 1
+     }
+    }
+   }
+  },
+  "error": null
+ },
+ "rp2040_min": {
+  "ok": true,
+  "s": 1810.7,
+  "netlist_ok": true,
+  "np_checked": true,
+  "merged": [],
+  "split": [],
+  "lever": {
+   "flash_debug": "selected",
+   "gpio_headers": "selected",
+   "mcu": "selected",
+   "usb_power": "selected"
+  },
+  "warnings": [
+   "40 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U1, U2, U3, U4, Y1, J1, J2, J3, J4, SW1, SW2, D1, ",
+   "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen ro",
+   "decouplers_far: 15 decoupler(s) landed more than 3 mm from the pin they decouple: C4->U3.2 15.8 mm, C17->U2.8 13.1 mm, C12->U1.50 11.0 mm, C11->U1.23 10.1 mm, C",
+   "net class 'DiffPair_USB' was below the fab floor (fab profile jlcpcb_2layer) and was clamped: via_drill 0.2 -> 0.3 mm (min via drill / through hole); via_diamet",
+   "net class 'HighCurrent_Power' cannot leave J1's pads A4, A9, B4, B9 at class geometry (clearance 0.2 mm > half the 0.2 mm pad gap); route a neck-down there or t",
+   "net class 'HighCurrent_Power' cannot leave U4's pads 5 at class geometry (clearance 0.2 mm > half the 0.35 mm pad gap); route a neck-down there or tighten the c",
+   "net class 'Ground' cannot leave J1's pads A1, A12, B1, B12 at class geometry (clearance 0.15 mm > half the 0.2 mm pad gap); route a neck-down there or tighten t",
+   "net class 'Ground' cannot leave U1's pads 19 at class geometry (track 0.4 mm > pad 0.2 mm; clearance 0.15 mm > half the 0.2 mm pad gap); route a neck-down there"
+  ],
+  "auto_split": {
+   "applied": false,
+   "skipped_reason": "auto_split=False",
+   "split_report": {
+    "mcu": [
+     "mcu_p1",
+     "mcu_p2"
+    ],
+    "flash_debug": [
+     "flash_debug_p1",
+     "flash_debug_p2",
+     "flash_debug_p3"
+    ],
+    "usb_power": [
+     "usb_power_p1",
+     "usb_power_p2",
+     "usb_power_p3"
+    ],
+    "gpio_headers": [
+     "gpio_headers"
+    ]
+   },
+   "pages": [
+    {
+     "sheet": "mcu_p1",
+     "from": "mcu",
+     "part_count": 13,
+     "refs": [
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16",
+      "C5",
+      "C6",
+      "C7",
+      "C8",
+      "C9",
+      "U1"
+     ]
+    },
+    {
+     "sheet": "mcu_p2",
+     "from": "mcu",
+     "part_count": 4,
+     "refs": [
+      "C1",
+      "C2",
+      "R1",
+      "Y1"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p1",
+     "from": "flash_debug",
+     "part_count": 5,
+     "refs": [
+      "C17",
+      "R6",
+      "R7",
+      "SW1",
+      "U2"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p2",
+     "from": "flash_debug",
+     "part_count": 4,
+     "refs": [
+      "D1",
+      "R8",
+      "R9",
+      "SW2"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p3",
+     "from": "flash_debug",
+     "part_count": 1,
+     "refs": [
+      "J2"
+     ]
+    },
+    {
+     "sheet": "usb_power_p1",
+     "from": "usb_power",
+     "part_count": 6,
+     "refs": [
+      "J1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "U4"
+     ]
+    },
+    {
+     "sheet": "usb_power_p2",
+     "from": "usb_power",
+     "part_count": 3,
+     "refs": [
+      "C3",
+      "C4",
+      "U3"
+     ]
+    },
+    {
+     "sheet": "usb_power_p3",
+     "from": "usb_power",
+     "part_count": 2,
+     "refs": [
+      "D2",
+      "R10"
+     ]
+    },
+    {
+     "sheet": "gpio_headers",
+     "from": "gpio_headers",
+     "part_count": 2,
+     "refs": [
+      "J3",
+      "J4"
+     ]
+    }
+   ],
+   "warnings": [
+    "auto-split skipped (auto_split=False) but sheet 'mcu' overflows its paper budget \u2014 the shelf-pack fit test would split it into ['mcu_p1', 'mcu_p2']; emitting on the author's sheet anyway (expect a dense sheet; the paper-size chooser may escalate where the placement path supports cluster-dim-aware paper).",
+    "auto-split skipped (auto_split=False) but sheet 'flash_debug' overflows its paper budget \u2014 the shelf-pack fit test would split it into ['flash_debug_p1', 'flash_debug_p2', 'flash_debug_p3']; emitting on the author's sheet anyway (expect a dense sheet; the paper-size chooser may escalate where the placement path supports cluster-dim-aware paper).",
+    "auto-split skipped (auto_split=False) but sheet 'usb_power' overflows its paper budget \u2014 the shelf-pack fit test would split it into ['usb_power_p1', 'usb_power_p2', 'usb_power_p3']; emitting on the author's sheet anyway (expect a dense sheet; the paper-size chooser may escalate where the placement path supports cluster-dim-aware paper)."
+   ]
+  },
+  "sheets": {
+   "flash_debug": {
+    "paper": "A4",
+    "symbols": 10,
+    "production": {
+     "lex": [
+      0,
+      8,
+      10,
+      7
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 1,
+      "hard:label_over_annotation": 2,
+      "hard:label_inside_body": 3,
+      "hard:label_over_pin_text": 2,
+      "soft:label_over_annotation": 2,
+      "soft:wire_over_pin_text": 6,
+      "soft:label_over_pin_text": 2,
+      "cosmetic:structural_pin_label": 1,
+      "cosmetic:sub_threshold_graze": 6
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      12,
+      6,
+      6
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 1,
+      "hard:label_over_pin_text": 3,
+      "hard:label_over_annotation": 3,
+      "hard:label_inside_body": 3,
+      "hard:label_struck_by_own_wire": 2,
+      "soft:label_over_annotation": 2,
+      "soft:label_over_pin_text": 1,
+      "soft:wire_detour": 1,
+      "soft:wire_across_label_flag": 2,
+      "cosmetic:structural_pin_label": 1,
+      "cosmetic:sub_threshold_graze": 5
+     }
+    }
+   },
+   "gpio_headers": {
+    "paper": "A4",
+    "symbols": 2,
+    "production": {
+     "lex": [
+      0,
+      2,
+      0,
+      2
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 2,
+      "cosmetic:sub_threshold_graze": 2
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      8,
+      4,
+      2
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 2,
+      "hard:label_over_pin_text": 2,
+      "hard:wire_through_own_power_body": 2,
+      "hard:label_struck_by_own_wire": 2,
+      "soft:wire_over_pin_text": 2,
+      "soft:wire_leaves_subsystem_frame": 1,
+      "soft:wire_detour": 1,
+      "cosmetic:sub_threshold_graze": 2
+     }
+    }
+   },
+   "mcu": {
+    "paper": "A4",
+    "symbols": 17,
+    "production": {
+     "lex": [
+      0,
+      0,
+      51,
+      18
+     ],
+     "kinds": {
+      "soft:label_over_pin_text": 43,
+      "soft:wire_over_pin_text": 8,
+      "cosmetic:sub_threshold_graze": 18
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      0,
+      4,
+      19
+     ],
+     "kinds": {
+      "soft:annotation_over_annotation": 1,
+      "soft:wire_over_pin_text": 2,
+      "soft:pin_text_over_pin_text": 1,
+      "cosmetic:sub_threshold_graze": 19
+     }
+    }
+   },
+   "usb_power": {
+    "paper": "A4",
+    "symbols": 11,
+    "production": {
+     "lex": [
+      0,
+      0,
+      14,
+      15
+     ],
+     "kinds": {
+      "soft:label_over_pin_text": 6,
+      "soft:wire_over_pin_text": 6,
+      "soft:label_over_annotation": 1,
+      "soft:same_net_label_overlap": 1,
+      "cosmetic:sub_threshold_graze": 14,
+      "cosmetic:structural_pin_label": 1
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      0,
+      12,
+      15
+     ],
+     "kinds": {
+      "soft:label_over_pin_text": 1,
+      "soft:label_over_annotation": 1,
+      "soft:same_net_label_overlap": 1,
+      "soft:label_crossed_by_foreign_wire": 9,
+      "cosmetic:sub_threshold_graze": 14,
+      "cosmetic:structural_pin_label": 1
+     }
+    }
+   }
+  },
+  "error": null
+ }
+}

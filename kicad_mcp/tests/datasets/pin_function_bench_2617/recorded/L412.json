@@ -1,0 +1,446 @@
+{
+ "format": "kicad_mcp.pin_function_bench_2617/1",
+ "part": "STM32L412T8",
+ "package": "WLCSP36",
+ "pdf": "datasheet.pdf",
+ "xml": "STM32L412T8Yx.xml",
+ "model": "claude-opus-4-8",
+ "sliced_pages": [
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  67,
+  68,
+  69,
+  70,
+  71
+ ],
+ "wall_seconds": 104.48,
+ "stop_reason": "end_turn",
+ "usage": {
+  "input_tokens": 50182,
+  "output_tokens": 11243,
+  "cache_creation_input_tokens": 1473,
+  "cache_read_input_tokens": 0
+ },
+ "usd": 0.5412,
+ "extraction": {
+  "part_number": "STM32L412T8",
+  "package": "WLCSP36",
+  "pins": [
+   {
+    "number": "A1",
+    "name": "PA12",
+    "functions": [
+     "TIM1_ETR",
+     "SPI1_MOSI",
+     "USART1_RTS_DE",
+     "USB_DP",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "A2",
+    "name": "PA14",
+    "functions": [
+     "JTCK/SWCLK",
+     "LPTIM1_OUT",
+     "I2C1_SMBA",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "A3",
+    "name": "PB4",
+    "functions": [
+     "NJTRST",
+     "I2C3_SDA",
+     "SPI1_MISO",
+     "USART1_CTS",
+     "TSC_G2_IO1",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "A4",
+    "name": "PB7",
+    "functions": [
+     "TRACECK",
+     "LPTIM1_IN2",
+     "I2C1_SDA",
+     "USART1_RX",
+     "TSC_G2_IO4",
+     "EVENTOUT",
+     "PVD_IN"
+    ]
+   },
+   {
+    "number": "A5",
+    "name": "VSS",
+    "functions": []
+   },
+   {
+    "number": "A6",
+    "name": "VDD",
+    "functions": []
+   },
+   {
+    "number": "B1",
+    "name": "PA11",
+    "functions": [
+     "TIM1_CH4",
+     "TIM1_BKIN2",
+     "SPI1_MISO",
+     "COMP1_OUT",
+     "USART1_CTS",
+     "USB_DM",
+     "TIM1_BKIN2_COMP1",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "B2",
+    "name": "PA13",
+    "functions": [
+     "JTMS/SWDIO",
+     "IR_OUT",
+     "USB_NOE",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "B3",
+    "name": "PB3",
+    "functions": [
+     "JTDO/TRACESWO",
+     "TIM2_CH2",
+     "SPI1_SCK",
+     "USART1_RTS_DE",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "B4",
+    "name": "PB6",
+    "functions": [
+     "TRACED3",
+     "LPTIM1_ETR",
+     "I2C1_SCL",
+     "USART1_TX",
+     "TSC_G2_IO3",
+     "TIM16_CH1N",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "B5",
+    "name": "PB8",
+    "functions": [
+     "I2C1_SCL",
+     "TIM16_CH1",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "B6",
+    "name": "PC14-OSC32_IN",
+    "functions": [
+     "EVENTOUT",
+     "OSC32_IN"
+    ]
+   },
+   {
+    "number": "C1",
+    "name": "PA9",
+    "functions": [
+     "TIM1_CH2",
+     "I2C1_SCL",
+     "USART1_TX",
+     "TIM15_BKIN",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "C2",
+    "name": "PA10",
+    "functions": [
+     "TIM1_CH3",
+     "I2C1_SDA",
+     "USART1_RX",
+     "USB_CRS_SYNC",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "C3",
+    "name": "PA15",
+    "functions": [
+     "JTDI",
+     "TIM2_CH1",
+     "TIM2_ETR",
+     "USART2_RX",
+     "SPI1_NSS",
+     "USART3_RTS_DE",
+     "TSC_G3_IO1",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "C4",
+    "name": "PB5",
+    "functions": [
+     "TRACED2",
+     "LPTIM1_IN1",
+     "I2C1_SMBA",
+     "SPI1_MOSI",
+     "USART1_CK",
+     "TSC_G2_IO2",
+     "TIM16_BKIN",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "C5",
+    "name": "PH3-BOOT0",
+    "functions": [
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "C6",
+    "name": "PC15-OSC32_OUT",
+    "functions": [
+     "EVENTOUT",
+     "OSC32_OUT"
+    ]
+   },
+   {
+    "number": "D1",
+    "name": "PA8",
+    "functions": [
+     "MCO",
+     "TIM1_CH1",
+     "USART1_CK",
+     "LPTIM2_OUT",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "D2",
+    "name": "PB1",
+    "functions": [
+     "TRACED1",
+     "TIM1_CH3N",
+     "USART3_RTS_DE",
+     "LPUART1_RTS_DE",
+     "QUADSPI_BK1_IO0",
+     "LPTIM2_IN1",
+     "EVENTOUT",
+     "COMP1_INM",
+     "ADC12_IN16"
+    ]
+   },
+   {
+    "number": "D3",
+    "name": "PA6",
+    "functions": [
+     "TIM1_BKIN",
+     "SPI1_MISO",
+     "COMP1_OUT",
+     "USART3_CTS",
+     "LPUART1_CTS",
+     "QUADSPI_BK1_IO3",
+     "TIM16_CH1",
+     "EVENTOUT",
+     "ADC12_IN11"
+    ]
+   },
+   {
+    "number": "D4",
+    "name": "PA1",
+    "functions": [
+     "TIM2_CH2",
+     "I2C1_SMBA",
+     "SPI1_SCK",
+     "USART2_RTS_DE",
+     "TIM15_CH1N",
+     "EVENTOUT",
+     "OPAMP1_VINM",
+     "COMP1_INP",
+     "ADC1_IN6"
+    ]
+   },
+   {
+    "number": "D5",
+    "name": "PA0-CK_IN",
+    "functions": [
+     "TIM2_CH1",
+     "USART2_CTS",
+     "COMP1_OUT",
+     "TIM2_ETR",
+     "EVENTOUT",
+     "OPAMP1_VINP",
+     "COMP1_INM",
+     "ADC1_IN5",
+     "RTC_TAMP2/WKUP1",
+     "CK_IN"
+    ]
+   },
+   {
+    "number": "D6",
+    "name": "NRST",
+    "functions": []
+   },
+   {
+    "number": "E1",
+    "name": "VDD",
+    "functions": []
+   },
+   {
+    "number": "E2",
+    "name": "PB2",
+    "functions": [
+     "LPTIM1_OUT",
+     "I2C3_SMBA",
+     "EVENTOUT",
+     "RTC_OUT2",
+     "COMP1_INP"
+    ]
+   },
+   {
+    "number": "E3",
+    "name": "PA7",
+    "functions": [
+     "TIM1_CH1N",
+     "I2C3_SCL",
+     "SPI1_MOSI",
+     "QUADSPI_BK1_IO2",
+     "EVENTOUT",
+     "ADC12_IN12"
+    ]
+   },
+   {
+    "number": "E4",
+    "name": "PA5",
+    "functions": [
+     "TIM2_CH1",
+     "TIM2_ETR",
+     "SPI1_SCK",
+     "LPTIM2_ETR",
+     "EVENTOUT",
+     "COMP1_INM",
+     "ADC12_IN10"
+    ]
+   },
+   {
+    "number": "E5",
+    "name": "PA2",
+    "functions": [
+     "TIM2_CH3",
+     "USART2_TX",
+     "LPUART1_TX",
+     "QUADSPI_BK1_NCS",
+     "TIM15_CH1",
+     "EVENTOUT",
+     "ADC12_IN7",
+     "WKUP4/LSCO"
+    ]
+   },
+   {
+    "number": "E6",
+    "name": "VREF+",
+    "functions": []
+   },
+   {
+    "number": "F1",
+    "name": "VSS",
+    "functions": []
+   },
+   {
+    "number": "F2",
+    "name": "PB10",
+    "functions": [
+     "TIM2_CH3",
+     "I2C2_SCL",
+     "SPI2_SCK",
+     "USART3_TX",
+     "LPUART1_RX",
+     "TSC_SYNC",
+     "QUADSPI_CLK",
+     "COMP1_OUT",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "F3",
+    "name": "PB0",
+    "functions": [
+     "TRACED0",
+     "TIM1_CH2N",
+     "SPI1_NSS",
+     "USART3_CK",
+     "QUADSPI_BK1_IO1",
+     "COMP1_OUT",
+     "EVENTOUT",
+     "ADC12_IN15"
+    ]
+   },
+   {
+    "number": "F4",
+    "name": "PA4",
+    "functions": [
+     "SPI1_NSS",
+     "USART2_CK",
+     "LPTIM2_OUT",
+     "EVENTOUT",
+     "COMP1_INM",
+     "ADC12_IN9"
+    ]
+   },
+   {
+    "number": "F5",
+    "name": "PA3",
+    "functions": [
+     "TIM2_CH4",
+     "USART2_RX",
+     "LPUART1_RX",
+     "QUADSPI_CLK",
+     "TIM15_CH2",
+     "EVENTOUT",
+     "OPAMP1_VOUT",
+     "ADC12_IN8"
+    ]
+   },
+   {
+    "number": "F6",
+    "name": "VDDA",
+    "functions": []
+   }
+  ],
+  "source_pages": [
+   5,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14
+  ],
+  "overall_confidence": "high",
+  "notes": "WLCSP36 non-SMPS column used from Table 14 and cross-checked with Figure 14 ballout. EVENTOUT retained as listed alternate function. Combined additional-function strings (e.g. RTC_TAMP2/WKUP1, WKUP4/LSCO) kept as printed. VDD12/VDDA-VREF+ entries belong only to the SMPS variant and were excluded."
+ }
+}

@@ -1,0 +1,25 @@
+{
+  "_comment": "Keepout fixture D — 2 subsystems on one sheet, 3 parts each, one cross-subsystem signal. Exercises K13 (subsystem bbox separation) and K23 (intra-subsystem) at their boundary — the failure mode where K13 separates clusters but K23 leaves bodies overlapping inside one of them.",
+  "parts": [
+    { "ref": "U1", "value": "SENSOR_A", "footprint": "SOIC-8",
+      "role": "sensor", "subsystem": "sense" },
+    { "ref": "R1", "value": "10k",      "footprint": "0603",
+      "role": "passive", "subsystem": "sense" },
+    { "ref": "C1", "value": "100n",     "footprint": "0603",
+      "role": "decoupling", "subsystem": "sense" },
+    { "ref": "U2", "value": "MCU",      "footprint": "SOIC-14",
+      "role": "mcu", "subsystem": "compute" },
+    { "ref": "R2", "value": "10k",      "footprint": "0603",
+      "role": "passive", "subsystem": "compute" },
+    { "ref": "C2", "value": "100n",     "footprint": "0603",
+      "role": "decoupling", "subsystem": "compute" }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["U1", "8"], ["U2", "1"], ["R1", "1"], ["R2", "1"], ["C1", "1"], ["C2", "1"]] },
+    { "name": "GND",  "nodes": [["U1", "4"], ["U2", "7"], ["C1", "2"], ["C2", "2"]] },
+    { "name": "SENSE_DATA",
+      "nodes": [["U1", "1"], ["R1", "2"], ["U2", "5"]] },
+    { "name": "SENSE_CLK",
+      "nodes": [["U1", "2"], ["R2", "2"], ["U2", "6"]] }
+  ]
+}

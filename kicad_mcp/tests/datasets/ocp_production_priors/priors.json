@@ -1,0 +1,2822 @@
+{
+ "boards": [
+  {
+   "area_mm2": 58502.6,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "01_PDB",
+   "id": "catalina-compute-tray:01_PDB",
+   "ipc356_netlist_in_artwork": true,
+   "off_board_excluded": [
+    "DB10",
+    "DB11",
+    "DB12",
+    "DB7",
+    "DB8",
+    "DB9",
+    "DM1",
+    "HS1",
+    "HS2",
+    "J31_23",
+    "J85_12",
+    "ME1",
+    "PCB",
+    "X1",
+    "X12",
+    "X13",
+    "X16",
+    "X17",
+    "X18",
+    "X19",
+    "X22",
+    "X23",
+    "X24",
+    "X33",
+    "X34",
+    "X35",
+    "X36",
+    "X37",
+    "X38",
+    "X6",
+    "X7"
+   ],
+   "outline": {
+    "bbox_area_mm2": 59860.0,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     410.0,
+     146.0
+    ],
+    "closed_loops": 33,
+    "cutout_area_mm2": 573.9,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 58502.6,
+    "segments": 78
+   },
+   "placement_bbox_mm": [
+    5.0,
+    2.75,
+    408.05,
+    141.0
+   ],
+   "placements_inside_outline_bbox": [
+    3307,
+    3338
+   ],
+   "repo": "ocp-server-catalina-compute-tray",
+   "sha": "890a6fdc9c4ace7e1de69aad83ba53e93da56e5d",
+   "sources": {
+    "artwork": {
+     "path": "01_PDB/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/11042024_DA0F0NPBDE0_F0N_PDB_E_artwork_OCP.zip",
+     "sha256": "d095809cd4f44c7d8bbb8b6d42425b7599b9dcf0eb6eba162a88b718696c468c"
+    },
+    "component_report": {
+     "path": "01_PDB/01_Electricals/04_Manufacturing Files/02_Pick and Place/080114_11042024_F0N_PDB_D_Component_Report.htm",
+     "sha256": "c56166cb53f16fdfed83127b4d71cf9478a3f470e88c2432476cd1603d018e40"
+    },
+    "stackup": {
+     "path": "01_PDB/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_F0N_PDB_16L_2p4mm_IT-170GT_RTF_Rev0p5_20240510.xlsx",
+     "sha256": "2df4fa387ba6dfee2d490e60b47096267627d98269a23d8eafb531787ff3fcad"
+    },
+    "tp_report": {
+     "path": "01_PDB/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/095253_tp_dist_rpt.txt",
+     "sha256": "97d15e15027ce2c142790bfe52b1dc0ef834a1fa5b33e5db06ceeef852b11ce1"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_F0N_PDB_16L_2p4mm_IT-170GT_RTF_Rev0p5_20240510.xlsx",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "IN1",
+     "GND1",
+     "IN2",
+     "GND2",
+     "VCC",
+     "VCC1",
+     "VCC2",
+     "VCC3",
+     "GND3",
+     "IN3",
+     "GND4",
+     "IN4",
+     "GND5",
+     "BOTTOM"
+    ],
+    "name_layers": 16,
+    "name_material": "IT-170GT",
+    "name_thickness_mm": 2.4,
+    "plane_layers": 10,
+    "sheet": "parsed",
+    "sheet_layers": 16,
+    "sheet_total_mil": 94.5,
+    "sheet_total_mm": 2.4
+   },
+   "stats": {
+    "components": 3307,
+    "components_by_class": {
+     "C": 1133,
+     "D": 166,
+     "FS": 5,
+     "H": 27,
+     "J": 48,
+     "L": 37,
+     "ME": 11,
+     "OSC": 2,
+     "P": 1,
+     "PRT": 7,
+     "Q": 98,
+     "R": 1631,
+     "U": 140,
+     "Y": 1
+    },
+    "components_by_prefix": {
+     "C": 274,
+     "D": 46,
+     "FS": 5,
+     "H": 27,
+     "J": 33,
+     "L": 6,
+     "ME": 11,
+     "OSC": 2,
+     "P": 1,
+     "PC": 859,
+     "PD": 120,
+     "PJ": 15,
+     "PL": 31,
+     "PQ": 75,
+     "PR": 440,
+     "PRT": 7,
+     "PU": 34,
+     "Q": 23,
+     "R": 1191,
+     "U": 106,
+     "Y": 1
+    },
+    "components_by_side": {
+     "bottom": 1724,
+     "top": 1583
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 477,
+     "n_ics": 140,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 5,
+       "1": 20,
+       "10": 6,
+       "15": 3,
+       "2": 51,
+       "20": 30,
+       "3": 193,
+       "30": 4,
+       "5": 135,
+       "50": 0,
+       "7.5": 30
+      },
+      "max": 40.09,
+      "mean": 6.3,
+      "n": 477,
+      "p10": 2.53,
+      "p25": 3.75,
+      "p50": 4.37,
+      "p75": 6.05,
+      "p90": 9.13
+     },
+     "nearest_ic_on_opposite_side": 161,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 29,
+       "15": 9,
+       "2": 25,
+       "20": 56,
+       "3": 172,
+       "30": 12,
+       "5": 103,
+       "50": 34,
+       "7.5": 37
+      },
+      "max": 264.86,
+      "mean": 22.33,
+      "n": 477,
+      "p10": 3.5,
+      "p25": 4.2,
+      "p50": 5.74,
+      "p75": 12.9,
+      "p90": 28.01
+     }
+    },
+    "density_per_cm2": 5.653,
+    "density_per_cm2_by_class": {
+     "C": 1.9367,
+     "D": 0.2837,
+     "FS": 0.0085,
+     "H": 0.0462,
+     "J": 0.082,
+     "L": 0.0632,
+     "ME": 0.0188,
+     "OSC": 0.0034,
+     "P": 0.0017,
+     "PRT": 0.012,
+     "Q": 0.1675,
+     "R": 2.7879,
+     "U": 0.2393,
+     "Y": 0.0017
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 1265,
+      "top": 432
+     },
+     "declared_total": 1697,
+     "n": 1697,
+     "padstacks": {
+      "TP26B": 292,
+      "TP30T": 415,
+      "VT18D8B26A26_BGA": 35,
+      "VT20D10B26": 938,
+      "VT20D10T30": 17
+     },
+     "per_cm2": 2.9007,
+     "per_component": 0.5132,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 16,
+       "test_points": 30
+      },
+      "50=< tp <75 mils": {
+       "pairs": 814,
+       "test_points": 937
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 2042.7,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "02_FIO",
+   "id": "catalina-compute-tray:02_FIO",
+   "ipc356_netlist_in_artwork": true,
+   "off_board_excluded": [
+    "DM5_LABEL",
+    "J11",
+    "J14",
+    "PCB1",
+    "PCB2"
+   ],
+   "outline": {
+    "bbox_area_mm2": 2160.0,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     36.0,
+     60.0
+    ],
+    "closed_loops": 4,
+    "cutout_area_mm2": 47.8,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 2042.7,
+    "segments": 20
+   },
+   "placement_bbox_mm": [
+    2.52,
+    1.33,
+    31.76,
+    56.74
+   ],
+   "placements_inside_outline_bbox": [
+    133,
+    138
+   ],
+   "repo": "ocp-server-catalina-compute-tray",
+   "sha": "890a6fdc9c4ace7e1de69aad83ba53e93da56e5d",
+   "sources": {
+    "artwork": {
+     "path": "02_FIO/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/Manufacturing_CIC_FIO_C_artwork_OCP.zip",
+     "sha256": "9642f3bdc96a2a7c3dacdfcb0af987ad747bfc5e0103b3accc9e392eee16155d"
+    },
+    "component_report": {
+     "path": "02_FIO/01_Electricals/04_Manufacturing Files/02_Pick and Place/Component_Report_CIC_FIO.csv",
+     "sha256": "2af29ec06a594c303c752955d7ca4bb9b854a75689dc10aa0d4445116c6ca3d7"
+    },
+    "stackup": {
+     "path": "02_FIO/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_L05T_FIO_A_6L_1p6mm_IT-170GT_RTF_Rev0p1_20240424.xls",
+     "sha256": "0a606765029c90fac8f5bc3ed89c9a9dd1e44400abbab58f385deae13c83022d"
+    },
+    "tp_report": {
+     "path": "02_FIO/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/Test_Point_Report_CIC_FIO.txt",
+     "sha256": "af3d21535541043b106e4e0b309b93906eafeec37552f90c2020b64d7666f414"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_L05T_FIO_A_6L_1p6mm_IT-170GT_RTF_Rev0p1_20240424.xls",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "VCC",
+     "VCC1",
+     "GND1",
+     "BOTTOM"
+    ],
+    "name_layers": 6,
+    "name_material": "IT-170GT",
+    "name_thickness_mm": 1.6,
+    "plane_layers": 4,
+    "sheet": "parsed",
+    "sheet_layers": 6,
+    "sheet_total_mil": 63.00000000000001,
+    "sheet_total_mm": 1.6
+   },
+   "stats": {
+    "components": 133,
+    "components_by_class": {
+     "C": 21,
+     "D": 2,
+     "DM": 4,
+     "H": 5,
+     "J": 3,
+     "L": 9,
+     "R": 84,
+     "U": 5
+    },
+    "components_by_prefix": {
+     "C": 21,
+     "D": 2,
+     "DM": 4,
+     "H": 5,
+     "J": 3,
+     "L": 9,
+     "R": 84,
+     "U": 5
+    },
+    "components_by_side": {
+     "bottom": 59,
+     "top": 74
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 7,
+     "n_ics": 5,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 1,
+       "10": 1,
+       "15": 1,
+       "2": 0,
+       "20": 0,
+       "3": 4,
+       "30": 0,
+       "5": 0,
+       "50": 0,
+       "7.5": 0
+      },
+      "max": 16.03,
+      "mean": 6.77,
+      "n": 7,
+      "p10": 3.29,
+      "p25": 3.36,
+      "p50": 3.63,
+      "p75": 14.46,
+      "p90": 14.46
+     },
+     "nearest_ic_on_opposite_side": 4,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 0,
+       "15": 2,
+       "2": 0,
+       "20": 0,
+       "3": 5,
+       "30": 0,
+       "5": 0,
+       "50": 0,
+       "7.5": 0
+      },
+      "max": 17.98,
+      "mean": 7.81,
+      "n": 7,
+      "p10": 3.63,
+      "p25": 3.86,
+      "p50": 4.59,
+      "p75": 16.49,
+      "p90": 16.49
+     }
+    },
+    "density_per_cm2": 6.511,
+    "density_per_cm2_by_class": {
+     "C": 1.0281,
+     "D": 0.0979,
+     "DM": 0.1958,
+     "H": 0.2448,
+     "J": 0.1469,
+     "L": 0.4406,
+     "R": 4.1122,
+     "U": 0.2448
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 49,
+      "top": 23
+     },
+     "declared_total": 72,
+     "n": 72,
+     "padstacks": {
+      "TP26B": 23,
+      "TP30T": 18,
+      "VT20D10B26": 26,
+      "VT20D10T30": 5
+     },
+     "per_cm2": 3.5247,
+     "per_component": 0.5414,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 0,
+       "test_points": 0
+      },
+      "50=< tp <75 mils": {
+       "pairs": 27,
+       "test_points": 34
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 10402.2,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "03_DC-SCM/01_DC-SCM",
+   "id": "catalina-compute-tray:03_DC-SCM/01_DC-SCM",
+   "ipc356_netlist_in_artwork": true,
+   "off_board_excluded": [
+    "DB1",
+    "DB10",
+    "DB11",
+    "DB12",
+    "DB2",
+    "DB3",
+    "DB4",
+    "DB5",
+    "DB6",
+    "DB7",
+    "DB8",
+    "DB9",
+    "X1",
+    "X11",
+    "X12",
+    "X13",
+    "X14",
+    "X15",
+    "X17",
+    "X18",
+    "X19",
+    "X2",
+    "X20",
+    "X23",
+    "X24",
+    "X25",
+    "X26",
+    "X27",
+    "X28",
+    "X29",
+    "X30",
+    "X31",
+    "X32",
+    "X33",
+    "X34",
+    "X35",
+    "X36",
+    "X37",
+    "X38",
+    "X39",
+    "X41",
+    "X42",
+    "X44",
+    "X5",
+    "X50",
+    "X6",
+    "X7",
+    "X8"
+   ],
+   "outline": {
+    "bbox_area_mm2": 10836.0,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     90.0,
+     120.4
+    ],
+    "closed_loops": 7,
+    "cutout_area_mm2": 46.3,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 10402.2,
+    "segments": 94
+   },
+   "placement_bbox_mm": [
+    0.03,
+    2.94,
+    86.59,
+    114.33
+   ],
+   "placements_inside_outline_bbox": [
+    1355,
+    1403
+   ],
+   "repo": "ocp-server-catalina-compute-tray",
+   "sha": "890a6fdc9c4ace7e1de69aad83ba53e93da56e5d",
+   "sources": {
+    "artwork": {
+     "path": "03_DC-SCM/01_DC-SCM/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/11052024_DA0F0NMDBC0_F0N_DC_SCM_C_artwork_OCP.zip",
+     "sha256": "1726df68e10a511a258ccd122aab183623859abd9c41dd6ff472384ea576c7d3"
+    },
+    "component_report": {
+     "path": "03_DC-SCM/01_DC-SCM/01_Electricals/04_Manufacturing Files/02_Pick and Place/component.csv",
+     "sha256": "813eae3ee7a14d5a35a94909b418b963769da2fe7b3744b63e70c4d6e355f777"
+    },
+    "stackup": {
+     "path": "03_DC-SCM/01_DC-SCM/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_F0N_DC_SCM_A_12L_1p57mm_IT-170GRA1_RTF_Rev0p5_20240827.xls",
+     "sha256": "d4bdf255afa58723272723fcf3c8844c5bafc814200b2a6357e2727b188fb8a2"
+    },
+    "tp_report": {
+     "path": "03_DC-SCM/01_DC-SCM/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/tp_dist_rpt.txt",
+     "sha256": "f5b55c2869b407d2eec4d78e285fb59f612a45af5793afbd5a100d29cd308455"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_F0N_DC_SCM_A_12L_1p57mm_IT-170GRA1_RTF_Rev0p5_20240827.xls",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "IN1",
+     "GND1",
+     "IN2",
+     "VCC",
+     "VCC1",
+     "IN3",
+     "GND2",
+     "IN4",
+     "GND3",
+     "BOTTOM"
+    ],
+    "name_layers": 12,
+    "name_material": "IT-170GRA1",
+    "name_thickness_mm": 1.57,
+    "plane_layers": 6,
+    "sheet": "parsed",
+    "sheet_layers": 12,
+    "sheet_total_mil": 61.800000000000004,
+    "sheet_total_mm": 1.57
+   },
+   "stats": {
+    "components": 1355,
+    "components_by_class": {
+     "C": 412,
+     "D": 16,
+     "DM": 1,
+     "FS": 1,
+     "GF": 1,
+     "H": 7,
+     "J": 13,
+     "L": 35,
+     "ME": 4,
+     "OSC": 3,
+     "Q": 7,
+     "R": 800,
+     "SW": 3,
+     "U": 51,
+     "Y": 1
+    },
+    "components_by_prefix": {
+     "C": 358,
+     "D": 16,
+     "DM": 1,
+     "FS": 1,
+     "GF": 1,
+     "H": 7,
+     "J": 13,
+     "L": 27,
+     "ME": 4,
+     "OSC": 3,
+     "PC": 54,
+     "PL": 8,
+     "PR": 18,
+     "PU": 4,
+     "Q": 7,
+     "R": 782,
+     "SW": 3,
+     "U": 47,
+     "Y": 1
+    },
+    "components_by_side": {
+     "bottom": 699,
+     "top": 656
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 292,
+     "n_ics": 51,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 4,
+       "1": 11,
+       "10": 31,
+       "15": 2,
+       "2": 34,
+       "20": 0,
+       "3": 86,
+       "30": 0,
+       "5": 87,
+       "50": 0,
+       "7.5": 37
+      },
+      "max": 17.15,
+      "mean": 5.8,
+      "n": 292,
+      "p10": 2.52,
+      "p25": 3.3,
+      "p50": 5.49,
+      "p75": 7.38,
+      "p90": 10.43
+     },
+     "nearest_ic_on_opposite_side": 201,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 55,
+       "15": 48,
+       "2": 23,
+       "20": 70,
+       "3": 43,
+       "30": 13,
+       "5": 22,
+       "50": 0,
+       "7.5": 18
+      },
+      "max": 36.31,
+      "mean": 14.28,
+      "n": 292,
+      "p10": 3.18,
+      "p25": 5.75,
+      "p50": 13.73,
+      "p75": 21.21,
+      "p90": 27.21
+     }
+    },
+    "density_per_cm2": 13.026,
+    "density_per_cm2_by_class": {
+     "C": 3.9607,
+     "D": 0.1538,
+     "DM": 0.0096,
+     "FS": 0.0096,
+     "GF": 0.0096,
+     "H": 0.0673,
+     "J": 0.125,
+     "L": 0.3365,
+     "ME": 0.0385,
+     "OSC": 0.0288,
+     "Q": 0.0673,
+     "R": 7.6907,
+     "SW": 0.0288,
+     "U": 0.4903,
+     "Y": 0.0096
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 526,
+      "top": 249
+     },
+     "declared_total": 775,
+     "n": 775,
+     "padstacks": {
+      "TP26B": 379,
+      "TP30T": 227,
+      "VT18D10B26_ANT26_BGA": 11,
+      "VT20D10B26": 130,
+      "VT20D10T30": 22
+     },
+     "per_cm2": 7.4503,
+     "per_component": 0.572,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 0,
+       "test_points": 0
+      },
+      "50=< tp <75 mils": {
+       "pairs": 306,
+       "test_points": 423
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 230.5,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "03_DC-SCM/02_Sensor board",
+   "id": "catalina-compute-tray:03_DC-SCM/02_Sensor board",
+   "ipc356_netlist_in_artwork": true,
+   "off_board_excluded": [
+    "J2",
+    "J5"
+   ],
+   "outline": {
+    "bbox_area_mm2": 234.0,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     13.0,
+     18.0
+    ],
+    "closed_loops": 1,
+    "cutout_area_mm2": 0,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 230.5,
+    "segments": 8
+   },
+   "placement_bbox_mm": [
+    3.94,
+    1.65,
+    8.51,
+    10.0
+   ],
+   "placements_inside_outline_bbox": [
+    12,
+    14
+   ],
+   "repo": "ocp-server-catalina-compute-tray",
+   "sha": "890a6fdc9c4ace7e1de69aad83ba53e93da56e5d",
+   "sources": {
+    "artwork": {
+     "path": "03_DC-SCM/02_Sensor board/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/12122022_DA0F0TSS4B0_F0T_Sensor_board_B_artwork_OCP.zip",
+     "sha256": "2f16eb5a3e1943c88cc1484d5bf22d344de410eff93b957c6e25899ce38d8f72"
+    },
+    "component_report": {
+     "path": "03_DC-SCM/02_Sensor board/01_Electricals/04_Manufacturing Files/02_Pick and Place/component.csv",
+     "sha256": "07e1a340265862d6c5346a6ba95087e94d59837f70f1f35b8d44b331e9c39922"
+    },
+    "stackup": {
+     "path": "03_DC-SCM/02_Sensor board/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_CIC_Sensor_board_4L_1mm_IT-170GT_RTF_Rev0p1_20241104.xls",
+     "sha256": "3bd11ae9bf7ed29a1ccac83af71b6958a25fc162356f07144c7400a57994838e"
+    },
+    "tp_report": {
+     "path": "03_DC-SCM/02_Sensor board/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/tp_dist_rpt.txt",
+     "sha256": "4bd694b0434203b014a6b60b9eaf5632c18a9a503f3fa8d644c89e0055d3ee35"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_CIC_Sensor_board_4L_1mm_IT-170GT_RTF_Rev0p1_20241104.xls",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "GND1",
+     "BOTTOM"
+    ],
+    "name_layers": 4,
+    "name_material": "IT-170GT",
+    "name_thickness_mm": 1.0,
+    "plane_layers": 2,
+    "sheet": "parsed",
+    "sheet_layers": 4,
+    "sheet_total_mil": 39.400000000000006,
+    "sheet_total_mm": 1.001
+   },
+   "stats": {
+    "components": 12,
+    "components_by_class": {
+     "C": 1,
+     "J": 1,
+     "R": 9,
+     "U": 1
+    },
+    "components_by_prefix": {
+     "C": 1,
+     "J": 1,
+     "R": 9,
+     "U": 1
+    },
+    "components_by_side": {
+     "bottom": 1,
+     "top": 11
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 1,
+     "n_ics": 1,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 0,
+       "15": 0,
+       "2": 1,
+       "20": 0,
+       "3": 0,
+       "30": 0,
+       "5": 0,
+       "50": 0,
+       "7.5": 0
+      },
+      "max": 2.07,
+      "mean": 2.07,
+      "n": 1,
+      "p10": 2.07,
+      "p25": 2.07,
+      "p50": 2.07,
+      "p75": 2.07,
+      "p90": 2.07
+     },
+     "nearest_ic_on_opposite_side": 1,
+     "nearest_ic_same_side_mm": {
+      "n": 0
+     }
+    },
+    "density_per_cm2": 5.206,
+    "density_per_cm2_by_class": {
+     "C": 0.4338,
+     "J": 0.4338,
+     "R": 3.9046,
+     "U": 0.4338
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 4
+     },
+     "declared_total": 4,
+     "n": 4,
+     "padstacks": {
+      "VT20D10B26": 4
+     },
+     "per_cm2": 1.7354,
+     "per_component": 0.3333,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 1,
+       "test_points": 2
+      },
+      "50=< tp <75 mils": {
+       "pairs": 2,
+       "test_points": 3
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 640.0,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "03_DC-SCM/03_BSM",
+   "id": "catalina-compute-tray:03_DC-SCM/03_BSM",
+   "ipc356_netlist_in_artwork": false,
+   "off_board_excluded": [
+    "J2",
+    "J3",
+    "J4",
+    "J5"
+   ],
+   "outline": {
+    "bbox_area_mm2": 660.0,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     22.0,
+     30.0
+    ],
+    "closed_loops": 4,
+    "cutout_area_mm2": 2.7,
+    "duplicate_outer_loops": 1,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 640.0,
+    "segments": 34
+   },
+   "placement_bbox_mm": [
+    1.47,
+    2.9,
+    20.21,
+    30.0
+   ],
+   "placements_inside_outline_bbox": [
+    65,
+    69
+   ],
+   "repo": "ocp-server-catalina-compute-tray",
+   "sha": "890a6fdc9c4ace7e1de69aad83ba53e93da56e5d",
+   "sources": {
+    "artwork": {
+     "path": "03_DC-SCM/03_BSM/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/03042020_DA0F0CPI6A0_F0C_BSM_A_artwork_OCP.zip",
+     "sha256": "c998249bb627bf273186e767845dc12f9c262781ca91e788e54770cbbb6172fb"
+    },
+    "component_report": {
+     "path": "03_DC-SCM/03_BSM/01_Electricals/04_Manufacturing Files/02_Pick and Place/component.csv",
+     "sha256": "1f1cbb4e2db886e7b4cc8c23d7125a72b1bad15df6c8963ae5e295daa8a23a85"
+    },
+    "stackup": {
+     "path": "03_DC-SCM/03_BSM/01_Electricals/04_Manufacturing Files/07_Stack Up/(Stackup)_CIC_IO_BD_BSM_6L_0p8mm_EM-828G_RTF_Rev0p1_20241104.xls",
+     "sha256": "92475e358252f1834574dd65a288e21404c4c811c123905fa742374b1f650286"
+    },
+    "tp_report": {
+     "path": "03_DC-SCM/03_BSM/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/tp_dist_rpt.txt",
+     "sha256": "97350eeb80e212df6906c3248ed9a57f902aa822c2a2cb809a150990d32a3e6f"
+    }
+   },
+   "stackup": {
+    "file": "(Stackup)_CIC_IO_BD_BSM_6L_0p8mm_EM-828G_RTF_Rev0p1_20241104.xls",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "IN1",
+     "IN2",
+     "GND1",
+     "BOTTOM"
+    ],
+    "name_layers": 6,
+    "name_material": "EM-828G",
+    "name_thickness_mm": 0.8,
+    "plane_layers": 2,
+    "sheet": "parsed",
+    "sheet_layers": 6,
+    "sheet_total_mil": 31.500000000000004,
+    "sheet_total_mm": 0.8
+   },
+   "stats": {
+    "components": 65,
+    "components_by_class": {
+     "C": 16,
+     "H": 1,
+     "J": 1,
+     "R": 43,
+     "U": 4
+    },
+    "components_by_prefix": {
+     "C": 16,
+     "H": 1,
+     "J": 1,
+     "R": 43,
+     "U": 4
+    },
+    "components_by_side": {
+     "bottom": 55,
+     "top": 10
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 13,
+     "n_ics": 4,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 0,
+       "15": 0,
+       "2": 0,
+       "20": 0,
+       "3": 2,
+       "30": 0,
+       "5": 6,
+       "50": 0,
+       "7.5": 5
+      },
+      "max": 9.16,
+      "mean": 6.55,
+      "n": 13,
+      "p10": 3.91,
+      "p25": 5.23,
+      "p50": 6.48,
+      "p75": 8.06,
+      "p90": 8.37
+     },
+     "nearest_ic_on_opposite_side": 7,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 2,
+       "15": 0,
+       "2": 0,
+       "20": 0,
+       "3": 1,
+       "30": 0,
+       "5": 2,
+       "50": 0,
+       "7.5": 8
+      },
+      "max": 13.08,
+      "mean": 8.5,
+      "n": 13,
+      "p10": 7.31,
+      "p25": 7.59,
+      "p50": 8.1,
+      "p75": 8.83,
+      "p90": 12.28
+     }
+    },
+    "density_per_cm2": 10.156,
+    "density_per_cm2_by_class": {
+     "C": 2.5,
+     "H": 0.1562,
+     "J": 0.1562,
+     "R": 6.7188,
+     "U": 0.625
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 48,
+      "top": 13
+     },
+     "declared_total": 61,
+     "n": 61,
+     "padstacks": {
+      "TP26B": 18,
+      "VT20D10B26": 30,
+      "VT20D10T30": 13
+     },
+     "per_cm2": 9.5312,
+     "per_component": 0.9385,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 13,
+       "test_points": 23
+      },
+      "50=< tp <75 mils": {
+       "pairs": 29,
+       "test_points": 43
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 419.7,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "03_DC-SCM/04_TPM",
+   "id": "catalina-compute-tray:03_DC-SCM/04_TPM",
+   "ipc356_netlist_in_artwork": false,
+   "outline": {
+    "bbox_area_mm2": 419.9,
+    "bbox_mm": [
+     53.721,
+     43.815,
+     86.021,
+     56.815
+    ],
+    "closed_loops": 1,
+    "cutout_area_mm2": 0,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 419.7,
+    "segments": 40
+   },
+   "outline_alignment": "outline film not in the placement frame (offset origin); outline area used, no off-board filtering",
+   "placement_bbox_mm": [
+    2.6,
+    2.54,
+    30.73,
+    11.1
+   ],
+   "placements_inside_outline_bbox": [
+    0,
+    47
+   ],
+   "repo": "ocp-server-catalina-compute-tray",
+   "sha": "890a6fdc9c4ace7e1de69aad83ba53e93da56e5d",
+   "sources": {
+    "artwork": {
+     "path": "03_DC-SCM/04_TPM/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/DAF09TH84B0_f09_tpm_b_artwork_OCP.zip",
+     "sha256": "83b478327816af2edd84d002f30ad0b052bea36b41ff65e6c88e305a4da26b9b"
+    },
+    "component_report": {
+     "path": "03_DC-SCM/04_TPM/01_Electricals/04_Manufacturing Files/02_Pick and Place/component.csv",
+     "sha256": "d8de2b752cbc1b742e94bcf8d67995bf69ad7f88d8bd940c6e0a29688c7e785e"
+    },
+    "stackup": {
+     "path": "03_DC-SCM/04_TPM/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_F09_TPM_4L_1p57mm_IT-170GT_RTF_Rev0p1_20241111.xlsx",
+     "sha256": "30114578d0c2c56ec7ee54c9cb9c12fab17ad193237908cac578320aaa1955e3"
+    },
+    "tp_report": {
+     "path": "03_DC-SCM/04_TPM/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/tp_dist_rpt.txt",
+     "sha256": "f2b66b17dd94a404e51a1ae5ea404ba145372f5da6040e4f6876735cfed8aecd"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_F09_TPM_4L_1p57mm_IT-170GT_RTF_Rev0p1_20241111.xlsx",
+    "layer_names": [
+     "TOP",
+     "VCC",
+     "GND",
+     "BOTTOM"
+    ],
+    "name_layers": 4,
+    "name_material": "IT-170GT",
+    "name_thickness_mm": 1.57,
+    "plane_layers": 2,
+    "sheet": "parsed",
+    "sheet_layers": 4,
+    "sheet_total_mil": 62.0,
+    "sheet_total_mm": 1.575
+   },
+   "stats": {
+    "components": 47,
+    "components_by_class": {
+     "C": 8,
+     "H": 1,
+     "J": 1,
+     "R": 36,
+     "U": 1
+    },
+    "components_by_prefix": {
+     "C": 8,
+     "H": 1,
+     "J": 1,
+     "R": 36,
+     "U": 1
+    },
+    "components_by_side": {
+     "bottom": 25,
+     "top": 22
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 5,
+     "n_ics": 1,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 0,
+       "15": 0,
+       "2": 0,
+       "20": 0,
+       "3": 0,
+       "30": 0,
+       "5": 3,
+       "50": 0,
+       "7.5": 2
+      },
+      "max": 8.69,
+      "mean": 7.31,
+      "n": 5,
+      "p10": 5.71,
+      "p25": 6.26,
+      "p50": 7.49,
+      "p75": 8.42,
+      "p90": 8.69
+     },
+     "nearest_ic_on_opposite_side": 4,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 0,
+       "15": 0,
+       "2": 0,
+       "20": 0,
+       "3": 0,
+       "30": 0,
+       "5": 1,
+       "50": 0,
+       "7.5": 0
+      },
+      "max": 6.26,
+      "mean": 6.26,
+      "n": 1,
+      "p10": 6.26,
+      "p25": 6.26,
+      "p50": 6.26,
+      "p75": 6.26,
+      "p90": 6.26
+     }
+    },
+    "density_per_cm2": 11.198,
+    "density_per_cm2_by_class": {
+     "C": 1.9061,
+     "H": 0.2383,
+     "J": 0.2383,
+     "R": 8.5776,
+     "U": 0.2383
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 13
+     },
+     "declared_total": 13,
+     "n": 13,
+     "padstacks": {
+      "TP26B": 1,
+      "VT20D10B26": 12
+     },
+     "per_cm2": 3.0975,
+     "per_component": 0.2766,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 0,
+       "test_points": 0
+      },
+      "50=< tp <75 mils": {
+       "pairs": 4,
+       "test_points": 6
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 25389.3,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "04_OSFP carrier board",
+   "id": "catalina-compute-tray:04_OSFP carrier board",
+   "ipc356_netlist_in_artwork": true,
+   "off_board_excluded": [
+    "DAF0NPI16A0",
+    "J7",
+    "J8"
+   ],
+   "outline": {
+    "bbox_area_mm2": 26117.0,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     182.0,
+     143.5
+    ],
+    "closed_loops": 10,
+    "cutout_area_mm2": 210.2,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 25389.3,
+    "segments": 80
+   },
+   "placement_bbox_mm": [
+    3.3,
+    1.9,
+    180.09,
+    141.22
+   ],
+   "placements_inside_outline_bbox": [
+    575,
+    578
+   ],
+   "repo": "ocp-server-catalina-compute-tray",
+   "sha": "890a6fdc9c4ace7e1de69aad83ba53e93da56e5d",
+   "sources": {
+    "artwork": {
+     "path": "04_OSFP carrier board/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/11042024_DAF0NPI16C0_F0N_OSFP_BD_C_artwork_OCP.zip",
+     "sha256": "df6edeaaccd10710fd8f57d8060f53e1b88bb0d0d6d06c1647a39d5b61d53fce"
+    },
+    "component_report": {
+     "path": "04_OSFP carrier board/01_Electricals/04_Manufacturing Files/02_Pick and Place/050227_11042024_F0N_OSFP_BD_C_Component_report.htm",
+     "sha256": "82f0ed2752e7c027febe26a6b2e390c09080515ec2c515acbfedad55b7233928"
+    },
+    "stackup": {
+     "path": "04_OSFP carrier board/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_F0N_OSFP_BD_A_6L_1p57mm_IT-170GT_RTF_Rev0p3_20240411.xlsx",
+     "sha256": "4dd1339db24c38b1e2a39ad261cc90631fda79ad3ecdfc15acaa598f3862cfc4"
+    },
+    "tp_report": {
+     "path": "04_OSFP carrier board/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/OSFP_tp_dist_rpt.txt",
+     "sha256": "c7bdb2592f9abcb58807426f189c5ad9316800eef32fcc9a830bb4ace45fbc55"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_F0N_OSFP_BD_A_6L_1p57mm_IT-170GT_RTF_Rev0p3_20240411.xlsx",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "VCC",
+     "VCC1",
+     "GND1",
+     "BOTTOM"
+    ],
+    "name_layers": 6,
+    "name_material": "IT-170GT",
+    "name_thickness_mm": 1.57,
+    "plane_layers": 4,
+    "sheet": "parsed",
+    "sheet_layers": 6,
+    "sheet_total_mil": 61.800000000000004,
+    "sheet_total_mm": 1.57
+   },
+   "stats": {
+    "components": 575,
+    "components_by_class": {
+     "C": 154,
+     "D": 8,
+     "H": 12,
+     "J": 6,
+     "JP": 1,
+     "L": 8,
+     "ME": 5,
+     "Q": 10,
+     "R": 334,
+     "U": 37
+    },
+    "components_by_prefix": {
+     "C": 88,
+     "D": 8,
+     "H": 12,
+     "J": 6,
+     "JP": 1,
+     "L": 4,
+     "ME": 5,
+     "PC": 66,
+     "PL": 4,
+     "PR": 18,
+     "PU": 2,
+     "Q": 10,
+     "R": 316,
+     "U": 35
+    },
+    "components_by_side": {
+     "bottom": 143,
+     "top": 432
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 66,
+     "n_ics": 37,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 4,
+       "10": 2,
+       "15": 4,
+       "2": 8,
+       "20": 0,
+       "3": 41,
+       "30": 0,
+       "5": 5,
+       "50": 0,
+       "7.5": 2
+      },
+      "max": 18.19,
+      "mean": 4.9,
+      "n": 66,
+      "p10": 2.65,
+      "p25": 3.24,
+      "p50": 3.88,
+      "p75": 4.79,
+      "p90": 7.7
+     },
+     "nearest_ic_on_opposite_side": 7,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 2,
+       "15": 4,
+       "2": 7,
+       "20": 0,
+       "3": 40,
+       "30": 0,
+       "5": 4,
+       "50": 0,
+       "7.5": 2
+      },
+      "max": 18.19,
+      "mean": 5.18,
+      "n": 59,
+      "p10": 2.96,
+      "p25": 3.53,
+      "p50": 3.9,
+      "p75": 4.79,
+      "p90": 7.7
+     }
+    },
+    "density_per_cm2": 2.265,
+    "density_per_cm2_by_class": {
+     "C": 0.6066,
+     "D": 0.0315,
+     "H": 0.0473,
+     "J": 0.0236,
+     "JP": 0.0039,
+     "L": 0.0315,
+     "ME": 0.0197,
+     "Q": 0.0394,
+     "R": 1.3155,
+     "U": 0.1457
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 293,
+      "top": 119
+     },
+     "declared_total": 412,
+     "n": 412,
+     "padstacks": {
+      "TP26B": 53,
+      "TP30T": 115,
+      "TP_R16X4-1R16X8-1": 4,
+      "VT20D10B26": 240
+     },
+     "per_cm2": 1.6227,
+     "per_component": 0.7165,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 23,
+       "test_points": 41
+      },
+      "50=< tp <75 mils": {
+       "pairs": 131,
+       "test_points": 202
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 3886.3,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "05_NVMe E1.s backplane",
+   "id": "catalina-compute-tray:05_NVMe E1.s backplane",
+   "ipc356_netlist_in_artwork": true,
+   "off_board_excluded": [
+    "DA0F0NHDCB0",
+    "J10",
+    "J11",
+    "J12",
+    "J13",
+    "J14",
+    "J15",
+    "J16",
+    "J17",
+    "J18",
+    "J19",
+    "J20",
+    "J21",
+    "J22",
+    "J23",
+    "J24",
+    "J25",
+    "J26",
+    "J27",
+    "J28",
+    "J29",
+    "J30",
+    "J31",
+    "J32",
+    "J33",
+    "J34",
+    "J35",
+    "J7",
+    "J9",
+    "ME3",
+    "X13",
+    "X14",
+    "X15",
+    "X16",
+    "X17",
+    "X18",
+    "X19",
+    "X20",
+    "X21",
+    "X22",
+    "X23",
+    "X24"
+   ],
+   "outline": {
+    "bbox_area_mm2": 4790.6,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     126.4,
+     37.9
+    ],
+    "closed_loops": 8,
+    "cutout_area_mm2": 900.8,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 3886.3,
+    "segments": 50
+   },
+   "placement_bbox_mm": [
+    2.16,
+    0.98,
+    121.57,
+    36.83
+   ],
+   "placements_inside_outline_bbox": [
+    428,
+    470
+   ],
+   "repo": "ocp-server-catalina-compute-tray",
+   "sha": "890a6fdc9c4ace7e1de69aad83ba53e93da56e5d",
+   "sources": {
+    "artwork": {
+     "path": "05_NVMe E1.s backplane/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/11052024_DA0F0NHDCC0_F0N_HDD_BD_C_artwork_OCP.zip",
+     "sha256": "72dd1e1e9fc1bbebd86e925518103e6f20c210e87cbe5f506afb153b5514ef0f"
+    },
+    "component_report": {
+     "path": "05_NVMe E1.s backplane/01_Electricals/04_Manufacturing Files/02_Pick and Place/032749_component.csv",
+     "sha256": "195b37910e33bb9874f7b5f369d5ba8258c491ced5d36057406fe948ae688725"
+    },
+    "stackup": {
+     "path": "05_NVMe E1.s backplane/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_F0N_HDD_BD_14L_2p4mm_IT-968G_RG312_Rev0p5_20240522.xlsx",
+     "sha256": "dd18909af09778eee494ec138724e992382069e8530ef8142b913ba082d57e85"
+    },
+    "tp_report": {
+     "path": "05_NVMe E1.s backplane/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/tp_dist_rpt.txt",
+     "sha256": "07c45cdeba15de26c69d6fbc9b400f9f98fe006299d8a902b3adce9dd83ba688"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_F0N_HDD_BD_14L_2p4mm_IT-968G_RG312_Rev0p5_20240522.xlsx",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "IN1",
+     "GND1",
+     "IN2",
+     "GND2",
+     "VCC",
+     "VCC1",
+     "GND3",
+     "IN3",
+     "GND4",
+     "IN4",
+     "GND5",
+     "BOTTOM"
+    ],
+    "name_layers": 14,
+    "name_material": "IT-968G",
+    "name_thickness_mm": 2.4,
+    "plane_layers": 8,
+    "sheet": "parsed",
+    "sheet_layers": 14,
+    "sheet_total_mil": 94.5,
+    "sheet_total_mm": 2.4
+   },
+   "stats": {
+    "components": 428,
+    "components_by_class": {
+     "C": 96,
+     "D": 13,
+     "H": 3,
+     "J": 7,
+     "JP": 1,
+     "L": 4,
+     "ME": 4,
+     "Q": 1,
+     "R": 272,
+     "U": 27
+    },
+    "components_by_prefix": {
+     "C": 70,
+     "D": 5,
+     "H": 3,
+     "J": 7,
+     "JP": 1,
+     "ME": 4,
+     "PC": 26,
+     "PD": 8,
+     "PL": 4,
+     "PR": 10,
+     "PU": 6,
+     "Q": 1,
+     "R": 262,
+     "U": 21
+    },
+    "components_by_side": {
+     "bottom": 205,
+     "top": 223
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 74,
+     "n_ics": 27,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 5,
+       "10": 4,
+       "15": 1,
+       "2": 27,
+       "20": 0,
+       "3": 22,
+       "30": 0,
+       "5": 9,
+       "50": 0,
+       "7.5": 6
+      },
+      "max": 18.94,
+      "mean": 4.42,
+      "n": 74,
+      "p10": 2.16,
+      "p25": 2.53,
+      "p50": 3.07,
+      "p75": 5.67,
+      "p90": 8.61
+     },
+     "nearest_ic_on_opposite_side": 29,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 12,
+       "15": 1,
+       "2": 20,
+       "20": 1,
+       "3": 20,
+       "30": 0,
+       "5": 12,
+       "50": 0,
+       "7.5": 8
+      },
+      "max": 22.77,
+      "mean": 6.12,
+      "n": 74,
+      "p10": 2.53,
+      "p25": 2.99,
+      "p50": 4.15,
+      "p75": 8.96,
+      "p90": 11.06
+     }
+    },
+    "density_per_cm2": 11.013,
+    "density_per_cm2_by_class": {
+     "C": 2.4702,
+     "D": 0.3345,
+     "H": 0.0772,
+     "J": 0.1801,
+     "JP": 0.0257,
+     "L": 0.1029,
+     "ME": 0.1029,
+     "Q": 0.0257,
+     "R": 6.9989,
+     "U": 0.6947
+    },
+    "test_points": {
+     "by_side": {},
+     "declared_total": 0,
+     "n": 0,
+     "padstacks": {},
+     "per_cm2": 0.0,
+     "per_component": 0.0,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 0,
+       "test_points": 0
+      },
+      "50=< tp <75 mils": {
+       "pairs": 0,
+       "test_points": 0
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 157137.9,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "01_RMC baseboard",
+   "id": "rmc-tray:01_RMC baseboard",
+   "ipc356_netlist_in_artwork": false,
+   "off_board_excluded": [
+    "DB1",
+    "DB2",
+    "DB3",
+    "DB4",
+    "J50",
+    "J51",
+    "J53",
+    "J54",
+    "J55",
+    "J57",
+    "J59",
+    "J60",
+    "J61",
+    "J63",
+    "J64",
+    "J65",
+    "X1",
+    "X25",
+    "X26",
+    "X27",
+    "X28",
+    "X3",
+    "X4",
+    "X5",
+    "X7",
+    "X8"
+   ],
+   "outline": {
+    "bbox_area_mm2": 170140.0,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     470.0,
+     362.0
+    ],
+    "closed_loops": 49,
+    "cutout_area_mm2": 1169.0,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 157137.9,
+    "segments": 150
+   },
+   "placement_bbox_mm": [
+    2.16,
+    6.0,
+    465.93,
+    359.16
+   ],
+   "placements_inside_outline_bbox": [
+    3887,
+    3913
+   ],
+   "repo": "ocp-server-rmc-tray",
+   "sha": "c80e25586eed69d9a328a2b8f653dd002ce13c70",
+   "sources": {
+    "artwork": {
+     "path": "01_RMC baseboard/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/03172025_DAL05MD2AA0_L05M_RMC_Leakage_WO_PoE_A_artwork_OCP.zip",
+     "sha256": "e50ee29543325ffcbbea2d47bcf70738fb78fb8a58e5b7f2c74d53db7a2afdc5"
+    },
+    "component_report": {
+     "path": "01_RMC baseboard/01_Electricals/04_Manufacturing Files/02_Pick and Place/component.csv",
+     "sha256": "43f78d8498d0918e1b9fe6ac56c358699d18784b7440842381af3c2af819cb31"
+    },
+    "stackup": {
+     "path": "01_RMC baseboard/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_L05M_RMC_10L_2p36mm_IT-170GRA1_RTF_Rev0p7_20240418.xls",
+     "sha256": "c5416bb8d35937bdddb9fe18b28d3d9a33b845029889831c702cdff267e5385d"
+    },
+    "tp_report": {
+     "path": "01_RMC baseboard/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/tp_dist_rpt.txt",
+     "sha256": "a425910db0f388554cf4046b1f749708ab4c6ba1f5b8e0f3a8e14eb739c37988"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_L05M_RMC_10L_2p36mm_IT-170GRA1_RTF_Rev0p7_20240418.xls",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "IN1",
+     "GND1",
+     "VCC",
+     "VCC1",
+     "GND2",
+     "IN2",
+     "GND3",
+     "BOTTOM"
+    ],
+    "name_layers": 10,
+    "name_material": "IT-170GRA1",
+    "name_thickness_mm": 2.36,
+    "plane_layers": 6,
+    "sheet": "parsed",
+    "sheet_layers": 10,
+    "sheet_total_mil": 92.89999999999999,
+    "sheet_total_mm": 2.36
+   },
+   "stats": {
+    "components": 3887,
+    "components_by_class": {
+     "BT": 1,
+     "C": 893,
+     "D": 90,
+     "FS": 4,
+     "H": 49,
+     "J": 33,
+     "JP": 4,
+     "L": 197,
+     "LED": 1,
+     "ME": 20,
+     "OSC": 1,
+     "Q": 42,
+     "R": 2321,
+     "U": 225,
+     "Y": 6
+    },
+    "components_by_prefix": {
+     "BT": 1,
+     "C": 674,
+     "D": 87,
+     "FS": 4,
+     "H": 49,
+     "J": 25,
+     "JP": 4,
+     "L": 181,
+     "LED": 1,
+     "ME": 20,
+     "OSC": 1,
+     "PC": 219,
+     "PD": 3,
+     "PJ": 8,
+     "PL": 16,
+     "PQ": 2,
+     "PR": 115,
+     "PU": 12,
+     "Q": 40,
+     "R": 2206,
+     "U": 213,
+     "Y": 6
+    },
+    "components_by_side": {
+     "bottom": 1187,
+     "top": 2700
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 584,
+     "n_ics": 225,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 2,
+       "1": 2,
+       "10": 29,
+       "15": 15,
+       "2": 55,
+       "20": 7,
+       "3": 278,
+       "30": 4,
+       "5": 138,
+       "50": 0,
+       "7.5": 54
+      },
+      "max": 38.68,
+      "mean": 5.9,
+      "n": 584,
+      "p10": 2.98,
+      "p25": 3.7,
+      "p50": 4.65,
+      "p75": 6.27,
+      "p90": 9.64
+     },
+     "nearest_ic_on_opposite_side": 214,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 34,
+       "15": 16,
+       "2": 33,
+       "20": 49,
+       "3": 202,
+       "30": 17,
+       "5": 122,
+       "50": 70,
+       "7.5": 41
+      },
+      "max": 239.71,
+      "mean": 18.43,
+      "n": 584,
+      "p10": 3.39,
+      "p25": 4.13,
+      "p50": 5.57,
+      "p75": 16.14,
+      "p90": 66.03
+     }
+    },
+    "density_per_cm2": 2.474,
+    "density_per_cm2_by_class": {
+     "BT": 0.0006,
+     "C": 0.5683,
+     "D": 0.0573,
+     "FS": 0.0025,
+     "H": 0.0312,
+     "J": 0.021,
+     "JP": 0.0025,
+     "L": 0.1254,
+     "LED": 0.0006,
+     "ME": 0.0127,
+     "OSC": 0.0006,
+     "Q": 0.0267,
+     "R": 1.477,
+     "U": 0.1432,
+     "Y": 0.0038
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 1288,
+      "top": 1225
+     },
+     "declared_total": 2513,
+     "n": 2513,
+     "padstacks": {
+      "TP26B": 659,
+      "TP30T": 1213,
+      "VT20D10B26": 629,
+      "VT20D10T30": 12
+     },
+     "per_cm2": 1.5992,
+     "per_component": 0.6465,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 15,
+       "test_points": 30
+      },
+      "50=< tp <75 mils": {
+       "pairs": 1018,
+       "test_points": 1385
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 9421.0,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "02_LED board",
+   "id": "rmc-tray:02_LED board",
+   "ipc356_netlist_in_artwork": true,
+   "off_board_excluded": [
+    "J1",
+    "J2"
+   ],
+   "outline": {
+    "bbox_area_mm2": 9490.0,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     130.0,
+     73.0
+    ],
+    "closed_loops": 4,
+    "cutout_area_mm2": 65.6,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 9421.0,
+    "segments": 14
+   },
+   "placement_bbox_mm": [
+    3.27,
+    6.08,
+    124.6,
+    66.5
+   ],
+   "placements_inside_outline_bbox": [
+    420,
+    422
+   ],
+   "repo": "ocp-server-rmc-tray",
+   "sha": "c80e25586eed69d9a328a2b8f653dd002ce13c70",
+   "sources": {
+    "artwork": {
+     "path": "02_LED board/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/11012024_DAL05MYB6C0_L05M_RMC_Led_BD_C_artwork_OCP.zip",
+     "sha256": "2bd160b23430d793b0fd2d32e985e27fbc6818921e4819936cbd6a73998f658d"
+    },
+    "component_report": {
+     "path": "02_LED board/01_Electricals/04_Manufacturing Files/02_Pick and Place/105811_10940Component Report.htm",
+     "sha256": "c42f3948f2d7b8a4d9033447362a2dcf5badd2b4ff3dc0de4f833a29450020d6"
+    },
+    "stackup": {
+     "path": "02_LED board/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_L05M_RMC_Led_BD_A_6L_2p36mm_IT-170GT_RTF_Rev0p3_20240821.xls",
+     "sha256": "ba0eb2ced3b040e963b82e6cae190ea3a15a2797d4fc5efbb4703fa18af8d434"
+    },
+    "tp_report": {
+     "path": "02_LED board/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/032929_tp_dist_rpt.txt",
+     "sha256": "bb2e7cb94e1e208cb2f35377dbf24f98ad39ec5c091061f6264af8c1d0218896"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_L05M_RMC_Led_BD_A_6L_2p36mm_IT-170GT_RTF_Rev0p3_20240821.xls",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "VCC",
+     "VCC1",
+     "GND1",
+     "BOTTOM"
+    ],
+    "name_layers": 6,
+    "name_material": "IT-170GT",
+    "name_thickness_mm": 2.36,
+    "plane_layers": 4,
+    "sheet": "parsed",
+    "sheet_layers": 6,
+    "sheet_total_mil": 92.89999999999999,
+    "sheet_total_mm": 2.36
+   },
+   "stats": {
+    "components": 420,
+    "components_by_class": {
+     "C": 63,
+     "D": 14,
+     "H": 5,
+     "J": 1,
+     "L": 1,
+     "ME": 7,
+     "Q": 27,
+     "R": 214,
+     "U": 88
+    },
+    "components_by_prefix": {
+     "C": 63,
+     "D": 14,
+     "H": 5,
+     "J": 1,
+     "L": 1,
+     "ME": 7,
+     "Q": 27,
+     "R": 214,
+     "U": 88
+    },
+    "components_by_side": {
+     "bottom": 156,
+     "top": 264
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 62,
+     "n_ics": 88,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 0,
+       "15": 0,
+       "2": 0,
+       "20": 0,
+       "3": 57,
+       "30": 0,
+       "5": 5,
+       "50": 0,
+       "7.5": 0
+      },
+      "max": 5.34,
+      "mean": 4.07,
+      "n": 62,
+      "p10": 3.65,
+      "p25": 3.65,
+      "p50": 4.27,
+      "p75": 4.27,
+      "p90": 4.27
+     },
+     "nearest_ic_on_opposite_side": 26,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 0,
+       "15": 0,
+       "2": 0,
+       "20": 0,
+       "3": 57,
+       "30": 0,
+       "5": 5,
+       "50": 0,
+       "7.5": 0
+      },
+      "max": 5.34,
+      "mean": 4.07,
+      "n": 62,
+      "p10": 3.65,
+      "p25": 3.65,
+      "p50": 4.27,
+      "p75": 4.27,
+      "p90": 4.27
+     }
+    },
+    "density_per_cm2": 4.458,
+    "density_per_cm2_by_class": {
+     "C": 0.6687,
+     "D": 0.1486,
+     "H": 0.0531,
+     "J": 0.0106,
+     "L": 0.0106,
+     "ME": 0.0743,
+     "Q": 0.2866,
+     "R": 2.2715,
+     "U": 0.9341
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 186,
+      "top": 121
+     },
+     "declared_total": 307,
+     "n": 307,
+     "padstacks": {
+      "TP26B": 85,
+      "TP30T": 120,
+      "VT20D10B26": 101,
+      "VT20D10T30": 1
+     },
+     "per_cm2": 3.2587,
+     "per_component": 0.731,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 0,
+       "test_points": 0
+      },
+      "50=< tp <75 mils": {
+       "pairs": 51,
+       "test_points": 95
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 8790.7,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "03_Rear IO board",
+   "id": "rmc-tray:03_Rear IO board",
+   "ipc356_netlist_in_artwork": true,
+   "off_board_excluded": [
+    "J21",
+    "J26",
+    "J29",
+    "J30",
+    "X1",
+    "X2",
+    "X3",
+    "X4",
+    "X5",
+    "X6",
+    "X7",
+    "X8"
+   ],
+   "outline": {
+    "bbox_area_mm2": 8950.0,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     89.5,
+     100.0
+    ],
+    "closed_loops": 5,
+    "cutout_area_mm2": 155.9,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 8790.7,
+    "segments": 28
+   },
+   "placement_bbox_mm": [
+    3.66,
+    5.5,
+    84.0,
+    91.43
+   ],
+   "placements_inside_outline_bbox": [
+    143,
+    155
+   ],
+   "repo": "ocp-server-rmc-tray",
+   "sha": "c80e25586eed69d9a328a2b8f653dd002ce13c70",
+   "sources": {
+    "artwork": {
+     "path": "03_Rear IO board/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/11182024_DAL05PI18D0_L05M_RMC_rear_IO_BD_D_artwork_OCP.zip",
+     "sha256": "f7fa20086bab89abe94608c6e21bc62c447a4dc2b1e79d614bb62cf71833b5d5"
+    },
+    "component_report": {
+     "path": "03_Rear IO board/01_Electricals/04_Manufacturing Files/02_Pick and Place/044530_11152024_L05M_RMC_rear_IO_BD_D_Component_Report.htm",
+     "sha256": "8255d4a86a0a76e847f48333c60109aa2e40b3dd35822ac99de1ef59d730132d"
+    },
+    "stackup": {
+     "path": "03_Rear IO board/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_L05M_RMC_rear_IO_BD_C_8L_2p36mm_IT-170GRA1_RTF_Rev0p3_20240513 .xls",
+     "sha256": "78caabe12bac287c2cf405d7a2e0a80ea2ff6b280a96d4dd93834673399d4f9d"
+    },
+    "tp_report": {
+     "path": "03_Rear IO board/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/010152_tp_dist_rpt.txt",
+     "sha256": "3df5e1328ec134fbb1bb0bd57be2b7dd15887e8475ca695feeacda8e53f3a2c9"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_L05M_RMC_rear_IO_BD_C_8L_2p36mm_IT-170GRA1_RTF_Rev0p3_20240513 .xls",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "IN1",
+     "VCC",
+     "VCC1",
+     "IN2",
+     "GND1",
+     "BOTTOM"
+    ],
+    "name_layers": 8,
+    "name_material": "IT-170GRA1",
+    "name_thickness_mm": 2.36,
+    "plane_layers": 4,
+    "sheet": "parsed",
+    "sheet_layers": 8,
+    "sheet_total_mil": 92.89999999999999,
+    "sheet_total_mm": 2.36
+   },
+   "stats": {
+    "components": 143,
+    "components_by_class": {
+     "C": 9,
+     "D": 21,
+     "H": 6,
+     "J": 7,
+     "L": 8,
+     "ME": 7,
+     "R": 82,
+     "U": 3
+    },
+    "components_by_prefix": {
+     "C": 9,
+     "D": 21,
+     "H": 6,
+     "J": 7,
+     "L": 8,
+     "ME": 7,
+     "R": 82,
+     "U": 3
+    },
+    "components_by_side": {
+     "bottom": 7,
+     "top": 136
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 9,
+     "n_ics": 3,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 4,
+       "15": 1,
+       "2": 0,
+       "20": 1,
+       "3": 0,
+       "30": 0,
+       "5": 3,
+       "50": 0,
+       "7.5": 0
+      },
+      "max": 21.16,
+      "mean": 11.84,
+      "n": 9,
+      "p10": 7.31,
+      "p25": 7.33,
+      "p50": 10.91,
+      "p75": 13.32,
+      "p90": 18.31
+     },
+     "nearest_ic_on_opposite_side": 0,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 4,
+       "15": 1,
+       "2": 0,
+       "20": 1,
+       "3": 0,
+       "30": 0,
+       "5": 3,
+       "50": 0,
+       "7.5": 0
+      },
+      "max": 21.16,
+      "mean": 11.84,
+      "n": 9,
+      "p10": 7.31,
+      "p25": 7.33,
+      "p50": 10.91,
+      "p75": 13.32,
+      "p90": 18.31
+     }
+    },
+    "density_per_cm2": 1.627,
+    "density_per_cm2_by_class": {
+     "C": 0.1024,
+     "D": 0.2389,
+     "H": 0.0683,
+     "J": 0.0796,
+     "L": 0.091,
+     "ME": 0.0796,
+     "R": 0.9328,
+     "U": 0.0341
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 88,
+      "top": 23
+     },
+     "declared_total": 111,
+     "n": 111,
+     "padstacks": {
+      "TP26B": 8,
+      "TP30T": 21,
+      "VT20D10B26": 80,
+      "VT20D10T30": 2
+     },
+     "per_cm2": 1.2627,
+     "per_component": 0.7762,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 0,
+       "test_points": 0
+      },
+      "50=< tp <75 mils": {
+       "pairs": 22,
+       "test_points": 38
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "area_mm2": 4555.6,
+   "area_source": "outline.art polygon (cutouts subtracted)",
+   "board_dir": "04_Fan board",
+   "id": "rmc-tray:04_Fan board",
+   "ipc356_netlist_in_artwork": true,
+   "off_board_excluded": [
+    "J21",
+    "J26"
+   ],
+   "outline": {
+    "bbox_area_mm2": 5566.0,
+    "bbox_mm": [
+     0.0,
+     0.0,
+     112.9,
+     49.3
+    ],
+    "closed_loops": 6,
+    "cutout_area_mm2": 139.2,
+    "duplicate_outer_loops": 0,
+    "outer_loop_spans_bbox": true,
+    "outline_area_mm2": 4555.6,
+    "segments": 50
+   },
+   "placement_bbox_mm": [
+    4.9,
+    3.02,
+    106.23,
+    43.55
+   ],
+   "placements_inside_outline_bbox": [
+    213,
+    215
+   ],
+   "repo": "ocp-server-rmc-tray",
+   "sha": "c80e25586eed69d9a328a2b8f653dd002ce13c70",
+   "sources": {
+    "artwork": {
+     "path": "04_Fan board/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/11012024_DAL05MFB6C0_L05M_Fan_Board_C_artwork_OCP.zip",
+     "sha256": "864ff98c45245372a5343ef43a819f3fabbdf12051498bbd0126d1defdd25feb"
+    },
+    "component_report": {
+     "path": "04_Fan board/01_Electricals/04_Manufacturing Files/02_Pick and Place/102745_10937Component Report.htm",
+     "sha256": "75f1206aeab62416ee9a38fed3d94e6c916a635d81bcf1a0008b120e6f719d6d"
+    },
+    "stackup": {
+     "path": "04_Fan board/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_L05M_FAN_BD_6L_2p36mm_IT-170GT_RTF_Rev0p4_20240416.xls",
+     "sha256": "fbe79a4a90f8b6773042aedda3dec74157b48617e08cb9f0a7edc1d197ce502d"
+    },
+    "tp_report": {
+     "path": "04_Fan board/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/031024_tp_dist_rpt.txt",
+     "sha256": "0e43cd8e7a2289c047ea20c0da7080d8909546a673c9ac0e21578f6050fcc4d5"
+    }
+   },
+   "stackup": {
+    "file": "Stackup_L05M_FAN_BD_6L_2p36mm_IT-170GT_RTF_Rev0p4_20240416.xls",
+    "layer_names": [
+     "TOP",
+     "GND",
+     "VCC",
+     "VCC1",
+     "GND1",
+     "BOTTOM"
+    ],
+    "name_layers": 6,
+    "name_material": "IT-170GT",
+    "name_thickness_mm": 2.36,
+    "plane_layers": 4,
+    "sheet": "parsed",
+    "sheet_layers": 6,
+    "sheet_total_mil": 92.9,
+    "sheet_total_mm": 2.36
+   },
+   "stats": {
+    "components": 213,
+    "components_by_class": {
+     "C": 53,
+     "D": 12,
+     "H": 8,
+     "J": 4,
+     "L": 2,
+     "ME": 7,
+     "R": 116,
+     "U": 11
+    },
+    "components_by_prefix": {
+     "C": 25,
+     "D": 8,
+     "H": 8,
+     "J": 4,
+     "L": 2,
+     "ME": 7,
+     "PC": 28,
+     "PD": 4,
+     "PR": 12,
+     "PU": 2,
+     "R": 104,
+     "U": 9
+    },
+    "components_by_side": {
+     "bottom": 149,
+     "top": 64
+    },
+    "decap_to_ic": {
+     "n_decap_candidates": 31,
+     "n_ics": 11,
+     "nearest_ic_any_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 2,
+       "15": 2,
+       "2": 4,
+       "20": 0,
+       "3": 15,
+       "30": 0,
+       "5": 5,
+       "50": 0,
+       "7.5": 3
+      },
+      "max": 15.49,
+      "mean": 5.88,
+      "n": 31,
+      "p10": 2.96,
+      "p25": 3.29,
+      "p50": 4.55,
+      "p75": 6.51,
+      "p90": 12.59
+     },
+     "nearest_ic_on_opposite_side": 2,
+     "nearest_ic_same_side_mm": {
+      "hist_mm_lower_edge": {
+       "0": 0,
+       "1": 0,
+       "10": 2,
+       "15": 2,
+       "2": 4,
+       "20": 0,
+       "3": 15,
+       "30": 0,
+       "5": 5,
+       "50": 0,
+       "7.5": 3
+      },
+      "max": 15.89,
+      "mean": 5.91,
+      "n": 31,
+      "p10": 2.96,
+      "p25": 3.29,
+      "p50": 4.55,
+      "p75": 6.51,
+      "p90": 12.95
+     }
+    },
+    "density_per_cm2": 4.676,
+    "density_per_cm2_by_class": {
+     "C": 1.1634,
+     "D": 0.2634,
+     "H": 0.1756,
+     "J": 0.0878,
+     "L": 0.0439,
+     "ME": 0.1537,
+     "R": 2.5463,
+     "U": 0.2415
+    },
+    "test_points": {
+     "by_side": {
+      "bottom": 128,
+      "top": 11
+     },
+     "declared_total": 139,
+     "n": 139,
+     "padstacks": {
+      "TP26B": 76,
+      "TP30T": 9,
+      "TP_R16X4-1R16X8-1": 2,
+      "VT20D10B26": 52
+     },
+     "per_cm2": 3.0512,
+     "per_component": 0.6526,
+     "spacing_bins_mil": {
+      "39=< tp <50 mils": {
+       "pairs": 2,
+       "test_points": 4
+      },
+      "50=< tp <75 mils": {
+       "pairs": 54,
+       "test_points": 75
+      },
+      "< 39 mils": {
+       "pairs": 0,
+       "test_points": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "board_dir": "05_DC-SCM/01_DC-SCM",
+   "duplicate_of": "catalina-compute-tray:03_DC-SCM/01_DC-SCM",
+   "id": "rmc-tray:05_DC-SCM/01_DC-SCM",
+   "repo": "ocp-server-rmc-tray",
+   "sha": "c80e25586eed69d9a328a2b8f653dd002ce13c70",
+   "sources": {
+    "artwork": {
+     "path": "05_DC-SCM/01_DC-SCM/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/11052024_DA0F0NMDBC0_F0N_DC_SCM_C_artwork_OCP.zip",
+     "sha256": "1726df68e10a511a258ccd122aab183623859abd9c41dd6ff472384ea576c7d3"
+    },
+    "component_report": {
+     "path": "05_DC-SCM/01_DC-SCM/01_Electricals/04_Manufacturing Files/02_Pick and Place/component.csv",
+     "sha256": "813eae3ee7a14d5a35a94909b418b963769da2fe7b3744b63e70c4d6e355f777"
+    },
+    "stackup": {
+     "path": "05_DC-SCM/01_DC-SCM/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_F0N_DC_SCM_A_12L_1p57mm_IT-170GRA1_RTF_Rev0p5_20240827.xls",
+     "sha256": "d4bdf255afa58723272723fcf3c8844c5bafc814200b2a6357e2727b188fb8a2"
+    },
+    "tp_report": {
+     "path": "05_DC-SCM/01_DC-SCM/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/tp_dist_rpt.txt",
+     "sha256": "f5b55c2869b407d2eec4d78e285fb59f612a45af5793afbd5a100d29cd308455"
+    }
+   }
+  },
+  {
+   "board_dir": "05_DC-SCM/02_Sensor board",
+   "duplicate_of": "catalina-compute-tray:03_DC-SCM/02_Sensor board",
+   "id": "rmc-tray:05_DC-SCM/02_Sensor board",
+   "repo": "ocp-server-rmc-tray",
+   "sha": "c80e25586eed69d9a328a2b8f653dd002ce13c70",
+   "sources": {
+    "artwork": {
+     "path": "05_DC-SCM/02_Sensor board/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/12122022_DA0F0TSS4B0_F0T_Sensor_board_B_artwork_OCP.zip",
+     "sha256": "2f16eb5a3e1943c88cc1484d5bf22d344de410eff93b957c6e25899ce38d8f72"
+    },
+    "component_report": {
+     "path": "05_DC-SCM/02_Sensor board/01_Electricals/04_Manufacturing Files/02_Pick and Place/component.csv",
+     "sha256": "07e1a340265862d6c5346a6ba95087e94d59837f70f1f35b8d44b331e9c39922"
+    },
+    "stackup": {
+     "path": "05_DC-SCM/02_Sensor board/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_CIC_Sensor_board_4L_1mm_IT-170GT_RTF_Rev0p1_20241104.xls",
+     "sha256": "3bd11ae9bf7ed29a1ccac83af71b6958a25fc162356f07144c7400a57994838e"
+    },
+    "tp_report": {
+     "path": "05_DC-SCM/02_Sensor board/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/tp_dist_rpt.txt",
+     "sha256": "4bd694b0434203b014a6b60b9eaf5632c18a9a503f3fa8d644c89e0055d3ee35"
+    }
+   }
+  },
+  {
+   "board_dir": "05_DC-SCM/03_BSM",
+   "duplicate_of": "catalina-compute-tray:03_DC-SCM/03_BSM",
+   "id": "rmc-tray:05_DC-SCM/03_BSM",
+   "repo": "ocp-server-rmc-tray",
+   "sha": "c80e25586eed69d9a328a2b8f653dd002ce13c70",
+   "sources": {
+    "artwork": {
+     "path": "05_DC-SCM/03_BSM/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/03042020_DA0F0CPI6A0_F0C_BSM_A_artwork_OCP.zip",
+     "sha256": "c998249bb627bf273186e767845dc12f9c262781ca91e788e54770cbbb6172fb"
+    },
+    "component_report": {
+     "path": "05_DC-SCM/03_BSM/01_Electricals/04_Manufacturing Files/02_Pick and Place/component.csv",
+     "sha256": "1f1cbb4e2db886e7b4cc8c23d7125a72b1bad15df6c8963ae5e295daa8a23a85"
+    },
+    "stackup": {
+     "path": "05_DC-SCM/03_BSM/01_Electricals/04_Manufacturing Files/07_Stack Up/(Stackup)_CIC_IO_BD_BSM_6L_0p8mm_EM-828G_RTF_Rev0p1_20241104.xls",
+     "sha256": "92475e358252f1834574dd65a288e21404c4c811c123905fa742374b1f650286"
+    },
+    "tp_report": {
+     "path": "05_DC-SCM/03_BSM/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/tp_dist_rpt.txt",
+     "sha256": "97350eeb80e212df6906c3248ed9a57f902aa822c2a2cb809a150990d32a3e6f"
+    }
+   }
+  },
+  {
+   "board_dir": "05_DC-SCM/04_TPM",
+   "duplicate_of": "catalina-compute-tray:03_DC-SCM/04_TPM",
+   "id": "rmc-tray:05_DC-SCM/04_TPM",
+   "repo": "ocp-server-rmc-tray",
+   "sha": "c80e25586eed69d9a328a2b8f653dd002ce13c70",
+   "sources": {
+    "artwork": {
+     "path": "05_DC-SCM/04_TPM/01_Electricals/04_Manufacturing Files/01_PCB manufacturing files/DAF09TH84B0_f09_tpm_b_artwork_OCP.zip",
+     "sha256": "83b478327816af2edd84d002f30ad0b052bea36b41ff65e6c88e305a4da26b9b"
+    },
+    "component_report": {
+     "path": "05_DC-SCM/04_TPM/01_Electricals/04_Manufacturing Files/02_Pick and Place/component.csv",
+     "sha256": "d8de2b752cbc1b742e94bcf8d67995bf69ad7f88d8bd940c6e0a29688c7e785e"
+    },
+    "stackup": {
+     "path": "05_DC-SCM/04_TPM/01_Electricals/04_Manufacturing Files/07_Stack Up/Stackup_F09_TPM_4L_1p57mm_IT-170GT_RTF_Rev0p1_20241111.xlsx",
+     "sha256": "30114578d0c2c56ec7ee54c9cb9c12fab17ad193237908cac578320aaa1955e3"
+    },
+    "tp_report": {
+     "path": "05_DC-SCM/04_TPM/01_Electricals/04_Manufacturing Files/03_Test Point Coordinates and information/tp_dist_rpt.txt",
+     "sha256": "f2b66b17dd94a404e51a1ae5ea404ba145372f5da6040e4f6876735cfed8aecd"
+    }
+   }
+  }
+ ],
+ "pooled": {
+  "decap_candidates_total": 1621,
+  "decap_to_ic_board_medians_mm": [
+   2.07,
+   3.07,
+   3.63,
+   3.88,
+   4.27,
+   4.37,
+   4.55,
+   4.65,
+   5.49,
+   6.48,
+   7.49,
+   10.91
+  ],
+  "decap_to_ic_median_of_board_medians_mm": 4.46,
+  "density_per_cm2_by_class_pooled": {
+   "BT": 0.0004,
+   "C": 1.0159,
+   "D": 0.1215,
+   "DM": 0.0018,
+   "FS": 0.0036,
+   "GF": 0.0004,
+   "H": 0.0441,
+   "J": 0.0444,
+   "JP": 0.0021,
+   "L": 0.107,
+   "LED": 0.0004,
+   "ME": 0.0231,
+   "OSC": 0.0021,
+   "P": 0.0004,
+   "PRT": 0.0025,
+   "Q": 0.0657,
+   "R": 2.1114,
+   "SW": 0.0011,
+   "U": 0.2107,
+   "Y": 0.0028
+  },
+  "density_per_cm2_per_board": {
+   "max": 13.026,
+   "median": 5.4295,
+   "min": 1.627
+  },
+  "density_per_cm2_pooled": 3.761,
+  "layer_count_vs_thickness": [
+   {
+    "board": "catalina-compute-tray:03_DC-SCM/02_Sensor board",
+    "layers": 4,
+    "material": "IT-170GT",
+    "plane_layers": 2,
+    "sheet_total_mm": 1.001,
+    "thickness_mm_nominal": 1.0
+   },
+   {
+    "board": "catalina-compute-tray:03_DC-SCM/04_TPM",
+    "layers": 4,
+    "material": "IT-170GT",
+    "plane_layers": 2,
+    "sheet_total_mm": 1.575,
+    "thickness_mm_nominal": 1.57
+   },
+   {
+    "board": "catalina-compute-tray:03_DC-SCM/03_BSM",
+    "layers": 6,
+    "material": "EM-828G",
+    "plane_layers": 2,
+    "sheet_total_mm": 0.8,
+    "thickness_mm_nominal": 0.8
+   },
+   {
+    "board": "catalina-compute-tray:04_OSFP carrier board",
+    "layers": 6,
+    "material": "IT-170GT",
+    "plane_layers": 4,
+    "sheet_total_mm": 1.57,
+    "thickness_mm_nominal": 1.57
+   },
+   {
+    "board": "catalina-compute-tray:02_FIO",
+    "layers": 6,
+    "material": "IT-170GT",
+    "plane_layers": 4,
+    "sheet_total_mm": 1.6,
+    "thickness_mm_nominal": 1.6
+   },
+   {
+    "board": "rmc-tray:02_LED board",
+    "layers": 6,
+    "material": "IT-170GT",
+    "plane_layers": 4,
+    "sheet_total_mm": 2.36,
+    "thickness_mm_nominal": 2.36
+   },
+   {
+    "board": "rmc-tray:04_Fan board",
+    "layers": 6,
+    "material": "IT-170GT",
+    "plane_layers": 4,
+    "sheet_total_mm": 2.36,
+    "thickness_mm_nominal": 2.36
+   },
+   {
+    "board": "rmc-tray:03_Rear IO board",
+    "layers": 8,
+    "material": "IT-170GRA1",
+    "plane_layers": 4,
+    "sheet_total_mm": 2.36,
+    "thickness_mm_nominal": 2.36
+   },
+   {
+    "board": "rmc-tray:01_RMC baseboard",
+    "layers": 10,
+    "material": "IT-170GRA1",
+    "plane_layers": 6,
+    "sheet_total_mm": 2.36,
+    "thickness_mm_nominal": 2.36
+   },
+   {
+    "board": "catalina-compute-tray:03_DC-SCM/01_DC-SCM",
+    "layers": 12,
+    "material": "IT-170GRA1",
+    "plane_layers": 6,
+    "sheet_total_mm": 1.57,
+    "thickness_mm_nominal": 1.57
+   },
+   {
+    "board": "catalina-compute-tray:05_NVMe E1.s backplane",
+    "layers": 14,
+    "material": "IT-968G",
+    "plane_layers": 8,
+    "sheet_total_mm": 2.4,
+    "thickness_mm_nominal": 2.4
+   },
+   {
+    "board": "catalina-compute-tray:01_PDB",
+    "layers": 16,
+    "material": "IT-170GT",
+    "plane_layers": 10,
+    "sheet_total_mm": 2.4,
+    "thickness_mm_nominal": 2.4
+   }
+  ],
+  "n_boards": 12,
+  "n_duplicates_dropped": 4,
+  "test_points_per_cm2_pooled": 2.169,
+  "test_points_total": 6104,
+  "total_area_cm2": 2814.2,
+  "total_components": 10585
+ },
+ "provenance": {
+  "attribution": "Derived from Open Compute Project contributions: OCP Server Catalina Compute Tray (ocp-server-catalina-compute-tray @ 890a6fd) and OCP Server RMC Tray (ocp-server-rmc-tray @ c80e255), per OWF CLA \u00a72.2.",
+  "decap_rule": "C refdes with a parsed value in [1e-09, 1e-06] F; distance is centre-to-centre to the nearest U refdes",
+  "generator": "kicad_mcp/scripts/mine_ocp_priors.py",
+  "issue": 2297,
+  "raw_files_vendored": false,
+  "repos": {
+   "ocp-server-catalina-compute-tray": {
+    "license": "OWF CLA 0.9 Copyright Grant (LICENSE.md at the pinned SHA)",
+    "sha": "890a6fdc9c4ace7e1de69aad83ba53e93da56e5d",
+    "url": "https://github.com/opencomputeproject/ocp-server-catalina-compute-tray"
+   },
+   "ocp-server-rmc-tray": {
+    "license": "OWF CLA 0.9 Copyright Grant (LICENSE.md at the pinned SHA)",
+    "sha": "c80e25586eed69d9a328a2b8f653dd002ce13c70",
+    "url": "https://github.com/opencomputeproject/ocp-server-rmc-tray"
+   }
+  },
+  "units": "mm; Allegro component reports are in mils (no unit header \u2014 inferred, then checked against the outline film: placements_inside_outline_bbox)",
+  "xls_reader": "xlrd via --xls-python subprocess"
+ }
+}

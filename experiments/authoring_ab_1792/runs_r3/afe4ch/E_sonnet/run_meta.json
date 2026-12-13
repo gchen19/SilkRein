@@ -1,0 +1,6 @@
+{
+ "model_id": "claude-sonnet-5-5",
+ "start": "2026-09-29T09:07:48-07:00",
+ "end": "2026-09-29T12:20:00-07:00",
+ "interruption": "API rate limit interrupted the run during the routing-queue wait (~10:10-11:31 wall); resumed after reset, route had finished (route_serial 41 s wall, queued behind other arms)."
+}

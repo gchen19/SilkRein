@@ -1,0 +1,189 @@
+{
+  "spec": {
+    "part_number": "TPS62840",
+    "topology": "buck_sync",
+    "primary_part": "U1",
+    "application_variant": "TPS62841DLC (headline Typical Application figure, 8-pin SON with MODE and STOP)",
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "TPS62841DLC",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "CI",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "4.7uF"
+      },
+      {
+        "ref": "CO",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "10uF"
+      },
+      {
+        "ref": "L",
+        "type": "inductor",
+        "role": "buck_inductor",
+        "value": "2.2uH"
+      },
+      {
+        "ref": "RSET",
+        "type": "resistor",
+        "role": "vset_program",
+        "value": null
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "VIN"
+          ],
+          [
+            "CI",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "CI",
+            "2"
+          ],
+          [
+            "U1",
+            "GND"
+          ],
+          [
+            "CO",
+            "2"
+          ],
+          [
+            "RSET",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SW",
+        "nodes": [
+          [
+            "U1",
+            "SW"
+          ],
+          [
+            "L",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT",
+        "nodes": [
+          [
+            "L",
+            "2"
+          ],
+          [
+            "CO",
+            "1"
+          ],
+          [
+            "U1",
+            "VOS"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VSET",
+        "nodes": [
+          [
+            "U1",
+            "VSET"
+          ],
+          [
+            "RSET",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "MODE",
+        "nodes": [
+          [
+            "U1",
+            "MODE"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "STOP",
+        "nodes": [
+          [
+            "U1",
+            "STOP"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "ENABLE",
+        "nodes": [
+          [
+            "U1",
+            "EN"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "CI": "4.7uF",
+      "CO": "10uF",
+      "L": "2.2uH"
+    },
+    "design_dependent_values": [
+      "RSET"
+    ],
+    "io_ports": [
+      "VIN",
+      "VOUT",
+      "GND",
+      "MODE",
+      "STOP",
+      "ENABLE"
+    ],
+    "source_pages": [
+      1,
+      2,
+      3
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "Datasheet shows three application figures (TPS62840YBG/6-pin WCSP, TPS62841DLC/8-pin SON, TPS62842DGR/8-pin HVSSOP). Extracted the headline TPS62841DLC variant from page 1. RSET value is design-dependent: selects one of 16 predefined output voltages per Table 1. Synchronous buck \u2014 no external diode. No FB divider; output is sensed directly via VOS pin tied to VOUT."
+  },
+  "meta": {
+    "input_tokens": 7794,
+    "output_tokens": 1449,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 18.459161480190232,
+    "sliced_pages": [
+      1,
+      16,
+      17
+    ]
+  }
+}

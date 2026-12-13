@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "LEFT is compact with short 45\u00b0 routes, caps near the ICs and connectors on the edges, while RIGHT wastes board area and routes power/signals in huge orthogonal loops around the perimeter with the regulator and its caps far from the loads.",
+ "b1_pair_02": "LEFT keeps all RP2040 decoupling caps tightly clustered around U1 with a solid ground pour return and the crystal close to the MCU, whereas RIGHT scatters several 100nF decouplers far from the chip (top-left corner), has long parallel orthogonal runs across the board and no solid ground return.",
+ "b1_pair_03": "Both layouts appear identical in component placement, routing, vias, and connector positions with no discernible electrical or craft differences.",
+ "b1_pair_04": "Both layouts appear identical in placement, routing, pours and silkscreen with no discernible difference in manufacturability, electrical quality or craft."
+}

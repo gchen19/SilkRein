@@ -1,0 +1,20 @@
+{
+  "antenna_ref": "E1",
+  "f0_hz": 2450000000.0,
+  "band_hz": [
+    2400000000.0,
+    2483500000.0
+  ],
+  "stage": "rules",
+  "rules": {
+    "antenna_keepout_declared": "fail",
+    "antenna_keepout_matches_footprint": "fail",
+    "antenna_keepout_clear": "pass",
+    "antenna_reference_substrate": "fail"
+  },
+  "reasons": [
+    "static rule antenna_keepout_declared FAILED \u2014 asset-tag field verification: a ground pour drawn over the radiator left the antenna 14 % high (2.787 GHz vs 2.45), 75 % of offered power reflected (design/pcb_antenna_verification_2026-07-28.md, #662)",
+    "static rule antenna_keepout_matches_footprint FAILED \u2014 SWRA117D 4.3: 'small changes of the antenna dimensions may have large impact on the performance'; the footprint ships its recommended keepout on Dwgs.User and nothing read it (#583 slice C)",
+    "static rule antenna_reference_substrate FAILED \u2014 SWRA117D 4.3: 'it is also recommended to use the same thickness and type of PCB material as used in the reference design'; the asset tag put TI's 1.14 mm 4-layer reference IFA on a 0.58 mm 2-layer stack and measured 2.787 GHz against a 2.45 GHz target (#745)"
+  ]
+}

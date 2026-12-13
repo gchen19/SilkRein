@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "daq_node",
+  "modality": "pcb",
+  "left": "E7_opus",
+  "right": "E5_fable",
+  "control": false
+ }
+}

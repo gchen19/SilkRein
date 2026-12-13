@@ -1,0 +1,616 @@
+{
+ "format": "kicad_mcp.pin_function_bench_2617/1",
+ "part": "RP2040",
+ "package": "QFN-56",
+ "pdf": "rp2040-datasheet.pdf",
+ "xml": null,
+ "model": "claude-opus-4-8",
+ "sliced_pages": [
+  13,
+  14,
+  238,
+  239
+ ],
+ "pages_forced": "find_pin_function_pages chose pages [11, 612] \u2014 neither holds the table; the run was given \u00a71.4.3 + \u00a72.19.2 by hand",
+ "wall_seconds": 74.97,
+ "stop_reason": "end_turn",
+ "usage": {
+  "input_tokens": 11876,
+  "output_tokens": 7774,
+  "cache_creation_input_tokens": 1473,
+  "cache_read_input_tokens": 0
+ },
+ "usd": 0.2629,
+ "extraction": {
+  "part_number": "RP2040",
+  "package": "QFN-56",
+  "pins": [
+   {
+    "number": "1",
+    "name": "IOVDD",
+    "functions": []
+   },
+   {
+    "number": "2",
+    "name": "GPIO0",
+    "functions": [
+     "SPI0_RX",
+     "UART0_TX",
+     "I2C0_SDA",
+     "PWM0_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_OVCUR_DET"
+    ]
+   },
+   {
+    "number": "3",
+    "name": "GPIO1",
+    "functions": [
+     "SPI0_CSn",
+     "UART0_RX",
+     "I2C0_SCL",
+     "PWM0_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_DET"
+    ]
+   },
+   {
+    "number": "4",
+    "name": "GPIO2",
+    "functions": [
+     "SPI0_SCK",
+     "UART0_CTS",
+     "I2C1_SDA",
+     "PWM1_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_EN"
+    ]
+   },
+   {
+    "number": "5",
+    "name": "GPIO3",
+    "functions": [
+     "SPI0_TX",
+     "UART0_RTS",
+     "I2C1_SCL",
+     "PWM1_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_OVCUR_DET"
+    ]
+   },
+   {
+    "number": "6",
+    "name": "GPIO4",
+    "functions": [
+     "SPI0_RX",
+     "UART1_TX",
+     "I2C0_SDA",
+     "PWM2_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_DET"
+    ]
+   },
+   {
+    "number": "7",
+    "name": "GPIO5",
+    "functions": [
+     "SPI0_CSn",
+     "UART1_RX",
+     "I2C0_SCL",
+     "PWM2_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_EN"
+    ]
+   },
+   {
+    "number": "8",
+    "name": "GPIO6",
+    "functions": [
+     "SPI0_SCK",
+     "UART1_CTS",
+     "I2C1_SDA",
+     "PWM3_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_OVCUR_DET"
+    ]
+   },
+   {
+    "number": "9",
+    "name": "GPIO7",
+    "functions": [
+     "SPI0_TX",
+     "UART1_RTS",
+     "I2C1_SCL",
+     "PWM3_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_DET"
+    ]
+   },
+   {
+    "number": "10",
+    "name": "IOVDD",
+    "functions": []
+   },
+   {
+    "number": "11",
+    "name": "GPIO8",
+    "functions": [
+     "SPI1_RX",
+     "UART1_TX",
+     "I2C0_SDA",
+     "PWM4_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_EN"
+    ]
+   },
+   {
+    "number": "12",
+    "name": "GPIO9",
+    "functions": [
+     "SPI1_CSn",
+     "UART1_RX",
+     "I2C0_SCL",
+     "PWM4_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_OVCUR_DET"
+    ]
+   },
+   {
+    "number": "13",
+    "name": "GPIO10",
+    "functions": [
+     "SPI1_SCK",
+     "UART1_CTS",
+     "I2C1_SDA",
+     "PWM5_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_DET"
+    ]
+   },
+   {
+    "number": "14",
+    "name": "GPIO11",
+    "functions": [
+     "SPI1_TX",
+     "UART1_RTS",
+     "I2C1_SCL",
+     "PWM5_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_EN"
+    ]
+   },
+   {
+    "number": "15",
+    "name": "GPIO12",
+    "functions": [
+     "SPI1_RX",
+     "UART0_TX",
+     "I2C0_SDA",
+     "PWM6_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_OVCUR_DET"
+    ]
+   },
+   {
+    "number": "16",
+    "name": "GPIO13",
+    "functions": [
+     "SPI1_CSn",
+     "UART0_RX",
+     "I2C0_SCL",
+     "PWM6_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_DET"
+    ]
+   },
+   {
+    "number": "17",
+    "name": "GPIO14",
+    "functions": [
+     "SPI1_SCK",
+     "UART0_CTS",
+     "I2C1_SDA",
+     "PWM7_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_EN"
+    ]
+   },
+   {
+    "number": "18",
+    "name": "GPIO15",
+    "functions": [
+     "SPI1_TX",
+     "UART0_RTS",
+     "I2C1_SCL",
+     "PWM7_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_OVCUR_DET"
+    ]
+   },
+   {
+    "number": "19",
+    "name": "TESTEN",
+    "functions": []
+   },
+   {
+    "number": "20",
+    "name": "XIN",
+    "functions": []
+   },
+   {
+    "number": "21",
+    "name": "XOUT",
+    "functions": []
+   },
+   {
+    "number": "22",
+    "name": "IOVDD",
+    "functions": []
+   },
+   {
+    "number": "23",
+    "name": "DVDD",
+    "functions": []
+   },
+   {
+    "number": "24",
+    "name": "SWCLK",
+    "functions": []
+   },
+   {
+    "number": "25",
+    "name": "SWDIO",
+    "functions": []
+   },
+   {
+    "number": "26",
+    "name": "RUN",
+    "functions": []
+   },
+   {
+    "number": "27",
+    "name": "GPIO16",
+    "functions": [
+     "SPI0_RX",
+     "UART0_TX",
+     "I2C0_SDA",
+     "PWM0_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_DET"
+    ]
+   },
+   {
+    "number": "28",
+    "name": "GPIO17",
+    "functions": [
+     "SPI0_CSn",
+     "UART0_RX",
+     "I2C0_SCL",
+     "PWM0_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_EN"
+    ]
+   },
+   {
+    "number": "29",
+    "name": "GPIO18",
+    "functions": [
+     "SPI0_SCK",
+     "UART0_CTS",
+     "I2C1_SDA",
+     "PWM1_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_OVCUR_DET"
+    ]
+   },
+   {
+    "number": "30",
+    "name": "GPIO19",
+    "functions": [
+     "SPI0_TX",
+     "UART0_RTS",
+     "I2C1_SCL",
+     "PWM1_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_DET"
+    ]
+   },
+   {
+    "number": "31",
+    "name": "GPIO20",
+    "functions": [
+     "SPI0_RX",
+     "UART1_TX",
+     "I2C0_SDA",
+     "PWM2_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "CLOCK_GPIN0",
+     "USB_VBUS_EN"
+    ]
+   },
+   {
+    "number": "32",
+    "name": "GPIO21",
+    "functions": [
+     "SPI0_CSn",
+     "UART1_RX",
+     "I2C0_SCL",
+     "PWM2_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "CLOCK_GPOUT0",
+     "USB_OVCUR_DET"
+    ]
+   },
+   {
+    "number": "33",
+    "name": "IOVDD",
+    "functions": []
+   },
+   {
+    "number": "34",
+    "name": "GPIO22",
+    "functions": [
+     "SPI0_SCK",
+     "UART1_CTS",
+     "I2C1_SDA",
+     "PWM3_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "CLOCK_GPIN1",
+     "USB_VBUS_DET"
+    ]
+   },
+   {
+    "number": "35",
+    "name": "GPIO23",
+    "functions": [
+     "SPI0_TX",
+     "UART1_RTS",
+     "I2C1_SCL",
+     "PWM3_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "CLOCK_GPOUT1",
+     "USB_VBUS_EN"
+    ]
+   },
+   {
+    "number": "36",
+    "name": "GPIO24",
+    "functions": [
+     "SPI1_RX",
+     "UART1_TX",
+     "I2C0_SDA",
+     "PWM4_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "CLOCK_GPOUT2",
+     "USB_OVCUR_DET"
+    ]
+   },
+   {
+    "number": "37",
+    "name": "GPIO25",
+    "functions": [
+     "SPI1_CSn",
+     "UART1_RX",
+     "I2C0_SCL",
+     "PWM4_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "CLOCK_GPOUT3",
+     "USB_VBUS_DET"
+    ]
+   },
+   {
+    "number": "38",
+    "name": "GPIO26",
+    "functions": [
+     "SPI1_SCK",
+     "UART1_CTS",
+     "I2C1_SDA",
+     "PWM5_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_EN",
+     "ADC0"
+    ]
+   },
+   {
+    "number": "39",
+    "name": "GPIO27",
+    "functions": [
+     "SPI1_TX",
+     "UART1_RTS",
+     "I2C1_SCL",
+     "PWM5_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_OVCUR_DET",
+     "ADC1"
+    ]
+   },
+   {
+    "number": "40",
+    "name": "GPIO28",
+    "functions": [
+     "SPI1_RX",
+     "UART0_TX",
+     "I2C0_SDA",
+     "PWM6_A",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_DET",
+     "ADC2"
+    ]
+   },
+   {
+    "number": "41",
+    "name": "GPIO29",
+    "functions": [
+     "SPI1_CSn",
+     "UART0_RX",
+     "I2C0_SCL",
+     "PWM6_B",
+     "SIO",
+     "PIO0",
+     "PIO1",
+     "USB_VBUS_EN",
+     "ADC3"
+    ]
+   },
+   {
+    "number": "42",
+    "name": "IOVDD",
+    "functions": []
+   },
+   {
+    "number": "43",
+    "name": "ADC_AVDD",
+    "functions": []
+   },
+   {
+    "number": "44",
+    "name": "VREG_VIN",
+    "functions": []
+   },
+   {
+    "number": "45",
+    "name": "VREG_VOUT",
+    "functions": []
+   },
+   {
+    "number": "46",
+    "name": "USB_DM",
+    "functions": []
+   },
+   {
+    "number": "47",
+    "name": "USB_DP",
+    "functions": []
+   },
+   {
+    "number": "48",
+    "name": "USB_VDD",
+    "functions": []
+   },
+   {
+    "number": "49",
+    "name": "IOVDD",
+    "functions": []
+   },
+   {
+    "number": "50",
+    "name": "DVDD",
+    "functions": []
+   },
+   {
+    "number": "51",
+    "name": "QSPI_SD3",
+    "functions": [
+     "XIP_SD3",
+     "SIO"
+    ]
+   },
+   {
+    "number": "52",
+    "name": "QSPI_SCLK",
+    "functions": [
+     "XIP_SCK",
+     "SIO"
+    ]
+   },
+   {
+    "number": "53",
+    "name": "QSPI_SD0",
+    "functions": [
+     "XIP_SD0",
+     "SIO"
+    ]
+   },
+   {
+    "number": "54",
+    "name": "QSPI_SD2",
+    "functions": [
+     "XIP_SD2",
+     "SIO"
+    ]
+   },
+   {
+    "number": "55",
+    "name": "QSPI_SD1",
+    "functions": [
+     "XIP_SD1",
+     "SIO"
+    ]
+   },
+   {
+    "number": "56",
+    "name": "QSPI_SS",
+    "functions": [
+     "XIP_CSn",
+     "SIO"
+    ]
+   }
+  ],
+  "source_pages": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "overall_confidence": "low",
+  "notes": "The provided pages contain only the GPIO/QSPI function-select tables (by GPIO number), not the QFN-56 physical pinout table. The mapping of GPIO numbers and power/clock/QSPI pins to QFN-56 pin designators was reconstructed from standard RP2040 package knowledge and should be verified against the datasheet pinout diagram (section 1.4.2). SIO/PIO0/PIO1 are included as selectable functions. ADC0-ADC3 on GPIO26-29 derive from pin naming, not the function tables shown. XIP_SD1/SD2/SD3 functions inferred from QSPI bank pattern (Table 281 showed only SCK/CSn/SD0)."
+ }
+}

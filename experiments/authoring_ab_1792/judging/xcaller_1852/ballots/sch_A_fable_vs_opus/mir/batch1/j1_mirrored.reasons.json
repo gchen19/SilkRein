@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "No meaningful difference is visible: both drawings have the same layout, the same functional blocks and the same label placement, with no distinguishing connectivity or legibility flaws.",
+ "b1_pair_02": "No meaningful difference is visible: the two drawings share the same layout, wiring, labels and block organisation, and neither shows connectivity or legibility problems the other lacks.",
+ "b1_pair_03": "LEFT wires the QSPI flash and the crystal directly to U1 and groups the blocks in labelled boxes, so the drawing reads clearly. RIGHT replaces nearly every connection, including short ones like flash-to-MCU, crystal and GPIO headers, with net labels. It also scatters small fragments across the sheet, leaving the overall organisation weaker.",
+ "b1_pair_04": "LEFT has compact, clearly drawn channel blocks with readable labels and vertical clamp diodes. RIGHT does route signals as wires, but its wires are long and detour around the sheet, the horizontal clamp diodes carry tiny crowded pin text, and its power section is scattered, including a stray PWR_FLAG."
+}

@@ -1,0 +1,962 @@
+{
+ "check_placement": {
+  "ok": true,
+  "pcb": "<work>/bo/bga216_stm32f429_sdram/build/bga216_stm32f429_sdram.kicad_pcb",
+  "legal": true,
+  "errors": 0,
+  "warnings": 1,
+  "counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "drc_errors": 0
+  },
+  "parts": 50,
+  "pads": 405,
+  "outline_mm": [
+   118.615,
+   68.99,
+   178.385,
+   141.01
+  ],
+  "courtyard_overlaps": [],
+  "pad_conflicts": [],
+  "outside_outline": [],
+  "outline_box": "catalog",
+  "pth_in_courtyard": [],
+  "drc": {
+   "ran": true,
+   "rules": "project",
+   "errors": 0,
+   "by_kind": {},
+   "listed_above": 0,
+   "items": []
+  },
+  "ratsnest": {
+   "crossings": 658,
+   "length_mm": 1795.7,
+   "excluded_nets": [
+    "+3V3",
+    "GND"
+   ],
+   "parts": 50,
+   "edges": 77,
+   "warn_above_crossings": 250,
+   "warning": true,
+   "ranking_signal": false,
+   "advisory": {
+    "name": "ratsnest_crossings_per_edge",
+    "value": 8.55,
+    "norm": {
+     "capable_typical": 0.8,
+     "capable_highest": 1.7,
+     "automatic_lowest": 3.1
+    },
+    "warn_above": 2.3,
+    "far_above_norm": true,
+    "advisory": true,
+    "calibrated_on": {
+     "placements": 48,
+     "circuits": 4,
+     "edges": [
+      63,
+      174
+     ]
+    },
+    "extrapolated": false,
+    "note": "Advisory only. Above warn_above the ratsnest is as tangled as an automatic placement nobody has reviewed: look at the floorplan before routing. It does NOT rank reasonable placements \u2014 below warn_above a lower value is not a better placement (twelve agent boards of one circuit at 0.65 to 0.86 routed to 0 to 6 open + DRC, rank correlation +0.46) \u2014 and it is not a route prediction: 5 of the 12 recorded boards that routed badly sit below it, and 2 of the 9 above it routed, on a larger outline. Do not optimise it."
+   }
+  },
+  "unchecked": []
+ },
+ "channels": {
+  "ok": true,
+  "pcb": "<work>/bo/bga216_stm32f429_sdram/build/bga216_stm32f429_sdram.kicad_pcb",
+  "depth_mm": 2.5,
+  "rules": {
+   "track": 0.2,
+   "clearance": 0.15,
+   "source": "project"
+  },
+  "poured_nets": [
+   "+3V3",
+   "GND"
+  ],
+  "sides": [
+   {
+    "part": "U1",
+    "side": "left",
+    "footprint_side": "left",
+    "faces": "-x",
+    "pins": [
+     "A1",
+     "R1"
+    ],
+    "signals": 15,
+    "local": 0,
+    "poured": 12,
+    "unconnected": 28,
+    "gaps_state": "clear",
+    "gaps": [],
+    "fans": [
+     {
+      "to": "U4",
+      "signals": 7,
+      "pins": [
+       "D2",
+       "M2"
+      ],
+      "in_fan": []
+     },
+     {
+      "to": "J3",
+      "signals": 3,
+      "pins": [
+       "N2",
+       "P2"
+      ],
+      "in_fan": [
+       {
+        "ref": "U2",
+        "crosses": 3
+       },
+       {
+        "ref": "Y1",
+        "crosses": 2
+       },
+       {
+        "ref": "C20",
+        "crosses": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "part": "U1",
+    "side": "top",
+    "footprint_side": "top",
+    "faces": "-y",
+    "pins": [
+     "A2",
+     "A14"
+    ],
+    "signals": 9,
+    "local": 0,
+    "poured": 4,
+    "unconnected": 32,
+    "gaps_state": "clear",
+    "gaps": [],
+    "fans": [
+     {
+      "to": "U4",
+      "signals": 7,
+      "pins": [
+       "A5",
+       "C12"
+      ],
+      "in_fan": [
+       {
+        "ref": "C30",
+        "crosses": 1
+       },
+       {
+        "ref": "C31",
+        "crosses": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "part": "U1",
+    "side": "right",
+    "footprint_side": "right",
+    "faces": "+x",
+    "pins": [
+     "A15",
+     "R15"
+    ],
+    "signals": 11,
+    "local": 0,
+    "poured": 5,
+    "unconnected": 39,
+    "gaps_state": "clear",
+    "gaps": [],
+    "fans": [
+     {
+      "to": "U4",
+      "signals": 6,
+      "pins": [
+       "H14",
+       "L15"
+      ],
+      "in_fan": [
+       {
+        "ref": "C36",
+        "crosses": 3
+       },
+       {
+        "ref": "C15",
+        "crosses": 2
+       },
+       {
+        "ref": "C30",
+        "crosses": 2
+       },
+       {
+        "ref": "C13",
+        "crosses": 1
+       },
+       {
+        "ref": "C34",
+        "crosses": 1
+       },
+       {
+        "ref": "C35",
+        "crosses": 1
+       },
+       {
+        "ref": "C25",
+        "crosses": 0
+       },
+       {
+        "ref": "C31",
+        "crosses": 0
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "part": "U1",
+    "side": "bottom",
+    "footprint_side": "bottom",
+    "faces": "+y",
+    "pins": [
+     "R2",
+     "R14"
+    ],
+    "signals": 23,
+    "local": 0,
+    "poured": 5,
+    "unconnected": 17,
+    "gaps_state": "clear",
+    "gaps": [],
+    "fans": [
+     {
+      "to": "U4",
+      "signals": 18,
+      "pins": [
+       "M6",
+       "R12"
+      ],
+      "in_fan": [
+       {
+        "ref": "C25",
+        "crosses": 2
+       },
+       {
+        "ref": "C30",
+        "crosses": 2
+       },
+       {
+        "ref": "C31",
+        "crosses": 0
+       },
+       {
+        "ref": "C34",
+        "crosses": 0
+       }
+      ]
+     },
+     {
+      "to": "J3",
+      "signals": 5,
+      "pins": [
+       "R2",
+       "P4"
+      ],
+      "in_fan": [
+       {
+        "ref": "C20",
+        "crosses": 1
+       },
+       {
+        "ref": "R4",
+        "crosses": 1
+       },
+       {
+        "ref": "R5",
+        "crosses": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "part": "U4",
+    "side": "left",
+    "footprint_side": "left",
+    "faces": "-x",
+    "pins": [
+     "1",
+     "27"
+    ],
+    "signals": 20,
+    "local": 0,
+    "poured": 7,
+    "unconnected": 0,
+    "gaps_state": "listed",
+    "gaps": [
+     {
+      "between": [
+       "C24",
+       "C27"
+      ],
+      "at": [
+       138.195,
+       80.55
+      ],
+      "width_mm": 4.88,
+      "need": 3,
+      "need_mm": 1.2,
+      "fit": 13,
+      "pins": [
+       "2",
+       "4",
+       "5"
+      ],
+      "fits": true
+     },
+     {
+      "between": [
+       "C27",
+       "C22"
+      ],
+      "at": [
+       138.195,
+       86.3
+      ],
+      "width_mm": 5.38,
+      "need": 5,
+      "need_mm": 1.9,
+      "fit": 14,
+      "pins": [
+       "7",
+       "8",
+       "10",
+       "11",
+       "13"
+      ],
+      "fits": true
+     },
+     {
+      "between": [
+       "C22",
+       "C23"
+      ],
+      "at": [
+       139.695,
+       95.55
+      ],
+      "width_mm": 11.88,
+      "need": 12,
+      "need_mm": 4.35,
+      "fit": 33,
+      "pins": [
+       "15",
+       "16",
+       "17",
+       "18",
+       "19",
+       "20",
+       "21",
+       "22",
+       "23",
+       "24",
+       "25",
+       "26"
+      ],
+      "fits": true
+     }
+    ],
+    "fans": [
+     {
+      "to": "U1",
+      "signals": 20,
+      "pins": [
+       "2",
+       "26"
+      ],
+      "in_fan": [
+       {
+        "ref": "C30",
+        "crosses": 2
+       },
+       {
+        "ref": "C31",
+        "crosses": 1
+       },
+       {
+        "ref": "C25",
+        "crosses": 0
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "part": "U4",
+    "side": "right",
+    "footprint_side": "right",
+    "faces": "+x",
+    "pins": [
+     "54",
+     "28"
+    ],
+    "signals": 18,
+    "local": 0,
+    "poured": 7,
+    "unconnected": 2,
+    "gaps_state": "listed",
+    "gaps": [
+     {
+      "between": [
+       "open",
+       "C26"
+      ],
+      "at": [
+       154.175,
+       78.081
+      ],
+      "width_mm": 3.819,
+      "need": 1,
+      "need_mm": 0.5,
+      "fit": 10,
+      "pins": [
+       "53"
+      ],
+      "open": true,
+      "fits": true
+     },
+     {
+      "between": [
+       "C26",
+       "C35"
+      ],
+      "at": [
+       154.175,
+       81.55
+      ],
+      "width_mm": 1.88,
+      "need": 2,
+      "need_mm": 0.85,
+      "fit": 4,
+      "pins": [
+       "51",
+       "50"
+      ],
+      "fits": true
+     },
+     {
+      "between": [
+       "C35",
+       "C36"
+      ],
+      "at": [
+       154.175,
+       83.8
+      ],
+      "width_mm": 1.38,
+      "need": 2,
+      "need_mm": 0.85,
+      "fit": 3,
+      "pins": [
+       "48",
+       "47"
+      ],
+      "fits": true
+     },
+     {
+      "between": [
+       "C36",
+       "C34"
+      ],
+      "at": [
+       154.175,
+       85.8
+      ],
+      "width_mm": 1.38,
+      "need": 1,
+      "need_mm": 0.5,
+      "fit": 3,
+      "pins": [
+       "45"
+      ],
+      "fits": true
+     },
+     {
+      "between": [
+       "C34",
+       "C25"
+      ],
+      "at": [
+       154.675,
+       87.8
+      ],
+      "width_mm": 1.38,
+      "need": 2,
+      "need_mm": 0.85,
+      "fit": 3,
+      "pins": [
+       "44",
+       "42"
+      ],
+      "fits": true
+     },
+     {
+      "between": [
+       "C25",
+       "C30"
+      ],
+      "at": [
+       154.175,
+       90.55
+      ],
+      "width_mm": 2.88,
+      "need": 2,
+      "need_mm": 0.85,
+      "fit": 7,
+      "pins": [
+       "39",
+       "38"
+      ],
+      "fits": true
+     },
+     {
+      "between": [
+       "C30",
+       "C31"
+      ],
+      "at": [
+       154.175,
+       93.3
+      ],
+      "width_mm": 1.38,
+      "need": 2,
+      "need_mm": 0.85,
+      "fit": 3,
+      "pins": [
+       "37",
+       "35"
+      ],
+      "fits": true
+     },
+     {
+      "between": [
+       "C31",
+       "open"
+      ],
+      "at": [
+       153.69,
+       98.519
+      ],
+      "width_mm": 7.819,
+      "need": 6,
+      "need_mm": 2.25,
+      "fit": 21,
+      "pins": [
+       "34",
+       "33",
+       "32",
+       "31",
+       "30",
+       "29"
+      ],
+      "open": true,
+      "fits": true
+     }
+    ],
+    "fans": [
+     {
+      "to": "U1",
+      "signals": 18,
+      "pins": [
+       "53",
+       "29"
+      ],
+      "in_fan": [
+       {
+        "ref": "C30",
+        "crosses": 3
+       },
+       {
+        "ref": "C36",
+        "crosses": 3
+       },
+       {
+        "ref": "C15",
+        "crosses": 2
+       },
+       {
+        "ref": "C25",
+        "crosses": 2
+       },
+       {
+        "ref": "C13",
+        "crosses": 1
+       },
+       {
+        "ref": "C34",
+        "crosses": 1
+       },
+       {
+        "ref": "C35",
+        "crosses": 1
+       },
+       {
+        "ref": "C31",
+        "crosses": 0
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "part": "J1",
+    "side": "top",
+    "footprint_side": "top",
+    "faces": "-y",
+    "pins": [
+     "A1",
+     "B1"
+    ],
+    "signals": 6,
+    "local": 0,
+    "poured": 4,
+    "unconnected": 2,
+    "gaps_state": "clear",
+    "gaps": []
+   },
+   {
+    "part": "U3",
+    "side": "left",
+    "footprint_side": "left",
+    "faces": "-x",
+    "pins": [
+     "1",
+     "3"
+    ],
+    "signals": 2,
+    "local": 0,
+    "poured": 1,
+    "unconnected": 0,
+    "gaps_state": "listed",
+    "gaps": [
+     {
+      "between": [
+       "open",
+       "L1"
+      ],
+      "at": [
+       158.66,
+       110.438
+      ],
+      "width_mm": 6.775,
+      "need": 2,
+      "need_mm": 0.85,
+      "fit": 18,
+      "pins": [
+       "1",
+       "3"
+      ],
+      "open": true,
+      "fits": true
+     }
+    ]
+   },
+   {
+    "part": "U3",
+    "side": "right",
+    "footprint_side": "right",
+    "faces": "+x",
+    "pins": [
+     "6",
+     "4"
+    ],
+    "signals": 3,
+    "local": 0,
+    "poured": 0,
+    "unconnected": 0,
+    "gaps_state": "listed",
+    "gaps": [
+     {
+      "between": [
+       "open",
+       "R1"
+      ],
+      "at": [
+       161.655,
+       110.265
+      ],
+      "width_mm": 6.43,
+      "need": 3,
+      "need_mm": 1.7,
+      "fit": 17,
+      "pins": [
+       "6",
+       "5",
+       "4"
+      ],
+      "open": true,
+      "fits": true
+     }
+    ]
+   }
+  ],
+  "via_room": {
+   "needs_via": 134,
+   "blocked": [],
+   "reach_mm": 1.0,
+   "via": [
+    0.6,
+    0.3
+   ]
+  },
+  "power_pins": [
+   {
+    "pin": "U1.P1",
+    "net": "VDDA",
+    "enclosed": true,
+    "via_room": true,
+    "nearest": "L1.2",
+    "dist_mm": 9.22
+   },
+   {
+    "pin": "U1.R1",
+    "net": "VDDA",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "L1.2",
+    "dist_mm": 8.422
+   },
+   {
+    "pin": "U1.E11",
+    "net": "VCAP_2",
+    "enclosed": false,
+    "via_room": false,
+    "nearest": "C29.1",
+    "dist_mm": 21.116
+   },
+   {
+    "pin": "U1.L11",
+    "net": "VCAP_1",
+    "enclosed": true,
+    "via_room": false,
+    "nearest": "C28.1",
+    "dist_mm": 11.43
+   },
+   {
+    "pin": "U4.3",
+    "net": "+3V3",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U4.6",
+    "net": "GND",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U4.9",
+    "net": "+3V3",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U4.12",
+    "net": "GND",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U4.14",
+    "net": "+3V3",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U4.52",
+    "net": "GND",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U4.49",
+    "net": "+3V3",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U4.46",
+    "net": "GND",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U4.43",
+    "net": "+3V3",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "J1.A4",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "U2.3",
+    "dist_mm": 32.518
+   },
+   {
+    "pin": "J1.B9",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "U2.3",
+    "dist_mm": 32.518
+   },
+   {
+    "pin": "J1.A9",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "U2.3",
+    "dist_mm": 30.641
+   },
+   {
+    "pin": "J1.B4",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "U2.3",
+    "dist_mm": 30.641
+   },
+   {
+    "pin": "U3.2",
+    "net": "GND",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U3.5",
+    "net": "VBUS",
+    "enclosed": true,
+    "via_room": true,
+    "nearest": "C32.1",
+    "dist_mm": 4.038
+   }
+  ],
+  "pin_order": [
+   {
+    "ic": "U1",
+    "with": "U4",
+    "shared_nets": 38,
+    "ic_pins": [
+     "A5",
+     "R12"
+    ],
+    "crossings": 243,
+    "by_rotation": {
+     "0": 243,
+     "90": 365,
+     "180": 351,
+     "270": 226
+    },
+    "forced": 208,
+    "crossing_nets": {
+     "SD_BA0": 22,
+     "SD_BA1": 20,
+     "SD_DQ4": 19,
+     "SD_A2": 16,
+     "SD_DQ7": 16,
+     "SD_DQ9": 16
+    },
+    "detour": [
+     "SD_BA0",
+     "SD_BA1",
+     "SD_DQ4",
+     "SD_CKE",
+     "SD_NCAS",
+     "SD_NCS"
+    ],
+    "forced_by": [
+     "SD_NCS",
+     "SD_NCAS",
+     "SD_LDQM",
+     "SD_A9",
+     "SD_DQ8",
+     "SD_DQ9"
+    ],
+    "rotate": {
+     "ref": "U4",
+     "by_deg": 270,
+     "crossings": 226,
+     "d_length_mm": 41.731
+    }
+   },
+   {
+    "ic": "U1",
+    "with": "J3",
+    "shared_nets": 8,
+    "ic_pins": [
+     "N2",
+     "R3"
+    ],
+    "crossings": 4,
+    "by_rotation": {
+     "0": 4,
+     "180": 23
+    },
+    "forced": 4,
+    "crossing_nets": {
+     "PA3": 2,
+     "PA6": 2,
+     "PA0": 1,
+     "PA1": 1,
+     "PA4": 1,
+     "PA5": 1
+    },
+    "detour": [
+     "PA3",
+     "PA0",
+     "PA5"
+    ]
+   },
+   {
+    "ic": "U1",
+    "with": "J2",
+    "shared_nets": 3,
+    "ic_pins": [
+     "J1",
+     "A15"
+    ],
+    "crossings": 1,
+    "by_rotation": {
+     "0": 1,
+     "180": 2
+    },
+    "forced": 0,
+    "crossing_nets": {
+     "SWCLK": 1,
+     "SWDIO": 1
+    },
+    "detour": [
+     "SWCLK"
+    ]
+   }
+  ]
+ }
+}

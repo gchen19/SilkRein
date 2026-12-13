@@ -1,0 +1,74 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "cs_local_routing",
+  "modality": "schematic",
+  "left": "head",
+  "right": "old",
+  "control": false
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "cs_two_sheet",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "rp2040_min",
+  "modality": "schematic",
+  "left": "head",
+  "right": "old",
+  "control": false
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "cs_mixed",
+  "modality": "schematic",
+  "left": "head",
+  "right": "old",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "cs_power_rail",
+  "modality": "schematic",
+  "left": "old",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "cs_mixed",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "cs_local_routing",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "cs_power_rail",
+  "modality": "schematic",
+  "left": "old",
+  "right": "old",
+  "control": true
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "cs_two_sheet",
+  "modality": "schematic",
+  "left": "head",
+  "right": "old",
+  "control": false
+ }
+}

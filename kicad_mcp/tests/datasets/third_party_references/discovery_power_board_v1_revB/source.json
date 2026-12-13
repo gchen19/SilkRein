@@ -1,0 +1,194 @@
+{
+ "name": "discovery_power_board_v1_revB",
+ "issue": 2296,
+ "repo": "https://github.com/opencomputeproject/Discovery",
+ "commit": "08f154af27b520dd7965c294b10c17d1b1fa53f1",
+ "commit_date": "2019-04-18",
+ "subdir": "electrical/power_board_v1_revB",
+ "kicad_version_of_source": "5.0.1 (board 20171130, legacy EESchema Schematic File Version 4 + -cache.lib)",
+ "vendored": false,
+ "license": {
+  "summary": "Hardware design files are NOT MIT. licenses/README.md at this commit: CAD/EDA contributions are under the OWF Contributor License Agreement 1.0 (licenses/CLA.md); only software and documentation are MIT (licenses/OSI_MIT.md).",
+  "hardware": "OWF CLA 1.0 copyright grant (licenses/CLA.md section 2.1); attribution required (section 2.2)",
+  "software_and_docs": "MIT (licenses/OSI_MIT.md)",
+  "policy": "Raw files are fetched at the pinned commit into a local cache and sha256-verified; none are committed. Only measured numbers derived from them are stored here.",
+  "attribution": "Open Compute Project, Discovery rack power board v1 revB (opencomputeproject/Discovery @ 08f154a)"
+ },
+ "files": [
+  {
+   "path": "electrical/power_board_v1_revB/design_files/discovery-cache.lib",
+   "size": 2718,
+   "sha256": "a8ed4e5508a3e63049e6b183b9f28e4d18ddb965c847669716ffa9952afe74fe"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/design_files/discovery.kicad_pcb",
+   "size": 105316,
+   "sha256": "3adba20ec4fcc610d07415484737a6866c7743691325640fb807018a19e74c93"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/design_files/discovery.net",
+   "size": 10130,
+   "sha256": "2724dca889462681d8711e98f124bd41ea6c04fd16594d8ab3b1a28ba13af772"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/design_files/discovery.pretty/201842-1040.kicad_mod",
+   "size": 1352,
+   "sha256": "789730b3219de1b2959af3acb093fb10924f58d955d3614ef3e0f632aa01cae4"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/design_files/discovery.pretty/CONN_02x03_4.2mm.kicad_mod",
+   "size": 1811,
+   "sha256": "3d9c274367b9f3df169704e0d2d0370a1803e7021a98321874e842e5a8c54ba9"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/design_files/discovery.pretty/CONN_02x04_4.2mm.kicad_mod",
+   "size": 1954,
+   "sha256": "3e8a4077ddd036833ad93f0a7f15855340425cfc13379174b70e25e1216b56b0"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/design_files/discovery.pretty/FixingPoint_Plated_Hole_D4.0mm.kicad_mod",
+   "size": 716,
+   "sha256": "589e1ab520081b20ecd6e995cdc2b362925f75869a67b2c34abfd9388c1e12bb"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/design_files/discovery.pretty/fixing_hole.kicad_mod",
+   "size": 441,
+   "sha256": "018ba8bf8a29cbb9bf36c7597de24fd7033c8ba2a96bf66aa5a01bc68199d067"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/design_files/discovery.pro",
+   "size": 747,
+   "sha256": "45bd685abef5de7ed3ed2aaaeeb51197eb88d9f355e36aed83812007af1eb027"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/design_files/discovery.sch",
+   "size": 16400,
+   "sha256": "e1f5dd3634042fa10cb921f33926f3d146da9829aee19174037750ad9a85a07c"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/BOM discovery v1 revB.xlsx",
+   "size": 18626,
+   "sha256": "c75b3e649e40c533afe338967af58855a690577eb0e224a7e969944862712535"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/carac PCB discovery v1 revB.xlsx",
+   "size": 9954,
+   "sha256": "c15112ebdda3a81fb2b3a8d683732a056ea6c380fb6d549d0d90d016a24545f5"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/drill/discovery-NPTH-drl_map.ps",
+   "size": 15883,
+   "sha256": "831927acb2d3d06cfd6e7596dc4ec06ef2a581a7fdee77b48adf0614a4dae57b"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/drill/discovery-NPTH.drl",
+   "size": 324,
+   "sha256": "d96a7aa7b4e2fed9bfdfa0cb6403355f7d25fc9aba2a691b9b80073d25062128"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/drill/discovery-PTH-drl_map.ps",
+   "size": 34423,
+   "sha256": "b5d5aba2dd32b781d1cf54488de51933b51920e6395d5002b6a69c7624666981"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/drill/discovery-PTH.drl",
+   "size": 962,
+   "sha256": "2adea976d355c7321e5560124d1d925517bfac7732fff2cb65e240e0132576ca"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-B.Adhes.gbr",
+   "size": 500,
+   "sha256": "b1cc7d5ca6d42b23d750b304ff8eb7eac09330fa88cb0f3b9a960b0d4d692dd5"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-B.CrtYd.gbr",
+   "size": 468,
+   "sha256": "d135fb0007b0899051169e45fa7f371b8e9e0d89315e8085e756ccb031c092d6"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-B.Cu.gbr",
+   "size": 74408,
+   "sha256": "4db0a173f3011700db3f98195962a19894104d40112285bbf1cf1378a3eb8664"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-B.Fab.gbr",
+   "size": 471,
+   "sha256": "7d5c707f32ece5795b4de7dbf1f2852688db62521d047a7d681c2e85eaee3094"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-B.Mask.gbr",
+   "size": 69122,
+   "sha256": "bf8099f7317db58442f0630957040b67dc9dee7e48ca5cb0007641e699db253f"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-B.Paste.gbr",
+   "size": 501,
+   "sha256": "77a295943bad64c4d067dcd5c96b929be4c0c763eac1e4ee22f66f3a2cb4a332"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-B.SilkS.gbr",
+   "size": 502,
+   "sha256": "d55bdbb8d8485bbde2b739041cecb012ee01fd68bfe57b5a86fdadf216ac559b"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-Edge.Cuts.gbr",
+   "size": 868,
+   "sha256": "d80bbcca6045c2511a88146af399f53f70264cc1e061bf3ef85ae58fdd3e9a11"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-F.Adhes.gbr",
+   "size": 500,
+   "sha256": "78bb779c96b18702414708d26990e5a934cc7b44cf6d7a6a86ae77e7c9a61778"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-F.CrtYd.gbr",
+   "size": 2762,
+   "sha256": "e84075e89aebb95eb14fb40fbcada9217b169dd50f7abd80c0cb96d7a8e53952"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-F.Cu.gbr",
+   "size": 71265,
+   "sha256": "a502dc2fd593e6c83d354867ed7f2b6a52c295867865825f1ad40bf10ae964af"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-F.Fab.gbr",
+   "size": 52898,
+   "sha256": "b61c4356fe3677383f38cec4083054a0afba6c04c6eeb96e9a38bed6680b6336"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-F.Mask.gbr",
+   "size": 69122,
+   "sha256": "515cc85b4825d3039fc3f77ed74e00e697eb74ac7516d25b9920f4a9896650da"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-F.Paste.gbr",
+   "size": 501,
+   "sha256": "85303459bc34c85f6d1ac0fa6abc545b56253f08aa6cef395bcf7a6c2d43a6be"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/gerber/discovery-F.SilkS.gbr",
+   "size": 21065,
+   "sha256": "36ef63639106240d3761ce18a846d7dea8e56aa98736d127d5287b2a9890f538"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/netlist discovery v1 revB.xlsx",
+   "size": 16021,
+   "sha256": "779db6068483d8cfcd8ba3092b801a8cc40338cd400e2f175805ab7dc0a9b26c"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/schematic discovery v1 revB.pdf",
+   "size": 24499,
+   "sha256": "22201767914275f160fa9f7fa5625101ed61d69f9bf8cfd1cc9ddc767faaab21"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/stackup discovery v1 revB.xlsx",
+   "size": 8832,
+   "sha256": "5c3b66753491cac38a2a1c949f714b00995f74b5d42d6343864d15d10c942ee2"
+  },
+  {
+   "path": "electrical/power_board_v1_revB/production_files/top implantation discovery v1 revB.pdf",
+   "size": 7555,
+   "sha256": "a8042b998b1dd534a5bdb1fc9cf759992ba68d28045e5670b019304ba14fac01"
+  }
+ ]
+}

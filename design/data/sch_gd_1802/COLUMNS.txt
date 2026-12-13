@@ -1,0 +1,67 @@
+#1802 step 1 -- drawn-ink verification of the caption ruler
+(detect_wire_through_caption, #1289) on the 101 routine golden sheets emitted
+at their recorded combos by the #1781 census. MEASUREMENT ONLY -- no product
+code was changed, no lens or flag was flipped, no golden regenerated.
+
+Sheets scored (NOT re-emitted):
+  <session scratchpad>/1781/sch/*.kicad_sch  (101 files, origin/main @461ac514)
+Scoring tree: worktree fix/1802-sch-scorer-47-hard-label-over @ ed113f45
+  (== main; per-fixture lex reproduces the #1781 caption_ruler run exactly,
+   0 mismatches on 101 fixtures).
+
+ORACLE.  `kicad-cli sch export svg` draws each glyph as stroked <path>
+polylines inside <g class="stroked-text"><desc>TEXT</desc>...</g>, and each
+wire as its own two-point <path>; the enclosing <g style> carries the pen
+width (0.1524 mm for both wires and field text) and linecap=round.  The real
+shared ink is the AREA of (wire capsule) n (union of glyph capsules),
+integrated on a 0.004 mm grid (area quantum 1.6e-5 mm2).  scripts/svg_ink.py.
+Positive control (scripts/control_1802.py): a purpose-built sheet where a wire
+is driven through the middle of "HELLO" reads 0.06818 mm2 (= ~3 stroke
+crossings x 0.1524^2), the same wire moved into the leading side bearing reads
+0.00000 with +0.0501 mm clearance, and one below the baseline 0.00000 /
++0.9181 mm.  Every one of the 48 wires was matched to its DRAWN path at
+distance 0.0000 mm and colour #009600 (KiCad's wire colour).
+
+hard_label_over_annotation_verdicts.csv -- one row per HARD
+`label_over_annotation` the caption ruler reports (48; see the report for why
+the #1781 census said 47).
+  scorer_area_mm2   the area the scorer prices (bbox n bbox)
+  svg_ink_mm2       REAL shared ink between the drawn wire and the drawn glyphs
+  pen_clearance_mm  centreline gap minus both pen half-widths; >0 = no contact
+  across_frac_box   where the wire centreline sits ACROSS the scorer's caption
+                    box (0 = leading edge, 1 = trailing edge)
+  across_frac_ink   the same fraction measured on the DRAWN ink bbox; <0 or >1
+                    means the wire is entirely outside the glyphs
+  verdict           REAL (ink > 0) | BORDERLINE (ink 0, clearance < 0.05 mm,
+                    i.e. under half a pixel at 300 dpi) | PHANTOM (ink 0,
+                    clearance >= 0.05 mm)
+
+nearmiss_body_x_caption.csv -- the 5 body x caption grazes the shipped ruler
+DEMOTES to cosmetic (all under DEFAULT_COSMETIC_AREA_THRESHOLD_MM2 = 0.5).
+Body ink = the #840000 strokes (paths AND <rect> outlines) inside the body's
+bbox, pen 0.254 mm.
+
+soft_annotation_over_annotation.csv -- the 14 SOFT text x text stacks the same
+re-score surfaces (detect_annotation_stack), measured glyph-on-glyph.
+
+Renders: kicad_mcp/renders/schematic/2026-09-29/1802-ink-verify/
+  <name>.raw.png    2400 dpi crop, 3x LANCZOS, exactly what KiCad draws
+  <name>.boxed.png  the same crop + the scorer's caption bbox (RED) and the
+                    wire / body / second-text bbox (BLUE / GREEN)
+  MONTAGE_*.png     contact sheets by verdict; INDEX.md is the map
+
+CORRECTION LOG
+* 2026-09-29: the first pass of svg_ink.parse_svg honoured only the enclosing
+  <g style> pen and ignored a per-ELEMENT style="" override. KiCad writes symbol
+  graphics that carry their own width on the <path> itself -- a Device:C plate is
+  stroke-width 0.508 mm inside a 0.1524 mm group -- so the crystal near-misses
+  were first measured 3.3x thin (0.0562 mm2, since corrected to 0.10154).
+  Wires and Reference/Value text ARE group-styled, so the 48 wire x caption
+  verdicts are unchanged by the fix (37 zero-ink / 11 non-zero before and after).
+  nearmiss_body_x_caption.csv now also uses the body's PER-STROKE pen.
+* 2026-09-29 (step 2, the detector fixes): rescore_1802.json ships WITHOUT its
+  244 `sub_threshold_graze` hits (444 -> 62 findings, 351 KB -> 58 KB). They are
+  the cosmetic population, not the evidence for any verdict here; the five
+  body x caption grazes among them are distilled in nearmiss_body_x_caption.csv
+  with their measured ink. Re-run scripts/rescore_1802.py to regenerate the full
+  file. Nothing else in this directory was edited.

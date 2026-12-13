@@ -1,0 +1,4 @@
+{
+ "b1_pair_19": "In RIGHT the ANT label sits at the end of pin 1's wire, so it clearly belongs to that net. In LEFT the label is set apart from the short wire stub and sits level with pin 2, so it could be read as attached to the wrong pin.",
+ "b1_pair_21": "The two drawings look essentially identical: block placement, part positions, wiring and label placement match, and I can't find a difference in connectivity clarity, text legibility or organisation."
+}

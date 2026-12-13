@@ -1,0 +1,114 @@
+{
+ "caps": 6,
+ "supply_via_within_pitch_of_ball": 3,
+ "supply_has_via": 6,
+ "ground_has_via": 4,
+ "rows": {
+  "C1": {
+   "supply": {
+    "pad": "1",
+    "net": "+3V3",
+    "vias": 2,
+    "bcu_track_mm": 4.774,
+    "via_to_ball_mm": 2.043,
+    "within_pitch": false,
+    "via_to_pad_mm": 1.256
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 1,
+    "bcu_track_mm": 2.259,
+    "via_to_pad_mm": 2.095
+   }
+  },
+  "C2": {
+   "supply": {
+    "pad": "1",
+    "net": "+3V3",
+    "vias": 2,
+    "bcu_track_mm": 7.627,
+    "via_to_ball_mm": 2.0,
+    "within_pitch": false,
+    "via_to_pad_mm": 1.976
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 0,
+    "bcu_track_mm": 1.766
+   }
+  },
+  "C3": {
+   "supply": {
+    "pad": "1",
+    "net": "+3V3",
+    "vias": 2,
+    "bcu_track_mm": 7.627,
+    "via_to_ball_mm": 0.0,
+    "within_pitch": true,
+    "via_to_pad_mm": 0.177
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 1,
+    "bcu_track_mm": 7.485,
+    "via_to_pad_mm": 6.11
+   }
+  },
+  "C4": {
+   "supply": {
+    "pad": "1",
+    "net": "+3V3",
+    "vias": 2,
+    "bcu_track_mm": 4.994,
+    "via_to_ball_mm": 0.658,
+    "within_pitch": false,
+    "via_to_pad_mm": 0.351
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 1,
+    "bcu_track_mm": 2.259,
+    "via_to_pad_mm": 0.0
+   }
+  },
+  "C5": {
+   "supply": {
+    "pad": "1",
+    "net": "+3V3",
+    "vias": 2,
+    "bcu_track_mm": 4.774,
+    "via_to_ball_mm": 0.0,
+    "within_pitch": true,
+    "via_to_pad_mm": 0.637
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 1,
+    "bcu_track_mm": 7.485,
+    "via_to_pad_mm": 7.359
+   }
+  },
+  "C7": {
+   "supply": {
+    "pad": "1",
+    "net": "VDDA",
+    "vias": 1,
+    "bcu_track_mm": 0,
+    "via_to_ball_mm": 0.0,
+    "within_pitch": true,
+    "via_to_pad_mm": 0.125
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 0,
+    "bcu_track_mm": 0.042
+   }
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "part_number": "SN7400N",
+  "manufacturer": "Texas Instruments",
+  "year": 1974,
+  "package_family": "DIP-14",
+  "pin_count": 14,
+  "tier": "through_hole",
+  "edge_case_tags": [
+    "scanned_bitmap",
+    "mixed_units",
+    "no_pin_function_labels"
+  ],
+  "datasheet_url_hint": "https://www.ti.com/lit/ds/symlink/sn7400.pdf",
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Classic quad-NAND. Pin table typically says 'Input A1' / 'Output Y1' in plain English \u2014 not explicit digital_io. Agent should be able to infer from logic gate context."
+}

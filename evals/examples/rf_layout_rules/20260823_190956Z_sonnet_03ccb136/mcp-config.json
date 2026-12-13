@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "kicad": {
+      "command": "/tmp/scratch",
+      "args": [
+        "/tmp/scratch"
+      ],
+      "env": {
+        "KICAD_MCP_CALL_LOG": "/tmp/scratch"
+      }
+    }
+  }
+}

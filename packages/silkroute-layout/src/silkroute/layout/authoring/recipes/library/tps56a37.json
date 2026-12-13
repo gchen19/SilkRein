@@ -1,0 +1,68 @@
+{
+  "_loop_orient_trial": "#1511 — +11.6 % enclosed hot-loop area (8.1074->7.1649 mm2) and -2.1 % perimeter, side agreement UNCHANGED, placement-bound 0->0. This is #1404's own fixture: the C2 180-degree flip no seed-time rule can find.",
+  "loop_orient_trial": true,
+  "_status": "DRAFT 2026-06-16 — provenance + recipe + spec + cleaned LCSC footprint + scaffold. NO gold board yet. For review. See design/datasheet_corpus_expansion_2026-06-16.md §6.",
+  "_comment": "TPS56A37 — 4.5-28V input, 10A synchronous BUCK converter in a TI HotRod (flip-chip-on-leadframe) VQFN-HR-10. First HotRod part + first plain high-current buck in the corpus. The HotRod twist: there is NO single central thermal pad — the 'thermal pad' is EXPOSED POWER PINS (SW=6, PGND=9 are oversized exposed lands that double as the thermal/current path). The critical loop in a buck is the INPUT loop (Cin -> HS FET -> LS FET -> PGND), so hot_loop = VIN/PGND (NOT VOUT/PGND like the boost parts). Provenance: SLVSHC9 datasheet, Pin Functions Table 4-1 (p3) + Layout §7.4.1 (p20) + Fig 7-18 (p21) + land pattern/paste (p27-28).",
+  "_rank_wrap_note": "#1372 — this recipe's side_hint row overflows the courtyard corners; radial rank-wrapping packs it far tighter than the default edge relax. Opt-in, MEASURED: see design/rank_wrap_per_recipe_2026-09-04.md.",
+  "rank_wrap_overflow": true,
+  "name": "TPS56A37 synchronous buck (HotRod)",
+  "part_match": { "value_regex": "TPS56A37" },
+  "_provenance": {
+    "datasheet_pdf": "tests/datasets/hand_authored_references/tps56a37/datasheet.pdf (= tests/datasets/tps56a37.pdf), TI SLVSHC9",
+    "pinout": "p3 Table 4-1: EN=1, FB=2, AGND=3, PG=4, SS=5, SW=6 (exposed land), BOOT=7, VIN=8, PGND=9 (exposed land), MODE=10. No center thermal pad — SW(6)/PGND(9) ARE the exposed power lands (paste p28: 'PADS 6 and 9: 89% PRINTED COVERAGE BY AREA').",
+    "input_loop": "p20 #4 'Place the input capacitor and output capacitor as close to the device as possible to minimize trace impedance' + #7 'Do not allow switching current to flow under the device' (HotRod input-loop emphasis)",
+    "sw_node": "p20 #6 'Keep the SW trace as physically short and wide as practical to minimize radiated emissions'",
+    "thermal_pgnd_vias": "p20 #3 'Put at least two vias for PGND pad for better thermal performance' (thermal vias under PGND pin 9, NOT a center pad)",
+    "wide_power": "p20 #2 'Make VIN and PGND traces as wide as possible to reduce trace impedance. The wide areas are also of advantage from the view point of heat dissipation'",
+    "fb_keepout": "p20 #10 'Keep the voltage feedback loop away from the high-voltage switching trace' + #8 'Keep the SS trace as far as possible to SW trace'",
+    "stackup_starground": "p20 #1 four-layer 2-1-1-2oz + #13 'Inner layer 1 is PGND and AGND with the single point net tie' + #14 'Inner layer 2 is PGND for better heat dissipation'",
+    "footprint": "tests/datasets/hand_authored_references/tps56a37/footprints/VQFN-HR-10_TPS56A37.kicad_mod — cleaned from LCSC C22392669 (matched 'TI TPS56A37RPAR'). Pads 1-4 carry per-pad 90deg rotation; footprint_to_catalog_entry applies it correctly (no real overlap; the generate_part validator's overlap warning is a rotation-blind FALSE POSITIVE). Caveat: pad 8 (VIN custom polygon) degrades to a tiny size in the catalog entry — fidelity TODO."
+  },
+  "pin_map": {
+    "VIN": "8",
+    "SW": "6",
+    "FB": "2",
+    "PGND": "9",
+    "AGND": "3",
+    "EN": "1",
+    "BOOT": "7",
+    "SS": "5",
+    "MODE": "10",
+    "PG": "4"
+  },
+  "companions": [
+    { "net_role": "VIN",  "role": "decouple", "side": "near", "max_dist_mm": 1.0, "order": 0, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "VIN",  "role": "bulk",     "side": "near", "max_dist_mm": 2.0, "order": 1, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "SW",   "role": "inductor", "side": "near", "max_dist_mm": 2.0, "side_hint": "S" },
+    { "net_role": "VOUT", "role": "output",   "side": "near", "max_dist_mm": 2.0, "gnd_stitch": true, "side_hint": "S" },
+    { "net_role": "FB",   "role": "resistor", "side": "near", "max_dist_mm": 1.5, "order": 0, "side_hint": "N" },
+    { "net_role": "BOOT", "role": "boot",     "side": "near", "max_dist_mm": 1.0, "side_hint": "S" },
+    { "net_role": "SS",   "role": "decouple", "side": "near", "max_dist_mm": 1.5, "side_hint": "N" }
+  ],
+  "hot_loop": ["VIN", "PGND"],
+  "wide_nets": [
+    { "net_role": "VIN",  "inner_layer": false, "width_mm": 0.6 },
+    { "net_role": "SW",   "inner_layer": false, "width_mm": 0.4 },
+    { "net_role": "VOUT", "inner_layer": false, "width_mm": 0.6 }
+  ],
+  "keepout": { "aggressor": "SW", "victims": ["FB", "SS"] },
+  "pours": [
+    { "net_role": "PGND", "layers": ["In1.Cu", "B.Cu"] }
+  ],
+  "_thermal_note": "HotRod / flip-chip: the 'thermal pad' is the EXPOSED POWER PINS SW(6) + PGND(9), not a central exposed pad. Thermal vias go under the PGND pin-9 land (p20 #3 'at least two vias'), NOT under a center pad — and switching current must NOT flow under the device (p20 #7). This fires BOTH gates of the §1b split: the loop-via gate (4-layer inner PGND plane + buck input commutation loop) AND a thermal aspect (PGND-pin land vias) — but neither is the textbook center-pad field. A distinct via archetype: vias under an exposed POWER PIN. See design/strategic_via_stamping_scoping_2026-06-16.md §1b.",
+  "_ground_note": "Star ground: AGND(3) and PGND(9) joined by a SINGLE-POINT net tie on inner layer 1 (p20 #13). Two inner layers are PGND (#13/#14). In this DRAFT spec AGND is merged into GND for buildability; the single-point AGND/PGND tie is recipe intent, to be realized on the gold board.",
+  "_hot_loop_note": "hot_loop = VIN/PGND (the INPUT loop) — for a buck the high-di/dt loop is Cin->HS->LS->PGND, NOT the output. This is the first buck in the corpus and deliberately differs from the boost recipes' VOUT/PGND hot loop.",
+  "local_power_pours": ["VIN", "VOUT"],
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["VIN", "PGND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "VIN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "BOOT", "role": "boot", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "SS", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "isolation", "sensitive": "FB", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "SS", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "node_min", "net": "SW", "derived": "keepout" },
+    { "type": "path_short", "nets": ["VIN", "VOUT"], "derived": "wide_nets" },
+    { "type": "plane", "net": "PGND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

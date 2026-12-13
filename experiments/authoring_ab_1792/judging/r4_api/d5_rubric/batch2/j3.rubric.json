@@ -1,0 +1,112 @@
+{
+ "b2_pair_01": {
+  "craft": "RIGHT",
+  "electrical": "RIGHT",
+  "manufacturable": "RIGHT"
+ },
+ "b2_pair_02": {
+  "connectivity": "LEFT",
+  "flow": "LEFT",
+  "text": "LEFT"
+ },
+ "b2_pair_03": {
+  "craft": "RIGHT",
+  "electrical": "RIGHT",
+  "manufacturable": "TIE"
+ },
+ "b2_pair_04": {
+  "connectivity": "LEFT",
+  "flow": "LEFT",
+  "text": "LEFT"
+ },
+ "b2_pair_05": {
+  "connectivity": "TIE",
+  "flow": "TIE",
+  "text": "TIE"
+ },
+ "b2_pair_06": {
+  "connectivity": "LEFT",
+  "flow": "LEFT",
+  "text": "LEFT"
+ },
+ "b2_pair_07": {
+  "connectivity": "LEFT",
+  "flow": "LEFT",
+  "text": "LEFT"
+ },
+ "b2_pair_08": {
+  "craft": "LEFT",
+  "electrical": "LEFT",
+  "manufacturable": "LEFT"
+ },
+ "b2_pair_09": {
+  "connectivity": "LEFT",
+  "flow": "LEFT",
+  "text": "LEFT"
+ },
+ "b2_pair_10": {
+  "craft": "LEFT",
+  "electrical": "LEFT",
+  "manufacturable": "LEFT"
+ },
+ "b2_pair_11": {
+  "craft": "RIGHT",
+  "electrical": "LEFT",
+  "manufacturable": "TIE"
+ },
+ "b2_pair_12": {
+  "craft": "RIGHT",
+  "electrical": "RIGHT",
+  "manufacturable": "TIE"
+ },
+ "b2_pair_13": {
+  "craft": "LEFT",
+  "electrical": "RIGHT",
+  "manufacturable": "TIE"
+ },
+ "b2_pair_14": {
+  "craft": "LEFT",
+  "electrical": "TIE",
+  "manufacturable": "LEFT"
+ },
+ "b2_pair_15": {
+  "craft": "RIGHT",
+  "electrical": "RIGHT",
+  "manufacturable": "RIGHT"
+ },
+ "b2_pair_16": {
+  "connectivity": "RIGHT",
+  "flow": "RIGHT",
+  "text": "RIGHT"
+ },
+ "b2_pair_17": {
+  "connectivity": "RIGHT",
+  "flow": "RIGHT",
+  "text": "RIGHT"
+ },
+ "b2_pair_18": {
+  "connectivity": "RIGHT",
+  "flow": "RIGHT",
+  "text": "RIGHT"
+ },
+ "b2_pair_19": {
+  "craft": "LEFT",
+  "electrical": "TIE",
+  "manufacturable": "LEFT"
+ },
+ "b2_pair_20": {
+  "craft": "RIGHT",
+  "electrical": "RIGHT",
+  "manufacturable": "TIE"
+ },
+ "b2_pair_21": {
+  "connectivity": "RIGHT",
+  "flow": "RIGHT",
+  "text": "RIGHT"
+ },
+ "b2_pair_22": {
+  "craft": "TIE",
+  "electrical": "LEFT",
+  "manufacturable": "LEFT"
+ }
+}

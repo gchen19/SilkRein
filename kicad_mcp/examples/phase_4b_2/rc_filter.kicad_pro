@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "filename": "rc_filter.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "61db060c-c6d3-548d-93d9-620000c89e19",
+      "Root"
+    ]
+  ],
+  "board": {},
+  "boards": [],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "text_variables": {}
+}

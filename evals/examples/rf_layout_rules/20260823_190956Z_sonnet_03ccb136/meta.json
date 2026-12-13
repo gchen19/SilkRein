@@ -1,0 +1,88 @@
+{
+  "scenario": "rf_layout_rules",
+  "scenario_file": "evals/scenarios/rf_layout_rules.json",
+  "model": "sonnet",
+  "repo_rev": "03ccb136",
+  "server_package": "/tmp/scratch",
+  "started_utc": "20260823_190956Z",
+  "wall_s": 258.5,
+  "isolated_settings": true,
+  "tool_grant": {
+    "allowed": [
+      "mcp__kicad",
+      "Read"
+    ],
+    "denied_builtins": [
+      "Agent",
+      "Bash",
+      "BashOutput",
+      "Edit",
+      "ExitPlanMode",
+      "Glob",
+      "Grep",
+      "KillShell",
+      "ListMcpResources",
+      "NotebookEdit",
+      "ReadMcpResource",
+      "SlashCommand",
+      "Task",
+      "TodoWrite",
+      "ToolSearch",
+      "WebFetch",
+      "WebSearch",
+      "Write"
+    ],
+    "enforced": true
+  },
+  "seed": {
+    "from": "fixtures/rf_layout_seed/project",
+    "into": ".",
+    "files": 16,
+    "tree_sha256": "ca5b92cbba5f6f6c0e18f160a818aaefc0abeb260766491634bd894f13f10f2f"
+  },
+  "env": null,
+  "agent_exit": 0,
+  "agent_result": {
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 14,
+    "total_cost_usd": 0.7691402,
+    "duration_ms": 254758
+  },
+  "turns": [
+    {
+      "turn": 0,
+      "wall_s": 258.5,
+      "exit": 0,
+      "resumed": false,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 14,
+        "total_cost_usd": 0.7691402,
+        "duration_ms": 254758
+      }
+    }
+  ],
+  "turn_totals": {
+    "turns_run": 1,
+    "turns_declared": 1,
+    "total_cost_usd": 0.7691,
+    "num_turns": 14
+  },
+  "cassette": null,
+  "dialogue_topics": null,
+  "harness": {
+    "pass": true,
+    "allowed_tools": [
+      "mcp__kicad",
+      "Read"
+    ],
+    "ungranted_tool_calls": {},
+    "permission_denials": 0,
+    "denied_tools": [],
+    "denial_detail": [],
+    "note": "tool grant honored, no permission walls"
+  },
+  "pass": true
+}

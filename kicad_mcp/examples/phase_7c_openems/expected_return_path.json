@@ -1,0 +1,77 @@
+{
+  "structure": "F.Cu microstrip crossing a slot in its B.Cu reference plane (+ a solid-plane control)",
+  "model": "return-current detour around a FINITE reference-plane slot adds series inductance \u2014 an impedance discontinuity vs a solid plane. The plane stays connected via the y-margins (not severed).",
+  "inputs": {
+    "eps_r": 4.4,
+    "dielectric_height_mm": 0.2,
+    "copper_thickness_mm": 0.035,
+    "trace_width_mm": 0.3,
+    "trace_length_mm": 30.0,
+    "board_l_mm": 40.0,
+    "board_w_mm": 20.0,
+    "signal_net": "SIG",
+    "return_net": "GND",
+    "port_reference_ohm": 50.0
+  },
+  "boards": {
+    "solid": "return_path_solid.kicad_pcb",
+    "slot": "return_path_slot.kicad_pcb",
+    "bridged": "return_path_bridged.kicad_pcb"
+  },
+  "slot": {
+    "at_x_mm": 20.0,
+    "width_mm": 1.0,
+    "y_extent_mm": [
+      5.0,
+      15.0
+    ],
+    "orientation": "finite vertical gap straddling the trace (y 5.0-15.0); plane connected via the y-margins so the return current detours around the ends"
+  },
+  "bridge": {
+    "at_y_mm": 8.0,
+    "patch_x_mm": [
+      18.0,
+      22.0
+    ],
+    "via_xy_mm": [
+      [
+        18.5,
+        8.0
+      ],
+      [
+        21.5,
+        8.0
+      ]
+    ],
+    "via_size_mm": 0.6,
+    "via_drill_mm": 0.3,
+    "note": "F.Cu GND jumper across the slot beside the trace + two stitch vias to the two B.Cu halves \u2014 a return path over the gap; the manual field analog of authoring.return_path.add_return_path_vias (which keys off signal vias this trace doesn't have)."
+  },
+  "known_answer": {
+    "baseline_z0_ohm": 54.532,
+    "eps_eff": 3.2646,
+    "note": "solid-plane closed-form microstrip Z0 (Hammerstad-Jensen) \u2014 the sanity anchor. The slot adds series L; graded vs the solid control board, not this number."
+  },
+  "fdtd_ports": {
+    "P1": {
+      "at_mm": [
+        5.0,
+        10.0
+      ],
+      "signal_layer": "F.Cu",
+      "ref_layer": "B.Cu"
+    },
+    "P2": {
+      "at_mm": [
+        35.0,
+        10.0
+      ],
+      "signal_layer": "F.Cu",
+      "ref_layer": "B.Cu"
+    }
+  },
+  "pass_criteria": {
+    "study_status": "not yet run \u2014 see #91 / verdict doc",
+    "note": "PRIMARY: two-port simulate_ports (drive P1 \u2192 |S21|) on the A/B/C set \u2014 the slot board has excess insertion loss vs the solid control (return-current detour = series L), and the bridged board recovers most of it. Compare solid vs slot vs bridged; no closed-form slotted answer. Requires a quiet box."
+  }
+}

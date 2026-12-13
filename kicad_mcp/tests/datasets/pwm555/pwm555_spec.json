@@ -1,0 +1,280 @@
+{
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "NE555P",
+      "symbol": "Timer:NE555P",
+      "footprint": "DIP-8",
+      "at_mm": [
+        152.4,
+        101.6
+      ],
+      "pcb_at_mm": [
+        20,
+        35
+      ]
+    },
+    {
+      "ref": "R1",
+      "value": "1k",
+      "symbol": "Device:R",
+      "footprint": "R_Axial_THT",
+      "at_mm": [
+        121.92,
+        71.12
+      ],
+      "pcb_at_mm": [
+        51,
+        15
+      ]
+    },
+    {
+      "ref": "RV1",
+      "value": "100k",
+      "symbol": "Device:R_Potentiometer",
+      "footprint": "Potentiometer_3386",
+      "at_mm": [
+        187.96,
+        101.6
+      ],
+      "pcb_at_mm": [
+        48,
+        38
+      ]
+    },
+    {
+      "ref": "D1",
+      "value": "1N4148",
+      "symbol": "Device:D",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "at_mm": [
+        187.96,
+        137.16
+      ],
+      "pcb_at_mm": [
+        40,
+        58
+      ]
+    },
+    {
+      "ref": "D2",
+      "value": "1N4148",
+      "symbol": "Device:D",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "at_mm": [
+        223.52,
+        137.16
+      ],
+      "pcb_at_mm": [
+        62,
+        58
+      ]
+    },
+    {
+      "ref": "C1",
+      "value": "10nF",
+      "symbol": "Device:C",
+      "footprint": "C_Disc_THT",
+      "at_mm": [
+        121.92,
+        137.16
+      ],
+      "pcb_at_mm": [
+        15,
+        55
+      ]
+    },
+    {
+      "ref": "C2",
+      "value": "10nF",
+      "symbol": "Device:C",
+      "footprint": "C_Disc_THT",
+      "at_mm": [
+        121.92,
+        101.6
+      ],
+      "pcb_at_mm": [
+        33,
+        15
+      ]
+    },
+    {
+      "ref": "C3",
+      "value": "10uF",
+      "symbol": "Device:C_Polarized",
+      "footprint": "C_Radial_THT",
+      "at_mm": [
+        86.36,
+        101.6
+      ],
+      "pcb_at_mm": [
+        15,
+        15
+      ]
+    },
+    {
+      "ref": "J1",
+      "value": "Conn_01x04",
+      "symbol": "Connector_Generic:Conn_01x04",
+      "footprint": "PinHeader_1x04",
+      "at_mm": [
+        243.84,
+        101.6
+      ],
+      "pcb_at_mm": [
+        72,
+        35
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "name": "VCC",
+      "nodes": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "C3",
+          "1"
+        ],
+        [
+          "J1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "J1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "DIS_NODE",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "RV1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "CAP_NODE",
+      "nodes": [
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "D1",
+          "1"
+        ],
+        [
+          "D2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "POT_A",
+      "nodes": [
+        [
+          "RV1",
+          "1"
+        ],
+        [
+          "D1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "POT_B",
+      "nodes": [
+        [
+          "RV1",
+          "3"
+        ],
+        [
+          "D2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "CV",
+      "nodes": [
+        [
+          "U1",
+          "5"
+        ],
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "J1",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "OUT",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "J1",
+          "3"
+        ]
+      ]
+    }
+  ]
+}

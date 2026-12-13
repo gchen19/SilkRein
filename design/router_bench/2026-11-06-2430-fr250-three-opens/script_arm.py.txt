@@ -1,0 +1,76 @@
+"""One autoroute() arm on solar's stripped pre board, keeping DSN/SES/FR log and a
+board snapshot before and after neck_repair. usage: arm.py <tag> <jar> '<json options>' [cooperative]"""
+import json, shutil, sys, time, re, collections, hashlib
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd() / "scripts"))
+import router_bench as rb
+from kicad_mcp.autorouter import freerouting as frmod, orchestrator as orch
+from kicad_mcp.autorouter.orchestrator import autoroute
+from kicad_mcp.cli import KiCadCli
+
+S = Path(__file__).parent
+SRC = Path("/tmp/scratch")
+JARS = {"250": "~/.local/opt/freerouting/freerouting-2.5.0.jar", "241": "~/.local/opt/freerouting/freerouting-2.4.1.jar",
+        "224": "~/.local/share/kicad/10.0/3rdparty/plugins/app_freerouting_kicad-plugin/jar/freerouting-2.2.4.jar"}
+tag, jar = sys.argv[1], Path(JARS[sys.argv[2]]).expanduser()
+opts = {"threads": 1, "passes": 25, **json.loads(sys.argv[3] if len(sys.argv) > 3 else "{}")}
+coop = len(sys.argv) > 4 and sys.argv[4] == "coop"
+out = S / "runs" / tag; out.mkdir(parents=True, exist_ok=True)
+pre = out / "pre.kicad_pcb"
+for ext in (".kicad_pcb", ".kicad_pro", ".kicad_prl"):
+    shutil.copy(SRC / f"pre{ext}", out / f"pre{ext}")
+assert hashlib.sha256(pre.read_bytes()).hexdigest()[:16] == "cffa1e4a05541ef5"
+
+_orig_route = frmod.FreeroutingJarBackend.route
+def route(self, dsn_path, out_dir, options=None, timeout_s=None, **kw):
+    shutil.copy(dsn_path, out / "fr.dsn")
+    br = _orig_route(self, dsn_path=dsn_path, out_dir=out_dir, options=options, timeout_s=timeout_s, **kw)
+    (out / "fr.log").write_text(br.log or "")
+    if br.ses_path and Path(br.ses_path).exists():
+        shutil.copy(br.ses_path, out / "fr.ses")
+    return br
+frmod.FreeroutingJarBackend.route = route
+_orig_nr = orch._AutoroutePass.neck_repair
+def neck_repair(self):
+    shutil.copy(self.pcb_out_tmp, out / "imported.kicad_pcb")
+    shutil.copy(pre.with_suffix(".kicad_pro"), out / "imported.kicad_pro")
+    r = _orig_nr(self)
+    shutil.copy(self.pcb_out_tmp, out / "after_neck.kicad_pcb")
+    shutil.copy(pre.with_suffix(".kicad_pro"), out / "after_neck.kicad_pro")
+    return r
+orch._AutoroutePass.neck_repair = neck_repair
+
+cli = KiCadCli()
+backend = frmod.FreeroutingJarBackend(jar_path=jar)
+t0 = time.time()
+res = autoroute(pre, backend, options=opts, timeout_s=3600, out_pcb=out / "routed.kicad_pcb",
+                cooperative=coop)
+wall = round(time.time() - t0, 1)
+ctx = {"pre": pre, "recipe": None, "circuit": None}
+ctx["baseline"] = rb._drc_census(cli, pre, pre)
+rows = {}
+for name in ("imported", "after_neck", "routed"):
+    b = out / f"{name}.kicad_pcb"
+    if b.exists():
+        shutil.copy(pre.with_suffix(".kicad_pro"), b.with_suffix(".kicad_pro"))
+        rows[name] = rb.grade(b, ctx, cli)
+NETS = ("MCU_RESET", "SWDIO", "DISPLAY_RESET")
+def opens(p):
+    d = json.load(open(p)); c = collections.Counter()
+    for v in d.get("unconnected_items", []):
+        for n in set(re.findall(r"\[([^\]]+)\]", " ".join(i.get("description", "") for i in v["items"]))):
+            c[n.split("/")[-1]] += 1
+    return c
+summary = {"tag": tag, "jar": str(jar), "version": backend.version, "opts": opts, "coop": coop,
+           "wall_s": wall, "ok": res.get("ok"), "stage": res.get("stage"),
+           "neck_repair": res.get("neck_repair"), "via_sizes_restored": res.get("via_sizes_restored"),
+           "cooperative": {k: v for k, v in (res.get("cooperative") or {}).items() if k != "log"},
+           "warnings": res.get("warnings")}
+for name, row in rows.items():
+    c = opens(out / f"{name}.drc.json")
+    summary[name] = {k: row.get(k) for k in ("unconnected", "net_new_errors", "drc_kinds", "vias", "track_mm", "segments")}
+    summary[name]["target_open"] = {n: c[n] for n in NETS}
+    summary[name]["open_nets"] = len(c)
+(out / "summary.json").write_text(json.dumps(summary, indent=1, default=str))
+(out / "result.json").write_text(json.dumps(res, indent=1, default=str))
+print(json.dumps({k: summary[k] for k in summary if k in ("tag","version","wall_s","imported","after_neck","routed")}, default=str))

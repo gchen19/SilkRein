@@ -1,0 +1,1064 @@
+{
+ "format": "kicad_mcp.pin_function_bench_2617/1",
+ "part": "STM32F407VET6",
+ "package": "LQFP100",
+ "pdf": "datasheet.pdf",
+ "xml": "STM32F407V(E-G)Tx.xml",
+ "model": "claude-opus-4-8",
+ "sliced_pages": [
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  67,
+  68,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74
+ ],
+ "wall_seconds": 170.92,
+ "stop_reason": "end_turn",
+ "usage": {
+  "input_tokens": 81065,
+  "output_tokens": 19286,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 1473
+ },
+ "usd": 0.8882,
+ "extraction": {
+  "part_number": "STM32F407VET6",
+  "package": "LQFP100",
+  "pins": [
+   {
+    "number": "1",
+    "name": "PE2",
+    "functions": [
+     "TRACECLK",
+     "FSMC_A23",
+     "ETH_MII_TXD3",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "2",
+    "name": "PE3",
+    "functions": [
+     "TRACED0",
+     "FSMC_A19",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "3",
+    "name": "PE4",
+    "functions": [
+     "TRACED1",
+     "FSMC_A20",
+     "DCMI_D4",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "4",
+    "name": "PE5",
+    "functions": [
+     "TRACED2",
+     "FSMC_A21",
+     "TIM9_CH1",
+     "DCMI_D6",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "5",
+    "name": "PE6",
+    "functions": [
+     "TRACED3",
+     "FSMC_A22",
+     "TIM9_CH2",
+     "DCMI_D7",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "6",
+    "name": "VBAT",
+    "functions": []
+   },
+   {
+    "number": "7",
+    "name": "PC13",
+    "functions": [
+     "RTC_OUT",
+     "RTC_TAMP1",
+     "RTC_TS"
+    ]
+   },
+   {
+    "number": "8",
+    "name": "PC14",
+    "functions": []
+   },
+   {
+    "number": "9",
+    "name": "PC15",
+    "functions": []
+   },
+   {
+    "number": "10",
+    "name": "VSS",
+    "functions": []
+   },
+   {
+    "number": "11",
+    "name": "VDD",
+    "functions": []
+   },
+   {
+    "number": "12",
+    "name": "PH0",
+    "functions": [
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "13",
+    "name": "PH1",
+    "functions": [
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "14",
+    "name": "NRST",
+    "functions": []
+   },
+   {
+    "number": "15",
+    "name": "PC0",
+    "functions": [
+     "OTG_HS_ULPI_STP",
+     "EVENTOUT",
+     "ADC123_IN10"
+    ]
+   },
+   {
+    "number": "16",
+    "name": "PC1",
+    "functions": [
+     "ETH_MDC",
+     "EVENTOUT",
+     "ADC123_IN11"
+    ]
+   },
+   {
+    "number": "17",
+    "name": "PC2",
+    "functions": [
+     "SPI2_MISO",
+     "OTG_HS_ULPI_DIR",
+     "ETH_MII_TXD2",
+     "I2S2ext_SD",
+     "EVENTOUT",
+     "ADC123_IN12"
+    ]
+   },
+   {
+    "number": "18",
+    "name": "PC3",
+    "functions": [
+     "SPI2_MOSI",
+     "I2S2_SD",
+     "OTG_HS_ULPI_NXT",
+     "ETH_MII_TX_CLK",
+     "EVENTOUT",
+     "ADC123_IN13"
+    ]
+   },
+   {
+    "number": "19",
+    "name": "VDD",
+    "functions": []
+   },
+   {
+    "number": "20",
+    "name": "VSSA",
+    "functions": []
+   },
+   {
+    "number": "21",
+    "name": "VREF+",
+    "functions": []
+   },
+   {
+    "number": "22",
+    "name": "VDDA",
+    "functions": []
+   },
+   {
+    "number": "23",
+    "name": "PA0",
+    "functions": [
+     "USART2_CTS",
+     "UART4_TX",
+     "ETH_MII_CRS",
+     "TIM2_CH1_ETR",
+     "TIM5_CH1",
+     "TIM8_ETR",
+     "EVENTOUT",
+     "ADC123_IN0",
+     "WKUP"
+    ]
+   },
+   {
+    "number": "24",
+    "name": "PA1",
+    "functions": [
+     "USART2_RTS",
+     "UART4_RX",
+     "ETH_RMII_REF_CLK",
+     "ETH_MII_RX_CLK",
+     "TIM5_CH2",
+     "TIM2_CH2",
+     "EVENTOUT",
+     "ADC123_IN1"
+    ]
+   },
+   {
+    "number": "25",
+    "name": "PA2",
+    "functions": [
+     "USART2_TX",
+     "TIM5_CH3",
+     "TIM9_CH1",
+     "TIM2_CH3",
+     "ETH_MDIO",
+     "EVENTOUT",
+     "ADC123_IN2"
+    ]
+   },
+   {
+    "number": "26",
+    "name": "PA3",
+    "functions": [
+     "USART2_RX",
+     "TIM5_CH4",
+     "TIM9_CH2",
+     "TIM2_CH4",
+     "OTG_HS_ULPI_D0",
+     "ETH_MII_COL",
+     "EVENTOUT",
+     "ADC123_IN3"
+    ]
+   },
+   {
+    "number": "27",
+    "name": "VSS",
+    "functions": []
+   },
+   {
+    "number": "28",
+    "name": "VDD",
+    "functions": []
+   },
+   {
+    "number": "29",
+    "name": "PA4",
+    "functions": [
+     "SPI1_NSS",
+     "SPI3_NSS",
+     "USART2_CK",
+     "DCMI_HSYNC",
+     "OTG_HS_SOF",
+     "I2S3_WS",
+     "EVENTOUT",
+     "ADC12_IN4",
+     "DAC_OUT1"
+    ]
+   },
+   {
+    "number": "30",
+    "name": "PA5",
+    "functions": [
+     "SPI1_SCK",
+     "OTG_HS_ULPI_CK",
+     "TIM2_CH1_ETR",
+     "TIM8_CH1N",
+     "EVENTOUT",
+     "ADC12_IN5",
+     "DAC_OUT2"
+    ]
+   },
+   {
+    "number": "31",
+    "name": "PA6",
+    "functions": [
+     "SPI1_MISO",
+     "TIM8_BKIN",
+     "TIM13_CH1",
+     "DCMI_PIXCLK",
+     "TIM3_CH1",
+     "TIM1_BKIN",
+     "EVENTOUT",
+     "ADC12_IN6"
+    ]
+   },
+   {
+    "number": "32",
+    "name": "PA7",
+    "functions": [
+     "SPI1_MOSI",
+     "TIM8_CH1N",
+     "TIM14_CH1",
+     "TIM3_CH2",
+     "ETH_MII_RX_DV",
+     "TIM1_CH1N",
+     "ETH_RMII_CRS_DV",
+     "EVENTOUT",
+     "ADC12_IN7"
+    ]
+   },
+   {
+    "number": "33",
+    "name": "PC4",
+    "functions": [
+     "ETH_RMII_RX_D0",
+     "ETH_MII_RX_D0",
+     "EVENTOUT",
+     "ADC12_IN14"
+    ]
+   },
+   {
+    "number": "34",
+    "name": "PC5",
+    "functions": [
+     "ETH_RMII_RX_D1",
+     "ETH_MII_RX_D1",
+     "EVENTOUT",
+     "ADC12_IN15"
+    ]
+   },
+   {
+    "number": "35",
+    "name": "PB0",
+    "functions": [
+     "TIM3_CH3",
+     "TIM8_CH2N",
+     "OTG_HS_ULPI_D1",
+     "ETH_MII_RXD2",
+     "TIM1_CH2N",
+     "EVENTOUT",
+     "ADC12_IN8"
+    ]
+   },
+   {
+    "number": "36",
+    "name": "PB1",
+    "functions": [
+     "TIM3_CH4",
+     "TIM8_CH3N",
+     "OTG_HS_ULPI_D2",
+     "ETH_MII_RXD3",
+     "TIM1_CH3N",
+     "EVENTOUT",
+     "ADC12_IN9"
+    ]
+   },
+   {
+    "number": "37",
+    "name": "PB2",
+    "functions": [
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "38",
+    "name": "PE7",
+    "functions": [
+     "FSMC_D4",
+     "TIM1_ETR",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "39",
+    "name": "PE8",
+    "functions": [
+     "FSMC_D5",
+     "TIM1_CH1N",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "40",
+    "name": "PE9",
+    "functions": [
+     "FSMC_D6",
+     "TIM1_CH1",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "41",
+    "name": "PE10",
+    "functions": [
+     "FSMC_D7",
+     "TIM1_CH2N",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "42",
+    "name": "PE11",
+    "functions": [
+     "FSMC_D8",
+     "TIM1_CH2",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "43",
+    "name": "PE12",
+    "functions": [
+     "FSMC_D9",
+     "TIM1_CH3N",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "44",
+    "name": "PE13",
+    "functions": [
+     "FSMC_D10",
+     "TIM1_CH3",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "45",
+    "name": "PE14",
+    "functions": [
+     "FSMC_D11",
+     "TIM1_CH4",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "46",
+    "name": "PE15",
+    "functions": [
+     "FSMC_D12",
+     "TIM1_BKIN",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "47",
+    "name": "PB10",
+    "functions": [
+     "SPI2_SCK",
+     "I2S2_CK",
+     "I2C2_SCL",
+     "USART3_TX",
+     "OTG_HS_ULPI_D3",
+     "ETH_MII_RX_ER",
+     "TIM2_CH3",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "48",
+    "name": "PB11",
+    "functions": [
+     "I2C2_SDA",
+     "USART3_RX",
+     "OTG_HS_ULPI_D4",
+     "ETH_RMII_TX_EN",
+     "ETH_MII_TX_EN",
+     "TIM2_CH4",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "49",
+    "name": "VCAP_1",
+    "functions": []
+   },
+   {
+    "number": "50",
+    "name": "VDD",
+    "functions": []
+   },
+   {
+    "number": "51",
+    "name": "PB12",
+    "functions": [
+     "SPI2_NSS",
+     "I2S2_WS",
+     "I2C2_SMBA",
+     "USART3_CK",
+     "TIM1_BKIN",
+     "CAN2_RX",
+     "OTG_HS_ULPI_D5",
+     "ETH_RMII_TXD0",
+     "ETH_MII_TXD0",
+     "OTG_HS_ID",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "52",
+    "name": "PB13",
+    "functions": [
+     "SPI2_SCK",
+     "I2S2_CK",
+     "USART3_CTS",
+     "TIM1_CH1N",
+     "CAN2_TX",
+     "OTG_HS_ULPI_D6",
+     "ETH_RMII_TXD1",
+     "ETH_MII_TXD1",
+     "EVENTOUT",
+     "OTG_HS_VBUS"
+    ]
+   },
+   {
+    "number": "53",
+    "name": "PB14",
+    "functions": [
+     "SPI2_MISO",
+     "TIM1_CH2N",
+     "TIM12_CH1",
+     "OTG_HS_DM",
+     "USART3_RTS",
+     "TIM8_CH2N",
+     "I2S2ext_SD",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "54",
+    "name": "PB15",
+    "functions": [
+     "SPI2_MOSI",
+     "I2S2_SD",
+     "TIM1_CH3N",
+     "TIM8_CH3N",
+     "TIM12_CH2",
+     "OTG_HS_DP",
+     "EVENTOUT",
+     "RTC_REFIN"
+    ]
+   },
+   {
+    "number": "55",
+    "name": "PD8",
+    "functions": [
+     "FSMC_D13",
+     "USART3_TX",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "56",
+    "name": "PD9",
+    "functions": [
+     "FSMC_D14",
+     "USART3_RX",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "57",
+    "name": "PD10",
+    "functions": [
+     "FSMC_D15",
+     "USART3_CK",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "58",
+    "name": "PD11",
+    "functions": [
+     "FSMC_CLE",
+     "FSMC_A16",
+     "USART3_CTS",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "59",
+    "name": "PD12",
+    "functions": [
+     "FSMC_ALE",
+     "FSMC_A17",
+     "TIM4_CH1",
+     "USART3_RTS",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "60",
+    "name": "PD13",
+    "functions": [
+     "FSMC_A18",
+     "TIM4_CH2",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "61",
+    "name": "PD14",
+    "functions": [
+     "FSMC_D0",
+     "TIM4_CH3",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "62",
+    "name": "PD15",
+    "functions": [
+     "FSMC_D1",
+     "TIM4_CH4",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "63",
+    "name": "PC6",
+    "functions": [
+     "I2S2_MCK",
+     "TIM8_CH1",
+     "SDIO_D6",
+     "USART6_TX",
+     "DCMI_D0",
+     "TIM3_CH1",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "64",
+    "name": "PC7",
+    "functions": [
+     "I2S3_MCK",
+     "TIM8_CH2",
+     "SDIO_D7",
+     "USART6_RX",
+     "DCMI_D1",
+     "TIM3_CH2",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "65",
+    "name": "PC8",
+    "functions": [
+     "TIM8_CH3",
+     "SDIO_D0",
+     "TIM3_CH3",
+     "USART6_CK",
+     "DCMI_D2",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "66",
+    "name": "PC9",
+    "functions": [
+     "I2S_CKIN",
+     "MCO2",
+     "TIM8_CH4",
+     "SDIO_D1",
+     "I2C3_SDA",
+     "DCMI_D3",
+     "TIM3_CH4",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "67",
+    "name": "PA8",
+    "functions": [
+     "MCO1",
+     "USART1_CK",
+     "TIM1_CH1",
+     "I2C3_SCL",
+     "OTG_FS_SOF",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "68",
+    "name": "PA9",
+    "functions": [
+     "USART1_TX",
+     "TIM1_CH2",
+     "I2C3_SMBA",
+     "DCMI_D0",
+     "EVENTOUT",
+     "OTG_FS_VBUS"
+    ]
+   },
+   {
+    "number": "69",
+    "name": "PA10",
+    "functions": [
+     "USART1_RX",
+     "TIM1_CH3",
+     "OTG_FS_ID",
+     "DCMI_D1",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "70",
+    "name": "PA11",
+    "functions": [
+     "USART1_CTS",
+     "CAN1_RX",
+     "TIM1_CH4",
+     "OTG_FS_DM",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "71",
+    "name": "PA12",
+    "functions": [
+     "USART1_RTS",
+     "CAN1_TX",
+     "TIM1_ETR",
+     "OTG_FS_DP",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "72",
+    "name": "PA13",
+    "functions": [
+     "JTMS-SWDIO",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "73",
+    "name": "VCAP_2",
+    "functions": []
+   },
+   {
+    "number": "74",
+    "name": "VSS",
+    "functions": []
+   },
+   {
+    "number": "75",
+    "name": "VDD",
+    "functions": []
+   },
+   {
+    "number": "76",
+    "name": "PA14",
+    "functions": [
+     "JTCK-SWCLK",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "77",
+    "name": "PA15",
+    "functions": [
+     "JTDI",
+     "SPI3_NSS",
+     "I2S3_WS",
+     "TIM2_CH1_ETR",
+     "SPI1_NSS",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "78",
+    "name": "PC10",
+    "functions": [
+     "SPI3_SCK",
+     "I2S3_CK",
+     "UART4_TX",
+     "SDIO_D2",
+     "DCMI_D8",
+     "USART3_TX",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "79",
+    "name": "PC11",
+    "functions": [
+     "UART4_RX",
+     "SPI3_MISO",
+     "SDIO_D3",
+     "DCMI_D4",
+     "USART3_RX",
+     "I2S3ext_SD",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "80",
+    "name": "PC12",
+    "functions": [
+     "UART5_TX",
+     "SDIO_CK",
+     "DCMI_D9",
+     "SPI3_MOSI",
+     "I2S3_SD",
+     "USART3_CK",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "81",
+    "name": "PD0",
+    "functions": [
+     "FSMC_D2",
+     "CAN1_RX",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "82",
+    "name": "PD1",
+    "functions": [
+     "FSMC_D3",
+     "CAN1_TX",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "83",
+    "name": "PD2",
+    "functions": [
+     "TIM3_ETR",
+     "UART5_RX",
+     "SDIO_CMD",
+     "DCMI_D11",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "84",
+    "name": "PD3",
+    "functions": [
+     "FSMC_CLK",
+     "USART2_CTS",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "85",
+    "name": "PD4",
+    "functions": [
+     "FSMC_NOE",
+     "USART2_RTS",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "86",
+    "name": "PD5",
+    "functions": [
+     "FSMC_NWE",
+     "USART2_TX",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "87",
+    "name": "PD6",
+    "functions": [
+     "FSMC_NWAIT",
+     "USART2_RX",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "88",
+    "name": "PD7",
+    "functions": [
+     "USART2_CK",
+     "FSMC_NE1",
+     "FSMC_NCE2",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "89",
+    "name": "PB3",
+    "functions": [
+     "JTDO",
+     "TRACESWO",
+     "SPI3_SCK",
+     "I2S3_CK",
+     "TIM2_CH2",
+     "SPI1_SCK",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "90",
+    "name": "PB4",
+    "functions": [
+     "NJTRST",
+     "SPI3_MISO",
+     "TIM3_CH1",
+     "SPI1_MISO",
+     "I2S3ext_SD",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "91",
+    "name": "PB5",
+    "functions": [
+     "I2C1_SMBA",
+     "CAN2_RX",
+     "OTG_HS_ULPI_D7",
+     "ETH_PPS_OUT",
+     "TIM3_CH2",
+     "SPI1_MOSI",
+     "SPI3_MOSI",
+     "DCMI_D10",
+     "I2S3_SD",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "92",
+    "name": "PB6",
+    "functions": [
+     "I2C1_SCL",
+     "TIM4_CH1",
+     "CAN2_TX",
+     "DCMI_D5",
+     "USART1_TX",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "93",
+    "name": "PB7",
+    "functions": [
+     "I2C1_SDA",
+     "FSMC_NL",
+     "DCMI_VSYNC",
+     "USART1_RX",
+     "TIM4_CH2",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "94",
+    "name": "BOOT0",
+    "functions": []
+   },
+   {
+    "number": "95",
+    "name": "PB8",
+    "functions": [
+     "TIM4_CH3",
+     "SDIO_D4",
+     "TIM10_CH1",
+     "DCMI_D6",
+     "ETH_MII_TXD3",
+     "I2C1_SCL",
+     "CAN1_RX",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "96",
+    "name": "PB9",
+    "functions": [
+     "SPI2_NSS",
+     "I2S2_WS",
+     "TIM4_CH4",
+     "TIM11_CH1",
+     "SDIO_D5",
+     "DCMI_D7",
+     "I2C1_SDA",
+     "CAN1_TX",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "97",
+    "name": "PE0",
+    "functions": [
+     "TIM4_ETR",
+     "FSMC_NBL0",
+     "DCMI_D2",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "98",
+    "name": "PE1",
+    "functions": [
+     "FSMC_NBL1",
+     "DCMI_D3",
+     "EVENTOUT"
+    ]
+   },
+   {
+    "number": "99",
+    "name": "VSS",
+    "functions": []
+   },
+   {
+    "number": "100",
+    "name": "VDD",
+    "functions": []
+   }
+  ],
+  "source_pages": [
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19
+  ],
+  "overall_confidence": "high",
+  "notes": "Ports F and G pins are not bonded on the 100-pin package, so they are omitted. PC14/OSC32_IN, PC15/OSC32_OUT list empty functions (oscillator only). PH0/OSC_IN and PH1/OSC_OUT keep only EVENTOUT. BOOT0 (VPP) and NRST are empty. WKUP and ADC123_IN0 split from the combined additional-function cell on PA0."
+ }
+}

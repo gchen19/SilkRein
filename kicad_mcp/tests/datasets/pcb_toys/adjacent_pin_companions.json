@@ -1,0 +1,321 @@
+{
+  "circuit_spec": {
+    "board": {
+      "design_rules": {
+        "default_clearance_mm": 0.2,
+        "default_track_width_mm": 0.25,
+        "min_clearance_mm": 0.15,
+        "min_track_width_mm": 0.15
+      },
+      "fab_profile": "generic_2layer",
+      "layers": 2
+    },
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "11"
+          ],
+          [
+            "U1",
+            "12"
+          ],
+          [
+            "C1",
+            "1"
+          ],
+          [
+            "C7",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "SW",
+        "nodes": [
+          [
+            "U1",
+            "1"
+          ],
+          [
+            "U1",
+            "2"
+          ],
+          [
+            "L1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "VOUT",
+        "nodes": [
+          [
+            "L1",
+            "2"
+          ],
+          [
+            "C3",
+            "1"
+          ],
+          [
+            "U1",
+            "14"
+          ],
+          [
+            "R1",
+            "1"
+          ],
+          [
+            "R3",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "FB",
+        "nodes": [
+          [
+            "U1",
+            "5"
+          ],
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "R2",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "PG",
+        "nodes": [
+          [
+            "U1",
+            "4"
+          ],
+          [
+            "R3",
+            "2"
+          ]
+        ]
+      },
+      {
+        "name": "SS",
+        "nodes": [
+          [
+            "U1",
+            "9"
+          ],
+          [
+            "C5",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "6"
+          ],
+          [
+            "U1",
+            "15"
+          ],
+          [
+            "U1",
+            "16"
+          ],
+          [
+            "U1",
+            "17"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C3",
+            "2"
+          ],
+          [
+            "C5",
+            "2"
+          ],
+          [
+            "C7",
+            "2"
+          ],
+          [
+            "R2",
+            "2"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "footprint": "QFN-16",
+        "ref": "U1",
+        "value": "TOYQFN"
+      },
+      {
+        "footprint": "1206",
+        "ref": "L1",
+        "value": "2u2"
+      },
+      {
+        "footprint": "0805",
+        "ref": "C1",
+        "value": "10u"
+      },
+      {
+        "footprint": "0805",
+        "ref": "C3",
+        "value": "22u"
+      },
+      {
+        "footprint": "0603",
+        "ref": "C5",
+        "value": "3n3"
+      },
+      {
+        "footprint": "0603",
+        "ref": "C7",
+        "value": "100n"
+      },
+      {
+        "footprint": "0603",
+        "ref": "R1",
+        "value": "100k"
+      },
+      {
+        "footprint": "0603",
+        "ref": "R2",
+        "value": "10k"
+      },
+      {
+        "footprint": "0603",
+        "ref": "R3",
+        "value": "100k"
+      }
+    ]
+  },
+  "isolates": "companions on adjacent fine-pitch pins must not stack",
+  "name": "adjacent_pin_companions",
+  "placed": true,
+  "recipe": {
+    "companions": [
+      {
+        "gnd_stitch": true,
+        "max_dist_mm": 2.0,
+        "net_role": "VIN",
+        "order": 0,
+        "role": "bulk",
+        "side": "near",
+        "side_hint": "E"
+      },
+      {
+        "gnd_stitch": true,
+        "max_dist_mm": 1.0,
+        "net_role": "VIN",
+        "order": 1,
+        "role": "decouple",
+        "side": "near",
+        "side_hint": "NE"
+      },
+      {
+        "max_dist_mm": 2.5,
+        "net_role": "SW",
+        "role": "inductor",
+        "side": "near",
+        "side_hint": "W"
+      },
+      {
+        "gnd_stitch": true,
+        "max_dist_mm": 2.0,
+        "net_role": "VOUT",
+        "role": "output",
+        "side": "near",
+        "side_hint": "SW"
+      },
+      {
+        "gnd_stitch": true,
+        "max_dist_mm": 1.5,
+        "net_role": "SS",
+        "role": "decouple",
+        "side": "near",
+        "side_hint": "SE"
+      },
+      {
+        "max_dist_mm": 1.5,
+        "net_role": "FB",
+        "order": 0,
+        "role": "resistor",
+        "side": "near",
+        "side_hint": "S"
+      },
+      {
+        "gnd_stitch": true,
+        "max_dist_mm": 2.0,
+        "net_role": "FB",
+        "order": 1,
+        "role": "resistor",
+        "side": "near",
+        "side_hint": "S"
+      },
+      {
+        "max_dist_mm": 2.5,
+        "net_role": "PG",
+        "role": "pullup",
+        "side": "near",
+        "side_hint": "S"
+      }
+    ],
+    "hot_loop": [
+      "VIN",
+      "PGND"
+    ],
+    "layout_considerations": [
+      {
+        "cite": "toy: SS cap close to the IC (TPS62130 \u00a711.1)",
+        "max_dist_mm": 1.5,
+        "net_role": "SS",
+        "role": "decouple",
+        "rule": 1,
+        "type": "decouple"
+      },
+      {
+        "cite": "toy: output cap at the pins (TPS62130 \u00a711.1)",
+        "max_dist_mm": 2.0,
+        "net_role": "VOUT",
+        "role": "output",
+        "rule": 2,
+        "type": "decouple"
+      }
+    ],
+    "name": "toy adjacent-pin companions (tight)",
+    "part_match": {
+      "value_regex": "^TOYQFN$"
+    },
+    "pin_map": {
+      "AGND": "6",
+      "EP": "17",
+      "FB": "5",
+      "PG": "4",
+      "PGND": "15",
+      "SS": "9",
+      "SW": "1",
+      "VIN": "11",
+      "VOS": "14"
+    },
+    "tight_decaps": true
+  },
+  "tag": "T10"
+}

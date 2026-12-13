@@ -1,0 +1,20 @@
+# 18 file(s), 312.1 MB, left behind at ~/SilkRoute/evals/runs/antenna_ifa_wifi_dual/20261027_010318Z_default_091b7cc8_p3m4vdp3
+# rule: any sim*/ directory (sim/, sim_polish_i0/, sim_t1_i1/ ...), *.h5, any file > 2097152 bytes
+      611795  workdir/sim_polish_i0/et
+      611920  workdir/sim_polish_i0/ht
+      291220  workdir/sim_polish_i0/nf2ff.h5
+    13018380  workdir/sim_polish_i0/nf2ff_E_0.h5
+    13018380  workdir/sim_polish_i0/nf2ff_E_1.h5
+    16958544  workdir/sim_polish_i0/nf2ff_E_2.h5
+    16958544  workdir/sim_polish_i0/nf2ff_E_3.h5
+    47622736  workdir/sim_polish_i0/nf2ff_E_4.h5
+    47622736  workdir/sim_polish_i0/nf2ff_E_5.h5
+    13018380  workdir/sim_polish_i0/nf2ff_H_0.h5
+    13018380  workdir/sim_polish_i0/nf2ff_H_1.h5
+    16958544  workdir/sim_polish_i0/nf2ff_H_2.h5
+    16958544  workdir/sim_polish_i0/nf2ff_H_3.h5
+    47622736  workdir/sim_polish_i0/nf2ff_H_4.h5
+    47622736  workdir/sim_polish_i0/nf2ff_H_5.h5
+      140497  workdir/sim_polish_i0/openems_engine.log
+        4463  workdir/sim_polish_i0/port_it_1
+        4416  workdir/sim_polish_i0/port_ut_1

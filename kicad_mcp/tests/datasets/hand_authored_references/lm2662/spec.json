@@ -1,0 +1,17 @@
+{
+  "_comment": "LM2662 charge-pump VOLTAGE INVERTER (TI SNVS002E). Datasheet-faithful basic typical-application circuit (the headline inverter, VOUT = -V+). NO INDUCTOR, NO DIODE — a switched-capacitor converter: U1 = LM2662 (SOIC-8 D, generic 'SOIC-8' catalog footprint → Conn_01x08, 8 numeric pins, NO exposed pad). Two caps only: C1 = flying cap across CAP+(2)/CAP-(4) (THE HOT LOOP); C2 = output reservoir cap OUT(5)->GND. C3 = input bypass cap V+(8)->GND. Pin ties (p3 §5 Pin Functions, inverter column): FC(1) tied to V+ for 150 kHz; LV(6) tied to GND (valid 1.5-5.5 V); OSC(7) left open (internal 15 pF cap). Net node refs use PIN NUMBERS (default Conn_01x08 symbol). Provenance: pinout p3 (table-verified), layout p18 §11.1.",
+  "board": { "layers": 2, "fab_profile": "jlcpcb_2layer" },
+  "parts": [
+    { "ref": "U1", "value": "LM2662", "footprint": "SOIC-8" },
+    { "ref": "C1", "value": "10uF",  "footprint": "0805" },
+    { "ref": "C2", "value": "10uF",  "footprint": "0805" },
+    { "ref": "C3", "value": "10uF",  "footprint": "0805" }
+  ],
+  "nets": [
+    { "name": "VIN",    "nodes": [["U1","8"], ["U1","1"], ["C3","1"]] },
+    { "name": "N_CAPP", "nodes": [["U1","2"], ["C1","1"]] },
+    { "name": "N_CAPM", "nodes": [["U1","4"], ["C1","2"]] },
+    { "name": "VOUT",   "nodes": [["U1","5"], ["C2","1"]] },
+    { "name": "GND",    "nodes": [["U1","3"], ["U1","6"], ["C2","2"], ["C3","2"]] }
+  ]
+}

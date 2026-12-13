@@ -1,0 +1,186 @@
+{
+  "spec": {
+    "part_number": "LM317",
+    "topology": "ldo_adjustable",
+    "primary_part": "U1",
+    "application_variant": "Adjustable Voltage Regulator (Figure 8-1)",
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "LM317",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "CI",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "0.1uF"
+      },
+      {
+        "ref": "CO",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "1.0uF"
+      },
+      {
+        "ref": "CADJ",
+        "type": "capacitor",
+        "role": "adjust_bypass",
+        "value": null
+      },
+      {
+        "ref": "R1",
+        "type": "resistor",
+        "role": "feedback_top",
+        "value": "240"
+      },
+      {
+        "ref": "R2",
+        "type": "resistor",
+        "role": "feedback_bottom",
+        "value": null
+      },
+      {
+        "ref": "D1",
+        "type": "diode",
+        "role": "protection_output",
+        "value": "1N4002"
+      },
+      {
+        "ref": "D2",
+        "type": "diode",
+        "role": "protection_adjust",
+        "value": "1N4002"
+      }
+    ],
+    "nets": [
+      {
+        "name": "VI",
+        "nodes": [
+          [
+            "U1",
+            "INPUT"
+          ],
+          [
+            "CI",
+            "1"
+          ],
+          [
+            "D1",
+            "K"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VO",
+        "nodes": [
+          [
+            "U1",
+            "OUTPUT"
+          ],
+          [
+            "R1",
+            "1"
+          ],
+          [
+            "CO",
+            "1"
+          ],
+          [
+            "D1",
+            "A"
+          ],
+          [
+            "D2",
+            "K"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "ADJ",
+        "nodes": [
+          [
+            "U1",
+            "ADJUST"
+          ],
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "R2",
+            "1"
+          ],
+          [
+            "CADJ",
+            "1"
+          ],
+          [
+            "D2",
+            "A"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "CI",
+            "2"
+          ],
+          [
+            "CO",
+            "2"
+          ],
+          [
+            "CADJ",
+            "2"
+          ],
+          [
+            "R2",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "CI": "0.1uF",
+      "CO": "1.0uF",
+      "R1": "240",
+      "D1": "1N4002",
+      "D2": "1N4002"
+    },
+    "design_dependent_values": [
+      "CADJ",
+      "R2"
+    ],
+    "io_ports": [
+      "VI",
+      "VO",
+      "GND"
+    ],
+    "source_pages": [
+      1,
+      2
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "Extracted from Figure 8-1 (section 8.2) which is the fuller Typical Application. R2 is variable (sets VOUT via VO=1.25V*(1+R2/R1)+IADJ*R2) so value is design-dependent. CADJ value not specified in figure; datasheet mentions 10\u00b5F in PSRR spec but the figure leaves it unlabeled \u2014 marked design-dependent. Protection diodes D1/D2 are 1N4002; D1 anode=OUTPUT, cathode=INPUT (discharges CO if VI shorts); D2 anode=ADJUST, cathode=OUTPUT (discharges CADJ if VO shorts). Page-1 thumbnail omits D1/D2 and uses different value labels (R2=5k, C2=1\u00b5F); page-2 figure is the canonical Typical Application."
+  },
+  "meta": {
+    "input_tokens": 7087,
+    "output_tokens": 1602,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 21.613221779931337,
+    "sliced_pages": [
+      1,
+      15,
+      16
+    ]
+  }
+}

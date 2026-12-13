@@ -1,0 +1,335 @@
+"""``build_project`` — the unified Phase 4 entry point: one JSON spec in, a
+consistent ``.kicad_pro`` + ``.kicad_sch`` + ``.kicad_pcb`` bundle out.
+
+Split out of ``authoring/__init__.py`` in SR-604 — moved verbatim; decomposed into
+the stages of :mod:`.project_builder_options`, :mod:`.project_builder_recipes` and
+:mod:`.project_builder_stages` in SR-1668.
+"""
+import copy
+from dataclasses import replace
+from pathlib import Path
+from typing import TYPE_CHECKING, Optional
+
+from silkroute.authoring.authoring.authored_split_gate import (
+    authored_sheet_of,
+    check_auto_split,
+    gate_authored_splits,
+)
+from silkroute.authoring.authoring.board_load_check import with_board_load
+from silkroute.authoring.authoring.board_verdict_first import (
+    board_only_refusal,
+    outline_error_first,
+)
+from silkroute.authoring.authoring.project_builder_options import (
+    _OPTION_NAMES,
+    _BuildOptions,
+    _parse_and_gate,
+    _resolve_engine,
+    _sheet_only_gate_warnings,
+    _sheet_only_warnings_of,
+)
+from silkroute.authoring.authoring.project_builder_recipes import _compile_layout_recipes
+from silkroute.authoring.authoring.project_builder_stages import (
+    _board_only_result,
+    _board_only_sheet_uuid,
+    _emit_board,
+    _emit_schematic_multi,
+    _emit_schematic_single,
+    _grade_antennas,
+    _grade_board_only,
+    _multi_sheet_result,
+    _plan_sheets,
+    _predict_identity,
+    _project_rules,
+    _renumber_package_pins,
+    _scan_and_grade,
+    _single_sheet_result,
+    _unify_multi_unit_atoms,
+    refusal_with_context,
+    sheets_work_bound,
+)
+from silkroute.layout.authoring.pcb_writer import CircuitSpec
+from silkroute.parts.authoring.symbol_text import symbol_snapshot
+
+if TYPE_CHECKING:
+    # SR-601: both are named in build_project's string annotations below.
+    # TYPE_CHECKING-only to keep the runtime import graph unchanged.
+    from silkroute.layout.authoring.pcb.board_placer import BoardPlacerConfig
+    from silkroute.layout.authoring.pcb_writer import PourStyle
+
+
+@symbol_snapshot()
+def build_project(
+    spec: dict | CircuitSpec,
+    out_dir: Path | str,
+    *,
+    project_name: str = "project",
+    stock_library_root: Optional[Path | str] = None,
+    preserve_edits: bool = True,
+    extra_lib_symbols: Optional[dict[str, str]] = None,
+    strict_footprints: bool = True,
+    bare_sheet_local_net_names: bool = True,
+    # ── SR-707: PER-ENGINE strictness. ``None`` = "caller did not choose" ───────
+    # These four resolve AFTER the engine does (see resolve_strict_defaults):
+    # sch_gd refuses by default on the families measured corpus-clean, legacy
+    # stays report-only on all four. An explicit True/False from the caller
+    # always wins, in BOTH directions. Passing False is still how you get the
+    # old report-only behaviour on sch_gd.
+    strict_wire_on_pin: bool | None = None,
+    strict_visual_short: bool | None = None,
+    strict_wire_on_body: bool | None = None,
+    # SR-543: a net merge is the netlist being WRONG, not geometry being ugly.
+    # It was report-only on BOTH engines because the guard's first run found the
+    # legacy corpus not at zero: a 3-resistor divider whose VOUT and GND both
+    # reach R3 emitted them bonded. That case was fixed in SR-581 (see
+    # test_lock_incremental_power_drop_does_not_bond_nets, which now asserts 0),
+    # and SR-707 re-measured the sch_gd corpus — see resolve_strict_defaults.
+    # Legacy keeps the report-only default; its corpus is still not at zero.
+    strict_net_merge: bool | None = None,
+    # SR-749: unlike its strict_* siblings this defaults ON — see _isolation_gate.
+    strict_isolation: bool = True,
+    isolation_standard: str = "iec60601-1",
+    place_board: bool | None = None,
+    refine_board: bool = False,
+    place_intent: bool = True,
+    place_considerations: bool = False,
+    refine_anneal: bool = False,
+    refine_seed: int = 0,
+    relocate_backside: bool = False,
+    cluster_output_caps: bool = False,
+    rank_wrap_overflow: bool = False,
+    # SR-1404 — trial each hot-loop decoupler's orientation on the FINISHED board
+    # and keep a rotation only when the enclosed commutation loop is strictly
+    # better (area down, perimeter not up, pin->cap run within 1 %). Reachable
+    # here and not only on BoardPlacerConfig because the recipe path builds its
+    # own placer (the intent objective) and would otherwise discard a caller's:
+    # a knob the recipe path cannot reach is not a feature (SR-1440). Costs
+    # 1 + 3N placements for N eligible companions; default OFF is byte-identical.
+    loop_orient_trial: bool = False,
+    # SR-596 framing 1 — pick ONE rotation per CLUSTER (an IC-edge / side_hint
+    # group) and re-place the board, keeping a rotation only when the board-wide
+    # active-pad→pin gap strictly improves. Reachable here for the same reason
+    # ``loop_orient_trial`` is: the recipe path builds its own placer and would
+    # otherwise discard a caller's config (SR-1440). Costs 1 + 3C placements for C
+    # clusters; default OFF is byte-identical.
+    cluster_rotation: bool = False,
+    strip_unreliable_side_hints: bool = False,
+    route_feedback: bool = False,
+    gate_escape: "bool | None" = None,
+    placer: "BoardPlacerConfig | None" = None,
+    placer_overrides: dict | None = None,
+    infer_decouples: "bool | None" = None,
+    infer_connectors: "bool | None" = None,
+    center_on_page: bool = True,
+    generate_pours: bool = False,
+    pour_clearance_mm: float = 0.5,
+    pour_thermal: bool = True,
+    pour_power_planes: bool = False,
+    pour_style: "PourStyle | None" = None,
+    generate_stitching: bool = False,
+    stitch_pitch_mm: float = 5.0,
+    stitch_style: str = "grid",
+    crosstalk_rules: bool = False,
+    crosstalk_k_target: float = 0.1,
+    crosstalk_model: str = "ipc",
+    crosstalk_extrapolate: bool = False,
+    switcher_keepouts: bool = False,
+    length_match: bool = False,
+    bus_groups: Optional[dict] = None,
+    layout_recipes: "Optional[list]" = None,
+    layout_recipes_hard: bool = False,
+    use_library_recipes: bool = False,
+    wide_net_vias: bool = False,
+    return_vias: bool | None = None,
+    sense_vias: bool = False,
+    via_in_pad_fanout: str = "",
+    hdi_via_escape: bool = False,
+    engine: str = "auto",
+    auto_split: bool | str = True,
+    thermal_via_field: bool = False,
+    hot_loop_wiring: bool = False,
+    pin_escape_stubs: bool = False,
+    wide_net_escapes: bool = False,
+    inner_links: bool = False,
+    signal_taxonomy: bool = False,
+    silk_ladder: bool = False,
+    silk_label_pins: "str | None" = None,
+    fiducials: bool = False,
+    lever_budget_seconds: float | None = None,
+    sch_gd_levers: dict | None = None,
+    single_sheet_global_labels: bool | str = "one",
+    reuse_schematic: bool | str = False,
+    # SR-1728: False = BOARD-ONLY — the .kicad_pro + .kicad_pcb (+ .kicad_dru) on
+    # the spec's rules, no schematic, no lock, no engine. See _BuildOptions.
+    schematic: bool = True,
+    # SR-1637: four-side IC symbols for strip-placeholder ICs; OPT-IN (None = spec key, else off).
+    synth_ic_symbols: bool | None = None,
+) -> dict:
+    """Emit ``{out_dir}/{project_name}.kicad_pro`` + ``.kicad_sch`` + ``.kicad_pcb``
+    (``schematic=False``: the project file and the board only, SR-1728).
+
+    The Phase 4 entry point, as the pipeline it is (SR-1668): resolve the engine and the
+    gates, parse, compile the layout recipes, settle the project rules, plan the sheets,
+    emit the schematic (one sheet or a hierarchy), then the ONE board tail, the lethal
+    scans, the isolation verdict and the antenna verdict (SR-1715), and assemble the result.
+    The stages live in
+    :mod:`.project_builder_options`, :mod:`.project_builder_recipes` and
+    :mod:`.project_builder_stages`; every keyword — what it does, its default, the issue
+    that added it — is documented on :class:`~.project_builder_options._BuildOptions`,
+    which mirrors this signature exactly.
+    """
+    opts = _BuildOptions(**{k: v for k, v in locals().items() if k in _OPTION_NAMES})
+    if synth_ic_symbols is not None and isinstance(spec, dict):
+        # SR-1637: the caller's choice travels IN the spec — every sheet reads it
+        # there, and it is not a lever override (selection still runs).
+        spec = {**spec, "synth_ic_symbols": bool(synth_ic_symbols)}
+    # SR-1862: a netlist-style spec lists a multi-unit IC once. Rewrite it to the
+    # per-unit form the gate below would otherwise only describe, before anything
+    # reads the spec, so the schematic, the board and the reuse hash agree on it.
+    from silkroute.authoring.authoring.multi_unit_gate import expand_single_entry_multi_unit
+    spec, multi_unit_warnings = expand_single_entry_multi_unit(spec, opts.extra_lib_symbols)
+    opts, strict_defaults, lever_budget_warnings, spec_dict_for_gd = _resolve_engine(opts, spec)
+    lever_budget_warnings = multi_unit_warnings + lever_budget_warnings
+    opts, circuit, iso_topology, iso_ruleset = _parse_and_gate(opts, spec)
+    lever_budget_warnings = lever_budget_warnings + _sheet_only_gate_warnings(opts, circuit)
+    opts, recipes = _compile_layout_recipes(opts, circuit)
+    rules = _project_rules(opts, out_dir, circuit, iso_ruleset, recipes.width_overrides)
+    split_mode = check_auto_split(opts.auto_split)
+    # SR-2460: the author's own partition, read before the planner rewrites it.
+    authored = authored_sheet_of(_unify_multi_unit_atoms(circuit)[0].parts)
+    circuit, hierarchical, auto_split_info = _plan_sheets(opts, circuit, rules.board_cfg)
+
+    if not opts.schematic:
+        return _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
+                                 auto_split_info, lever_budget_warnings, spec_dict_for_gd)
+    # SR-3447: an outline the placement cannot fit is said BEFORE the schematic search.
+    if outline_error_first(opts, circuit, rules, recipes, _predict_identity) is not None:
+        early = board_only_refusal(_board_only_build(
+            replace(opts, schematic=False), spec, copy.deepcopy(circuit), rules,
+            copy.deepcopy(recipes), iso_topology, iso_ruleset, copy.deepcopy(auto_split_info),
+            lever_budget_warnings, spec_dict_for_gd))
+        if early is not None:
+            return early
+
+    if hierarchical:
+        # SR-2460: an authored sheet the planner split ships split only if sch_gd's own
+        # drawing of it whole crowds its labels (``authored_split_gate``).
+        circuit, auto_split_info = gate_authored_splits(
+            circuit, auto_split_info, authored, mode=split_mode,
+            emit_whole=lambda c, d: _emit_schematic_multi(opts, c, spec_dict_for_gd, d))
+        multi_result = _emit_schematic_multi(opts, circuit, spec_dict_for_gd, rules.out)
+        sheet_uuid = multi_result["root_uuid"]
+        sub_sheets = [(sub["instance_uuid"], sub["name"]) for sub in multi_result["sub_sheets"]]
+        pkg_pins, partition_circ = _renumber_package_pins(        # SR-2282
+            [multi_result["root_path"], *(s["path"] for s in multi_result["sub_sheets"])],
+            circuit)
+        board = _emit_board(opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, sub_sheets)
+        try:
+            lethal, iso_report = _scan_and_grade(
+                opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
+                board.dru_path, board.pro_result["path"],
+                circuit=partition_circ, root_sch=multi_result["root_path"],
+                net_names=board.net_names)
+        except ValueError as exc:               # SR-2570: name what the build left
+            raise refusal_with_context(
+                exc, sheets_work_bound(multi_result),
+                _files_left(board, sch=multi_result["root_path"], sub_sheets=[
+                    s["path"] for s in multi_result["sub_sheets"]])) from exc.__cause__
+        antenna = _grade_antennas(spec, board.pcb_result["path"])
+        return _finished(board, _with_package_pins(pkg_pins, _multi_sheet_result(
+            opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
+            strict_defaults=strict_defaults, iso_report=iso_report, multi_result=multi_result,
+            board=board, lethal=lethal, recipe_report=recipes.report,
+            auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
+            objective_warnings=recipes.objective_warnings, antenna=antenna)))
+
+    sch_result, reuse = _emit_schematic_single(
+        opts, circuit, spec, spec_dict_for_gd, rules.sch_path)
+    sheet_uuid = sch_result["sheet_uuid"]
+    reused = bool(reuse and reuse["schematic_reused"])
+    pkg_pins, partition_circ = _renumber_package_pins(        # SR-2282
+        [sch_result["path"]], circuit, reused=reused)
+    if pkg_pins:     # build_sch's own partition read the sheet before the renumber
+        sch_result = {**sch_result, "netlist_partition": None}
+    board = _emit_board(opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None)
+    try:
+        lethal, iso_report = _scan_and_grade(
+            opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
+            board.dru_path, board.pro_result["path"],
+            circuit=partition_circ, root_sch=sch_result["path"], sch_result=sch_result,
+            schematic_reused=reused, net_names=board.net_names)
+    except ValueError as exc:                   # SR-2570: name what the build left
+        raise refusal_with_context(
+            exc, sch_result.get("work_bound"),
+            _files_left(board, sch=sch_result["path"],
+                        lock=sch_result["lock_path"])) from exc.__cause__
+    antenna = _grade_antennas(spec, board.pcb_result["path"])   # SR-1715: on both paths now
+    return _finished(board, _with_package_pins(pkg_pins, _single_sheet_result(
+        opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
+        strict_defaults=strict_defaults, iso_report=iso_report, sch_result=sch_result,
+        reuse=reuse, board=board, lethal=lethal, recipe_report=recipes.report,
+        auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
+        objective_warnings=recipes.objective_warnings, antenna=antenna)))
+
+
+def _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
+                      auto_split_info, lever_budget_warnings, spec_dict_for_gd) -> dict:
+    """SR-1728: board-only. The sheet planner still ran — it is what re-attaches the board
+    config and rebuilds the circuit the board tail sees, so the board is byte-identical to
+    a full build's. The project file's root sheet UUID is the one a schematic would have
+    carried (derived from the project name), so it is byte-identical too; a hierarchy is
+    not written, so the project file lists only the root. SR-3447: also the build an
+    outline that cannot fit gets, before any schematic is drawn."""
+    sheet_uuid = _board_only_sheet_uuid(opts)
+    board = _emit_board(opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None,
+                        spec_dict=spec_dict_for_gd)
+    iso_report = _grade_board_only(
+        opts, iso_topology, iso_ruleset, rules.iso_superseded,
+        board.dru_path, board.pro_result["path"])
+    antenna = _grade_antennas(spec, board.pcb_result["path"])   # SR-1715: reads the board
+    return _finished(board, _board_only_result(
+        opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
+        iso_report=iso_report, board=board, recipe_report=recipes.report,
+        auto_split_info=auto_split_info,
+        lever_budget_warnings=lever_budget_warnings + _sheet_only_warnings_of(auto_split_info),
+        objective_warnings=recipes.objective_warnings, antenna=antenna))
+
+
+def _finished(board, result: dict) -> dict:
+    """Where every build ends: the SR-3262 strap report, then KiCad's own verdict on
+    whether it can load the board that was written (SR-3512, ``board_load``)."""
+    return with_board_load(_with_flag_straps(board, result), board.pcb_result.get("path"))
+
+
+def _with_flag_straps(board, result: dict) -> dict:
+    """SR-3262: name the ``bidirectional`` pins tied to a net the emitter flags (absent
+    when none). ``downgraded`` says the project's ``erc.pin_map`` clears their
+    ``pin_to_pin`` warning against the PWR_FLAG; false means a pin in ``part_driven``
+    sits on a net a part drives, and KiCad's default matrix was kept."""
+    straps = board.pro_result.get("erc_flag_straps")
+    if straps:
+        result["erc_flag_straps"] = straps
+    return result
+
+
+def _with_package_pins(report: dict | None, result: dict) -> dict:
+    """SR-2282: name the symbols the sheet renumbered onto their pads (absent when none)."""
+    if report:
+        result["package_pin_numbers"] = report
+    return result
+
+
+def _files_left(board, *, sch, lock=None, sub_sheets=()) -> dict:
+    """SR-2570: the files a refused build left on disk, keyed as ``result["files"]`` is.
+
+    The emit-block scans run after the whole bundle is written, so a refusal leaves a
+    project file, a sheet (or a hierarchy) and a board behind. A path that is not on
+    disk (no lock under ``preserve_edits=False``, no ``.kicad_dru``) is ``None``."""
+    def _on_disk(path):
+        return str(path) if path and Path(path).is_file() else None
+    files = {"pro": _on_disk(board.pro_result["path"]), "sch": _on_disk(sch),
+             "pcb": _on_disk(board.pcb_result["path"]), "lock": _on_disk(lock),
+             "dru": _on_disk(board.dru_path)}
+    if sub_sheets:
+        files["sub_sheets"] = [p for p in map(_on_disk, sub_sheets) if p]
+    return files

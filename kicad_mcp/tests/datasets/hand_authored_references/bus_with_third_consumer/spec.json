@@ -1,0 +1,68 @@
+{
+  "_comment": "E NEGATIVE / DECOY (Scope E anti-Goodhart). Structurally identical to signal_bus_crossing — MCU (U1) drives a 4-bit bus D0-D3 through series-R termination R1-R4 into a DAC (U2) — EXCEPT each Di net ALSO fans to a debug header J1 (a THIRD consumer). E1's coupled-pair detector requires 'each inter-cluster net connects exactly one pin of IC-A to one pin of IC-B, no third consumer'. Here every Di has a third endpoint (J1), so E1 must NOT fire: gold KEEPS the labeled/aligned bus (the P1 layout), does NOT merge+mirror U1 onto U2. Purpose: prove E's trigger is strict, not 'any adjacent-pin pair'. Hand-author the gold as the aligned-bus layout (same convention as signal_bus_crossing gold) — assert E leaves it alone.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "MCU_GPIO",
+      "symbol": "Connector_Generic:Conn_01x08", "footprint": "SOIC-8",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [90.0, 90.0],
+      "purpose": "MCU GPIO source. Pins 1-4 = D0-D3 (outputs); pin 8 = VCC; pin 5 = GND." },
+
+    { "ref": "Cmcu", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [78.0, 88.0],
+      "purpose": "MCU VCC decoupler." },
+
+    { "ref": "U2", "value": "DAC_4BIT",
+      "symbol": "Connector_Generic:Conn_01x08", "footprint": "SOIC-8",
+      "subsystem": "dac", "sheet": "main",
+      "at_mm": [150.0, 90.0],
+      "purpose": "DAC input. Pins 1-4 = D0-D3 (inputs); pin 8 = VCC; pin 5 = GND." },
+
+    { "ref": "Cdac", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "dac", "sheet": "main",
+      "at_mm": [162.0, 88.0],
+      "purpose": "DAC VCC decoupler." },
+
+    { "ref": "R1", "value": "100",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "dac", "sheet": "main",
+      "at_mm": [140.0, 85.0], "rotation_deg": 90.0,
+      "purpose": "Series termination on D0 (close to receiver = U2)." },
+    { "ref": "R2", "value": "100",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "dac", "sheet": "main",
+      "at_mm": [140.0, 90.0], "rotation_deg": 90.0,
+      "purpose": "Series termination on D1." },
+    { "ref": "R3", "value": "100",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "dac", "sheet": "main",
+      "at_mm": [140.0, 95.0], "rotation_deg": 90.0,
+      "purpose": "Series termination on D2." },
+    { "ref": "R4", "value": "100",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "dac", "sheet": "main",
+      "at_mm": [140.0, 100.0], "rotation_deg": 90.0,
+      "purpose": "Series termination on D3." },
+
+    { "ref": "J1", "value": "DEBUG_HDR",
+      "symbol": "Connector_Generic:Conn_01x04", "footprint": "PinHeader_1x04",
+      "subsystem": "debug", "sheet": "main",
+      "at_mm": [118.0, 70.0],
+      "purpose": "THE DECOY: debug/test header tapping all four bus lines BEFORE termination. This is the third consumer on each Di net that disqualifies the coupled-pair merge." }
+  ],
+  "nets": [
+    { "name": "D0", "nodes": [["U1", "1"], ["R1", "1"], ["J1", "1"]], "driver": "U1/1" },
+    { "name": "D1", "nodes": [["U1", "2"], ["R2", "1"], ["J1", "2"]], "driver": "U1/2" },
+    { "name": "D2", "nodes": [["U1", "3"], ["R3", "1"], ["J1", "3"]], "driver": "U1/3" },
+    { "name": "D3", "nodes": [["U1", "4"], ["R4", "1"], ["J1", "4"]], "driver": "U1/4" },
+    { "name": "D0_T", "nodes": [["R1", "2"], ["U2", "1"]] },
+    { "name": "D1_T", "nodes": [["R2", "2"], ["U2", "2"]] },
+    { "name": "D2_T", "nodes": [["R3", "2"], ["U2", "3"]] },
+    { "name": "D3_T", "nodes": [["R4", "2"], ["U2", "4"]] },
+    { "name": "VCC", "nodes": [["U1", "8"], ["U2", "8"], ["Cmcu", "1"], ["Cdac", "1"]] },
+    { "name": "GND", "nodes": [["U1", "5"], ["U2", "5"], ["Cmcu", "2"], ["Cdac", "2"]] }
+  ]
+}

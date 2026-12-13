@@ -1,0 +1,18 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": null,
+  "part_number": "TPS61088",
+  "manufacturer": "Texas Instruments",
+  "package_family": "QFN-20",
+  "pin_count": 20,
+  "topology": "boost",
+  "edge_case_tags": [
+    "parallel_caps",
+    "external_comp",
+    "current_sense"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "High-power boost; many parallel caps, compensation network, current sense.",
+  "tier": "hard"
+}

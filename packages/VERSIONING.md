@@ -1,0 +1,72 @@
+# How SilkRoute versions move (SR-3084, SR-3086)
+
+SilkRoute is one bundle over separately versioned packages, all in this repo:
+
+| Distribution | Import | Layer | Version |
+|---|---|---|---|
+| `silkroute-core` | `silkroute.core` | L0 | own |
+| `silkroute-parts`, `silkroute-analysis`, `silkroute-route` | `silkroute.parts` … | L1 | own |
+| `silkroute-schematic`, `silkroute-layout`, `silkroute-em`, `silkroute-firmware`, `silkroute-fab` | `silkroute.schematic` … | L2 | own |
+| `silkroute-authoring` | `silkroute.authoring` | L3 | own |
+| `silkroute` (the MCP server) | `silkroute.server` | L4 | **the release version** |
+| `kicad-mcp` (legacy, `kicad_mcp/`) | `kicad_mcp` | — | equals the release version |
+
+Which package may import which is the `ALLOWED` table in `.github/layer_ratchet.py`; a
+package's `silkroute-*` dependencies must stay inside it.
+
+## The two kinds of version
+
+* **A package version** versions that package's Python API: the names its `api` module
+  exports. Everything else in it can change in any release.
+* **The release version** (`silkroute`) versions what an MCP client sees: the tool surface
+  (tool names, arguments, result shapes) and the exact set of packages behind it. A user of
+  the MCP server only ever needs this number. `server_info` reports it, with every package's
+  version beside it (`release`).
+
+## Bump rules
+
+While a version is 0.x:
+
+| Change | Package | Release |
+|---|---|---|
+| Breaking change to the package's public API | minor (0.3 → 0.4) | minor |
+| Addition or fix in the package | patch | patch, at least |
+| Tool removed or renamed, or a required argument changed | — | minor |
+| Tool added, or an optional argument added | — | patch |
+
+From 1.0 on: breaking → major, addition → minor, fix → patch, for both.
+
+1. **Every package has its own version** and bumps only when it changes.
+2. **The release bumps whenever any package bumps, by at least as much.** The release bump
+   is the highest bump among the packages that changed and the tool surface's own change.
+   A package minor in 0.x (a breaking change) makes the release a minor; a package patch
+   makes it at least a patch. Compared across the 0.x / 1.x boundary by meaning: breaking,
+   addition, fix.
+3. **The release pins every package with `==`**, so one release version names exactly one
+   set of packages. Packages depend on each other with compatible ranges
+   (`silkroute-core ~= 0.3.0`, which admits 0.3.x and not 0.4), so a core patch never
+   breaks em, and a core minor does until em is updated.
+4. **`kicad-mcp` carries the release version** while it exists (until v1.0 it becomes a
+   re-export shim over the packages).
+5. **A verdict change** (a DRC result, an impedance figure, a routing outcome) is listed
+   under **Behaviour changes** in that package's changelog, even when its API did not
+   change.
+6. **Versions never go down.**
+
+Bumps happen in a release PR, not in every feature PR: a release PR raises each changed
+package's version, raises the release by the highest bump, updates the `==` pins and
+`kicad-mcp`, re-locks (`uv lock`), and lists the tool-surface diff in the changelog.
+
+## What CI checks
+
+`.github/version_ratchet.py` (run beside the layer ratchet) fails when:
+
+* a package's version went down, or changed while the release did not bump by at least as
+  much (measured against the merge base);
+* the release's `==` pins don't match the packages' versions, or miss a package;
+* a package depends on a `silkroute-*` package its layer may not import, or its `~=` range
+  doesn't admit that package's current version;
+* `kicad-mcp`'s version differs from the release version.
+
+The tool-surface half of rule 2 (a removed tool means a minor) is checked by hand in the
+release PR for now; the tool list is the `server_info` / `evals/report.py --coverage` diff.

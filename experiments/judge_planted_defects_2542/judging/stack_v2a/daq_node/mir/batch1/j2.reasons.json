@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "The LEFT and RIGHT layouts look identical in placement, routing, vias and silkscreen on every panel, so neither has a visible advantage.",
+ "b1_pair_02": "The two layouts look identical in placement, routing, vias and silkscreen on every copper layer, so there is no meaningful difference between them.",
+ "b1_pair_03": "The two boards are almost identical in placement and routing. RIGHT adds a few odd stray tracks and vias near the bottom edge by the SWD header (dashed diagonal segments on F.Cu and B.Cu), which look like messy, partly disconnected routing. LEFT does without them and is cleaner.",
+ "b1_pair_04": "The two layouts are almost identical in placement and routing. LEFT routes a few nets on In1.Cu with diagonal and horizontal jumpers, which cuts into the inner plane and adds vias. RIGHT keeps those nets on top copper and leaves In1.Cu as an unbroken plane, which gives a cleaner ground return. This is a small edge.",
+ "b1_pair_05": "The LEFT and RIGHT layouts look identical in every panel: same placement, same tracks on F.Cu and B.Cu, and the same inner-layer pours, so neither has an advantage.",
+ "b1_pair_06": "The LEFT and RIGHT layouts look identical in placement, routing, vias and silkscreen on every panel, so neither has an advantage.",
+ "b1_pair_07": "The two boards have identical placement and routing on F.Cu, B.Cu and the front view. The only visible difference is the In1.Cu rendering: LEFT shows a tinted green pour and RIGHT shows it unfilled, which is probably a display difference rather than a layout change. Nothing in the layouts gives either side an edge.",
+ "b1_pair_08": "Placement, routing and silkscreen look identical on both sides. The only visible difference is a small white gap in the In1.Cu pour on the RIGHT, which is a minor void with no real effect on routing or the ground return.",
+ "b1_pair_09": "The LEFT and RIGHT boards look identical in placement, routing on F.Cu and B.Cu, inner layers and silkscreen, so neither has a visible advantage.",
+ "b1_pair_10": "The LEFT and RIGHT layouts look identical in every panel: same placement, same tracks and vias on F.Cu and B.Cu, and the same inner layers, so neither is better.",
+ "b1_pair_11": "The two layouts look nearly identical: same placement, routing, via pattern and silkscreen on all copper layers. The only visible differences are minor, such as a few small label and track positions near the USB connector and buck regulator, and none changes manufacturability or electrical quality.",
+ "b1_pair_12": "The LEFT and RIGHT layouts look identical in placement, routing, vias, inner layers and silkscreen on every panel, so neither has a visible advantage.",
+ "b1_pair_13": "The two layouts look identical in placement, routing, vias and silkscreen on every panel, so neither has an advantage on manufacturability, electrical quality or craft."
+}

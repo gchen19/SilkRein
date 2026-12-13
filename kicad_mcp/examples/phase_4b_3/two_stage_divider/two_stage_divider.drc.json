@@ -1,0 +1,138 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-04-22T20:49:36",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "key": "silk_over_copper"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.1",
+    "schematic_parity": [],
+    "source": "two_stage_divider.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [MID] of R1 on F.Cu",
+                    "pos": {
+                        "x": 100.825,
+                        "y": 50.0
+                    },
+                    "uuid": "7ef2c4c9-c075-536d-9912-8def18a15045"
+                },
+                {
+                    "description": "Pad 1 [MID] of R2 on F.Cu",
+                    "pos": {
+                        "x": 99.175,
+                        "y": 53.0
+                    },
+                    "uuid": "fc2afa64-7c8f-5608-b580-bda282b26026"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [MID] of R3 on F.Cu",
+                    "pos": {
+                        "x": 104.175,
+                        "y": 50.0
+                    },
+                    "uuid": "36cc944d-62d0-50b0-8441-a5a28d1c4ad8"
+                },
+                {
+                    "description": "Pad 2 [MID] of R1 on F.Cu",
+                    "pos": {
+                        "x": 100.825,
+                        "y": 50.0
+                    },
+                    "uuid": "7ef2c4c9-c075-536d-9912-8def18a15045"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [VOUT] of C1 on F.Cu",
+                    "pos": {
+                        "x": 104.175,
+                        "y": 53.0
+                    },
+                    "uuid": "3fd06e99-bffa-526b-9801-a484b916b4df"
+                },
+                {
+                    "description": "Pad 2 [VOUT] of R3 on F.Cu",
+                    "pos": {
+                        "x": 105.825,
+                        "y": 50.0
+                    },
+                    "uuid": "86b093d8-41e9-5c02-b969-67dda30949fa"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] of R2 on F.Cu",
+                    "pos": {
+                        "x": 100.825,
+                        "y": 53.0
+                    },
+                    "uuid": "52a90c26-cf9c-50aa-a0a3-5f70a978cbfe"
+                },
+                {
+                    "description": "Pad 2 [GND] of C1 on F.Cu",
+                    "pos": {
+                        "x": 105.825,
+                        "y": 53.0
+                    },
+                    "uuid": "aa17556f-65c7-55f6-9fca-fd453d9bd114"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": []
+}

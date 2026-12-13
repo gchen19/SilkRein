@@ -1,0 +1,24 @@
+{
+  "_comment": "Toy B8 — Solar_charger STM32 + adjacent-resistor density pattern. A 24-pin chip with eight 2-pin nets routed via wire-strat between U1's left-side pins and R1..R8 placed close to U1's left edge. Long net names (DISPLAY_DATA_CMD, etc.) maximize the label×body collision surface the way solar_charger does. This is the failure mode Suite B's previous fixtures missed: the wire-strat mid-wire label + Stage A repair labels at pin tips both bypass the per-pin DRC pass, so labels land on the chip body unless emit-time justify selection fires. Adopted from the 5 residual STM32 overlaps observed in the 2026-05-18 comeback run.",
+  "parts": [
+    { "ref": "U1", "value": "STM32L4", "footprint": "LQFP-48", "symbol": "Connector_Generic:Conn_01x24", "at_mm": [127.00, 76.20] },
+    { "ref": "R1", "value": "10k", "footprint": "Resistor_SMD:R_0402_1005Metric", "symbol": "Device:R", "at_mm": [88.90, 30.48], "rotation_deg": 90 },
+    { "ref": "R2", "value": "10k", "footprint": "Resistor_SMD:R_0402_1005Metric", "symbol": "Device:R", "at_mm": [88.90, 38.10], "rotation_deg": 90 },
+    { "ref": "R3", "value": "10k", "footprint": "Resistor_SMD:R_0402_1005Metric", "symbol": "Device:R", "at_mm": [88.90, 45.72], "rotation_deg": 90 },
+    { "ref": "R4", "value": "10k", "footprint": "Resistor_SMD:R_0402_1005Metric", "symbol": "Device:R", "at_mm": [88.90, 53.34], "rotation_deg": 90 },
+    { "ref": "R5", "value": "10k", "footprint": "Resistor_SMD:R_0402_1005Metric", "symbol": "Device:R", "at_mm": [88.90, 60.96], "rotation_deg": 90 },
+    { "ref": "R6", "value": "10k", "footprint": "Resistor_SMD:R_0402_1005Metric", "symbol": "Device:R", "at_mm": [88.90, 68.58], "rotation_deg": 90 },
+    { "ref": "R7", "value": "10k", "footprint": "Resistor_SMD:R_0402_1005Metric", "symbol": "Device:R", "at_mm": [88.90, 76.20], "rotation_deg": 90 },
+    { "ref": "R8", "value": "10k", "footprint": "Resistor_SMD:R_0402_1005Metric", "symbol": "Device:R", "at_mm": [88.90, 83.82], "rotation_deg": 90 }
+  ],
+  "nets": [
+    { "name": "DISPLAY_DATA_CMD",   "nodes": [["U1", "1"], ["R1", "2"]] },
+    { "name": "DISPLAY_SPI_CLK",    "nodes": [["U1", "2"], ["R2", "2"]] },
+    { "name": "DISPLAY_SPI_DATA",   "nodes": [["U1", "3"], ["R3", "2"]] },
+    { "name": "DISPLAY_SPI_CS",     "nodes": [["U1", "4"], ["R4", "2"]] },
+    { "name": "DISPLAY_RESET",      "nodes": [["U1", "5"], ["R5", "2"]] },
+    { "name": "DISPLAY_BUSY",       "nodes": [["U1", "6"], ["R6", "2"]] },
+    { "name": "FT6336U_RST",        "nodes": [["U1", "7"], ["R7", "2"]] },
+    { "name": "FT6336U_INT",        "nodes": [["U1", "8"], ["R8", "2"]] }
+  ]
+}

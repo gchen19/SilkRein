@@ -1,0 +1,55 @@
+{
+  "_comment": "Driving spec for the mcu_decoupling_congestion recipe (the congested PCB fixture the placement<->routing loop and the wide-net-escape work both needed; see design/pcb_pipeline_next_session_scope_2026-06-21.md and design/hand_authored_pcb_golds_guide_2026-06-21.md). A synthetic QFN-32 MCU (value 'MCU') with 12 bypass caps on +3V3 and 4 IO pull-ups. Binds to recipe mcu_decoupling_congestion with 0 unresolved (12 decouple + 4 pullup companions). Ships ECONOMY 2-layer rules (default track 0.3 / clearance 0.25 mm, ~hand-solder / cheap-fab class) ON PURPOSE: at those rules the IO pull-ups crowd the IO escape so KRT reports IO0-3 placement-bound (a real congested board). At the fine 0.2 mm rules the route_feedback probe currently pins it routes clean -- so to exercise refine_pcb_by_routability on this board the probe must read the board's design rules rather than pin 0.05/0.15/0.2. Pin numbering: power 1/8/17/24, ground 2/9/18/25 interspersed; IO0-3 on 3/4/19/20. Recipe pin_map anchors VDD->1, GND->2; the decouple companion fans to every C* on +3V3 (12 caps), pullups to R1-R4.",
+  "board": {
+    "layers": 2,
+    "fab_profile": "generic_2layer",
+    "design_rules": {
+      "default_track_width_mm": 0.3,
+      "default_clearance_mm": 0.25,
+      "min_track_width_mm": 0.2,
+      "min_clearance_mm": 0.2
+    }
+  },
+  "parts": [
+    { "ref": "U1", "value": "MCU", "footprint": "QFN-32" },
+
+    { "ref": "C1",  "value": "100n", "footprint": "0603" },
+    { "ref": "C2",  "value": "100n", "footprint": "0603" },
+    { "ref": "C3",  "value": "1u",   "footprint": "0805" },
+    { "ref": "C4",  "value": "100n", "footprint": "0603" },
+    { "ref": "C5",  "value": "100n", "footprint": "0603" },
+    { "ref": "C6",  "value": "1u",   "footprint": "0805" },
+    { "ref": "C7",  "value": "100n", "footprint": "0603" },
+    { "ref": "C8",  "value": "100n", "footprint": "0603" },
+    { "ref": "C9",  "value": "1u",   "footprint": "0805" },
+    { "ref": "C10", "value": "100n", "footprint": "0603" },
+    { "ref": "C11", "value": "100n", "footprint": "0603" },
+    { "ref": "C12", "value": "1u",   "footprint": "0805" },
+
+    { "ref": "R1", "value": "10K", "footprint": "0603" },
+    { "ref": "R2", "value": "10K", "footprint": "0603" },
+    { "ref": "R3", "value": "10K", "footprint": "0603" },
+    { "ref": "R4", "value": "10K", "footprint": "0603" }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [
+      ["U1", "1"], ["U1", "8"], ["U1", "17"], ["U1", "24"],
+      ["C1", "1"], ["C2", "1"], ["C3", "1"],
+      ["C4", "1"], ["C5", "1"], ["C6", "1"],
+      ["C7", "1"], ["C8", "1"], ["C9", "1"],
+      ["C10", "1"], ["C11", "1"], ["C12", "1"],
+      ["R1", "2"], ["R2", "2"], ["R3", "2"], ["R4", "2"]
+    ] },
+    { "name": "GND", "nodes": [
+      ["U1", "2"], ["U1", "9"], ["U1", "18"], ["U1", "25"],
+      ["C1", "2"], ["C2", "2"], ["C3", "2"],
+      ["C4", "2"], ["C5", "2"], ["C6", "2"],
+      ["C7", "2"], ["C8", "2"], ["C9", "2"],
+      ["C10", "2"], ["C11", "2"], ["C12", "2"]
+    ] },
+    { "name": "IO0", "nodes": [["U1", "3"],  ["R1", "1"]] },
+    { "name": "IO1", "nodes": [["U1", "4"],  ["R2", "1"]] },
+    { "name": "IO2", "nodes": [["U1", "19"], ["R3", "1"]] },
+    { "name": "IO3", "nodes": [["U1", "20"], ["R4", "1"]] }
+  ]
+}

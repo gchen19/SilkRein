@@ -1,0 +1,114 @@
+{
+  "_comment": "Golden pinout fixture for #87: regulator-ish QFN-20 with 4 NC pins + thermal EP. Exercises: NC bank (typed no_connect, bottom-right), EP to the ground bank, power_out preserved (VOUT/VCC), and the visible 'other' bank (SYNC SS FB BST SW MODE - no rule matches, counted).",
+  "part_number": "PMIC20DEMO",
+  "package_family": "QFN-20",
+  "footprint_catalog_key": "QFN-20",
+  "pin_count": 20,
+  "pins": [
+    {
+      "number": "1",
+      "name": "VIN",
+      "function": "power_in"
+    },
+    {
+      "number": "2",
+      "name": "VIN",
+      "function": "power_in"
+    },
+    {
+      "number": "3",
+      "name": "EN",
+      "function": "enable"
+    },
+    {
+      "number": "4",
+      "name": "SYNC",
+      "function": "unclassified"
+    },
+    {
+      "number": "5",
+      "name": "SS",
+      "function": "unclassified"
+    },
+    {
+      "number": "6",
+      "name": "FB",
+      "function": "unclassified"
+    },
+    {
+      "number": "7",
+      "name": "COMP",
+      "function": "unclassified"
+    },
+    {
+      "number": "8",
+      "name": "PGOOD",
+      "function": "digital_out"
+    },
+    {
+      "number": "9",
+      "name": "NC",
+      "function": "nc"
+    },
+    {
+      "number": "10",
+      "name": "NC",
+      "function": "nc"
+    },
+    {
+      "number": "11",
+      "name": "NC",
+      "function": "nc"
+    },
+    {
+      "number": "12",
+      "name": "NC",
+      "function": "nc"
+    },
+    {
+      "number": "13",
+      "name": "VOUT",
+      "function": "power_out"
+    },
+    {
+      "number": "14",
+      "name": "VOUT",
+      "function": "power_out"
+    },
+    {
+      "number": "15",
+      "name": "GND",
+      "function": "ground"
+    },
+    {
+      "number": "16",
+      "name": "AGND",
+      "function": "ground"
+    },
+    {
+      "number": "17",
+      "name": "VCC",
+      "function": "power_out"
+    },
+    {
+      "number": "18",
+      "name": "BST",
+      "function": "unclassified"
+    },
+    {
+      "number": "19",
+      "name": "SW",
+      "function": "unclassified"
+    },
+    {
+      "number": "20",
+      "name": "MODE",
+      "function": "unclassified"
+    },
+    {
+      "number": "21",
+      "name": "EP",
+      "function": "ground"
+    }
+  ]
+}

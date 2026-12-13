@@ -1,0 +1,11 @@
+{
+ "b1_pair_01": "Both drawings have the same layout, labels and connections; the only difference is how the short resistor-to-ground segments are rendered, which does not change how clearly the circuit reads.",
+ "b1_pair_02": "Both drawings have the same layout, label placement and wiring routes. The only visible difference is wire colour, which does not change how clearly the circuit reads.",
+ "b1_pair_03": "In RIGHT's gpio block, the GPIO net labels sit on top of the J3/J4 connector bodies and pin numbers, making them illegible and their pin attachment unclear. LEFT places these labels clear of the connectors, so each one reads cleanly against its own pin.",
+ "b1_pair_04": "The two drawings are nearly identical. RIGHT has a slight edge because its SIG_AB labels and power flag sit on short wires clearly tied to the connector pins, while LEFT's labels butt directly against the connector body, making the attachment point less obvious.",
+ "b1_pair_05": "Connectivity and text are clean in both drawings, but RIGHT draws the ground symbols pointing down and places the +3V3 labels neatly above their arrows. LEFT rotates the ground symbols sideways and crowds the +3V3 text beside the arrow at wire level.",
+ "b1_pair_06": "In RIGHT the SIG_AB labels run past the vertical wire, and the ground symbol and power flag on U1 are stacked on top of each other, making the connections less clear. LEFT keeps the label tips at the wire and the flag slightly apart from the ground symbol, though the difference is small.",
+ "b1_pair_07": "Both drawings have the same layout, labels and connectivity. The only difference is whether ground symbols sit directly on the resistor leads or on a short wire, which does not change how well the circuit reads.",
+ "b1_pair_08": "Both drawings have the same layout, connectivity and text placement. The only visible difference is wire colouring, which does not change how clearly the circuit reads.",
+ "b1_pair_09": "Both drawings have the same layout, with the same routing and label placement. In each, the feedback wire passes through the SIG label in the same way, so neither communicates the circuit better."
+}

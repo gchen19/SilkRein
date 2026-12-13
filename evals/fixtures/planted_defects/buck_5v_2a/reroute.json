@@ -1,0 +1,31 @@
+{
+ "decoupler_deleted": {
+  "remove": [],
+  "add": []
+ },
+ "decoupler_moved": {
+  "remove": [
+   "39f6d127-056d-40ee-8b56-a3dd498b4ddb",
+   "4e1b9992-cc21-403d-9c19-7e34c4198bad",
+   "61047b5f-54a0-43de-986b-51c519cdc512",
+   "6ff87525-2291-42d2-8e3c-510b7f616289",
+   "81230686-91db-410d-8055-3cfd7f7e7525",
+   "a7bbc4f7-8839-4ff4-b585-38cdeb87ce8a",
+   "e5e5655d-8e46-4e0a-a4c4-e1d8e296073a"
+  ],
+  "add": [
+   "\t(segment\n\t\t(start 37.8876 35.9374)\n\t\t(end 24.6176 35.9374)\n\t\t(width 0.8)\n\t\t(layer \"F.Cu\")\n\t\t(net \"VIN\")\n\t\t(uuid \"3ede80de-a54f-4a0f-b3ea-0b51f6c7439c\")\n\t)",
+   "\t(segment\n\t\t(start 13.45 17.23)\n\t\t(end 17.3 17.23)\n\t\t(width 0.8)\n\t\t(layer \"F.Cu\")\n\t\t(net \"VIN\")\n\t\t(uuid \"6e3f126e-5871-4197-8688-4628354d1c62\")\n\t)",
+   "\t(segment\n\t\t(start 17.3 17.23)\n\t\t(end 17.3 16.365)\n\t\t(width 0.8)\n\t\t(layer \"F.Cu\")\n\t\t(net \"VIN\")\n\t\t(uuid \"6f0bd15f-4ae4-47f7-86ff-ac5ab9ad3576\")\n\t)",
+   "\t(segment\n\t\t(start 38 35.825)\n\t\t(end 37.8876 35.9374)\n\t\t(width 0.8)\n\t\t(layer \"F.Cu\")\n\t\t(net \"VIN\")\n\t\t(uuid \"8e1bf38d-59ce-4830-a984-1b13736db079\")\n\t)",
+   "\t(segment\n\t\t(start 13.3401 24.6599)\n\t\t(end 13.45 24.55)\n\t\t(width 0.8)\n\t\t(layer \"F.Cu\")\n\t\t(net \"VIN\")\n\t\t(uuid \"9d3f0120-1e26-4fe9-b96e-9914bbf68615\")\n\t)",
+   "\t(segment\n\t\t(start 24.6176 35.9374)\n\t\t(end 13.3401 24.6599)\n\t\t(width 0.8)\n\t\t(layer \"F.Cu\")\n\t\t(net \"VIN\")\n\t\t(uuid \"c8c50b42-a4f0-4ca6-8ab6-433c71d7c900\")\n\t)",
+   "\t(segment\n\t\t(start 17.3 17.635)\n\t\t(end 17.3 17.23)\n\t\t(width 0.8)\n\t\t(layer \"F.Cu\")\n\t\t(net \"VIN\")\n\t\t(uuid \"dd94dea6-caff-4063-8e7a-55d4d9e2ca11\")\n\t)",
+   "\t(segment\n\t\t(start 4 34)\n\t\t(end 13.3401 24.6599)\n\t\t(width 0.8)\n\t\t(layer \"F.Cu\")\n\t\t(net \"VIN\")\n\t\t(uuid \"ed1675a5-bdc0-474f-8f77-cca44dd9c64b\")\n\t)"
+  ]
+ },
+ "wrong_package": {
+  "remove": [],
+  "add": []
+ }
+}

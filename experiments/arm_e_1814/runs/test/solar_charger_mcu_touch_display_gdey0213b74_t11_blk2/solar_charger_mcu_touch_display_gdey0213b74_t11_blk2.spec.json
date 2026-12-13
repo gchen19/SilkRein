@@ -1,0 +1,749 @@
+{
+ "_comment": "#1777 sealed-large candidate: solar_charger/solar_charger.kicad_pro sheet /MCU_Touch_Display_GDEY0213B74-T11/ (blk2), 15 parts; nets from kicad-cli netlist, symbols from the sheet's lib_symbols.",
+ "_lib_symbols": {
+  "Connector:Conn_ARM_JTAG_SWD_10": "\t(symbol \"Connector:Conn_ARM_JTAG_SWD_10\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"J\"\n\t\t\t(at -2.54 16.51 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify right)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"Conn_ARM_JTAG_SWD_10\"\n\t\t\t(at -2.54 13.97 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify right bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"http://infocenter.arm.com/help/topic/com.arm.doc.ddi0314h/DDI0314H_coresight_components_trm.pdf\"\n\t\t\t(at -8.89 -31.75 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Cortex Debug Connector, standard ARM Cortex-M SWD and JTAG interface\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"Cortex Debug Connector ARM SWD JTAG\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"PinHeader?2x05?P1.27mm*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"Conn_ARM_JTAG_SWD_10_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -10.16 12.7)\n\t\t\t\t(end 10.16 -12.7)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start -2.794 -12.7)\n\t\t\t\t(end -2.286 -11.684)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start -0.254 12.7)\n\t\t\t\t(end 0.254 11.684)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start -0.254 -12.7)\n\t\t\t\t(end 0.254 -11.684)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 9.144 2.286)\n\t\t\t\t(end 10.16 2.794)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 10.16 7.874)\n\t\t\t\t(end 9.144 7.366)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 10.16 -0.254)\n\t\t\t\t(end 9.144 0.254)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 10.16 -2.794)\n\t\t\t\t(end 9.144 -2.286)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"Conn_ARM_JTAG_SWD_10_1_1\"\n\t\t\t(rectangle\n\t\t\t\t(start 9.144 -5.334)\n\t\t\t\t(end 10.16 -4.826)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin no_connect line\n\t\t\t\t(at -10.16 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(hide yes)\n\t\t\t\t(name \"KEY\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -2.54 -15.24 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GNDDetect\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 15.24 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VTref\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -15.24 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -15.24 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(hide yes)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin open_collector line\n\t\t\t\t(at 12.7 7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"~{RESET}\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 12.7 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SWCLK/TCK\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 12.7 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SWDIO/TMS\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 12.7 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SWO/TDO\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 12.7 -5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC/TDI\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "Connector:TestPoint": "\t(symbol \"Connector:TestPoint\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 0.762)\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"TP\"\n\t\t\t(at 0 6.858 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"TestPoint\"\n\t\t\t(at 0 5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 5.08 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"~\"\n\t\t\t(at 5.08 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"test point\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"test point tp\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"Pin* Test*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"TestPoint_0_1\"\n\t\t\t(circle\n\t\t\t\t(center 0 3.302)\n\t\t\t\t(radius 0.762)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"TestPoint_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "Device:C": "\t(symbol \"Device:C\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 0.254)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 0.635 2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"C\"\n\t\t\t(at 0.635 -2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0.9652 -3.81 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"~\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Unpolarized capacitor\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"cap capacitor\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"C_*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"C_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.032 0.762) (xy 2.032 0.762)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.508)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -2.032 -0.762) (xy 2.032 -0.762)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.508)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"C_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 3.81 270)\n\t\t\t\t(length 2.794)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -3.81 90)\n\t\t\t\t(length 2.794)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "Device:LED": "\t(symbol \"Device:LED\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"D\"\n\t\t\t(at 0 2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"LED\"\n\t\t\t(at 0 -2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"~\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Light emitting diode\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Sim.Pins\" \"1=K 2=A\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"LED diode\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"LED* LED_SMD:* LED_THT:*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"LED_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -3.048 -0.762) (xy -4.572 -2.286) (xy -3.81 -2.286) (xy -4.572 -2.286) (xy -4.572 -1.524)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -1.778 -0.762) (xy -3.302 -2.286) (xy -2.54 -2.286) (xy -3.302 -2.286) (xy -3.302 -1.524)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -1.27 0) (xy 1.27 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy -1.27 -1.27) (xy -1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 1.27 -1.27) (xy 1.27 1.27) (xy -1.27 0) (xy 1.27 -1.27)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"LED_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -3.81 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"K\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 3.81 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "Device:R": "\t(symbol \"Device:R\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 0)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"R\"\n\t\t\t(at 2.032 0 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"R\"\n\t\t\t(at 0 0 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at -1.778 0 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"~\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Resistor\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"R res resistor\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"R_*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"R_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -1.016 -2.54)\n\t\t\t\t(end 1.016 2.54)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"R_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 3.81 270)\n\t\t\t\t(length 1.27)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -3.81 90)\n\t\t\t\t(length 1.27)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "MCU_ST_STM32L4:STM32L451CETx": "\t(symbol \"MCU_ST_STM32L4:STM32L451CETx\"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at -12.7 39.37 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"STM32L451CETx\"\n\t\t\t(at 7.62 39.37 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"Package_QFP:LQFP-48_7x7mm_P0.5mm\"\n\t\t\t(at -12.7 -35.56 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify right)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://www.st.com/resource/en/datasheet/stm32l451ce.pdf\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"STMicroelectronics Arm Cortex-M4 MCU, 512KB flash, 160KB RAM, 80 MHz, 1.71-3.6V, 38 GPIO, LQFP48\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"Arm Cortex-M4 STM32L4 STM32L4x1\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"LQFP*7x7mm*P0.5mm*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"STM32L451CETx_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -12.7 -35.56)\n\t\t\t\t(end 12.7 38.1)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"STM32L451CETx_1_1\"\n\t\t\t(pin input line\n\t\t\t\t(at -15.24 33.02 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NRST\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 27.94 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PH0\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"RCC_OSC_IN\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 25.4 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PH1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"RCC_OSC_OUT\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 22.86 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PH3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"44\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 17.78 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PC13\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"RTC_OUT_ALARM\" bidirectional line)\n\t\t\t\t(alternate \"RTC_OUT_CALIB\" bidirectional line)\n\t\t\t\t(alternate \"RTC_TAMP1\" bidirectional line)\n\t\t\t\t(alternate \"RTC_TS\" bidirectional line)\n\t\t\t\t(alternate \"SYS_WKUP2\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 15.24 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PC14\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"RCC_OSC32_IN\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 12.7 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PC15\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_EXTI15\" bidirectional line)\n\t\t\t\t(alternate \"RCC_OSC32_OUT\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 7.62 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB0\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_IN15\" bidirectional line)\n\t\t\t\t(alternate \"COMP1_OUT\" bidirectional line)\n\t\t\t\t(alternate \"DFSDM1_CKIN0\" bidirectional line)\n\t\t\t\t(alternate \"QUADSPI_BK1_IO1\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_EXTCLK\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_NSS\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_CH2N\" bidirectional line)\n\t\t\t\t(alternate \"TIM3_CH3\" bidirectional line)\n\t\t\t\t(alternate \"USART3_CK\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_IN16\" bidirectional line)\n\t\t\t\t(alternate \"COMP1_INM\" bidirectional line)\n\t\t\t\t(alternate \"DFSDM1_DATIN0\" bidirectional line)\n\t\t\t\t(alternate \"LPTIM2_IN1\" bidirectional line)\n\t\t\t\t(alternate \"LPUART1_DE\" bidirectional line)\n\t\t\t\t(alternate \"LPUART1_RTS\" bidirectional line)\n\t\t\t\t(alternate \"QUADSPI_BK1_IO0\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_CH3N\" bidirectional line)\n\t\t\t\t(alternate \"TIM3_CH4\" bidirectional line)\n\t\t\t\t(alternate \"USART3_DE\" bidirectional line)\n\t\t\t\t(alternate \"USART3_RTS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"COMP1_INP\" bidirectional line)\n\t\t\t\t(alternate \"DFSDM1_CKIN0\" bidirectional line)\n\t\t\t\t(alternate \"I2C3_SMBA\" bidirectional line)\n\t\t\t\t(alternate \"LPTIM1_OUT\" bidirectional line)\n\t\t\t\t(alternate \"RTC_OUT_ALARM\" bidirectional line)\n\t\t\t\t(alternate \"RTC_OUT_CALIB\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"39\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"COMP2_INM\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_SCK_B\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_SCK\" bidirectional line)\n\t\t\t\t(alternate \"SPI3_SCK\" bidirectional line)\n\t\t\t\t(alternate \"SYS_JTDO-SWO\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_CH2\" bidirectional line)\n\t\t\t\t(alternate \"USART1_DE\" bidirectional line)\n\t\t\t\t(alternate \"USART1_RTS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"40\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"COMP2_INP\" bidirectional line)\n\t\t\t\t(alternate \"I2C3_SDA\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_MCLK_B\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_MISO\" bidirectional line)\n\t\t\t\t(alternate \"SPI3_MISO\" bidirectional line)\n\t\t\t\t(alternate \"SYS_JTRST\" bidirectional line)\n\t\t\t\t(alternate \"TIM3_CH1\" bidirectional line)\n\t\t\t\t(alternate \"TSC_G2_IO1\" bidirectional line)\n\t\t\t\t(alternate \"USART1_CTS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"41\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"CAN1_RX\" bidirectional line)\n\t\t\t\t(alternate \"COMP2_OUT\" bidirectional line)\n\t\t\t\t(alternate \"I2C1_SMBA\" bidirectional line)\n\t\t\t\t(alternate \"LPTIM1_IN1\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_SD_B\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_MOSI\" bidirectional line)\n\t\t\t\t(alternate \"SPI3_MOSI\" bidirectional line)\n\t\t\t\t(alternate \"TIM16_BKIN\" bidirectional line)\n\t\t\t\t(alternate \"TIM3_CH2\" bidirectional line)\n\t\t\t\t(alternate \"TSC_G2_IO2\" bidirectional line)\n\t\t\t\t(alternate \"USART1_CK\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -7.62 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"42\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"CAN1_TX\" bidirectional line)\n\t\t\t\t(alternate \"COMP2_INP\" bidirectional line)\n\t\t\t\t(alternate \"I2C1_SCL\" bidirectional line)\n\t\t\t\t(alternate \"I2C4_SCL\" bidirectional line)\n\t\t\t\t(alternate \"LPTIM1_ETR\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_FS_B\" bidirectional line)\n\t\t\t\t(alternate \"TIM16_CH1N\" bidirectional line)\n\t\t\t\t(alternate \"TSC_G2_IO3\" bidirectional line)\n\t\t\t\t(alternate \"USART1_TX\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -10.16 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"43\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"COMP2_INM\" bidirectional line)\n\t\t\t\t(alternate \"I2C1_SDA\" bidirectional line)\n\t\t\t\t(alternate \"I2C4_SDA\" bidirectional line)\n\t\t\t\t(alternate \"LPTIM1_IN2\" bidirectional line)\n\t\t\t\t(alternate \"SYS_PVD_IN\" bidirectional line)\n\t\t\t\t(alternate \"TSC_G2_IO4\" bidirectional line)\n\t\t\t\t(alternate \"UART4_CTS\" bidirectional line)\n\t\t\t\t(alternate \"USART1_RX\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -12.7 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"45\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"CAN1_RX\" bidirectional line)\n\t\t\t\t(alternate \"I2C1_SCL\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_MCLK_A\" bidirectional line)\n\t\t\t\t(alternate \"TIM16_CH1\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -15.24 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB9\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"46\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"CAN1_TX\" bidirectional line)\n\t\t\t\t(alternate \"DAC1_EXTI9\" bidirectional line)\n\t\t\t\t(alternate \"I2C1_SDA\" bidirectional line)\n\t\t\t\t(alternate \"IR_OUT\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_FS_A\" bidirectional line)\n\t\t\t\t(alternate \"SPI2_NSS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -17.78 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB10\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"21\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"COMP1_OUT\" bidirectional line)\n\t\t\t\t(alternate \"I2C2_SCL\" bidirectional line)\n\t\t\t\t(alternate \"I2C4_SCL\" bidirectional line)\n\t\t\t\t(alternate \"LPUART1_RX\" bidirectional line)\n\t\t\t\t(alternate \"QUADSPI_CLK\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_SCK_A\" bidirectional line)\n\t\t\t\t(alternate \"SPI2_SCK\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_CH3\" bidirectional line)\n\t\t\t\t(alternate \"TSC_SYNC\" bidirectional line)\n\t\t\t\t(alternate \"USART3_TX\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -20.32 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB11\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"22\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_EXTI11\" bidirectional line)\n\t\t\t\t(alternate \"COMP2_OUT\" bidirectional line)\n\t\t\t\t(alternate \"I2C2_SDA\" bidirectional line)\n\t\t\t\t(alternate \"I2C4_SDA\" bidirectional line)\n\t\t\t\t(alternate \"LPUART1_TX\" bidirectional line)\n\t\t\t\t(alternate \"QUADSPI_BK1_NCS\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_CH4\" bidirectional line)\n\t\t\t\t(alternate \"USART3_RX\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -22.86 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB12\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"25\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"CAN1_RX\" bidirectional line)\n\t\t\t\t(alternate \"DFSDM1_DATIN1\" bidirectional line)\n\t\t\t\t(alternate \"I2C2_SMBA\" bidirectional line)\n\t\t\t\t(alternate \"LPUART1_DE\" bidirectional line)\n\t\t\t\t(alternate \"LPUART1_RTS\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_FS_A\" bidirectional line)\n\t\t\t\t(alternate \"SPI2_NSS\" bidirectional line)\n\t\t\t\t(alternate \"TIM15_BKIN\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_BKIN\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_BKIN_COMP2\" bidirectional line)\n\t\t\t\t(alternate \"TSC_G1_IO1\" bidirectional line)\n\t\t\t\t(alternate \"USART3_CK\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -25.4 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB13\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"26\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"CAN1_TX\" bidirectional line)\n\t\t\t\t(alternate \"DFSDM1_CKIN1\" bidirectional line)\n\t\t\t\t(alternate \"I2C2_SCL\" bidirectional line)\n\t\t\t\t(alternate \"LPUART1_CTS\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_SCK_A\" bidirectional line)\n\t\t\t\t(alternate \"SPI2_SCK\" bidirectional line)\n\t\t\t\t(alternate \"TIM15_CH1N\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_CH1N\" bidirectional line)\n\t\t\t\t(alternate \"TSC_G1_IO2\" bidirectional line)\n\t\t\t\t(alternate \"USART3_CTS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -27.94 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB14\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"27\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"DFSDM1_DATIN2\" bidirectional line)\n\t\t\t\t(alternate \"I2C2_SDA\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_MCLK_A\" bidirectional line)\n\t\t\t\t(alternate \"SPI2_MISO\" bidirectional line)\n\t\t\t\t(alternate \"TIM15_CH1\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_CH2N\" bidirectional line)\n\t\t\t\t(alternate \"TSC_G1_IO3\" bidirectional line)\n\t\t\t\t(alternate \"USART3_DE\" bidirectional line)\n\t\t\t\t(alternate \"USART3_RTS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at -15.24 -30.48 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB15\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"28\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_EXTI15\" bidirectional line)\n\t\t\t\t(alternate \"DFSDM1_CKIN2\" bidirectional line)\n\t\t\t\t(alternate \"RTC_REFIN\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_SD_A\" bidirectional line)\n\t\t\t\t(alternate \"SPI2_MOSI\" bidirectional line)\n\t\t\t\t(alternate \"TIM15_CH2\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_CH3N\" bidirectional line)\n\t\t\t\t(alternate \"TSC_G1_IO4\" bidirectional line)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at -5.08 40.64 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VBAT\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at -2.54 40.64 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDD\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"24\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 40.64 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDD\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"36\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -38.1 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VSS\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"23\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -38.1 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(hide yes)\n\t\t\t\t(name \"VSS\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"35\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -38.1 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(hide yes)\n\t\t\t\t(name \"VSS\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"47\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 2.54 40.64 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDD\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"48\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 2.54 -38.1 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VSSA\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 5.08 40.64 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDDA\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 33.02 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA0\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_IN5\" bidirectional line)\n\t\t\t\t(alternate \"COMP1_INM\" bidirectional line)\n\t\t\t\t(alternate \"COMP1_OUT\" bidirectional line)\n\t\t\t\t(alternate \"OPAMP1_VINP\" bidirectional line)\n\t\t\t\t(alternate \"RTC_TAMP2\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_EXTCLK\" bidirectional line)\n\t\t\t\t(alternate \"SYS_WKUP1\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_CH1\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_ETR\" bidirectional line)\n\t\t\t\t(alternate \"UART4_TX\" bidirectional line)\n\t\t\t\t(alternate \"USART2_CTS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 30.48 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_IN6\" bidirectional line)\n\t\t\t\t(alternate \"COMP1_INP\" bidirectional line)\n\t\t\t\t(alternate \"I2C1_SMBA\" bidirectional line)\n\t\t\t\t(alternate \"OPAMP1_VINM\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_SCK\" bidirectional line)\n\t\t\t\t(alternate \"TIM15_CH1N\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_CH2\" bidirectional line)\n\t\t\t\t(alternate \"UART4_RX\" bidirectional line)\n\t\t\t\t(alternate \"USART2_DE\" bidirectional line)\n\t\t\t\t(alternate \"USART2_RTS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 27.94 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_IN7\" bidirectional line)\n\t\t\t\t(alternate \"COMP2_INM\" bidirectional line)\n\t\t\t\t(alternate \"COMP2_OUT\" bidirectional line)\n\t\t\t\t(alternate \"LPUART1_TX\" bidirectional line)\n\t\t\t\t(alternate \"QUADSPI_BK1_NCS\" bidirectional line)\n\t\t\t\t(alternate \"RCC_LSCO\" bidirectional line)\n\t\t\t\t(alternate \"SYS_WKUP4\" bidirectional line)\n\t\t\t\t(alternate \"TIM15_CH1\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_CH3\" bidirectional line)\n\t\t\t\t(alternate \"USART2_TX\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 25.4 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_IN8\" bidirectional line)\n\t\t\t\t(alternate \"COMP2_INP\" bidirectional line)\n\t\t\t\t(alternate \"LPUART1_RX\" bidirectional line)\n\t\t\t\t(alternate \"OPAMP1_VOUT\" bidirectional line)\n\t\t\t\t(alternate \"QUADSPI_CLK\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_MCLK_A\" bidirectional line)\n\t\t\t\t(alternate \"TIM15_CH2\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_CH4\" bidirectional line)\n\t\t\t\t(alternate \"USART2_RX\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 22.86 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_IN9\" bidirectional line)\n\t\t\t\t(alternate \"COMP1_INM\" bidirectional line)\n\t\t\t\t(alternate \"COMP2_INM\" bidirectional line)\n\t\t\t\t(alternate \"DAC1_OUT1\" bidirectional line)\n\t\t\t\t(alternate \"LPTIM2_OUT\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_FS_B\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_NSS\" bidirectional line)\n\t\t\t\t(alternate \"SPI3_NSS\" bidirectional line)\n\t\t\t\t(alternate \"USART2_CK\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 20.32 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_IN10\" bidirectional line)\n\t\t\t\t(alternate \"COMP1_INM\" bidirectional line)\n\t\t\t\t(alternate \"COMP2_INM\" bidirectional line)\n\t\t\t\t(alternate \"DFSDM1_CKOUT\" bidirectional line)\n\t\t\t\t(alternate \"LPTIM2_ETR\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_SCK\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_CH1\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_ETR\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 17.78 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_IN11\" bidirectional line)\n\t\t\t\t(alternate \"COMP1_OUT\" bidirectional line)\n\t\t\t\t(alternate \"LPUART1_CTS\" bidirectional line)\n\t\t\t\t(alternate \"QUADSPI_BK1_IO3\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_MISO\" bidirectional line)\n\t\t\t\t(alternate \"TIM16_CH1\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_BKIN\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_BKIN_COMP2\" bidirectional line)\n\t\t\t\t(alternate \"TIM3_CH1\" bidirectional line)\n\t\t\t\t(alternate \"USART3_CTS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 15.24 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_IN12\" bidirectional line)\n\t\t\t\t(alternate \"COMP2_OUT\" bidirectional line)\n\t\t\t\t(alternate \"DFSDM1_DATIN0\" bidirectional line)\n\t\t\t\t(alternate \"I2C3_SCL\" bidirectional line)\n\t\t\t\t(alternate \"QUADSPI_BK1_IO2\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_MOSI\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_CH1N\" bidirectional line)\n\t\t\t\t(alternate \"TIM3_CH2\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 12.7 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"29\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"DFSDM1_CKIN1\" bidirectional line)\n\t\t\t\t(alternate \"LPTIM2_OUT\" bidirectional line)\n\t\t\t\t(alternate \"RCC_MCO\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_SCK_A\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_CH1\" bidirectional line)\n\t\t\t\t(alternate \"USART1_CK\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 10.16 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA9\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"30\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"DAC1_EXTI9\" bidirectional line)\n\t\t\t\t(alternate \"DFSDM1_DATIN1\" bidirectional line)\n\t\t\t\t(alternate \"I2C1_SCL\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_FS_A\" bidirectional line)\n\t\t\t\t(alternate \"TIM15_BKIN\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_CH2\" bidirectional line)\n\t\t\t\t(alternate \"USART1_TX\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA10\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"31\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"I2C1_SDA\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_SD_A\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_CH3\" bidirectional line)\n\t\t\t\t(alternate \"USART1_RX\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA11\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"32\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_EXTI11\" bidirectional line)\n\t\t\t\t(alternate \"CAN1_RX\" bidirectional line)\n\t\t\t\t(alternate \"COMP1_OUT\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_MISO\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_BKIN2\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_BKIN2_COMP1\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_CH4\" bidirectional line)\n\t\t\t\t(alternate \"USART1_CTS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA12\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"33\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"CAN1_TX\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_MOSI\" bidirectional line)\n\t\t\t\t(alternate \"TIM1_ETR\" bidirectional line)\n\t\t\t\t(alternate \"USART1_DE\" bidirectional line)\n\t\t\t\t(alternate \"USART1_RTS\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA13\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"34\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"IR_OUT\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_SD_B\" bidirectional line)\n\t\t\t\t(alternate \"SYS_JTMS-SWDIO\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA14\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"37\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"I2C1_SMBA\" bidirectional line)\n\t\t\t\t(alternate \"I2C4_SMBA\" bidirectional line)\n\t\t\t\t(alternate \"LPTIM1_OUT\" bidirectional line)\n\t\t\t\t(alternate \"SAI1_FS_B\" bidirectional line)\n\t\t\t\t(alternate \"SYS_JTCK-SWCLK\" bidirectional line)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 15.24 -5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA15\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"38\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(alternate \"ADC1_EXTI15\" bidirectional line)\n\t\t\t\t(alternate \"SPI1_NSS\" bidirectional line)\n\t\t\t\t(alternate \"SPI3_NSS\" bidirectional line)\n\t\t\t\t(alternate \"SYS_JTDI\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_CH1\" bidirectional line)\n\t\t\t\t(alternate \"TIM2_ETR\" bidirectional line)\n\t\t\t\t(alternate \"UART4_DE\" bidirectional line)\n\t\t\t\t(alternate \"UART4_RTS\" bidirectional line)\n\t\t\t\t(alternate \"USART2_RX\" bidirectional line)\n\t\t\t\t(alternate \"USART3_DE\" bidirectional line)\n\t\t\t\t(alternate \"USART3_RTS\" bidirectional line)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "Switch:SW_Push": "\t(symbol \"Switch:SW_Push\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"SW\"\n\t\t\t(at 1.27 2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"SW_Push\"\n\t\t\t(at 0 -1.524 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"~\"\n\t\t\t(at 0 5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Push button switch, generic, two pins\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"switch normally-open pushbutton push-button\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"SW_Push_0_1\"\n\t\t\t(circle\n\t\t\t\t(center -2.032 0)\n\t\t\t\t(radius 0.508)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 0 1.27) (xy 0 3.048)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(circle\n\t\t\t\t(center 2.032 0)\n\t\t\t\t(radius 0.508)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.54 1.27) (xy -2.54 1.27)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -5.08 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 5.08 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)"
+ },
+ "nets": [
+  {
+   "name": "+3V0",
+   "nodes": [
+    [
+     "C39",
+     "1"
+    ],
+    [
+     "D7",
+     "2"
+    ],
+    [
+     "J4",
+     "1"
+    ],
+    [
+     "R33",
+     "1"
+    ],
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "U1",
+     "36"
+    ],
+    [
+     "U1",
+     "48"
+    ],
+    [
+     "U1",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "BOOT0",
+   "nodes": [
+    [
+     "TP8",
+     "1"
+    ],
+    [
+     "U1",
+     "44"
+    ]
+   ]
+  },
+  {
+   "name": "MCU_LPUART_RX",
+   "nodes": [
+    [
+     "U1",
+     "22"
+    ]
+   ]
+  },
+  {
+   "name": "MCU_LPUART_TX",
+   "nodes": [
+    [
+     "U1",
+     "21"
+    ]
+   ]
+  },
+  {
+   "name": "MCU_RESET",
+   "nodes": [
+    [
+     "C40",
+     "1"
+    ],
+    [
+     "R18",
+     "2"
+    ],
+    [
+     "R32",
+     "2"
+    ],
+    [
+     "U1",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "MCU_UART_RX",
+   "nodes": [
+    [
+     "U1",
+     "43"
+    ]
+   ]
+  },
+  {
+   "name": "MCU_UART_TX",
+   "nodes": [
+    [
+     "U1",
+     "42"
+    ]
+   ]
+  },
+  {
+   "name": "SWCLK",
+   "nodes": [
+    [
+     "R19",
+     "2"
+    ],
+    [
+     "U1",
+     "37"
+    ]
+   ]
+  },
+  {
+   "name": "SWDIO",
+   "nodes": [
+    [
+     "R20",
+     "2"
+    ],
+    [
+     "U1",
+     "34"
+    ]
+   ]
+  },
+  {
+   "name": "SWO",
+   "nodes": [
+    [
+     "R21",
+     "2"
+    ],
+    [
+     "U1",
+     "39"
+    ]
+   ]
+  },
+  {
+   "name": "BQ25622_CE",
+   "nodes": [
+    [
+     "U1",
+     "14"
+    ]
+   ]
+  },
+  {
+   "name": "BQ25622_I2C_SCL",
+   "nodes": [
+    [
+     "U1",
+     "30"
+    ]
+   ]
+  },
+  {
+   "name": "BQ25622_I2C_SDA",
+   "nodes": [
+    [
+     "U1",
+     "31"
+    ]
+   ]
+  },
+  {
+   "name": "BQ25622_INT",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ]
+   ]
+  },
+  {
+   "name": "BQ25622_PG",
+   "nodes": [
+    [
+     "U1",
+     "10"
+    ]
+   ]
+  },
+  {
+   "name": "BQ25622_QON",
+   "nodes": [
+    [
+     "U1",
+     "15"
+    ]
+   ]
+  },
+  {
+   "name": "BQ25622_STAT",
+   "nodes": [
+    [
+     "U1",
+     "11"
+    ]
+   ]
+  },
+  {
+   "name": "DISPLAY_BUSY",
+   "nodes": [
+    [
+     "U1",
+     "40"
+    ]
+   ]
+  },
+  {
+   "name": "DISPLAY_DATA_CMD",
+   "nodes": [
+    [
+     "U1",
+     "27"
+    ]
+   ]
+  },
+  {
+   "name": "DISPLAY_PWR_EN",
+   "nodes": [
+    [
+     "U1",
+     "29"
+    ]
+   ]
+  },
+  {
+   "name": "DISPLAY_RESET",
+   "nodes": [
+    [
+     "U1",
+     "41"
+    ]
+   ]
+  },
+  {
+   "name": "DISPLAY_SPI_CLK",
+   "nodes": [
+    [
+     "U1",
+     "26"
+    ]
+   ]
+  },
+  {
+   "name": "DISPLAY_SPI_CS",
+   "nodes": [
+    [
+     "U1",
+     "25"
+    ]
+   ]
+  },
+  {
+   "name": "DISPLAY_SPI_DATA",
+   "nodes": [
+    [
+     "U1",
+     "28"
+    ]
+   ]
+  },
+  {
+   "name": "FT6336U_INT",
+   "nodes": [
+    [
+     "U1",
+     "45"
+    ]
+   ]
+  },
+  {
+   "name": "FT6336U_RST",
+   "nodes": [
+    [
+     "U1",
+     "46"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C39",
+     "2"
+    ],
+    [
+     "C40",
+     "2"
+    ],
+    [
+     "J4",
+     "3"
+    ],
+    [
+     "J4",
+     "5"
+    ],
+    [
+     "J4",
+     "9"
+    ],
+    [
+     "SW1",
+     "1"
+    ],
+    [
+     "SW2",
+     "1"
+    ],
+    [
+     "U1",
+     "23"
+    ],
+    [
+     "U1",
+     "35"
+    ],
+    [
+     "U1",
+     "47"
+    ],
+    [
+     "U1",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D7-K)",
+   "nodes": [
+    [
+     "D7",
+     "1"
+    ],
+    [
+     "R31",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(J4-SWCLK/TCK)",
+   "nodes": [
+    [
+     "J4",
+     "4"
+    ],
+    [
+     "R19",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(J4-SWDIO/TMS)",
+   "nodes": [
+    [
+     "J4",
+     "2"
+    ],
+    [
+     "R20",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(J4-SWO/TDO)",
+   "nodes": [
+    [
+     "J4",
+     "6"
+    ],
+    [
+     "R21",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(J4-~{RESET})",
+   "nodes": [
+    [
+     "J4",
+     "10"
+    ],
+    [
+     "R18",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(R32-Pad1)",
+   "nodes": [
+    [
+     "R32",
+     "1"
+    ],
+    [
+     "SW1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U1-PB2)",
+   "nodes": [
+    [
+     "R31",
+     "2"
+    ],
+    [
+     "U1",
+     "20"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U1-PC13)",
+   "nodes": [
+    [
+     "R33",
+     "2"
+    ],
+    [
+     "SW2",
+     "2"
+    ],
+    [
+     "U1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "TPS25810_CC_POL",
+   "nodes": [
+    [
+     "U1",
+     "38"
+    ]
+   ]
+  },
+  {
+   "name": "TPS25810_CHG_EN",
+   "nodes": [
+    [
+     "U1",
+     "18"
+    ]
+   ]
+  },
+  {
+   "name": "TPS25810_CHG_HI_EN",
+   "nodes": [
+    [
+     "U1",
+     "19"
+    ]
+   ]
+  },
+  {
+   "name": "TPS25810_FAULT_N",
+   "nodes": [
+    [
+     "U1",
+     "32"
+    ]
+   ]
+  },
+  {
+   "name": "TPS25810_LD_DET_N",
+   "nodes": [
+    [
+     "U1",
+     "33"
+    ]
+   ]
+  },
+  {
+   "name": "TPS25810_UFP_N",
+   "nodes": [
+    [
+     "U1",
+     "12"
+    ]
+   ]
+  },
+  {
+   "name": "TPS61235P_EN_N",
+   "nodes": [
+    [
+     "U1",
+     "16"
+    ]
+   ]
+  },
+  {
+   "name": "TPS61235P_INACT",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ]
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "ref": "C39",
+   "symbol": "Device:C",
+   "value": "1uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "ref": "C40",
+   "symbol": "Device:C",
+   "value": "0.1uF",
+   "role": "filter"
+  },
+  {
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "ref": "D7",
+   "symbol": "Device:LED",
+   "value": "Yellow LED"
+  },
+  {
+   "footprint": "Connector_PinHeader_1.27mm:PinHeader_2x05_P1.27mm_Horizontal",
+   "ref": "J4",
+   "symbol": "Connector:Conn_ARM_JTAG_SWD_10",
+   "value": "DNP"
+  },
+  {
+   "footprint": "Resistor_SMD:R_0402_1005Metric",
+   "ref": "R18",
+   "symbol": "Device:R",
+   "value": "22"
+  },
+  {
+   "footprint": "Resistor_SMD:R_0402_1005Metric",
+   "ref": "R19",
+   "symbol": "Device:R",
+   "value": "22"
+  },
+  {
+   "footprint": "Resistor_SMD:R_0402_1005Metric",
+   "ref": "R20",
+   "symbol": "Device:R",
+   "value": "22"
+  },
+  {
+   "footprint": "Resistor_SMD:R_0402_1005Metric",
+   "ref": "R21",
+   "symbol": "Device:R",
+   "value": "22"
+  },
+  {
+   "footprint": "Resistor_SMD:R_0402_1005Metric",
+   "ref": "R31",
+   "symbol": "Device:R",
+   "value": "470"
+  },
+  {
+   "footprint": "Resistor_SMD:R_0402_1005Metric",
+   "ref": "R32",
+   "symbol": "Device:R",
+   "value": "22"
+  },
+  {
+   "footprint": "Resistor_SMD:R_0402_1005Metric",
+   "ref": "R33",
+   "symbol": "Device:R",
+   "value": "100K"
+  },
+  {
+   "footprint": "Button_Switch_SMD:SW_SPST_PTS810",
+   "ref": "SW1",
+   "symbol": "Switch:SW_Push",
+   "value": "PTS810SJM250SMTR LFS"
+  },
+  {
+   "footprint": "Button_Switch_SMD:SW_SPST_PTS810",
+   "ref": "SW2",
+   "symbol": "Switch:SW_Push",
+   "value": "PTS810SJM250SMTR LFS"
+  },
+  {
+   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+   "ref": "TP8",
+   "symbol": "Connector:TestPoint",
+   "value": "TestPoint"
+  },
+  {
+   "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+   "ref": "U1",
+   "symbol": "MCU_ST_STM32L4:STM32L451CETx",
+   "value": "STM32L451CET6TR"
+  }
+ ],
+ "draw": [
+  {
+   "place": "U1",
+   "relative_to": "sheet",
+   "side": "right",
+   "gap_mm": 0,
+   "mirror": "y"
+  },
+  {
+   "place": "J4",
+   "relative_to": "U1",
+   "side": "left",
+   "gap_mm": 38.1,
+   "align": "pin:U1.34=J4.2"
+  },
+  {
+   "place": "C39",
+   "relative_to": "U1",
+   "side": "above",
+   "gap_mm": 15.24,
+   "align": "pin:U1.9=C39.1"
+  },
+  {
+   "place": "TP8",
+   "relative_to": "U1",
+   "side": "right",
+   "gap_mm": 2.54,
+   "align": "pin:U1.44=TP8.1",
+   "rotation": 270
+  },
+  {
+   "anchor": "U1.7",
+   "chain": [
+    {
+     "gap_mm": 15.24
+    },
+    {
+     "shunt_up": "R18"
+    },
+    {
+     "shunt_down": "C40"
+    },
+    {
+     "series": "R32"
+    },
+    {
+     "series": "SW1"
+    }
+   ]
+  },
+  {
+   "anchor": "U1.2",
+   "chain": [
+    {
+     "gap_mm": 10.16
+    },
+    {
+     "shunt_up": "R33"
+    },
+    {
+     "gap_mm": 55.88
+    },
+    {
+     "shunt_down": "SW2"
+    }
+   ]
+  },
+  {
+   "anchor": "U1.20",
+   "chain": [
+    {
+     "gap_mm": 22.86
+    },
+    {
+     "series": "R31"
+    },
+    {
+     "series": "D7"
+    }
+   ]
+  },
+  {
+   "anchor": "J4.2",
+   "chain": [
+    {
+     "series": "R20",
+     "gap_mm": 11.43
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "J4.4",
+   "chain": [
+    {
+     "series": "R19",
+     "gap_mm": 3.81
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "J4.6",
+   "chain": [
+    {
+     "series": "R21",
+     "gap_mm": 3.81
+    },
+    {
+     "label": true
+    }
+   ]
+  }
+ ]
+}

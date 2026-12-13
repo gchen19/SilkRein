@@ -1,0 +1,127 @@
+{
+ "sch": "base/video_modul_sheet.kicad_sch",
+ "seconds": 205.9,
+ "parity": true,
+ "total": 32,
+ "matched": 32,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {},
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "C43",
+    "owns_refs": [
+     "C43"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C44",
+    "owns_refs": [
+     "C44"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C45",
+    "owns_refs": [
+     "C45"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C46",
+    "owns_refs": [
+     "C46"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C48",
+    "owns_refs": [
+     "C48"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C53",
+    "owns_refs": [
+     "C53"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C54",
+    "owns_refs": [
+     "C54"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C55",
+    "owns_refs": [
+     "C55"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C64",
+    "owns_refs": [
+     "C64"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "CV1",
+    "owns_refs": [
+     "CV1"
+    ],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [
+   "C58",
+   "C59",
+   "C60",
+   "C61",
+   "L1",
+   "L2",
+   "L3",
+   "L6",
+   "POT1",
+   "Q1",
+   "Q2",
+   "Q3",
+   "R10",
+   "R11",
+   "R16",
+   "R17",
+   "R18",
+   "R30",
+   "R31",
+   "R32",
+   "R33",
+   "R34",
+   "R39",
+   "R4",
+   "R40",
+   "R41",
+   "R9",
+   "U20",
+   "X3"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ }
+}

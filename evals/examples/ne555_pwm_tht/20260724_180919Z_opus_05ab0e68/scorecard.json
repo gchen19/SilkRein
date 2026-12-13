@@ -1,0 +1,36 @@
+{
+  "scenario": "ne555_pwm_tht",
+  "layers": {
+    "L0_process": {
+      "pass": true,
+      "tool_calls": 48,
+      "missing_must_call": [],
+      "render_after_build": true
+    },
+    "artifacts": {
+      "pass": true,
+      "sch": "evals/runs/ne555_pwm_tht/20260724_180919Z_opus_05ab0e68/workdir/ne555_pwm.kicad_sch",
+      "pcb": "evals/runs/ne555_pwm_tht/20260724_180919Z_opus_05ab0e68/workdir/ne555_pwm.kicad_pcb"
+    },
+    "L1_electrical": {
+      "pass": true,
+      "erc": {
+        "errors": 0,
+        "error_types": [],
+        "warning_types": [],
+        "unexpected_warning_types": []
+      },
+      "drc": {
+        "violations": 0,
+        "violation_types": [],
+        "unconnected_items": 0
+      }
+    },
+    "tht": {
+      "pass": true,
+      "footprints": 9,
+      "offenders": []
+    }
+  },
+  "pass": true
+}

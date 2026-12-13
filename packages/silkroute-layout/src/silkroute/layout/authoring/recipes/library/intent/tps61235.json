@@ -1,0 +1,48 @@
+{
+  "name": "tps61235",
+  "source": "SLVSCK4A Fig 39 (TPS61235P) \u2014 distilled from hand-authored GOOD board",
+  "slots": [
+    {
+      "net_role": "VOUT",
+      "role": "output",
+      "direction_deg": 91.8,
+      "weight": 1.0
+    },
+    {
+      "net_role": "VIN",
+      "role": "decouple",
+      "direction_deg": 251.5,
+      "weight": 1.0
+    },
+    {
+      "net_role": "SW",
+      "role": "inductor",
+      "direction_deg": 197.04,
+      "weight": 1.0
+    },
+    {
+      "net_role": "CC",
+      "role": "decouple",
+      "direction_deg": 262.52,
+      "weight": 1.0
+    },
+    {
+      "net_role": "CC",
+      "role": "resistor",
+      "direction_deg": 258.95,
+      "weight": 1.0
+    },
+    {
+      "net_role": "FB",
+      "role": "resistor",
+      "direction_deg": 314.76,
+      "weight": 1.0
+    },
+    {
+      "net_role": "EN",
+      "role": "pullup",
+      "direction_deg": 2.3,
+      "weight": 1.0
+    }
+  ]
+}

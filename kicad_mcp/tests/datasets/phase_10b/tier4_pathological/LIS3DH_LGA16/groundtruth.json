@@ -1,0 +1,322 @@
+{
+  "part_number": "LIS3DHTR",
+  "package_family": "LGA-16",
+  "pin_count": 16,
+  "body_mm": {
+    "width": "TODO",
+    "length": "TODO"
+  },
+  "pitch_mm": 0.5,
+  "pads": [
+    {
+      "number": "1",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "2",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "3",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "4",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "5",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "6",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "7",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "8",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "9",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "10",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "11",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "12",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "13",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "14",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "15",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "16",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    }
+  ],
+  "exposed_pad": null,
+  "ball_grid": null,
+  "pins": [
+    {
+      "number": "1",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "2",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "3",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "4",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "5",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "6",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "7",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "8",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "9",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "10",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "11",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "12",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "13",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "14",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "15",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "16",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    }
+  ],
+  "source_citations": [],
+  "notes": ""
+}

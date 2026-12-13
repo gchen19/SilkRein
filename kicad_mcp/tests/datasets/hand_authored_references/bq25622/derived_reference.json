@@ -1,0 +1,195 @@
+{
+  "part": "bq25622",
+  "source": "genuine BQ25622RYKR (WQFN-HR-18, 4-layer), hand-authored GOOD board",
+  "ic_ref": "U1",
+  "ic_half": 1.5343,
+  "poses": {
+    "C1": {
+      "ref": "C1",
+      "net_role": "PMID",
+      "role": "decouple",
+      "ic_pin": "17",
+      "footprint": "0805",
+      "rel": [
+        1.1299,
+        -2.8639
+      ],
+      "angle_deg": 68.47,
+      "radius_norm": 2.0067,
+      "rot_deg": 0.0,
+      "active_pad": "1",
+      "active_gap": 0.7
+    },
+    "C2": {
+      "ref": "C2",
+      "net_role": "PMID",
+      "role": "decouple",
+      "ic_pin": "17",
+      "footprint": "1206",
+      "rel": [
+        1.7299,
+        -4.9639
+      ],
+      "angle_deg": 70.79,
+      "radius_norm": 3.4262,
+      "rot_deg": 0.0,
+      "active_pad": "1",
+      "active_gap": 2.6
+    },
+    "C3": {
+      "ref": "C3",
+      "net_role": "VBUS",
+      "role": "decouple",
+      "ic_pin": "18",
+      "footprint": "0603",
+      "rel": [
+        -2.3451,
+        -2.8139
+      ],
+      "angle_deg": 129.81,
+      "radius_norm": 2.3875,
+      "rot_deg": 180.0,
+      "active_pad": "1",
+      "active_gap": 0.9095
+    },
+    "C7": {
+      "ref": "C7",
+      "net_role": "BAT",
+      "role": "decouple",
+      "ic_pin": "8",
+      "footprint": "0805",
+      "rel": [
+        -1.5201,
+        3.6861
+      ],
+      "angle_deg": 247.59,
+      "radius_norm": 2.5988,
+      "rot_deg": 180.0,
+      "active_pad": "1",
+      "active_gap": 1.5502
+    },
+    "C6": {
+      "ref": "C6",
+      "net_role": "REGN",
+      "role": "decouple",
+      "ic_pin": "2",
+      "footprint": "0603",
+      "rel": [
+        -5.4201,
+        -0.0639
+      ],
+      "angle_deg": 179.32,
+      "radius_norm": 3.533,
+      "rot_deg": -90.0,
+      "active_pad": "1",
+      "active_gap": 3.1995
+    },
+    "C4": {
+      "ref": "C4",
+      "net_role": "SYS",
+      "role": "output",
+      "ic_pin": "9",
+      "footprint": "0805",
+      "rel": [
+        1.2799,
+        3.7361
+      ],
+      "angle_deg": 288.91,
+      "radius_norm": 2.574,
+      "rot_deg": -90.0,
+      "active_pad": "1",
+      "active_gap": 0.75
+    },
+    "C5": {
+      "ref": "C5",
+      "net_role": "SYS",
+      "role": "output",
+      "ic_pin": "9",
+      "footprint": "1206",
+      "rel": [
+        3.4799,
+        4.3361
+      ],
+      "angle_deg": 308.75,
+      "radius_norm": 3.6238,
+      "rot_deg": -90.0,
+      "active_pad": "1",
+      "active_gap": 2.0752
+    },
+    "L1": {
+      "ref": "L1",
+      "net_role": "SW",
+      "role": "inductor",
+      "ic_pin": "16",
+      "footprint": "1206",
+      "rel": [
+        6.1799,
+        1.2861
+      ],
+      "angle_deg": 348.24,
+      "radius_norm": 4.1142,
+      "rot_deg": -90.0,
+      "active_pad": "1",
+      "active_gap": 5.025
+    },
+    "R1": {
+      "ref": "R1",
+      "net_role": "SDA",
+      "role": "pullup",
+      "ic_pin": "12",
+      "footprint": "0402",
+      "rel": [
+        5.0799,
+        2.9861
+      ],
+      "angle_deg": 329.55,
+      "radius_norm": 3.8406,
+      "rot_deg": -90.0,
+      "active_pad": "1",
+      "active_gap": 3.7238
+    },
+    "R2": {
+      "ref": "R2",
+      "net_role": "SCL",
+      "role": "pullup",
+      "ic_pin": "13",
+      "footprint": "0402",
+      "rel": [
+        7.5799,
+        2.7361
+      ],
+      "angle_deg": 340.15,
+      "radius_norm": 5.2524,
+      "rot_deg": -90.0,
+      "active_pad": "1",
+      "active_gap": 6.0139
+    },
+    "C8": {
+      "ref": "C8",
+      "net_role": "BTST",
+      "role": "boot",
+      "ic_pin": "1",
+      "footprint": "0402",
+      "rel": [
+        -1.2201,
+        -0.6639
+      ],
+      "angle_deg": 151.45,
+      "radius_norm": 0.9054,
+      "rot_deg": 180.0,
+      "active_pad": "2",
+      "active_gap": 0.0
+    }
+  },
+  "columns": [],
+  "chains": [
+    {
+      "net": "VPULL",
+      "members_in_order": [
+        "R1",
+        "R2"
+      ]
+    }
+  ],
+  "interchangeable": []
+}

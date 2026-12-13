@@ -1,0 +1,1501 @@
+{
+ "_comment": "4-channel analog front end: per channel RC input filter + BAT54S rail clamp -> MCP6004 non-inverting gain-of-2 stage -> anti-alias RC -> ADS1115 (I2C). 5 V in, 3V3 LDO, power LED. 2-layer. #1798.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer",
+  "size_mm": [
+   60,
+   42
+  ],
+  "origin_mm": [
+   0,
+   0
+  ]
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "MCP6004",
+   "symbol": "Amplifier_Operational:MCP6004",
+   "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"
+  },
+  {
+   "ref": "U2",
+   "value": "ADS1115",
+   "symbol": "Analog_ADC:ADS1115IDGS",
+   "footprint": "Package_SO:TSSOP-10_3x3mm_P0.5mm"
+  },
+  {
+   "ref": "U3",
+   "value": "AMS1117-3.3",
+   "symbol": "Regulator_Linear:AMS1117-3.3",
+   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
+  },
+  {
+   "ref": "J1",
+   "value": "ANALOG_IN",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J2",
+   "value": "HOST",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "D1",
+   "value": "PWR",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0603_1608Metric"
+  },
+  {
+   "ref": "R17",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R18",
+   "value": "4.7k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R19",
+   "value": "4.7k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R20",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "C9",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "C10",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "C11",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "C12",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "R1",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R3",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R4",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "C1",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "10nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "D2",
+   "value": "BAT54S",
+   "symbol": "Diode:BAT54S",
+   "footprint": "Package_TO_SOT_SMD:SOT-23"
+  },
+  {
+   "ref": "R5",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R6",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R7",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R8",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "C4",
+   "value": "10nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "D3",
+   "value": "BAT54S",
+   "symbol": "Diode:BAT54S",
+   "footprint": "Package_TO_SOT_SMD:SOT-23"
+  },
+  {
+   "ref": "R9",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R10",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R11",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R12",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "C6",
+   "value": "10nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "D4",
+   "value": "BAT54S",
+   "symbol": "Diode:BAT54S",
+   "footprint": "Package_TO_SOT_SMD:SOT-23"
+  },
+  {
+   "ref": "R13",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R14",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R15",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "R16",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "C8",
+   "value": "10nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "D5",
+   "value": "BAT54S",
+   "symbol": "Diode:BAT54S",
+   "footprint": "Package_TO_SOT_SMD:SOT-23"
+  }
+ ],
+ "nets": [
+  {
+   "name": "AIN1_RAW",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AIN1_F",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "D2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "FB1",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AMP1",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "R4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "ADC1",
+   "nodes": [
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "U2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "AIN2_RAW",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "R5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AIN2_F",
+   "nodes": [
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "D3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "FB2",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "R7",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AMP2",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "R6",
+     "1"
+    ],
+    [
+     "R8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "ADC2",
+   "nodes": [
+    [
+     "R8",
+     "2"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "U2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "AIN3_RAW",
+   "nodes": [
+    [
+     "J1",
+     "3"
+    ],
+    [
+     "R9",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AIN3_F",
+   "nodes": [
+    [
+     "R9",
+     "2"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "D4",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "FB3",
+   "nodes": [
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "R10",
+     "2"
+    ],
+    [
+     "R11",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AMP3",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "R10",
+     "1"
+    ],
+    [
+     "R12",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "ADC3",
+   "nodes": [
+    [
+     "R12",
+     "2"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "U2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "AIN4_RAW",
+   "nodes": [
+    [
+     "J1",
+     "4"
+    ],
+    [
+     "R13",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AIN4_F",
+   "nodes": [
+    [
+     "R13",
+     "2"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "U1",
+     "12"
+    ],
+    [
+     "D5",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "FB4",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "R14",
+     "2"
+    ],
+    [
+     "R15",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AMP4",
+   "nodes": [
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "R14",
+     "1"
+    ],
+    [
+     "R16",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "ADC4",
+   "nodes": [
+    [
+     "R16",
+     "2"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "U2",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "U3",
+     "3"
+    ],
+    [
+     "C11",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U3",
+     "2"
+    ],
+    [
+     "C12",
+     "1"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "C10",
+     "1"
+    ],
+    [
+     "R17",
+     "1"
+    ],
+    [
+     "R18",
+     "1"
+    ],
+    [
+     "R19",
+     "1"
+    ],
+    [
+     "R20",
+     "1"
+    ],
+    [
+     "D2",
+     "2"
+    ],
+    [
+     "D3",
+     "2"
+    ],
+    [
+     "D4",
+     "2"
+    ],
+    [
+     "D5",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "5"
+    ],
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "U3",
+     "1"
+    ],
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "C11",
+     "2"
+    ],
+    [
+     "C12",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "R7",
+     "2"
+    ],
+    [
+     "R11",
+     "2"
+    ],
+    [
+     "R15",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "D2",
+     "1"
+    ],
+    [
+     "D3",
+     "1"
+    ],
+    [
+     "D4",
+     "1"
+    ],
+    [
+     "D5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED_PWR",
+   "nodes": [
+    [
+     "R17",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SDA",
+   "nodes": [
+    [
+     "U2",
+     "9"
+    ],
+    [
+     "R18",
+     "2"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SCL",
+   "nodes": [
+    [
+     "U2",
+     "10"
+    ],
+    [
+     "R19",
+     "2"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "ALERT",
+   "nodes": [
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "R20",
+     "2"
+    ],
+    [
+     "J2",
+     "5"
+    ]
+   ]
+  }
+ ],
+ "draw": [
+  {
+   "place": "J1",
+   "relative_to": "sheet",
+   "side": "left",
+   "rotation": 0
+  },
+  {
+   "place": "U1#u1",
+   "relative_to": "J1",
+   "side": "right",
+   "gap_mm": 45.72,
+   "align": "pin:J1.1=U1.3",
+   "rotation": 0,
+   "override": true
+  },
+  {
+   "place": "U1#u2",
+   "relative_to": "U1#u1",
+   "side": "below",
+   "gap_mm": 27.94,
+   "rotation": 0,
+   "override": true
+  },
+  {
+   "place": "U1#u3",
+   "relative_to": "U1#u2",
+   "side": "below",
+   "gap_mm": 27.94,
+   "rotation": 0,
+   "override": true
+  },
+  {
+   "place": "U1#u4",
+   "relative_to": "U1#u3",
+   "side": "below",
+   "gap_mm": 27.94,
+   "rotation": 0,
+   "override": true
+  },
+  {
+   "place": "D2",
+   "relative_to": "U1#u1",
+   "side": "above",
+   "gap_mm": 5.08,
+   "align": "pin:U1.3=D2.1",
+   "rotation": 0,
+   "mirror": "y"
+  },
+  {
+   "place": "D3",
+   "relative_to": "U1#u2",
+   "side": "above",
+   "gap_mm": 5.08,
+   "align": "pin:U1.5=D3.1",
+   "rotation": 0,
+   "mirror": "y"
+  },
+  {
+   "place": "D4",
+   "relative_to": "U1#u3",
+   "side": "above",
+   "gap_mm": 5.08,
+   "align": "pin:U1.10=D4.1",
+   "rotation": 0,
+   "mirror": "y"
+  },
+  {
+   "place": "D5",
+   "relative_to": "U1#u4",
+   "side": "above",
+   "gap_mm": 5.08,
+   "align": "pin:U1.12=D5.1",
+   "rotation": 0,
+   "mirror": "y"
+  },
+  {
+   "place": "U2",
+   "relative_to": "U1#u2",
+   "side": "right",
+   "gap_mm": 38.1,
+   "align": "pin:U1.7=U2.5",
+   "rotation": 0
+  },
+  {
+   "place": "C10",
+   "relative_to": "U2",
+   "side": "above",
+   "gap_mm": 2.54,
+   "align": "pin:U2.4=C10.2",
+   "rotation": 0
+  },
+  {
+   "place": "U3",
+   "relative_to": "U2",
+   "side": "above",
+   "gap_mm": 20.32,
+   "rotation": 0
+  },
+  {
+   "place": "D1",
+   "relative_to": "U3",
+   "side": "right",
+   "gap_mm": 25.4,
+   "rotation": 90
+  },
+  {
+   "place": "R17",
+   "relative_to": "D1",
+   "side": "above",
+   "gap_mm": 2.54,
+   "align": "pin:D1.2=R17.2",
+   "rotation": 0
+  },
+  {
+   "place": "J2",
+   "relative_to": "D1",
+   "side": "right",
+   "gap_mm": 17.78,
+   "rotation": 0
+  },
+  {
+   "place": "U1#u5",
+   "relative_to": "J2",
+   "side": "right",
+   "gap_mm": 12.7,
+   "rotation": 0
+  },
+  {
+   "place": "C9",
+   "relative_to": "U1#u5",
+   "side": "right",
+   "gap_mm": 5.08,
+   "rotation": 0
+  },
+  {
+   "anchor": "U1.3",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "R1",
+        "gap_mm": 2.54
+       },
+       {
+        "label": true
+       }
+      ],
+      [
+       {
+        "shunt_down": "C1"
+       }
+      ],
+      [
+       {
+        "to": "D2.3",
+        "corner": "vh"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.1",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "R4",
+        "gap_mm": 5.08
+       },
+       {
+        "shunt_down": "C2"
+       },
+       {
+        "to": "U2.4",
+        "corner": "vh",
+        "jog_mm": 5.08
+       }
+      ],
+      [
+       {
+        "shunt_down": "R2",
+        "drop_mm": 13.97
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.2",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 1.27
+    },
+    {
+     "branch": [
+      [
+       {
+        "shunt_down": "R3"
+       }
+      ],
+      [
+       {
+        "to": "R2.2",
+        "corner": "vh",
+        "jog_mm": -2.54
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.5",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "R5",
+        "gap_mm": 2.54
+       },
+       {
+        "label": true
+       }
+      ],
+      [
+       {
+        "shunt_down": "C3"
+       }
+      ],
+      [
+       {
+        "to": "D3.3",
+        "corner": "vh"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.7",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "R8",
+        "gap_mm": 5.08
+       },
+       {
+        "shunt_down": "C4"
+       },
+       {
+        "to": "U2.5",
+        "corner": "vh"
+       }
+      ],
+      [
+       {
+        "shunt_down": "R6",
+        "drop_mm": 13.97
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.6",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 1.27
+    },
+    {
+     "branch": [
+      [
+       {
+        "shunt_down": "R7"
+       }
+      ],
+      [
+       {
+        "to": "R6.2",
+        "corner": "vh",
+        "jog_mm": -2.54
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.10",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "R9",
+        "gap_mm": 2.54
+       },
+       {
+        "label": true
+       }
+      ],
+      [
+       {
+        "shunt_down": "C5"
+       }
+      ],
+      [
+       {
+        "to": "D4.3",
+        "corner": "vh"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.8",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "R12",
+        "gap_mm": 5.08
+       },
+       {
+        "shunt_down": "C6"
+       },
+       {
+        "to": "U2.6",
+        "corner": "vh",
+        "jog_mm": 5.08
+       }
+      ],
+      [
+       {
+        "shunt_down": "R10",
+        "drop_mm": 13.97
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.9",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 1.27
+    },
+    {
+     "branch": [
+      [
+       {
+        "shunt_down": "R11"
+       }
+      ],
+      [
+       {
+        "to": "R10.2",
+        "corner": "vh",
+        "jog_mm": -2.54
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.12",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "R13",
+        "gap_mm": 2.54
+       },
+       {
+        "label": true
+       }
+      ],
+      [
+       {
+        "shunt_down": "C7"
+       }
+      ],
+      [
+       {
+        "to": "D5.3",
+        "corner": "vh"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.14",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "R16",
+        "gap_mm": 5.08
+       },
+       {
+        "shunt_down": "C8"
+       },
+       {
+        "to": "U2.7",
+        "corner": "vh",
+        "jog_mm": 7.62
+       }
+      ],
+      [
+       {
+        "shunt_down": "R14",
+        "drop_mm": 13.97
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U1.13",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 1.27
+    },
+    {
+     "branch": [
+      [
+       {
+        "shunt_down": "R15"
+       }
+      ],
+      [
+       {
+        "to": "R14.2",
+        "corner": "vh",
+        "jog_mm": -2.54
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "U2.2",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "shunt_up": "R20"
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "U2.10",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 15.24
+    },
+    {
+     "shunt_up": "R19"
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "U2.9",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 25.4
+    },
+    {
+     "shunt_up": "R18"
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "J1.1",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "J1.2",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "J1.3",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 12.7
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "J1.4",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 17.78
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "U3.3",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "shunt_down": "C11"
+    }
+   ]
+  },
+  {
+   "anchor": "U3.2",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "shunt_down": "C12"
+    }
+   ]
+  }
+ ]
+}

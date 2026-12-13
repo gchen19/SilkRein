@@ -1,0 +1,45 @@
+n=32  k mean 0.7790  sd 0.0655  min 0.6531  max 0.8985  -> eps_eff 1.24..2.34
+(a) k from the 22.71 mm reference (0.7200): rms 10.57 %  max 19.86 %
+(b) global mean k: rms 8.69 %  max 19.27 %
+(c) leave-one-out k ~ h/w           : rms 9.75 %  max 21.81 %
+(c) leave-one-out k ~ h/lambda      : rms 6.35 %  max 11.26 %
+(c) leave-one-out k ~ h/w + folded  : rms 6.74 %  max 14.52 %
+(c) leave-one-out k ~ all           : rms 6.32 %  max 14.24 %
+(d) family 583-arm                        n=5  k 0.717..0.778  Spearman(f_oe, f_nec) 1.000
+(d) family 583-tap                        n=3  k 0.707..0.735  Spearman(f_oe, f_nec) 1.000
+(d) family 836                            n=10  k 0.781..0.837  Spearman(f_oe, f_nec) 0.988
+(d) leave-one-out, k = mean of the rest of its family: rms 2.79 %  max 6.02 %  (n=18)
+
+per case:
+  836      L070_n8_a0                                     f_oe    883.2  f_nec   1112.2  k 0.7941  err@k_ref  -9.33 %  R oe 3.286  R nec 7.2  cpu 2.06 s
+  836      L085_n8_a4                                     f_oe    903.9  f_nec   1118.3  k 0.8083  err@k_ref -10.91 %  R oe 5.554  R nec 11.7  cpu 2.39 s
+  836      L100_n12_a2667                                 f_oe    771.1  f_nec    942.0  k 0.8186  err@k_ref -12.03 %  R oe 3.716  R nec 10.4  cpu 2.26 s
+  836      L100_n4_a8                                     f_oe    666.4  f_nec    796.3  k 0.8369  err@k_ref -13.96 %  R oe 8.706  R nec 21.8  cpu 1.25 s
+  836      L100_n8_a0                                     f_oe    676.0  f_nec    866.1  k 0.7805  err@k_ref  -7.75 %  R oe 1.531  R nec 4.6  cpu 1.27 s
+  836      L100_n8_a2                                     f_oe    742.7  f_nec    915.8  k 0.8110  err@k_ref -11.22 %  R oe 2.276  R nec 5.6  cpu 2.12 s
+  836      L100_n8_a4                                     f_oe    793.0  f_nec    965.1  k 0.8217  err@k_ref -12.37 %  R oe 3.489  R nec 8.1  cpu 2.19 s
+  836      L100_n8_a6                                     f_oe    840.9  f_nec   1019.0  k 0.8252  err@k_ref -12.74 %  R oe 5.125  R nec 12.2  cpu 2.22 s
+  836      L115_n8_a4                                     f_oe    700.3  f_nec    857.5  k 0.8166  err@k_ref -11.82 %  R oe 2.351  R nec 5.5  cpu 1.42 s
+  836      L130_n8_a4                                     f_oe    624.8  f_nec    775.1  k 0.8061  err@k_ref -10.68 %  R oe 1.879  R nec 5.1  cpu 1.77 s
+  583-arm  arm16                                          f_oe   3304.0  f_nec   4246.3  k 0.7781  err@k_ref  -7.46 %  R oe None  R nec 28.5  cpu 10.01 s
+  583-arm  arm20                                          f_oe   2689.0  f_nec   3749.5  k 0.7172  err@k_ref  +0.40 %  R oe None  R nec 25.9  cpu 7.91 s
+  583-arm  arm22.71                                       f_oe   2450.0  f_nec   3402.6  k 0.7200  err@k_ref  +0.00 %  R oe None  R nec 26.1  cpu 5.79 s
+  583-arm  arm24                                          f_oe   2367.0  f_nec   3241.6  k 0.7302  err@k_ref  -1.39 %  R oe None  R nec 27.2  cpu 6.02 s
+  583-arm  arm28                                          f_oe   2119.0  f_nec   2796.4  k 0.7577  err@k_ref  -4.98 %  R oe None  R nec 32.2  cpu 2.81 s
+  583-tap  tap0.12                                        f_oe   2420.0  f_nec   3420.9  k 0.7074  err@k_ref  +1.79 %  R oe None  R nec 19.2  cpu 4.89 s
+  583-tap  tap0.18                                        f_oe   2585.0  f_nec   3633.5  k 0.7114  err@k_ref  +1.21 %  R oe None  R nec 23.3  cpu 6.85 s
+  583-tap  tap0.25                                        f_oe   2850.0  f_nec   3878.3  k 0.7349  err@k_ref  -2.02 %  R oe None  R nec 26.5  cpu 7.74 s
+  best     b7cc8_gk2e902w/workdir/ble_ifa.ifa_result.json f_oe   2422.2  f_nec   3587.1  k 0.6753  err@k_ref  +6.63 %  R oe 52.479  R nec 20.0  cpu 1.32 s
+  best     7cc8_0f8nmank/workdir/lora_ifa.ifa_result.json f_oe    929.6  f_nec   1231.8  k 0.7547  err@k_ref  -4.59 %  R oe 24.744  R nec 12.7  cpu 3.76 s
+  best     8_0f8nmank/workdir/lora_ifa_a8.ifa_result.json f_oe    918.7  f_nec   1116.4  k 0.8229  err@k_ref -12.50 %  R oe 33.852  R nec 13.8  cpu 2.9 s
+  best     8_799xy5jr/workdir/lte_low_ifa.ifa_result.json f_oe    816.9  f_nec    919.9  k 0.8881  err@k_ref -18.92 %  R oe 6.135  R nec 7.5  cpu 2.38 s
+  best     8_nvldok52/workdir/lte_mid_ifa.ifa_result.json f_oe   1932.2  f_nec   2385.9  k 0.8098  err@k_ref -11.09 %  R oe 46.539  R nec 75.8  cpu 11.51 s
+  best     cc8_6_u12b1x/workdir/wifi5_ifa.ifa_result.json f_oe   5346.0  f_nec   7885.4  k 0.6780  err@k_ref  +6.21 %  R oe 108.876  R nec 17.8  cpu 20.67 s
+  best     p3m4vdp3/workdir/wifi_dual_ifa.ifa_result.json f_oe   2451.5  f_nec   3384.3  k 0.7244  err@k_ref  -0.60 %  R oe 42.261  R nec 29.2  cpu 10.06 s
+  best     /fixtures/openems_2442/ble_ifa.ifa_result.json f_oe   2471.1  f_nec   3783.4  k 0.6531  err@k_ref +10.25 %  R oe 47.13  R nec 14.7  cpu 2.77 s
+  best     /fixtures/openems_2625/lora_r5.ifa_result.json f_oe    855.8  f_nec    959.5  k 0.8920  err@k_ref -19.28 %  R oe 3.166  R nec 2.2  cpu 2.77 s
+  best     fixtures/openems_2625/wifi5_r5.ifa_result.json f_oe   5214.0  f_nec   7752.2  k 0.6726  err@k_ref  +7.06 %  R oe 102.09  R nec 21.0  cpu 18.78 s
+  best     tures/openems_2762/lte_mid_ifa.ifa_result.json f_oe   1955.5  f_nec   2376.3  k 0.8229  err@k_ref -12.50 %  R oe 49.45  R nec 75.4  cpu 10.13 s
+  best     xtures/openems_2763/lte_mid_r5.ifa_result.json f_oe   1955.5  f_nec   2444.4  k 0.8000  err@k_ref  -9.99 %  R oe 49.481  R nec 67.9  cpu 6.29 s
+  best     /fixtures/openems_2775/lora_r7.ifa_result.json f_oe    862.5  f_nec    960.0  k 0.8985  err@k_ref -19.86 %  R oe 3.274  R nec 2.4  cpu 1.37 s
+  best     xtures/openems_2775/lte_low_r7.ifa_result.json f_oe    817.7  f_nec    951.1  k 0.8597  err@k_ref -16.25 %  R oe 9.76  R nec 13.2  cpu 1.09 s

@@ -1,0 +1,23 @@
+{
+  "pair_01": "Near-identical scattered decoupling caps on both sides, same odd C10/C11-C13 wire loops; only trivial placement shifts.",
+  "pair_02": "LEFT scatters caps with long MPN strings overlapping refs and neighbouring parts; RIGHT groups them into labelled P1V2/P2V5 rails with readable values (minor overlap at rail ends only).",
+  "pair_03": "LEFT buries the MCU's pin names under Net-(...) labels and stacks U4/C13/R5 on top of each other; RIGHT has readable pins, flash and buttons in their own blocks.",
+  "pair_04": "LEFT has charger pin names covered by overlapping Net-(...) labels and parts scattered far from the ICs; RIGHT is a clear left-to-right USB -> charger -> boost flow with annotations.",
+  "pair_05": "Both have some overlapping cap value text, but LEFT scatters every passive with MODE/EN labels overlapping pin names; RIGHT keeps the buck IC central with input caps above and output filter right.",
+  "pair_06": "LEFT floats the caps with odd supply glyphs and rotated net names overlapping R23/R25; RIGHT puts caps in a row, pull-ups and LED on their signal lines, readable throughout.",
+  "pair_07": "LEFT is a clean 2x3 grid of load switches with their caps/resistors; RIGHT scatters them and the VOUT net labels sit on top of the VOUT pin names.",
+  "pair_08": "LEFT has rotated PGND/Net-(U6-...) labels overlapping and the regulator wired through loops; RIGHT lays out input caps, IC, feedback and output caps readably.",
+  "pair_09": "Same oscillator + LED row drawn equivalently; LEFT misplaces D4's 'Yellow' label, RIGHT's crop brings clutter from neighbouring notes - a wash.",
+  "pair_10": "RIGHT is the clean grid; LEFT's +5V labels overlap the EN_xx net names at the ON/OFF pins and the GND returns loop below the output caps.",
+  "pair_11": "LEFT lines up connector, TVS, caps, resistors and the mounting-hole row readably; RIGHT scatters mounting holes with overlapping labels, crowds SW101/nRPIBOOT text and rotates J101 with looping wires.",
+  "pair_12": "Both sides are the same M.2 drawing with identical pin-label overlap on J701; only a couple of caps shift position.",
+  "pair_13": "LEFT gives each pull-up its own +3V3 and readable 1k labels with straight runs to SW4; RIGHT's diagonal resistor stack has refs and values overlapping each other.",
+  "pair_14": "RIGHT isolates each bi-colour LED with its resistor and LC net labels; LEFT runs every LED into a shared vertical bus of junctions along the right edge that is hard to trace.",
+  "pair_15": "RIGHT is three labelled converter rows with readable values; LEFT is a scatter of Net-(Uxx-IN+) labels overlapping parts with nested subsystem boxes.",
+  "pair_16": "RIGHT draws each USB connector with its two TVS diodes in a uniform grid; LEFT scatters the diodes and routes long detouring wires that box around J2/J5.",
+  "pair_17": "LEFT: input caps left, IC centre, inductor and output caps right, feedback below - readable; RIGHT scatters caps with rotated PGND/Net-(U6-...) labels and vertical text running through parts.",
+  "pair_18": "Both overlap text, but LEFT covers five pin-name groups (VBUS, CC1/2, INT/ENABLE, SDA/SCL, SHPHLD) with net labels; RIGHT rotates those labels clear and only crowds the C4/C6 cluster and VSET2.",
+  "pair_19": "LEFT keeps the hub's supply and pull-up sections readable; RIGHT stacks +3.3V/+1V8 power glyphs on top of the VCC33/VCC18 pin names and the pull-up labels overlap.",
+  "pair_20": "LEFT is the clean original with signals left, supply row below, readable J701 pins; RIGHT crowds the 3.3V stack and NC crosses on J701 and rotates U703 with looping wires.",
+  "pair_21": "LEFT stacks the seven USB ports with their TVS pairs uniformly; RIGHT scatters diodes and runs long boxed detour wires around J2 and J5."
+}

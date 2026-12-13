@@ -1,0 +1,7 @@
+{
+  "combo": {
+    "decap_anchor": true,
+    "lane_arbiter": true,
+    "pin_anchor": true
+  }
+}

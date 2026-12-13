@@ -1,0 +1,248 @@
+{
+  "lex": [
+    0,
+    1,
+    6,
+    10
+  ],
+  "violations": [
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "592ccec5-45c7-5522-b7ab-3ec296522f31/0",
+        "b10d1747-200f-5eb4-af20-681b4f1906c0"
+      ],
+      "overlap_area_mm2": 0.257,
+      "location": [
+        109.235,
+        100.33
+      ],
+      "description": "wire '' runs 2.57 mm through power symbol 'GND' glyph body (penetrates 1.27 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "soft",
+      "kind": "label_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/0",
+        "cac0d8bf-2f93-5f8b-b4fb-e71f32bf9647"
+      ],
+      "overlap_area_mm2": 7.1613,
+      "location": [
+        121.285,
+        97.6249
+      ],
+      "description": "label 'VDD_3V3' overlaps pin_text 'Pin_1' (7.16 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "592ccec5-45c7-5522-b7ab-3ec296522f31/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        117.79249999999999,
+        100.33
+      ],
+      "description": "wire '' crosses pin_text 'Pin_2' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/2",
+        "db058b31-8470-55b2-bab4-d9bfed019fb6/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        117.79249999999999,
+        102.87
+      ],
+      "description": "wire '' crosses pin_text 'Pin_3' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "01950c2f-0e25-5a8b-870f-9b1d8052d445/pin/0",
+        "f6b49a21-a2da-5f21-bf7e-dd434f32a480/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        180.34,
+        97.4725
+      ],
+      "description": "wire '' crosses pin_text 'Pin_1' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "01950c2f-0e25-5a8b-870f-9b1d8052d445/pin/1",
+        "125e25c5-7791-5467-bad0-15a35117d668/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        180.02249999999998,
+        100.33
+      ],
+      "description": "wire '' crosses pin_text 'Pin_2' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "label_over_pin_text",
+      "items": [
+        "01950c2f-0e25-5a8b-870f-9b1d8052d445/pin/2",
+        "f9fcc259-1680-59e2-98bd-8c929b2812c9"
+      ],
+      "overlap_area_mm2": 7.1613,
+      "location": [
+        183.515,
+        102.70490000000001
+      ],
+      "description": "label 'VDD_3V3' overlaps pin_text 'Pin_3' (7.16 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "728a7180-be0a-508c-80a2-de56eb53f07d/prop/reference",
+        "81ef8c57-8a83-50a5-8dd4-ff36d91b2359/0"
+      ],
+      "overlap_area_mm2": 0.08,
+      "location": [
+        105.41,
+        110.89025
+      ],
+      "description": "free_text '[Reference] C1' grazes wire_segment '' (0.080 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3/prop/value",
+        "c3849f49-4402-5c03-991a-e2cd291f80c2/0"
+      ],
+      "overlap_area_mm2": 0.08,
+      "location": [
+        110.49,
+        115.97025
+      ],
+      "description": "free_text '[Value] 1uF' grazes wire_segment '' (0.080 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "cc1a306e-4973-50e1-9c06-b70b14783a57/prop/value",
+        "d8368d4d-6f3d-5a05-9094-f2ae6e69467e/0"
+      ],
+      "overlap_area_mm2": 0.0801,
+      "location": [
+        172.72,
+        121.05025
+      ],
+      "description": "free_text '[Value] 1uF' grazes wire_segment '' (0.080 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "c048dfcc-d3f3-5de8-80c7-5dafe0852048/prop/value",
+        "5337c2ae-0469-593d-a630-ee0a04e38d3a/0"
+      ],
+      "overlap_area_mm2": 0.0801,
+      "location": [
+        176.53,
+        99.46025
+      ],
+      "description": "free_text '[Value] 100nF' grazes wire_segment '' (0.080 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8",
+        "cac0d8bf-2f93-5f8b-b4fb-e71f32bf9647"
+      ],
+      "overlap_area_mm2": 4.0,
+      "location": [
+        123.19,
+        97.3074
+      ],
+      "description": "label 'VDD_3V3' on body 'Connector_Generic:Conn_01x03' pin axis (structural \u2014 symbol places pin labels inside the body outline)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "01950c2f-0e25-5a8b-870f-9b1d8052d445",
+        "f9fcc259-1680-59e2-98bd-8c929b2812c9"
+      ],
+      "overlap_area_mm2": 4.6452,
+      "location": [
+        185.42,
+        102.2604
+      ],
+      "description": "label 'VDD_3V3' on body 'Connector_Generic:Conn_01x03' pin axis (structural \u2014 symbol places pin labels inside the body outline)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "same_net_power_symbol_overlap",
+      "items": [
+        "2720196b-2ace-5299-944a-fa55719fe79b",
+        "8a014343-54bd-53ca-bc88-db9d018f13d4"
+      ],
+      "overlap_area_mm2": 1.9695,
+      "location": [
+        107.1925,
+        99.68
+      ],
+      "description": "two power_symbols on net 'GND' overlap (1.97 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "2720196b-2ace-5299-944a-fa55719fe79b",
+        "b10d1747-200f-5eb4-af20-681b4f1906c0"
+      ],
+      "overlap_area_mm2": 0.0771,
+      "location": [
+        107.935,
+        100.345
+      ],
+      "description": "power_symbol 'GND' grazes power_symbol 'GND' (0.077 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "same_net_power_symbol_overlap",
+      "items": [
+        "8a014343-54bd-53ca-bc88-db9d018f13d4",
+        "b10d1747-200f-5eb4-af20-681b4f1906c0"
+      ],
+      "overlap_area_mm2": 1.9621,
+      "location": [
+        108.6925,
+        99.695
+      ],
+      "description": "two power_symbols on net 'GND' overlap (1.96 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "6a7da716-80e3-5fd4-a988-210ab64b8657/0",
+        "f9fcc259-1680-59e2-98bd-8c929b2812c9"
+      ],
+      "overlap_area_mm2": 0.0762,
+      "location": [
+        177.82500000000002,
+        102.108
+      ],
+      "description": "wire_segment '' grazes label 'VDD_3V3' (0.076 mm\u00b2)"
+    }
+  ]
+}

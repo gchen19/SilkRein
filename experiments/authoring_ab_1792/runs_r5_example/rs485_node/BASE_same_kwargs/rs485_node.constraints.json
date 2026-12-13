@@ -1,0 +1,365 @@
+{
+ "version": 1,
+ "fixed": [
+  {
+   "ref": "J1",
+   "x_mm": 4.2,
+   "y_mm": 10.0,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "terminal block on the left edge, pin 1 (+12V) at top"
+  },
+  {
+   "ref": "D2",
+   "x_mm": 12.0,
+   "y_mm": 15.08,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "TVS on the A row of J1"
+  },
+  {
+   "ref": "D3",
+   "x_mm": 12.0,
+   "y_mm": 17.62,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "TVS on the B row of J1"
+  },
+  {
+   "ref": "R6",
+   "x_mm": 15.4,
+   "y_mm": 12.8,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "A bias to +5V, A pad down toward R5"
+  },
+  {
+   "ref": "R5",
+   "x_mm": 15.4,
+   "y_mm": 16.35,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "120R termination across A/B"
+  },
+  {
+   "ref": "R7",
+   "x_mm": 15.4,
+   "y_mm": 20.2,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "B bias to GND, B pad up toward R5"
+  },
+  {
+   "ref": "U2",
+   "x_mm": 21.0,
+   "y_mm": 20.0,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "transceiver: A/B face J1, RO/DE/DI face the MCU"
+  },
+  {
+   "ref": "C7",
+   "x_mm": 21.0,
+   "y_mm": 24.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "U2 decap by VCC (pin 8)"
+  },
+  {
+   "ref": "R11",
+   "x_mm": 27.0,
+   "y_mm": 19.365,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "DE pull-down on the DE row"
+  },
+  {
+   "ref": "R14",
+   "x_mm": 27.0,
+   "y_mm": 22.2,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "RO pull-up, RXD pad toward U2.1"
+  },
+  {
+   "ref": "R10",
+   "x_mm": 27.0,
+   "y_mm": 16.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "TX LED resistor off DI"
+  },
+  {
+   "ref": "D6",
+   "x_mm": 30.9,
+   "y_mm": 16.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "TX LED"
+  },
+  {
+   "ref": "D1",
+   "x_mm": 13.6,
+   "y_mm": 6.3,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "reverse-protection Schottky, anode toward J1.1"
+  },
+  {
+   "ref": "C8",
+   "x_mm": 20.5,
+   "y_mm": 6.8,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "VIN bulk cap, VIN pad on the D1 -> U3.VI line"
+  },
+  {
+   "ref": "U3",
+   "x_mm": 28.5,
+   "y_mm": 6.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "5 V LDO, tab (+5V) to the right"
+  },
+  {
+   "ref": "C9",
+   "x_mm": 35.5,
+   "y_mm": 5.0,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "+5V output cap at the tab"
+  },
+  {
+   "ref": "C10",
+   "x_mm": 38.5,
+   "y_mm": 6.0,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "3V3 LDO input cap"
+  },
+  {
+   "ref": "U4",
+   "x_mm": 42.0,
+   "y_mm": 6.0,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "3V3 LDO, VI faces left"
+  },
+  {
+   "ref": "C11",
+   "x_mm": 46.4,
+   "y_mm": 5.05,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "+3V3 output cap at VO"
+  },
+  {
+   "ref": "R8",
+   "x_mm": 50.4,
+   "y_mm": 5.05,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "power LED resistor"
+  },
+  {
+   "ref": "D4",
+   "x_mm": 54.3,
+   "y_mm": 5.05,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "power LED, anode toward R8"
+  },
+  {
+   "ref": "U1",
+   "x_mm": 38.0,
+   "y_mm": 27.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "MCU, pin 1 top-left"
+  },
+  {
+   "ref": "C3",
+   "x_mm": 31.5,
+   "y_mm": 26.0,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "VCC decap on pins 3/4 (GND up, VCC down)"
+  },
+  {
+   "ref": "C4",
+   "x_mm": 29.1,
+   "y_mm": 27.8,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "VCC decap on pins 5/6"
+  },
+  {
+   "ref": "Y1",
+   "x_mm": 28.0,
+   "y_mm": 32.2,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "crystal by pins 7/8"
+  },
+  {
+   "ref": "C1",
+   "x_mm": 25.2,
+   "y_mm": 35.6,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "XTAL1 load cap"
+  },
+  {
+   "ref": "C2",
+   "x_mm": 30.8,
+   "y_mm": 35.6,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "XTAL2 load cap"
+  },
+  {
+   "ref": "C6",
+   "x_mm": 44.6,
+   "y_mm": 26.9,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "AREF cap on pins 20/21"
+  },
+  {
+   "ref": "C5",
+   "x_mm": 44.6,
+   "y_mm": 30.8,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "AVCC decap, AVCC pad up at pin 18"
+  },
+  {
+   "ref": "L1",
+   "x_mm": 47.2,
+   "y_mm": 30.3,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "AVCC bead, AVCC pad up"
+  },
+  {
+   "ref": "R9",
+   "x_mm": 37.5,
+   "y_mm": 35.0,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "status LED resistor under PB1"
+  },
+  {
+   "ref": "D5",
+   "x_mm": 37.5,
+   "y_mm": 38.6,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "status LED, anode up"
+  },
+  {
+   "ref": "SW1",
+   "x_mm": 38.0,
+   "y_mm": 15.0,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "reset switch above the MCU, RESET pads toward U1"
+  },
+  {
+   "ref": "R1",
+   "x_mm": 36.0,
+   "y_mm": 20.2,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "reset pull-up"
+  },
+  {
+   "ref": "C12",
+   "x_mm": 39.8,
+   "y_mm": 20.2,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "reset cap"
+  },
+  {
+   "ref": "J2",
+   "x_mm": 44.0,
+   "y_mm": 38.2,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "ISP header below the MCU (MOSI/MISO/SCK side)"
+  },
+  {
+   "ref": "J3",
+   "x_mm": 67.3,
+   "y_mm": 4.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "sensor header, pin 1 (+3V3) at top"
+  },
+  {
+   "ref": "R2",
+   "x_mm": 62.3,
+   "y_mm": 7.04,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "SDA pull-up on its J3 row"
+  },
+  {
+   "ref": "R3",
+   "x_mm": 62.3,
+   "y_mm": 9.58,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "SCL pull-up"
+  },
+  {
+   "ref": "R4",
+   "x_mm": 62.3,
+   "y_mm": 12.12,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "INT pull-up"
+  },
+  {
+   "ref": "J4",
+   "x_mm": 67.3,
+   "y_mm": 24.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "reason": "analog header, pin 1 (+5V) at top"
+  },
+  {
+   "ref": "R12",
+   "x_mm": 62.3,
+   "y_mm": 26.54,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "AIN0 series R on its J4 row"
+  },
+  {
+   "ref": "R13",
+   "x_mm": 62.3,
+   "y_mm": 29.08,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "reason": "AIN1 series R"
+  },
+  {
+   "ref": "C13",
+   "x_mm": 59.3,
+   "y_mm": 25.6,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "reason": "AIN0 filter cap"
+  },
+  {
+   "ref": "C14",
+   "x_mm": 59.3,
+   "y_mm": 29.9,
+   "rotation_deg": 270.0,
+   "lock": true,
+   "reason": "AIN1 filter cap"
+  }
+ ]
+}

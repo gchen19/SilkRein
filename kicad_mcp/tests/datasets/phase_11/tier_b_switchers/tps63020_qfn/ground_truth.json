@@ -1,0 +1,61 @@
+{
+  "part_number": "TPS63020",
+  "manufacturer": "Texas Instruments",
+  "package": "VSON-14 (DSJ)",
+  "topology": "buck_boost",
+  "primary_part": "U1",
+  "source_pages": [1, 4],
+  "primary_part_pinmap": {
+    "VINA": "1",
+    "GND": "2",
+    "FB": "3",
+    "VOUT": "4,5",
+    "L2": "6,7",
+    "L1": "8,9",
+    "VIN": "10,11",
+    "EN": "12",
+    "PS/SYNC": "13",
+    "PG": "14",
+    "PGND": "pad"
+  },
+  "parts": [
+    {"ref": "U1", "type": "TPS63020", "role": "regulator"},
+    {"ref": "L1", "type": "inductor", "role": "buck_boost_inductor"},
+    {"ref": "C1", "type": "capacitor", "role": "input_bulk"},
+    {"ref": "C2", "type": "capacitor", "role": "input_bulk"},
+    {"ref": "C3", "type": "capacitor", "role": "output_bulk"},
+    {"ref": "C4", "type": "capacitor", "role": "output_bulk"},
+    {"ref": "C5", "type": "capacitor", "role": "vina_bypass"},
+    {"ref": "R1", "type": "resistor", "role": "feedback_top"},
+    {"ref": "R2", "type": "resistor", "role": "feedback_bottom"},
+    {"ref": "R3", "type": "resistor", "role": "powergood_pullup"}
+  ],
+  "nets": [
+    {"name": "VIN",  "nodes": [["U1", "VIN"], ["U1", "VINA"], ["U1", "EN"], ["C1", "1"], ["C2", "1"], ["C5", "1"]], "confidence": "high"},
+    {"name": "SW1",  "nodes": [["U1", "L1"], ["L1", "1"]], "confidence": "high"},
+    {"name": "SW2",  "nodes": [["U1", "L2"], ["L1", "2"]], "confidence": "high"},
+    {"name": "VOUT", "nodes": [["U1", "VOUT"], ["C3", "1"], ["C4", "1"], ["R1", "1"], ["R3", "2"]], "confidence": "high"},
+    {"name": "FB",   "nodes": [["U1", "FB"], ["R1", "2"], ["R2", "1"]], "confidence": "high"},
+    {"name": "PG",   "nodes": [["U1", "PG"], ["R3", "1"]], "confidence": "high"},
+    {"name": "GND",  "nodes": [["U1", "GND"], ["U1", "PGND"], ["U1", "PS/SYNC"], ["C1", "2"], ["C2", "2"], ["C3", "2"], ["C4", "2"], ["C5", "2"], ["R2", "2"]], "confidence": "high"}
+  ],
+  "recommended_values": {
+    "L1": "1.5uH",
+    "C1": "10uF", "C2": "10uF",
+    "C3": "22uF", "C4": "22uF",
+    "C5": "100nF",
+    "R1": "1M", "R2": "180k", "R3": "1M"
+  },
+  "design_dependent_values": ["R1", "R2"],
+  "io_ports": ["VIN", "VOUT", "GND"],
+  "notes": "Single-inductor buck-boost. The external inductor L1 (1.5 uH) bridges the IC's two switch-node pins (named L1 and L2 -- distinct from the inductor refdes L1; nets are named SW1/SW2 to avoid the clash). Adjustable version -> feedback divider R1/R2 (1 M / 180 k) with FB at the junction (fixed TPS63021 would tie FB to VOUT instead). Several signals occupy multiple physical pins: VIN (10,11), VOUT (4,5), L1 (8,9), L2 (6,7) -- all duplicates share a net. VINA (pin 1) is a SEPARATE control-stage supply tied to the VIN rail with a 100 nF bypass (C5); GND (pin 2) is control ground while the exposed thermal pad is PGND -- both on GND. EN (pin 12) and PS/SYNC (pin 13) must NOT float: EN tied to VIN (enable), PS/SYNC tied to GND (power-save mode enabled, 0 = enabled). PG (pin 14) is an open-drain power-good output with pull-up R3 (1 M) to VOUT.",
+  "quirks": [
+    "single_inductor_buck_boost_two_switch_pins",
+    "multi_pin_power_signals_vin_vout_l1_l2",
+    "separate_vina_control_supply_rail",
+    "exposed_pad_is_pgnd",
+    "en_and_pssync_must_not_float",
+    "pg_open_drain_pullup_to_vout",
+    "adjustable_variant_fb_divider"
+  ]
+}

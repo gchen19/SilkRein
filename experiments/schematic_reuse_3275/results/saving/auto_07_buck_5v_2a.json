@@ -1,0 +1,37 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/buck_5v_2a.t0/buck_5v_2a/20261204_125025Z_claude-opus-5-5_0a53dcb9e_zv35njxb",
+ "scenario": "buck_5v_2a",
+ "arm": "auto",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 407.5,
+   "eval_ok": true,
+   "eval_passes": 93,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 93,
+   "cpu_s": 384.3,
+   "wall_s": 384.4,
+   "load": 5.2
+  },
+  {
+   "n": 1,
+   "eval_s": 1.2,
+   "eval_ok": true,
+   "eval_passes": 0,
+   "ok": true,
+   "error": null,
+   "how": null,
+   "sheets": null,
+   "reused_1231": true,
+   "passes": 0,
+   "cpu_s": 1.2,
+   "wall_s": 1.2,
+   "load": 5.2
+  }
+ ]
+}

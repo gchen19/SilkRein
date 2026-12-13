@@ -1,0 +1,24 @@
+head vs old: head wins 3, ties 14, old wins 1 (of 18 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (4): panel false preferences 0; per judge j1 0
+- b1_pair_01 rp2040_min__usb_power_p2 head vs old: panel TIE [j1=TT] — Both drawings appear identical in layout, labeling and connectivity, so neither communicates the circuit better than the other.
+- b1_pair_02 rp2040_min__usb_power_p1 head vs old: panel TIE [j1=TT] — The two drawings are effectively identical in layout, labels and wiring. Both share the same flaws: label crowding near the CC resistors and
+- b1_pair_03 cs_mixed__sheet_a head vs old: panel TIE [j1=TT] — Both drawings are identical. In each, the pin-2 wire runs up through the SIG_AB label at the same spot, so neither reads better than the oth
+- b1_pair_04 cs_two_sheet__sheet_a old vs head: panel TIE [j1=TT] — The two drawings are identical in layout, labelling and wiring, and both share the same flaw: the vertical wire passes through the SIG label
+- b1_pair_05 cs_power_rail__sheet_bb old vs head: panel TIE [j1=RT] — The two drawings are nearly identical. On the RIGHT, the +3V3 name sits cleanly above its power arrow. On the LEFT it sits beside the arrow 
+- b1_pair_06 rp2040_min__flash_debug_p1 old vs head: panel old [j1=LL] — RIGHT runs the CS wire vertically through the stacked QSPI net labels, and its R6 body overlaps a QSPI_SS label, which confuses connectivity
+- b1_pair_07 rp2040_min__mcu_p1 head vs old: panel head [j1=LL] — The two drawings are nearly identical, but in RIGHT several +3V3 power labels (near C5/C6, C7 and C8) sit on top of nearby 100nF values, mak
+- b1_pair_08 cs_mixed__sheet_b old vs head: panel TIE [j1=TT] — The two drawings are essentially identical. Both have the same flaw: the green SIG_LOCAL_B wire runs down through the SIG_AB label to pin 2,
+- b1_pair_09 cs_mixed__sheet_a CONTROL: panel TIE [j1=TT]
+- b1_pair_10 cs_local_routing__sheet_a old vs head: panel TIE [j1=TT] — The two drawings are effectively identical in layout, routing, labels and text placement, so neither communicates the circuit any better tha
+- b1_pair_11 cs_local_routing__sheet_b old vs head: panel TIE [j1=TT] — The two drawings are visually identical. Both share the same layout and the same flaw: the green wire runs down past R3's body and overlaps 
+- b1_pair_12 rp2040_min__flash_debug_p3 CONTROL: panel TIE [j1=TT]
+- b1_pair_13 cs_power_rail__sheet_bb CONTROL: panel TIE [j1=TT]
+- b1_pair_14 rp2040_min__usb_power_p3 head vs old: panel TIE [j1=TT] — The two drawings look identical: same parts, wiring, label placement and hierarchical-label position, so neither communicates the circuit be
+- b1_pair_15 rp2040_min__flash_debug_p2 head vs old: panel TIE [j1=TT] — Both drawings are identical in layout. Each has the same flaws: the 10k value overlaps the RUN label, and the GPIO25 label runs past the she
+- b1_pair_16 cs_power_rail__sheet_aa old vs head: panel head [j1=RR] — Both drawings are nearly identical, but on the LEFT the +3V3 label is crammed beside the power arrow and runs into the junction dot. On the 
+- b1_pair_17 cs_two_sheet__sheet_b head vs old: panel TIE [j1=TT] — The two drawings are effectively identical. In both, the vertical wire to U2 pin 2 passes through the SIG label at the same spot, so neither
+- b1_pair_18 rp2040_min__mcu_p2 old vs head: panel TIE [j1=TT] — The two drawings are effectively identical, sharing the same layout and the same flaws: the XTAL_R label overlaps the R1 body, the 15pF valu
+- b1_pair_19 rp2040_min__gpio_headers old vs head: panel head [j1=RR] — LEFT places every GPIO label directly on top of the connector bodies, so labels, pin numbers and pins all overlap and are illegible. RIGHT m
+- b1_pair_20 rp2040_min__flash_debug_p3 head vs old: panel TIE [j1=TT] — Both drawings are effectively identical: the same connector, the same SWCLK/SWDIO labels and the same ground symbol, placed the same way wit
+- b1_pair_21 cs_power_rail__sheet_cc head vs old: panel TIE [j1=TL] — Both drawings show the same connector with the same power and ground hookup and no-connect markers; the only difference is minor placement o
+- b1_pair_22 cs_two_sheet__sheet_b CONTROL: panel TIE [j1=TT]

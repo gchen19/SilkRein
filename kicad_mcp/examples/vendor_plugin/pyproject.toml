@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silkroute-example-vendor"
+version = "0.1.0"
+description = "Example SilkRoute vendor-search plugin (issue SR-328)"
+requires-python = ">=3.10"
+# Depends on the host it plugs into; not pinned here since you install it into
+# the same environment as SilkRoute.
+# dependencies = ["kicad-mcp"]
+
+# THIS is the seam: the entry-point group SilkRoute discovers. The value is
+# "<module>:<factory>" and the key ("examplevendor") is the backend name that
+# shows up in list_supply_backends / find_parts_all(sources=[...]).
+[project.entry-points."silkroute.supply_backends"]
+examplevendor = "silkroute_example_vendor:make_backend"
+
+[tool.setuptools]
+packages = ["silkroute_example_vendor"]

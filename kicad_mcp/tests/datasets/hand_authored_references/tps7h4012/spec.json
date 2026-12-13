@@ -1,0 +1,54 @@
+{
+  "_comment": "TPS7H4012-SP / TPS7H4013 radiation-hardened SYNCHRONOUS BUCK (TI SNVSCU9B). Datasheet-faithful typical-application circuit on the 44-pin HTSSOP (DDW) PowerPAD. Footprint 'HTSSOP-44' is a PLACEHOLDER — it is NOT in the pcb_writer catalog; registration is TODO (the genuine DDW 6.1x14mm PowerPAD land with exposed pad 45 must be registered before the gold board can be emitted; parse the spec with strict=False until then). Power pins are heavily multiplied and each group is wired onto ONE net: SW=23-34 (12 pins) + inductor L1; PVIN=11-15 (5 pins) + input caps; PGND=16-22 (7 pins) + cap grounds + thermal pad 45 (pad 45 is internally GND). The output is sensed ONLY via the divider into VSNS+ (pin 42) — there is NO dedicated VOUT/FB pin; VSNS+ is the feedback-sense node (0.6V Vref). The VIN (control) bypass cap returns to ANALOG ground (pins 1,2), NOT to the noisy PVIN power ground (datasheet p49 quote 4). Provenance: datasheet.pdf (co-located), Pin Configuration + layout p49 §10.4.1.",
+  "board": { "layers": 2, "fab_profile": "jlcpcb_2layer" },
+  "parts": [
+    { "ref": "U1",  "value": "TPS7H4012", "footprint": "HTSSOP-44" },
+    { "ref": "L1",  "value": "2.2uH",  "footprint": "1206" },
+    { "ref": "C1",  "value": "22uF",   "footprint": "1206" },
+    { "ref": "C2",  "value": "22uF",   "footprint": "1206" },
+    { "ref": "C3",  "value": "0.1uF",  "footprint": "0402" },
+    { "ref": "C4",  "value": "47uF",   "footprint": "1206" },
+    { "ref": "C5",  "value": "47uF",   "footprint": "1206" },
+    { "ref": "C6",  "value": "1uF",    "footprint": "0402" },
+    { "ref": "C7",  "value": "1uF",    "footprint": "0402" },
+    { "ref": "C8",  "value": "10nF",   "footprint": "0402" },
+    { "ref": "C9",  "value": "2.2nF",  "footprint": "0402" },
+    { "ref": "R1",  "value": "10k",    "footprint": "0402" },
+    { "ref": "R2",  "value": "2.2k",   "footprint": "0402" },
+    { "ref": "R3",  "value": "20k",    "footprint": "0402" },
+    { "ref": "R4",  "value": "100k",   "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "PVIN", "nodes": [
+      ["U1","11"], ["U1","12"], ["U1","13"], ["U1","14"], ["U1","15"],
+      ["C1","1"], ["C2","1"], ["C3","1"] ] },
+
+    { "name": "VIN",  "nodes": [ ["U1","5"], ["C6","1"] ] },
+
+    { "name": "SW",   "nodes": [
+      ["U1","23"], ["U1","24"], ["U1","25"], ["U1","26"], ["U1","27"], ["U1","28"],
+      ["U1","29"], ["U1","30"], ["U1","31"], ["U1","32"], ["U1","33"], ["U1","34"],
+      ["L1","1"] ] },
+
+    { "name": "VOUT", "nodes": [ ["L1","2"], ["C4","1"], ["C5","1"], ["R1","1"] ] },
+
+    { "name": "VSNS", "nodes": [ ["U1","42"], ["R1","2"], ["R2","1"] ] },
+
+    { "name": "COMP", "nodes": [ ["U1","43"], ["R3","1"] ] },
+
+    { "name": "COMP_RC", "nodes": [ ["R3","2"], ["C8","1"] ] },
+
+    { "name": "RT",   "nodes": [ ["U1","4"], ["R4","1"] ] },
+
+    { "name": "SS_TR","nodes": [ ["U1","40"], ["C9","1"] ] },
+
+    { "name": "LDOCAP","nodes": [ ["U1","6"], ["C7","1"] ] },
+
+    { "name": "GND",  "nodes": [
+      ["U1","1"], ["U1","2"],
+      ["U1","16"], ["U1","17"], ["U1","18"], ["U1","19"], ["U1","20"], ["U1","21"], ["U1","22"],
+      ["U1","45"],
+      ["C1","2"], ["C2","2"], ["C3","2"], ["C4","2"], ["C5","2"], ["C6","2"], ["C7","2"],
+      ["C8","2"], ["C9","2"], ["R2","2"], ["R4","2"] ] }
+  ]
+}

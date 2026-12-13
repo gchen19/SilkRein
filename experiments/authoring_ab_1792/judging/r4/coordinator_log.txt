@@ -1,0 +1,16 @@
+afe4ch E_sonnet tokens=137564 tool_uses=28 wall_s=731
+afe4ch E_haiku tokens=105093 tool_uses=40 wall_s=1004
+rp2040_min E_haiku tokens=113055 tool_uses=53 wall_s=1040
+rp2040_min E_sonnet tokens=143970 tool_uses=36 wall_s=1493
+afe4ch E_opus tokens=326512 tool_uses=78 wall_s=2579
+afe4ch E_fable tokens=392487 tool_uses=117 wall_s=4205 (interim; resumed by coordinator to route)
+DEVIATION 17:40 PDT: route queue deadlocked ~20-25 min by afe4ch/E_fable's launch shell (cmdline carried FREEROUTING_JAVA=.../java, matched route_serial.foreign_fr); user approved kill of pids 1914236/1914237; stalled: rp2040_min E_fable, rp2040_min E_opus, daq_node E_sonnet. afe4ch E_fable resumed to re-run its route.
+afe4ch E_fable FINAL tokens=408939 tool_uses=128 wall_s=5857 (incl. ~25 min route-queue stall + resume)
+0d7f4f39cf9e816d31a5fcb6ff7b62304c55f3852944ea6580060995e1b8d2ff  daq_node.kicad_pcb
+daq_node E_sonnet tokens=240757 tool_uses=113 wall_s=6959 (left a second route queued: routed_pass1->routed2, not part of the result; delivered pcb hash above)
+rp2040_min E_fable tokens=399292 tool_uses=110 wall_s=8015 (incl ~1 h route queue + deadlock stall)
+rp2040_min E_opus tokens=333958 tool_uses=94 wall_s=9619 (>1 h route queue)
+daq_node E_opus tokens=448387 tool_uses=139 wall_s=8783 (~77 min route queue; added subsystem tags; ran pkill -f work/base.py on its own baseline — only its dir has that file)
+daq_node E_fable tokens=476972 tool_uses=152 wall_s=6723 (added 4 mounting holes -> 4 extra_footprint parity items; pinned label_outward_justify)
+DEVIATION: batch2 J2 (sonnet) first ballot set aside UNREAD by coordinator — judge reported placeholder reasons and 'quick overall impressions, not detailed inspections'; kept in r4_rejected/, replaced by a fresh sonnet judge on the same brief
+DEVIATION: batch1 J2 (sonnet) first ballot also set aside UNREAD — same rule: reasons file was one generic line for all pairs (brief asks a reason per pair). Replaced by a fresh sonnet judge. Rule applied to every ballot: placeholder reasons => brief not followed => replace once.

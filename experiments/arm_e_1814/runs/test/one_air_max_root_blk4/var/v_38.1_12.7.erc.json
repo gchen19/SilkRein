@@ -1,0 +1,141 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-09-29T14:10:05",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/2ccead09-fbd8-5985-81f8-7f8fd06578ac",
+            "violations": [
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol C54 Pin 2 [2, Input, Line]",
+                            "pos": {
+                                "x": 1.6383,
+                                "y": 0.762
+                            },
+                            "uuid": "cbfd5dba-784a-51cb-a30d-dd95247bd3c0"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                },
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol C56 Pin 2 [2, Input, Line]",
+                            "pos": {
+                                "x": 1.4097,
+                                "y": 1.1303
+                            },
+                            "uuid": "6e6ab454-0c1d-52ce-b7ff-8c6682282fc5"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                },
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol R32 Pin 1 [1, Input, Line]",
+                            "pos": {
+                                "x": 1.2192,
+                                "y": 1.4351
+                            },
+                            "uuid": "e1dde0d0-8ac2-56c9-a865-1880d44506fd"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                },
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol R49 Pin 1 [1, Input, Line]",
+                            "pos": {
+                                "x": 1.3208,
+                                "y": 1.4351
+                            },
+                            "uuid": "339d4028-6278-5a5c-b355-4155133d963d"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                },
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol R41 Pin 1 [1, Input, Line]",
+                            "pos": {
+                                "x": 1.4478,
+                                "y": 1.3335
+                            },
+                            "uuid": "a71b1767-0e5c-59fd-a718-f28de4462316"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                },
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol R25 Pin 1 [1, Input, Line]",
+                            "pos": {
+                                "x": 1.5494,
+                                "y": 1.3335
+                            },
+                            "uuid": "3fed442d-a09c-55d9-8dc4-17bf5cfd9cc8"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                },
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol C55 Pin 2 [2, Input, Line]",
+                            "pos": {
+                                "x": 1.9685,
+                                "y": 0.762
+                            },
+                            "uuid": "674b2ad3-ee2c-5ab2-a864-de463cff7e40"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                }
+            ]
+        }
+    ],
+    "source": "v_38.1_12.7.kicad_sch"
+}

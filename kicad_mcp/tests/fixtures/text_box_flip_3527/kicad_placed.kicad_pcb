@@ -1,0 +1,2597 @@
+(kicad_pcb
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(general
+		(thickness 1.6)
+		(legacy_teardrops no)
+	)
+	(paper "A4")
+	(layers
+		(0 "F.Cu" signal)
+		(2 "B.Cu" signal)
+		(9 "F.Adhes" user "F.Adhesive")
+		(11 "B.Adhes" user "B.Adhesive")
+		(13 "F.Paste" user)
+		(15 "B.Paste" user)
+		(5 "F.SilkS" user "F.Silkscreen")
+		(7 "B.SilkS" user "B.Silkscreen")
+		(1 "F.Mask" user)
+		(3 "B.Mask" user)
+		(17 "Dwgs.User" user "User.Drawings")
+		(19 "Cmts.User" user "User.Comments")
+		(21 "Eco1.User" user "User.Eco1")
+		(23 "Eco2.User" user "User.Eco2")
+		(25 "Edge.Cuts" user)
+		(27 "Margin" user)
+		(31 "F.CrtYd" user "F.Courtyard")
+		(29 "B.CrtYd" user "B.Courtyard")
+		(35 "F.Fab" user)
+		(33 "B.Fab" user)
+		(39 "User.1" user)
+		(41 "User.2" user)
+		(43 "User.3" user)
+		(45 "User.4" user)
+	)
+	(setup
+		(pad_to_mask_clearance 0)
+		(allow_soldermask_bridges_in_footprints no)
+		(tenting
+			(front yes)
+			(back yes)
+		)
+		(covering
+			(front no)
+			(back no)
+		)
+		(plugging
+			(front no)
+			(back no)
+		)
+		(capping no)
+		(filling no)
+		(pcbplotparams
+			(layerselection 0x00000000_00000000_55555555_5755f5ff)
+			(plot_on_all_layers_selection 0x00000000_00000000_00000000_00000000)
+			(disableapertmacros no)
+			(usegerberextensions no)
+			(usegerberattributes yes)
+			(usegerberadvancedattributes yes)
+			(creategerberjobfile yes)
+			(dashed_line_dash_ratio 12)
+			(dashed_line_gap_ratio 3)
+			(svgprecision 4)
+			(plotframeref no)
+			(mode 1)
+			(useauxorigin no)
+			(pdf_front_fp_property_popups yes)
+			(pdf_back_fp_property_popups yes)
+			(pdf_metadata yes)
+			(pdf_single_document no)
+			(dxfpolygonmode yes)
+			(dxfimperialunits yes)
+			(dxfusepcbnewfont yes)
+			(psnegative no)
+			(psa4output no)
+			(plot_black_and_white yes)
+			(sketchpadsonfab no)
+			(plotpadnumbers no)
+			(hidednponfab no)
+			(sketchdnponfab yes)
+			(crossoutdnponfab yes)
+			(subtractmaskfromsilk no)
+			(outputformat 1)
+			(mirror no)
+			(drillshape 1)
+			(scaleselection 1)
+			(outputdirectory "")
+		)
+	)
+	(footprint "Boxes"
+		(layer "F.Cu")
+		(uuid "132ebe7e-ac3d-493f-ae5a-37d10937e938")
+		(at 0 0)
+		(property "Reference" "U1"
+			(at 0 -6 0)
+			(layer "F.SilkS")
+			(uuid "0820809c-6fbf-4726-8513-29ce17cf47ea")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 6 0)
+			(layer "F.Fab")
+			(uuid "20076d96-ec90-4fa4-83e3-e2ec791532a6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d0397bfe-bd7d-41b8-8eb6-10246bb29848")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "56f390f9-99a3-4ccd-89d8-b10b70a6dd84")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 1)
+			(end 5 3)
+			(margins 0.15 0.25 0.35 0.45)
+			(layer "F.SilkS")
+			(uuid "99c63820-be45-4058-8e70-86d701982bf0")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 -5)
+			(end 2 -2)
+			(margins 0.1 0.2 0.3 0.4)
+			(layer "Dwgs.User")
+			(uuid "f6a6361d-2405-4e31-82e5-a03a8108db58")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "4ee59316-a1af-4cd2-a0ae-d73b976dfc1a")
+		)
+		(pad "2" smd rect
+			(at 3 1)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "bd93c987-d74b-4fd7-b42c-e735f70f8274")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes90"
+		(layer "F.Cu")
+		(uuid "1d322c27-0d3f-487e-8e0b-66966a412107")
+		(at 0 80)
+		(property "Reference" "U10"
+			(at 0 -6 0)
+			(layer "F.SilkS")
+			(uuid "be2b36b0-372d-4602-8f6d-5c5c620d700d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 6 0)
+			(layer "F.Fab")
+			(uuid "8bd2aa4c-6362-45ad-9db6-f2e71f81be8e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "faa2b9be-2b03-42c9-b1bd-82d245ba2ce6")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "dfa82b34-d197-4825-a49b-334b64f960af")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 1)
+			(end 3 -3)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 90)
+			(layer "F.SilkS")
+			(uuid "a72a2cf0-6fd2-4841-9c81-0b16cf3047e4")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 -5)
+			(end -1 -11)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 90)
+			(layer "Dwgs.User")
+			(uuid "b3b8d9f3-559c-496c-82e2-1069a3f14ed4")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "9a27cc02-aad9-4cac-b40c-62a834f8f7e9")
+		)
+		(pad "2" smd rect
+			(at 3 1)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "6fd7bd02-76be-4451-9a23-041cd9c20e2f")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes"
+		(layer "F.Cu")
+		(uuid "416004d3-43de-4043-ae9f-69788fdb5109")
+		(at 40 0 90)
+		(property "Reference" "U2"
+			(at 0 -6 90)
+			(layer "F.SilkS")
+			(uuid "6e6551b5-82c9-401d-8f19-26797ed19c89")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 6 90)
+			(layer "F.Fab")
+			(uuid "75f5e04c-35d6-482a-a26b-e1e276f1d37b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "28d3e872-a1c2-42bc-a9fb-18d90bb2cf96")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7600b8f9-e10a-4a16-a910-0f7e5912526a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 1)
+			(end 5 3)
+			(margins 0.15 0.25 0.35 0.45)
+			(layer "F.SilkS")
+			(uuid "e26c8f22-c884-40c1-9c17-68598e6e1f42")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 -5)
+			(end 2 -2)
+			(margins 0.1 0.2 0.3 0.4)
+			(layer "Dwgs.User")
+			(uuid "47ecc96a-ef44-437f-877e-d35449d8e610")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 90)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "699d6cb1-59c1-423b-911a-ceb6eaa47013")
+		)
+		(pad "2" smd rect
+			(at 3 1 90)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "d0ac807d-acf6-4a31-b868-51f89c63f1e2")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes"
+		(layer "F.Cu")
+		(uuid "476a635f-4101-4779-bcfc-40f5d0aee165")
+		(at 80 0 30)
+		(property "Reference" "U3"
+			(at 0 -6 30)
+			(layer "F.SilkS")
+			(uuid "7a7d0a99-52c8-498b-83bc-068af08abf56")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 6 30)
+			(layer "F.Fab")
+			(uuid "a0e793d1-55ef-4453-9180-fcd1d709dd62")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 30)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3ccfa829-4b74-4428-bc03-e725f2efb314")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 30)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "42a5c89b-653a-4dfd-83e4-e3e96951b5b7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(pts
+				(xy 1 0.999999) (xy 5 1) (xy 5 3) (xy 1 3)
+			)
+			(margins 0.15 0.25 0.35 0.45)
+			(layer "F.SilkS")
+			(uuid "d9dd9b4e-bf35-45ea-9be0-adf73c5f7e86")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(pts
+				(xy -4 -5) (xy 2 -5) (xy 2 -2) (xy -4 -2)
+			)
+			(margins 0.1 0.2 0.3 0.4)
+			(layer "Dwgs.User")
+			(uuid "2f1c2eb6-f791-4139-bcf6-28762b9ec838")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 30)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "449f1a29-1895-48e3-9b69-eeb32825b00b")
+		)
+		(pad "2" smd rect
+			(at 3 1 30)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "6d66272f-e7c8-465e-9af3-df3818879e58")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes"
+		(layer "F.Cu")
+		(uuid "4c2a1ca7-98ce-472b-854d-e41a353d0fd3")
+		(at 120 0 180)
+		(property "Reference" "U4"
+			(at 0 -6 180)
+			(layer "F.SilkS")
+			(uuid "45863dfe-cdc1-4f46-8c9d-da18316c00fd")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 6 180)
+			(layer "F.Fab")
+			(uuid "889b14bc-472b-45fe-9315-883a8a993531")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "484681bf-8da4-42b8-a709-5a6f76d61198")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "af49f6e5-2462-4286-bff6-0b048a1ea6c6")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 1)
+			(end 5 3)
+			(margins 0.15 0.25 0.35 0.45)
+			(layer "F.SilkS")
+			(uuid "8d4277eb-54d0-43d9-8947-376f1d1080d6")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 -5)
+			(end 2 -2)
+			(margins 0.1 0.2 0.3 0.4)
+			(layer "Dwgs.User")
+			(uuid "21992fe4-f69c-4b9e-93d4-2d6afae7adca")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 180)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "198bf6cc-bb03-4c1b-959d-e5bfd9c59a84")
+		)
+		(pad "2" smd rect
+			(at 3 1 180)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "115d4261-d32f-4acb-bb7a-80bfececbc33")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes200"
+		(layer "F.Cu")
+		(uuid "789dac67-bd82-43a6-ae0a-8a6af70dc073")
+		(at 80 160 45)
+		(property "Reference" "U20"
+			(at 0 -6 45)
+			(layer "F.SilkS")
+			(uuid "7b766359-cbdb-4038-80ec-7a321151f298")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 6 45)
+			(layer "F.Fab")
+			(uuid "70722f4f-fb41-491e-a476-2f1822d9d5bb")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 45)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "574b96bf-c5cb-4268-9335-5319f1652492")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 45)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "13cc9cbe-95ec-4d39-a881-264b88505987")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(pts
+				(xy 1 1) (xy -2.75877 2.368081) (xy -3.442811 0.488696) (xy 0.31596 -0.879386)
+			)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 200)
+			(layer "F.SilkS")
+			(uuid "bdc78c18-9aaa-4336-86d8-d416a9df04ca")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(pts
+				(xy -4 -5) (xy -9.638156 -2.947879) (xy -10.664216 -5.766957) (xy -5.02606 -7.819078)
+			)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 200)
+			(layer "Dwgs.User")
+			(uuid "a0f4a5f2-c027-4d32-9eca-0abcb1d860d3")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 45)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "76c58ceb-c0f9-409d-af9b-255ee5f65248")
+		)
+		(pad "2" smd rect
+			(at 3 1 45)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "fb8d3318-9282-4a4b-a2bf-166561a51b61")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes30"
+		(layer "F.Cu")
+		(uuid "8dc99ab9-6916-4f01-8404-9383cda22817")
+		(at 0 120)
+		(property "Reference" "U14"
+			(at 0 -6 0)
+			(layer "F.SilkS")
+			(uuid "46450970-ba66-475a-994a-36b6f254f081")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 6 0)
+			(layer "F.Fab")
+			(uuid "20286f52-1931-4e74-862e-cebb0b128b70")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "78253472-8d3d-40c2-8a28-ac443491116f")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5529e311-dee7-48f5-9264-1a264e3adf2b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(pts
+				(xy 1 1) (xy 4.464102 -1) (xy 5.464102 0.732051) (xy 2 2.732051)
+			)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 30)
+			(layer "F.SilkS")
+			(uuid "5cfdbe52-b769-44c9-83a4-4406ee17289d")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(pts
+				(xy -4 -5) (xy 1.196152 -8) (xy 2.696152 -5.401924) (xy -2.5 -2.401924)
+			)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 30)
+			(layer "Dwgs.User")
+			(uuid "030328cc-647e-4e44-a0a6-b55f1bea32da")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "e5db6d38-a815-473d-87e3-7bd8e3234b76")
+		)
+		(pad "2" smd rect
+			(at 3 1)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "7f9816c7-bbfc-4abf-a782-d06aec365837")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes180"
+		(layer "F.Cu")
+		(uuid "93fcb586-e136-426b-bf3f-bd55327f4e9e")
+		(at 0 200)
+		(property "Reference" "U21"
+			(at 0 -6 0)
+			(layer "F.SilkS")
+			(uuid "f979699c-131b-44fa-99f1-e4dbe3c97a15")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 6 0)
+			(layer "F.Fab")
+			(uuid "5a54aa1e-e698-4d6d-89cf-9d87213e163b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "c82a939f-4f90-4e55-b001-60637874c563")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "1e5e6ad7-b0e7-42c8-bfc5-a1011e5fe9af")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 1)
+			(end -3 -1)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 180)
+			(layer "F.SilkS")
+			(uuid "d669fe7d-fbf9-4998-b6ea-efaa948ebf06")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 -5)
+			(end -10 -8)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 180)
+			(layer "Dwgs.User")
+			(uuid "4bf21f72-1eb2-4cf2-ae0a-94948b205045")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "09e303b0-b8ef-4f96-93c8-fe75b76ef139")
+		)
+		(pad "2" smd rect
+			(at 3 1)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "dc6abf46-2495-4141-ad90-56999e6a2ce4")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes90"
+		(layer "B.Cu")
+		(uuid "190f0b9d-e31b-49e5-a488-147fc1d0dfdf")
+		(at 40 80)
+		(property "Reference" "U11"
+			(at 0 6 0)
+			(layer "B.SilkS")
+			(uuid "dfdc3b8b-1733-434c-9a29-228cdda97c97")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 0)
+			(layer "B.Fab")
+			(uuid "f9d74c19-0061-47be-996b-7d3f3e5e8ec8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "64165019-c9fd-4777-9169-250096fbbdb0")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "1ff81e1b-82cf-4b65-8557-605554a880d0")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 -1)
+			(end 3 3)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 90)
+			(layer "B.SilkS")
+			(uuid "784cc197-58c5-4fcc-ad30-bf1874268851")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 5)
+			(end -1 11)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 90)
+			(layer "Dwgs.User")
+			(uuid "11b35367-3b25-4323-83be-896f7806b0d8")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "d51f0ed2-2d8e-456b-978e-bb3b846cdd0d")
+		)
+		(pad "2" smd rect
+			(at 3 -1)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "b1fa8003-1e95-4249-9d8c-e66391f41767")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes30"
+		(layer "B.Cu")
+		(uuid "3edbd356-370b-4f43-a676-d65c80d88ade")
+		(at 120 120 45)
+		(property "Reference" "U17"
+			(at 0 6 45)
+			(layer "B.SilkS")
+			(uuid "e9f423a3-bda8-411b-81ca-85386ffc6d54")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 45)
+			(layer "B.Fab")
+			(uuid "5a4ff8ba-710f-44d5-a206-1f01c2a92445")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 45)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "68a08f92-5053-467b-b427-391b400172f8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 45)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "b764a9f7-1a8f-4ea6-bfc8-9bbc5d3c8492")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(pts
+				(xy 1 -1) (xy 4.464102 1) (xy 5.464102 -0.732051) (xy 2 -2.732051)
+			)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 150)
+			(layer "B.SilkS")
+			(uuid "346a0a9d-0ace-4cb6-b528-02061119c65a")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(pts
+				(xy -4 5) (xy 1.196152 8) (xy 2.696151 5.401924) (xy -2.5 2.401924)
+			)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 150)
+			(layer "Dwgs.User")
+			(uuid "0427c7b9-6c4f-4635-a5b1-b99f7ba62eaa")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 45)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "761181c7-bdc7-403e-bd97-5716ead32297")
+		)
+		(pad "2" smd rect
+			(at 3 -1 45)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "a27a9941-a5f9-478a-8542-7184a0bf6bc8")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes90"
+		(layer "B.Cu")
+		(uuid "490d3db0-a57f-4c64-b871-f6958aa62e3d")
+		(at 120 80 30)
+		(property "Reference" "U13"
+			(at 0 6 30)
+			(layer "B.SilkS")
+			(uuid "b5728251-946f-4e38-b551-ace9e7181568")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 30)
+			(layer "B.Fab")
+			(uuid "c0eefc51-47fb-47f7-bd81-d65de90f056f")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 30)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "53abec69-5683-43c0-8a58-af4075dd1180")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 30)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "edb99270-94a3-487c-bcce-88c78bc9b300")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(pts
+				(xy 1 3) (xy 3 3) (xy 3 -1) (xy 0.999999 -1)
+			)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 90)
+			(layer "B.SilkS")
+			(uuid "7182d689-ccb4-443f-a5d2-1a476e9d0e81")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(pts
+				(xy -4 10.999999) (xy -0.999999 11) (xy -1 5) (xy -4 5)
+			)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 90)
+			(layer "Dwgs.User")
+			(uuid "56611d71-9a8a-4136-8291-ca6b858586c2")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 30)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "b8c7a25c-7a63-4e6b-a961-97f1d8c4acc2")
+		)
+		(pad "2" smd rect
+			(at 3 -1 30)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "1363ab41-df9a-4016-a6b7-774dae86ecaf")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes30"
+		(layer "B.Cu")
+		(uuid "4bd21b72-824b-43bc-b4af-7e7d602eec74")
+		(at 80 120 90)
+		(property "Reference" "U16"
+			(at 0 6 90)
+			(layer "B.SilkS")
+			(uuid "0c43a4de-6e20-4241-bc4b-a75a33b7b2d4")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 90)
+			(layer "B.Fab")
+			(uuid "02d2ed90-bda5-4227-b566-d0d04c08e520")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "73ee2335-fb84-48d2-89e9-41306cc4147a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "661cb334-0b97-42d1-9fb1-60729007b9f9")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(pts
+				(xy 1 -1) (xy 4.464102 1) (xy 5.464102 -0.732051) (xy 2 -2.732051)
+			)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 150)
+			(layer "B.SilkS")
+			(uuid "3d8f2eb6-4edd-4622-899a-a3dc0f94dc56")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(pts
+				(xy -4 5) (xy 1.196152 8) (xy 2.696152 5.401924) (xy -2.5 2.401924)
+			)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 150)
+			(layer "Dwgs.User")
+			(uuid "e91f974d-8aa8-4d97-9f0c-ee46fcdf76b5")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 90)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "fcfa1680-a0b9-4a6b-bae1-0996410e7af8")
+		)
+		(pad "2" smd rect
+			(at 3 -1 90)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "c4497e3c-1bf0-467d-b5eb-17d1c0c72430")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes"
+		(layer "B.Cu")
+		(uuid "518942a1-7416-402a-9a31-a5f41acee245")
+		(at 40 40 90)
+		(property "Reference" "U6"
+			(at 0 6 90)
+			(layer "B.SilkS")
+			(uuid "4d531e5e-73a7-4102-a24f-5faf8ba59cab")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 90)
+			(layer "B.Fab")
+			(uuid "f51ecae6-7042-486a-9cee-fbacb2ee023e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "722c975b-95fd-494e-b36a-ea7428faca5a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "10216bde-7c58-4c7f-8942-51301d0291ef")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 -1)
+			(end 5 -3)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 180)
+			(layer "B.SilkS")
+			(uuid "8d5c51be-8816-4d9e-8245-bea1270c539a")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 5)
+			(end 2 2)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 180)
+			(layer "Dwgs.User")
+			(uuid "41bdd3b8-d8b9-4263-8513-d3ee5a54ae1b")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 90)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "ae9001e1-7474-4a88-8b55-994ed26e6845")
+		)
+		(pad "2" smd rect
+			(at 3 -1 90)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "e3342b5f-8c7d-4112-9fed-900db1eaea02")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes"
+		(layer "B.Cu")
+		(uuid "5ba4ac0a-e2d6-48e9-995b-b90c3c31db26")
+		(at 160 40 -90)
+		(property "Reference" "U9"
+			(at 0 6 90)
+			(layer "B.SilkS")
+			(uuid "afa4b405-01b3-4e37-9627-026b2a989063")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 90)
+			(layer "B.Fab")
+			(uuid "931db2d3-0ee6-49ae-8392-820533fb14a5")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "3dfd2ff7-09ff-4169-a6d6-14d64165c257")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "b34670e6-7a76-4a69-bb57-24fcf8e270bb")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 -1)
+			(end 5 -3)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 180)
+			(layer "B.SilkS")
+			(uuid "512114b4-ab7d-4ac0-a590-664b064ed45d")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 5)
+			(end 2 2)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 180)
+			(layer "Dwgs.User")
+			(uuid "b4988ab3-0feb-406f-950f-450b00001cf9")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 270)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "0a3d7659-5660-4ba6-9c6a-096538ab1c79")
+		)
+		(pad "2" smd rect
+			(at 3 -1 270)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "3a12cf1c-0337-4d47-8ba3-95c8707ed5ac")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes"
+		(layer "B.Cu")
+		(uuid "60bb2f78-a34d-40b7-8124-1c3d50d8d612")
+		(at 120 40 30)
+		(property "Reference" "U8"
+			(at 0 6 30)
+			(layer "B.SilkS")
+			(uuid "03130eb3-0ea1-449f-9625-4de04adb8ef0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 30)
+			(layer "B.Fab")
+			(uuid "ff3be6c4-2f04-43c5-94b1-0e79a357f909")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 30)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "7d4faa9e-562c-4200-aa64-cca63a990a8c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 30)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "2e80a188-9309-43e2-8906-1df99ef131d1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(pts
+				(xy 0.999999 -1) (xy 5 -1) (xy 5 -3) (xy 1 -3)
+			)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 180)
+			(layer "B.SilkS")
+			(uuid "88112ddd-0153-4ec5-b2d6-8789ff11327a")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(pts
+				(xy -4 5) (xy 2 5) (xy 2 2) (xy -4 2)
+			)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 180)
+			(layer "Dwgs.User")
+			(uuid "cc63d35e-43fc-482d-b34a-d6ccdb48c2bd")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 30)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "89dce069-fc22-49c4-872d-94f65c242f40")
+		)
+		(pad "2" smd rect
+			(at 3 -1 30)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "e87aa33f-4ac7-4988-9447-550a2d9a9586")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes90"
+		(layer "B.Cu")
+		(uuid "6baae292-0059-44f9-8dc2-d8dd0bed53a7")
+		(at 80 80 90)
+		(property "Reference" "U12"
+			(at 0 6 90)
+			(layer "B.SilkS")
+			(uuid "b60a52fd-f0db-4b45-a07a-b5d467555b33")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 90)
+			(layer "B.Fab")
+			(uuid "6e0d9bdf-5f61-4e53-a504-01545e250bfe")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "d3bc7067-33d6-4ebe-a75d-d1f487b88c1a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "68758c3b-e1aa-48b4-a759-433a0bc8d8fb")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 -1)
+			(end 3 3)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 90)
+			(layer "B.SilkS")
+			(uuid "c892ab79-c612-4356-9598-7f3f186a55ec")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 5)
+			(end -1 11)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 90)
+			(layer "Dwgs.User")
+			(uuid "cb45e60b-e005-4d1a-8702-75aeed96153b")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 90)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "fd5e7fb6-1f95-42c8-8be2-188152abf7c5")
+		)
+		(pad "2" smd rect
+			(at 3 -1 90)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "8f191285-01e2-450e-91e5-82557a658a3c")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes"
+		(layer "B.Cu")
+		(uuid "9518937c-efaf-4f1d-82af-4825b0373d18")
+		(at 80 40 180)
+		(property "Reference" "U7"
+			(at 0 6 0)
+			(layer "B.SilkS")
+			(uuid "28648896-80d3-40cb-bbbf-9eca9597b0c2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 0)
+			(layer "B.Fab")
+			(uuid "798c6d49-55c5-429e-b56c-371cb5e14ea9")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "b8f2c4d9-5005-418c-885b-527cb382c523")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "24c69106-55ad-4995-ac7e-15781120fdef")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 -1)
+			(end 5 -3)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle -180)
+			(layer "B.SilkS")
+			(uuid "f6978aa9-fe83-46e9-af8f-cd49789242c5")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 5)
+			(end 2 2)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle -180)
+			(layer "Dwgs.User")
+			(uuid "ac1bc310-5cb5-4613-928e-88dd49f7e1a3")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 180)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "4b80091d-9537-4901-b87f-71f4cbc32f03")
+		)
+		(pad "2" smd rect
+			(at 3 -1 180)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "aaeb1a6e-cba4-4ad5-a7b2-cac1f891b0e0")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes"
+		(layer "B.Cu")
+		(uuid "a06e0bb7-cad8-4dc1-90f1-e0b363f9d558")
+		(at 0 40)
+		(property "Reference" "U5"
+			(at 0 6 0)
+			(layer "B.SilkS")
+			(uuid "13674633-5b33-4234-b786-b374cb218a9c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 0)
+			(layer "B.Fab")
+			(uuid "fe507679-6e03-4b99-9e6b-3da918b0e9b2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "a2c19161-6014-493e-b84d-2b3a414103ce")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "93d9ecf1-4bb2-4d54-8e26-9a2952394f49")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 -1)
+			(end 5 -3)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 180)
+			(layer "B.SilkS")
+			(uuid "1b324d09-0f15-4f74-b194-bf7b95944b51")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 5)
+			(end 2 2)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 180)
+			(layer "Dwgs.User")
+			(uuid "9ccb95bc-6ff3-4558-b8b9-da2135252b56")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "0ade6c1b-53df-4b5e-972c-f2bdc900285b")
+		)
+		(pad "2" smd rect
+			(at 3 -1)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "43bf05c9-529d-43d6-af6e-32bfff0999cf")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes180"
+		(layer "B.Cu")
+		(uuid "aa633f06-8412-4aa0-a183-ead61e2090a5")
+		(at 80 200 90)
+		(property "Reference" "U23"
+			(at 0 6 90)
+			(layer "B.SilkS")
+			(uuid "6f86bc10-13b9-4318-a53d-6be72b3ac4ad")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 90)
+			(layer "B.Fab")
+			(uuid "0a2a0f52-e11a-4f3d-a807-cb2daf644a4d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "97574ff6-5364-4118-862f-72f5026d2afb")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "9ce1b159-8ac5-4942-a799-f36bba983800")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 -1)
+			(end -3 1)
+			(margins 0.15 0.25 0.35 0.45)
+			(layer "B.SilkS")
+			(uuid "791f463c-42b2-4727-a5dd-b5d7e33926ca")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 5)
+			(end -10 8)
+			(margins 0.1 0.2 0.3 0.4)
+			(layer "Dwgs.User")
+			(uuid "6ec00448-7957-49dc-9f33-73eccdbe972b")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 90)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "0588bacf-17f5-4f4b-8142-a8e2657d1236")
+		)
+		(pad "2" smd rect
+			(at 3 -1 90)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "5cbad44b-6bab-4db1-8fc7-29aaa4894ba5")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes200"
+		(layer "B.Cu")
+		(uuid "ae5cd4ec-c0cd-4cab-90b6-3ffe4aa65fa9")
+		(at 40 160 180)
+		(property "Reference" "U19"
+			(at 0 6 0)
+			(layer "B.SilkS")
+			(uuid "1c51aeba-37a6-4059-bbdb-5d5cb11a7cc9")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 0)
+			(layer "B.Fab")
+			(uuid "b02ed363-a852-46d4-be65-9cda5492e763")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "3a0c46df-aa41-4bc6-a6bd-e81637d1a28b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "73e7b8f4-9e49-4474-8f8b-25a4eebb8abf")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(pts
+				(xy 1 -1) (xy -2.75877 -2.368081) (xy -3.442811 -0.488695) (xy 0.31596 0.879385)
+			)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle -20)
+			(layer "B.SilkS")
+			(uuid "86b0d85a-96ad-4ff3-ad23-bf037ca5e371")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(pts
+				(xy -4 5) (xy -9.638156 2.947879) (xy -10.664216 5.766957) (xy -5.02606 7.819078)
+			)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle -20)
+			(layer "Dwgs.User")
+			(uuid "33358c47-3b4c-4c67-a7f4-be30e704ad26")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0 180)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "5bebc2d7-09f6-47c6-b625-6b67f8bfdd76")
+		)
+		(pad "2" smd rect
+			(at 3 -1 180)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "517fbea3-e14a-4367-bf6c-dd4e6118bcac")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes200"
+		(layer "B.Cu")
+		(uuid "cb12a868-9526-4245-ba86-82a99129d15c")
+		(at 0 160)
+		(property "Reference" "U18"
+			(at 0 6 0)
+			(layer "B.SilkS")
+			(uuid "c0dc4cea-641e-4654-b27c-f63595614a0a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 0)
+			(layer "B.Fab")
+			(uuid "dda9fb8c-350f-45c5-b3fa-8999649d6780")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "da306e45-21f7-4ce2-9976-ac1dcd6ff4b7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "a615f652-f136-4d0d-b20e-c41538b1689f")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(pts
+				(xy 1 -1) (xy -2.75877 -2.368081) (xy -3.442811 -0.488695) (xy 0.31596 0.879385)
+			)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 340)
+			(layer "B.SilkS")
+			(uuid "8bed6a30-6d4c-4bf3-97dc-1e7be0a4cbfd")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(pts
+				(xy -4 5) (xy -9.638156 2.947879) (xy -10.664216 5.766957) (xy -5.02606 7.819078)
+			)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 340)
+			(layer "Dwgs.User")
+			(uuid "756a2c1e-aa0e-470e-9e83-d538a4114ab8")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "0212af41-bad2-49f7-8d09-3121e7f8c08a")
+		)
+		(pad "2" smd rect
+			(at 3 -1)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "df804192-a53a-483c-99e6-dbbf007aa177")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes30"
+		(layer "B.Cu")
+		(uuid "e7bc37f2-6350-41b9-ab06-7ab273bab714")
+		(at 40 120)
+		(property "Reference" "U15"
+			(at 0 6 0)
+			(layer "B.SilkS")
+			(uuid "d9360067-f225-454d-a218-341041f26ec1")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 0)
+			(layer "B.Fab")
+			(uuid "5c03f211-e582-4179-b31b-f7c9ddd68984")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "ad154f8a-63c4-448b-aba5-1f072ac787b7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "90b8415b-d627-44b1-a9b0-a5028c74a7ec")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(pts
+				(xy 1 -1) (xy 4.464102 1) (xy 5.464102 -0.732051) (xy 2 -2.732051)
+			)
+			(margins 0.15 0.25 0.35 0.45)
+			(angle 150)
+			(layer "B.SilkS")
+			(uuid "891e4750-e0bf-4704-beff-75162c5a967b")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(pts
+				(xy -4 5) (xy 1.196152 8) (xy 2.696152 5.401924) (xy -2.5 2.401924)
+			)
+			(margins 0.1 0.2 0.3 0.4)
+			(angle 150)
+			(layer "Dwgs.User")
+			(uuid "ccb30825-1800-4a29-8152-379b759d4ef8")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "2db577c7-c8b3-426c-85c7-af32479f72c1")
+		)
+		(pad "2" smd rect
+			(at 3 -1)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "08fc998e-f08d-4ced-86e1-ddd344698e06")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Boxes180"
+		(layer "B.Cu")
+		(uuid "f618dcfb-b652-46d3-85a7-cf53d5846165")
+		(at 40 200)
+		(property "Reference" "U22"
+			(at 0 6 0)
+			(layer "B.SilkS")
+			(uuid "26e803f8-7cb3-4f52-8bd4-8329403d725c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "Boxes"
+			(at 0 -6 0)
+			(layer "B.Fab")
+			(uuid "370ea76c-bb3f-4583-84bc-a76dd89e3b92")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "fefea0de-9b4f-4440-8224-fbe2ef99db3f")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "e0009bf4-6917-44c2-b6a1-6fa1427d48a9")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_text_box "SILK NOTE"
+			(start 1 -1)
+			(end -3 1)
+			(margins 0.15 0.25 0.35 0.45)
+			(layer "B.SilkS")
+			(uuid "1647510c-429e-48f6-ba4d-3ba38ea462f8")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.1)
+				)
+				(justify left bottom mirror)
+			)
+			(border yes)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(fp_text_box "KEEP-OUT AREA"
+			(start -4 5)
+			(end -10 8)
+			(margins 0.1 0.2 0.3 0.4)
+			(layer "Dwgs.User")
+			(uuid "707e09da-752e-4cd6-be24-647a9f0a0a2c")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.1)
+				)
+				(justify top)
+			)
+			(border yes)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(knockout no)
+		)
+		(pad "1" smd rect
+			(at -3 0)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "64b7a7d6-617e-4dad-ae9a-bffb36bc8bcd")
+		)
+		(pad "2" smd rect
+			(at 3 -1)
+			(size 1 1.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "7bbce40c-f72b-4a57-8d33-d81efc1ecc97")
+		)
+		(embedded_fonts no)
+	)
+	(embedded_fonts no)
+)

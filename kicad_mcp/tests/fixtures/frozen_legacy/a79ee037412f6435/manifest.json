@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "usb_c_breakout",
+ "spec": "datasets/trace_vs_body/usb_c_breakout.spec.json",
+ "spec_sha256": "14d05dd5ea6828c0b505882031df58f6e20058d076079b5a4072974e83cb6871"
+}

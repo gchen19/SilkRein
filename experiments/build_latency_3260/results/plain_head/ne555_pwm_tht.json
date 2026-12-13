@@ -1,0 +1,20 @@
+{
+ "id": "ne555_pwm_tht",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "rev": "8a01d3c30",
+ "builds": [
+  {
+   "n": 0,
+   "eval_s": 64.7,
+   "load_before": 8.16943359375,
+   "calib_before": 0.1416,
+   "wall_s": 46.78,
+   "cpu_s": 46.66,
+   "load_after": 7.73388671875,
+   "calib_after": 0.1501,
+   "ok": true,
+   "pipeline_runs": 42,
+   "lever_work": 10066
+  }
+ ]
+}

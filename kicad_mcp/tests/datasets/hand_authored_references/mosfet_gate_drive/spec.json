@@ -1,0 +1,57 @@
+{
+  "_comment": "B SECOND POSITIVE — active 3-terminal functional motif (Scope B). A low-side N-MOSFET gate-drive hung off ONE MCU GPIO pin: U1.GPIO -> Rg -> Q1.gate, with Rpd pull-down on the gate; Q1 switches a load (D1 LED + Rs) to GND. The anchor part is the gate series-R Rg (a 2-pin R whose net joins exactly one >=3-pin IC pin = U1 GPIO) — exactly the pin_anchor shape B detects on bq's STAT_DRV — but the chained companion is a TRANSISTOR (Q1), not an LED. B must fan the whole motif (Rg, Q1, Rpd, and the load) to the GPIO pin's side rather than stranding it, proving B generalizes 'indicator motif' -> 'functional motif off one IC pin' and is not overfit to series-R+LED. Pin map: U1 1=VCC,2=GND,3=GPIO(out),4=SENSE(in). Q1 (Q_NMOS_GSD) 1=G,2=S,3=D. Gold: gate fan beside U1.GPIO, Q1 drain up to the load, source to GND.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "MCU",
+      "symbol": "Connector_Generic:Conn_01x04", "footprint": "SOIC-8",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [100.0, 92.0],
+      "purpose": "MCU. Pin 1=VCC, 2=GND, 3=GPIO (output, drives the gate), 4=SENSE (input)." },
+
+    { "ref": "Cmcu", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [88.0, 90.0],
+      "purpose": "MCU VCC decoupler." },
+
+    { "ref": "Rg", "value": "100",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "drive", "sheet": "main",
+      "at_mm": [120.0, 90.0], "rotation_deg": 0.0,
+      "purpose": "Gate series resistor — THE ANCHOR: U1.GPIO -> Rg -> Q1 gate. 2-pin R on one IC pin = pin_anchor shape." },
+
+    { "ref": "Rpd", "value": "100k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "drive", "sheet": "main",
+      "at_mm": [132.0, 98.0], "rotation_deg": 90.0,
+      "purpose": "Gate pull-down: Q1 gate -> GND. Keeps the FET off when GPIO is hi-Z." },
+
+    { "ref": "Q1", "value": "2N7002",
+      "symbol": "Connector_Generic:Conn_01x03", "footprint": "SOT-23",
+      "subsystem": "drive", "sheet": "main",
+      "at_mm": [140.0, 92.0],
+      "purpose": "Low-side N-MOSFET as a 3-pin generic stand-in (repo convention). Pin 1=G, 2=S, 3=D. HAND-AUTHOR: swap to Device:Q_NMOS_GSD. Non-LED chained companion of the motif." },
+
+    { "ref": "Rs", "value": "330",
+      "symbol": "Device:R", "footprint": "0603",
+      "subsystem": "drive", "sheet": "main",
+      "at_mm": [140.0, 78.0], "rotation_deg": 90.0,
+      "purpose": "Load series resistor: +12V -> Rs -> D1 anode." },
+
+    { "ref": "D1", "value": "LOAD_LED",
+      "symbol": "Device:LED", "footprint": "0603",
+      "subsystem": "drive", "sheet": "main",
+      "at_mm": [140.0, 85.0],
+      "purpose": "Switched load: Rs -> D1 -> Q1 drain. Q1 sinks it to GND when driven on." }
+  ],
+  "nets": [
+    { "name": "VCC",   "nodes": [["U1", "1"], ["Cmcu", "1"]] },
+    { "name": "GND",   "nodes": [["U1", "2"], ["Cmcu", "2"], ["Q1", "2"], ["Rpd", "2"]] },
+    { "name": "GPIO",  "nodes": [["U1", "3"], ["Rg", "1"]], "driver": "U1/3" },
+    { "name": "GATE",  "nodes": [["Rg", "2"], ["Q1", "1"], ["Rpd", "1"]] },
+    { "name": "SENSE", "nodes": [["U1", "4"]] },
+    { "name": "+12V",  "nodes": [["Rs", "1"]] },
+    { "name": "LOAD",  "nodes": [["Rs", "2"], ["D1", "1"]] },
+    { "name": "DRAIN", "nodes": [["D1", "2"], ["Q1", "3"]] }
+  ]
+}

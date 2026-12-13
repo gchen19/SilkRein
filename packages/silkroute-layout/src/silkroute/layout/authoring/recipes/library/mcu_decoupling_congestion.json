@@ -1,0 +1,29 @@
+{
+  "_loop_orient_trial": "#1557 \u2014 DELIBERATELY OFF. #1511 enabled it here on +24.9 % enclosed hot-loop area with placement-bound measured 0->0, but that measurement used this recipe's DEFAULT 4-layer board. tests/test_route_feedback.py::test_fan_across_pins_congested_mcu_probes_at_the_boards_own_rules builds a 2-layer 15x15 economy variant (0.25/0.3 mm, engine=legacy), and there the extra rotation re-boxes +3V3 \u2014 regressing #1050, which is what removed it (key (5,2) -> (4,0)). Bisected: passes at e6513f83, fails at d082c03e (#1511), passes again with this opt-in removed. A win on one board variant that costs routability on another is not a clean win.",
+  "_comment": "Decoupling-CONGESTION demo recipe (Phase 19, design/datasheet_intent_rubric_R1_status_2026-06-17.md). The dense_corpus/mcu_with_12_decouplers fixture — a QFN-32 MCU with 12 bypass caps on +3V3 + 4 IO pull-ups — given a datasheet-intent recipe so the intent objective (board_placer refine_objective='intent') can drive it. This is NOT a transcribed datasheet part; it is a deliberately congestion-LIMITED board (good QFN peripheral pin escape, so route failures come from CROWDING, not the package-bound pin-escape that makes the bq25622/tps corpus boards structural). NO pours: +3V3/GND route as tracks, so the intent proximity term packing the 12 caps onto the power pins produces real, congestion-driven unconnected nets that intent_w_route can relieve — the demo the small/poured datasheet corpus could not provide.",
+  "name": "MCU 12-decoupler congestion demo",
+  "part_match": { "value_regex": "^MCU$" },
+  "pin_map": {
+    "VDD": "1",
+    "GND": "2",
+    "IO0": "3",
+    "IO1": "4",
+    "IO2": "19",
+    "IO3": "20"
+  },
+  "companions": [
+    { "net_role": "VDD", "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true },
+    { "net_role": "IO0", "role": "pullup", "side": "near", "max_dist_mm": 2.0 },
+    { "net_role": "IO1", "role": "pullup", "side": "near", "max_dist_mm": 2.0 },
+    { "net_role": "IO2", "role": "pullup", "side": "near", "max_dist_mm": 2.0 },
+    { "net_role": "IO3", "role": "pullup", "side": "near", "max_dist_mm": 2.0 }
+  ],
+  "hot_loop": ["VDD"],
+  "pours": [
+    { "net_role": "GND", "layers": ["B.Cu"] }
+  ],
+  "layout_considerations": [
+    { "type": "plane", "net": "GND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

@@ -1,0 +1,24 @@
+{
+  "lex": [
+    0,
+    0,
+    1,
+    0
+  ],
+  "violations": [
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "d5cc3821-8bde-5e8f-a8e5-fb872bdeb9c7/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        129.2225,
+        101.6
+      ],
+      "description": "wire '' crosses pin_text 'REGN' (0.06 mm\u00b2)"
+    }
+  ]
+}

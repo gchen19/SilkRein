@@ -1,0 +1,267 @@
+{
+  "circuit_spec": {
+    "board": {
+      "design_rules": {
+        "default_clearance_mm": 0.2,
+        "default_track_width_mm": 0.25,
+        "min_clearance_mm": 0.15,
+        "min_track_width_mm": 0.15
+      },
+      "fab_profile": "generic_2layer",
+      "layers": 2
+    },
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "1"
+          ],
+          [
+            "C1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "SW",
+        "nodes": [
+          [
+            "U1",
+            "2"
+          ],
+          [
+            "L1",
+            "1"
+          ],
+          [
+            "C3",
+            "2"
+          ]
+        ]
+      },
+      {
+        "name": "PGND",
+        "nodes": [
+          [
+            "U1",
+            "3"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ]
+        ]
+      },
+      {
+        "name": "BOOT",
+        "nodes": [
+          [
+            "U1",
+            "5"
+          ],
+          [
+            "C3",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "VOUT",
+        "nodes": [
+          [
+            "L1",
+            "2"
+          ],
+          [
+            "C2",
+            "1"
+          ],
+          [
+            "R1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "FB",
+        "nodes": [
+          [
+            "U1",
+            "4"
+          ],
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "R2",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "AGND",
+        "nodes": [
+          [
+            "U1",
+            "8"
+          ],
+          [
+            "R2",
+            "2"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "footprint": "SOIC-8",
+        "ref": "U1",
+        "subsystem": "rail",
+        "value": "TOYBUCK"
+      },
+      {
+        "decouples": "U1.1",
+        "footprint": "0805",
+        "ref": "C1",
+        "subsystem": "rail",
+        "value": "10u"
+      },
+      {
+        "footprint": "1206",
+        "ref": "L1",
+        "subsystem": "rail",
+        "value": "4.7u"
+      },
+      {
+        "footprint": "0805",
+        "ref": "C2",
+        "subsystem": "rail",
+        "value": "22u"
+      },
+      {
+        "decouples": "U1.5",
+        "footprint": "0603",
+        "ref": "C3",
+        "subsystem": "rail",
+        "value": "100n"
+      },
+      {
+        "footprint": "0603",
+        "ref": "R1",
+        "subsystem": "rail",
+        "value": "100k"
+      },
+      {
+        "footprint": "0603",
+        "ref": "R2",
+        "subsystem": "rail",
+        "value": "10k"
+      }
+    ]
+  },
+  "isolates": "FB\u2194SW isolation AND FB routability",
+  "name": "buck_fb_isolation",
+  "placed": true,
+  "recipe": {
+    "companions": [
+      {
+        "gnd_stitch": true,
+        "max_dist_mm": 1.0,
+        "net_role": "VIN",
+        "order": 0,
+        "role": "decouple",
+        "side": "near"
+      },
+      {
+        "max_dist_mm": 2.0,
+        "net_role": "SW",
+        "role": "inductor",
+        "side": "near"
+      },
+      {
+        "gnd_stitch": true,
+        "max_dist_mm": 3.0,
+        "net_role": "VOUT",
+        "role": "output",
+        "side": "near"
+      },
+      {
+        "max_dist_mm": 1.0,
+        "net_role": "BOOT",
+        "role": "boot",
+        "side": "near"
+      },
+      {
+        "max_dist_mm": 2.0,
+        "net_role": "FB",
+        "role": "resistor",
+        "side": "near"
+      }
+    ],
+    "electricals": {
+      "i_out_a": 2.0,
+      "ring_fraction": 0.25,
+      "t_edge_ns": 5.0,
+      "vin_v": 12.0
+    },
+    "hot_loop": [
+      "VIN",
+      "PGND"
+    ],
+    "layout_considerations": [
+      {
+        "cite": "toy: Cin\u2192VIN\u2192SW\u2192PGND commutation loop",
+        "nets": [
+          "VIN",
+          "PGND"
+        ],
+        "rule": 1,
+        "type": "loop_min"
+      },
+      {
+        "cite": "toy: derived from decouples",
+        "max_dist_mm": 1.0,
+        "net_role": "VIN",
+        "role": "decouple",
+        "rule": 2,
+        "type": "decouple"
+      },
+      {
+        "cite": "toy: derived from decouples",
+        "max_dist_mm": 1.0,
+        "net_role": "BOOT",
+        "role": "boot",
+        "rule": 3,
+        "type": "decouple"
+      },
+      {
+        "cite": "toy: FB divider away from SW (the Phase-19 tps61235 FB crowd)",
+        "min_clearance_mm": 1.5,
+        "noisy": "SW",
+        "rule": 4,
+        "sensitive": "FB",
+        "type": "isolation"
+      }
+    ],
+    "name": "toy buck + FB",
+    "part_match": {
+      "value_regex": "^TOYBUCK$"
+    },
+    "pin_map": {
+      "AGND": "8",
+      "BOOT": "5",
+      "FB": "4",
+      "PGND": "3",
+      "SW": "2",
+      "VIN": "1"
+    }
+  },
+  "tag": "T3"
+}

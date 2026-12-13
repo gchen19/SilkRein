@@ -1,0 +1,18 @@
+head vs base: head wins 7, ties 2, base wins 2 (of 11 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (5): panel false preferences 0; per judge j1 0
+- b1_pair_01 mcp2515 CONTROL: panel TIE [j1=TT]
+- b1_pair_02 usb3300 head vs base: panel head [j1=LL] — RIGHT crowds parts into a small area. Its labels overlap: '+3V3100nF', and the C1/XI and C2/XO labels collide with wires. Its decoupling cap
+- b1_pair_03 atmega32u4 CONTROL: panel TIE [j1=TT]
+- b1_pair_04 usb3300 CONTROL: panel TIE [j1=TT]
+- b1_pair_05 mcp2515 head vs base: panel head [j1=LL] — LEFT wires the crystal and its load caps directly to the MCU's OSC pins and keeps the parts well spaced with readable labels. RIGHT separate
+- b1_pair_06 usb2514b base vs head: panel base [j1=LL] — RIGHT runs a long vertical RBIAS wire down the U1 pin side, crossing the pin wires at 27, 30, 31, 26 and 11 and the XOUT label, which makes 
+- b1_pair_07 lan8720a base vs head: panel TIE [j1=LR] — RIGHT has more overlapping and misassigned text around the IC: 'VDDCRC6' merges two labels, '25MHz' sits on the crystal pins, and the 100nF/
+- b1_pair_08 atmega328p base vs head: panel head [j1=RR] — RIGHT draws the crystal and its 22pF load caps as one block beside the XTAL pins and labels the MCU pins cleanly. LEFT leaves Y1 isolated in
+- b1_pair_09 atmega32u4 head vs base: panel head [j1=LL] — LEFT draws the crystal next to the XTAL pins with C1/C2 in the usual oscillator form. RIGHT moves Y1 to the far edge, connects it only by ne
+- b1_pair_10 nrf52832 base vs head: panel head [j1=RR] — Both drawings have overlapping text in the decoupling cluster (RIGHT's C9/C8 values collide, LEFT's DEC labels and C8 value sit on wires), s
+- b1_pair_11 lpc1768 CONTROL: panel TIE [j1=TT]
+- b1_pair_12 w5500 base vs head: panel head [j1=RR] — RIGHT has some text collisions of its own: 25MHz over pin 31, W5500 on a no-connect mark, and TOCAP over pin 22. LEFT, though, is more cramp
+- b1_pair_13 ch340g base vs head: panel head [j1=RR] — RIGHT draws the crystal and its load caps wired directly at the XI/XO pins, which is the usual form and reads clearly. LEFT scatters these p
+- b1_pair_14 lpc1768 head vs base: panel TIE [j1=LR] — LEFT is the clearer drawing. Its decoupling caps sit in an orderly row with supplies up and ground down, and the crystal circuit is next to 
+- b1_pair_15 rp2350a head vs base: panel base [j1=RR] — LEFT has more serious overlaps and ambiguous connections: the SWCLK label sits on J1's pins, the XTAL_R and XOUT labels collide with R1 and 
+- b1_pair_16 ch340g CONTROL: panel TIE [j1=TT]

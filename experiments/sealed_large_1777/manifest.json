@@ -1,0 +1,744 @@
+{
+ "issue": 1777,
+ "rule": {
+  "max_pins": 160,
+  "per_project": 8,
+  "test_frac": 0.6,
+  "seed": 1777
+ },
+ "fixtures": [
+  {
+   "name": "complex_hierarchy_ampli_ht_vertical_sheet",
+   "project": "kicad_demos/complex_hierarchy/complex_hierarchy.kicad_pro",
+   "parts": 29,
+   "pins": 69,
+   "nets": 25,
+   "spec_sha256": "ec94a364309205c5c5e7cff9f1066483b674949691296e922419e40b5888da2b",
+   "split": "dev"
+  },
+  {
+   "name": "complex_hierarchy_root_sheet",
+   "project": "kicad_demos/complex_hierarchy/complex_hierarchy.kicad_pro",
+   "parts": 10,
+   "pins": 24,
+   "nets": 8,
+   "spec_sha256": "4550fb04717b9ccbb69567936577d394a09f9a05ae63cecdeff6dbbd2313b5f7",
+   "split": "dev"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_m_2_blk3",
+   "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+   "parts": 25,
+   "pins": 96,
+   "nets": 42,
+   "spec_sha256": "95eccf6f7eeb4c7066656b33a5fb2421add757569b392689f533f25df6c5161b",
+   "split": "dev"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_hub_blk4",
+   "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+   "parts": 9,
+   "pins": 24,
+   "nets": 15,
+   "spec_sha256": "aafce618f7975398173438f1ce0f7f81f44ff6b5a87b6f83d027624ec5035b18",
+   "split": "dev"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_hub_blk6",
+   "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+   "parts": 13,
+   "pins": 74,
+   "nets": 18,
+   "spec_sha256": "4d5fd150f7b35e8dad5bc9bf9e320bf622f53b8f008836ba3e68f6e06df87c6e",
+   "split": "dev"
+  },
+  {
+   "name": "one_air_max_battery_holder_sheet",
+   "project": "kicad_demos/openair-max/One-Air-Max.kicad_pro",
+   "parts": 37,
+   "pins": 109,
+   "nets": 27,
+   "spec_sha256": "a68c45d614c17ff46665757fe03a9d2394d3f23b1a3768968975248b04f14926",
+   "split": "dev"
+  },
+  {
+   "name": "one_air_max_root_blk1",
+   "project": "kicad_demos/openair-max/One-Air-Max.kicad_pro",
+   "parts": 15,
+   "pins": 69,
+   "nets": 25,
+   "spec_sha256": "d84c9cbc5d36dbbb75342ed099e77baece6bd8e533128a0fe2da6e9d9c9233b1",
+   "split": "dev"
+  },
+  {
+   "name": "one_air_max_root_blk5",
+   "project": "kicad_demos/openair-max/One-Air-Max.kicad_pro",
+   "parts": 10,
+   "pins": 54,
+   "nets": 30,
+   "spec_sha256": "014a1ba5922c154a288cb17200992bf4757a96f8bea490ade8f92800e36f3307",
+   "split": "dev"
+  },
+  {
+   "name": "solar_charger_charge_and_usb_pd_blk2",
+   "project": "solar_charger/solar_charger.kicad_pro",
+   "parts": 14,
+   "pins": 26,
+   "nets": 10,
+   "spec_sha256": "eb2e32c4e15c11979272cfa566b56554fad2621c4729d9b84e7d68e4fe076017",
+   "split": "dev"
+  },
+  {
+   "name": "stickhub_root_blk2",
+   "project": "kicad_demos/stickhub/StickHub.kicad_pro",
+   "parts": 10,
+   "pins": 20,
+   "nets": 3,
+   "spec_sha256": "bf092a2897b5e41c5fc5caf8af2a0ab3303f119715b4579695be0b5ee4e5a86f",
+   "split": "dev"
+  },
+  {
+   "name": "stickhub_root_blk3",
+   "project": "kicad_demos/stickhub/StickHub.kicad_pro",
+   "parts": 18,
+   "pins": 40,
+   "nets": 4,
+   "spec_sha256": "b4bb9e7121e9a2ccc49a428a83a41007ab91d3be3cf6828bfaaf030c54ff70e7",
+   "split": "dev"
+  },
+  {
+   "name": "tinytapeout_demo_root_blk0",
+   "project": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_pro",
+   "parts": 12,
+   "pins": 24,
+   "nets": 9,
+   "spec_sha256": "d04e100e1549286285285c5858100cf365aaf8ca36b2bf2151b5dc4fbd026c9d",
+   "split": "dev"
+  },
+  {
+   "name": "tinytapeout_demo_root_blk2",
+   "project": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_pro",
+   "parts": 9,
+   "pins": 48,
+   "nets": 26,
+   "spec_sha256": "0625eb48b9790f4e2fde878ea07ecdf5d592c47f4cfb00a31f2c37f92dfd4960",
+   "split": "dev"
+  },
+  {
+   "name": "tinytapeout_demo_root_blk4",
+   "project": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_pro",
+   "parts": 9,
+   "pins": 48,
+   "nets": 21,
+   "spec_sha256": "aa10478f284fde92c3bff2da752c00bd26938dc869d4b5f58aabee6369e1b91e",
+   "split": "dev"
+  },
+  {
+   "name": "tinytapeout_demo_rp2040_sheet",
+   "project": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_pro",
+   "parts": 25,
+   "pins": 117,
+   "nets": 47,
+   "spec_sha256": "5c84167bcdb297a0634d845166014232350f122ed016ac772ab70b585ea80357",
+   "split": "dev"
+  },
+  {
+   "name": "vme_wren_clocks_blk6",
+   "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+   "parts": 13,
+   "pins": 36,
+   "nets": 11,
+   "spec_sha256": "c0cc17c8f660878160bd8965971c927494c21edbac44347735a656f328808386",
+   "split": "dev"
+  },
+  {
+   "name": "vme_wren_flash_sheet",
+   "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+   "parts": 16,
+   "pins": 54,
+   "nets": 16,
+   "spec_sha256": "ad0b7b640984fe4d53dbf9c3d11fb76e84d1b3d120ec30f45cef9c3bdc84e344",
+   "split": "dev"
+  },
+  {
+   "name": "vme_wren_power_supply_1_blk0",
+   "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+   "parts": 9,
+   "pins": 38,
+   "nets": 10,
+   "spec_sha256": "8ba157a9d7c27eb7a4aaff7734920754df76891446c0f7220e360f216db4351c",
+   "split": "dev"
+  },
+  {
+   "name": "vme_wren_power_supply_2_sheet",
+   "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+   "parts": 40,
+   "pins": 128,
+   "nets": 25,
+   "spec_sha256": "ca109af0bf2f9f3622cc0f019a2a3be545ed720d4b8c72a2c095126e5927eddb",
+   "split": "dev"
+  },
+  {
+   "name": "vme_wren_power_supply_3_blk0",
+   "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+   "parts": 11,
+   "pins": 31,
+   "nets": 8,
+   "spec_sha256": "38d79816872ce0315426a1cf61523412bdc48bdc6ccd31f9670fce05a1817a3a",
+   "split": "dev"
+  },
+  {
+   "name": "cm5_minima_3_pcie_m2_sheet",
+   "project": "kicad_demos/cm5_minima/CM5_MINIMA_3.kicad_pro",
+   "parts": 19,
+   "pins": 79,
+   "nets": 18,
+   "spec_sha256": "0ff3a78a3f92358d2583eed341a6bece5472deebd2528e399b8683929da6adec",
+   "split": "test"
+  },
+  {
+   "name": "cm5_minima_3_root_sheet",
+   "project": "kicad_demos/cm5_minima/CM5_MINIMA_3.kicad_pro",
+   "parts": 20,
+   "pins": 45,
+   "nets": 11,
+   "spec_sha256": "a9715f60b56b631206cdcf42ea3c7a9f0c5d6daffed8179964274fe75bc5923f",
+   "split": "test"
+  },
+  {
+   "name": "cm5_minima_3_usb_sheet",
+   "project": "kicad_demos/cm5_minima/CM5_MINIMA_3.kicad_pro",
+   "parts": 9,
+   "pins": 35,
+   "nets": 9,
+   "spec_sha256": "62d261aa00571f96d7198cb6e9087b98acd70ea7bb3e6421da1f2d1453d2cc0f",
+   "split": "test"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_csi_blk0",
+   "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+   "parts": 15,
+   "pins": 44,
+   "nets": 24,
+   "spec_sha256": "626526db408a99f52c820da5dfa7d8e55cafad49f70c0c2dbb7cec256fea4dca",
+   "split": "test"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_dcdc_blk0",
+   "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+   "parts": 40,
+   "pins": 123,
+   "nets": 27,
+   "spec_sha256": "04536bc8e703cd3e6c481a3437bd27462735db64e0568b431f4c9798762ed35e",
+   "split": "test"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_dcdc_blk9",
+   "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+   "parts": 22,
+   "pins": 70,
+   "nets": 14,
+   "spec_sha256": "c66a32cdd0ec3a775e4d4d93b29fd3c2dcbe418bed32a20a7ca5f82c884f150e",
+   "split": "test"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_som_io2_blk0",
+   "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+   "parts": 14,
+   "pins": 34,
+   "nets": 12,
+   "spec_sha256": "0b01fcce67d72cc09fa7c21de07b4a51ef6ff78d50e4e0a1e4384429df0f14c7",
+   "split": "test"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_hub_blk0",
+   "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+   "parts": 23,
+   "pins": 46,
+   "nets": 11,
+   "spec_sha256": "cd29a7a960cfa03771a7f6fdf09c55620957f014c62a75871b4c93fe440269ac",
+   "split": "test"
+  },
+  {
+   "name": "one_air_max_root_blk0",
+   "project": "kicad_demos/openair-max/One-Air-Max.kicad_pro",
+   "parts": 20,
+   "pins": 64,
+   "nets": 17,
+   "spec_sha256": "4347588380d514caabeaacf80fa15d1fb449ab79e884d8c2e6f20df2a258a5a8",
+   "split": "test"
+  },
+  {
+   "name": "one_air_max_root_blk2",
+   "project": "kicad_demos/openair-max/One-Air-Max.kicad_pro",
+   "parts": 24,
+   "pins": 72,
+   "nets": 19,
+   "spec_sha256": "e3413fc9466581afef47c8a021991631c40827a9215f29bcbe4e390efd30d917",
+   "split": "test"
+  },
+  {
+   "name": "one_air_max_root_blk4",
+   "project": "kicad_demos/openair-max/One-Air-Max.kicad_pro",
+   "parts": 17,
+   "pins": 47,
+   "nets": 18,
+   "spec_sha256": "aeb4813e29625d4156505b6984f3a00e9b068f0a2600580be51e007161295898",
+   "split": "test"
+  },
+  {
+   "name": "one_air_max_root_blk6",
+   "project": "kicad_demos/openair-max/One-Air-Max.kicad_pro",
+   "parts": 10,
+   "pins": 22,
+   "nets": 6,
+   "spec_sha256": "882b83316c62596184f62a8d653b799af164cde096837a3a86e0e4b211c00082",
+   "split": "test"
+  },
+  {
+   "name": "one_air_max_solar_module_blk2",
+   "project": "kicad_demos/openair-max/One-Air-Max.kicad_pro",
+   "parts": 24,
+   "pins": 51,
+   "nets": 14,
+   "spec_sha256": "00a145be79a24241dfa53f90986b42f5cbe5e8ba0c37dcd2ef3889108b2cc59f",
+   "split": "test"
+  },
+  {
+   "name": "royalblue54l_feather_debugger_sheet",
+   "project": "kicad_demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pro",
+   "parts": 29,
+   "pins": 109,
+   "nets": 28,
+   "spec_sha256": "9e451d581761891de47ab17ca41ef6d908f9afb2fa0c4057260234efac08fe3d",
+   "split": "test"
+  },
+  {
+   "name": "royalblue54l_feather_npm1300_sheet",
+   "project": "kicad_demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pro",
+   "parts": 13,
+   "pins": 55,
+   "nets": 19,
+   "spec_sha256": "b9fb3ee299531010e223ba08d07a2d508afd2d4238e78b7449accaee31dfac12",
+   "split": "test"
+  },
+  {
+   "name": "royalblue54l_feather_nrf54l15_sheet",
+   "project": "kicad_demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pro",
+   "parts": 20,
+   "pins": 87,
+   "nets": 37,
+   "spec_sha256": "00110b4b2d538efe098379a15bf20f4c067c5044fb7e45b1c783ef4d0de6724f",
+   "split": "test"
+  },
+  {
+   "name": "solar_charger_charge_and_usb_pd_blk0",
+   "project": "solar_charger/solar_charger.kicad_pro",
+   "parts": 36,
+   "pins": 111,
+   "nets": 31,
+   "spec_sha256": "5aa5b6d2fa3c1b0582367e643d9e82465f3ffc5c7d6781c4de49bf39eec5ebee",
+   "split": "test"
+  },
+  {
+   "name": "solar_charger_charge_and_usb_pd_blk1",
+   "project": "solar_charger/solar_charger.kicad_pro",
+   "parts": 14,
+   "pins": 45,
+   "nets": 15,
+   "spec_sha256": "a43991c555c349d9ce41b8017a9ea84f028c1113717f7fc7f90fc0b8246b1a52",
+   "split": "test"
+  },
+  {
+   "name": "solar_charger_mcu_touch_display_gdey0213b74_t11_blk0",
+   "project": "solar_charger/solar_charger.kicad_pro",
+   "parts": 20,
+   "pins": 67,
+   "nets": 25,
+   "spec_sha256": "12a5b704efdffa388a759da5c679d5d70286766554ebdacde2957cbf53787578",
+   "split": "test"
+  },
+  {
+   "name": "solar_charger_mcu_touch_display_gdey0213b74_t11_blk2",
+   "project": "solar_charger/solar_charger.kicad_pro",
+   "parts": 15,
+   "pins": 77,
+   "nets": 43,
+   "spec_sha256": "c4c807574f4596d4c2137748665b2a71583abc90f3f86eb31b5571a7d3d6d9b9",
+   "split": "test"
+  },
+  {
+   "name": "stickhub_root_blk0",
+   "project": "kicad_demos/stickhub/StickHub.kicad_pro",
+   "parts": 17,
+   "pins": 81,
+   "nets": 37,
+   "spec_sha256": "6ac3f19c9aafff2a148d37564ba6514b1371daf1142d75348ead65c06e268272",
+   "split": "test"
+  },
+  {
+   "name": "stickhub_root_blk1",
+   "project": "kicad_demos/stickhub/StickHub.kicad_pro",
+   "parts": 9,
+   "pins": 18,
+   "nets": 3,
+   "spec_sha256": "c381b9b7454fb3936af68c68943e4054d9aeed463e7738bf802236a87651a4c2",
+   "split": "test"
+  },
+  {
+   "name": "stickhub_root_blk4",
+   "project": "kicad_demos/stickhub/StickHub.kicad_pro",
+   "parts": 21,
+   "pins": 63,
+   "nets": 16,
+   "spec_sha256": "c380d5192a57348d3d0f7e7ce737da6ea446b1f4ada67a35ef5365b6f05d6c50",
+   "split": "test"
+  },
+  {
+   "name": "stickhub_root_blk5",
+   "project": "kicad_demos/stickhub/StickHub.kicad_pro",
+   "parts": 14,
+   "pins": 42,
+   "nets": 15,
+   "spec_sha256": "7f0d53d894c26e2fea1f3c45db090291bbef71995d96511d116c613a4fb43af8",
+   "split": "test"
+  },
+  {
+   "name": "tinytapeout_demo_root_blk3",
+   "project": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_pro",
+   "parts": 10,
+   "pins": 21,
+   "nets": 10,
+   "spec_sha256": "30143c19ed61ea942a8b5ca0c004ee9745de6dbf9ad8a0a8bc5229580d14c7a5",
+   "split": "test"
+  },
+  {
+   "name": "tinytapeout_demo_root_blk5",
+   "project": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_pro",
+   "parts": 31,
+   "pins": 96,
+   "nets": 52,
+   "spec_sha256": "73eec149c0fb36f6ba98a13cb74765f8c01cd1eae0c094d1b7ba8ce22a7d905b",
+   "split": "test"
+  },
+  {
+   "name": "tinytapeout_demo_root_blk6",
+   "project": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_pro",
+   "parts": 9,
+   "pins": 32,
+   "nets": 17,
+   "spec_sha256": "60d7f275bab140328023fb81e4d3a0d34610efe11eaa0d9af491c2c829df24b7",
+   "split": "test"
+  },
+  {
+   "name": "video_modul_sheet",
+   "project": "kicad_demos/video/video.kicad_pro",
+   "parts": 39,
+   "pins": 101,
+   "nets": 39,
+   "spec_sha256": "499fec074e500c64d936be0a311162e7bf9e7c069fd366a3151c331e47c36559",
+   "split": "test"
+  },
+  {
+   "name": "vme_wren_ddr4_ps_blk1",
+   "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+   "parts": 24,
+   "pins": 48,
+   "nets": 3,
+   "spec_sha256": "8a92bb8a518fd52bacec8d2eee05ffd2f936b8d150775572a0fae011da57bbf5",
+   "split": "test"
+  },
+  {
+   "name": "vme_wren_slow_gpio_sheet",
+   "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+   "parts": 11,
+   "pins": 78,
+   "nets": 43,
+   "spec_sha256": "43f5b7edf7139f641addd7d22476ad8120517ebf212460ed3491e39a865af41e",
+   "split": "test"
+  },
+  {
+   "name": "vme_wren_vme_interface_vme_buffers_aux_sheet",
+   "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+   "parts": 27,
+   "pins": 149,
+   "nets": 45,
+   "spec_sha256": "ffaa6c0959dda373b9982df57ccc2f8765abef62f796be2827c6f7a12d01f98c",
+   "split": "test"
+  }
+ ],
+ "dropped": [
+  {
+   "name": "cm5_minima_3_io_sheet",
+   "why": "missing_symbols"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_csi_blk2",
+   "why": "duplicate of jetson_agx_thor_baseboard_csi_blk1"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_expansion_connector_sheet",
+   "why": "pins 456 > 160"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_peripherals_blk4",
+   "why": "duplicate of jetson_agx_thor_baseboard_peripherals_blk2"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_som_io_sheet",
+   "why": "pins 718 > 160"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_dp_alt_mode_blk2",
+   "why": "pins 171 > 160"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_hub_blk9",
+   "why": "duplicate of jetson_agx_thor_baseboard_usb_hub_blk8"
+  },
+  {
+   "name": "multichannel_mixer_ch1_sheet",
+   "why": "missing_symbols"
+  },
+  {
+   "name": "multichannel_mixer_root_sheet",
+   "why": "missing_symbols"
+  },
+  {
+   "name": "tinytapeout_demo_root_blk1",
+   "why": "pins 188 > 160"
+  },
+  {
+   "name": "video_buspci_sch_sheet",
+   "why": "pins 380 > 160"
+  },
+  {
+   "name": "video_esvideo_rvb_sheet",
+   "why": "pins 197 > 160"
+  },
+  {
+   "name": "video_graphic_sheet",
+   "why": "pins 317 > 160"
+  },
+  {
+   "name": "video_pal_ntsc_sch_sheet",
+   "why": "pins 190 > 160"
+  },
+  {
+   "name": "vme_wren_fpga_fpga_hp_banks_sheet",
+   "why": "pins 779 > 160"
+  },
+  {
+   "name": "vme_wren_fpga_fpga_mgts_sheet",
+   "why": "missing_symbols"
+  },
+  {
+   "name": "vme_wren_io_drivers_fp_bank0_io01_sheet",
+   "why": "missing_symbols"
+  },
+  {
+   "name": "vme_wren_io_drivers_pp_bank0_out01_sheet",
+   "why": "missing_symbols"
+  },
+  {
+   "name": "vme_wren_vme_interface_blk1",
+   "why": "pins 166 > 160"
+  },
+  {
+   "name": "vme_wren_vme_interface_vme_buffers_addr_sheet",
+   "why": "pins 251 > 160"
+  },
+  {
+   "name": "vme_wren_vme_interface_vme_buffers_data_sheet",
+   "why": "pins 202 > 160"
+  },
+  {
+   "name": "vme_wren_vme_interface_vme_buffers_p0_hwbyte_blk1",
+   "why": "duplicate of vme_wren_vme_interface_vme_buffers_p0_hwbyte_blk0"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_peripherals_blk0",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_recovery_usb_blk2",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_debug_pd_blk10",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_som_power_blk7",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_som_power_blk9",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_som_io2_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_dcdc_blk5",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_hub_blk3",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_power_blk5",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_peripherals_blk2",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_sfp_sheet",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_debug_pd_blk8",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_dcdc_blk3",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_som_power_blk2",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_dp_alt_mode_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_csi_blk5",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_som_power_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_hub_blk8",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_som_io2_blk2",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_som_power_blk3",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_dcdc_blk4",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_m_2_blk2",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_hub_blk7",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_debug_pd_blk6",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_recovery_usb_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_csi_blk6",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_power_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_debug_pd_blk9",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_debug_pd_blk0",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_csi_blk3",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_peripherals_blk5",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_dcdc_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_csi_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "one_air_max_solar_module_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_power_supply_3_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_power_supply_1_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_user_interface_sheet",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_root_sheet",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_vme_interface_vme_buffers_userio_p2_sheet",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_vme_interface_vme_buffers_p0_hwbyte_blk0",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_fpga_fpga_config_sheet",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_fpga_fpga_mgts_fpga_mgts_power_sheet",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_clocks_blk0",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_sfp0_sheet",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_fpga_fpga_power_blk1",
+   "why": "per-project cap 8"
+  },
+  {
+   "name": "vme_wren_ddr4_ps_blk4",
+   "why": "per-project cap 8"
+  }
+ ]
+}

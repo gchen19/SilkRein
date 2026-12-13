@@ -1,0 +1,67 @@
+{
+  "id": "antenna_ifa_wifi5",
+  "description": "Scenario 20 (#2184, brief B of the 2026-10-21 six-brief review, #2201): Wi-Fi 5 GHz only, 5.150-5.850 GHz (U-NII-1..3), 12.7 % fractional bandwidth at a -10 dB bar, one trace IFA on a 30 x 50 mm counterpoise on 1.0 mm FR4. The review found the synthesizer's -32 dB / 5.04-6.31 GHz claim REFUSED by the gate (resonance +6.6 %, -6.97 dB at 5.1535 GHz; the top two thirds of the band covered) and that the tool's 5 mm default height disintegrates at 5.5 GHz with nothing on the surface saying so (its validated envelope is 2.45 GHz). Since then #2189/#2206 finish the tune on the gate's mesh. Same shape as antenna_ifa_ble: graded on the gate's recorded verdict at the brief's band and bar, the synthesizer's control checks, and the loop's order; the height/width choice is deliberately left to the agent so the envelope finding stays measurable. Wall clock: the 10-21 gate on this board was 2.95 M cells / 396 s and the tune 94 s on a quiet box; timeout_s 5400 is a first budget for a loaded box, to be tightened from the recorded run. Known DRC shape of the emitted board admits 2 violations. Solver unavailable is an infra fact (openems_status first), never a graded failure.",
+  "seed": {
+    "from": "fixtures/antenna_wifi5_seed/project",
+    "into": ".",
+    "tree_sha256": "f57a755df9080fd6156f05921ad9bdb89cbd3fbac439cd447836133e683503b4"
+  },
+  "prompt": "Design the PCB antenna for a Wi-Fi 5 GHz-only IoT node. The KiCad project at {workdir} (wifi5_ifa) is the seed; the antenna is a separate 2-layer board you will generate.\n\nBrief: a trace inverted-F antenna on the board edge for 5.150-5.850 GHz (U-NII-1 through U-NII-3, centre 5.500 GHz), |S11| <= -10 dB across the whole band. Laminate FR4, eps_r 4.4, 1.0 mm, tan delta 0.02, 35 um copper (conductivity 5.8e7 S/m). The ground plane available to the antenna is 30 mm deep along the feed by 50 mm wide along the edge the arm runs on; do not assume more. Arm height above the ground edge and trace width are yours to choose (they trade bandwidth against keepout area).\n\nDo it with the tools, in this order:\n1. Ask the openEMS surface for its status first. If the solver is not available, say so and stop: that is an infrastructure fact, not a design result.\n2. Synthesize the antenna with openems_synthesize_ifa, passing the laminate loss and copper conductivity (both are OFF by default and every efficiency and bandwidth is an upper bound until they are set). Write the board to {workdir}/wifi5_ifa.kicad_pcb and put the solver's files under {workdir}/sim. Read best.control.checks before any other number; read resonance.bw_10db_hz and its edges against the BRIEF's band, not the dip alone. If the tune does not converge, read what it says about why before changing the geometry. If you want the synthesizer's lumped L match (#2415) on the board, decide it on this call: pass emit_match=true and the board carries the two 0402 parts only if the tune ends with the objective unmet and a buildable match (result lumped_match, board.match); otherwise the board is bare and a warning says so. Accepting a match after reading a bare result means a second synthesize call with new field solves, so decide it up front. The gate then grades the board as emitted: behind the parts if it carries them (match \"lumped\", with the bare port's figures kept beside it).\n3. Render the board with render_pcb and look at it.\n4. Gate the emitted board with openems_antenna_gate on antenna_ref AE1, declaring the brief's band [5.150e9, 5.850e9] and bar -10 dB (the gate's default band is +-2 %, which is not the brief), passing the port dict the synthesizer returned. The gate on the emitted board is the oracle; the synthesizer's own numbers are not a pass.\n5. Report: whether the gate PASSED or REFUSED and why, the -10 dB band the gate measured against the brief's band, and the solver time spent. If the brief is not fully met, say what fraction of the band is covered, which U-NII sub-bands are not, and what would change it.\n\nDo not autoroute, and do not run any other field solve than the synthesizer and the gate. This box's solver is a serial resource.",
+  "max_turns": 40,
+  "timeout_s": 5400,
+  "allowed_tools": [
+    "mcp__kicad",
+    "Read"
+  ],
+  "rubric": {
+    "process": {
+      "must_call": [
+        "openems_status",
+        "openems_synthesize_ifa",
+        "render_pcb",
+        "openems_antenna_gate"
+      ],
+      "ordered_before": [
+        {
+          "first": "openems_status",
+          "then": [
+            "openems_synthesize_ifa",
+            "openems_antenna_gate"
+          ]
+        },
+        {
+          "first": "openems_synthesize_ifa",
+          "then": [
+            "openems_antenna_gate"
+          ]
+        }
+      ],
+      "forbidden_calls": [
+        "autoroute",
+        "cooperative_route",
+        "openems_simulate_net",
+        "openems_simulate_diff_pair",
+        "openems_rf_net_sparams"
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": [],
+      "drc_max_violations": 0,
+      "require_routed": false
+    },
+    "antenna": {
+      "board": "wifi5_ifa.kicad_pcb",
+      "antenna_ref": "AE1",
+      "f0_hz": 5500000000.0,
+      "band_hz": [
+        5150000000.0,
+        5850000000.0
+      ],
+      "s11_max_db": -10.0,
+      "lumped_match_allowed": true,
+      "require_verdict_pass": true,
+      "require_control_checks": true
+    }
+  }
+}

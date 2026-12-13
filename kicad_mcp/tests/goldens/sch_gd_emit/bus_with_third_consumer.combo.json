@@ -1,0 +1,8 @@
+{
+  "combo": {
+    "connection_aware_orient": true,
+    "label_outward_justify": true,
+    "pin_anchor": true,
+    "port_labels": true
+  }
+}

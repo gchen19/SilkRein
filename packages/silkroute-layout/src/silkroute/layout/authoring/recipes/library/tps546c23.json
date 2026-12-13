@@ -1,0 +1,73 @@
+{
+  "_status": "AUTO-EXTRACTED 2026-06-19 — the FIRST corpus recipe produced by the datasheet->recipe extractor (recipes.recipe_extractor), not hand-transcribed. A blind agent-as-VLM read of tests/datasets/tps546c23.pdf (TI SLUSCC7C); see _extract_tps546c23_2026-06-19.py + design/datasheet_recipe_extraction_heldout_2026-06-19.md. Held-out P1 test: NO c23 gold existed before this; the sibling TPS546C25 (library/tps546c25.json) is the structural near-transfer reference. Binds 0-unresolved.",
+  "_comment": "TPS546C23 — 40-pin RVF LQFN integrated-FET synchronous BUCK, 35A, 4.5-18V in, Vout 0.35-5.5V, exposed PGND thermal pad, PMBus + stackable 2-phase (ISHARE/VSHARE float in stand-alone). Same family as TPS546C25 but a DIFFERENT package/pinout (40-pin vs 33-pin) and DIFFERENT config pins (BP3/BP6 internal regs instead of VCC/VDRV; ADDR0/ADDR1 instead of MSEL/PMB_ADDR).",
+  "name": "TPS546C23 35A synchronous buck (stand-alone)",
+  "part_match": { "value_regex": "TPS546C23" },
+  "_provenance": {
+    "datasheet_pdf": "tests/datasets/tps546c23.pdf, TI SLUSCC7C (Jul 2016, rev Jun 2018)",
+    "pin_functions_p3_4": "RT=1, ADDR1=2, ADDR0=3, PMB_DATA=4, PMB_CLK=5, SMB_ALRT=6, BOOT=7, SW=8-12, PGND=13-20, PVIN=21-25, DRGND=26, BP3=27, BP6=28, AVIN=29, RESET/PGD=30, ISHARE=31, VSHARE=32, RSP=33, RSN=34, DIFFO=35, FB=36, COMP=37, AGND=38, SYNC=39, CNTL=40, thermal pad=PGND.",
+    "layout_guidelines_p87": "Minimize the PVIN/PGND input-cap loop (HF 0402 bypass can go on the back side directly under the device). BP6 bypass carries large gate-driver switching current -> closest, low-impedance return. AVIN+BP3 need good local bypass kept away from fast switching. Keep signal components (FB, RT) local + returned to the isolated quiet AGND. Route sensitive traces away from the SW and BOOT pins. Route RSP/RSN as a tight differential pair kept away from switching/noisy areas. The PGND pin must connect directly to the thermal pad.",
+    "layout_figure_52_p88": "LABELLED placement diagram (refdes/net labels printed): board frame up=N -> PVIN block top (N), PGND right, VOUT + output caps + RSP/RSN bottom-right (SE), L1 + CBOOT + RC snubber bottom-centre (S), BP3/BP6/AVIN bypass top-left (NW), compensation+FB+RT left (W), address resistors + PMBus pull-ups bottom-left (SW).",
+    "design_procedure_p79_81": "Table 14: Vin 4.5-18V, Vout 1V (example), Iout 0-35A, Fsw 300kHz. L1=300nH (Coilcraft SLC1480-301ML). IL(rms)=35.13A, IL(peak)=40.25A. Cout=two 470uF polymer bulk + four 47uF ceramic. Cin=two 22uF ceramic + three 6800pF + two 100uF electrolytic. IIN(rms)=14.6A. BP3>=2.2uF to AGND, BP6~4.7uF + 100nF to PGND, AVIN 1uF bypass, BOOT 0.1uF + 1-15ohm series R, RC snubber 1nF/1ohm SW->PGND."
+  },
+  "pin_map": {
+    "PVIN": "21", "SW": "8", "PGND": "13", "VOUT": "33", "AGND": "38",
+    "DRGND": "26", "BOOT": "7", "AVIN": "29", "BP3": "27", "BP6": "28",
+    "FB": "36", "COMP": "37", "EN": "40", "RT": "1",
+    "ADDR0": "3", "ADDR1": "2", "PMB_CLK": "5", "PMB_DATA": "4",
+    "SMB_ALERT": "6", "RSP": "33", "RSN": "34", "DIFFO": "35",
+    "PGD": "30", "SYNC": "39", "ISHARE": "31", "VSHARE": "32"
+  },
+  "_pin_map_note": "VOUT is mapped to RSP=33 (the remote-sense + tap = the IC's output-voltage reference pin) — mirrors the c25 gold's VOSNS convention; the high-current output leaves through SW(8-12)->L1->VOUT. PVIN=21 (first of 21-25), SW=8 (first of 8-12), PGND=13 (first device PGND pin; the thermal pad is also PGND). ISHARE/VSHARE present but unused in stand-alone.",
+  "companions": [
+    { "net_role": "VIN",  "role": "bulk",     "side_hint": "N",  "max_dist_mm": 2.5, "gnd_stitch": true },
+    { "net_role": "VIN",  "role": "decouple", "side_hint": "N",  "max_dist_mm": 1.0, "gnd_stitch": true },
+    { "net_role": "VOUT", "role": "output",   "side_hint": "SE", "max_dist_mm": 1.5, "gnd_stitch": true },
+    { "net_role": "VOUT", "role": "bulk",     "side_hint": "SE", "max_dist_mm": 2.5, "gnd_stitch": true },
+    { "net_role": "SW",   "role": "inductor", "side_hint": "S",  "max_dist_mm": 2.0 },
+    { "net_role": "BOOT", "role": "boot",     "side_hint": "S",  "max_dist_mm": 1.0 },
+    { "net_role": "BP6",  "role": "decouple", "side_hint": "NW", "max_dist_mm": 1.0, "gnd_stitch": true },
+    { "net_role": "BP3",  "role": "decouple", "side_hint": "NW", "max_dist_mm": 1.0, "gnd_stitch": true },
+    { "net_role": "AVIN", "role": "decouple", "side_hint": "NW", "max_dist_mm": 1.0, "gnd_stitch": true },
+    { "net_role": "FB",   "role": "resistor", "side_hint": "W",  "max_dist_mm": 2.0 },
+    { "net_role": "COMP", "role": "resistor", "side_hint": "W",  "max_dist_mm": 2.0 },
+    { "net_role": "RT",   "role": "resistor", "side_hint": "W",  "max_dist_mm": 2.0 },
+    { "net_role": "ADDR0", "role": "resistor", "side_hint": "SW", "max_dist_mm": 2.0 },
+    { "net_role": "ADDR1", "role": "resistor", "side_hint": "SW", "max_dist_mm": 2.0 },
+    { "net_role": "PMB_CLK",  "role": "pullup", "side_hint": "SW", "max_dist_mm": 2.5 },
+    { "net_role": "PMB_DATA", "role": "pullup", "side_hint": "SW", "max_dist_mm": 2.5 },
+    { "net_role": "SMB_ALERT", "role": "pullup", "side_hint": "SW", "max_dist_mm": 2.5 }
+  ],
+  "_companions_note": "BP3/BP6/AVIN are the internal-regulator + controller-input bypass caps (the c25 sibling's analogue is VCC/VDRV). ADDR0/ADDR1 set the PMBus address (c25 uses MSEL1/MSEL2/PMB_ADDR). FB/COMP/RT are the high-Z signal taps that return to the quiet AGND island on the W edge. PMB_CLK/PMB_DATA/SMB_ALERT are open-drain PMBus lines needing pull-ups.",
+  "hot_loop": ["VIN", "PGND"],
+  "_hot_loop_note": "Commutation loop PVIN -> HS FET -> SW -> LS FET -> PGND, closed by the input cap across PVIN/PGND. Named VIN+PGND (binder aliases PGND to the IC ground net).",
+  "wide_nets": [
+    { "net_role": "VOUT", "current_a": 35.0 },
+    { "net_role": "SW",   "current_a": 35.0 },
+    { "net_role": "VIN",  "current_a": 14.6 }
+  ],
+  "_wide_nets_note": "Currents from Table 14 / the design procedure (p79-81): Iout(max)=35A; inductor IL(rms)=35.13A (~35); input IIN(rms)=14.6A. Feed the IPC-2221 conductor-width check.",
+  "keepout": { "aggressor": "SW", "victims": ["RSP", "RSN", "FB"] },
+  "_keepout_note": "p87: route sensitive traces away from SW/BOOT; keep the RSP/RSN remote-sense pair away from switching/noisy areas. SW is the aggressor; the Kelvin sense pair (RSP/RSN) + FB are the victims.",
+  "pours": [
+    { "net_role": "PGND", "shape": "plane" }
+  ],
+  "_pours_note": "p88: heavy-weight copper power planes on multiple PCB layers + an internal AGND plane to reduce BP3 bypass parasitics. PGND poured on the inner/bottom plane(s).",
+  "local_power_pours": ["VIN", "VOUT"],
+  "_local_power_pours_note": "p88 + the tps546c25 sibling strategy: this 40-pin LQFN has NO exposed power pad and fine-pitch (0.25 mm) PVIN/VOUT peripheral pads that can't take a via-in-pad, so the F.Cu power nets are left as POST-ROUTE local-power-pour islands joining each net's fine-pitch pads + caps into one connected F.Cu region (vs build-time F.Cu floods that wall the IC pad ring — the bq25622 route-flow lesson). Closes the VOUT plane-tie the bare route leaves open (measured cooperative 3->2; design/plane_residual_scoping_2026-06-28).",
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["VIN", "PGND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "VIN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "BOOT", "role": "boot", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "BP6", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "BP3", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "AVIN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "isolation", "sensitive": "RSP", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "RSN", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "FB", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "node_min", "net": "SW", "derived": "keepout" },
+    { "type": "path_short", "nets": ["VOUT", "VIN"], "derived": "wide_nets" },
+    { "type": "plane", "net": "PGND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

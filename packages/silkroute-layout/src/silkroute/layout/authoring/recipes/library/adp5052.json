@@ -1,0 +1,404 @@
+{
+  "_comment": "ADP5052 \u2014 Analog Devices quad sync buck (CH1/CH2 4 A, CH3/CH4 1.2 A) + 200 mA LDO (CH5), 48-lead 7x7 mm LFCSP-WD (exposed pad = GND). COLD NO-GOLD recipe (no hand-authored reference board): every field is transcribed from the ADP5052 datasheet (Rev. D) TEXT \u2014 the \u00a7'Circuit Board Layout Recommendations' numbered guidelines (p31) + the Recommended-Operating / Table-1 electricals + the Figure 3 pinout (p9) \u2014 NOT from an example-figure match. pin_map is the genuine 48-lead pinout verified against the datasheet Figure 3 (TOP VIEW). The IC is emitted on the synthetic 'QFN-48' catalog footprint (49 pads incl. the exposed pad #49) with the REAL pin NUMBERS; 'QFN-48' is a stand-in land pattern, the numbers are real. EXPRESSIVITY NOTE: the recipe schema models ONE keepout aggressor net + a single hot_loop chain. The ADP5052 has FOUR switch nodes (SW1-SW4) and FIVE FB taps; this recipe binds the keepout for the highest-current channel (SW1 aggressor, FB1 victim \u2014 CH1 is a 4 A buck, the worst SI offender per guideline 9) and the hot_loop as the per-channel input-cap commutation loops (PVINx + PGND). The remaining SWx<->FBx isolations are placement-separated by the per-channel companion side_hints but are not individually graded by the single-aggressor isolation check.",
+  "name": "ADP5052 quad sync buck + LDO",
+  "_rank_wrap_overflow": true,
+  "_rank_wrap_note": "#1372 — the LIVE schema key below; the `_`-prefixed one above is read only by scripts/render_nogold_wiring.py, so build_project() never honoured it. Re-measured on the corpus: placement -8.9% -> +47.7%, area -14.0% -> +28.5%.",
+  "rank_wrap_overflow": true,
+  "_thermal_via_field": true,
+  "_lever_note": "Per-lever route-plan opt-ins (gate in scripts/render_nogold_wiring._route_plan), NOT _multi_rail_note. _rank_wrap_overflow: the four buck channels + LDO crowd the W half of the LFCSP-48, shoving the large CH3/CH4 inductors out of budget; wrapping the overflowing W-edge companion rows into deeper radial ranks closed the SW3/SW4/BST1/BST2 companion gaps — FR x3 12->8 unrouted, DRC clean, NO HDI (rank-wrap is placement-only). _thermal_via_field: the exposed pad (#49, GND) is isolated from the In1/B.Cu GND planes without an under-IC via field (datasheet p31 + the EPAD=GND mandate); stamps 171 DRC-filtered standard 0.6/0.3 GND vias (count-neutral on the !GND route but the real EPAD ground/thermal tie). DELIBERATELY NOT via_in_pad_fanout='wide': that microvia escape targets F.Cu<->In1.Cu, but adp5052 pours its GND plane on In1 (tps65263 pours GND on B.Cu, In1 free) — the microvia would land in the GND plane. See design/adp5052_routing_residual_2026-06-30.md.",
+  "part_match": {
+    "value_regex": "ADP5052"
+  },
+  "pin_map": {
+    "BST3": "1",
+    "PGND3": "2",
+    "SW3": "3",
+    "PVIN3": "4",
+    "EN5": "5",
+    "FB5": "6",
+    "VOUT5": "7",
+    "PVIN5": "8",
+    "PVIN4": "9",
+    "SW4": "10",
+    "PGND4": "11",
+    "BST4": "12",
+    "EN4": "14",
+    "COMP4": "15",
+    "FB4": "16",
+    "PWRGD": "20",
+    "FB2": "21",
+    "COMP2": "22",
+    "EN2": "23",
+    "PVIN2": "24",
+    "SW2": "26",
+    "BST2": "28",
+    "PGND": "30",
+    "BST1": "32",
+    "SW1": "33",
+    "PVIN1": "35",
+    "EN1": "37",
+    "SS12": "38",
+    "COMP1": "39",
+    "FB1": "40",
+    "RT": "41",
+    "VDD": "42",
+    "VREG": "44",
+    "FB3": "45",
+    "COMP3": "46",
+    "SS34": "47",
+    "EN3": "48",
+    "GND": "13"
+  },
+  "_companions_provenance": "Guideline 1 ('Place the input capacitor, inductor, MOSFET, output capacitor, and bootstrap capacitor close to the IC') + guideline 7 (decouplers near VREG/VDD) + guideline 8 (frequency-set resistor near RT) + guideline 9 (FB divider near FBx). side_hint = the IC EDGE the pin sits on per Figure 3 (TOP VIEW, board frame): CH1 pins 32-36 on the RIGHT edge (E) with FB1=40 on the TOP edge (N); CH2 pins 24-28 on the bottom-RIGHT (E/SE) with FB2=21 on the BOTTOM edge (S); CH3 pins 1-4 on the LEFT edge (W) with FB3=45 on the TOP edge (N); CH4 pins 9-12 on the LEFT edge (W) with FB4=16 on the BOTTOM edge (S); LDO pins 6-8 on the LEFT edge (W); shared RT/VDD/VREG=41/42/44 on the TOP edge (N). max_dist_mm budgets transcribe guideline 1's 'close to the IC' as a tight proximity target; inductors get a looser budget than caps (the inductor body is large). Boot caps are side='near' on the same layer as the IC (the datasheet places BSTx caps adjacent to BSTx/SWx, not backside \u2014 no backside guideline for this part). EXPRESSIVITY LIMIT: the buck CH1-CH4 OUTPUT caps cannot be expressed as a companion. The binder anchors a companion to an IC PIN via its net (role -> net_of(ic, pin_map[role]) or a net named after the role that touches the IC). The ADP5052 buck output node (VOUTx) is downstream of the inductor and never returns to the IC (regulation is sensed via FBx, not a VOUT pin) \u2014 unlike bq25622's SYS pin which DOES sense the output, so its output cap anchors there. So the four buck output caps are placed by the general placer, not pinned by the recipe. The LDO output VOUT5=7 IS an IC pin, so its output cap IS a companion below.",
+  "companions": [
+    {
+      "net_role": "PVIN1",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "order": 0,
+      "gnd_stitch": true,
+      "side_hint": "NE"
+    },
+    {
+      "net_role": "PVIN1",
+      "role": "bulk",
+      "side": "near",
+      "max_dist_mm": 2.5,
+      "order": 1,
+      "gnd_stitch": true,
+      "side_hint": "NE"
+    },
+    {
+      "net_role": "SW1",
+      "role": "inductor",
+      "side": "near",
+      "max_dist_mm": 2.5,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "BST1",
+      "role": "boot",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "FB1",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "side_hint": "N"
+    },
+    {
+      "net_role": "PVIN2",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "order": 0,
+      "gnd_stitch": true,
+      "side_hint": "SE"
+    },
+    {
+      "net_role": "PVIN2",
+      "role": "bulk",
+      "side": "near",
+      "max_dist_mm": 2.5,
+      "order": 1,
+      "gnd_stitch": true,
+      "side_hint": "SE"
+    },
+    {
+      "net_role": "SW2",
+      "role": "inductor",
+      "side": "near",
+      "max_dist_mm": 2.5,
+      "side_hint": "SE"
+    },
+    {
+      "net_role": "BST2",
+      "role": "boot",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "FB2",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "side_hint": "S"
+    },
+    {
+      "net_role": "PVIN3",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "order": 0,
+      "gnd_stitch": true,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "SW3",
+      "role": "inductor",
+      "side": "near",
+      "max_dist_mm": 2.5,
+      "side_hint": "NW"
+    },
+    {
+      "net_role": "BST3",
+      "role": "boot",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "side_hint": "NW"
+    },
+    {
+      "net_role": "FB3",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "side_hint": "N"
+    },
+    {
+      "net_role": "PVIN4",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "order": 0,
+      "gnd_stitch": true,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "SW4",
+      "role": "inductor",
+      "side": "near",
+      "max_dist_mm": 2.5,
+      "side_hint": "SW"
+    },
+    {
+      "net_role": "BST4",
+      "role": "boot",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "side_hint": "SW"
+    },
+    {
+      "net_role": "FB4",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "side_hint": "S"
+    },
+    {
+      "net_role": "PVIN5",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "gnd_stitch": true,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "VOUT1",
+      "role": "output",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "gnd_stitch": true,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "VOUT2",
+      "role": "output",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "gnd_stitch": true,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "VOUT3",
+      "role": "output",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "gnd_stitch": true,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "VOUT4",
+      "role": "output",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "gnd_stitch": true,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "VOUT5",
+      "role": "output",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "gnd_stitch": true,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "FB5",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "VREG",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "gnd_stitch": true,
+      "side_hint": "N"
+    },
+    {
+      "net_role": "VDD",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "gnd_stitch": true,
+      "side_hint": "N"
+    },
+    {
+      "net_role": "RT",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "side_hint": "N"
+    }
+  ],
+  "_hot_loop_note": "Guideline 5 ('Ensure that the high current loop traces are as short and wide as possible. Figure 52 shows the high current path') + guideline 2 (dedicated power ground tying input/output cap grounds). Figure 52 draws the high-current path PVINx -> SWx -> inductor -> VOUTx with the return through PGND. The rubric's loop-area metric grades the INPUT commutation quad (IC PVINx pin -> input-cap power pad -> input-cap GND pad -> IC PGND pin), so hot_loop names the per-channel input rails + PGND. The high-current channels (CH1/CH2, 4 A) dominate; CH3/CH4 (1.2 A) input loops are also included.",
+  "hot_loop": [
+    "PVIN1",
+    "PVIN2",
+    "PVIN3",
+    "PVIN4",
+    "PGND"
+  ],
+  "_conductor_current_note": "current_a = datasheet-TEXT rated channel current for the conductor-sizing intent check (IPC-2221 width(I)). Sourced from the ADP5052 part summary / Table-1 electricals: CH1 & CH2 are programmable 4 A sync bucks (PVIN1/PVIN2/SW1/SW2 carry up to 4 A); CH3 & CH4 are 1.2 A sync bucks. No '>=2x load current' guideline exists in the ADP5052 \u00a7layout text, so the rated current is bound directly (IPC-2221 default dT=10C / 35um 1oz external copper). inner_layer is justified by guideline 3 ('Use several high current vias, if required, to connect PVINx, PGNDx, and SWx to other power planes') \u2014 an explicit TEXT directive to drop these power pins to other (inner) planes via via stitching, so the inner_layer claim is text-backed (not figure-only). The LDO (CH5, 200 mA) is low-current and intentionally left out of wide_nets (under-claim rather than invent a wide-trace need the datasheet does not state for it).",
+  "wide_nets": [
+    {
+      "net_role": "PVIN1",
+      "inner_layer": true,
+      "min_vias": 2,
+      "inner_link": true,
+      "current_a": 4.0,
+      "text_source": "ADP5052 datasheet \u00a7Circuit Board Layout Recommendations pt2 'Use short, thick traces to connect the input capacitors to the PVINx pins' + pt3 'Use several high current vias, if required, to connect PVINx, PGNDx, and SWx to other power planes.' CH1 is a programmable 4 A sync buck."
+    },
+    {
+      "net_role": "SW1",
+      "inner_layer": true,
+      "min_vias": 2,
+      "inner_link": true,
+      "current_a": 4.0,
+      "text_source": "ADP5052 datasheet \u00a7Circuit Board Layout Recommendations pt3 'Use several high current vias, if required, to connect PVINx, PGNDx, and SWx to other power planes' + pt4 'Use short, thick traces to connect the inductors to the SWx pins and the output capacitors.' CH1 carries up to 4 A."
+    },
+    {
+      "net_role": "PVIN2",
+      "inner_layer": true,
+      "min_vias": 2,
+      "inner_link": true,
+      "current_a": 4.0,
+      "text_source": "ADP5052 datasheet \u00a7Circuit Board Layout Recommendations pt2 + pt3 (thick traces / high-current vias to the PVINx pins and other power planes). CH2 is a programmable 4 A sync buck."
+    },
+    {
+      "net_role": "SW2",
+      "inner_layer": true,
+      "min_vias": 2,
+      "inner_link": true,
+      "current_a": 4.0,
+      "text_source": "ADP5052 datasheet \u00a7Circuit Board Layout Recommendations pt3 + pt4 (high-current vias on SWx to other power planes; thick traces to the SWx pins). CH2 carries up to 4 A."
+    },
+    {
+      "net_role": "PVIN3",
+      "inner_link": true,
+      "current_a": 1.2,
+      "text_source": "ADP5052 datasheet \u00a7Circuit Board Layout Recommendations pt2 'Use short, thick traces to connect the input capacitors to the PVINx pins.' CH3 is a 1.2 A sync buck."
+    },
+    {
+      "net_role": "PVIN4",
+      "inner_link": true,
+      "current_a": 1.2,
+      "text_source": "ADP5052 datasheet \u00a7Circuit Board Layout Recommendations pt2 'Use short, thick traces to connect the input capacitors to the PVINx pins.' CH4 is a 1.2 A sync buck."
+    }
+  ],
+  "_keepout_note": "ADP5052 \u00a7Circuit Board Layout Recommendations pt9: \"Place the feedback resistor divider close to the FBx pin. In addition, keep the FBx traces away from the high current traces and the switch node to avoid noise pickup.\" One keepout per switch node \u2014 each SWx kept off its own FBx divider (multi-rail: 4 buck channels, all 4 graded).",
+  "keepout": [
+    {
+      "aggressor": "SW1",
+      "victims": [
+        "FB1"
+      ]
+    },
+    {
+      "aggressor": "SW2",
+      "victims": [
+        "FB2"
+      ]
+    },
+    {
+      "aggressor": "SW3",
+      "victims": [
+        "FB3"
+      ]
+    },
+    {
+      "aggressor": "SW4",
+      "victims": [
+        "FB4"
+      ]
+    }
+  ],
+  "_pours_note": "Guideline 6 ('Maximize the amount of ground metal for the exposed pad, and use as many vias as possible on the component side to improve thermal dissipation') + the unnumbered guideline ('Use a ground plane with several vias connecting to the component side ground'). PGND poured on the inner + bottom layers as the multi-layer ground return (the exposed pad #49 = GND). local_power_pours give each high-current power rail its own F.Cu island per guideline 2 ('dedicated power ground' + 'short, thick traces') realised as post-route copper islands rather than build-time planes (which wall the dense 48-pin pad ring). Only IC-touching power nets are listed: the four PVINx input rails + the LDO PVIN5/VOUT5. The buck VOUTx output rails are NOT listed \u2014 they do not touch the IC (post-inductor output node) so the binder cannot resolve them as a local-power-pour role; their islands would be a route-time concern, not a recipe-expressible one (same expressivity limit as the buck output companions above).",
+  "pours": [
+    {
+      "net_role": "PGND",
+      "layers": [
+        "In1.Cu",
+        "B.Cu"
+      ]
+    }
+  ],
+  "local_power_pours": [
+    "PVIN1",
+    "PVIN2",
+    "PVIN3",
+    "PVIN4",
+    "PVIN5",
+    "VOUT5"
+  ],
+  "_output_cap_note": "ADP5052 \u00a7Circuit Board Layout Recommendations pt1 'Place the input capacitor, inductor, MOSFET, output capacitor, and bootstrap capacitor close to the IC.' + pt4 'Use short, thick traces to connect the inductors to the SWx pins and the output capacitors.' The buck output node VOUTx is not an IC pin (downstream of the inductor), so the output cap anchors to the inductor that bridges SWx->VOUTx.",
+  "_electricals_note": "Switching electricals for the datasheet-intent loop check's FIRST-PRINCIPLES inductance budget (L_max = ring_fraction*VIN*t_edge/I). vin_v=12.0: the ADP5052 datasheet (Rev. D) Typical Application Circuits (p32) draw VIN = 12 V; PVINx is the switched input node for the bucks. switch_edge_ns=5.0 is an ASSUMPTION (integrated-FET sync-buck ~ns edges); the datasheet states no explicit FET rise/fall time. ring_fraction defaults to 0.25 (design overshoot margin). I_loop comes from the hot-loop wide_net current (PVIN1/PVIN2 = 4.0 A on the high-current channels).",
+  "electricals": {
+    "vin_v": 12.0,
+    "switch_edge_ns": 5.0
+  },
+  "_side_hint_note": "side_hint = the datasheet figure's side-of-IC for each companion. For the power companions (PVINx caps / inductors / boot caps) the figure places them at their pin, so the hint is the pin's true octant from the 48-LFCSP corner geometry (12 leads/edge \u2192 the channel power pins sit at package CORNERS: PVIN1=NE, PVIN2/SW2=SE, SW3/BST3=NW, SW4/BST4=SW). Corrected 2026-06-18 from the earlier guessed cardinals \u2014 the synthetic QFN-48 footprint already places these pins at the correct octants (a real LFCSP-48 is geometrically identical), so the side-of-IC misses were hint imprecision, not footprint fidelity.",
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["PVIN4", "PGND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "PVIN1", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "BST1", "role": "boot", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "PVIN2", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "BST2", "role": "boot", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "PVIN3", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "BST3", "role": "boot", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "PVIN4", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "BST4", "role": "boot", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "PVIN5", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "VREG", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "VDD", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "isolation", "sensitive": "FB1", "noisy": "SW1", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "FB2", "noisy": "SW2", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "FB3", "noisy": "SW3", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "FB4", "noisy": "SW4", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "node_min", "net": "SW1", "derived": "keepout" },
+    { "type": "node_min", "net": "SW2", "derived": "keepout" },
+    { "type": "node_min", "net": "SW3", "derived": "keepout" },
+    { "type": "node_min", "net": "SW4", "derived": "keepout" },
+    { "type": "path_short", "nets": ["PVIN1", "PVIN2", "PVIN3", "PVIN4"], "derived": "wide_nets" },
+    { "type": "plane", "net": "PGND", "derived": "pours" },
+    { "type": "thermal", "pad": "EP", "derived": "_thermal_via_field" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

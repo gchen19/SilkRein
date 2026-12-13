@@ -1,0 +1,32 @@
+{
+ "project": "kicad_demos/cm5_minima/CM5_MINIMA_3.kicad_pro",
+ "sheet_file": "kicad_demos/cm5_minima/CM5_MINIMA_3.kicad_sch",
+ "sheet_name": "/",
+ "instance_path": "/",
+ "carve": "sheet",
+ "refs": [
+  "C101",
+  "C102",
+  "D101",
+  "H101",
+  "H102",
+  "H103",
+  "H104",
+  "H105",
+  "J101",
+  "R101",
+  "R102",
+  "R103",
+  "R104",
+  "SW101",
+  "TP101",
+  "TP102",
+  "TP103",
+  "TP104",
+  "TP105",
+  "TP106"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "a9715f60b56b631206cdcf42ea3c7a9f0c5d6daffed8179964274fe75bc5923f"
+}

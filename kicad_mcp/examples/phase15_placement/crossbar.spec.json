@@ -1,0 +1,239 @@
+{
+  "parts": [
+    {
+      "ref": "J1",
+      "value": "VBUS",
+      "footprint": "0805",
+      "role": "connector"
+    },
+    {
+      "ref": "T1",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "top"
+    },
+    {
+      "ref": "B1",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "bot"
+    },
+    {
+      "ref": "T2",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "top"
+    },
+    {
+      "ref": "B2",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "bot"
+    },
+    {
+      "ref": "T3",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "top"
+    },
+    {
+      "ref": "B3",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "bot"
+    },
+    {
+      "ref": "T4",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "top"
+    },
+    {
+      "ref": "B4",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "bot"
+    },
+    {
+      "ref": "T5",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "top"
+    },
+    {
+      "ref": "B5",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "bot"
+    },
+    {
+      "ref": "T6",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "top"
+    },
+    {
+      "ref": "B6",
+      "value": "1k",
+      "footprint": "0402",
+      "subsystem": "bot"
+    }
+  ],
+  "nets": [
+    {
+      "name": "S1",
+      "direction": "out",
+      "driver": "T1/1",
+      "nodes": [
+        [
+          "T1",
+          "1"
+        ],
+        [
+          "B6",
+          "1"
+        ],
+        [
+          "J1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "S2",
+      "direction": "out",
+      "driver": "T2/1",
+      "nodes": [
+        [
+          "T2",
+          "1"
+        ],
+        [
+          "B5",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "S3",
+      "direction": "out",
+      "driver": "T3/1",
+      "nodes": [
+        [
+          "T3",
+          "1"
+        ],
+        [
+          "B4",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "S4",
+      "direction": "out",
+      "driver": "T4/1",
+      "nodes": [
+        [
+          "T4",
+          "1"
+        ],
+        [
+          "B3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "S5",
+      "direction": "out",
+      "driver": "T5/1",
+      "nodes": [
+        [
+          "T5",
+          "1"
+        ],
+        [
+          "B2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "S6",
+      "direction": "out",
+      "driver": "T6/1",
+      "nodes": [
+        [
+          "T6",
+          "1"
+        ],
+        [
+          "B1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "J1",
+          "2"
+        ],
+        [
+          "T1",
+          "2"
+        ],
+        [
+          "B1",
+          "2"
+        ],
+        [
+          "T2",
+          "2"
+        ],
+        [
+          "B2",
+          "2"
+        ],
+        [
+          "T3",
+          "2"
+        ],
+        [
+          "B3",
+          "2"
+        ],
+        [
+          "T4",
+          "2"
+        ],
+        [
+          "B4",
+          "2"
+        ],
+        [
+          "T5",
+          "2"
+        ],
+        [
+          "B5",
+          "2"
+        ],
+        [
+          "T6",
+          "2"
+        ],
+        [
+          "B6",
+          "2"
+        ]
+      ]
+    }
+  ],
+  "board": {
+    "layers": 2,
+    "fab_profile": "generic_2layer"
+  }
+}

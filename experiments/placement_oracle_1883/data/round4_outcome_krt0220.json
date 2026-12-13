@@ -1,0 +1,249 @@
+[
+ {
+  "arm": "rec_blind_1",
+  "fr_unrouted": 6,
+  "unconnected": 1,
+  "drc": {},
+  "primary": 1,
+  "vias": 62,
+  "track_mm": 1140.2,
+  "route_s": 206.6,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 0.0,
+  "check": {
+   "legal": true,
+   "warnings": 0,
+   "crossings": 73,
+   "ratsnest_mm": 862.6
+  }
+ },
+ {
+  "arm": "rec_blind_2",
+  "fr_unrouted": 6,
+  "unconnected": 5,
+  "drc": {},
+  "primary": 5,
+  "vias": 56,
+  "track_mm": 1119.7,
+  "route_s": 331.2,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 0.1,
+  "check": {
+   "legal": true,
+   "warnings": 1,
+   "crossings": 83,
+   "ratsnest_mm": 878.8
+  }
+ },
+ {
+  "arm": "rec_blind_3",
+  "fr_unrouted": 9,
+  "unconnected": 6,
+  "drc": {},
+  "primary": 6,
+  "vias": 79,
+  "track_mm": 1234.9,
+  "route_s": 324.7,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 105.1,
+  "check": {
+   "legal": true,
+   "warnings": 2,
+   "crossings": 89,
+   "ratsnest_mm": 902.8
+  }
+ },
+ {
+  "arm": "rec_oracle_1",
+  "fr_unrouted": 10,
+  "unconnected": 2,
+  "drc": {},
+  "primary": 2,
+  "vias": 68,
+  "track_mm": 1128.4,
+  "route_s": 233.5,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 0.1,
+  "check": {
+   "legal": true,
+   "warnings": 1,
+   "crossings": 79,
+   "ratsnest_mm": 857.3
+  }
+ },
+ {
+  "arm": "rec_oracle_2",
+  "fr_unrouted": 6,
+  "unconnected": 1,
+  "drc": {},
+  "primary": 1,
+  "vias": 66,
+  "track_mm": 1221.9,
+  "route_s": 176.8,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 0.1,
+  "check": {
+   "legal": true,
+   "warnings": 2,
+   "crossings": 68,
+   "ratsnest_mm": 889.4
+  }
+ },
+ {
+  "arm": "rec_oracle_3",
+  "fr_unrouted": 5,
+  "unconnected": 2,
+  "drc": {},
+  "primary": 2,
+  "vias": 61,
+  "track_mm": 1184.1,
+  "route_s": 175.0,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 154.1,
+  "check": {
+   "legal": true,
+   "warnings": 1,
+   "crossings": 78,
+   "ratsnest_mm": 920.5
+  }
+ },
+ {
+  "arm": "tool_fixed",
+  "fr_unrouted": 11,
+  "unconnected": 10,
+  "drc": {},
+  "primary": 10,
+  "vias": 74,
+  "track_mm": 1228.5,
+  "route_s": 391.0,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 76.9
+ },
+ {
+  "arm": "blind_4",
+  "fr_unrouted": 5,
+  "unconnected": 0,
+  "drc": {
+   "copper_edge_clearance": 5
+  },
+  "primary": 5,
+  "vias": 68,
+  "track_mm": 1203.3,
+  "route_s": 113.0,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 28.2,
+  "check": {
+   "legal": true,
+   "warnings": 0,
+   "crossings": 87,
+   "ratsnest_mm": 902.4
+  }
+ },
+ {
+  "arm": "blind_5",
+  "fr_unrouted": 1,
+  "unconnected": 0,
+  "drc": {},
+  "primary": 0,
+  "vias": 38,
+  "track_mm": 1100.6,
+  "route_s": 84.6,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 168.0,
+  "check": {
+   "legal": true,
+   "warnings": 0,
+   "crossings": 74,
+   "ratsnest_mm": 867.4
+  }
+ },
+ {
+  "arm": "blind_6",
+  "fr_unrouted": 6,
+  "unconnected": 1,
+  "drc": {
+   "copper_edge_clearance": 1
+  },
+  "primary": 2,
+  "vias": 79,
+  "track_mm": 1221.3,
+  "route_s": 114.7,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 0.0,
+  "check": {
+   "legal": true,
+   "warnings": 0,
+   "crossings": 89,
+   "ratsnest_mm": 915.8
+  }
+ },
+ {
+  "arm": "tools_1",
+  "fr_unrouted": 5,
+  "unconnected": 2,
+  "drc": {},
+  "primary": 2,
+  "vias": 67,
+  "track_mm": 1226.9,
+  "route_s": 161.0,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 318.9,
+  "check": {
+   "legal": true,
+   "warnings": 0,
+   "crossings": 88,
+   "ratsnest_mm": 933.8
+  }
+ },
+ {
+  "arm": "tools_2",
+  "fr_unrouted": 7,
+  "unconnected": 3,
+  "drc": {},
+  "primary": 3,
+  "vias": 67,
+  "track_mm": 1205.7,
+  "route_s": 297.0,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 384.4,
+  "check": {
+   "legal": true,
+   "warnings": 0,
+   "crossings": 67,
+   "ratsnest_mm": 950.1
+  }
+ },
+ {
+  "arm": "tools_3",
+  "fr_unrouted": 4,
+  "unconnected": 0,
+  "drc": {
+   "copper_edge_clearance": 2
+  },
+  "primary": 2,
+  "vias": 71,
+  "track_mm": 1231.4,
+  "route_s": 72.0,
+  "adopted": true,
+  "rolled_back": null,
+  "waited_s": 0.0,
+  "check": {
+   "legal": true,
+   "warnings": 0,
+   "crossings": 70,
+   "ratsnest_mm": 901.5
+  }
+ }
+]

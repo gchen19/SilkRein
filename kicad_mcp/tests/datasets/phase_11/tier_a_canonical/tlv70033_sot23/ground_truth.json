@@ -1,0 +1,37 @@
+{
+  "part_number": "TLV70033",
+  "manufacturer": "Texas Instruments",
+  "package": "SOT-23-5 (DDC)",
+  "topology": "ldo_fixed",
+  "primary_part": "U1",
+  "source_pages": [1, 4],
+  "primary_part_pinmap": {
+    "IN": "1",
+    "GND": "2",
+    "EN": "3",
+    "NC": "4",
+    "OUT": "5"
+  },
+  "parts": [
+    {"ref": "U1", "type": "TLV70033", "role": "regulator"},
+    {"ref": "C1", "type": "capacitor", "role": "input_decoupling"},
+    {"ref": "C2", "type": "capacitor", "role": "output_decoupling"}
+  ],
+  "nets": [
+    {"name": "VIN",  "nodes": [["U1", "IN"],  ["U1", "EN"], ["C1", "1"]], "confidence": "high"},
+    {"name": "VOUT", "nodes": [["U1", "OUT"], ["C2", "1"]], "confidence": "high"},
+    {"name": "GND",  "nodes": [["U1", "GND"], ["C1", "2"], ["C2", "2"]], "confidence": "high"}
+  ],
+  "recommended_values": {
+    "C1": "1uF",
+    "C2": "1uF"
+  },
+  "design_dependent_values": [],
+  "io_ports": ["VIN", "VOUT", "GND"],
+  "notes": "Fixed 3.3 V LDO from the TLV700 family datasheet (this is the TLV70033 variant — needs application_hint to select 3.3 V). Typical Application Circuit on p1: IN, OUT, EN, GND. C_OUT = 1 uF ceramic is labeled on the figure; C_IN = 1 uF is from the Pin Functions / Input and Output Capacitor Requirements text (p4). The figure shows EN driven by an On/Off switch; for an always-on template EN is tied to VIN. Pin 4 (NC) may be tied to GND for thermal but is left unconnected here.",
+  "quirks": [
+    "family_datasheet_variant_select",
+    "en_shown_as_switch_tied_to_vin",
+    "cin_value_from_text_not_figure"
+  ]
+}

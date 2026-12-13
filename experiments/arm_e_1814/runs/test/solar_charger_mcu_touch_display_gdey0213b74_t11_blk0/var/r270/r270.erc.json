@@ -1,0 +1,59 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-09-29T13:43:45",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/7193d7d7-2204-556f-88c2-24c0c1904060",
+            "violations": [
+                {
+                    "description": "Pins of type Open collector and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U7 Pin 5 [QOD, Open collector, Line]",
+                            "pos": {
+                                "x": 1.5875,
+                                "y": 1.1303
+                            },
+                            "uuid": "46c24e7c-6e49-5752-946b-dcbffc0fdb56"
+                        },
+                        {
+                            "description": "Symbol U7 Pin 6 [VOUT, Power output, Line]",
+                            "pos": {
+                                "x": 1.6129,
+                                "y": 1.1303
+                            },
+                            "uuid": "abb2f353-1b2f-5f4b-aba2-2ae766ba1688"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                }
+            ]
+        }
+    ],
+    "source": "r270.kicad_sch"
+}

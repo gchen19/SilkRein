@@ -1,0 +1,112 @@
+{
+ "b1_pair_01": {
+  "craft": "LEFT",
+  "electrical": "TIE",
+  "manufacturable": "TIE"
+ },
+ "b1_pair_02": {
+  "craft": "TIE",
+  "electrical": "TIE",
+  "manufacturable": "TIE"
+ },
+ "b1_pair_03": {
+  "connectivity": "LEFT",
+  "flow": "LEFT",
+  "text": "LEFT"
+ },
+ "b1_pair_04": {
+  "craft": "TIE",
+  "electrical": "TIE",
+  "manufacturable": "TIE"
+ },
+ "b1_pair_05": {
+  "connectivity": "RIGHT",
+  "flow": "RIGHT",
+  "text": "RIGHT"
+ },
+ "b1_pair_06": {
+  "craft": "LEFT",
+  "electrical": "LEFT",
+  "manufacturable": "LEFT"
+ },
+ "b1_pair_07": {
+  "craft": "LEFT",
+  "electrical": "LEFT",
+  "manufacturable": "LEFT"
+ },
+ "b1_pair_08": {
+  "connectivity": "LEFT",
+  "flow": "LEFT",
+  "text": "LEFT"
+ },
+ "b1_pair_09": {
+  "craft": "RIGHT",
+  "electrical": "RIGHT",
+  "manufacturable": "RIGHT"
+ },
+ "b1_pair_10": {
+  "craft": "LEFT",
+  "electrical": "LEFT",
+  "manufacturable": "LEFT"
+ },
+ "b1_pair_11": {
+  "craft": "RIGHT",
+  "electrical": "RIGHT",
+  "manufacturable": "LEFT"
+ },
+ "b1_pair_12": {
+  "connectivity": "RIGHT",
+  "flow": "RIGHT",
+  "text": "LEFT"
+ },
+ "b1_pair_13": {
+  "craft": "LEFT",
+  "electrical": "LEFT",
+  "manufacturable": "LEFT"
+ },
+ "b1_pair_14": {
+  "connectivity": "RIGHT",
+  "flow": "RIGHT",
+  "text": "RIGHT"
+ },
+ "b1_pair_15": {
+  "connectivity": "RIGHT",
+  "flow": "RIGHT",
+  "text": "RIGHT"
+ },
+ "b1_pair_16": {
+  "connectivity": "LEFT",
+  "flow": "LEFT",
+  "text": "LEFT"
+ },
+ "b1_pair_17": {
+  "connectivity": "RIGHT",
+  "flow": "RIGHT",
+  "text": "RIGHT"
+ },
+ "b1_pair_18": {
+  "craft": "RIGHT",
+  "electrical": "RIGHT",
+  "manufacturable": "RIGHT"
+ },
+ "b1_pair_19": {
+  "connectivity": "LEFT",
+  "flow": "TIE",
+  "text": "LEFT"
+ },
+ "b1_pair_20": {
+  "connectivity": "RIGHT",
+  "flow": "RIGHT",
+  "text": "RIGHT"
+ },
+ "b1_pair_21": {
+  "connectivity": "TIE",
+  "flow": "RIGHT",
+  "text": "TIE"
+ },
+ "b1_pair_22": {
+  "connectivity": "LEFT",
+  "flow": "LEFT",
+  "text": "LEFT"
+ }
+}

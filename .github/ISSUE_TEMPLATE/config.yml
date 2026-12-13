@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/gchen19/SilkRoute-public/security/advisories/new
+    about: Please report security issues privately, not as a public issue.
+  - name: Contributing guide
+    url: https://github.com/gchen19/SilkRoute-public/blob/main/CONTRIBUTING.md
+    about: Setup, the issue-first flow and the checks a PR must pass.

@@ -1,0 +1,485 @@
+{
+ "_comment": "PIC18F45K50 USB board: 12 MHz crystal with a 330R series R on OSC2, MCLR network, VUSB3V3 cap, ICSP.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "PIC18F45K50-I/PT",
+   "symbol": "MCU_Microchip_PIC18:PIC18F45K50_QFP",
+   "footprint": "Package_QFP:TQFP-44_10x10mm_P0.8mm"
+  },
+  {
+   "ref": "Y1",
+   "value": "12MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "R1",
+   "value": "330",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C1",
+   "value": "18pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "18pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.28"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.7"
+  },
+  {
+   "ref": "C5",
+   "value": "470nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "C6",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R3",
+   "value": "470",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "R4",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "D1",
+   "value": "GREEN",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0603_1608Metric"
+  },
+  {
+   "ref": "R5",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "SW1",
+   "value": "USER",
+   "symbol": "Switch:SW_Push",
+   "footprint": "Button_Switch_SMD:SW_SPST_TL3342"
+  },
+  {
+   "ref": "J1",
+   "value": "USB_B",
+   "symbol": "Connector:USB_B",
+   "footprint": "Connector_USB:USB_B_OST_USB-B1HSxx_Horizontal",
+   "role": "connector"
+  },
+  {
+   "ref": "J2",
+   "value": "ICSP",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J3",
+   "value": "IO",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "U1",
+     "28"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "U1",
+     "29"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "J1",
+     "4"
+    ],
+    [
+     "J1",
+     "SH"
+    ],
+    [
+     "J2",
+     "3"
+    ],
+    [
+     "J3",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "OSC1",
+   "nodes": [
+    [
+     "U1",
+     "30"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OSC2",
+   "nodes": [
+    [
+     "U1",
+     "31"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "MCLR",
+   "nodes": [
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VUSB",
+   "nodes": [
+    [
+     "U1",
+     "37"
+    ],
+    [
+     "C5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DM",
+   "nodes": [
+    [
+     "U1",
+     "42"
+    ],
+    [
+     "J1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DP",
+   "nodes": [
+    [
+     "U1",
+     "43"
+    ],
+    [
+     "J1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "PGC",
+   "nodes": [
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "J2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "PGD",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "TXD",
+   "nodes": [
+    [
+     "U1",
+     "44"
+    ],
+    [
+     "J3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RXD",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "LED",
+   "nodes": [
+    [
+     "U1",
+     "38"
+    ],
+    [
+     "D1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BTN",
+   "nodes": [
+    [
+     "U1",
+     "39"
+    ],
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "SW1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AN0",
+   "nodes": [
+    [
+     "U1",
+     "19"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "AN1",
+   "nodes": [
+    [
+     "U1",
+     "20"
+    ],
+    [
+     "J3",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "XTAL_R",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "MCLR_R",
+   "nodes": [
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "C7",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "D1_A",
+   "nodes": [
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  }
+ ]
+}

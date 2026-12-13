@@ -1,0 +1,122 @@
+{
+ "r00": {
+  "fixture": "vme_wren_power_supply_3_blk0",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r01": {
+  "fixture": "complex_hierarchy_root_sheet",
+  "A": "pin_aware_v3",
+  "B": "rec",
+  "kind": "pin_aware_v3"
+ },
+ "r02": {
+  "fixture": "tinytapeout_demo_root_blk0",
+  "A": "pin_aware_v3",
+  "B": "rec",
+  "kind": "pin_aware_v3"
+ },
+ "r03": {
+  "fixture": "tinytapeout_demo_root_blk4",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r04": {
+  "fixture": "solar_charger_charge_and_usb_pd_blk2",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r05": {
+  "fixture": "vme_wren_power_supply_1_blk0",
+  "A": "pin_aware_v3",
+  "B": "rec",
+  "kind": "pin_aware_v3"
+ },
+ "r06": {
+  "fixture": "vme_wren_clocks_blk6",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r07": {
+  "fixture": "one_air_max_battery_holder_sheet",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r08": {
+  "fixture": "one_air_max_root_blk1",
+  "A": "pin_aware_v3",
+  "B": "rec",
+  "kind": "pin_aware_v3"
+ },
+ "r09": {
+  "fixture": "one_air_max_root_blk5",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r10": {
+  "fixture": "complex_hierarchy_ampli_ht_vertical_sheet",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r11": {
+  "fixture": "jetson_agx_thor_baseboard_usb_hub_blk4",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r12": {
+  "fixture": "stickhub_root_blk3",
+  "A": "pin_aware_v3",
+  "B": "rec",
+  "kind": "pin_aware_v3"
+ },
+ "r13": {
+  "fixture": "vme_wren_power_supply_1_blk0",
+  "A": "rec",
+  "B": "rec",
+  "kind": "identical"
+ },
+ "r14": {
+  "fixture": "jetson_agx_thor_baseboard_usb_hub_blk4",
+  "A": "rec",
+  "B": "rec",
+  "kind": "identical"
+ },
+ "r15": {
+  "fixture": "tinytapeout_demo_root_blk2",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r16": {
+  "fixture": "one_air_max_battery_holder_sheet",
+  "A": "rec",
+  "B": "rec",
+  "kind": "identical"
+ },
+ "r17": {
+  "fixture": "vme_wren_power_supply_2_sheet",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r18": {
+  "fixture": "stickhub_root_blk2",
+  "A": "rec",
+  "B": "pin_aware_v3",
+  "kind": "pin_aware_v3"
+ },
+ "r19": {
+  "fixture": "jetson_agx_thor_baseboard_usb_hub_blk6",
+  "A": "pin_aware_v3",
+  "B": "rec",
+  "kind": "pin_aware_v3"
+ }
+}

@@ -1,0 +1,53 @@
+{
+  "_comment": "Dense D4 — power distribution tree. Three LDOs (SOIC-8 each, U1/U2/U3) produce +5V, +3V3, +1V8. Each LDO has input + output decouplers (6 caps total). 8 downstream consumer ICs (4 SOIC-8 + 4 SOIC-14) tap various rails. 17 parts total. Tests power-symbol density (many GND/+5V/+3V3/+1V8 anchors) and rail-symbol crowding at the LDO outputs. Expected: 0 LETHAL, 0 HARD; SOFT count moderate from power-symbol/pin-text crossings.",
+  "parts": [
+    { "ref": "U1", "value": "LDO_5V0",  "footprint": "SOIC-8", "subsystem": "psu",
+      "at_mm": [50.8, 50.8] },
+    { "ref": "U2", "value": "LDO_3V3",  "footprint": "SOIC-8", "subsystem": "psu",
+      "at_mm": [50.8, 88.9] },
+    { "ref": "U3", "value": "LDO_1V8",  "footprint": "SOIC-8", "subsystem": "psu",
+      "at_mm": [50.8, 127.0] },
+
+    { "ref": "C1", "value": "10u",  "footprint": "0805", "subsystem": "psu",
+      "at_mm": [25.4, 45.72] },
+    { "ref": "C2", "value": "10u",  "footprint": "0805", "subsystem": "psu",
+      "at_mm": [76.2, 45.72] },
+    { "ref": "C3", "value": "10u",  "footprint": "0805", "subsystem": "psu",
+      "at_mm": [25.4, 83.82] },
+    { "ref": "C4", "value": "10u",  "footprint": "0805", "subsystem": "psu",
+      "at_mm": [76.2, 83.82] },
+    { "ref": "C5", "value": "10u",  "footprint": "0805", "subsystem": "psu",
+      "at_mm": [25.4, 121.92] },
+    { "ref": "C6", "value": "10u",  "footprint": "0805", "subsystem": "psu",
+      "at_mm": [76.2, 121.92] },
+
+    { "ref": "U4", "value": "CONS_A",  "footprint": "SOIC-8",  "subsystem": "consumers",
+      "at_mm": [127.0, 50.8] },
+    { "ref": "U5", "value": "CONS_B",  "footprint": "SOIC-8",  "subsystem": "consumers",
+      "at_mm": [177.8, 50.8] },
+    { "ref": "U6", "value": "CONS_C",  "footprint": "SOIC-14", "subsystem": "consumers",
+      "at_mm": [127.0, 88.9] },
+    { "ref": "U7", "value": "CONS_D",  "footprint": "SOIC-14", "subsystem": "consumers",
+      "at_mm": [177.8, 88.9] },
+    { "ref": "U8", "value": "CONS_E",  "footprint": "SOIC-8",  "subsystem": "consumers",
+      "at_mm": [127.0, 127.0] },
+    { "ref": "U9", "value": "CONS_F",  "footprint": "SOIC-8",  "subsystem": "consumers",
+      "at_mm": [177.8, 127.0] },
+    { "ref": "U10","value": "CONS_G",  "footprint": "SOIC-14", "subsystem": "consumers",
+      "at_mm": [127.0, 152.4] },
+    { "ref": "U11","value": "CONS_H",  "footprint": "SOIC-14", "subsystem": "consumers",
+      "at_mm": [177.8, 152.4] }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["U1", "1"], ["U2", "1"], ["U3", "1"], ["C1", "1"], ["C3", "1"], ["C5", "1"]] },
+    { "name": "+5V",  "nodes": [["U1", "5"], ["C2", "1"], ["U4", "8"], ["U5", "8"]] },
+    { "name": "+3V3", "nodes": [["U2", "5"], ["C4", "1"], ["U6", "14"], ["U7", "14"], ["U8", "8"], ["U9", "8"]] },
+    { "name": "+1V8", "nodes": [["U3", "5"], ["C6", "1"], ["U10", "14"], ["U11", "14"]] },
+    { "name": "GND",  "nodes": [
+      ["U1", "4"], ["U2", "4"], ["U3", "4"],
+      ["C1", "2"], ["C2", "2"], ["C3", "2"], ["C4", "2"], ["C5", "2"], ["C6", "2"],
+      ["U4", "1"], ["U5", "1"], ["U6", "7"], ["U7", "7"],
+      ["U8", "1"], ["U9", "1"], ["U10", "7"], ["U11", "7"]
+    ] }
+  ]
+}

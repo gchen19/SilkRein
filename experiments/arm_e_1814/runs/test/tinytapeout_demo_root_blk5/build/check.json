@@ -1,0 +1,370 @@
+{
+ "sch": "build/tinytapeout_demo_root_blk5.kicad_sch",
+ "seconds": 20.4,
+ "parity": true,
+ "total": 27,
+ "matched": 27,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {},
+ "layer2": {
+  "engaged": [
+   {
+    "template": "user_pose",
+    "anchor_ref": "J9",
+    "owns_refs": [
+     "J9"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "U1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J1",
+    "owns_refs": [
+     "J1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J2",
+    "owns_refs": [
+     "J2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J8",
+    "owns_refs": [
+     "J8"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J17",
+    "owns_refs": [
+     "J17"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "MT1",
+    "owns_refs": [
+     "MT1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "MT2",
+    "owns_refs": [
+     "MT2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "MT3",
+    "owns_refs": [
+     "MT3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "MT4",
+    "owns_refs": [
+     "MT4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "NT1",
+    "owns_refs": [
+     "NT1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP4",
+    "owns_refs": [
+     "JP4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP3",
+    "owns_refs": [
+     "JP3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP2",
+    "owns_refs": [
+     "JP2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP1",
+    "owns_refs": [
+     "JP1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP5",
+    "owns_refs": [
+     "JP5"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP6",
+    "owns_refs": [
+     "JP6"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP7",
+    "owns_refs": [
+     "JP7"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP8",
+    "owns_refs": [
+     "JP8"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP1",
+    "owns_refs": [
+     "R22"
+    ],
+    "owns_nets": [
+     "Net-(JP1-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R22"
+    ],
+    "owns_nets": [
+     "Net-(U1-A)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP2",
+    "owns_refs": [
+     "R23"
+    ],
+    "owns_nets": [
+     "Net-(JP2-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R23"
+    ],
+    "owns_nets": [
+     "Net-(U1-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP3",
+    "owns_refs": [
+     "R24"
+    ],
+    "owns_nets": [
+     "Net-(JP3-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R24"
+    ],
+    "owns_nets": [
+     "Net-(U1-C)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP4",
+    "owns_refs": [
+     "R25"
+    ],
+    "owns_nets": [
+     "Net-(JP4-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R25"
+    ],
+    "owns_nets": [
+     "Net-(U1-D)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP5",
+    "owns_refs": [
+     "R26"
+    ],
+    "owns_nets": [
+     "Net-(JP5-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R26"
+    ],
+    "owns_nets": [
+     "Net-(U1-E)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP6",
+    "owns_refs": [
+     "R27"
+    ],
+    "owns_nets": [
+     "Net-(JP6-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R27"
+    ],
+    "owns_nets": [
+     "Net-(U1-F)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP7",
+    "owns_refs": [
+     "R28"
+    ],
+    "owns_nets": [
+     "Net-(JP7-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R28"
+    ],
+    "owns_nets": [
+     "Net-(U1-G)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "JP8",
+    "owns_refs": [
+     "R29"
+    ],
+    "owns_nets": [
+     "Net-(JP8-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R29"
+    ],
+    "owns_nets": [
+     "Net-(U1-DP)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J9",
+    "owns_refs": [
+     "NT1",
+     "R33"
+    ],
+    "owns_nets": [
+     "HK_CSB"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J9",
+    "owns_refs": [
+     "R32"
+    ],
+    "owns_nets": [
+     "~{ctrl_sel_rst}"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J9",
+    "owns_refs": [
+     "R30"
+    ],
+    "owns_nets": [
+     "ctrl_sel_inc"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J9",
+    "owns_refs": [
+     "R31"
+    ],
+    "owns_nets": [
+     "ctrl_ena"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "_comment": "Keepout fixture C — 2 SOIC-14 ICs with a 4-endpoint signal between them via 2 series resistors. Exercises wire-crossing-body when the trace solver routes a multi-endpoint net across an intervening symbol.",
+  "parts": [
+    { "ref": "U1", "value": "DRIVER",   "footprint": "SOIC-14" },
+    { "ref": "U2", "value": "RECEIVER", "footprint": "SOIC-14" },
+    { "ref": "R1", "value": "100",      "footprint": "0603", "role": "filter" },
+    { "ref": "R2", "value": "100",      "footprint": "0603", "role": "filter" }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["U1", "1"],  ["U2", "1"]] },
+    { "name": "GND",  "nodes": [["U1", "7"],  ["U2", "7"]] },
+    { "name": "TX_A", "nodes": [["U1", "5"],  ["R1", "1"]] },
+    { "name": "TX_B", "nodes": [["R1", "2"],  ["U2", "5"]] },
+    { "name": "RX_A", "nodes": [["U2", "6"],  ["R2", "1"]] },
+    { "name": "RX_B", "nodes": [["R2", "2"],  ["U1", "6"]] }
+  ]
+}

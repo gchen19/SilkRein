@@ -1,0 +1,38 @@
+{
+  "_comment": "Clustered variant of density_grid_4x4. Same 16 SOIC-8 chips, same 10 bus nets, BUT each row is its own cluster via subsystem hints (row_0, row_1, row_2, row_3). With use_cluster_local_routing=True, the trace solver classifies nets as intra-cluster (4 ROW signals — all pins in one row's cluster) or cross-cluster (4 COL signals + 2 DIAG signals span 4 clusters each). Cross-cluster nets become per-pin labels — drawn wires don't cross cluster boundaries. Intra-cluster nets route inside their cluster's local bbox. Validates the cluster-local routing architecture in isolation. Expected vs density_grid_4x4 (unclustered): same body × wire == 0 (trace solver handles intra-cluster cleanly), but fewer label_x_label / body × label / ERC label_dangling because cross-cluster signals get clean label glyphs instead of cramming labels around a fallback. Default-off `use_cluster_local_routing` keeps Suite-A bars at the same baseline as density_grid_4x4 (xfailed on label-storm pattern).",
+  "parts": [
+    { "ref": "U1",  "value": "GRID00", "footprint": "SOIC-8", "subsystem": "row_0", "at_mm": [60.96, 50.80] },
+    { "ref": "U2",  "value": "GRID01", "footprint": "SOIC-8", "subsystem": "row_0", "at_mm": [96.52, 50.80] },
+    { "ref": "U3",  "value": "GRID02", "footprint": "SOIC-8", "subsystem": "row_0", "at_mm": [132.08, 50.80] },
+    { "ref": "U4",  "value": "GRID03", "footprint": "SOIC-8", "subsystem": "row_0", "at_mm": [167.64, 50.80] },
+
+    { "ref": "U5",  "value": "GRID10", "footprint": "SOIC-8", "subsystem": "row_1", "at_mm": [60.96, 96.52] },
+    { "ref": "U6",  "value": "GRID11", "footprint": "SOIC-8", "subsystem": "row_1", "at_mm": [96.52, 96.52] },
+    { "ref": "U7",  "value": "GRID12", "footprint": "SOIC-8", "subsystem": "row_1", "at_mm": [132.08, 96.52] },
+    { "ref": "U8",  "value": "GRID13", "footprint": "SOIC-8", "subsystem": "row_1", "at_mm": [167.64, 96.52] },
+
+    { "ref": "U9",  "value": "GRID20", "footprint": "SOIC-8", "subsystem": "row_2", "at_mm": [60.96, 142.24] },
+    { "ref": "U10", "value": "GRID21", "footprint": "SOIC-8", "subsystem": "row_2", "at_mm": [96.52, 142.24] },
+    { "ref": "U11", "value": "GRID22", "footprint": "SOIC-8", "subsystem": "row_2", "at_mm": [132.08, 142.24] },
+    { "ref": "U12", "value": "GRID23", "footprint": "SOIC-8", "subsystem": "row_2", "at_mm": [167.64, 142.24] },
+
+    { "ref": "U13", "value": "GRID30", "footprint": "SOIC-8", "subsystem": "row_3", "at_mm": [60.96, 187.96] },
+    { "ref": "U14", "value": "GRID31", "footprint": "SOIC-8", "subsystem": "row_3", "at_mm": [96.52, 187.96] },
+    { "ref": "U15", "value": "GRID32", "footprint": "SOIC-8", "subsystem": "row_3", "at_mm": [132.08, 187.96] },
+    { "ref": "U16", "value": "GRID33", "footprint": "SOIC-8", "subsystem": "row_3", "at_mm": [167.64, 187.96] }
+  ],
+  "nets": [
+    { "name": "ROW_0", "nodes": [["U1",  "1"], ["U2",  "1"], ["U3",  "1"], ["U4",  "1"]] },
+    { "name": "ROW_1", "nodes": [["U5",  "1"], ["U6",  "1"], ["U7",  "1"], ["U8",  "1"]] },
+    { "name": "ROW_2", "nodes": [["U9",  "1"], ["U10", "1"], ["U11", "1"], ["U12", "1"]] },
+    { "name": "ROW_3", "nodes": [["U13", "1"], ["U14", "1"], ["U15", "1"], ["U16", "1"]] },
+
+    { "name": "COL_0", "nodes": [["U1",  "5"], ["U5",  "5"], ["U9",  "5"], ["U13", "5"]] },
+    { "name": "COL_1", "nodes": [["U2",  "5"], ["U6",  "5"], ["U10", "5"], ["U14", "5"]] },
+    { "name": "COL_2", "nodes": [["U3",  "5"], ["U7",  "5"], ["U11", "5"], ["U15", "5"]] },
+    { "name": "COL_3", "nodes": [["U4",  "5"], ["U8",  "5"], ["U12", "5"], ["U16", "5"]] },
+
+    { "name": "DIAG_MAIN", "nodes": [["U1", "3"], ["U6",  "3"], ["U11", "3"], ["U16", "3"]] },
+    { "name": "DIAG_ANTI", "nodes": [["U4", "3"], ["U7",  "3"], ["U10", "3"], ["U13", "3"]] }
+  ]
+}

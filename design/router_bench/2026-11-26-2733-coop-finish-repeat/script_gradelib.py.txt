@@ -1,0 +1,35 @@
+"""#2733: grade a board the way the finish judge does (refill + DRC under the pre board's
+rules), then run #2692's canonicaliser over the report so the opens can be compared."""
+import hashlib
+import json
+import shutil
+from collections import Counter
+from pathlib import Path
+
+from kicad_mcp.drc_anchor_canon import canonicalize
+
+
+def _h(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def grade_canon(board, pre, workdir, cli):
+    workdir = Path(workdir)
+    workdir.mkdir(parents=True, exist_ok=True)
+    probe = workdir / "graded.kicad_pcb"
+    shutil.copy(board, probe)
+    cli.refill_zones(probe, rules_from=pre)
+    rep = cli.drc(probe, schematic_parity=False, rules_from=pre).report or {}
+    (workdir / "drc.raw.json").write_text(json.dumps(rep, indent=1))
+    raw_unc = [[i.get("description") for i in e.get("items", [])] for e in rep.get("unconnected_items", [])]
+    can = canonicalize(json.loads(json.dumps(rep)), probe)
+    (workdir / "drc.canon.json").write_text(json.dumps(can, indent=1))
+    can_unc = [[i.get("description") for i in e.get("items", [])] for e in can.get("unconnected_items", [])]
+    errs = Counter(v.get("type") for v in rep.get("violations", []) if v.get("severity") == "error")
+    return {"unconnected": len(rep.get("unconnected_items", [])),
+            "errors_by_type": dict(sorted(errs.items())),
+            "raw_unc_sha": _h(raw_unc), "raw_unc_sorted_sha": _h(sorted(raw_unc)),
+            "canon_unc_sha": _h(can_unc), "canon_stats": can.get("kicad_mcp_anchor_canon"),
+            "unc_nets": dict(sorted(Counter(
+                (e["items"][0].get("description", "").split("[", 1) + ["?"])[1].split("]")[0]
+                for e in rep.get("unconnected_items", []) if e.get("items")).items()))}

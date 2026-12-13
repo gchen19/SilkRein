@@ -1,0 +1,7 @@
+{
+ "b1_pair_01": "The two drawings are essentially identical in placement, routing, label collisions and block organisation, so neither communicates the circuit better.",
+ "b1_pair_06": "Both layouts show identical component placement, identical top/bottom copper routing and via usage, with no visible differences in connectivity, decoupling placement, or craft.",
+ "b1_pair_10": "Both layouts are essentially identical in placement and routing (same RP2040/crystal/decoupling/USB arrangement and same top/bottom copper traces), with no discernible functional or quality difference.",
+ "b1_pair_14": "Both drawings are essentially identical in placement, routing, label positions and legibility, with no discernible difference in connectivity clarity or organisation.",
+ "b1_pair_16": "The two layouts are essentially identical in placement, routing, and copper on both layers; only trivial trace-jog differences under the MCU on B.Cu, no meaningful electrical or manufacturability distinction."
+}

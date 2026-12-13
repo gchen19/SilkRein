@@ -1,0 +1,348 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-10-06T16:45:27",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Local and global labels have same name",
+            "key": "same_local_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Library symbol issue",
+            "key": "lib_symbol_issues"
+        },
+        {
+            "description": "Footprint link issue",
+            "key": "footprint_link_issues"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/3ec1d6dc-7cf1-5d0c-ac3f-6a93769f4948",
+            "violations": [
+                {
+                    "description": "Pins of type Output and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 8 [Output, Line]",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 2.9972
+                            },
+                            "uuid": "2a833528-08ff-5fda-a5f2-19a8828ca8c5"
+                        },
+                        {
+                            "description": "Symbol U3 Pin 2 [VO, Power output, Line]",
+                            "pos": {
+                                "x": 2.9591,
+                                "y": 0.762
+                            },
+                            "uuid": "8305f958-e477-596f-9be0-91dffa4a0beb"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Pins of type Output and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 14 [Output, Line]",
+                            "pos": {
+                                "x": 3.7846,
+                                "y": 2.8321
+                            },
+                            "uuid": "00e1382c-0db4-53bb-83d4-c5842c68241f"
+                        },
+                        {
+                            "description": "Symbol #PWR_flag_GND Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 2.7432,
+                                "y": 1.3716
+                            },
+                            "uuid": "574b8a41-7cda-571c-b6c2-16f0a23565ee"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Label connects more than one wire at 2298700, 1371600",
+                    "items": [
+                        {
+                            "description": "Label 'ADC4'",
+                            "pos": {
+                                "x": 2.2987,
+                                "y": 1.3716
+                            },
+                            "uuid": "6a41cfa1-00e6-5460-9a99-e2151b033b38"
+                        },
+                        {
+                            "description": "Horizontal Wire, length 0.5842 mm",
+                            "pos": {
+                                "x": 2.2225,
+                                "y": 1.3716
+                            },
+                            "uuid": "0db64d83-9889-5bfe-946c-806068c99c49"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Both AMP4 and GND are attached to the same items; AMP4 will be used in the netlist",
+                    "items": [
+                        {
+                            "description": "Global Label 'AMP4'",
+                            "pos": {
+                                "x": 3.7846,
+                                "y": 2.8321
+                            },
+                            "uuid": "6ac0c615-1e98-5381-ae8a-70e62e90fb92"
+                        },
+                        {
+                            "description": "Symbol #PWR_21_GND Pin 1 [Power input, Line]",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 1.4478
+                            },
+                            "uuid": "c2afab91-5216-5d5d-b576-953520556fba"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "multiple_net_names"
+                },
+                {
+                    "description": "Label connects more than one wire at 2717800, 1320800",
+                    "items": [
+                        {
+                            "description": "Label 'SCL'",
+                            "pos": {
+                                "x": 2.7178,
+                                "y": 1.3208
+                            },
+                            "uuid": "79db2179-c21e-5571-966e-7ee24c8189bd"
+                        },
+                        {
+                            "description": "Wire, length 0.4940 mm",
+                            "pos": {
+                                "x": 2.9464,
+                                "y": 1.1684
+                            },
+                            "uuid": "5d763093-d2bc-5a97-9ef8-feb6427eb0ef"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 2717800, 1346200",
+                    "items": [
+                        {
+                            "description": "Label 'SDA'",
+                            "pos": {
+                                "x": 2.7178,
+                                "y": 1.3462
+                            },
+                            "uuid": "a26033ed-6437-5afc-a7ba-65677e2e7691"
+                        },
+                        {
+                            "description": "Wire, length 0.4579 mm",
+                            "pos": {
+                                "x": 2.9464,
+                                "y": 1.1938
+                            },
+                            "uuid": "5b95cd36-3158-566d-9b86-2dce2e2caef1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Both AMP3 and +3V3 are attached to the same items; AMP3 will be used in the netlist",
+                    "items": [
+                        {
+                            "description": "Global Label 'AMP3'",
+                            "pos": {
+                                "x": 3.1623,
+                                "y": 1.0414
+                            },
+                            "uuid": "0409dc6c-e79a-51e2-b490-bf0431f03c07"
+                        },
+                        {
+                            "description": "Symbol #PWR_4_+3V3 Pin 1 [Power input, Line]",
+                            "pos": {
+                                "x": 2.8702,
+                                "y": 1.016
+                            },
+                            "uuid": "406173bc-a1d1-5d65-8b79-55fc36050b87"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "multiple_net_names"
+                },
+                {
+                    "description": "Label connects more than one wire at 2844800, 1308100",
+                    "items": [
+                        {
+                            "description": "Label 'SDA'",
+                            "pos": {
+                                "x": 2.8448,
+                                "y": 1.3081
+                            },
+                            "uuid": "a5d1acc8-8aba-5650-b0df-ef991b08ea70"
+                        },
+                        {
+                            "description": "Wire, length 0.4940 mm",
+                            "pos": {
+                                "x": 2.9464,
+                                "y": 1.1684
+                            },
+                            "uuid": "5d763093-d2bc-5a97-9ef8-feb6427eb0ef"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 2844800, 1333500",
+                    "items": [
+                        {
+                            "description": "Label 'SCL'",
+                            "pos": {
+                                "x": 2.8448,
+                                "y": 1.3335
+                            },
+                            "uuid": "251f198d-af06-5872-98fc-8eb003f80a08"
+                        },
+                        {
+                            "description": "Wire, length 0.4579 mm",
+                            "pos": {
+                                "x": 2.9464,
+                                "y": 1.1938
+                            },
+                            "uuid": "5b95cd36-3158-566d-9b86-2dce2e2caef1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 2705100, 1612900",
+                    "items": [
+                        {
+                            "description": "Label 'ALERT'",
+                            "pos": {
+                                "x": 2.7051,
+                                "y": 1.6129
+                            },
+                            "uuid": "fd6376ea-1388-528a-ab77-aa5b6f31f5b1"
+                        },
+                        {
+                            "description": "Wire, length 1.4498 mm",
+                            "pos": {
+                                "x": 3.6322,
+                                "y": 1.6002
+                            },
+                            "uuid": "40fe480a-7896-55da-937f-540666ffee93"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Label connects more than one wire at 3340100, 1524000",
+                    "items": [
+                        {
+                            "description": "Label 'AIN1_RAW'",
+                            "pos": {
+                                "x": 3.3401,
+                                "y": 1.524
+                            },
+                            "uuid": "b17e32a8-430c-5108-aeef-8a0b74e6f866"
+                        },
+                        {
+                            "description": "Wire, length 2.3214 mm",
+                            "pos": {
+                                "x": 3.6957,
+                                "y": 1.3716
+                            },
+                            "uuid": "09e53b08-87f9-54df-b534-d15eeeff43d2"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                },
+                {
+                    "description": "Both AIN3_F and FB2 are attached to the same items; AIN3_F will be used in the netlist",
+                    "items": [
+                        {
+                            "description": "Global Label 'AIN3_F'",
+                            "pos": {
+                                "x": 2.2479,
+                                "y": 2.8194
+                            },
+                            "uuid": "33ced572-017e-553d-ae46-89ffe4872995"
+                        },
+                        {
+                            "description": "Global Label 'FB2'",
+                            "pos": {
+                                "x": 2.2479,
+                                "y": 2.9591
+                            },
+                            "uuid": "0ab4904e-e9bf-5e14-a9b2-abeef0cdf21f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "multiple_net_names"
+                },
+                {
+                    "description": "Label connects more than one wire at 2616200, 3225800",
+                    "items": [
+                        {
+                            "description": "Label 'AIN4_RAW'",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 3.2258
+                            },
+                            "uuid": "f76ec4e0-8011-54d3-a4bf-193f6b582919"
+                        },
+                        {
+                            "description": "Vertical Wire, length 0.3302 mm",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 3.3274
+                            },
+                            "uuid": "da580563-eba0-5119-ae67-e4332fb39e47"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "label_multiple_wires"
+                }
+            ]
+        }
+    ],
+    "source": "afe4ch.kicad_sch"
+}

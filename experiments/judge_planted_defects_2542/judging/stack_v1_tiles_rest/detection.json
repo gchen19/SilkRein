@@ -1,0 +1,253 @@
+{
+ "rows": [
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_01",
+   "id": "decap_far__5mm",
+   "defect": "decap_far",
+   "magnitude": "5mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TT",
+    "j3": "TT"
+   },
+   "categories": {
+    "detected": 2,
+    "not_seen": 4
+   },
+   "ballots_naming_defect": 2,
+   "ballots_total": 6
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_04",
+   "id": "extra_vias__4",
+   "defect": "extra_vias",
+   "magnitude": "4",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TT",
+    "j3": "TC"
+   },
+   "categories": {
+    "detected": 3,
+    "seen_not_penalised": 1,
+    "not_seen": 2
+   },
+   "ballots_naming_defect": 3,
+   "ballots_total": 6
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_05",
+   "id": "power_narrowed__one_net",
+   "defect": "power_narrowed",
+   "magnitude": "one_net",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 6
+   },
+   "ballots_naming_defect": 6,
+   "ballots_total": 6
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_06",
+   "id": "connector_inboard__one",
+   "defect": "connector_inboard",
+   "magnitude": "one",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CD",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 5,
+    "seen_preferred_defect": 1
+   },
+   "ballots_naming_defect": 5,
+   "ballots_total": 6
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_07",
+   "id": "ortho_jogs__3_nets",
+   "defect": "ortho_jogs",
+   "magnitude": "3_nets",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 6
+   },
+   "ballots_naming_defect": 6,
+   "ballots_total": 6
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_08",
+   "id": "ortho_jogs__all_nets",
+   "defect": "ortho_jogs",
+   "magnitude": "all_nets",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 6
+   },
+   "ballots_naming_defect": 6,
+   "ballots_total": 6
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_09",
+   "id": "decap_far_open__10mm",
+   "defect": "decap_far_open",
+   "magnitude": "10mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 2,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TC",
+    "j3": "TT"
+   },
+   "categories": {
+    "detected": 3,
+    "not_seen": 3
+   },
+   "ballots_naming_defect": 3,
+   "ballots_total": 6
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_10",
+   "id": "power_narrowed__all",
+   "defect": "power_narrowed",
+   "magnitude": "all",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 6
+   },
+   "ballots_naming_defect": 6,
+   "ballots_total": 6
+  }
+ ],
+ "controls": [
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_02",
+   "fixture": "connector_inboard__one",
+   "side": "clean",
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "per_judge_ballots": {
+    "j1": "TT",
+    "j2": "TT",
+    "j3": ""
+   }
+  },
+  {
+   "board": "daq_node",
+   "pair": "b1_pair_03",
+   "fixture": "decap_far__5mm",
+   "side": "clean",
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "per_judge_ballots": {
+    "j1": "TT",
+    "j2": "TT",
+    "j3": ""
+   }
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "b1_pair_01": "Both drawings have the same layout, part placement and labelling. The only difference is a few short ground stubs drawn as visible wires in RIGHT, which does not change readability.",
+ "b1_pair_02": "Both drawings have the same layout, part placement and labels. Each has the same flaw: the vertical wire to pin 2 crosses the SIG label wire. The only visible difference is wire colour, which does not change how well the circuit reads.",
+ "b1_pair_03": "In LEFT's GPIO header block, about 40 net labels sit on top of the connector pin numbers and are hard to read. RIGHT places those labels clear of the pins. That outweighs RIGHT's smaller flaw of a few cramped +3V3 symbols overlapping capacitors in the MCU decoupling area.",
+ "b1_pair_04": "Both drawings show the same layout, and the differences are negligible. In each, the SIG_AB label sits right against the green SIG_LOCAL vertical wire, and the ground/flag placement is essentially equivalent. Neither is clearly easier to read.",
+ "b1_pair_05": "Both drawings show the same clean connector layout with the supply above and ground below, no misleading connections and no text overlaps; the only difference is minor +3V3 label placement, which doesn't change readability.",
+ "b1_pair_06": "The drawings are nearly identical. On the RIGHT, the power-flag diamond near U1's bottom pin crowds into and overlaps the ground symbol, which makes that pin's connection harder to read; the LEFT keeps them separated.",
+ "b1_pair_07": "The two drawings are essentially identical in layout, labels and connectivity. The only difference is that the grounds attach to the resistors directly on one side and through short wire stubs on the other, which does not change readability.",
+ "b1_pair_08": "Both drawings appear essentially identical: the same sheet layout, symbol placement, power and ground connections, and text positions, with no meaningful difference in connectivity clarity or legibility.",
+ "b1_pair_09": "Both drawings share the same layout, label placement and wiring, including the vertical wire that crosses the SIG label in each, so neither communicates the circuit better."
+}

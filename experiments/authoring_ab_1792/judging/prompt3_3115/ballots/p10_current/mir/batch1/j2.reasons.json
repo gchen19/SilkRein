@@ -1,0 +1,3 @@
+{
+ "b1_pair_01": "RIGHT is more compact, with the MCU centred and its decoupling caps and tracks tight around it. Its connectors sit on the board edges, the power path from J1 to the regulators is short, and the inner layers hold clean ground and power planes. LEFT is sprawled out, with long tracks, a long diagonal ground/power run across the board and many jogs on F.Cu and B.Cu. It also has more vias and a looser layout around the analog section."
+}

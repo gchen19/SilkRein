@@ -1,0 +1,158 @@
+{
+ "ballots": [
+  {
+   "batch": "msgbatch_01Ctt5S4VYLrVMHbEPDAfNmu",
+   "failure": null,
+   "image": "b5_pair_89_m.png",
+   "images": 1,
+   "input_tokens": 5095,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 634,
+   "pair": "b5_pair_89",
+   "px_disk": [
+    2366,
+    1401
+   ],
+   "px_sent": [
+    2366,
+    1401
+   ],
+   "usd": 0.01653,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01Ctt5S4VYLrVMHbEPDAfNmu",
+   "failure": null,
+   "image": "b5_pair_90_m.png",
+   "images": 1,
+   "input_tokens": 4660,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 267,
+   "pair": "b5_pair_90",
+   "px_disk": [
+    2162,
+    1395
+   ],
+   "px_sent": [
+    2162,
+    1395
+   ],
+   "usd": 0.01199,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01Ctt5S4VYLrVMHbEPDAfNmu",
+   "failure": null,
+   "image": "b5_pair_92_m.png",
+   "images": 1,
+   "input_tokens": 3060,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 107,
+   "pair": "b5_pair_92",
+   "px_disk": [
+    2728,
+    721
+   ],
+   "px_sent": [
+    2576,
+    680
+   ],
+   "usd": 0.00719,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01Ctt5S4VYLrVMHbEPDAfNmu",
+   "failure": null,
+   "image": "b5_pair_94_m.png",
+   "images": 1,
+   "input_tokens": 5336,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 337,
+   "pair": "b5_pair_94",
+   "px_disk": [
+    2440,
+    1442
+   ],
+   "px_sent": [
+    2440,
+    1442
+   ],
+   "usd": 0.014042,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01Ctt5S4VYLrVMHbEPDAfNmu",
+   "failure": null,
+   "image": "b5_pair_91_m.png",
+   "images": 1,
+   "input_tokens": 2600,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 242,
+   "pair": "b5_pair_91",
+   "px_disk": [
+    2812,
+    587
+   ],
+   "px_sent": [
+    2576,
+    537
+   ],
+   "usd": 0.00762,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01Ctt5S4VYLrVMHbEPDAfNmu",
+   "failure": null,
+   "image": "b5_pair_93_m.png",
+   "images": 1,
+   "input_tokens": 2692,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 384,
+   "pair": "b5_pair_93",
+   "px_disk": [
+    2832,
+    617
+   ],
+   "px_sent": [
+    2576,
+    561
+   ],
+   "usd": 0.009224,
+   "worst_case_usd": 0.092418
+  }
+ ],
+ "runs": [
+  {
+   "ask": "Compare LEFT and RIGHT in this image. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_01Ctt5S4VYLrVMHbEPDAfNmu",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j1_mirrored": "claude-opus-5-5"
+   },
+   "max_tokens": 8000,
+   "requests": 6,
+   "system_sha256": {
+    "schematic": "36dff9da6bf3fa7f818ffc86e8afed6b575593ae7695c529b0dfc2a0929294d1"
+   },
+   "tiles": false,
+   "worst_case_usd": 0.554508
+  }
+ ],
+ "usd_by_judge": {
+  "j1_mirrored": 0.066596
+ },
+ "usd_total": 0.066596
+}

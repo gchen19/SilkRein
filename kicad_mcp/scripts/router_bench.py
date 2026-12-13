@@ -1,0 +1,633 @@
+#!/usr/bin/env python3
+"""SR-1449 — the standing router head-to-head.
+
+Routes the SAME pre-route board with every engine we could ship and grades
+each output the only way that counts: ``kicad-cli pcb drc`` **in place**
+against the project's own rules, after a zone refill, with the pre-route
+board's own violations subtracted. The routing twin of ``pcb_bench.py``.
+
+Why it exists: every router verdict in this repo was a memo — the June 2026
+bench (KRT 0.15.11: "4/11 vs FR 1/0, never swap it in") sat in docstrings
+while KRT went 0.18 → 0.22 and Freerouting 2.2 → 2.4. Re-measured 2026-09-05,
+KRT 0.22 held to the board's rules beat FR 2.2.4 on bq25622. A verdict that
+does not re-run is a date, not a fact.
+
+Per board (mirrors ``placement_suite.m5_routability``): ``build_project`` with
+the library recipe → stamp SW escapes + return vias → ``pre.kicad_pcb`` →
+each engine → recipe local power pours → **refill** → DRC in place.
+
+Engines (``--engines``, comma-separated):
+
+* ``fr``        Freerouting, the jar ``FreeroutingJarBackend`` resolves (PCM).
+* ``fr_jar``    Freerouting from ``--fr-jar PATH`` (a newer release).
+* ``krt_then_fr`` / ``krt_then_fr_jar``  KRT then Freerouting finishes around the
+  locked copper (SR-1527); the ``_jar`` form finishes with ``--fr-jar`` (needs 2.3.0+).
+* ``krt_pin``   KiCadRoutingTools at ``KICAD_ROUTING_TOOLS_DIR`` (submodule)
+                through ``KiCadRoutingToolsBackend``.
+* ``krt_pin_guarded``  same, with ``hole_clearance_guard`` on — the
+                ``engines`` arm ``krt_guarded`` (SR-1529).
+* ``krt_dir``   KiCadRoutingTools at ``--krt-dir PATH`` driven directly —
+                flat (``route.py``) or ``py_router/`` (SR-522) layout; passes
+                ``--escalation board`` when the checkout speaks it, so the
+                router is held to what KiCad's DRC accepts.
+* ``krt_dir_auto``  same checkout under its default escalation (the
+                fab-unsafe arm — measured 23 errors with ``failed: 0``).
+* ``ext:<name>`` any router registered with ``register_backend`` (SR-3283):
+                ``ext:topola``, ``ext:gridless``, ``ext:trouting`` and whatever
+                ``$SILKROUTE_ROUTERS`` adds; binaries are found through their
+                env vars (``TOPOLA_BIN``, ``GRIDLESS_BIN``, ``TROUTING`` +
+                ``TROUTING_PYTHON``) — see ``autorouter/external.py``.
+* ``trouting_then_fr`` and the other two-stage pipelines of
+                ``autorouter/hybrid.py`` (SR-3389), as ``autoroute(engine=…)``
+                runs them; ``--fr-jar`` picks the Freerouting of an FR stage.
+
+Usage (from ``kicad_mcp/``; FR is a shared resource on this box — one user)::
+
+    FREEROUTING_JAVA=~/.local/opt/jdk25/bin/java .venv/bin/python \\
+        scripts/router_bench.py run lmr33630 bq25622 --engines fr,krt_pin,krt_dir \\
+        --krt-dir /path/to/KiCadRoutingTools-0.22 --out rows.jsonl --work /tmp/rb
+    .venv/bin/python scripts/router_bench.py report rows.jsonl   # markdown table
+
+``--reuse-pre`` skips the build when ``<work>/<board>/pre.kicad_pcb`` exists
+(add an engine to an existing sweep without a 4-minute sch_gd rebuild).
+Rows are JSONL, one per (board, engine, rep), flushed as they land.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PKG = HERE.parent
+for p in (str(PKG), str(HERE), str(PKG / "tests")):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+import kicad_mcp  # noqa: E402
+from kicad_mcp.authoring import build_project  # noqa: E402
+from kicad_mcp.authoring.pcb.toys import _count_copper  # noqa: E402
+from kicad_mcp.authoring.pcb_writer import parse_spec  # noqa: E402
+from kicad_mcp.authoring.recipes import (generate_return_vias,  # noqa: E402
+                                         generate_sw_escape)
+from kicad_mcp.authoring.recipes.hot_loop import local_power_pour_specs  # noqa: E402
+from kicad_mcp.autorouter import FreeroutingJarBackend, autoroute  # noqa: E402
+from kicad_mcp.autorouter.freerouting import freerouting_busy  # noqa: E402
+from kicad_mcp.autorouter.fixed_wiring import (stamp_fixed_wiring_file,  # noqa: E402
+                                               stamp_zone_pours_file)
+from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend  # noqa: E402
+from kicad_mcp.cli import KiCadCli  # noqa: E402
+
+LIB = PKG / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+#: SR-1724: boards benched from a COMMITTED, already-routed ``.kicad_pcb`` rather
+#: than a spec + recipe build. The pre-route board is that file with every track,
+#: arc and via stripped (footprints, zones, outline and rules kept), so the bench
+#: measures the router on the real layout. There is no recipe, so there are no
+#: recipe pours in the grade.
+FIXTURE_BOARDS: dict[str, Path] = {
+    "solar_charger": PKG.parent / "solar_charger" / "solar_charger.kicad_pcb",
+}
+
+
+# --------------------------------------------------------------------------
+# boards
+# --------------------------------------------------------------------------
+
+def resolve(name: str):
+    """``(recipe stem, registration module or None)`` — GOLDS first, then the
+    gallery PARTS table (a gold's recipe stem is not always its name)."""
+    from render_nogold_placements import PARTS
+    from test_corpus_pipeline import GOLDS
+    g = next((g for g in GOLDS if g["name"] == name), None)
+    if g:
+        return g["recipe"], g["mod"]
+    m = next((m for n, _s, m, *_ in PARTS if n == name), None)
+    return name, m
+
+
+def _copy_pair(src: Path, dst: Path) -> None:
+    shutil.copy(src, dst)
+    pro = src.with_suffix(".kicad_pro")
+    if pro.exists():
+        shutil.copy(pro, dst.with_suffix(".kicad_pro"))
+
+
+def _drc_census(cli: KiCadCli, pcb: Path, rules_from) -> dict:
+    rep = cli.drc(pcb, report_path=pcb.with_suffix(".drc.json"),
+                  schematic_parity=False, rules_from=rules_from).report or {}
+    unc = rep.get("unconnected_items", []) or []
+    errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
+    kinds: dict[str, int] = {}
+    for v in errs:
+        kinds[str(v.get("type"))] = kinds.get(str(v.get("type")), 0) + 1
+    nets = set()
+    for u in unc:
+        for it in u.get("items", []):
+            d = it.get("description", "")
+            nets.add(d.split("[", 1)[1].split("]", 1)[0] if "[" in d else "?")
+    return {"unconnected": len(unc), "drc_errors": len(errs), "drc_kinds": kinds,
+            "floor": len(unc) + len(errs), "unc_nets": sorted(nets)[:12]}
+
+
+def build_pre(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
+    """Build the board through the recipe flow and stamp the pre-route copper.
+    Returns the context every engine arm and the grader need."""
+    if name in FIXTURE_BOARDS:
+        return _build_pre_fixture(name, work, cli, reuse=reuse)
+    from render_nogold_placements import _load
+    from render_nogold_wiring import _route_plan
+
+    stem, module = resolve(name)
+    spec, recipe, bound, lib = _load(name, stem, module)
+    rec = json.loads((LIB / f"{stem}.json").read_text())
+    rspec, build_kw, _strip = _route_plan(spec, rec)
+    circuit = parse_spec(rspec, strict=True)
+    bdir = work / name
+    bdir.mkdir(parents=True, exist_ok=True)
+    pre = bdir / "pre.kicad_pcb"
+    ctx = {"pre": pre, "circuit": circuit, "recipe": recipe, "bound": bound,
+           "route_nets": build_kw.get("route_nets"), "stem": stem}
+    if reuse and pre.exists():
+        ctx["build_secs"] = 0.0
+        ctx["reused_pre"] = True
+    else:
+        t0 = time.time()
+        res = build_project(rspec, bdir / "build", project_name=name, place_board=True,
+                            layout_recipes=[rec], extra_lib_symbols=lib,
+                            signal_taxonomy=True, **build_kw)
+        placed = Path(res["files"]["pcb"])
+        sw = generate_sw_escape(bound, circuit, placed)
+        # SR-1509: `build_project(..., layout_recipes=[rec])` runs the recipe flow,
+        # and `recipes/placement_suite.py` ALREADY calls `generate_return_vias`
+        # there. Calling it again here emitted every return via twice — 7 of
+        # bq25622's 8 were exact duplicates (same position/size/drill/net), which
+        # surfaced only as `holes_co_located` DRC *warnings*, so `drc_errors`
+        # never showed them and every router benched here saw a wrong board.
+        # `generate_return_vias` is idempotent as of SR-1509, so the duplicates
+        # cannot come back; this call is kept for the non-recipe path but is now
+        # a no-op when the flow already placed them.
+        stamp_fixed_wiring_file(placed, sw,
+                                generate_return_vias(bound, circuit, placed, cli=cli))
+        _copy_pair(placed, pre)
+        ctx["build_secs"] = round(time.time() - t0, 1)
+    # The pre-route board's OWN violations (stamped copper, courtyards) are
+    # not the router's; every arm subtracts them.
+    ctx["baseline"] = _drc_census(cli, pre, pre)
+    ctx["pre_sha"] = hashlib.sha256(pre.read_bytes()).hexdigest()[:16]
+    return ctx
+
+
+def _build_pre_fixture(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
+    """SR-1724: the pre-route board of a :data:`FIXTURE_BOARDS` entry. It is the
+    committed board with its routing stripped; the project and rules files ride
+    along, so DRC grades against the design's own rules."""
+    from kicad_mcp.autorouter.tools import strip_tracks_and_vias
+
+    src = FIXTURE_BOARDS[name]
+    bdir = work / name
+    bdir.mkdir(parents=True, exist_ok=True)
+    pre = bdir / "pre.kicad_pcb"
+    ctx = {"pre": pre, "circuit": None, "recipe": None, "bound": None,
+           "route_nets": None, "stem": name, "fixture": str(src)}
+    if reuse and pre.exists():
+        ctx["build_secs"], ctx["reused_pre"] = 0.0, True
+    else:
+        t0 = time.time()
+        ctx["stripped"] = strip_tracks_and_vias(src, pre).get("removed")
+        for ext in (".kicad_pro", ".kicad_dru"):
+            side = src.with_suffix(ext)
+            if side.exists():
+                shutil.copy(side, pre.with_suffix(ext))
+        ctx["build_secs"] = round(time.time() - t0, 1)
+    ctx["baseline"] = _drc_census(cli, pre, pre)
+    ctx["pre_sha"] = hashlib.sha256(pre.read_bytes()).hexdigest()[:16]
+    return ctx
+
+def grade(routed: Path, ctx: dict, cli: KiCadCli) -> dict:
+    """Recipe pours → refill → DRC in place. The refill is unconditional:
+    ``autoroute()`` refills its own output, KRT's is raw — unrefilled, every
+    stamped GND via reads as unconnected (measured: 13 on lm2662)."""
+    pre = ctx["pre"]
+    roles = list(getattr(ctx["recipe"], "local_power_pours", []) or [])
+    row: dict = {}
+    if roles:
+        pours = local_power_pour_specs(ctx["circuit"], routed, roles, margin_mm=0.5)
+        stamp_zone_pours_file(routed, pours)
+        from kicad_mcp.authoring.recipes.hot_loop import pour_fragmentation
+        frag = pour_fragmentation(routed, [p["net"] for p in pours])
+        row["pour_fragmented"] = sorted(n for n, k in frag.items() if k > 1)
+    try:
+        cli.refill_zones(routed, rules_from=pre)
+    except Exception as exc:                     # a board with no zones
+        row["refill_note"] = str(exc)[:80]
+    row.update(_drc_census(cli, routed, pre))
+    base = ctx["baseline"]
+    row["net_new_errors"] = row["drc_errors"] - base["drc_errors"]
+    row["net_new_floor"] = row["unconnected"] + row["net_new_errors"]
+    row.update(_count_copper(routed))
+    return row
+
+
+def rule_canary(row: dict) -> str | None:
+    """SR-1455: a router that says it routed everything while KiCad's DRC counts
+    net-new errors is the bench's FAILURE mode, never a pass. KRT 0.22 under
+    its default escalation reported ``failed: 0`` on bq25622 against 23
+    violations; under ``--escalation board`` it still leaves copper-to-hole
+    grazes it does not model. Returns the canary text, or ``None``."""
+    summ = row.get("krt_summary") or {}
+    failed = summ.get("failed")
+    if failed is None or not row.get("ok"):
+        return None
+    added = row.get("net_new_errors") or 0
+    if failed == 0 and added > 0:
+        kinds = ",".join(f"{t}x{n}" for t, n in (row.get("drc_kinds") or {}).items())
+        return (f"router reported failed=0 but DRC in place added {added} error(s) "
+                f"({kinds}) — the router's summary is not the verdict")
+    return None
+
+
+# --------------------------------------------------------------------------
+# engines
+# --------------------------------------------------------------------------
+
+def route_fr(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
+             jar: Path | None = None, fanout: bool | None = None) -> dict:
+    """``fanout=True`` enables 2.3+'s SMD fanout pre-pass (`BatchFanout`).
+
+    ⚠ SR-1454 CORRECTED: `router.fanout.enabled` is a nullable Boolean left null by
+    the constructor, and **null behaves as ON** (measured on 2.4.1, same DSN:
+    absent and `true` both emit "Fanout stage" and give out.ses 6432; only
+    `false` suppresses it, 6298). So an `fr_jar` row ALREADY has the pre-pass,
+    `fr_fanout` is the same arm, and the control is `fr_nofanout`. An A/B of
+    `fr_jar` vs `fr_fanout` measures nothing.
+    """
+    backend = FreeroutingJarBackend(jar_path=jar) if jar else FreeroutingJarBackend()
+    ok, why = backend.available()
+    if not ok:
+        return {"ok": False, "reason": why}
+    opts = {"threads": 1, "passes": 25}
+    if fanout is not None:
+        opts["fanout"] = fanout
+    t0 = time.time()
+    out = autoroute(pre, backend, options=opts,
+                    timeout_s=timeout_s, out_pcb=routed, route_nets=ctx["route_nets"])
+    return {"ok": bool(out.get("ok")), "stage": out.get("stage"),
+            "reason": out.get("reason"), "route_secs": round(time.time() - t0, 1),
+            "fanout": fanout,
+            "engine_version": f"freerouting {backend.version}"}
+
+
+def route_krt_backend(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
+                      krt_dir: Path | None = None, guard: bool = False) -> dict:
+    krt = KiCadRoutingToolsBackend(krt_dir=krt_dir) if krt_dir else KiCadRoutingToolsBackend()
+    ok, why = krt.available()
+    if not ok:
+        return {"ok": False, "reason": why}
+    t0 = time.time()
+    res = krt.route_pcb(pre, routed, nets=ctx["route_nets"],
+                        options={"grid_step": 0.05, "max_ripup": 8,
+                                 "hole_clearance_guard": guard}, timeout_s=timeout_s)
+    d = {"ok": bool(getattr(res, "ok", False)), "route_secs": round(time.time() - t0, 1),
+         "engine_version": f"krt {krt.version}"}
+    if guard:
+        d["hole_clearance_guard"] = (getattr(res, "stats", None) or {}).get("hole_clearance_guard")
+    for k in ("reason", "stage"):
+        if getattr(res, k, None) is not None:
+            d[k] = getattr(res, k)
+    if routed.exists():                          # SR-1108: KRT may rewrite the project
+        shutil.copy(pre.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_pro"))
+    return d
+
+
+def _krt_layout(krt_dir: Path) -> tuple[Path, str] | None:
+    """``(route.py path, python)`` for a flat or ``py_router/`` checkout."""
+    for rel in ("py_router/route.py", "route.py"):
+        if (krt_dir / rel).exists():
+            py = os.environ.get("KICAD_ROUTING_TOOLS_PYTHON") or str(krt_dir / ".venv/bin/python")
+            return krt_dir / rel, py
+    return None
+
+
+def route_krt_dir(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
+                  krt_dir: Path, escalation: str | None = "board") -> dict:
+    lay = _krt_layout(krt_dir)
+    if lay is None:
+        return {"ok": False, "reason": f"{krt_dir}: no route.py / py_router/route.py"}
+    script, py = lay
+    _copy_pair(pre, routed)
+    js = routed.with_suffix(".krt.json")
+    cmd = [py, str(script), str(routed), "--overwrite", "--grid-step", "0.05",
+           "--max-ripup", "8", "--json-out", str(js)]
+    if ctx["route_nets"]:
+        cmd += ["--nets", *ctx["route_nets"]]
+    # the flag may be declared in a sibling CLI-args module (upstream ≥ 0.22)
+    speaks_escalation = any("--escalation" in f.read_text(errors="replace")
+                            for f in script.parent.glob("*.py"))
+    if escalation and speaks_escalation:
+        cmd += ["--escalation", escalation]
+    t0 = time.time()
+    try:
+        p = subprocess.run(cmd, cwd=krt_dir, capture_output=True, text=True, timeout=timeout_s)
+        rc, err, log = p.returncode, (p.stderr or "")[-600:], p.stdout or ""
+    except subprocess.TimeoutExpired as e:
+        so = e.stdout
+        log = so.decode(errors="replace") if isinstance(so, bytes) else (so or "")
+        rc, err = -9, "timeout"
+    d = {"ok": rc == 0, "rc": rc, "route_secs": round(time.time() - t0, 1),
+         "engine_version": f"krt {(krt_dir / 'VERSION').read_text().strip() if (krt_dir / 'VERSION').exists() else '?'}",
+         "krt_flags": (f"--escalation {escalation}" if escalation and speaks_escalation
+                       else "(default escalation)")}
+    if rc != 0:
+        d["reason"] = err
+    for line in log.splitlines():
+        if "JSON_SUMMARY" in line:
+            try:
+                summ = json.loads(line.split("JSON_SUMMARY", 1)[1].lstrip(": "))
+            except Exception:
+                continue
+            d["krt_summary"] = {k: (len(v) if isinstance(v, list) else v)
+                                for k, v in summ.items()
+                                if k in ("routed", "failed", "iterations", "vias")}
+            if isinstance(summ.get("design_rules"), dict):
+                d["krt_design_rules"] = {k: v for k, v in summ["design_rules"].items()
+                                         if not isinstance(v, (list, dict))}
+    routed.with_suffix(".krt.log").write_text(log)
+    shutil.copy(pre.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_pro"))
+    return d
+
+
+def route_krt_then_fr_arm(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
+                          jar: Path | None = None, krt_dir: Path | None = None) -> dict:
+    """SR-1527: KRT (pinned backend, ``--escalation board``) then Freerouting
+    finishes around the locked copper — :func:`engines.route_krt_then_fr` as
+    the MCP tool runs it. ``jar`` is the Freerouting to finish with; the arm
+    refuses a jar below ``engines.FR_LOCKED_COPPER_MIN_VERSION`` up front."""
+    from kicad_mcp.autorouter import engines
+    backend = FreeroutingJarBackend(jar_path=jar) if jar else FreeroutingJarBackend()
+    ok, why = backend.available()
+    if not ok:
+        return {"ok": False, "reason": why}
+    krt = KiCadRoutingToolsBackend(krt_dir=krt_dir) if krt_dir else KiCadRoutingToolsBackend()
+
+    def _fr(pcb_in, out, fr_timeout_s):
+        return autoroute(pcb_in, backend, options={"threads": 1, "passes": 25},
+                         timeout_s=fr_timeout_s, out_pcb=out, route_nets=ctx["route_nets"])
+
+    t0 = time.time()
+    out = engines.route_krt_then_fr(pre, out_pcb=routed, fr_route=_fr, krt_backend=krt,
+                                    route_nets=ctx["route_nets"], timeout_s=timeout_s,
+                                    verify=False, fr_version=backend.version)
+    d = {"ok": bool(out.get("ok")), "stage": out.get("stage"), "reason": out.get("reason"),
+         "route_secs": round(time.time() - t0, 1), "krt_locked": out.get("krt_locked"),
+         "engine_version": f"krt {krt.version} + freerouting {backend.version}"}
+    if routed.exists():                          # SR-1108: KRT may rewrite the project
+        shutil.copy(pre.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_pro"))
+    return d
+
+
+def route_ext(pre: Path, routed: Path, ctx: dict, timeout_s: float, *, name: str) -> dict:
+    """SR-3283: any router registered with ``register_backend`` (the
+    ``autorouter.external`` built-ins — topola, gridless, trouting — and
+    ``$SILKROUTE_ROUTERS``), run through its own ``route_pcb``. The grade is
+    the bench's, like every other arm."""
+    from silkroute.route.autorouter.base import get_backend
+    backend = get_backend(name)
+    ok, why = backend.available()
+    if not ok:
+        return {"ok": False, "reason": why}
+    t0 = time.time()
+    res = backend.route_pcb(pre, routed, nets=ctx["route_nets"], timeout_s=timeout_s)
+    stats = res.stats or {}
+    d = {"ok": bool(res.ok) and routed.exists(), "route_secs": round(time.time() - t0, 1),
+         "engine_version": f"{name} {backend.version}", "reason": res.reason,
+         "timed_out": stats.get("timed_out"), "router_argv": stats.get("argv"),
+         "zero_width_wires_dropped": stats.get("zero_width_wires_dropped"),
+         "signal_segments_on_plane_layers": (stats.get("plane_layers") or {}).get(
+             "signal_segments_on_plane_layers")}
+    if routed.exists() and pre.with_suffix(".kicad_pro").exists():
+        shutil.copy(pre.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_pro"))
+    return d
+
+
+def route_hybrid_arm(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
+                     name: str, jar: Path | None = None) -> dict:
+    """SR-3389: a two-stage pipeline (``autorouter.hybrid.HYBRIDS``) exactly as
+    ``autoroute(engine=<name>)`` runs it — the bench's Freerouting closure for
+    an FR stage, the pinned KRT backend for a KRT stage. ``verify=False``: the
+    bench grades the final board itself; stage A is graded inside the arm."""
+    from silkroute.route.autorouter import engines
+    backend = FreeroutingJarBackend(jar_path=jar) if jar else FreeroutingJarBackend()
+    krt = KiCadRoutingToolsBackend()
+
+    def _fr(pcb_in, out, fr_timeout_s):
+        return autoroute(pcb_in, backend, options={"threads": 1, "passes": 25},
+                         timeout_s=fr_timeout_s, out_pcb=out, route_nets=ctx["route_nets"])
+
+    t0 = time.time()
+    out = engines.route_with_engine(pre, name, out_pcb=routed, fr_route=_fr, krt_backend=krt,
+                                    route_nets=ctx["route_nets"], timeout_s=timeout_s,
+                                    verify=False, fr_version=backend.version)
+    d = {"ok": bool(out.get("ok")), "stage": out.get("stage"), "reason": out.get("reason"),
+         "route_secs": round(time.time() - t0, 1),
+         "engine_version": f"krt {krt.version} + freerouting {backend.version}"}
+    for k in ("stages", "ripped", "residual_nets", "locked", "first_copper_kept", "budget",
+              "warnings"):
+        if out.get(k) is not None:
+            d[k] = out[k]
+    d["signal_segments_on_plane_layers"] = (out.get("plane_layers") or {}).get(
+        "signal_segments_on_plane_layers")
+    if routed.exists() and pre.with_suffix(".kicad_pro").exists():
+        shutil.copy(pre.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_pro"))
+    return d
+
+
+def engine_table(a) -> dict:
+    from silkroute.route.autorouter.external_arm import registered_engines
+    from silkroute.route.autorouter.hybrid import HYBRIDS
+    ext = {f"ext:{n}": (lambda n: lambda pre, routed, ctx: route_ext(
+        pre, routed, ctx, a.timeout, name=n))(n) for n in registered_engines()}
+    hyb = {n: (lambda n: lambda pre, routed, ctx: route_hybrid_arm(
+        pre, routed, ctx, a.timeout, name=n, jar=a.fr_jar))(n) for n in HYBRIDS}
+    return ext | hyb | {
+        "fr": lambda pre, routed, ctx: route_fr(pre, routed, ctx, a.timeout),
+        "fr_jar": lambda pre, routed, ctx: route_fr(pre, routed, ctx, a.timeout, jar=a.fr_jar),
+        # SR-1454: `fr_jar` ALREADY runs the pre-pass (null == on), so the only
+        # honest control is `fr_nofanout`. Bench `fr_nofanout` vs `fr_jar` to
+        # price the feature; `fr_fanout` is the explicit-on arm that proves null
+        # and true agree.
+        "fr_fanout": lambda pre, routed, ctx: route_fr(pre, routed, ctx, a.timeout,
+                                                       jar=a.fr_jar, fanout=True),
+        "fr_nofanout": lambda pre, routed, ctx: route_fr(pre, routed, ctx, a.timeout,
+                                                         jar=a.fr_jar, fanout=False),
+        "krt_pin": lambda pre, routed, ctx: route_krt_backend(pre, routed, ctx, a.timeout),
+        "krt_pin_guarded": lambda pre, routed, ctx: route_krt_backend(pre, routed, ctx, a.timeout,
+                                                                      guard=True),
+        "krt_dir": lambda pre, routed, ctx: route_krt_dir(pre, routed, ctx, a.timeout,
+                                                          krt_dir=a.krt_dir, escalation="board"),
+        "krt_dir_auto": lambda pre, routed, ctx: route_krt_dir(pre, routed, ctx, a.timeout,
+                                                               krt_dir=a.krt_dir, escalation=None),
+        # SR-1527: the inverse cooperative flow. `krt_then_fr` finishes with the
+        # installed jar (2.2.4 refuses in ms — the row records why);
+        # `krt_then_fr_jar` with `--fr-jar` (2.3.0+ is what makes it run).
+        "krt_then_fr": lambda pre, routed, ctx: route_krt_then_fr_arm(pre, routed, ctx, a.timeout),
+        "krt_then_fr_jar": lambda pre, routed, ctx: route_krt_then_fr_arm(
+            pre, routed, ctx, a.timeout, jar=a.fr_jar),
+    }
+
+
+# --------------------------------------------------------------------------
+# run / report
+# --------------------------------------------------------------------------
+
+def run(a) -> int:
+    # SR-1454: the predicate lives in the autorouter package, NOT here. The inline
+    # `pgrep -f "[j]ava.*freerouting"` this replaces matched the caller's own
+    # shell — `--fr-jar .../freerouting-X.jar` puts both words on the command
+    # line — so the `fr_jar` engine refused every documented invocation of itself.
+    if any(e in ("fr", "fr_jar", "fr_fanout", "fr_nofanout") for e in a.engines) \
+            and (busy := freerouting_busy()):
+        print("refusing: another Freerouting process is running on this box "
+              "(shared resource — see the silkroute-machine skill):\n" + busy,
+              file=sys.stderr)
+        return 3
+    if ("krt_dir" in a.engines or "krt_dir_auto" in a.engines) and not a.krt_dir:
+        print("--krt-dir is required for the krt_dir engines", file=sys.stderr)
+        return 2
+    if any(e in ("fr_jar", "fr_fanout", "fr_nofanout", "krt_then_fr_jar") for e in a.engines) \
+            and not a.fr_jar:
+        print("--fr-jar is required for the fr_jar / fr_fanout / fr_nofanout / "
+              "krt_then_fr_jar engines", file=sys.stderr)
+        return 2
+    # Absolute paths: the KRT backend runs route.py with cwd=<its checkout>
+    # and opens the pcb path verbatim, so a relative --work/--out fails every
+    # krt_* rep with FileNotFoundError while `fr` routes fine (SR-1530).
+    a.work, a.out = a.work.resolve(), a.out.resolve()
+    a.work.mkdir(parents=True, exist_ok=True)
+    cli = KiCadCli()
+    engines = engine_table(a)
+    fh = a.out.open("a")
+
+    def emit(obj):
+        line = json.dumps(obj, default=str)
+        print(line, flush=True)
+        fh.write(line + "\n")
+        fh.flush()
+
+    emit({"event": "start", "kicad_mcp": kicad_mcp.__file__, "engines": a.engines,
+          "krt_dir": str(a.krt_dir) if a.krt_dir else None,
+          "fr_jar": str(a.fr_jar) if a.fr_jar else None, "reps": a.reps})
+    for name in a.boards:
+        try:
+            ctx = build_pre(name, a.work, cli, reuse=a.reuse_pre)
+        except Exception as exc:
+            emit({"board": name, "build_error": f"{type(exc).__name__}: {exc}"})
+            continue
+        emit({"board": name, "event": "built", "build_secs": ctx["build_secs"],
+              "reused_pre": ctx.get("reused_pre", False), "pre_sha": ctx["pre_sha"],
+              "route_nets": ctx["route_nets"], "stem": ctx["stem"],
+              "baseline": ctx["baseline"]})
+        for rep in range(a.reps):
+            for eng in a.engines:
+                routed = a.work / name / f"{eng}.rep{rep}.kicad_pcb"
+                for f in (routed, routed.with_suffix(".kicad_pro")):
+                    if f.exists():
+                        f.unlink()
+                row = {"board": name, "engine": eng, "rep": rep}
+                try:
+                    row.update(engines[eng](ctx["pre"], routed, ctx))
+                    if row.get("ok") and routed.exists():
+                        row.update(grade(routed, ctx, cli))
+                        canary = rule_canary(row)
+                        if canary:
+                            row["rule_canary"] = canary
+                except Exception as exc:
+                    row["error"] = f"{type(exc).__name__}: {exc}"
+                emit(row)
+    fh.close()
+    return 0
+
+
+def report(paths: list[Path]) -> int:
+    rows = [json.loads(line) for p in paths for line in p.read_text().splitlines() if line.strip()]
+    base = {r["board"]: r["baseline"] for r in rows if r.get("event") == "built"}
+    by: dict[str, dict[str, list]] = defaultdict(lambda: defaultdict(list))
+    engines: list[str] = []
+    for r in rows:
+        if "engine" in r:
+            by[r["board"]][r["engine"]].append(r)
+            if r["engine"] not in engines:
+                engines.append(r["engine"])
+    print("`u` = top-level unconnected_items; `e` = ERROR violations **net of the "
+          "pre-route baseline** (kinds listed); vias / track mm / route seconds. "
+          "Worst rep shown first when reps > 1.")
+    print()
+    print("| board | baseline | " + " | ".join(engines) + " |")
+    print("|---|---|" + "---|" * len(engines))
+    for b in sorted(by):
+        bl = base.get(b, {})
+        blk = ",".join(f"{t}x{n}" for t, n in (bl.get("drc_kinds") or {}).items())
+        cells = []
+        for eng in engines:
+            rs = by[b].get(eng) or []
+            if not rs:
+                cells.append("—")
+                continue
+            parts = []
+            for r in sorted(rs, key=lambda r: -(r.get("net_new_floor") or 0)):
+                if "error" in r or not r.get("ok"):
+                    parts.append("ERR " + str(r.get("error") or r.get("reason") or r.get("stage"))[:50])
+                    continue
+                kinds = ",".join(f"{t}x{n - (bl.get('drc_kinds') or {}).get(t, 0)}"
+                                 for t, n in (r.get("drc_kinds") or {}).items()
+                                 if n - (bl.get("drc_kinds") or {}).get(t, 0) > 0)
+                parts.append(f"**{r['unconnected']}u / {r['net_new_errors']}e**"
+                             f"{' (' + kinds + ')' if kinds else ''} · {r.get('vias')}v "
+                             f"{r.get('track_mm')} mm · {r.get('route_secs')} s"
+                             + (" ⚠ CANARY" if r.get("rule_canary") else ""))
+            cells.append("<br>".join(parts))
+        print(f"| {b} | {bl.get('drc_errors', '?')}e{' (' + blk + ')' if blk else ''} | "
+              + " | ".join(cells) + " |")
+    canaries = [r for r in rows if r.get("rule_canary")]
+    if canaries:
+        print()
+        print("⚠ Rule canaries (SR-1455) — the router said failed=0, KiCad's DRC disagreed:")
+        for r in canaries:
+            print(f"- {r['board']} / {r['engine']}: {r['rule_canary']}")
+    versions = {r["engine"]: r.get("engine_version") for r in rows if r.get("engine_version")}
+    if versions:
+        print()
+        print("Engines: " + "; ".join(f"`{k}` = {v}" for k, v in versions.items()))
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run", help="build + route + grade")
+    r.add_argument("boards", nargs="+")
+    r.add_argument("--engines", default="fr,krt_pin")
+    r.add_argument("--reps", type=int, default=1)
+    r.add_argument("--out", type=Path, required=True)
+    r.add_argument("--work", type=Path, required=True)
+    r.add_argument("--timeout", type=float, default=1200.0)
+    r.add_argument("--reuse-pre", action="store_true")
+    r.add_argument("--krt-dir", type=Path, default=None)
+    r.add_argument("--fr-jar", type=Path, default=None)
+    p = sub.add_parser("report", help="markdown table from JSONL rows")
+    p.add_argument("rows", nargs="+", type=Path)
+    a = ap.parse_args(argv)
+    if a.cmd == "run":
+        a.engines = [e.strip() for e in a.engines.split(",") if e.strip()]
+        return run(a)
+    return report(a.rows)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

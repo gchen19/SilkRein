@@ -1,0 +1,28 @@
+{
+ "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+ "sheet_file": "kicad_demos/vme-wren/flash.kicad_sch",
+ "sheet_name": "/flash/",
+ "instance_path": "/97efefd5-417c-4d05-8bb2-fde7c213935d/",
+ "carve": "sheet",
+ "refs": [
+  "C158",
+  "C159",
+  "C350",
+  "C351",
+  "IC19",
+  "IC21",
+  "IC34",
+  "IC35",
+  "R12",
+  "R13",
+  "R14",
+  "R15",
+  "R16",
+  "R169",
+  "R226",
+  "R8"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "ad0b7b640984fe4d53dbf9c3d11fb76e84d1b3d120ec30f45cef9c3bdc84e344"
+}

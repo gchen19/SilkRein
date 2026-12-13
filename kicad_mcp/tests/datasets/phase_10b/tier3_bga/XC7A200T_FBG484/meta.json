@@ -1,0 +1,17 @@
+{
+  "part_number": "XC7A200T-1FBG484C",
+  "manufacturer": "AMD / Xilinx",
+  "year": null,
+  "package_family": "FBGA-484",
+  "pin_count": 484,
+  "tier": "bga",
+  "edge_case_tags": [
+    "fine_pitch",
+    "depopulated_balls",
+    "multi_power_domain"
+  ],
+  "datasheet_url_hint": "https://www.digikey.com/en/models/3925779?tab=ultralibrarian",
+  "source_citations": [],
+  "ultralibrarian_available": true,
+  "notes": "Artix-7 mid-range, 0.8mm pitch, 22x22 grid. Corners may be depopulated. Stress-test for depop-list extraction. AMD's DS181 data sheet has no land-pattern page (electrical/timing only); UG475 has the FBG484 mechanical drawing but is also gated behind docs.amd.com HTML. Authoritative geometry comes from UltraLibrarian via DigiKey — drop the .kicad_mod into ultralibrarian/ and run seed_pads_from_ultralibrarian()."
+}

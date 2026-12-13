@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "The two layouts look identical: same part placement, same top and bottom copper routing, same vias and silkscreen. The only difference is a small horizontal offset of the drawing within the frame, so neither side has an advantage.",
+ "b1_pair_02": "The two boards are nearly identical, except that RIGHT has a 100nF cap (C15) placed away from U1 near the top. It is wired back to the MCU by a long, steep diagonal track on B.Cu that crosses other routing, so its decoupling return is long and awkward. LEFT keeps that cap closer to U1 with no such track, which makes it the cleaner layout.",
+ "b1_pair_03": "The layouts are almost the same, but RIGHT has an unrouted net: the long F.Cu diagonal from the J4 header pin down to the SW2 (RUN) pad is missing, which leaves the SW2 pad and a small pad near it floating. LEFT routes that net fully.",
+ "b1_pair_04": "The two layouts look identical in placement, routing, vias and silkscreen on every panel; the only difference is a small horizontal offset of the drawing within the frame, so neither is better.",
+ "b1_pair_05": "The two layouts look identical: same part placement, same F.Cu and B.Cu routing, same vias and silkscreen. The only difference is a small horizontal offset of the whole drawing in the render, so neither has an electrical, manufacturability or craft advantage.",
+ "b1_pair_06": "The two layouts appear to be identical: same part placement, same routing on F.Cu and B.Cu, and the same silkscreen. The only difference is a small horizontal offset in the image framing, so neither side is better.",
+ "b1_pair_07": "The two layouts look identical: same part placement, same routing on F.Cu and B.Cu, same vias and silkscreen. The only difference is a small horizontal offset of the drawing within the frame, which has no effect on the board.",
+ "b1_pair_08": "The two layouts have identical part placement and nearly identical routing on F.Cu and B.Cu. The only visible difference is that LEFT has a bottom ground pour while RIGHT has none, and a pour is not a merit in itself, so neither side is clearly better."
+}

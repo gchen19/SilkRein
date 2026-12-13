@@ -1,0 +1,45 @@
+{
+  "_comment": "Non-inverting op-amp amplifier (research note opamp_circuits.md Rank 3, gain 1+Rf/Rg). U1 is a REAL dual op-amp (Amplifier_Operational:LM358, multi-unit + derived: extends LM2904). Gate A = unit 1 (pin 1=OUT, 2=-IN, 3=+IN); the shared V+/V- supply lives on unit 3 (pin 8=V+, 4=V-). The non-inverting signature: the SIGNAL drives +IN directly (no series R into -IN), and the GAIN DIVIDER hangs on -IN -- Rf from OUT->-IN and Rg from -IN->GND. This disambiguates from opamp_buffer (which shorts OUT->-IN with NO divider) and from the inverting amp (signal enters via Rin to -IN, +IN grounded). The opamp_noninverting Primitive vertically MIRRORS the gate so -IN sits on top, drawing Rf as a feedback wire ABOVE the body and Rg dropping from the -IN node; +IN carries the signal on the lower input. Pins resolved by ROLE (name/type), never number.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LM358",
+      "symbol": "Amplifier_Operational:LM358", "footprint": "SOIC-8",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 90.0],
+      "purpose": "Op-amp wired as a non-inverting amplifier. Gate A (unit 1): pin 1=OUT, 2=-IN, 3=+IN. Shared supply (unit 3): pin 8=V+, 4=V-. Signal drives +IN; Rf (OUT->-IN) and Rg (-IN->GND) set gain 1+Rf/Rg." },
+
+    { "ref": "Rf", "value": "100k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 78.0],
+      "purpose": "Feedback resistor OUT->-IN (upper leg of the gain divider)." },
+
+    { "ref": "Rg", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [96.0, 84.0],
+      "purpose": "Gain-setting resistor -IN->GND (lower leg of the divider)." },
+
+    { "ref": "Cvp", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [124.0, 84.0],
+      "role": "decoupling",
+      "purpose": "V+ supply bypass cap (pin 8)." },
+
+    { "ref": "Cvn", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [124.0, 96.0],
+      "role": "decoupling",
+      "purpose": "V- supply bypass cap (pin 4)." }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["U1", "3"]] },
+    { "name": "NINV", "nodes": [["U1", "2"], ["Rf", "1"], ["Rg", "1"]] },
+    { "name": "VOUT", "nodes": [["U1", "1"], ["Rf", "2"]] },
+    { "name": "V+",   "nodes": [["U1", "8"], ["Cvp", "1"]] },
+    { "name": "V-",   "nodes": [["U1", "4"], ["Cvn", "1"]] },
+    { "name": "GND",  "nodes": [["Rg", "2"], ["Cvp", "2"], ["Cvn", "2"]] }
+  ]
+}

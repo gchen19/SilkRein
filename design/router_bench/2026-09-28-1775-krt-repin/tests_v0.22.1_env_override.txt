@@ -1,0 +1,2 @@
+SKIPPED [1] tests/test_route_planes.py:582: KRT 0.22.1 at ~/SilkRoute/krt-v0.22.1 ships no stitch_planes.py (flat or py_router layout) — see #1609
+890 passed, 1 skipped, 111 warnings in 1464.05s (0:24:24)

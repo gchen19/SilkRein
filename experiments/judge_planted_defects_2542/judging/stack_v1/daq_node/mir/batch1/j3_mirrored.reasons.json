@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Both layouts share identical placement and essentially the same routing on all four copper layers (same stubs, vias, and bottom-layer diagonals); no discernible functional or quality difference.",
+ "b1_pair_02": "The two layouts are nearly identical, but the RIGHT appears to be missing a short top-layer connection at the SW2/RUN pull-up pads (bare pads with no track stub), whereas LEFT has that link routed; otherwise placement and routing match.",
+ "b1_pair_03": "Both layouts appear essentially identical in placement, routing on all four layers, via usage and silkscreen, with no discernible difference in functionality or quality.",
+ "b1_pair_04": "Both are essentially the same fully-routed layout, but RIGHT runs several signal traces through the In1.Cu ground plane (slotting the return path) while LEFT keeps that plane solid and routes those nets on B.Cu, giving a cleaner ground return with otherwise equal placement and routing.",
+ "b1_pair_05": "The two layouts are essentially identical in placement, routing on all four copper layers, via usage and silkscreen; no meaningful electrical or craft difference is visible.",
+ "b1_pair_06": "Both layouts are effectively identical in placement, routing on all four layers, via usage and silkscreen; no discernible functional or quality difference.",
+ "b1_pair_07": "The two layouts are otherwise identical, but LEFT's In1.Cu inner layer is completely empty (no pour, only pass-through vias) whereas RIGHT has a filled plane on In1.Cu as well as In2.Cu, giving a solid return/power plane and avoiding what is likely an unfilled zone and unconnected plane net on LEFT.",
+ "b1_pair_08": "The layouts are essentially identical except LEFT's In1.Cu ground plane has a slot cut out directly under the MCU/crystal area, breaking the return path for the densest signal region, whereas RIGHT's inner plane is continuous.",
+ "b1_pair_09": "Both layouts are essentially identical in placement, routing on all four layers, via usage and pours; no discernible functional or quality difference.",
+ "b1_pair_10": "Both layouts have identical placement, stackup, pours and essentially the same routing; any track differences are negligible with no impact on function, electrical quality or craft.",
+ "b1_pair_11": "Both layouts have identical placement, stackup, and essentially the same routing on every copper layer with no discernible difference in connectivity, decoupling, or craft.",
+ "b1_pair_12": "Both layouts appear identical in placement and routing across all five panels (same part positions, same F.Cu/B.Cu track paths, same via pattern, same inner pours); no discernible electrical or craft difference.",
+ "b1_pair_13": "Both layouts have identical placement, stackup, pours and nearly identical routing on every layer; the only differences are a few trivial trace shapes that do not change electrical quality or manufacturability."
+}

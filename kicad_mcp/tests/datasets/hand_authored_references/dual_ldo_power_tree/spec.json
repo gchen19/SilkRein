@@ -1,0 +1,205 @@
+{
+  "_comment": "Two-stage power tree \u2014 5V\u21923.3V\u21921.8V cascade with bulk + bypass caps on each rail. 2 LDOs, 6 caps, 2 distinct clusters (vdd_3v3, vdd_1v8), 4 nets (VIN_5V, VDD_3V3, VDD_1V8, GND). Tests multi-cluster cluster-bbox-overlap pressure + the per-rail decoupler convention. The reference encodes 'cluster_3v3 left of cluster_1v8, VDD_3V3 leaving cluster_3v3 as a label and entering cluster_1v8 as a label on the same edge'.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "MCP1700-3.3",
+      "footprint": "SOT-23-3",
+      "symbol": "Connector_Generic:Conn_01x03",
+      "subsystem": "vdd_3v3",
+      "sheet": "main",
+      "purpose": "5V \u2192 3.3V LDO. Pin 1=VOUT, 2=GND, 3=VIN.",
+      "at_mm": [
+        100.0,
+        80.0
+      ]
+    },
+    {
+      "ref": "C1",
+      "value": "10uF",
+      "footprint": "0603",
+      "symbol": "Device:C",
+      "subsystem": "vdd_3v3",
+      "sheet": "main",
+      "purpose": "5V input bulk cap.",
+      "at_mm": [
+        80.0,
+        75.0
+      ]
+    },
+    {
+      "ref": "C2",
+      "value": "1uF",
+      "footprint": "0402",
+      "symbol": "Device:C",
+      "subsystem": "vdd_3v3",
+      "sheet": "main",
+      "purpose": "5V input bypass.",
+      "at_mm": [
+        80.0,
+        85.0
+      ]
+    },
+    {
+      "ref": "C3",
+      "value": "1uF",
+      "footprint": "0402",
+      "symbol": "Device:C",
+      "subsystem": "vdd_3v3",
+      "sheet": "main",
+      "purpose": "3.3V output bypass.",
+      "at_mm": [
+        120.0,
+        80.0
+      ]
+    },
+    {
+      "ref": "U2",
+      "value": "MCP1700-1.8",
+      "footprint": "SOT-23-3",
+      "symbol": "Connector_Generic:Conn_01x03",
+      "subsystem": "vdd_1v8",
+      "sheet": "main",
+      "purpose": "3.3V \u2192 1.8V LDO. Same pinout as U1.",
+      "at_mm": [
+        160.0,
+        80.0
+      ]
+    },
+    {
+      "ref": "C4",
+      "value": "1uF",
+      "footprint": "0402",
+      "symbol": "Device:C",
+      "subsystem": "vdd_1v8",
+      "sheet": "main",
+      "purpose": "3.3V input bypass for U2 (parallel with C3 on the same rail).",
+      "at_mm": [
+        140.0,
+        80.0
+      ]
+    },
+    {
+      "ref": "C5",
+      "value": "1uF",
+      "footprint": "0402",
+      "symbol": "Device:C",
+      "subsystem": "vdd_1v8",
+      "sheet": "main",
+      "purpose": "1.8V output bypass.",
+      "at_mm": [
+        180.0,
+        75.0
+      ]
+    },
+    {
+      "ref": "C6",
+      "value": "100nF",
+      "footprint": "0402",
+      "symbol": "Device:C",
+      "subsystem": "vdd_1v8",
+      "sheet": "main",
+      "purpose": "1.8V high-frequency bypass.",
+      "at_mm": [
+        180.0,
+        85.0
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN_5V",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "C2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VDD_3V3",
+      "driver": "U1/1",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "C3",
+          "1"
+        ],
+        [
+          "U2",
+          "3"
+        ],
+        [
+          "C4",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VDD_1V8",
+      "nodes": [
+        [
+          "U2",
+          "1"
+        ],
+        [
+          "C5",
+          "1"
+        ],
+        [
+          "C6",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "U2",
+          "2"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "C4",
+          "2"
+        ],
+        [
+          "C5",
+          "2"
+        ],
+        [
+          "C6",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+ "schema": "silkroute.human_ballot.v1",
+ "ballot_id": "sch_ballot3",
+ "build": "027c64aebe45",
+ "exported_at": "2026-12-13T10:34:30.500Z",
+ "pairs": 43,
+ "answers": {
+  "p01": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 12
+  },
+  "p02": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 7
+  },
+  "p03": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 6
+  },
+  "p04": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 5
+  },
+  "p05": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 3
+  },
+  "p06": {
+   "vote": "B",
+   "reason": "AMS117 wire to C2 crossed over C2 symbol",
+   "seconds": 32
+  },
+  "p07": {
+   "vote": "B",
+   "reason": "weird 5V symbol",
+   "seconds": 24
+  },
+  "p08": {
+   "vote": "B",
+   "reason": "GND label overlap on A",
+   "seconds": 29
+  },
+  "p09": {
+   "vote": "A",
+   "reason": "weird V_IN wire.",
+   "seconds": 19
+  },
+  "p10": {
+   "vote": "B",
+   "reason": "SDA wire overlap on R1",
+   "seconds": 15
+  },
+  "p11": {
+   "vote": "B",
+   "reason": "V- wire overlap on Pin2 of opamp",
+   "seconds": 22
+  },
+  "p12": {
+   "vote": "A",
+   "reason": "weird OUT netlabel on B",
+   "seconds": 17
+  },
+  "p13": {
+   "vote": "B",
+   "reason": "weird 3V3 netlabel on A",
+   "seconds": 19
+  },
+  "p14": {
+   "vote": "B",
+   "reason": "wire overlap of A",
+   "seconds": 40
+  },
+  "p15": {
+   "vote": "A",
+   "reason": "weird wire of USB_DP_CONN to R1",
+   "seconds": 19
+  },
+  "p16": {
+   "vote": "B",
+   "reason": "weird wire of P3",
+   "seconds": 25
+  },
+  "p17": {
+   "vote": "A",
+   "reason": "GND netlabel is unnecesssary",
+   "seconds": 96
+  },
+  "p18": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 13
+  },
+  "p19": {
+   "vote": "B",
+   "reason": "unnecessary GND netlabel",
+   "seconds": 22
+  },
+  "p20": {
+   "vote": "B",
+   "reason": "weird wire on U1 pin 1",
+   "seconds": 18
+  },
+  "p21": {
+   "vote": "B",
+   "reason": "GND netlabel on U2 not needed",
+   "seconds": 28
+  },
+  "p22": {
+   "vote": "A",
+   "reason": "weird wire on R1 to nRESET",
+   "seconds": 19
+  },
+  "p23": {
+   "vote": "A",
+   "reason": "duplicate 3V3 label on P1",
+   "seconds": 81
+  },
+  "p24": {
+   "vote": "B",
+   "reason": "2N7002 label overlap",
+   "seconds": 22
+  },
+  "p25": {
+   "vote": "B",
+   "reason": "redundant GND netlabel on A",
+   "seconds": 24
+  },
+  "p26": {
+   "vote": "A",
+   "reason": "duplicate VIN on B",
+   "seconds": 19
+  },
+  "p27": {
+   "vote": "B",
+   "reason": "weird wire on V- on A",
+   "seconds": 27
+  },
+  "p28": {
+   "vote": "B",
+   "reason": "GND symbol overlaps wire in A",
+   "seconds": 17
+  },
+  "p29": {
+   "vote": "B",
+   "reason": "GND symbol wire overlap on A",
+   "seconds": 25
+  },
+  "p30": {
+   "vote": "A",
+   "reason": "C1 C2 overlap",
+   "seconds": 28
+  },
+  "p31": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 175
+  },
+  "p32": {
+   "vote": "B",
+   "reason": "weird gnd symbol placement on R1",
+   "seconds": 22
+  },
+  "p33": {
+   "vote": "B",
+   "reason": "confusing C1 C2 overlap",
+   "seconds": 26
+  },
+  "p34": {
+   "vote": "A",
+   "reason": "22pF U1 overlap",
+   "seconds": 24
+  },
+  "p35": {
+   "vote": "A",
+   "reason": "weird wire on Q2 pin 2",
+   "seconds": 15
+  },
+  "p36": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 54
+  },
+  "p37": {
+   "vote": "A",
+   "reason": "weird Cl1 label",
+   "seconds": 19
+  },
+  "p38": {
+   "vote": "A",
+   "reason": "SCL SDA overlap",
+   "seconds": 13
+  },
+  "p39": {
+   "vote": "A",
+   "reason": "weird wire of Y1 clock connection to  MCU",
+   "seconds": 31
+  },
+  "p40": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 33
+  },
+  "p41": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 19
+  },
+  "p42": {
+   "vote": "B",
+   "reason": "+3v3 netlabel confusion on A",
+   "seconds": 22
+  },
+  "p43": {
+   "vote": "B",
+   "reason": "3V3 power label wire overlap",
+   "seconds": 20
+  }
+ }
+}

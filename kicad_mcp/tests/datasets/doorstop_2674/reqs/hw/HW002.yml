@@ -1,0 +1,12 @@
+active: true
+derived: false
+header: ''
+level: 1.2
+links:
+- SYS002: VfOn3kqLDQyi9BynUywWzN4n23I5bIuHfNzMM6-ggNI=
+- SYS003: 8x08djFqRATapIRBunq282SOb36VXkZ0sWnhkiGnkj8=
+normative: true
+ref: ''
+reviewed: lQ9SG2e5XJ-s251KwK03USyiWhvEEW2GKi690m_oG-Q=
+text: |
+  Bulk capacitor ESR below 20 mOhm.

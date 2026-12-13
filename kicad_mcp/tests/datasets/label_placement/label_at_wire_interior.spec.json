@@ -1,0 +1,12 @@
+{
+  "_comment": "Toy B6 — Long vertical wire bus with multiple labels along it. Four single-pin test points (TP1-4 are 0603 footprints with Conn_01x01 symbols so KiCad renders a single-pin block) stacked vertically share one signal net; the trace solver routes them via a single vertical trunk wire connecting their pins. If the smart-label policy chooses to label any of TP2/TP3 (the interior pins) rather than wire them in directly, those label anchors fall on coords STRICTLY BETWEEN the trunk's two endpoints — exercising the wire-interior detection from boundary-strategy Slice 3 (resolver matches interior-point segments + lets the label slide along the wire axis without breaking the bond). Audit assertions stay the same as the other label-placement fixtures (label × pin_text == 0, label × body == 0), and pass regardless of which routing topology the emitter picks; the fixture's value is forcing the interior case into the regression suite.",
+  "parts": [
+    { "ref": "TP1", "value": "TP", "footprint": "0603", "symbol": "Connector_Generic:Conn_01x01", "at_mm": [101.60, 55.88] },
+    { "ref": "TP2", "value": "TP", "footprint": "0603", "symbol": "Connector_Generic:Conn_01x01", "at_mm": [101.60, 71.12] },
+    { "ref": "TP3", "value": "TP", "footprint": "0603", "symbol": "Connector_Generic:Conn_01x01", "at_mm": [101.60, 86.36] },
+    { "ref": "TP4", "value": "TP", "footprint": "0603", "symbol": "Connector_Generic:Conn_01x01", "at_mm": [101.60, 101.60] }
+  ],
+  "nets": [
+    { "name": "BUS_SIG", "nodes": [["TP1", "1"], ["TP2", "1"], ["TP3", "1"], ["TP4", "1"]] }
+  ]
+}

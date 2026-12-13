@@ -1,0 +1,454 @@
+{
+  "tag_int_antenna": {
+    "ok": true,
+    "sch": "<home>/SilkRoute/experiments/asset_tag_ble_2026-07-25/boards/tag_int_antenna/tag_int_antenna.kicad_sch",
+    "pcb": "<home>/SilkRoute/experiments/asset_tag_ble_2026-07-25/boards/tag_int_antenna/tag_int_antenna.kicad_pcb",
+    "board_mm": [
+      40.0,
+      34.0
+    ],
+    "sheets": [
+      "buzzer",
+      "debug",
+      "radio_p1",
+      "radio_p2",
+      "ui"
+    ],
+    "sch_defects": {
+      "visual_short": 1,
+      "wire_on_body": 15,
+      "wire_on_pin": 0
+    },
+    "warnings": [
+      "pin/pad mismatch on BT1: Device:Battery_Cell has 2 pins but footprint Battery:BatteryHolder_Keystone_3002_1x2032 has 3 pads (more pads than pins)",
+      "pin/pad mismatch on SW1: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_PTS810 has 4 pads (more pads than pins)",
+      "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen room)"
+    ],
+    "flipped_to_back": "n/a \u2014 #491 fixed upstream",
+    "antenna_keepout": null,
+    "erc": {
+      "counts": {
+        "warning": 78
+      },
+      "types": {
+        "endpoint_off_grid": 49,
+        "pin_to_pin": 29
+      }
+    },
+    "drc": {
+      "violations": {
+        "count": 3,
+        "by_severity": {
+          "warning": 3
+        },
+        "by_type": {
+          "lib_footprint_mismatch": 1,
+          "silk_overlap": 2
+        },
+        "sample": [
+          [
+            "warning",
+            "lib_footprint_mismatch",
+            "Footprint 'BatteryHolder_Keystone_3002_1x2032' does not match copy in library 'Battery'"
+          ],
+          [
+            "warning",
+            "silk_overlap",
+            "Silkscreen clearance"
+          ],
+          [
+            "warning",
+            "silk_overlap",
+            "Silkscreen clearance"
+          ]
+        ]
+      },
+      "unconnected_items": {
+        "count": 24,
+        "by_severity": {
+          "error": 24
+        },
+        "by_type": {
+          "unconnected_items": 24
+        },
+        "sample": [
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ]
+        ]
+      },
+      "schematic_parity": {
+        "count": 53,
+        "by_severity": {
+          "warning": 53
+        },
+        "by_type": {
+          "footprint_symbol_field_mismatch": 17,
+          "net_conflict": 35,
+          "extra_footprint": 1
+        },
+        "sample": [
+          [
+            "warning",
+            "footprint_symbol_field_mismatch",
+            "Missing symbol field 'Purpose' in footprint"
+          ],
+          [
+            "warning",
+            "net_conflict",
+            "Pad net (BUZZ_DRV) doesn't match net given by schematic (/buzzer/BUZZ_DRV)"
+          ],
+          [
+            "warning",
+            "footprint_symbol_field_mismatch",
+            "Missing symbol field 'Purpose' in footprint"
+          ],
+          [
+            "warning",
+            "net_conflict",
+            "Pad net (BUZZ_GATE) doesn't match net given by schematic (/buzzer/BUZZ_GATE)"
+          ],
+          [
+            "warning",
+            "net_conflict",
+            "Pad net (BUZZ_DRV) doesn't match net given by schematic (/buzzer/BUZZ_DRV)"
+          ],
+          [
+            "warning",
+            "footprint_symbol_field_mismatch",
+            "Missing symbol field 'Subsystem' in footprint"
+          ],
+          [
+            "warning",
+            "net_conflict",
+            "Pad net (BUZZ_GATE) doesn't match net given by schematic (/buzzer/BUZZ_GATE)"
+          ],
+          [
+            "warning",
+            "footprint_symbol_field_mismatch",
+            "Missing symbol field 'Subsystem' in footprint"
+          ],
+          [
+            "warning",
+            "net_conflict",
+            "Pad net (BUZZ_GATE) doesn't match net given by schematic (/buzzer/BUZZ_GATE)"
+          ],
+          [
+            "warning",
+            "footprint_symbol_field_mismatch",
+            "Missing symbol field 'Purpose' in footprint"
+          ]
+        ]
+      }
+    },
+    "emitted_refs": [
+      "BT1",
+      "BZ1",
+      "C1",
+      "C2",
+      "D1",
+      "D2",
+      "D3",
+      "J1",
+      "MH1",
+      "Q1",
+      "R1",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "SW1",
+      "U1"
+    ],
+    "schematic_png": "<home>/SilkRoute/.wt-assettag/kicad_mcp/renders/schematic/2026-07-25/asset_tag_int/tag_int_antenna_schematic.png",
+    "pcb_png": "<home>/SilkRoute/.wt-assettag/kicad_mcp/renders/pcb/2026-07-25/asset_tag_int/tag_int_antenna_pcb.png"
+  },
+  "tag_pcb_antenna": {
+    "ok": true,
+    "sch": "<home>/SilkRoute/experiments/asset_tag_ble_2026-07-25/boards/tag_pcb_antenna/tag_pcb_antenna.kicad_sch",
+    "pcb": "<home>/SilkRoute/experiments/asset_tag_ble_2026-07-25/boards/tag_pcb_antenna/tag_pcb_antenna.kicad_pcb",
+    "board_mm": [
+      60.0,
+      34.0
+    ],
+    "sheets": [
+      "buzzer",
+      "debug",
+      "radio_p1",
+      "radio_p2",
+      "rf",
+      "ui"
+    ],
+    "sch_defects": {
+      "visual_short": 1,
+      "wire_on_body": 16,
+      "wire_on_pin": 0
+    },
+    "warnings": [
+      "pin/pad mismatch on BT1: Device:Battery_Cell has 2 pins but footprint Battery:BatteryHolder_Keystone_3002_1x2032 has 3 pads (more pads than pins)",
+      "pin/pad mismatch on SW1: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_PTS810 has 4 pads (more pads than pins)",
+      "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen room)"
+    ],
+    "flipped_to_back": "n/a \u2014 #491 fixed upstream",
+    "antenna_keepout": {
+      "added": true,
+      "rect": [
+        0.0,
+        0.0,
+        18.6,
+        13.0
+      ],
+      "layers": [
+        "F.Cu",
+        "B.Cu"
+      ]
+    },
+    "erc": {
+      "counts": {
+        "warning": 87
+      },
+      "types": {
+        "endpoint_off_grid": 55,
+        "pin_to_pin": 32
+      }
+    },
+    "drc": {
+      "violations": {
+        "count": 5,
+        "by_severity": {
+          "warning": 5
+        },
+        "by_type": {
+          "lib_footprint_mismatch": 1,
+          "silk_overlap": 4
+        },
+        "sample": [
+          [
+            "warning",
+            "lib_footprint_mismatch",
+            "Footprint 'BatteryHolder_Keystone_3002_1x2032' does not match copy in library 'Battery'"
+          ],
+          [
+            "warning",
+            "silk_overlap",
+            "Silkscreen clearance"
+          ],
+          [
+            "warning",
+            "silk_overlap",
+            "Silkscreen clearance"
+          ],
+          [
+            "warning",
+            "silk_overlap",
+            "Silkscreen clearance"
+          ],
+          [
+            "warning",
+            "silk_overlap",
+            "Silkscreen clearance"
+          ]
+        ]
+      },
+      "unconnected_items": {
+        "count": 27,
+        "by_severity": {
+          "error": 27
+        },
+        "by_type": {
+          "unconnected_items": 27
+        },
+        "sample": [
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ],
+          [
+            "error",
+            "unconnected_items",
+            "Missing connection between items"
+          ]
+        ]
+      },
+      "schematic_parity": {
+        "count": 59,
+        "by_severity": {
+          "warning": 59
+        },
+        "by_type": {
+          "footprint_symbol_field_mismatch": 21,
+          "net_conflict": 34,
+          "footprint_symbol_mismatch": 3,
+          "extra_footprint": 1
+        },
+        "sample": [
+          [
+            "warning",
+            "footprint_symbol_field_mismatch",
+            "Missing symbol field 'Purpose' in footprint"
+          ],
+          [
+            "warning",
+            "net_conflict",
+            "Pad net (BUZZ_DRV) doesn't match net given by schematic (/buzzer/BUZZ_DRV)"
+          ],
+          [
+            "warning",
+            "footprint_symbol_field_mismatch",
+            "Missing symbol field 'Purpose' in footprint"
+          ],
+          [
+            "warning",
+            "net_conflict",
+            "Pad net (BUZZ_GATE) doesn't match net given by schematic (/buzzer/BUZZ_GATE)"
+          ],
+          [
+            "warning",
+            "net_conflict",
+            "Pad net (BUZZ_DRV) doesn't match net given by schematic (/buzzer/BUZZ_DRV)"
+          ],
+          [
+            "warning",
+            "footprint_symbol_field_mismatch",
+            "Missing symbol field 'Subsystem' in footprint"
+          ],
+          [
+            "warning",
+            "net_conflict",
+            "Pad net (BUZZ_GATE) doesn't match net given by schematic (/buzzer/BUZZ_GATE)"
+          ],
+          [
+            "warning",
+            "footprint_symbol_field_mismatch",
+            "Missing symbol field 'Subsystem' in footprint"
+          ],
+          [
+            "warning",
+            "net_conflict",
+            "Pad net (BUZZ_GATE) doesn't match net given by schematic (/buzzer/BUZZ_GATE)"
+          ],
+          [
+            "warning",
+            "footprint_symbol_field_mismatch",
+            "Missing symbol field 'Purpose' in footprint"
+          ]
+        ]
+      }
+    },
+    "emitted_refs": [
+      "BT1",
+      "BZ1",
+      "C1",
+      "C10",
+      "C11",
+      "C2",
+      "D1",
+      "D2",
+      "D3",
+      "E1",
+      "J1",
+      "L1",
+      "MH1",
+      "Q1",
+      "R1",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "SW1",
+      "U1"
+    ],
+    "schematic_png": "<home>/SilkRoute/.wt-assettag/kicad_mcp/renders/schematic/2026-07-25/asset_tag_pcb/tag_pcb_antenna_schematic.png",
+    "pcb_png": "<home>/SilkRoute/.wt-assettag/kicad_mcp/renders/pcb/2026-07-25/asset_tag_pcb/tag_pcb_antenna_pcb.png"
+  }
+}

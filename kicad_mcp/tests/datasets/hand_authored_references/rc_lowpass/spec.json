@@ -1,0 +1,29 @@
+{
+  "_comment": "RC LOW-PASS (1st-order) motif fixture. The canonical ADC anti-alias / signal-conditioning network: a series Device:R (R1) on the signal path V_IN -> AIN, with a shunt Device:C (C1) hanging from AIN down to GND. U1 is the downstream consumer (an ADC stand-in) whose input pin sits on AIN -- it makes the signal-flow direction unambiguous (V_IN is the single-node input port, AIN drives the consumer). The motif must: place R1 horizontal on the L->R signal path, drop C1 vertically to a GND power symbol below the AIN node, and claim only the internal AIN node in handled_nets (NEVER GND -> leave it to the power-symbol router, like decoupler.py). Recognizer: series R on two signal nets + shunt C with one pin on the R-output net and the other on GND; MID = the net shared by R and C (non-power); IN = R's other net. Pin map: U1 1=AIN (input), 8=GND.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "R1", "value": "1k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "afe", "sheet": "main",
+      "at_mm": [104.0, 90.0], "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Anti-alias series resistor. V_IN -> AIN on the signal path; horizontal, L->R." },
+    { "ref": "C1", "value": "100nF",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "afe", "sheet": "main",
+      "at_mm": [114.0, 96.0],
+      "role": "filter",
+      "purpose": "Anti-alias shunt cap. AIN -> GND; hangs vertically below the AIN node to a GND symbol." },
+
+    { "ref": "U1", "value": "ADC",
+      "symbol": "Connector_Generic:Conn_01x08", "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "afe", "sheet": "main",
+      "at_mm": [128.0, 90.0],
+      "purpose": "Downstream ADC consumer (interface stand-in). Pin 1=AIN (filtered input), 8=GND." }
+  ],
+  "nets": [
+    { "name": "V_IN", "nodes": [["R1", "1"]] },
+    { "name": "AIN",  "nodes": [["R1", "2"], ["C1", "1"], ["U1", "1"]] },
+    { "name": "GND",  "nodes": [["C1", "2"], ["U1", "8"]] }
+  ]
+}

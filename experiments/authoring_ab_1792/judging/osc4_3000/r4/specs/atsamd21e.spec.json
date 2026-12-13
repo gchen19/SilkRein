@@ -1,0 +1,524 @@
+{
+ "_comment": "ATSAMD21E18A (TQFP-32) USB board: 32.768 kHz crystal on PA00/PA01, VDDCORE cap, SWD, SPI and UART headers.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "ATSAMD21E18A-AU",
+   "symbol": "MCU_Microchip_SAMD:ATSAMD21E18A-A",
+   "footprint": "Package_QFP:TQFP-32_7x7mm_P0.8mm"
+  },
+  {
+   "ref": "Y1",
+   "value": "32.768kHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "C1",
+   "value": "12pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "12pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.30"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.9"
+  },
+  {
+   "ref": "C5",
+   "value": "1uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "R1",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "SW1",
+   "value": "RESET",
+   "symbol": "Switch:SW_Push",
+   "footprint": "Button_Switch_SMD:SW_SPST_TL3342"
+  },
+  {
+   "ref": "R2",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "D1",
+   "value": "GREEN",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0603_1608Metric"
+  },
+  {
+   "ref": "U2",
+   "value": "AMS1117-3.3",
+   "symbol": "Regulator_Linear:AMS1117-3.3",
+   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
+  },
+  {
+   "ref": "C7",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "C8",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "J1",
+   "value": "USB_B",
+   "symbol": "Connector:USB_B",
+   "footprint": "Connector_USB:USB_B_OST_USB-B1HSxx_Horizontal",
+   "role": "connector"
+  },
+  {
+   "ref": "J2",
+   "value": "SWD",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J3",
+   "value": "SPI",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J4",
+   "value": "UART_ADC",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "U1",
+     "30"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VDDCORE",
+   "nodes": [
+    [
+     "U1",
+     "29"
+    ],
+    [
+     "C5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "U1",
+     "28"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "J1",
+     "4"
+    ],
+    [
+     "J1",
+     "SH"
+    ],
+    [
+     "J2",
+     "5"
+    ],
+    [
+     "J3",
+     "5"
+    ],
+    [
+     "J4",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "XIN32",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XOUT32",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RESET",
+   "nodes": [
+    [
+     "U1",
+     "26"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "SW1",
+     "1"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "SWCLK",
+   "nodes": [
+    [
+     "U1",
+     "31"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SWDIO",
+   "nodes": [
+    [
+     "U1",
+     "32"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DM",
+   "nodes": [
+    [
+     "U1",
+     "23"
+    ],
+    [
+     "J1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DP",
+   "nodes": [
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "J1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "A0",
+   "nodes": [
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "J4",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "A1",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "J4",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "MOSI",
+   "nodes": [
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "J3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SCK",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "MISO",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "CS",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "J3",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "TXD",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "J4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RXD",
+   "nodes": [
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "J4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "LED",
+   "nodes": [
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "D1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "D1_A",
+   "nodes": [
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  }
+ ]
+}

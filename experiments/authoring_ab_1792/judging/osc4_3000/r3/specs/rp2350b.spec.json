@@ -1,0 +1,591 @@
+{
+ "_comment": "RP2350B (QFN-80) core: 12 MHz crystal with the 1k damping R, QSPI flash, buck LX inductor, SWD, ADC header.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "RP2350B",
+   "symbol": "MCU_RaspberryPi:RP2350B",
+   "footprint": "Package_DFN_QFN:QFN-80-1EP_10x10mm_P0.4mm_EP3.4x3.4mm"
+  },
+  {
+   "ref": "U2",
+   "value": "W25Q128JVS",
+   "symbol": "Memory_Flash:W25Q128JVS",
+   "footprint": "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm"
+  },
+  {
+   "ref": "Y1",
+   "value": "12MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "R1",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C1",
+   "value": "15pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "15pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.5"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.29"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.60"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U2.8"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.32"
+  },
+  {
+   "ref": "L1",
+   "value": "3.3uH",
+   "symbol": "Device:L",
+   "footprint": "Inductor_SMD:L_0805_2012Metric"
+  },
+  {
+   "ref": "C8",
+   "value": "4.7uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "C9",
+   "value": "4.7uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "R2",
+   "value": "33",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C10",
+   "value": "4.7uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "R3",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "SW1",
+   "value": "BOOT",
+   "symbol": "Switch:SW_Push",
+   "footprint": "Button_Switch_SMD:SW_SPST_TL3342"
+  },
+  {
+   "ref": "J1",
+   "value": "SWD",
+   "symbol": "Connector_Generic:Conn_01x04",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J2",
+   "value": "USB_ADC",
+   "symbol": "Connector_Generic:Conn_01x06",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U1",
+     "50"
+    ],
+    [
+     "U1",
+     "60"
+    ],
+    [
+     "U1",
+     "76"
+    ],
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "U1",
+     "29"
+    ],
+    [
+     "U1",
+     "41"
+    ],
+    [
+     "U1",
+     "69"
+    ],
+    [
+     "U1",
+     "68"
+    ],
+    [
+     "U1",
+     "59"
+    ],
+    [
+     "U1",
+     "64"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "+1V1",
+   "nodes": [
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "U1",
+     "51"
+    ],
+    [
+     "U1",
+     "32"
+    ],
+    [
+     "U1",
+     "65"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "C8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VREG_AVDD",
+   "nodes": [
+    [
+     "U1",
+     "61"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "C10",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "81"
+    ],
+    [
+     "U1",
+     "62"
+    ],
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "J1",
+     "4"
+    ],
+    [
+     "J2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "LX",
+   "nodes": [
+    [
+     "U1",
+     "63"
+    ],
+    [
+     "L1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XIN",
+   "nodes": [
+    [
+     "U1",
+     "30"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XOUT",
+   "nodes": [
+    [
+     "U1",
+     "31"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SWCLK",
+   "nodes": [
+    [
+     "U1",
+     "33"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SWDIO",
+   "nodes": [
+    [
+     "U1",
+     "34"
+    ],
+    [
+     "J1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "RUN",
+   "nodes": [
+    [
+     "U1",
+     "35"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "J1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DM",
+   "nodes": [
+    [
+     "U1",
+     "66"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DP",
+   "nodes": [
+    [
+     "U1",
+     "67"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "QSPI_SS",
+   "nodes": [
+    [
+     "U1",
+     "75"
+    ],
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "SW1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "QSPI_CLK",
+   "nodes": [
+    [
+     "U1",
+     "71"
+    ],
+    [
+     "U2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "QSPI_D0",
+   "nodes": [
+    [
+     "U1",
+     "72"
+    ],
+    [
+     "U2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "QSPI_D1",
+   "nodes": [
+    [
+     "U1",
+     "74"
+    ],
+    [
+     "U2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "QSPI_D2",
+   "nodes": [
+    [
+     "U1",
+     "73"
+    ],
+    [
+     "U2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "QSPI_D3",
+   "nodes": [
+    [
+     "U1",
+     "70"
+    ],
+    [
+     "U2",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "ADC0",
+   "nodes": [
+    [
+     "U1",
+     "49"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "ADC1",
+   "nodes": [
+    [
+     "U1",
+     "52"
+    ],
+    [
+     "J2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "XTAL_R",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  }
+ ]
+}

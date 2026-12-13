@@ -1,0 +1,125 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "f70f3590-9ff9-55af-b669-7455f495483c")
+	(paper "A4")
+	(lib_symbols)
+	(text "1 part: U1 DRV_A"
+		(at 20.3200 48.2600 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "3e454ad0-9e82-5be0-a8d0-b42099e3718c")
+	)
+	(text "nets: +3V3, GND"
+		(at 20.3200 50.8000 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "b69339bf-b4fa-53a9-9000-0898a0343a62")
+	)
+	(text "1 part: U2 DRV_B"
+		(at 71.1200 48.2600 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "f9660476-9dc8-5b9d-b788-48fdce803ff0")
+	)
+	(text "nets: +3V3, GND"
+		(at 71.1200 50.8000 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "27ccf255-e4b6-5090-bace-be17bc8ea90f")
+	)
+	(text "1 part: U3 DRV_C"
+		(at 20.3200 86.3600 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "182cda07-3570-5164-9a1d-9a47cd37ffcb")
+	)
+	(text "nets: +3V3, GND"
+		(at 20.3200 88.9000 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "e05c19c0-ae72-5b50-9706-40dd5081c2d1")
+	)
+	(sheet
+		(at 20.3200 20.3200)
+		(size 38.1000 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "d7a8f854-5b5d-584d-91ca-5491178805c6")
+		(property "Sheetname" "sheet_aa"
+			(at 20.3200 19.6084 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "sheet_aa.kicad_sch"
+			(at 20.3200 45.9366 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/f70f3590-9ff9-55af-b669-7455f495483c"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 71.1200 20.3200)
+		(size 38.1000 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "93193973-7bea-58d7-961d-fcad40b28168")
+		(property "Sheetname" "sheet_bb"
+			(at 71.1200 19.6084 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "sheet_bb.kicad_sch"
+			(at 71.1200 45.9366 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/f70f3590-9ff9-55af-b669-7455f495483c"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 20.3200 58.4200)
+		(size 38.1000 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "9ea9306b-f1e9-5b9a-a61f-5e422f106a02")
+		(property "Sheetname" "sheet_cc"
+			(at 20.3200 57.7084 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "sheet_cc.kicad_sch"
+			(at 20.3200 84.0366 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/f70f3590-9ff9-55af-b669-7455f495483c"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

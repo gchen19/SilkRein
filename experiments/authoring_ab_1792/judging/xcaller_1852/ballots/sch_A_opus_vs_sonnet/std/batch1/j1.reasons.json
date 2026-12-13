@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "The two drawings look the same: block placement, wiring, labels and text positions all match, with no visible difference in connectivity clarity, legibility or organisation.",
+ "b1_pair_02": "RIGHT crowds each clamp diode against its filter capacitor, so the C1\u2013C7 refs and values and the diode pin numbers overlap one another. LEFT draws the four channels as clean, legible rows with clear junctions, at the cost of using net labels in place of some wires.",
+ "b1_pair_03": "The two drawings look the same in placement, wiring, labels and block organisation, and no difference in how clearly they communicate the circuit could be found.",
+ "b1_pair_04": "RIGHT has more overlaps: vertical USB_CONN labels collide with the ESD note, the bypass note runs into D2/GND, the crystal's XTAL_R and C2 text clash, and the D1 and SW1 labels sit on wires. LEFT is cleaner and better grouped into blocks."
+}

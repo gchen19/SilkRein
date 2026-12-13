@@ -1,0 +1,48 @@
+{"board": "tps59124", "i": 0, "v": {}, "sha": "5adf37207562aa7e"}
+{"board": "tps59124", "i": 1, "v": {"cluster_gap_mm": 1.0}, "sha": "e58def71df07e88a"}
+{"board": "tps59124", "i": 2, "v": {"cluster_gap_mm": 2.0}, "sha": "e7d5ca4cc7d6a4f3"}
+{"board": "tps59124", "i": 3, "v": {"inter_cluster_gap_mm": 4.0}, "sha": "5adf37207562aa7e"}
+{"board": "tps59124", "i": 4, "v": {"inter_cluster_gap_mm": 6.0}, "sha": "5adf37207562aa7e"}
+{"board": "tps59124", "i": 5, "v": {"board_margin_mm": 1.5}, "sha": "5adf37207562aa7e"}
+{"board": "tps59124", "i": 6, "v": {"board_margin_mm": 2.5}, "sha": "5adf37207562aa7e"}
+{"board": "tps59124", "i": 7, "v": {"rel_anchor_gap_mm": 0.25}, "sha": "e5e0344c03db0190"}
+{"board": "tps59124", "i": 8, "v": {"rel_anchor_gap_mm": 0.75}, "sha": "7809db285fb5906f"}
+{"board": "tps59124", "i": 9, "v": {"pack_aspect": 1.2}, "sha": "5adf37207562aa7e"}
+{"board": "tps59124", "i": 10, "v": {"pack_aspect": 1.6}, "sha": "5adf37207562aa7e"}
+{"board": "tps59124", "i": 11, "v": {"grid_mm": 0.25}, "sha": "d9c38228e7990c75"}
+{"board": "tps546c23", "i": 0, "v": {}, "sha": "a0ab2b849cf2d2a8"}
+{"board": "tps546c23", "i": 1, "v": {"cluster_gap_mm": 1.0}, "sha": "a0ab2b849cf2d2a8"}
+{"board": "tps546c23", "i": 2, "v": {"cluster_gap_mm": 2.0}, "sha": "a0ab2b849cf2d2a8"}
+{"board": "tps546c23", "i": 3, "v": {"inter_cluster_gap_mm": 4.0}, "sha": "a0ab2b849cf2d2a8"}
+{"board": "tps546c23", "i": 4, "v": {"inter_cluster_gap_mm": 6.0}, "sha": "a0ab2b849cf2d2a8"}
+{"board": "tps546c23", "i": 5, "v": {"board_margin_mm": 1.5}, "sha": "a0ab2b849cf2d2a8"}
+{"board": "tps546c23", "i": 6, "v": {"board_margin_mm": 2.5}, "sha": "a0ab2b849cf2d2a8"}
+{"board": "tps546c23", "i": 7, "v": {"rel_anchor_gap_mm": 0.25}, "sha": "fa8df3657b71fde9"}
+{"board": "tps546c23", "i": 8, "v": {"rel_anchor_gap_mm": 0.75}, "sha": "59b595f7eb1d3fad"}
+{"board": "tps546c23", "i": 9, "v": {"pack_aspect": 1.2}, "sha": "a0ab2b849cf2d2a8"}
+{"board": "tps546c23", "i": 10, "v": {"pack_aspect": 1.6}, "sha": "a0ab2b849cf2d2a8"}
+{"board": "tps546c23", "i": 11, "v": {"grid_mm": 0.25}, "sha": "2ac15bde59ecb81d"}
+{"board": "tps65263", "i": 0, "v": {}, "sha": "97bd9f42b51f5177"}
+{"board": "tps65263", "i": 1, "v": {"cluster_gap_mm": 1.0}, "sha": "9006c40c34da5579"}
+{"board": "tps65263", "i": 2, "v": {"cluster_gap_mm": 2.0}, "sha": "64fdeff90950723c"}
+{"board": "tps65263", "i": 3, "v": {"inter_cluster_gap_mm": 4.0}, "sha": "97bd9f42b51f5177"}
+{"board": "tps65263", "i": 4, "v": {"inter_cluster_gap_mm": 6.0}, "sha": "97bd9f42b51f5177"}
+{"board": "tps65263", "i": 5, "v": {"board_margin_mm": 1.5}, "sha": "13fdf69a0cd18862"}
+{"board": "tps65263", "i": 6, "v": {"board_margin_mm": 2.5}, "sha": "13fdf69a0cd18862"}
+{"board": "tps65263", "i": 7, "v": {"rel_anchor_gap_mm": 0.25}, "sha": "c27d9d065bfd484d"}
+{"board": "tps65263", "i": 8, "v": {"rel_anchor_gap_mm": 0.75}, "sha": "8201389ae928b2cc"}
+{"board": "tps65263", "i": 9, "v": {"pack_aspect": 1.2}, "sha": "97bd9f42b51f5177"}
+{"board": "tps65263", "i": 10, "v": {"pack_aspect": 1.6}, "sha": "97bd9f42b51f5177"}
+{"board": "tps65263", "i": 11, "v": {"grid_mm": 0.25}, "sha": "19fe201c9ab4158c"}
+{"board": "adp5052", "i": 0, "v": {}, "sha": "e214c702b118d637"}
+{"board": "adp5052", "i": 1, "v": {"cluster_gap_mm": 1.0}, "sha": "8dde329f80a76ec4"}
+{"board": "adp5052", "i": 2, "v": {"cluster_gap_mm": 2.0}, "sha": "8fa7333511a35244"}
+{"board": "adp5052", "i": 3, "v": {"inter_cluster_gap_mm": 4.0}, "sha": "e214c702b118d637"}
+{"board": "adp5052", "i": 4, "v": {"inter_cluster_gap_mm": 6.0}, "sha": "e214c702b118d637"}
+{"board": "adp5052", "i": 5, "v": {"board_margin_mm": 1.5}, "sha": "e214c702b118d637"}
+{"board": "adp5052", "i": 6, "v": {"board_margin_mm": 2.5}, "sha": "e214c702b118d637"}
+{"board": "adp5052", "i": 7, "v": {"rel_anchor_gap_mm": 0.25}, "sha": "351e1dd7f029495e"}
+{"board": "adp5052", "i": 8, "v": {"rel_anchor_gap_mm": 0.75}, "sha": "6f21a9e8bf03bd1e"}
+{"board": "adp5052", "i": 9, "v": {"pack_aspect": 1.2}, "sha": "e214c702b118d637"}
+{"board": "adp5052", "i": 10, "v": {"pack_aspect": 1.6}, "sha": "e214c702b118d637"}
+{"board": "adp5052", "i": 11, "v": {"grid_mm": 0.25}, "sha": "5dffa140fedb5737"}

@@ -1,0 +1,26 @@
+[
+ [
+  "rp2040_min",
+  "schematic",
+  "A_haiku vs E_haiku",
+  "E_haiku produced no project on rp2040_min (build timed out in-agent)"
+ ],
+ [
+  "rp2040_min",
+  "schematic",
+  "E_haiku vs E",
+  "E_haiku produced no project on rp2040_min (build timed out in-agent)"
+ ],
+ [
+  "rp2040_min",
+  "pcb",
+  "A_haiku vs E_haiku",
+  "E_haiku produced no project on rp2040_min (build timed out in-agent)"
+ ],
+ [
+  "rp2040_min",
+  "pcb",
+  "E_haiku vs E",
+  "E_haiku produced no project on rp2040_min (build timed out in-agent)"
+ ]
+]

@@ -1,0 +1,6 @@
+runs/*/*/build*/
+!runs/*/*/build/
+runs/*/*/build/*.net.xml
+runs/*/*/build/*.erc.json
+judging/*/sheets/
+judging/*/b*/*.png

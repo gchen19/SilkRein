@@ -1,0 +1,283 @@
+{
+  "circuit_spec": {
+    "nets": [
+      {
+        "name": "VCC",
+        "nodes": [
+          [
+            "U1",
+            "8"
+          ],
+          [
+            "U2",
+            "8"
+          ]
+        ]
+      },
+      {
+        "name": "VEE",
+        "nodes": [
+          [
+            "U1",
+            "4"
+          ],
+          [
+            "U2",
+            "4"
+          ]
+        ]
+      },
+      {
+        "name": "IN",
+        "nodes": [
+          [
+            "R1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "A1",
+        "nodes": [
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "R2",
+            "1"
+          ],
+          [
+            "C1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "B1",
+        "nodes": [
+          [
+            "R2",
+            "2"
+          ],
+          [
+            "C2",
+            "1"
+          ],
+          [
+            "U1",
+            "3"
+          ]
+        ]
+      },
+      {
+        "name": "ST1",
+        "nodes": [
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "U1",
+            "2"
+          ],
+          [
+            "U1",
+            "1"
+          ],
+          [
+            "R3",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "C2",
+            "2"
+          ],
+          [
+            "C4",
+            "2"
+          ]
+        ]
+      },
+      {
+        "name": "A2",
+        "nodes": [
+          [
+            "R3",
+            "2"
+          ],
+          [
+            "R4",
+            "1"
+          ],
+          [
+            "C3",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "B2",
+        "nodes": [
+          [
+            "R4",
+            "2"
+          ],
+          [
+            "C4",
+            "1"
+          ],
+          [
+            "U2",
+            "3"
+          ]
+        ]
+      },
+      {
+        "name": "OUT",
+        "nodes": [
+          [
+            "C3",
+            "2"
+          ],
+          [
+            "U2",
+            "2"
+          ],
+          [
+            "U2",
+            "1"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "at_mm": [
+          100.0,
+          60.0
+        ],
+        "footprint": "SOIC-8",
+        "ref": "U1",
+        "spice": {
+          "device": "SUBCKT",
+          "library": "kicad_builtin",
+          "name": "kicad_builtin_opamp",
+          "pins": "3=in+ 2=in- 8=vcc 4=vee 1=out"
+        },
+        "symbol": "Connector_Generic:Conn_01x08",
+        "value": "OPAMP"
+      },
+      {
+        "at_mm": [
+          114.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "R1",
+        "symbol": "Device:R",
+        "value": "6.34k"
+      },
+      {
+        "at_mm": [
+          122.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "R2",
+        "symbol": "Device:R",
+        "value": "13.3k"
+      },
+      {
+        "at_mm": [
+          130.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "C1",
+        "symbol": "Device:C",
+        "value": "2n"
+      },
+      {
+        "at_mm": [
+          138.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "C2",
+        "symbol": "Device:C",
+        "value": "1.5n"
+      },
+      {
+        "at_mm": [
+          146.0,
+          60.0
+        ],
+        "footprint": "SOIC-8",
+        "ref": "U2",
+        "spice": {
+          "device": "SUBCKT",
+          "library": "kicad_builtin",
+          "name": "kicad_builtin_opamp",
+          "pins": "3=in+ 2=in- 8=vcc 4=vee 1=out"
+        },
+        "symbol": "Connector_Generic:Conn_01x08",
+        "value": "OPAMP"
+      },
+      {
+        "at_mm": [
+          160.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "R3",
+        "symbol": "Device:R",
+        "value": "6.65k"
+      },
+      {
+        "at_mm": [
+          168.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "R4",
+        "symbol": "Device:R",
+        "value": "13k"
+      },
+      {
+        "at_mm": [
+          176.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "C3",
+        "symbol": "Device:C",
+        "value": "4.7n"
+      },
+      {
+        "at_mm": [
+          184.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "C4",
+        "symbol": "Device:C",
+        "value": "620p"
+      }
+    ]
+  },
+  "meets_spec": true,
+  "name": "sk_lp_10k",
+  "request": {
+    "cutoff_hz": 10000.0,
+    "family": "butterworth",
+    "kind": "lowpass",
+    "order": 4,
+    "topology": "sallen_key"
+  }
+}

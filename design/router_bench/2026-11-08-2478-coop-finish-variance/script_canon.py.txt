@@ -1,0 +1,23 @@
+import re, sys, hashlib
+from collections import Counter
+sys.path.insert(0, "<home>/SilkRoute/kicad_mcp")
+from kicad_mcp.autorouter import finish_adoption as fa
+def canon(b, net):
+    kind = re.match(r"\((\w+)", b).group(1)
+    nums = lambda k: tuple(round(float(x), 4) for x in (re.search(r"\(" + k + r"\s+([-\d.eE+ ]+)\)", b) or [None, ""])[1].split())
+    lay = tuple(re.findall(r'"([^"]+\.Cu)"', b))
+    return (kind, net, nums("start"), nums("mid"), nums("end"), nums("at"), nums("width"), nums("size"), nums("drill"), lay)
+def blocks(p):
+    t = open(p).read(); names = fa._net_names(t); c = Counter()
+    for s, e in fa._copper_spans(t):
+        c[canon(t[s:e], fa._block_net(t[s:e], names))] += 1
+    return c
+def sha(p):
+    c = blocks(p); return hashlib.sha256(repr(sorted(c.elements())).encode()).hexdigest()[:16], sum(c.values())
+if __name__ == "__main__":
+    if sys.argv[1] == "sha":
+        for p in sys.argv[2:]: print(*sha(p), p[-60:])
+    else:
+        a, b = blocks(sys.argv[2]), blocks(sys.argv[3]); oa, ob = a - b, b - a
+        nets = Counter(k[1] for k in oa.elements()) + Counter(k[1] for k in ob.elements())
+        print("onlyA", sum(oa.values()), "onlyB", sum(ob.values()), dict(nets))

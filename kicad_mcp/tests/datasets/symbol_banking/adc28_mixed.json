@@ -1,0 +1,149 @@
+{
+  "_comment": "Golden pinout fixture for #87: mid-size mixed analog/digital ADC-ish part (TSSOP-28, no EP). Exercises: analog bank (VREF+/- AIN0-7) left, digital in/out split (SCLK DIN CS left, DOUT DRDY right), split AVDD/DVDD supplies + AGND/DGND grounds, and 'other' fallthrough (PDWN MODE0 MODE1 SYNC).",
+  "part_number": "ADC28DEMO",
+  "package_family": "TSSOP-28",
+  "footprint_catalog_key": "TSSOP-28",
+  "pin_count": 28,
+  "pins": [
+    {
+      "number": "1",
+      "name": "AVDD",
+      "function": "power_in"
+    },
+    {
+      "number": "2",
+      "name": "AGND",
+      "function": "ground"
+    },
+    {
+      "number": "3",
+      "name": "VREF+",
+      "function": "analog_in"
+    },
+    {
+      "number": "4",
+      "name": "VREF-",
+      "function": "analog_in"
+    },
+    {
+      "number": "5",
+      "name": "AIN0",
+      "function": "analog_in"
+    },
+    {
+      "number": "6",
+      "name": "AIN1",
+      "function": "analog_in"
+    },
+    {
+      "number": "7",
+      "name": "AIN2",
+      "function": "analog_in"
+    },
+    {
+      "number": "8",
+      "name": "AIN3",
+      "function": "analog_in"
+    },
+    {
+      "number": "9",
+      "name": "AIN4",
+      "function": "analog_in"
+    },
+    {
+      "number": "10",
+      "name": "AIN5",
+      "function": "analog_in"
+    },
+    {
+      "number": "11",
+      "name": "AIN6",
+      "function": "analog_in"
+    },
+    {
+      "number": "12",
+      "name": "AIN7",
+      "function": "analog_in"
+    },
+    {
+      "number": "13",
+      "name": "DVDD",
+      "function": "power_in"
+    },
+    {
+      "number": "14",
+      "name": "DGND",
+      "function": "ground"
+    },
+    {
+      "number": "15",
+      "name": "SCLK",
+      "function": "digital_in"
+    },
+    {
+      "number": "16",
+      "name": "DIN",
+      "function": "digital_in"
+    },
+    {
+      "number": "17",
+      "name": "DOUT",
+      "function": "digital_out"
+    },
+    {
+      "number": "18",
+      "name": "CS",
+      "function": "digital_in"
+    },
+    {
+      "number": "19",
+      "name": "DRDY",
+      "function": "digital_out"
+    },
+    {
+      "number": "20",
+      "name": "RESET",
+      "function": "reset"
+    },
+    {
+      "number": "21",
+      "name": "XTAL1",
+      "function": "clock"
+    },
+    {
+      "number": "22",
+      "name": "XTAL2",
+      "function": "clock"
+    },
+    {
+      "number": "23",
+      "name": "PDWN",
+      "function": "unclassified"
+    },
+    {
+      "number": "24",
+      "name": "MODE0",
+      "function": "unclassified"
+    },
+    {
+      "number": "25",
+      "name": "MODE1",
+      "function": "unclassified"
+    },
+    {
+      "number": "26",
+      "name": "SYNC",
+      "function": "unclassified"
+    },
+    {
+      "number": "27",
+      "name": "DVDD_IO",
+      "function": "power_in"
+    },
+    {
+      "number": "28",
+      "name": "DGND_IO",
+      "function": "ground"
+    }
+  ]
+}

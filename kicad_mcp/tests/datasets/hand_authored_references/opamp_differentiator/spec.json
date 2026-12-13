@@ -1,0 +1,54 @@
+{
+  "_comment": "Op-amp differentiator (research note opamp_circuits.md Rank 7) -- the integrator's topological DUAL. U1 is a REAL dual op-amp (Amplifier_Operational:LM358, multi-unit + derived): gate A = unit 1 (pin 1=OUT, 2=-IN, 3=+IN), the shared V+/V- supply on unit 3 (pin 8=V+, 4=V-). Differentiator signature: a SERIES INPUT CAPACITOR Cin carries the signal net V_IN into -IN (the virtual ground) -- a CAP in the input slot is THE discriminator vs the integrator, whose input is a series RESISTOR. The feedback RESISTOR Rf feeds OUT back to -IN, and a small feedback capacitor Cf sits IN PARALLEL with Rf across the SAME OUT<->-IN node pair (the practical-differentiator HF-stability cap). +IN is tied to GND (the reference). The -IN net NINV is exactly {Cin, U1.-IN, Rf, Cf}. Vout = -Rf*Cin*dVin/dt. This is the MIRROR of opamp_integrator (series R + feedback C); the recognizers are disjoint. This fixture is DUAL-RAIL: V+ on a positive rail with bypass cap Cvp, V- on a dedicated NEGATIVE rail (non-ground) with its own bypass cap Cvn -- so the golden exercises the dual-rail PWR_FLAG path. The opamp_differentiator Primitive keeps KiCad's default gate orientation (+IN-up/-IN-down) and draws the Rf||Cf feedback pair as a STACKED PARALLEL pair of wire rows below the body (Rf near, Cf deeper) -- reusing the TIA's Rf||Cf geometry -- with Cin flowing left->right into the -IN row, owning OUT + -IN (NINV) via handled_nets (the W1 wire-vs-label win). GND / V+ / V- are NEVER claimed (left to the power-symbol router). Pins resolved by ROLE (name/type), never number.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LM358",
+      "symbol": "Amplifier_Operational:LM358", "footprint": "SOIC-8",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 90.0],
+      "purpose": "Op-amp wired as a differentiator. Gate A (unit 1): pin 1=OUT, 2=-IN, 3=+IN. Supply (unit 3): pin 8=V+, 4=V-. -IN is the virtual ground; +IN is grounded; OUT exits right." },
+
+    { "ref": "Cin", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [92.0, 87.0],
+      "rotation_deg": 270.0,
+      "purpose": "Series INPUT capacitor: V_IN -> -IN (pin 2 of U1). A C (not R) in the input slot is the discriminator vs opamp_integrator. Sets the differentiation constant Rf*Cin." },
+
+    { "ref": "Rf", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 108.0],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback RESISTOR: OUT (pin 1) -> -IN (pin 2). THE feedback element, drawn as a wire on the near feedback row below the body, owned in handled_nets. Sets Vout = -Rf*Cin*dVin/dt." },
+
+    { "ref": "Cf", "value": "10pF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 116.0],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback cap IN PARALLEL with Rf: OUT (pin 1 side) -> -IN across the SAME node pair. Rolls off HF gain for stability. Drawn on the deeper feedback row parallel to Rf -- the Rf||Cf pair." },
+
+    { "ref": "Cvp", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [124.0, 96.0],
+      "role": "decoupling",
+      "purpose": "V+ supply bypass cap (pin 8)." },
+
+    { "ref": "Cvn", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [124.0, 84.0],
+      "role": "decoupling",
+      "purpose": "V- supply bypass cap (pin 4). Present because this is a DUAL-rail supply." }
+  ],
+  "nets": [
+    { "name": "V_IN", "nodes": [["Cin", "1"]] },
+    { "name": "NINV", "nodes": [["Cin", "2"], ["U1", "2"], ["Rf", "1"], ["Cf", "1"]] },
+    { "name": "OUT",  "nodes": [["U1", "1"], ["Rf", "2"], ["Cf", "2"]] },
+    { "name": "GND",  "nodes": [["U1", "3"], ["Cvp", "2"], ["Cvn", "2"]] },
+    { "name": "V+",   "nodes": [["U1", "8"], ["Cvp", "1"]] },
+    { "name": "V-",   "nodes": [["U1", "4"], ["Cvn", "1"]] }
+  ]
+}

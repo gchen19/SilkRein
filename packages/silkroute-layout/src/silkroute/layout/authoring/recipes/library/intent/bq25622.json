@@ -1,0 +1,60 @@
+{
+  "name": "bq25622",
+  "source": "BQ25622 \u2014 distilled from hand-authored GOOD board",
+  "slots": [
+    {
+      "net_role": "PMID",
+      "role": "decouple",
+      "direction_deg": 69.63,
+      "weight": 1.0
+    },
+    {
+      "net_role": "VBUS",
+      "role": "decouple",
+      "direction_deg": 129.81,
+      "weight": 1.0
+    },
+    {
+      "net_role": "BAT",
+      "role": "decouple",
+      "direction_deg": 247.59,
+      "weight": 1.0
+    },
+    {
+      "net_role": "REGN",
+      "role": "decouple",
+      "direction_deg": 179.32,
+      "weight": 1.0
+    },
+    {
+      "net_role": "SYS",
+      "role": "output",
+      "direction_deg": 298.83,
+      "weight": 1.0
+    },
+    {
+      "net_role": "SW",
+      "role": "inductor",
+      "direction_deg": 348.24,
+      "weight": 1.0
+    },
+    {
+      "net_role": "SDA",
+      "role": "pullup",
+      "direction_deg": 329.55,
+      "weight": 1.0
+    },
+    {
+      "net_role": "SCL",
+      "role": "pullup",
+      "direction_deg": 340.15,
+      "weight": 1.0
+    },
+    {
+      "net_role": "BTST",
+      "role": "boot",
+      "direction_deg": 151.45,
+      "weight": 1.0
+    }
+  ]
+}

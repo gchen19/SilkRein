@@ -1,0 +1,46 @@
+{
+  "_comment": "Hysteresis comparator / Schmitt trigger (research note comparator_reference_bias.md motif #2). U1 is a REAL dual comparator (Comparator:LM393, multi-unit + derived: extends LM2903). Gate A = unit 1 (pin 1=OUT open_collector, 2=-IN, 3=+IN); the shared V+/V- supply lives on unit 3 (pin 8=V+, 4=V-). INVERTING-hysteresis signature: the signal enters -IN (pin 2 = VSENSE), the +IN (pin 3) is a threshold node fed by an input/reference divider (R1 from VCC, R2 to GND) AND a positive-feedback resistor Rf from OUT back to +IN (this OUT->+IN bridge is the hysteresis -- note +IN, NOT -IN like an op-amp's negative feedback). The open-drain output has a mandatory pull-up Rpu from OUT to VCC. The hysteresis_comparator Primitive keeps KiCad's default gate orientation (+IN-up/-IN-down), draws the divider as a vertical column feeding +IN, routes the Rf feedback as a WIRE under the body back to the +IN node (owned via handled_nets, never label-routed), and stands the pull-up vertically above OUT. Pins resolved by ROLE (name/type incl. open_collector OUT), never pad number. GND / VCC are NEVER claimed (left to the power-symbol router); only the internal THR/OUT nets are this motif's to wire.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LM393",
+      "symbol": "Comparator:LM393", "footprint": "SOIC-8",
+      "subsystem": "cmp", "sheet": "main",
+      "at_mm": [110.0, 100.0],
+      "purpose": "Comparator as inverting Schmitt trigger. Gate (unit 1): 1=OUT (open-drain), 2=-IN, 3=+IN. Supply (unit 3): 8=V+, 4=V-. -IN=signal; +IN=threshold (divider+Rf); OUT open-drain w/ pull-up." },
+
+    { "ref": "R1", "value": "100k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "cmp", "sheet": "main",
+      "at_mm": [92.0, 92.0],
+      "rotation_deg": 0.0,
+      "purpose": "Upper divider leg: VCC -> +IN (pin 3). Sets the reference together with R2." },
+
+    { "ref": "R2", "value": "100k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "cmp", "sheet": "main",
+      "at_mm": [92.0, 104.0],
+      "rotation_deg": 0.0,
+      "purpose": "Lower divider leg: +IN (pin 3) -> GND. Sets the reference together with R1." },
+
+    { "ref": "Rf", "value": "1M",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "cmp", "sheet": "main",
+      "at_mm": [110.0, 116.0],
+      "rotation_deg": 90.0,
+      "purpose": "Hysteresis feedback: OUT (pin 1) -> +IN (pin 3). Positive feedback to the NON-inverting input -- the Schmitt signature. Drawn as a wire to the +IN node, owned in handled_nets." },
+
+    { "ref": "Rpu", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "cmp", "sheet": "main",
+      "at_mm": [124.0, 92.0],
+      "rotation_deg": 0.0,
+      "purpose": "Pull-up: OUT (pin 1) -> VCC. Mandatory for the open-drain (open-collector) output, which can only sink." }
+  ],
+  "nets": [
+    { "name": "VSENSE", "nodes": [["U1", "2"]] },
+    { "name": "THR",    "nodes": [["U1", "3"], ["R1", "2"], ["R2", "1"], ["Rf", "2"]] },
+    { "name": "OUT",    "nodes": [["U1", "1"], ["Rf", "1"], ["Rpu", "2"]] },
+    { "name": "VCC",    "nodes": [["U1", "8"], ["R1", "1"], ["Rpu", "1"]] },
+    { "name": "GND",    "nodes": [["U1", "4"], ["R2", "2"]] }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "_comment": "Pin-role assertions (#3256, evals/intent_roles.py) for usb_hs_si: 'a USB 2.0 high-speed differential pair from a USB-C receptacle to a USB peripheral controller IC. Name the two nets USB_DP and USB_DM … an 8-bit parallel data bus from that controller to a 2.54mm header, nets named D0 through D7'. The prompt names these nets, so they are the one place a net NAME is asserted.",
+  "assertions": [
+    {
+      "id": "usb_cc_terminated",
+      "check": "tied",
+      "pin": {
+        "kind": "connector",
+        "pin": "(?i)^CC[12]?$"
+      },
+      "kinds": [
+        "resistor"
+      ],
+      "to": "ground",
+      "or_connected_to": {
+        "kind": "ic"
+      },
+      "if_absent": "skip",
+      "why": "A USB-C sink presents Rd on each CC pin (or hands CC to a controller IC); without it a C-to-C source never enables VBUS."
+    },
+    {
+      "id": "usb_dp_reaches_an_ic",
+      "check": "connected",
+      "from": {
+        "kind": "connector",
+        "pin": "(?i)^(USB_?)?D_?(\\+|P|PLUS)[_AB]?\\d?$"
+      },
+      "to": {
+        "kind": "ic",
+        "pin_type_not": [
+          "power_in",
+          "power_out"
+        ]
+      },
+      "through": {
+        "kinds": [
+          "resistor",
+          "inductor",
+          "ferrite"
+        ],
+        "max": 1
+      },
+      "why": "Both D+ pins of the receptacle (A6 and B6) carry USB data to the controller, so the plug works either way up."
+    },
+    {
+      "id": "usb_dm_reaches_an_ic",
+      "check": "connected",
+      "from": {
+        "kind": "connector",
+        "pin": "(?i)^(USB_?)?D_?(-|N|M|MINUS)[_AB]?\\d?$"
+      },
+      "to": {
+        "kind": "ic",
+        "pin_type_not": [
+          "power_in",
+          "power_out"
+        ]
+      },
+      "through": {
+        "kinds": [
+          "resistor",
+          "inductor",
+          "ferrite"
+        ],
+        "max": 1
+      },
+      "why": "As D+, for D-."
+    },
+    {
+      "id": "usb_dp_not_on_a_dm_pin",
+      "check": "not_connected",
+      "from": {
+        "kind": "connector",
+        "pin": "(?i)^(USB_?)?D_?(\\+|P|PLUS)[_AB]?\\d?$"
+      },
+      "to": {
+        "kind": "ic",
+        "pin": "(?i)^(U|USB_?)?D_?(-|N|M|MINUS)\\d?$"
+      },
+      "through": {
+        "kinds": [
+          "resistor"
+        ],
+        "max": 1
+      },
+      "why": "Swapped data lines: the connector's D+ on a pin the IC names D-."
+    },
+    {
+      "id": "usb_dm_not_on_a_dp_pin",
+      "check": "not_connected",
+      "from": {
+        "kind": "connector",
+        "pin": "(?i)^(USB_?)?D_?(-|N|M|MINUS)[_AB]?\\d?$"
+      },
+      "to": {
+        "kind": "ic",
+        "pin": "(?i)^(U|USB_?)?D_?(\\+|P|PLUS)\\d?$"
+      },
+      "through": {
+        "kinds": [
+          "resistor"
+        ],
+        "max": 1
+      },
+      "why": "As above, the other way round."
+    },
+    {
+      "id": "ic_supply_pins_decoupled",
+      "check": "tied",
+      "kinds": [
+        "capacitor"
+      ],
+      "to": "ground",
+      "pin": {
+        "kind": "ic",
+        "pin_type": [
+          "power_in",
+          "power_out"
+        ],
+        "not_ground": true
+      },
+      "if_absent": "skip",
+      "why": "Every IC supply pin (KiCad pin type power_in / power_out, not on ground) has a capacitor from its net to ground."
+    },
+    {
+      "id": "eight_bus_pins_on_header",
+      "check": "connected",
+      "quantifier": {
+        "min": 8
+      },
+      "from": {
+        "kind": "connector",
+        "lacks_pin": "(?i)^(VBUS|CC[12]?)$",
+        "not_ground": true
+      },
+      "to": {
+        "kind": "ic",
+        "pin_type_not": [
+          "power_in",
+          "power_out"
+        ]
+      },
+      "through": {
+        "kinds": [
+          "resistor"
+        ],
+        "max": 1
+      },
+      "why": "'An 8-bit parallel data bus from that controller to a 2.54mm header'."
+    },
+    {
+      "id": "bus_nets_named_d0_d7",
+      "check": "net",
+      "name": "(?i)(^|/)D[0-7]$",
+      "count": 8,
+      "has": [
+        {
+          "kind": "ic",
+          "pin_type_not": [
+            "power_in",
+            "power_out"
+          ]
+        },
+        {
+          "kind": "connector",
+          "lacks_pin": "(?i)^(VBUS|CC[12]?)$"
+        }
+      ],
+      "through": {
+        "kinds": [
+          "resistor"
+        ],
+        "max": 1
+      },
+      "why": "'nets named D0 through D7', each from the controller to the header."
+    },
+    {
+      "id": "usb_dp_net_named",
+      "check": "net",
+      "name": "(?i)(^|/)USB.?D(P|\\+)$",
+      "has": [
+        {
+          "kind": "connector",
+          "pin": "(?i)^(USB_?)?D_?(\\+|P|PLUS)[_AB]?\\d?$"
+        },
+        {
+          "kind": "ic",
+          "pin_type_not": [
+            "power_in",
+            "power_out"
+          ]
+        }
+      ],
+      "through": {
+        "kinds": [
+          "resistor",
+          "inductor",
+          "ferrite"
+        ],
+        "max": 1
+      },
+      "lacks": [
+        {
+          "kind": "connector",
+          "pin": "(?i)^(USB_?)?D_?(-|N|M|MINUS)[_AB]?\\d?$"
+        },
+        {
+          "kind": "ic",
+          "pin": "(?i)^(U|USB_?)?D_?(-|N|M|MINUS)\\d?$"
+        }
+      ],
+      "why": "'Name the two nets USB_DP and USB_DM': USB_DP runs from the receptacle's D+ to the controller and holds no D- pin."
+    },
+    {
+      "id": "usb_dm_net_named",
+      "check": "net",
+      "name": "(?i)(^|/)USB.?D(M|N|-)$",
+      "has": [
+        {
+          "kind": "connector",
+          "pin": "(?i)^(USB_?)?D_?(-|N|M|MINUS)[_AB]?\\d?$"
+        },
+        {
+          "kind": "ic",
+          "pin_type_not": [
+            "power_in",
+            "power_out"
+          ]
+        }
+      ],
+      "through": {
+        "kinds": [
+          "resistor",
+          "inductor",
+          "ferrite"
+        ],
+        "max": 1
+      },
+      "lacks": [
+        {
+          "kind": "connector",
+          "pin": "(?i)^(USB_?)?D_?(\\+|P|PLUS)[_AB]?\\d?$"
+        },
+        {
+          "kind": "ic",
+          "pin": "(?i)^(U|USB_?)?D_?(\\+|P|PLUS)\\d?$"
+        }
+      ],
+      "why": "As USB_DP, for USB_DM."
+    }
+  ]
+}

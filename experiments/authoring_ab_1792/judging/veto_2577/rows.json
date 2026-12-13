@@ -1,0 +1,8814 @@
+{
+ "runs/afe4ch/A": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 119,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs/afe4ch/B_retry": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 1,
+    "0.645/0.3": 57,
+    "0.8/0.4": 2
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs/afe4ch/C": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 32
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs/afe4ch/D": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 12,
+    "0.8/0.4": 2
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs/afe4ch/D2": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 12,
+    "0.8/0.4": 2
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs/rp2040_min/A": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 51,
+    "0.8/0.4": 4
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 2,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs/rp2040_min/B": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.545/0.2": 6,
+    "0.645/0.3": 93,
+    "0.8/0.4": 4
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 8,
+   "netlist_exact": true,
+   "unconnected": 24
+  },
+  "refilled": {
+   "drc_errors": 8,
+   "project_rules": true,
+   "unconnected": 24
+  }
+ },
+ "runs/rp2040_min/C": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.545/0.2": 6,
+    "0.6/0.3": 36,
+    "0.645/0.3": 88
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 7,
+   "netlist_exact": true,
+   "unconnected": 8
+  },
+  "refilled": {
+   "drc_errors": 7,
+   "project_rules": true,
+   "unconnected": 8
+  }
+ },
+ "runs/rp2040_min/D": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 42,
+    "0.8/0.4": 11
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 2,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs/rp2040_min/D2": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 42,
+    "0.8/0.4": 11
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 2,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/afe4ch/A_haiku": {
+  "circuit": "afe4ch",
+  "error": "BoardUnreadable: afe4ch.kicad_pcb has 42 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {},
+   "violations": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": false,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/afe4ch/A_opus": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 33
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/afe4ch/A_sonnet": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 45
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/afe4ch/E": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 31
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/afe4ch/E_haiku": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 861,
+   "placement.pad_conflicts": 1290
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {},
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 199,
+   "pairs": [
+    [
+     "C1",
+     "C10"
+    ],
+    [
+     "C1",
+     "C2"
+    ],
+    [
+     "C1",
+     "C6"
+    ],
+    [
+     "C1",
+     "C9"
+    ],
+    [
+     "C1",
+     "U1"
+    ],
+    [
+     "C10",
+     "C11"
+    ],
+    [
+     "C10",
+     "C12"
+    ],
+    [
+     "C10",
+     "C2"
+    ],
+    [
+     "C10",
+     "C3"
+    ],
+    [
+     "C10",
+     "C4"
+    ],
+    [
+     "C10",
+     "C5"
+    ],
+    [
+     "C10",
+     "C6"
+    ],
+    [
+     "C10",
+     "C7"
+    ],
+    [
+     "C10",
+     "C8"
+    ],
+    [
+     "C10",
+     "C9"
+    ],
+    [
+     "C10",
+     "D1"
+    ],
+    [
+     "C10",
+     "D2"
+    ],
+    [
+     "C10",
+     "D3"
+    ],
+    [
+     "C10",
+     "D4"
+    ],
+    [
+     "C10",
+     "D5"
+    ],
+    [
+     "C10",
+     "J1"
+    ],
+    [
+     "C10",
+     "J2"
+    ],
+    [
+     "C10",
+     "R1"
+    ],
+    [
+     "C10",
+     "R10"
+    ],
+    [
+     "C10",
+     "R11"
+    ],
+    [
+     "C10",
+     "R12"
+    ],
+    [
+     "C10",
+     "R13"
+    ],
+    [
+     "C10",
+     "R14"
+    ],
+    [
+     "C10",
+     "R15"
+    ],
+    [
+     "C10",
+     "R16"
+    ],
+    [
+     "C10",
+     "R17"
+    ],
+    [
+     "C10",
+     "R18"
+    ],
+    [
+     "C10",
+     "R19"
+    ],
+    [
+     "C10",
+     "R2"
+    ],
+    [
+     "C10",
+     "R20"
+    ],
+    [
+     "C10",
+     "R3"
+    ],
+    [
+     "C10",
+     "R4"
+    ],
+    [
+     "C10",
+     "R5"
+    ],
+    [
+     "C10",
+     "R6"
+    ],
+    [
+     "C10",
+     "R7"
+    ],
+    [
+     "C10",
+     "R8"
+    ],
+    [
+     "C10",
+     "R9"
+    ],
+    [
+     "C10",
+     "U1"
+    ],
+    [
+     "C10",
+     "U2"
+    ],
+    [
+     "C10",
+     "U3"
+    ],
+    [
+     "C11",
+     "C2"
+    ],
+    [
+     "C11",
+     "C6"
+    ],
+    [
+     "C11",
+     "C9"
+    ],
+    [
+     "C11",
+     "U1"
+    ],
+    [
+     "C12",
+     "C2"
+    ],
+    [
+     "C12",
+     "C6"
+    ],
+    [
+     "C12",
+     "C9"
+    ],
+    [
+     "C12",
+     "U1"
+    ],
+    [
+     "C2",
+     "C3"
+    ],
+    [
+     "C2",
+     "C4"
+    ],
+    [
+     "C2",
+     "C5"
+    ],
+    [
+     "C2",
+     "C6"
+    ],
+    [
+     "C2",
+     "C7"
+    ],
+    [
+     "C2",
+     "C8"
+    ],
+    [
+     "C2",
+     "C9"
+    ],
+    [
+     "C2",
+     "D1"
+    ],
+    [
+     "C2",
+     "D2"
+    ],
+    [
+     "C2",
+     "D3"
+    ],
+    [
+     "C2",
+     "D4"
+    ],
+    [
+     "C2",
+     "D5"
+    ],
+    [
+     "C2",
+     "J1"
+    ],
+    [
+     "C2",
+     "J2"
+    ],
+    [
+     "C2",
+     "R1"
+    ],
+    [
+     "C2",
+     "R10"
+    ],
+    [
+     "C2",
+     "R11"
+    ],
+    [
+     "C2",
+     "R12"
+    ],
+    [
+     "C2",
+     "R13"
+    ],
+    [
+     "C2",
+     "R14"
+    ],
+    [
+     "C2",
+     "R15"
+    ],
+    [
+     "C2",
+     "R16"
+    ],
+    [
+     "C2",
+     "R17"
+    ],
+    [
+     "C2",
+     "R18"
+    ],
+    [
+     "C2",
+     "R19"
+    ],
+    [
+     "C2",
+     "R2"
+    ],
+    [
+     "C2",
+     "R20"
+    ],
+    [
+     "C2",
+     "R3"
+    ],
+    [
+     "C2",
+     "R4"
+    ],
+    [
+     "C2",
+     "R5"
+    ],
+    [
+     "C2",
+     "R6"
+    ],
+    [
+     "C2",
+     "R7"
+    ],
+    [
+     "C2",
+     "R8"
+    ],
+    [
+     "C2",
+     "R9"
+    ],
+    [
+     "C2",
+     "U1"
+    ],
+    [
+     "C2",
+     "U2"
+    ],
+    [
+     "C2",
+     "U3"
+    ],
+    [
+     "C3",
+     "C5"
+    ],
+    [
+     "C3",
+     "C6"
+    ],
+    [
+     "C3",
+     "C9"
+    ],
+    [
+     "C3",
+     "U1"
+    ],
+    [
+     "C4",
+     "C6"
+    ],
+    [
+     "C4",
+     "C9"
+    ],
+    [
+     "C4",
+     "U1"
+    ],
+    [
+     "C5",
+     "C6"
+    ],
+    [
+     "C5",
+     "C8"
+    ],
+    [
+     "C5",
+     "C9"
+    ],
+    [
+     "C5",
+     "R13"
+    ],
+    [
+     "C5",
+     "U1"
+    ],
+    [
+     "C5",
+     "U2"
+    ],
+    [
+     "C6",
+     "C7"
+    ],
+    [
+     "C6",
+     "C8"
+    ],
+    [
+     "C6",
+     "C9"
+    ],
+    [
+     "C6",
+     "D1"
+    ],
+    [
+     "C6",
+     "D2"
+    ],
+    [
+     "C6",
+     "D3"
+    ],
+    [
+     "C6",
+     "D4"
+    ],
+    [
+     "C6",
+     "D5"
+    ],
+    [
+     "C6",
+     "J1"
+    ],
+    [
+     "C6",
+     "J2"
+    ],
+    [
+     "C6",
+     "R1"
+    ],
+    [
+     "C6",
+     "R10"
+    ],
+    [
+     "C6",
+     "R11"
+    ],
+    [
+     "C6",
+     "R12"
+    ],
+    [
+     "C6",
+     "R13"
+    ],
+    [
+     "C6",
+     "R14"
+    ],
+    [
+     "C6",
+     "R15"
+    ],
+    [
+     "C6",
+     "R16"
+    ],
+    [
+     "C6",
+     "R17"
+    ],
+    [
+     "C6",
+     "R18"
+    ],
+    [
+     "C6",
+     "R19"
+    ],
+    [
+     "C6",
+     "R2"
+    ],
+    [
+     "C6",
+     "R20"
+    ],
+    [
+     "C6",
+     "R3"
+    ],
+    [
+     "C6",
+     "R4"
+    ],
+    [
+     "C6",
+     "R5"
+    ],
+    [
+     "C6",
+     "R6"
+    ],
+    [
+     "C6",
+     "R7"
+    ],
+    [
+     "C6",
+     "R8"
+    ],
+    [
+     "C6",
+     "R9"
+    ],
+    [
+     "C6",
+     "U1"
+    ],
+    [
+     "C6",
+     "U2"
+    ],
+    [
+     "C6",
+     "U3"
+    ],
+    [
+     "C7",
+     "C9"
+    ],
+    [
+     "C7",
+     "U1"
+    ],
+    [
+     "C8",
+     "C9"
+    ],
+    [
+     "C8",
+     "U1"
+    ],
+    [
+     "C9",
+     "D1"
+    ],
+    [
+     "C9",
+     "D2"
+    ],
+    [
+     "C9",
+     "D3"
+    ],
+    [
+     "C9",
+     "D4"
+    ],
+    [
+     "C9",
+     "D5"
+    ],
+    [
+     "C9",
+     "J1"
+    ],
+    [
+     "C9",
+     "J2"
+    ],
+    [
+     "C9",
+     "R1"
+    ],
+    [
+     "C9",
+     "R10"
+    ],
+    [
+     "C9",
+     "R11"
+    ],
+    [
+     "C9",
+     "R12"
+    ],
+    [
+     "C9",
+     "R13"
+    ],
+    [
+     "C9",
+     "R14"
+    ],
+    [
+     "C9",
+     "R15"
+    ],
+    [
+     "C9",
+     "R16"
+    ],
+    [
+     "C9",
+     "R17"
+    ],
+    [
+     "C9",
+     "R18"
+    ],
+    [
+     "C9",
+     "R19"
+    ],
+    [
+     "C9",
+     "R2"
+    ],
+    [
+     "C9",
+     "R20"
+    ],
+    [
+     "C9",
+     "R3"
+    ],
+    [
+     "C9",
+     "R4"
+    ],
+    [
+     "C9",
+     "R5"
+    ],
+    [
+     "C9",
+     "R6"
+    ],
+    [
+     "C9",
+     "R7"
+    ],
+    [
+     "C9",
+     "R8"
+    ],
+    [
+     "C9",
+     "R9"
+    ],
+    [
+     "C9",
+     "U1"
+    ],
+    [
+     "C9",
+     "U2"
+    ],
+    [
+     "C9",
+     "U3"
+    ],
+    [
+     "D1",
+     "U1"
+    ],
+    [
+     "D2",
+     "U1"
+    ],
+    [
+     "D3",
+     "U1"
+    ],
+    [
+     "D4",
+     "U1"
+    ],
+    [
+     "D5",
+     "U1"
+    ],
+    [
+     "J1",
+     "U1"
+    ],
+    [
+     "J2",
+     "U1"
+    ],
+    [
+     "R1",
+     "U1"
+    ],
+    [
+     "R10",
+     "U1"
+    ],
+    [
+     "R11",
+     "U1"
+    ],
+    [
+     "R12",
+     "U1"
+    ],
+    [
+     "R13",
+     "U1"
+    ],
+    [
+     "R14",
+     "U1"
+    ],
+    [
+     "R15",
+     "U1"
+    ],
+    [
+     "R16",
+     "U1"
+    ],
+    [
+     "R17",
+     "U1"
+    ],
+    [
+     "R18",
+     "U1"
+    ],
+    [
+     "R19",
+     "U1"
+    ],
+    [
+     "R2",
+     "U1"
+    ],
+    [
+     "R20",
+     "U1"
+    ],
+    [
+     "R3",
+     "U1"
+    ],
+    [
+     "R4",
+     "U1"
+    ],
+    [
+     "R5",
+     "U1"
+    ],
+    [
+     "R6",
+     "U1"
+    ],
+    [
+     "R7",
+     "U1"
+    ],
+    [
+     "R8",
+     "U1"
+    ],
+    [
+     "R9",
+     "U1"
+    ],
+    [
+     "U1",
+     "U2"
+    ],
+    [
+     "U1",
+     "U3"
+    ]
+   ],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 861,
+    "drc_errors": 1012,
+    "outside_outline": 0,
+    "pad_conflicts": 1290,
+    "pth_in_courtyard": 94
+   },
+   "courtyard_overlaps": [
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 7.2,
+     "refs": [
+      "U1",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      55.08
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J1",
+      "J2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      51.405
+     ],
+     "class": "real",
+     "depth_mm": 3.54,
+     "refs": [
+      "J1",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.915
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J1",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      51.405
+     ],
+     "class": "real",
+     "depth_mm": 3.54,
+     "refs": [
+      "J2",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.915
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J2",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.5,
+     "refs": [
+      "J1",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.5,
+     "refs": [
+      "J2",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 3.5,
+     "refs": [
+      "U1",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.5,
+     "refs": [
+      "U2",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D2",
+      "D3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D2",
+      "D4"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D2",
+      "D5"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D2",
+      "J1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D2",
+      "J2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 3.4,
+     "refs": [
+      "D2",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D2",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D2",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D3",
+      "D4"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D3",
+      "D5"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D3",
+      "J1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D3",
+      "J2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 3.4,
+     "refs": [
+      "D3",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D3",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D3",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D4",
+      "D5"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D4",
+      "J1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D4",
+      "J2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 3.4,
+     "refs": [
+      "D4",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D4",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D4",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D5",
+      "J1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D5",
+      "J2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 3.4,
+     "refs": [
+      "D5",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D5",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.4,
+     "refs": [
+      "D5",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 1.96,
+     "refs": [
+      "C11",
+      "C12"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 1.96,
+     "refs": [
+      "C11",
+      "D2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 1.96,
+     "refs": [
+      "C11",
+      "D3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 1.96,
+     "refs": [
+      "C11",
+      "D4"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    }
+   ],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {
+     "clearance": 499,
+     "courtyards_overlap": 199,
+     "hole_clearance": 14,
+     "pth_inside_courtyard": 94,
+     "shorting_items": 206
+    },
+    "errors": 1012,
+    "listed_above": 1012,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": [
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "+5V",
+      "AIN1_RAW"
+     ],
+     "pads": [
+      "J2.1",
+      "J1.1"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      52.54
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "AIN2_RAW"
+     ],
+     "pads": [
+      "J2.2",
+      "J1.2"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      55.08
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "SDA",
+      "AIN3_RAW"
+     ],
+     "pads": [
+      "J2.3",
+      "J1.3"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      57.62
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "SCL",
+      "AIN4_RAW"
+     ],
+     "pads": [
+      "J2.4",
+      "J1.4"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      60.16
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "ALERT",
+      "GND"
+     ],
+     "pads": [
+      "J2.5",
+      "J1.5"
+     ]
+    },
+    {
+     "at": [
+      102.8,
+      50.0
+     ],
+     "gap_mm": -1.3,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+3V3"
+     ],
+     "pads": [
+      "U1.11",
+      "U3.2"
+     ]
+    },
+    {
+     "at": [
+      100.95,
+      50.0
+     ],
+     "gap_mm": -1.025,
+     "kind": "short",
+     "nets": [
+      "AIN1_F",
+      "GND"
+     ],
+     "pads": [
+      "D2.3",
+      "C11.2"
+     ]
+    },
+    {
+     "at": [
+      100.95,
+      50.0
+     ],
+     "gap_mm": -1.025,
+     "kind": "short",
+     "nets": [
+      "AIN1_F",
+      "GND"
+     ],
+     "pads": [
+      "D2.3",
+      "C12.2"
+     ]
+    },
+    {
+     "at": [
+      100.95,
+      50.0
+     ],
+     "gap_mm": -1.025,
+     "kind": "short",
+     "nets": [
+      "AIN2_F",
+      "GND"
+     ],
+     "pads": [
+      "D3.3",
+      "C11.2"
+     ]
+    },
+    {
+     "at": [
+      100.95,
+      50.0
+     ],
+     "gap_mm": -1.025,
+     "kind": "short",
+     "nets": [
+      "AIN2_F",
+      "GND"
+     ],
+     "pads": [
+      "D3.3",
+      "C12.2"
+     ]
+    },
+    {
+     "at": [
+      100.95,
+      50.0
+     ],
+     "gap_mm": -1.025,
+     "kind": "short",
+     "nets": [
+      "AIN3_F",
+      "GND"
+     ],
+     "pads": [
+      "D4.3",
+      "C11.2"
+     ]
+    },
+    {
+     "at": [
+      100.95,
+      50.0
+     ],
+     "gap_mm": -1.025,
+     "kind": "short",
+     "nets": [
+      "AIN3_F",
+      "GND"
+     ],
+     "pads": [
+      "D4.3",
+      "C12.2"
+     ]
+    },
+    {
+     "at": [
+      100.95,
+      50.0
+     ],
+     "gap_mm": -1.025,
+     "kind": "short",
+     "nets": [
+      "AIN4_F",
+      "GND"
+     ],
+     "pads": [
+      "D5.3",
+      "C11.2"
+     ]
+    },
+    {
+     "at": [
+      100.95,
+      50.0
+     ],
+     "gap_mm": -1.025,
+     "kind": "short",
+     "nets": [
+      "AIN4_F",
+      "GND"
+     ],
+     "pads": [
+      "D5.3",
+      "C12.2"
+     ]
+    },
+    {
+     "at": [
+      99.05,
+      50.0
+     ],
+     "gap_mm": -1.0,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "+5V"
+     ],
+     "pads": [
+      "C12.1",
+      "C11.1"
+     ]
+    },
+    {
+     "at": [
+      102.8,
+      51.27
+     ],
+     "gap_mm": -0.93,
+     "kind": "short",
+     "nets": [
+      "AIN3_F",
+      "+3V3"
+     ],
+     "pads": [
+      "U1.10",
+      "U3.2"
+     ]
+    },
+    {
+     "at": [
+      102.8,
+      48.73
+     ],
+     "gap_mm": -0.93,
+     "kind": "short",
+     "nets": [
+      "AIN4_F",
+      "+3V3"
+     ],
+     "pads": [
+      "U1.12",
+      "U3.2"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "AIN1_F",
+      "ADC2"
+     ],
+     "pads": [
+      "C1.1",
+      "C4.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "AIN1_F",
+      "AIN4_F"
+     ],
+     "pads": [
+      "C1.1",
+      "C7.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "AIN1_F"
+     ],
+     "pads": [
+      "C10.1",
+      "C1.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "ADC1"
+     ],
+     "pads": [
+      "C10.1",
+      "C2.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "AIN2_F"
+     ],
+     "pads": [
+      "C10.1",
+      "C3.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "ADC2"
+     ],
+     "pads": [
+      "C10.1",
+      "C4.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "AIN3_F"
+     ],
+     "pads": [
+      "C10.1",
+      "C5.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "ADC3"
+     ],
+     "pads": [
+      "C10.1",
+      "C6.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "AIN4_F"
+     ],
+     "pads": [
+      "C10.1",
+      "C7.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "ADC4"
+     ],
+     "pads": [
+      "C10.1",
+      "C8.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "ADC1",
+      "AIN1_F"
+     ],
+     "pads": [
+      "C2.1",
+      "C1.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "ADC1",
+      "AIN2_F"
+     ],
+     "pads": [
+      "C2.1",
+      "C3.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "ADC1",
+      "ADC2"
+     ],
+     "pads": [
+      "C2.1",
+      "C4.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "ADC1",
+      "AIN3_F"
+     ],
+     "pads": [
+      "C2.1",
+      "C5.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "ADC1",
+      "AIN4_F"
+     ],
+     "pads": [
+      "C2.1",
+      "C7.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "ADC1",
+      "ADC4"
+     ],
+     "pads": [
+      "C2.1",
+      "C8.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "AIN2_F",
+      "AIN1_F"
+     ],
+     "pads": [
+      "C3.1",
+      "C1.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "AIN2_F",
+      "ADC2"
+     ],
+     "pads": [
+      "C3.1",
+      "C4.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "AIN2_F",
+      "AIN4_F"
+     ],
+     "pads": [
+      "C3.1",
+      "C7.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "AIN3_F",
+      "AIN1_F"
+     ],
+     "pads": [
+      "C5.1",
+      "C1.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "AIN3_F",
+      "AIN2_F"
+     ],
+     "pads": [
+      "C5.1",
+      "C3.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "AIN3_F",
+      "ADC2"
+     ],
+     "pads": [
+      "C5.1",
+      "C4.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -0.9,
+     "kind": "short",
+     "nets": [
+      "AIN3_F",
+      "AIN4_F"
+     ],
+     "pads": [
+      "C5.1",
+      "C7.1"
+     ]
+    }
+   ]
+  },
+  "recorded": {
+   "drc_errors": 1573,
+   "netlist_exact": true,
+   "unconnected": 47
+  },
+  "refilled": {
+   "drc_errors": 1320,
+   "project_rules": true,
+   "unconnected": 47
+  }
+ },
+ "runs_r3/afe4ch/E_opus": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 25
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/afe4ch/E_sonnet": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 7,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 26
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 5,
+   "pairs": [
+    [
+     "C12",
+     "U3"
+    ],
+    [
+     "D2",
+     "R3"
+    ],
+    [
+     "D3",
+     "R7"
+    ],
+    [
+     "D4",
+     "R11"
+    ],
+    [
+     "D5",
+     "R15"
+    ]
+   ],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 7,
+    "drc_errors": 5,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [
+    {
+     "at": [
+      61.71,
+      9.2
+     ],
+     "class": "real",
+     "depth_mm": 0.8,
+     "refs": [
+      "C12",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      32.7,
+      15.96
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 0.06,
+     "refs": [
+      "C9",
+      "D2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      31.3,
+      15.96
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 0.06,
+     "refs": [
+      "C9",
+      "D3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      36.5,
+      14.6
+     ],
+     "class": "real",
+     "depth_mm": 0.06,
+     "refs": [
+      "D2",
+      "R3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      27.5,
+      14.6
+     ],
+     "class": "real",
+     "depth_mm": 0.06,
+     "refs": [
+      "D3",
+      "R7"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      27.5,
+      31.4
+     ],
+     "class": "real",
+     "depth_mm": 0.06,
+     "refs": [
+      "D4",
+      "R11"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      36.5,
+      31.4
+     ],
+     "class": "real",
+     "depth_mm": 0.06,
+     "refs": [
+      "D5",
+      "R15"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    }
+   ],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {
+     "courtyards_overlap": 5
+    },
+    "errors": 5,
+    "listed_above": 5,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 5,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 5,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/daq_node/A": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.45/0.2": 88,
+    "0.6/0.3": 44
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/daq_node/Br": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.545/0.2": 10,
+    "0.6/0.3": 12,
+    "0.645/0.3": 217,
+    "0.8/0.4": 7
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 12,
+   "netlist_exact": true,
+   "unconnected": 4
+  },
+  "refilled": {
+   "drc_errors": 12,
+   "project_rules": true,
+   "unconnected": 4
+  }
+ },
+ "runs_r3/daq_node/D2": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.6/0.3": 99
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/daq_node/E": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.545/0.2": 4,
+    "0.645/0.3": 137,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 4,
+   "netlist_exact": true,
+   "unconnected": 82
+  },
+  "refilled": {
+   "drc_errors": 4,
+   "project_rules": true,
+   "unconnected": 82
+  }
+ },
+ "runs_r3/rp2040_min/A_haiku": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "1.27/0.7112": 2
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 1,
+    "pads": 1
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 2,
+   "netlist_exact": false,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 2,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/rp2040_min/A_opus": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.45/0.2": 4,
+    "0.6/0.3": 45
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 3,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/rp2040_min/A_sonnet": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 40
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "error"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r3/rp2040_min/E": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.545/0.2": 2,
+    "0.6/0.3": 3,
+    "0.645/0.3": 68,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 2,
+   "netlist_exact": true,
+   "unconnected": 1
+  },
+  "refilled": {
+   "drc_errors": 2,
+   "project_rules": true,
+   "unconnected": 1
+  }
+ },
+ "runs_r3/rp2040_min/E_haiku_rebuilt": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.545/0.2": 8,
+    "0.6/0.3": 6,
+    "0.645/0.3": 54
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 2,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 11,
+   "netlist_exact": false,
+   "unconnected": 38
+  },
+  "refilled": {
+   "drc_errors": 11,
+   "project_rules": true,
+   "unconnected": 38
+  }
+ },
+ "runs_r3/rp2040_min/E_opus": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.45/0.3": 1,
+    "0.545/0.2": 3,
+    "0.6/0.3": 33,
+    "0.645/0.3": 77,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 4,
+   "netlist_exact": true,
+   "unconnected": 6
+  },
+  "refilled": {
+   "drc_errors": 4,
+   "project_rules": true,
+   "unconnected": 6
+  }
+ },
+ "runs_r3/rp2040_min/E_sonnet": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.45/0.3": 3,
+    "0.6/0.3": 15,
+    "0.645/0.3": 61,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 7,
+   "netlist_exact": true,
+   "unconnected": 1
+  },
+  "refilled": {
+   "drc_errors": 7,
+   "project_rules": true,
+   "unconnected": 1
+  }
+ },
+ "runs_r4/afe4ch/E_fable": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 24
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r4/afe4ch/E_haiku": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 9,
+   "placement.pad_conflicts": 4
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 80
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 9,
+   "pairs": [
+    [
+     "C1",
+     "D2"
+    ],
+    [
+     "C11",
+     "U3"
+    ],
+    [
+     "C12",
+     "U3"
+    ],
+    [
+     "C3",
+     "D3"
+    ],
+    [
+     "C5",
+     "D4"
+    ],
+    [
+     "C7",
+     "D5"
+    ],
+    [
+     "D2",
+     "U1"
+    ],
+    [
+     "R10",
+     "R15"
+    ],
+    [
+     "R2",
+     "R7"
+    ]
+   ],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 9,
+    "drc_errors": 14,
+    "outside_outline": 1,
+    "pad_conflicts": 4,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [
+    {
+     "at": [
+      12.115,
+      43.94
+     ],
+     "class": "real",
+     "depth_mm": 1.28,
+     "refs": [
+      "D2",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      8.0,
+      13.31
+     ],
+     "class": "real",
+     "depth_mm": 0.58,
+     "refs": [
+      "C11",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      12.0,
+      13.31
+     ],
+     "class": "real",
+     "depth_mm": 0.58,
+     "refs": [
+      "C12",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      26.0,
+      47.5
+     ],
+     "class": "real",
+     "depth_mm": 0.46,
+     "refs": [
+      "R10",
+      "R15"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      18.0,
+      47.5
+     ],
+     "class": "real",
+     "depth_mm": 0.46,
+     "refs": [
+      "R2",
+      "R7"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      9.275,
+      45.0
+     ],
+     "class": "real",
+     "depth_mm": 0.41,
+     "refs": [
+      "C1",
+      "D2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      9.275,
+      60.0
+     ],
+     "class": "real",
+     "depth_mm": 0.41,
+     "refs": [
+      "C3",
+      "D3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      32.275,
+      45.0
+     ],
+     "class": "real",
+     "depth_mm": 0.41,
+     "refs": [
+      "C5",
+      "D4"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      32.275,
+      60.0
+     ],
+     "class": "real",
+     "depth_mm": 0.41,
+     "refs": [
+      "C7",
+      "D5"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    }
+   ],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {
+     "clearance": 4,
+     "copper_edge_clearance": 1,
+     "courtyards_overlap": 9
+    },
+    "errors": 14,
+    "listed_above": 13,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": [
+    {
+     "at": [
+      25.175,
+      47.5
+     ],
+     "gap_mm": 0.05,
+     "kind": "clearance",
+     "nets": [
+      "FB4",
+      "AMP3"
+     ],
+     "pads": [
+      "R15.1",
+      "R10.1"
+     ]
+    },
+    {
+     "at": [
+      26.825,
+      47.5
+     ],
+     "gap_mm": 0.05,
+     "kind": "clearance",
+     "nets": [
+      "GND",
+      "FB3"
+     ],
+     "pads": [
+      "R15.2",
+      "R10.2"
+     ]
+    },
+    {
+     "at": [
+      17.175,
+      47.5
+     ],
+     "gap_mm": 0.05,
+     "kind": "clearance",
+     "nets": [
+      "FB2",
+      "AMP1"
+     ],
+     "pads": [
+      "R7.1",
+      "R2.1"
+     ]
+    },
+    {
+     "at": [
+      18.825,
+      47.5
+     ],
+     "gap_mm": 0.05,
+     "kind": "clearance",
+     "nets": [
+      "GND",
+      "FB1"
+     ],
+     "pads": [
+      "R7.2",
+      "R2.2"
+     ]
+    }
+   ]
+  },
+  "recorded": {
+   "drc_errors": 16,
+   "netlist_exact": false,
+   "unconnected": 2
+  },
+  "refilled": {
+   "drc_errors": 16,
+   "project_rules": true,
+   "unconnected": 2
+  }
+ },
+ "runs_r4/afe4ch/E_opus": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 30
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r4/afe4ch/E_sonnet": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 32,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r4/daq_node/E_fable": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.6/0.3": 8,
+    "0.645/0.3": 108,
+    "0.8/0.4": 5
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89,
+    "pads": 4
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 5
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 5
+  }
+ },
+ "runs_r4/daq_node/E_opus": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.56/0.3": 2,
+    "0.6/0.3": 4,
+    "0.645/0.3": 135,
+    "0.8/0.4": 2
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 1
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 1
+  }
+ },
+ "runs_r4/daq_node/E_sonnet": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.6/0.3": 1,
+    "0.645/0.3": 111,
+    "0.8/0.4": 2
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 3
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 3
+  }
+ },
+ "runs_r4/rp2040_min/E_fable": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.56/0.3": 2,
+    "0.6/0.3": 2,
+    "0.645/0.3": 52,
+    "0.8/0.4": 2
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 1,
+   "netlist_exact": true,
+   "unconnected": 1
+  },
+  "refilled": {
+   "drc_errors": 1,
+   "project_rules": true,
+   "unconnected": 1
+  }
+ },
+ "runs_r4/rp2040_min/E_haiku": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 780,
+   "placement.pad_conflicts": 1163
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {},
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 199,
+   "pairs": [
+    [
+     "C1",
+     "C10"
+    ],
+    [
+     "C1",
+     "C17"
+    ],
+    [
+     "C1",
+     "C2"
+    ],
+    [
+     "C1",
+     "C6"
+    ],
+    [
+     "C1",
+     "C9"
+    ],
+    [
+     "C1",
+     "U1"
+    ],
+    [
+     "C10",
+     "C11"
+    ],
+    [
+     "C10",
+     "C12"
+    ],
+    [
+     "C10",
+     "C13"
+    ],
+    [
+     "C10",
+     "C14"
+    ],
+    [
+     "C10",
+     "C15"
+    ],
+    [
+     "C10",
+     "C16"
+    ],
+    [
+     "C10",
+     "C17"
+    ],
+    [
+     "C10",
+     "C2"
+    ],
+    [
+     "C10",
+     "C3"
+    ],
+    [
+     "C10",
+     "C4"
+    ],
+    [
+     "C10",
+     "C5"
+    ],
+    [
+     "C10",
+     "C6"
+    ],
+    [
+     "C10",
+     "C7"
+    ],
+    [
+     "C10",
+     "C8"
+    ],
+    [
+     "C10",
+     "C9"
+    ],
+    [
+     "C10",
+     "D1"
+    ],
+    [
+     "C10",
+     "D2"
+    ],
+    [
+     "C10",
+     "J1"
+    ],
+    [
+     "C10",
+     "J2"
+    ],
+    [
+     "C10",
+     "J3"
+    ],
+    [
+     "C10",
+     "J4"
+    ],
+    [
+     "C10",
+     "R1"
+    ],
+    [
+     "C10",
+     "R10"
+    ],
+    [
+     "C10",
+     "R2"
+    ],
+    [
+     "C10",
+     "R3"
+    ],
+    [
+     "C10",
+     "R4"
+    ],
+    [
+     "C10",
+     "R5"
+    ],
+    [
+     "C10",
+     "R6"
+    ],
+    [
+     "C10",
+     "R7"
+    ],
+    [
+     "C10",
+     "R8"
+    ],
+    [
+     "C10",
+     "R9"
+    ],
+    [
+     "C10",
+     "SW1"
+    ],
+    [
+     "C10",
+     "SW2"
+    ],
+    [
+     "C10",
+     "U1"
+    ],
+    [
+     "C10",
+     "U2"
+    ],
+    [
+     "C10",
+     "U3"
+    ],
+    [
+     "C10",
+     "U4"
+    ],
+    [
+     "C10",
+     "Y1"
+    ],
+    [
+     "C11",
+     "C17"
+    ],
+    [
+     "C11",
+     "C6"
+    ],
+    [
+     "C11",
+     "C9"
+    ],
+    [
+     "C11",
+     "U1"
+    ],
+    [
+     "C12",
+     "C17"
+    ],
+    [
+     "C12",
+     "C2"
+    ],
+    [
+     "C12",
+     "C6"
+    ],
+    [
+     "C12",
+     "C9"
+    ],
+    [
+     "C12",
+     "U1"
+    ],
+    [
+     "C13",
+     "C17"
+    ],
+    [
+     "C13",
+     "C2"
+    ],
+    [
+     "C13",
+     "C6"
+    ],
+    [
+     "C13",
+     "C9"
+    ],
+    [
+     "C13",
+     "U1"
+    ],
+    [
+     "C14",
+     "C17"
+    ],
+    [
+     "C14",
+     "C6"
+    ],
+    [
+     "C14",
+     "C9"
+    ],
+    [
+     "C14",
+     "U1"
+    ],
+    [
+     "C15",
+     "C17"
+    ],
+    [
+     "C15",
+     "C6"
+    ],
+    [
+     "C15",
+     "C9"
+    ],
+    [
+     "C15",
+     "U1"
+    ],
+    [
+     "C16",
+     "C17"
+    ],
+    [
+     "C16",
+     "C6"
+    ],
+    [
+     "C16",
+     "C9"
+    ],
+    [
+     "C16",
+     "U1"
+    ],
+    [
+     "C17",
+     "C2"
+    ],
+    [
+     "C17",
+     "C3"
+    ],
+    [
+     "C17",
+     "C4"
+    ],
+    [
+     "C17",
+     "C5"
+    ],
+    [
+     "C17",
+     "C6"
+    ],
+    [
+     "C17",
+     "C7"
+    ],
+    [
+     "C17",
+     "C8"
+    ],
+    [
+     "C17",
+     "C9"
+    ],
+    [
+     "C17",
+     "D1"
+    ],
+    [
+     "C17",
+     "D2"
+    ],
+    [
+     "C17",
+     "J1"
+    ],
+    [
+     "C17",
+     "J2"
+    ],
+    [
+     "C17",
+     "J3"
+    ],
+    [
+     "C17",
+     "J4"
+    ],
+    [
+     "C17",
+     "R1"
+    ],
+    [
+     "C17",
+     "R10"
+    ],
+    [
+     "C17",
+     "R2"
+    ],
+    [
+     "C17",
+     "R3"
+    ],
+    [
+     "C17",
+     "R4"
+    ],
+    [
+     "C17",
+     "R5"
+    ],
+    [
+     "C17",
+     "R6"
+    ],
+    [
+     "C17",
+     "R7"
+    ],
+    [
+     "C17",
+     "R8"
+    ],
+    [
+     "C17",
+     "R9"
+    ],
+    [
+     "C17",
+     "SW1"
+    ],
+    [
+     "C17",
+     "SW2"
+    ],
+    [
+     "C17",
+     "U1"
+    ],
+    [
+     "C17",
+     "U2"
+    ],
+    [
+     "C17",
+     "U3"
+    ],
+    [
+     "C17",
+     "U4"
+    ],
+    [
+     "C17",
+     "Y1"
+    ],
+    [
+     "C2",
+     "C3"
+    ],
+    [
+     "C2",
+     "C5"
+    ],
+    [
+     "C2",
+     "C6"
+    ],
+    [
+     "C2",
+     "C8"
+    ],
+    [
+     "C2",
+     "C9"
+    ],
+    [
+     "C2",
+     "D1"
+    ],
+    [
+     "C2",
+     "J3"
+    ],
+    [
+     "C2",
+     "R1"
+    ],
+    [
+     "C2",
+     "R3"
+    ],
+    [
+     "C2",
+     "SW2"
+    ],
+    [
+     "C2",
+     "U1"
+    ],
+    [
+     "C2",
+     "U2"
+    ],
+    [
+     "C2",
+     "U3"
+    ],
+    [
+     "C2",
+     "U4"
+    ],
+    [
+     "C3",
+     "C6"
+    ],
+    [
+     "C3",
+     "C9"
+    ],
+    [
+     "C3",
+     "U1"
+    ],
+    [
+     "C4",
+     "C6"
+    ],
+    [
+     "C4",
+     "C9"
+    ],
+    [
+     "C4",
+     "U1"
+    ],
+    [
+     "C5",
+     "C6"
+    ],
+    [
+     "C5",
+     "C9"
+    ],
+    [
+     "C5",
+     "U1"
+    ],
+    [
+     "C6",
+     "C7"
+    ],
+    [
+     "C6",
+     "C8"
+    ],
+    [
+     "C6",
+     "C9"
+    ],
+    [
+     "C6",
+     "D1"
+    ],
+    [
+     "C6",
+     "D2"
+    ],
+    [
+     "C6",
+     "J1"
+    ],
+    [
+     "C6",
+     "J2"
+    ],
+    [
+     "C6",
+     "J3"
+    ],
+    [
+     "C6",
+     "J4"
+    ],
+    [
+     "C6",
+     "R1"
+    ],
+    [
+     "C6",
+     "R10"
+    ],
+    [
+     "C6",
+     "R2"
+    ],
+    [
+     "C6",
+     "R3"
+    ],
+    [
+     "C6",
+     "R4"
+    ],
+    [
+     "C6",
+     "R5"
+    ],
+    [
+     "C6",
+     "R6"
+    ],
+    [
+     "C6",
+     "R7"
+    ],
+    [
+     "C6",
+     "R8"
+    ],
+    [
+     "C6",
+     "R9"
+    ],
+    [
+     "C6",
+     "SW1"
+    ],
+    [
+     "C6",
+     "SW2"
+    ],
+    [
+     "C6",
+     "U1"
+    ],
+    [
+     "C6",
+     "U2"
+    ],
+    [
+     "C6",
+     "U3"
+    ],
+    [
+     "C6",
+     "U4"
+    ],
+    [
+     "C6",
+     "Y1"
+    ],
+    [
+     "C7",
+     "C9"
+    ],
+    [
+     "C7",
+     "U1"
+    ],
+    [
+     "C8",
+     "C9"
+    ],
+    [
+     "C8",
+     "U1"
+    ],
+    [
+     "C9",
+     "D1"
+    ],
+    [
+     "C9",
+     "D2"
+    ],
+    [
+     "C9",
+     "J1"
+    ],
+    [
+     "C9",
+     "J2"
+    ],
+    [
+     "C9",
+     "J3"
+    ],
+    [
+     "C9",
+     "J4"
+    ],
+    [
+     "C9",
+     "R1"
+    ],
+    [
+     "C9",
+     "R10"
+    ],
+    [
+     "C9",
+     "R2"
+    ],
+    [
+     "C9",
+     "R3"
+    ],
+    [
+     "C9",
+     "R4"
+    ],
+    [
+     "C9",
+     "R5"
+    ],
+    [
+     "C9",
+     "R6"
+    ],
+    [
+     "C9",
+     "R7"
+    ],
+    [
+     "C9",
+     "R8"
+    ],
+    [
+     "C9",
+     "R9"
+    ],
+    [
+     "C9",
+     "SW1"
+    ],
+    [
+     "C9",
+     "SW2"
+    ],
+    [
+     "C9",
+     "U1"
+    ],
+    [
+     "C9",
+     "U2"
+    ],
+    [
+     "C9",
+     "U3"
+    ],
+    [
+     "C9",
+     "U4"
+    ],
+    [
+     "C9",
+     "Y1"
+    ],
+    [
+     "D1",
+     "U1"
+    ],
+    [
+     "D2",
+     "U1"
+    ],
+    [
+     "J1",
+     "U1"
+    ],
+    [
+     "J2",
+     "U1"
+    ],
+    [
+     "J3",
+     "U1"
+    ],
+    [
+     "J4",
+     "U1"
+    ],
+    [
+     "R1",
+     "U1"
+    ],
+    [
+     "R10",
+     "U1"
+    ],
+    [
+     "R2",
+     "U1"
+    ],
+    [
+     "R3",
+     "U1"
+    ],
+    [
+     "R4",
+     "U1"
+    ],
+    [
+     "R5",
+     "U1"
+    ],
+    [
+     "R6",
+     "U1"
+    ],
+    [
+     "R7",
+     "U1"
+    ],
+    [
+     "R8",
+     "U1"
+    ],
+    [
+     "R9",
+     "U1"
+    ],
+    [
+     "SW1",
+     "U1"
+    ],
+    [
+     "SW2",
+     "U1"
+    ],
+    [
+     "U1",
+     "U2"
+    ],
+    [
+     "U1",
+     "U3"
+    ],
+    [
+     "U1",
+     "U4"
+    ],
+    [
+     "U1",
+     "Y1"
+    ]
+   ],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 780,
+    "drc_errors": 1210,
+    "outside_outline": 40,
+    "pad_conflicts": 1163,
+    "pth_in_courtyard": 207
+   },
+   "courtyard_overlaps": [
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 8.26,
+     "refs": [
+      "J1",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 7.2,
+     "refs": [
+      "J1",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 7.2,
+     "refs": [
+      "U1",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 6.0,
+     "refs": [
+      "J1",
+      "SW1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 6.0,
+     "refs": [
+      "J1",
+      "SW2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 6.0,
+     "refs": [
+      "SW1",
+      "SW2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 6.0,
+     "refs": [
+      "SW1",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 6.0,
+     "refs": [
+      "SW1",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 6.0,
+     "refs": [
+      "SW2",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 6.0,
+     "refs": [
+      "SW2",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 5.8,
+     "refs": [
+      "J1",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 5.8,
+     "refs": [
+      "SW1",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 5.8,
+     "refs": [
+      "SW2",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 5.8,
+     "refs": [
+      "U1",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 5.8,
+     "refs": [
+      "U2",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      51.205
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J1",
+      "J2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      51.2
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J1",
+      "J3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      51.2
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J1",
+      "J4"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      52.54
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J2",
+      "J3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      52.54
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J2",
+      "J4"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.615
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J2",
+      "SW1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.615
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J2",
+      "SW2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      51.18
+     ],
+     "class": "real",
+     "depth_mm": 3.54,
+     "refs": [
+      "J2",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.565
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J2",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.915
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J2",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      71.585
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J3",
+      "J4"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.61
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J3",
+      "SW1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.61
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J3",
+      "SW2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      51.175
+     ],
+     "class": "real",
+     "depth_mm": 3.54,
+     "refs": [
+      "J3",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.56
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J3",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.91
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J3",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.61
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J4",
+      "SW1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.61
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J4",
+      "SW2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      51.175
+     ],
+     "class": "real",
+     "depth_mm": 3.54,
+     "refs": [
+      "J4",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.56
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J4",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.91
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.54,
+     "refs": [
+      "J4",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.5,
+     "refs": [
+      "J1",
+      "Y1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.5,
+     "refs": [
+      "J2",
+      "Y1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.5,
+     "refs": [
+      "J3",
+      "Y1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 3.5,
+     "refs": [
+      "J4",
+      "Y1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    }
+   ],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {
+     "clearance": 500,
+     "courtyards_overlap": 199,
+     "hole_clearance": 102,
+     "npth_inside_courtyard": 10,
+     "pth_inside_courtyard": 197,
+     "shorting_items": 202
+    },
+    "errors": 1210,
+    "listed_above": 1196,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": [
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "gap_mm": -2.45,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "SWCLK"
+     ],
+     "pads": [
+      "U1.57",
+      "J2.1"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "gap_mm": -2.45,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "GPIO0"
+     ],
+     "pads": [
+      "U1.57",
+      "J3.1"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "gap_mm": -2.45,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "GPIO16"
+     ],
+     "pads": [
+      "U1.57",
+      "J4.1"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "SWCLK",
+      "GPIO16"
+     ],
+     "pads": [
+      "J2.1",
+      "J4.1"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      52.54
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "GPIO17"
+     ],
+     "pads": [
+      "J2.2",
+      "J4.2"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      55.08
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "SWDIO",
+      "GPIO18"
+     ],
+     "pads": [
+      "J2.3",
+      "J4.3"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO0",
+      "SWCLK"
+     ],
+     "pads": [
+      "J3.1",
+      "J2.1"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      50.0
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO0",
+      "GPIO16"
+     ],
+     "pads": [
+      "J3.1",
+      "J4.1"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      72.86
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO9",
+      "GPIO26"
+     ],
+     "pads": [
+      "J3.10",
+      "J4.10"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      75.4
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO10",
+      "GPIO27"
+     ],
+     "pads": [
+      "J3.11",
+      "J4.11"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      77.94
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO11",
+      "GPIO28"
+     ],
+     "pads": [
+      "J3.12",
+      "J4.12"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      80.48
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO12",
+      "GPIO29"
+     ],
+     "pads": [
+      "J3.13",
+      "J4.13"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      83.02
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO13",
+      "RUN"
+     ],
+     "pads": [
+      "J3.14",
+      "J4.14"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      85.56
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO14",
+      "+3V3"
+     ],
+     "pads": [
+      "J3.15",
+      "J4.15"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      88.1
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO15",
+      "GND"
+     ],
+     "pads": [
+      "J3.16",
+      "J4.16"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      90.64
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "VBUS"
+     ],
+     "pads": [
+      "J3.17",
+      "J4.17"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      52.54
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO1",
+      "GND"
+     ],
+     "pads": [
+      "J3.2",
+      "J2.2"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      52.54
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO1",
+      "GPIO17"
+     ],
+     "pads": [
+      "J3.2",
+      "J4.2"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      55.08
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO2",
+      "SWDIO"
+     ],
+     "pads": [
+      "J3.3",
+      "J2.3"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      55.08
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO2",
+      "GPIO18"
+     ],
+     "pads": [
+      "J3.3",
+      "J4.3"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      57.62
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO3",
+      "GPIO19"
+     ],
+     "pads": [
+      "J3.4",
+      "J4.4"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      60.16
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO4",
+      "GPIO20"
+     ],
+     "pads": [
+      "J3.5",
+      "J4.5"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      62.7
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO5",
+      "GPIO21"
+     ],
+     "pads": [
+      "J3.6",
+      "J4.6"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      65.24
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO6",
+      "GPIO22"
+     ],
+     "pads": [
+      "J3.7",
+      "J4.7"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      67.78
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO7",
+      "GPIO23"
+     ],
+     "pads": [
+      "J3.8",
+      "J4.8"
+     ]
+    },
+    {
+     "at": [
+      100.0,
+      70.32
+     ],
+     "gap_mm": -1.7,
+     "kind": "short",
+     "nets": [
+      "GPIO8",
+      "GPIO24"
+     ],
+     "pads": [
+      "J3.9",
+      "J4.9"
+     ]
+    },
+    {
+     "at": [
+      103.463,
+      50.635
+     ],
+     "gap_mm": -1.375,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "QSPI_SCLK"
+     ],
+     "pads": [
+      "U3.2",
+      "U2.6"
+     ]
+    },
+    {
+     "at": [
+      103.463,
+      49.365
+     ],
+     "gap_mm": -1.375,
+     "kind": "short",
+     "nets": [
+      "+3V3",
+      "QSPI_SD3"
+     ],
+     "pads": [
+      "U3.2",
+      "U2.7"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "XIN"
+     ],
+     "pads": [
+      "U1.57",
+      "C1.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+3V3"
+     ],
+     "pads": [
+      "U1.57",
+      "C10.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+1V1"
+     ],
+     "pads": [
+      "U1.57",
+      "C11.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+1V1"
+     ],
+     "pads": [
+      "U1.57",
+      "C12.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+1V1"
+     ],
+     "pads": [
+      "U1.57",
+      "C13.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+3V3"
+     ],
+     "pads": [
+      "U1.57",
+      "C14.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+3V3"
+     ],
+     "pads": [
+      "U1.57",
+      "C15.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+3V3"
+     ],
+     "pads": [
+      "U1.57",
+      "C16.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+3V3"
+     ],
+     "pads": [
+      "U1.57",
+      "C17.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "XTAL_R"
+     ],
+     "pads": [
+      "U1.57",
+      "C2.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+3V3"
+     ],
+     "pads": [
+      "U1.57",
+      "C5.1"
+     ]
+    },
+    {
+     "at": [
+      99.225,
+      50.0
+     ],
+     "gap_mm": -1.275,
+     "kind": "short",
+     "nets": [
+      "GND",
+      "+3V3"
+     ],
+     "pads": [
+      "U1.57",
+      "C6.1"
+     ]
+    }
+   ]
+  },
+  "recorded": {
+   "drc_errors": 1691,
+   "netlist_exact": true,
+   "unconnected": 93
+  },
+  "refilled": {
+   "drc_errors": 1398,
+   "project_rules": true,
+   "unconnected": 93
+  }
+ },
+ "runs_r4/rp2040_min/E_opus": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.56/0.3": 2,
+    "0.6/0.3": 4,
+    "0.645/0.3": 50,
+    "0.8/0.4": 2
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 1
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 1
+  }
+ },
+ "runs_r4/rp2040_min/E_sonnet": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 24,
+   "placement.courtyard_overlaps": 4,
+   "placement.pad_conflicts": 3
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.25/0.15": 24,
+    "0.5/0.3": 121
+   },
+   "violations": [
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    }
+   ]
+  },
+  "kicad_courtyards": {
+   "count": 4,
+   "pairs": [
+    [
+     "C16",
+     "R4"
+    ],
+    [
+     "C4",
+     "U3"
+    ],
+    [
+     "J3",
+     "SW1"
+    ],
+    [
+     "R8",
+     "SW2"
+    ]
+   ],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 4,
+    "drc_errors": 7,
+    "outside_outline": 1,
+    "pad_conflicts": 3,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [
+    {
+     "at": [
+      4.26,
+      6.61
+     ],
+     "class": "real",
+     "depth_mm": 1.02,
+     "refs": [
+      "J3",
+      "SW1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      35.885,
+      53.365
+     ],
+     "class": "real",
+     "depth_mm": 0.73,
+     "refs": [
+      "R8",
+      "SW2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      36.0,
+      21.5
+     ],
+     "class": "real",
+     "depth_mm": 0.46,
+     "refs": [
+      "C16",
+      "R4"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      42.65,
+      50.0
+     ],
+     "class": "real",
+     "depth_mm": 0.1,
+     "refs": [
+      "C4",
+      "U3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    }
+   ],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {
+     "clearance": 3,
+     "courtyards_overlap": 4
+    },
+    "errors": 7,
+    "listed_above": 6,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": [
+    {
+     "at": [
+      35.175,
+      21.5
+     ],
+     "gap_mm": 0.05,
+     "kind": "clearance",
+     "nets": [
+      "+3V3",
+      "USB_DP"
+     ],
+     "pads": [
+      "C16.1",
+      "R4.1"
+     ]
+    },
+    {
+     "at": [
+      36.825,
+      21.5
+     ],
+     "gap_mm": 0.05,
+     "kind": "clearance",
+     "nets": [
+      "GND",
+      "USB_CONN_DP"
+     ],
+     "pads": [
+      "C16.2",
+      "R4.2"
+     ]
+    },
+    {
+     "at": [
+      35.888,
+      53.538
+     ],
+     "gap_mm": 0.125,
+     "kind": "clearance",
+     "nets": [
+      "RUN",
+      "+3V3"
+     ],
+     "pads": [
+      "SW2.1",
+      "R8.1"
+     ]
+    }
+   ]
+  },
+  "recorded": {
+   "drc_errors": 633,
+   "netlist_exact": true,
+   "unconnected": 4
+  },
+  "refilled": {
+   "drc_errors": 631,
+   "project_rules": true,
+   "unconnected": 4
+  }
+ },
+ "runs_r4_api/rp2040_min/E_opus_api": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 38,
+    "0.645/0.3": 62,
+    "0.8/0.4": 3
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 3,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 8
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 8
+  }
+ },
+ "runs_r5/afe4ch/E_fable": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 28
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r5/afe4ch/E_opus": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 36
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r5/afe4ch/E_sonnet": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 36
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r5/daq_node/E_fable": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.6/0.3": 2,
+    "0.668/0.3": 129,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r5/daq_node/E_opus": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.56/0.3": 1,
+    "0.6/0.3": 13,
+    "0.645/0.3": 125,
+    "0.8/0.4": 3
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 2
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 2
+  }
+ },
+ "runs_r5/daq_node/E_sonnet": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.6/0.3": 83
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 39
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 39
+  }
+ },
+ "runs_r5/rp2040_min/E_fable": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 41
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 46
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 46
+  }
+ },
+ "runs_r5/rp2040_min/E_opus": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 1,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 14,
+    "0.645/0.3": 73
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 1,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [
+    {
+     "at": [
+      38.6,
+      27.125
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 0.01,
+     "refs": [
+      "C5",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    }
+   ],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 2
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 2
+  }
+ },
+ "runs_r5/rp2040_min/E_sonnet": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 57
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 34
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 34
+  }
+ },
+ "runs_r5_example/rs485_node/E_opus": {
+  "circuit": "rs485_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 35
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 45
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r6/afe4ch/E_fable": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 30
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r6/afe4ch/E_opus": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 26
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r6/afe4ch/E_sonnet": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 37
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r6/daq_node/E_fable": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.56/0.3": 2,
+    "0.6/0.3": 8,
+    "0.645/0.3": 111,
+    "0.8/0.4": 2
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 4
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 4
+  }
+ },
+ "runs_r6/daq_node/E_opus": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.6/0.3": 8,
+    "0.645/0.3": 128,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 1
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 1
+  }
+ },
+ "runs_r6/daq_node/E_sonnet": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.6/0.3": 4,
+    "0.645/0.3": 107,
+    "0.8/0.4": 4
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 1
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 1
+  }
+ },
+ "runs_r6/rp2040_min/E_fable": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 11,
+    "0.645/0.3": 66,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 3
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 3
+  }
+ },
+ "runs_r6/rp2040_min/E_opus": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.56/0.3": 2,
+    "0.6/0.3": 26,
+    "0.645/0.3": 72,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 3
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 3
+  }
+ },
+ "runs_r6/rp2040_min/E_sonnet": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 2,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 42
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 1,
+   "pairs": [
+    [
+     "C13",
+     "C5"
+    ]
+   ],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 2,
+    "drc_errors": 1,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [
+    {
+     "at": [
+      43.335,
+      25.685
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 0.13,
+     "refs": [
+      "C10",
+      "U2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      45.925,
+      23.075
+     ],
+     "class": "real",
+     "depth_mm": 0.01,
+     "refs": [
+      "C13",
+      "C5"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    }
+   ],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {
+     "courtyards_overlap": 1
+    },
+    "errors": 1,
+    "listed_above": 1,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 1,
+   "netlist_exact": true,
+   "unconnected": 43
+  },
+  "refilled": {
+   "drc_errors": 1,
+   "project_rules": true,
+   "unconnected": 43
+  }
+ },
+ "runs_r7/afe4ch/E_fable": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 28,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r7/afe4ch/E_opus": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 1,
+    "0.645/0.3": 36
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r7/afe4ch/E_sonnet": {
+  "circuit": "afe4ch",
+  "columns": {
+   "fab.violations": 1,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 26
+   },
+   "violations": [
+    {
+     "message": "0.1mm routed trace < 0.127mm fab minimum",
+     "minimum": 0.127,
+     "requested": 0.1,
+     "rule": "routed trace",
+     "severity": "error"
+    }
+   ]
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 42
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 3,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 3,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r7/daq_node/E_fable": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.6/0.3": 2,
+    "0.645/0.3": 124,
+    "0.8/0.4": 1
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 2
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 2
+  }
+ },
+ "runs_r7/daq_node/E_opus": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.645/0.3": 120,
+    "0.8/0.4": 5
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r7/daq_node/E_sonnet": {
+  "circuit": "daq_node",
+  "columns": {
+   "fab.violations": 16,
+   "placement.courtyard_overlaps": 7,
+   "placement.pad_conflicts": 1
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_4layer",
+   "vias_size_drill": {
+    "0.25/0.15": 3,
+    "0.3/0.15": 12,
+    "0.5/0.3": 130
+   },
+   "violations": [
+    {
+     "message": "0.0889mm routed trace < 0.127mm fab minimum",
+     "minimum": 0.127,
+     "requested": 0.0889,
+     "rule": "routed trace",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    },
+    {
+     "message": "0.15mm routed via drill < 0.2mm fab minimum",
+     "minimum": 0.2,
+     "requested": 0.15,
+     "rule": "routed via drill",
+     "severity": "error"
+    }
+   ]
+  },
+  "kicad_courtyards": {
+   "count": 7,
+   "pairs": [
+    [
+     "C1",
+     "C6"
+    ],
+    [
+     "C22",
+     "L1"
+    ],
+    [
+     "C23",
+     "L1"
+    ],
+    [
+     "J1",
+     "R2"
+    ],
+    [
+     "J1",
+     "R3"
+    ],
+    [
+     "J2",
+     "SW2"
+    ],
+    [
+     "L1",
+     "R20"
+    ]
+   ],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 7,
+    "drc_errors": 9,
+    "outside_outline": 1,
+    "pad_conflicts": 1,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [
+    {
+     "at": [
+      79.49,
+      5.24
+     ],
+     "class": "real",
+     "depth_mm": 0.98,
+     "refs": [
+      "C22",
+      "L1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      49.0,
+      51.0
+     ],
+     "class": "real",
+     "depth_mm": 0.46,
+     "refs": [
+      "C1",
+      "C6"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      80.5,
+      11.135
+     ],
+     "class": "real",
+     "depth_mm": 0.23,
+     "refs": [
+      "C23",
+      "L1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      84.885,
+      11.135
+     ],
+     "class": "real",
+     "depth_mm": 0.23,
+     "refs": [
+      "L1",
+      "R20"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      28.0,
+      9.04
+     ],
+     "class": "real",
+     "depth_mm": 0.04,
+     "refs": [
+      "J1",
+      "R2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      20.0,
+      9.04
+     ],
+     "class": "real",
+     "depth_mm": 0.04,
+     "refs": [
+      "J1",
+      "R3"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      65.76,
+      55.925
+     ],
+     "class": "real",
+     "depth_mm": 0.02,
+     "refs": [
+      "J2",
+      "SW2"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    }
+   ],
+   "courtyard_sources": {
+    "file": 89
+   },
+   "drc": {
+    "by_kind": {
+     "clearance": 2,
+     "courtyards_overlap": 7
+    },
+    "errors": 9,
+    "listed_above": 8,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": [
+    {
+     "at": [
+      49.0,
+      51.0
+     ],
+     "gap_mm": 0.05,
+     "kind": "clearance",
+     "nets": [
+      "GND",
+      "+3V3"
+     ],
+     "pads": [
+      "C1.2",
+      "C6.1"
+     ]
+    }
+   ]
+  },
+  "recorded": {
+   "drc_errors": 795,
+   "netlist_exact": false,
+   "unconnected": 3
+  },
+  "refilled": {
+   "drc_errors": 795,
+   "project_rules": true,
+   "unconnected": 3
+  }
+ },
+ "runs_r7/rp2040_min/E_fable": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.645/0.3": 60,
+    "0.8/0.4": 4
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 0,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r7/rp2040_min/E_opus": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 2,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 1,
+    "0.645/0.3": 64,
+    "0.8/0.4": 4
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 2,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [
+    {
+     "at": [
+      39.125,
+      15.1
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 0.01,
+     "refs": [
+      "C11",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    },
+    {
+     "at": [
+      39.125,
+      22.9
+     ],
+     "class": "bbox_artefact",
+     "depth_mm": 0.01,
+     "refs": [
+      "C7",
+      "U1"
+     ],
+     "sources": [
+      "file",
+      "file"
+     ]
+    }
+   ],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 0
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 0
+  }
+ },
+ "runs_r7/rp2040_min/E_sonnet": {
+  "circuit": "rp2040_min",
+  "columns": {
+   "fab.violations": 0,
+   "placement.courtyard_overlaps": 0,
+   "placement.pad_conflicts": 0
+  },
+  "fab": {
+   "error": null,
+   "profile": "jlcpcb_2layer",
+   "vias_size_drill": {
+    "0.6/0.3": 107
+   },
+   "violations": []
+  },
+  "kicad_courtyards": {
+   "count": 0,
+   "pairs": [],
+   "project_severity": "default"
+  },
+  "placement": {
+   "counts": {
+    "courtyard_overlaps": 0,
+    "drc_errors": 0,
+    "outside_outline": 1,
+    "pad_conflicts": 0,
+    "pth_in_courtyard": 0
+   },
+   "courtyard_overlaps": [],
+   "courtyard_sources": {
+    "file": 40
+   },
+   "drc": {
+    "by_kind": {},
+    "errors": 0,
+    "listed_above": 0,
+    "ran": true
+   },
+   "error": null,
+   "pad_conflicts": []
+  },
+  "recorded": {
+   "drc_errors": 0,
+   "netlist_exact": true,
+   "unconnected": 10
+  },
+  "refilled": {
+   "drc_errors": 0,
+   "project_rules": true,
+   "unconnected": 10
+  }
+ }
+}

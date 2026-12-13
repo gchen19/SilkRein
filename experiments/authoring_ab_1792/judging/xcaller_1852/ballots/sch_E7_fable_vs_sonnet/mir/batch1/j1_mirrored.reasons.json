@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "LEFT has fewer collisions and a clearer layout: its decoupling row and its flash, crystal and USB blocks are legible, with only localized overlaps around U4. RIGHT has heavily overlapping GPIO labels stacked near J3 and J4, a jumbled USB/ESD area with overlapping net names, tiny cramped parts around the crystal and R5/R4, and long wires crossing the sheet to SWD.",
+ "b1_pair_02": "The two drawings look essentially identical in placement, labelling and wiring, with the same overlaps (e.g. around U4 and the crystal) on both sides, so neither communicates the circuit better.",
+ "b1_pair_03": "Both drawings use essentially the same layout and component placement, with matching text crowding in the op-amp and ADC areas, so neither communicates the circuit noticeably better.",
+ "b1_pair_04": "RIGHT has long diagonal wires criss-crossing the sheet, scattered parts, and overlapping text, all of which mislead about connectivity. LEFT is compact and organized into functional blocks, with only minor crowding.",
+ "b1_pair_05": "Both drawings have text collisions. RIGHT's are worse for connectivity: the AIN2_RAW net label sits on top of J1's pin labels, the 4.7k values lie on the SDA wire, and a long detour wire runs from C2 to C10. LEFT keeps each channel as a clean, separated block with fewer ambiguous overlaps.",
+ "b1_pair_06": "The two drawings look identical: same placement, wiring, labels and overlaps. Neither has a meaningful advantage in connectivity clarity, legibility or organisation."
+}

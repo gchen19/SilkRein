@@ -1,0 +1,204 @@
+[IBIS_Ver]      5.1
+[Comment Char] !_char
+!************************************************************************
+! Hand-written IBIS file for kicad_mcp's parser tests (#2593).
+! NOT a vendor model and not a model of any real part. It exists to carry
+! the keywords the reader names instead of modelling: [External Model],
+! [Algorithmic Model], [Add Submodel] / [Submodel], [Driver Schedule],
+! series elements, a package model - and a few syntax corners: a changed
+! comment character, [Pin] R/L/C columns in a different order, keywords
+! spelled with underscores and in upper case, NA columns.
+!************************************************************************
+[File Name]     hw_unsupported.ibs
+[File Rev]      1.0
+[Date]          2026-11-10
+[Source]        Hand-written for kicad_mcp tests.
+[Notes]         The | character is ordinary text in this file.
+[Disclaimer]    Test data only. Do not use for design.
+[Copyright]     Released with the kicad_mcp test suite.
+!
+[Component]     HW_MIXED
+[Manufacturer]  kicad_mcp tests
+[Package]
+R_pkg          0.1        NA         NA
+L_pkg          2n         NA         NA
+C_pkg          0.4p       NA         NA
+!
+[Pin]  signal_name  model_name  L_pin   R_pin   C_pin
+A1     TX           EXT_DRV     1.5nH   90m     0.25pF
+A2     SER_TX       AMI_TX      1.5nH   90m     0.25pF
+A3     SDA          OD_OUT      1.6nH   95m     0.30pF
+A4     RX           IN_DCLAMP   1.6nH   95m     0.30pF
+A5     SW_A         SER_R
+A6     SW_B         SER_R
+A7     TERM_IN      TERM50
+A8     STAGED       SCHED_OUT
+B1     VDD          POWER
+B2     VSS          GND
+!
+[Package Model] hw_mixed_pkg
+[Pin Mapping]  pulldown_ref  pullup_ref
+A1             VSSBUS        VDDBUS
+B1             NC            VDDBUS
+B2             VSSBUS        NC
+[Series Pin Mapping]  pin_2  model_name  function_table_group
+A5                    A6     SER_R
+!
+!------------------------------------------------------------------------
+[Model]         EXT_DRV
+Model_type      Output
+C_comp          1.2pF      1.0pF      1.4pF
+[Voltage Range]         1.8      1.7      1.9
+[Pulldown]
+  -1.8    -36m     -30m     -42m
+   0.0     0.0      0.0      0.0
+   1.8     36m      30m      42m
+   3.6     72m      60m      84m
+[Pullup]
+  -1.8     36m      30m      42m
+   0.0     0.0      0.0      0.0
+   1.8    -36m     -30m     -42m
+   3.6    -72m     -60m     -84m
+[Ramp]
+dV/dt_r   0.54/0.10n   0.51/0.14n   0.57/0.08n
+dV/dt_f   0.54/0.10n   0.51/0.14n   0.57/0.08n
+[External Model]
+Language SPICE
+Corner Typ  ext_drv.sp  ext_drv_typ
+Corner Min  ext_drv.sp  ext_drv_min
+Corner Max  ext_drv.sp  ext_drv_max
+Ports A_signal my_drive my_enable A_puref A_pdref
+D_to_A D_drive my_drive A_pdref A_puref 0.0 1.8 0.9 50p Typ
+[End External Model]
+!
+!------------------------------------------------------------------------
+[Model]         AMI_TX
+Model_type      Output
+C_comp          0.5pF      0.4pF      0.6pF
+[Voltage Range]         1.0      0.95     1.05
+[Pulldown]
+  -1.0    -20m     -19m     -21m
+   0.0     0.0      0.0      0.0
+   1.0     20m      19m      21m
+   2.0     40m      38m      42m
+[Pullup]
+  -1.0     20m      19m      21m
+   0.0     0.0      0.0      0.0
+   1.0    -20m     -19m     -21m
+   2.0    -40m     -38m     -42m
+[Ramp]
+dV/dt_r   0.30/20p   0.28/26p   0.32/16p
+dV/dt_f   0.30/20p   0.28/26p   0.32/16p
+[Algorithmic Model]
+Executable Linux_gcc4.1.2_64  hw_tx_x86_64.so  hw_tx.ami
+Executable Windows_VisualStudio_64  hw_tx_x64.dll  hw_tx.ami
+[End Algorithmic Model]
+!
+!------------------------------------------------------------------------
+[Model]         OD_OUT
+Model_type      Open_drain
+C_comp          4.0pF      3.5pF      4.5pF
+[Voltage_Range]         3.3      3.0      3.6
+[PULLDOWN]
+  -3.3    -66m     -50m     -80m
+   0.0     0.0      0.0      0.0
+   3.3     66m      50m      80m
+   6.6     99m      75m      120m
+[GND_Clamp]
+  -3.3    -400m    NA       NA
+  -0.6     0.0     NA       NA
+   6.6     0.0     NA       NA
+[Ramp]
+dV/dt_r   NA           NA           NA
+dV/dt_f   1.2/0.8n     1.0/1.1n     1.4/0.6n
+R_load = 1k
+!
+!------------------------------------------------------------------------
+[Model]         IN_DCLAMP
+Model_type      Input
+Vinl = 0.8
+Vinh = 2.0
+C_comp          2.2pF      1.8pF      2.6pF
+[Add Submodel]
+DYN_CLAMP       Non-Driving
+[Voltage Range]         3.3      3.0      3.6
+[GND Clamp]
+  -3.3    -400m    -350m    -450m
+  -0.6     0.0      0.0      0.0
+   6.6     0.0      0.0      0.0
+[POWER Clamp]
+  -3.3     400m     350m     450m
+  -0.6     0.0      0.0      0.0
+   3.3     0.0      0.0      0.0
+!
+!------------------------------------------------------------------------
+[Model]         SER_R
+Model_type      Series
+C_comp          0.3pF      0.2pF      0.4pF
+[Voltage Range]         3.3      3.0      3.6
+[R Series]              22       20       24
+!
+!------------------------------------------------------------------------
+[Model]         TERM50
+Model_type      Terminator
+C_comp          1.0pF      0.8pF      1.2pF
+[Voltage Range]         3.3      3.0      3.6
+[Rgnd]                  100      95       105
+[Rpower]                100      95       105
+!
+!------------------------------------------------------------------------
+[Model]         SCHED_OUT
+Model_type      Output
+C_comp          2.0pF      1.6pF      2.4pF
+[Voltage Range]         3.3      3.0      3.6
+[Driver Schedule]
+! Model_name   Rise_on_dly  Rise_off_dly  Fall_on_dly  Fall_off_dly
+  STAGE_A      0.0ns        NA            0.0ns        NA
+  STAGE_B      0.5ns        NA            0.5ns        NA
+[Pulldown]
+  -3.3    -165m    -132m    -198m
+   0.0     0.0      0.0      0.0
+   3.3     165m     132m     198m
+   6.6     330m     264m     396m
+[Pullup]
+  -3.3     165m     132m     198m
+   0.0     0.0      0.0      0.0
+   3.3    -165m    -132m    -198m
+   6.6    -330m    -264m    -396m
+[Ramp]
+dV/dt_r   1.41/0.30n   1.20/0.40n   1.60/0.22n
+dV/dt_f   1.41/0.30n   1.20/0.40n   1.60/0.22n
+[ISSO PU]
+  -3.3    10m      8m       12m
+   3.3    12m      10m      14m
+!
+!------------------------------------------------------------------------
+! A [Submodel] has I-V tables of its own. They must not be read into the
+! [Model] that happens to precede it.
+[Submodel]      DYN_CLAMP
+Submodel_type   Dynamic_clamp
+[GND Pulse Table]
+   0.0n    0        0        0
+   1.0n    -50m     -40m     -60m
+[GND Clamp]
+  -3.3    -900m    -900m    -900m
+   0.0     0.0      0.0      0.0
+!
+[Define Package Model]  hw_mixed_pkg
+[Manufacturer]          kicad_mcp tests
+[OEM]                   none
+[Description]           two-pin placeholder
+[Number Of Pins]        2
+[Pin Numbers]
+A1
+A2
+[Model Data]
+[Resistance Matrix]     Banded_matrix
+[Bandwidth]             0
+[Row]                   A1
+0.1
+[Row]                   A2
+0.1
+[End Model Data]
+[End Package Model]
+[End]

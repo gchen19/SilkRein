@@ -1,0 +1,26 @@
+{
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_clearance": 0.1,
+        "min_track_width": 0.1,
+        "min_through_hole_diameter": 0.2,
+        "min_via_diameter": 0.4,
+        "min_hole_to_hole": 0.2,
+        "min_hole_clearance": 0.1,
+        "min_annular_width": 0.05
+      }
+    }
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "name": "Default",
+        "track_width": 0.15,
+        "clearance": 0.15,
+        "via_diameter": 0.45,
+        "via_drill": 0.2
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+ "b1_pair_02": "RIGHT leaves the RUN switch (SW2) and R8 net unrouted on F.Cu: the pads sit isolated with no track to the via. LEFT completes that connection, and the two boards are otherwise essentially identical.",
+ "b1_pair_03": "The boards are nearly identical. The difference is the SWD routing. RIGHT runs both SWD traces as clean, continuous F.Cu tracks into the header. LEFT breaks them into many short segments that hop between layers through a chain of extra vias near the SWD connector, which is messy, adds needless vias and risks broken connections.",
+ "b1_pair_09": "Both sides use the same placement, the same routing on every layer and the same four-layer stackup, and no meaningful difference between them is visible.",
+ "b1_pair_11": "The boards are almost identical, but RIGHT places the 100nF decoupling cap C5 right beside U1's supply pins. LEFT leaves it up near SW1/USB, far from the MCU, which gives a longer, worse decoupling loop.",
+ "b1_pair_12": "The boards are nearly identical, except that RIGHT has moved a 100nF decoupling cap (C5) away from the MCU to near the GPIO header, with longer via-connected routing. LEFT keeps that cap tight against U1's supply pins.",
+ "b1_pair_13": "LEFT keeps the 12 MHz crystal and its 15 pF load caps tight to U1. RIGHT moves the crystal further down, away from the MCU, so its connections become long runs routed on B.Cu through extra vias. Everything else is essentially the same."
+}

@@ -1,0 +1,953 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-09-29T01:57:58",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "key": "silk_over_copper"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "schematic_parity": [
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C1",
+                    "pos": {
+                        "x": 14.0,
+                        "y": 11.0
+                    },
+                    "uuid": "3f1d5057-1db2-5a62-b154-64aa20f6837d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C2",
+                    "pos": {
+                        "x": 48.0,
+                        "y": 13.5
+                    },
+                    "uuid": "16c1b373-5ef5-5565-b08d-9ca4cdec5c8d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C3",
+                    "pos": {
+                        "x": 14.0,
+                        "y": 18.0
+                    },
+                    "uuid": "28eca4c5-1cfc-507e-a335-0b6381049484"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C4",
+                    "pos": {
+                        "x": 48.0,
+                        "y": 18.5
+                    },
+                    "uuid": "ded2380a-c247-5f73-9e7d-c8257d35d14f"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C5",
+                    "pos": {
+                        "x": 14.0,
+                        "y": 25.0
+                    },
+                    "uuid": "1ad917f9-1397-5bcf-acb0-010e0ccefe20"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C6",
+                    "pos": {
+                        "x": 48.0,
+                        "y": 23.5
+                    },
+                    "uuid": "04c1bb00-d4f0-580c-82f3-e5f4196c3ce0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C7",
+                    "pos": {
+                        "x": 14.0,
+                        "y": 32.0
+                    },
+                    "uuid": "8142e577-1500-5526-bda2-cc88c2af1699"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C8",
+                    "pos": {
+                        "x": 48.0,
+                        "y": 28.5
+                    },
+                    "uuid": "243ed902-91f6-5d2c-aeea-f6aee9586b31"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C9",
+                    "pos": {
+                        "x": 25.0,
+                        "y": 19.5
+                    },
+                    "uuid": "108c77d7-7a32-5a87-8e7b-d3d37f3a0356"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C10",
+                    "pos": {
+                        "x": 58.5,
+                        "y": 24.0
+                    },
+                    "uuid": "00140b38-7744-5247-932b-4c706b032159"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C11",
+                    "pos": {
+                        "x": 47.0,
+                        "y": 8.0
+                    },
+                    "uuid": "aa077400-04aa-5998-9593-be51f081d582"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C12",
+                    "pos": {
+                        "x": 47.0,
+                        "y": 4.0
+                    },
+                    "uuid": "564c77d0-ba0f-5666-b86c-6866ec2e3870"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint D1",
+                    "pos": {
+                        "x": 52.0,
+                        "y": 36.0
+                    },
+                    "uuid": "39a49ebd-4a15-53ed-8868-9f09fbec18e8"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint D2",
+                    "pos": {
+                        "x": 19.0,
+                        "y": 9.0
+                    },
+                    "uuid": "ed972a09-b25f-5e30-9008-305f46e8f7e7"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint D3",
+                    "pos": {
+                        "x": 19.0,
+                        "y": 16.0
+                    },
+                    "uuid": "33b562e3-036f-5a51-9675-b47f58a2246e"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint D4",
+                    "pos": {
+                        "x": 19.0,
+                        "y": 23.0
+                    },
+                    "uuid": "a2961e5c-fdb3-552c-8c2d-350b031d785a"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint D5",
+                    "pos": {
+                        "x": 19.0,
+                        "y": 30.0
+                    },
+                    "uuid": "75c49ce3-ddb8-5a66-9f09-e85f70038349"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 3.5,
+                        "y": 14.92
+                    },
+                    "uuid": "f35bcf8a-de2e-5122-b124-292c06e499b1"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 63.0,
+                        "y": 15.92
+                    },
+                    "uuid": "9cc49f9a-01fb-5503-9da8-a7f437024dd0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R1",
+                    "pos": {
+                        "x": 10.0,
+                        "y": 9.0
+                    },
+                    "uuid": "6cd00e16-e6a6-5611-b4e0-d4fa95010f61"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R2",
+                    "pos": {
+                        "x": 28.0,
+                        "y": 11.5
+                    },
+                    "uuid": "d41234b1-97cc-5e76-96e1-498c372a27b0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R3",
+                    "pos": {
+                        "x": 24.5,
+                        "y": 13.5
+                    },
+                    "uuid": "4b4a982a-a9d0-5a26-b8b1-b96fb23b3a9b"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R4",
+                    "pos": {
+                        "x": 44.0,
+                        "y": 12.0
+                    },
+                    "uuid": "9ca91ae2-0e99-5ecb-acf3-71f6c755544d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R5",
+                    "pos": {
+                        "x": 10.0,
+                        "y": 16.0
+                    },
+                    "uuid": "fbc6e4fa-5736-5a5f-a5ba-f6300d9fa15d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R6",
+                    "pos": {
+                        "x": 28.0,
+                        "y": 27.5
+                    },
+                    "uuid": "cf96a201-50a7-5eeb-86b2-b50ea711a9eb"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R7",
+                    "pos": {
+                        "x": 24.5,
+                        "y": 25.5
+                    },
+                    "uuid": "7467bc2b-d8b3-5af3-a760-3ca41cef6956"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R8",
+                    "pos": {
+                        "x": 44.0,
+                        "y": 17.0
+                    },
+                    "uuid": "acb65f50-b97b-56cf-b329-b7165cc8fc67"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R9",
+                    "pos": {
+                        "x": 10.0,
+                        "y": 23.0
+                    },
+                    "uuid": "96f07717-1f4b-5b95-a0ef-da4af66eb37a"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R10",
+                    "pos": {
+                        "x": 34.0,
+                        "y": 27.5
+                    },
+                    "uuid": "fa1da1ef-90ec-539f-be58-66a1806da0ad"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R11",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 25.5
+                    },
+                    "uuid": "b697b604-afe3-50e2-b894-2492321f82f0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R12",
+                    "pos": {
+                        "x": 44.0,
+                        "y": 22.0
+                    },
+                    "uuid": "6ae69029-6c49-5d8d-b992-98a17ebc2e8e"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R13",
+                    "pos": {
+                        "x": 10.0,
+                        "y": 30.0
+                    },
+                    "uuid": "296fd56f-6d4c-5266-bcd1-48053d5e106f"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R14",
+                    "pos": {
+                        "x": 34.0,
+                        "y": 11.5
+                    },
+                    "uuid": "6e6b8f8a-8071-56e1-84bc-00cc7bfbdd97"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R15",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 13.5
+                    },
+                    "uuid": "9314ede3-de58-5462-983f-a3017cda0a0e"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R16",
+                    "pos": {
+                        "x": 44.0,
+                        "y": 27.0
+                    },
+                    "uuid": "32eeadfa-da12-539f-8d41-7126b6a0c224"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R17",
+                    "pos": {
+                        "x": 48.0,
+                        "y": 36.0
+                    },
+                    "uuid": "f2a96e4d-acf0-58c8-9c4f-a8ee120b4ab0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R18",
+                    "pos": {
+                        "x": 58.5,
+                        "y": 29.5
+                    },
+                    "uuid": "beeae3c0-8614-5fcc-90dc-75fff369ebae"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R19",
+                    "pos": {
+                        "x": 58.5,
+                        "y": 32.0
+                    },
+                    "uuid": "9fa8f28a-7fe2-5587-ad4b-70b889665f5e"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R20",
+                    "pos": {
+                        "x": 58.5,
+                        "y": 34.5
+                    },
+                    "uuid": "f2882c76-1e41-58cc-bf26-fecb291d1e48"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint U1",
+                    "pos": {
+                        "x": 31.0,
+                        "y": 19.5
+                    },
+                    "uuid": "06067f90-ef76-5a6e-a586-8612ec54d1f2"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint U2",
+                    "pos": {
+                        "x": 54.0,
+                        "y": 21.0
+                    },
+                    "uuid": "2d3b5fdf-44a1-569e-807a-68708b83cb51"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Subsystem' in footprint",
+            "items": [
+                {
+                    "description": "Footprint U3",
+                    "pos": {
+                        "x": 55.0,
+                        "y": 6.5
+                    },
+                    "uuid": "2dd0120e-93d3-56c0-876c-119e2ea2d8ee"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        }
+    ],
+    "source": "afe4ch.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of R19",
+                    "pos": {
+                        "x": 58.5,
+                        "y": 30.57
+                    },
+                    "uuid": "01e4eca2-1c97-4483-924e-2b695c5edde9"
+                },
+                {
+                    "description": "Segment of R18 on F.Silkscreen",
+                    "pos": {
+                        "x": 58.262742,
+                        "y": 30.0225
+                    },
+                    "uuid": "7f68f7d5-5769-411d-8cf2-f8da6854a198"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of R20",
+                    "pos": {
+                        "x": 58.5,
+                        "y": 33.07
+                    },
+                    "uuid": "7853ecea-29f0-435e-bbb8-682294aacf91"
+                },
+                {
+                    "description": "Segment of R19 on F.Silkscreen",
+                    "pos": {
+                        "x": 58.262742,
+                        "y": 32.5225
+                    },
+                    "uuid": "bb265f6c-eda9-4b74-9312-645dae45682c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C6 on F.Silkscreen",
+                    "pos": {
+                        "x": 48.51,
+                        "y": 23.35942
+                    },
+                    "uuid": "3742b2eb-d8a0-4aa0-a0cc-b4630d59baaf"
+                },
+                {
+                    "description": "Reference field of C6",
+                    "pos": {
+                        "x": 49.43,
+                        "y": 23.5
+                    },
+                    "uuid": "567cf664-bb23-488e-9af3-5dafe3c9e39e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C4",
+                    "pos": {
+                        "x": 49.43,
+                        "y": 18.5
+                    },
+                    "uuid": "b35a495f-85a1-4e71-867d-456f8817cfb1"
+                },
+                {
+                    "description": "Segment of C4 on F.Silkscreen",
+                    "pos": {
+                        "x": 48.51,
+                        "y": 18.35942
+                    },
+                    "uuid": "e8455e20-e927-4b3f-a9ec-773707bd2dea"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C2",
+                    "pos": {
+                        "x": 49.43,
+                        "y": 13.5
+                    },
+                    "uuid": "823dc1c5-f823-4bb8-b9ec-d3f596e2903d"
+                },
+                {
+                    "description": "Segment of C2 on F.Silkscreen",
+                    "pos": {
+                        "x": 48.51,
+                        "y": 13.35942
+                    },
+                    "uuid": "c661f071-bd90-4f22-8759-e9d4048eda5a"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C3 on F.Silkscreen",
+                    "pos": {
+                        "x": 14.51,
+                        "y": 17.85942
+                    },
+                    "uuid": "c78875da-bd4a-47ce-b35f-95da51cc7a18"
+                },
+                {
+                    "description": "Reference field of C3",
+                    "pos": {
+                        "x": 15.43,
+                        "y": 18.0
+                    },
+                    "uuid": "cdc8ea30-a259-4737-aa5e-003666b2ae80"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C1 on F.Silkscreen",
+                    "pos": {
+                        "x": 14.51,
+                        "y": 10.85942
+                    },
+                    "uuid": "0092487a-b64b-4e9b-9912-a3d85d053955"
+                },
+                {
+                    "description": "Reference field of C1",
+                    "pos": {
+                        "x": 15.43,
+                        "y": 11.0
+                    },
+                    "uuid": "aef7e770-7711-495a-ad8a-44c0d5210dc3"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C12 on F.Silkscreen",
+                    "pos": {
+                        "x": 46.265,
+                        "y": 4.261252
+                    },
+                    "uuid": "420e481c-98f1-499b-b0aa-3a116fa63502"
+                },
+                {
+                    "description": "Reference field of C12",
+                    "pos": {
+                        "x": 45.32,
+                        "y": 4.0
+                    },
+                    "uuid": "757cf250-ef67-4b4b-80bc-d960563d736b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C11 on F.Silkscreen",
+                    "pos": {
+                        "x": 46.265,
+                        "y": 8.261252
+                    },
+                    "uuid": "07ee46c4-c684-4c8d-a73f-1f29c4ca3b8f"
+                },
+                {
+                    "description": "Reference field of C11",
+                    "pos": {
+                        "x": 45.32,
+                        "y": 8.0
+                    },
+                    "uuid": "3d5cd57d-646c-4f2b-9221-5eac04808bd4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C5",
+                    "pos": {
+                        "x": 15.43,
+                        "y": 25.0
+                    },
+                    "uuid": "734b0d2e-d577-4f6e-bdb9-d8072cb6ab83"
+                },
+                {
+                    "description": "Segment of C5 on F.Silkscreen",
+                    "pos": {
+                        "x": 14.51,
+                        "y": 24.85942
+                    },
+                    "uuid": "fd3d261e-5b60-4d3d-b97c-6650a88102c4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C7",
+                    "pos": {
+                        "x": 15.43,
+                        "y": 32.0
+                    },
+                    "uuid": "3da22303-f34f-4271-81c2-03b6292a64f7"
+                },
+                {
+                    "description": "Segment of C7 on F.Silkscreen",
+                    "pos": {
+                        "x": 14.51,
+                        "y": 31.85942
+                    },
+                    "uuid": "5d1ffa44-3b30-4abb-84c6-d0fbc17fc3ee"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C8",
+                    "pos": {
+                        "x": 49.43,
+                        "y": 28.5
+                    },
+                    "uuid": "05ed76c0-fd5c-4753-97c2-980debe2f520"
+                },
+                {
+                    "description": "Segment of C8 on F.Silkscreen",
+                    "pos": {
+                        "x": 48.51,
+                        "y": 28.35942
+                    },
+                    "uuid": "c284865e-053c-4e06-a8b5-9382756326ca"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        }
+    ]
+}

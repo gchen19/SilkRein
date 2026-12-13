@@ -1,0 +1,151 @@
+{
+  "_comment": "I2C PULL-UP PAIR (#391, reachability form): MCU SDA/SCL (#385 'i2c' role) shared with a peripheral connector J1 - the pull-ups hang on the BUS nets, recognized by reachability to the role pins, not adjacency to the MCU (#391's scoping constraint: pulls often live at the peripheral). R1/R2 are the EQUAL-VALUED pair to one rail (value equality + role anchor = the discriminator vs SPI idle pulls / strap pairs / CAN bias). Cdec is J1's decap (decoupler-owned).",
+  "_lib_symbols": {
+    "MCUI_SYM:MCUI": "\t(symbol \"MCUI_SYM:MCUI\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"MCUI\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"MCUI_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 10.16)\n\t\t\t\t(end 7.62 -10.16)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"MCUI_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SDA\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 10.16 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SCL\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 12.7 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDD\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"98\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -12.7 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"99\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)"
+  },
+  "parts": [
+    {
+      "ref": "C1",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "i2c",
+      "sheet": "main",
+      "at_mm": [
+        150.0,
+        84.0
+      ],
+      "purpose": "peripheral decap."
+    },
+    {
+      "ref": "J1",
+      "value": "OLED_I2C",
+      "symbol": "Connector_Generic:Conn_01x04",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+      "subsystem": "i2c",
+      "sheet": "main",
+      "at_mm": [
+        162.0,
+        96.0
+      ],
+      "purpose": "I2C peripheral header (VCC/SDA/SCL/GND; GND on the end pin + the x=162 seed measured (0,0,0,2) vs a glyph-pierce HARD with GND mid-column)."
+    },
+    {
+      "ref": "R1",
+      "value": "4k7",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "i2c",
+      "sheet": "main",
+      "at_mm": [
+        134.0,
+        84.0
+      ],
+      "purpose": "SDA pull-up (UM10204: 4k7 @ 100kHz)."
+    },
+    {
+      "ref": "R2",
+      "value": "4k7",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "i2c",
+      "sheet": "main",
+      "at_mm": [
+        140.0,
+        84.0
+      ],
+      "purpose": "SCL pull-up, same value as R1."
+    },
+    {
+      "ref": "U1",
+      "value": "MCUI",
+      "symbol": "MCUI_SYM:MCUI",
+      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+      "subsystem": "i2c",
+      "sheet": "main",
+      "at_mm": [
+        112.0,
+        96.0
+      ],
+      "purpose": "MCU; pads 3/4 carry #385 role i2c by name (SDA/SCL)."
+    }
+  ],
+  "nets": [
+    {
+      "name": "+3V3",
+      "nodes": [
+        [
+          "U1",
+          "98"
+        ],
+        [
+          "J1",
+          "1"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "99"
+        ],
+        [
+          "J1",
+          "4"
+        ],
+        [
+          "C1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "SDA",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "J1",
+          "2"
+        ],
+        [
+          "R1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "SCL",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "J1",
+          "3"
+        ],
+        [
+          "R2",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

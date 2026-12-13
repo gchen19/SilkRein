@@ -1,0 +1,1109 @@
+"""KiCad IPC API client (slice c).
+
+Prerequisites:
+  - KiCad 9+ running with the PCB Editor open on the target project.
+  - ``api.enable_server: true`` in ``kicad_common.json``:
+      macOS: ~/Library/Preferences/kicad/<version>/kicad_common.json
+  - ``pip install kicad-python`` (the official IPC client, imports as ``kipy``).
+
+All entry points return plain dicts so they're JSON-serializable for MCP.
+
+Mutation pattern: every mutating call writes the in-memory board to a temp
+``.kicad_pcb`` (via ``board.get_as_string()``) before and after the commit,
+runs ``kicad-cli pcb drc`` on each, and returns a structured delta. This
+avoids modifying the user's on-disk project files.
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+import threading
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Optional
+
+from .cli import KiCadCli
+from .drc import DRC_COULD_NOT_RUN
+from .unrun_check import CHECK_ERROR_KEY, check_error, mark
+
+
+@dataclass
+class _BatchState:
+    """In-flight batch: one kipy commit + per-op echoes + snapshot DRC."""
+    board: Any
+    commit: Any
+    cli: KiCadCli
+    workdir: Path
+    label: str
+    drc_before: Optional[dict] = None
+    operations: list[dict] = field(default_factory=list)
+
+
+_active_batch: Optional[_BatchState] = None
+
+# Serializes the batch lifecycle and every batched mutation. Only one batch may
+# be active per process, and its single kipy client owns one open commit slot —
+# concurrent access (possible once tool bodies run in a worker-thread pool,
+# issue SR-244) would race the check-then-act in ``begin_batch`` and drive the
+# shared commit/connection from two threads. Reentrant so a future nested
+# acquire is safe. The unbatched path opens a fresh connection per call and
+# needs no lock.
+_BATCH_LOCK = threading.RLock()
+
+
+def _check_constraint(
+    ref: str, constraints_path: Optional[str], force: bool, *, op: str,
+    new_x_mm: Optional[float] = None,
+    new_y_mm: Optional[float] = None,
+    new_rotation_deg: Optional[float] = None,
+    new_layer: Optional[str] = None,
+) -> Optional[dict]:
+    """Load constraints if given and return a refusal dict if ``ref`` is fixed.
+
+    Imported lazily so IPC clients without the constraints module aren't
+    penalized. Returns ``None`` (proceed) when no constraints path is set
+    or the ref isn't fixed or ``force=True``.
+
+    The proposed pose (``new_x_mm`` / ``new_y_mm`` / ``new_rotation_deg`` /
+    ``new_layer``) is forwarded to :func:`constraints.refuse_if_fixed` so a
+    move that stays within the ref's recorded tolerance is allowed instead of
+    refused. Omitting the pose preserves the legacy refuse-any-move behavior.
+    """
+    if not constraints_path:
+        return None
+    from . import constraints as _c
+    try:
+        loaded = _c.load_constraints(constraints_path)
+    except _c.ConstraintsSchemaError as exc:
+        return {"ok": False, "reason": f"constraints file invalid: {exc}"}
+    return _c.refuse_if_fixed(
+        loaded, ref, op=op, force=force,
+        new_x_mm=new_x_mm, new_y_mm=new_y_mm,
+        new_rotation_deg=new_rotation_deg, new_layer=new_layer,
+    )
+
+
+def _import_kipy():
+    try:
+        import kipy  # type: ignore
+
+        return kipy
+    except ImportError as exc:
+        raise ImportError(
+            "kicad-python (import name: kipy) is not installed. "
+            "Install with: pip install kicad-python"
+        ) from exc
+
+
+def check() -> dict:
+    """Diagnostic: verify we can connect to a running KiCad's IPC server.
+
+    Always returns a dict; never raises. The MCP tool layer calls this first.
+    """
+    try:
+        kipy = _import_kipy()
+    except ImportError as exc:
+        return {"ok": False, "stage": "import", "reason": str(exc)}
+
+    try:
+        kicad = kipy.KiCad()
+    except Exception as exc:  # nng socket error, env missing, etc.
+        return {
+            "ok": False,
+            "stage": "connect",
+            "reason": (
+                f"{type(exc).__name__}: {exc}. "
+                "Ensure KiCad is running and api.enable_server is true in "
+                "kicad_common.json (then restart KiCad)."
+            ),
+        }
+
+    try:
+        version = str(kicad.get_version())
+    except Exception as exc:
+        return {
+            "ok": False,
+            "stage": "get_version",
+            "reason": f"{type(exc).__name__}: {exc}",
+        }
+
+    board_info: dict[str, Any] = {}
+    try:
+        board = kicad.get_board()
+        board_info = {
+            "connected": True,
+            "filename": getattr(board, "filename", None),
+        }
+    except Exception as exc:
+        board_info = {"connected": False, "reason": str(exc)}
+
+    return {"ok": True, "version": version, "board": board_info}
+
+
+def list_footprints() -> dict:
+    """List footprints on the currently-open board.
+
+    Returns a dict with either ``footprints`` (list of dicts) or ``error``.
+    Field extraction is best-effort — kipy's schema is the source of truth
+    and evolves across KiCad versions, so we probe attributes defensively.
+    """
+    try:
+        kipy = _import_kipy()
+        kicad = kipy.KiCad()
+        board = kicad.get_board()
+    except Exception as exc:
+        return {"ok": False, "reason": f"{type(exc).__name__}: {exc}"}
+
+    out = []
+    for fp in board.get_footprints():
+        out.append(_footprint_summary(fp))
+    return {"ok": True, "count": len(out), "footprints": out}
+
+
+def _footprint_summary(fp) -> dict:
+    """Extract a footprint's headline fields as JSON-safe primitives.
+
+    kipy's schema: fp.reference_field / fp.value_field are ``Field`` objects
+    whose ``.text`` is a ``BoardText`` whose ``.value`` is the actual string.
+    ``fp.layer`` is an int — we resolve it via the ``BoardLayer`` enum for a name.
+    Coordinates are stored internally in nanometers; we also surface mm.
+    """
+    from kipy.board_types import BoardLayer
+
+    def safe(fn, default=None):
+        try:
+            return fn()
+        except Exception:
+            return default
+
+    pos = safe(lambda: fp.position)
+    layer_int = safe(lambda: int(fp.layer))
+    # BoardLayer is a protobuf EnumTypeWrapper (Name/Value), not a stdlib Enum.
+    layer_name = safe(lambda: BoardLayer.Name(layer_int)) if layer_int is not None else None
+
+    x_nm = pos.x if pos is not None else None
+    y_nm = pos.y if pos is not None else None
+
+    return {
+        "reference": safe(lambda: fp.reference_field.text.value),
+        "value": safe(lambda: fp.value_field.text.value),
+        "layer": layer_name,
+        "layer_id": layer_int,
+        "x_nm": x_nm,
+        "y_nm": y_nm,
+        "x_mm": x_nm / 1_000_000 if x_nm is not None else None,
+        "y_mm": y_nm / 1_000_000 if y_nm is not None else None,
+        "rotation_deg": safe(lambda: float(fp.orientation.degrees)),
+    }
+
+
+# --- mutation + DRC delta loop ---
+
+
+def _find_footprint(board, reference: str):
+    for fp in board.get_footprints():
+        try:
+            if fp.reference_field.text.value == reference:
+                return fp
+        except Exception:
+            continue
+    return None
+
+
+def _find_track_by_id(board, track_id: str):
+    for t in board.get_tracks():
+        try:
+            if t.id.value == track_id:
+                return t
+        except Exception:
+            continue
+    return None
+
+
+def _find_via_by_id(board, via_id: str):
+    for v in board.get_vias():
+        try:
+            if v.id.value == via_id:
+                return v
+        except Exception:
+            continue
+    return None
+
+
+def _resolve_layer(layer_name: str) -> int:
+    """Resolve a layer name ("F.Cu", "B.Cu", "BL_F_Cu", ...) to a BoardLayer int."""
+    from kipy.board_types import BoardLayer
+    if hasattr(BoardLayer, layer_name):
+        return getattr(BoardLayer, layer_name)
+    alt = f"BL_{layer_name.replace('.', '_')}"
+    if hasattr(BoardLayer, alt):
+        return getattr(BoardLayer, alt)
+    raise ValueError(f"unknown board layer {layer_name!r}")
+
+
+def _layer_name(layer_int: int) -> str:
+    from kipy.board_types import BoardLayer
+    try:
+        return BoardLayer.Name(layer_int)
+    except Exception:
+        return str(layer_int)
+
+
+def _connect_board():
+    """Shared connect helper. Returns (board, None) or (None, error_dict)."""
+    try:
+        kipy = _import_kipy()
+        kicad = kipy.KiCad()
+        return kicad.get_board(), None
+    except Exception as exc:
+        return None, {"ok": False, "reason": f"{type(exc).__name__}: {exc}"}
+
+
+def _get_board_for_mutation(batched: bool):
+    """Pick the board for a mutation.
+
+    When ``batched=True``, uses the active batch's board — required because one
+    kipy client only owns one commit slot, and mutations must stage into the
+    batch's open commit, not a fresh connection. When ``batched=False``, opens
+    a new connection (the standard one-off path).
+
+    Returns ``(board, error_dict_or_None)``.
+    """
+    if batched:
+        if _active_batch is None:
+            return None, {"ok": False,
+                          "reason": "batched=True but no active batch — call begin_batch first"}
+        return _active_batch.board, None
+    return _connect_board()
+
+
+def _lookup_net(board, name: str):
+    for n in board.get_nets():
+        if n.name == name:
+            return n
+    return None
+
+
+def _project_path(board) -> Optional[Path]:
+    """Resolve the .kicad_pro path for the open board, if available."""
+    try:
+        proj = board.document.project
+        proj_dir = Path(proj.path)
+        candidate = proj_dir / f"{proj.name}.kicad_pro"
+        return candidate if candidate.exists() else None
+    except Exception:
+        return None
+
+
+def _snapshot_and_drc(board, cli: KiCadCli, workdir: Path, label: str) -> dict:
+    """Serialize the in-memory board to a temp .kicad_pcb and run DRC on it.
+
+    Returns the parsed DRC report (or ``{"error": ...}``).
+    """
+    pcb_path = workdir / f"{label}.kicad_pcb"
+    pcb_path.write_text(board.get_as_string())
+
+    # SR-1202: the open project's rules travel with the temp snapshot, through
+    # the shared helper. A board with no project on disk is refused (SR-2410):
+    # save the project, or make one with ensure_project_file.
+    proj_src = _project_path(board)
+    report_path = workdir / f"{label}.drc.json"
+    res = cli.drc(pcb_path, report_path=report_path, schematic_parity=False,
+                  rules_from=proj_src if proj_src is not None else pcb_path)
+    if res.report is None:
+        return {"error": res.stderr or res.stdout, "returncode": res.returncode}
+    return res.report
+
+
+def _violation_key(v: dict) -> str:
+    """Stable identity for a DRC violation, for set-diffing before/after."""
+    return json.dumps(v, sort_keys=True)
+
+
+def _drc_delta(before: dict, after: dict) -> dict:
+    """Compute added/removed/unchanged violation sets + headline counts."""
+    def bucket(report: dict, kind: str) -> list[dict]:
+        return report.get(kind, []) if isinstance(report, dict) else []
+
+    delta: dict[str, Any] = {"by_kind": {}, "totals": {}}
+    for kind in ("violations", "unconnected_items"):
+        before_items = bucket(before, kind)
+        after_items = bucket(after, kind)
+        before_keys = {_violation_key(v): v for v in before_items}
+        after_keys = {_violation_key(v): v for v in after_items}
+
+        added = [after_keys[k] for k in after_keys.keys() - before_keys.keys()]
+        removed = [before_keys[k] for k in before_keys.keys() - after_keys.keys()]
+        unchanged = len(before_keys.keys() & after_keys.keys())
+
+        delta["by_kind"][kind] = {
+            "before_count": len(before_items),
+            "after_count": len(after_items),
+            "added_count": len(added),
+            "removed_count": len(removed),
+            "unchanged_count": unchanged,
+            "added": added,
+            "removed": removed,
+        }
+
+    totals_before = sum(d["before_count"] for d in delta["by_kind"].values())
+    totals_after = sum(d["after_count"] for d in delta["by_kind"].values())
+    totals_added = sum(d["added_count"] for d in delta["by_kind"].values())
+    totals_removed = sum(d["removed_count"] for d in delta["by_kind"].values())
+    delta["totals"] = {
+        "before": totals_before,
+        "after": totals_after,
+        "added": totals_added,
+        "removed": totals_removed,
+        "net": totals_after - totals_before,
+    }
+    return delta
+
+
+def _snapshot_failures() -> tuple[type[BaseException], ...]:
+    """Why a DRC snapshot legitimately does not run (SR-3354): the DRC reasons,
+    plus KiCad's IPC refusing or dropping the call that serialises the board."""
+    try:
+        from kipy import errors
+    except ImportError:
+        return DRC_COULD_NOT_RUN
+    return (*DRC_COULD_NOT_RUN, errors.ApiError, errors.ConnectionError)
+
+
+def _delta_or_unrun(before: dict | None, after: dict | None) -> dict:
+    """:func:`_drc_delta`, or ``{"checked": False, "reason": …}`` when a side is
+    an ``{"error": …}`` snapshot rather than a report (SR-3354). A delta against
+    one counts every violation of the other side as removed (or added): a DRC
+    that did not run would read as a board that came out clean."""
+    for side, rep in (("before", before), ("after", after)):
+        if isinstance(rep, dict) and "error" in rep and "violations" not in rep:
+            out = {"checked": False,
+                   "reason": f"the {side} DRC did not run: {rep['error']}"[:300]}
+            if check_error(rep):
+                out[CHECK_ERROR_KEY] = rep[CHECK_ERROR_KEY]
+            return out
+    return _drc_delta(before or {}, after or {})
+
+
+def _run_with_drc(
+    board,
+    cli: KiCadCli,
+    label: str,
+    apply_fn,
+    run_drc: bool,
+    batched: bool = False,
+) -> dict:
+    """Shared harness for mutations, with two modes.
+
+    **Unbatched** (``batched=False``): open a new kipy commit, snapshot DRC,
+    run ``apply_fn(commit)``, push the commit, snapshot DRC again, compute a
+    delta. Returns ``{ok, drc_before, drc_after, drc_delta, **apply_result}``.
+
+    **Batched** (``batched=True``): stage into the active batch's commit
+    without touching DRC. ``board`` is ignored — the batch's board is used so
+    the stage lands in the batch's commit slot (kipy binds commits to clients).
+    Appends a per-op echo to ``_active_batch.operations`` and returns
+    ``{ok, batched: True, **apply_result}``.
+
+    ``apply_fn`` receives the open commit (unbatched) or ``None`` (batched) and
+    must stage its changes via ``board.update_items`` / ``create_items`` /
+    ``remove_items``. Its return dict is merged into the final result.
+    """
+    if batched:
+        # Hold the batch lock across the whole stage: ``apply_fn`` drives the
+        # batch's shared kipy commit slot, so concurrent batched mutations must
+        # be serialized (issue SR-244).
+        with _BATCH_LOCK:
+            if _active_batch is None:
+                return {"ok": False,
+                        "reason": f"{label}: batched=True but no active batch"}
+            try:
+                apply_result = apply_fn(None) or {}
+            except Exception as exc:
+                return {"ok": False,
+                        "reason": f"{label}: stage failed: {type(exc).__name__}: {exc}"}
+            op_record = {"op": label}
+            op_record.update(apply_result)
+            _active_batch.operations.append(op_record)
+            out: dict[str, Any] = {"ok": True, "batched": True, "op": label}
+            out.update(apply_result)
+            return out
+
+    with tempfile.TemporaryDirectory(prefix=f"kicad_mcp_{label}_") as td:
+        workdir = Path(td)
+        drc_before = _snapshot_and_drc(board, cli, workdir, "before") if run_drc else None
+
+        commit = board.begin_commit()
+        try:
+            apply_result = apply_fn(commit) or {}
+            board.push_commit(commit, label)
+        except Exception as exc:
+            try:
+                board.drop_commit(commit)
+            except Exception:
+                pass
+            return {"ok": False, "reason": f"commit failed: {type(exc).__name__}: {exc}"}
+
+        drc_after = _snapshot_and_drc(board, cli, workdir, "after") if run_drc else None
+
+    out = {"ok": True}
+    out.update(apply_result)
+    if run_drc:
+        out["drc_delta"] = _delta_or_unrun(drc_before, drc_after)
+        out["drc_before"] = drc_before
+        out["drc_after"] = drc_after
+    return out
+
+
+# --- batch lifecycle (Phase 2) ---
+
+
+def begin_batch(label: str = "batch", run_drc: bool = True) -> dict:
+    """Open a new batch: one kipy commit absorbs multiple mutations.
+
+    While a batch is active, mutations called with ``batched=True`` stage into
+    the same commit and skip DRC. ``end_batch`` pushes and runs DRC once.
+
+    ``run_drc`` controls whether the "before" snapshot is taken; set False to
+    skip DRC on both sides for a pure-commit batch.
+
+    Only one batch may be active per process. Call ``end_batch`` or
+    ``rollback_batch`` before starting another.
+    """
+    global _active_batch
+    with _BATCH_LOCK:
+        if _active_batch is not None:
+            return {"ok": False,
+                    "reason": f"batch {_active_batch.label!r} already active — end or rollback it first"}
+
+        board, err = _connect_board()
+        if err:
+            return err
+
+        cli = KiCadCli()
+        # SR-867 audit — OWNED by the batch, not by this function: it has to
+        # survive until ``end_batch`` / ``rollback_batch`` takes the "after"
+        # snapshot, and both remove it (as does the failure path below). At
+        # most one batch exists at a time (``_BATCH_LOCK`` + ``_active_batch``),
+        # so this is bounded at one directory, not one per call.
+        workdir = Path(tempfile.mkdtemp(prefix="kicad_mcp_batch_"))
+        try:
+            drc_before = _snapshot_and_drc(board, cli, workdir, "before") if run_drc else None
+            commit = board.begin_commit()
+        except Exception as exc:
+            shutil.rmtree(workdir, ignore_errors=True)
+            return {"ok": False, "reason": f"begin_batch failed: {type(exc).__name__}: {exc}"}
+
+        _active_batch = _BatchState(
+            board=board, commit=commit, cli=cli, workdir=workdir,
+            label=label, drc_before=drc_before,
+        )
+        return {"ok": True, "label": label, "drc_before_count": _total_drc_count(drc_before) if drc_before is not None else None}
+
+
+def end_batch(run_drc: bool = True) -> dict:
+    """Push the active batch's commit and return the aggregate DRC delta.
+
+    Returns per-operation echoes plus the structured DRC delta the same shape
+    as single mutations. If ``begin_batch`` was called with ``run_drc=False``,
+    only the ``after`` snapshot is taken (delta is against an empty baseline).
+    """
+    global _active_batch
+    with _BATCH_LOCK:
+        if _active_batch is None:
+            return {"ok": False, "reason": "no active batch"}
+
+        batch = _active_batch
+        try:
+            batch.board.push_commit(batch.commit, batch.label)
+        except Exception as exc:
+            try:
+                batch.board.drop_commit(batch.commit)
+            except Exception:
+                pass
+            shutil.rmtree(batch.workdir, ignore_errors=True)
+            _active_batch = None
+            return {"ok": False, "reason": f"push failed: {type(exc).__name__}: {exc}"}
+
+        drc_after = None
+        defect: list[str] = []
+        if run_drc:
+            try:
+                drc_after = _snapshot_and_drc(batch.board, batch.cli, batch.workdir, "after")
+            except Exception as exc:
+                drc_after = {"error": f"{type(exc).__name__}: {exc}"}
+                defect = mark(drc_after, exc, expected=_snapshot_failures(),
+                              what="end_batch DRC")
+
+        result: dict[str, Any] = {
+            "ok": True,
+            "label": batch.label,
+            "operation_count": len(batch.operations),
+            "operations": batch.operations,
+        }
+        if batch.drc_before is not None or drc_after is not None:
+            result["drc_before"] = batch.drc_before
+            result["drc_after"] = drc_after
+            result["drc_delta"] = _delta_or_unrun(batch.drc_before, drc_after)
+        if defect:
+            result["warnings"] = defect
+
+        shutil.rmtree(batch.workdir, ignore_errors=True)
+        _active_batch = None
+        return result
+
+
+def rollback_batch() -> dict:
+    """Drop the active batch's commit without applying anything.
+
+    Returns the dropped operations list for the agent's audit trail.
+    """
+    global _active_batch
+    with _BATCH_LOCK:
+        if _active_batch is None:
+            return {"ok": False, "reason": "no active batch"}
+
+        batch = _active_batch
+        try:
+            batch.board.drop_commit(batch.commit)
+            drop_err = None
+        except Exception as exc:
+            drop_err = f"drop failed: {type(exc).__name__}: {exc}"
+
+        shutil.rmtree(batch.workdir, ignore_errors=True)
+        _active_batch = None
+        return {
+            "ok": drop_err is None,
+            "rolled_back": True,
+            "label": batch.label,
+            "operations_dropped": len(batch.operations),
+            "operations": batch.operations,
+            "reason": drop_err,
+        }
+
+
+def batch_status() -> dict:
+    """Return whether a batch is active and its pending operation count."""
+    with _BATCH_LOCK:
+        if _active_batch is None:
+            return {"ok": True, "active": False}
+        return {
+            "ok": True,
+            "active": True,
+            "label": _active_batch.label,
+            "operation_count": len(_active_batch.operations),
+        }
+
+
+def _total_drc_count(report: Optional[dict]) -> int:
+    if not isinstance(report, dict):
+        return 0
+    return len(report.get("violations", []) or []) + len(report.get("unconnected_items", []) or [])
+
+
+# --- mutations ---
+
+
+def move_footprint(
+    reference: str,
+    x_mm: float,
+    y_mm: float,
+    run_drc: bool = True,
+    batched: bool = False,
+    constraints_path: Optional[str] = None,
+    force: bool = False,
+) -> dict:
+    """Move a footprint to an absolute (x_mm, y_mm) position.
+
+    When ``batched=True``, stages into the active batch instead of pushing its
+    own commit; ``run_drc`` is ignored in that case (DRC runs once in
+    ``end_batch``). Returns ``before``/``after`` positions and, for unbatched
+    calls, the usual DRC delta.
+
+    When ``constraints_path`` points at a ``.constraints.json`` sidecar, refs
+    listed in the ``fixed`` block refuse to move with a structured reason.
+    Pass ``force=True`` to override per call. Constraint violations return
+    early — no kipy commit is pushed.
+    """
+    refusal = _check_constraint(reference, constraints_path, force, op="move",
+                                new_x_mm=x_mm, new_y_mm=y_mm)
+    if refusal is not None:
+        return refusal
+
+    board, err = _get_board_for_mutation(batched)
+    if err:
+        return err
+    from kipy.geometry import Vector2
+
+    fp = _find_footprint(board, reference)
+    if fp is None:
+        return {"ok": False, "reason": f"footprint {reference!r} not found"}
+
+    before_pos = {"x_nm": fp.position.x, "y_nm": fp.position.y,
+                  "x_mm": fp.position.x / 1e6, "y_mm": fp.position.y / 1e6}
+
+    def apply(commit):
+        fp.position = Vector2.from_xy_mm(x_mm, y_mm)
+        board.update_items(fp)
+
+    result = _run_with_drc(board, KiCadCli(), f"move {reference}", apply, run_drc, batched=batched)
+    if not result["ok"]:
+        return result
+    fp_after = _find_footprint(board, reference)
+    after_pos = {"x_nm": fp_after.position.x, "y_nm": fp_after.position.y,
+                 "x_mm": fp_after.position.x / 1e6, "y_mm": fp_after.position.y / 1e6}
+    result["reference"] = reference
+    result["before"] = before_pos
+    result["after"] = after_pos
+    return result
+
+
+def rotate_footprint(reference: str, degrees: float, run_drc: bool = True,
+                     batched: bool = False,
+                     constraints_path: Optional[str] = None,
+                     force: bool = False) -> dict:
+    """Rotate a footprint by ``degrees`` (relative; positive = counter-clockwise).
+
+    To set an absolute orientation, read the current value via ``list_footprints``
+    and pass ``degrees = target - current``. Honors
+    ``constraints_path`` — fixed refs refuse unless ``force=True``.
+
+    A fixed ref's rotation tolerance is checked against the *magnitude* of this
+    relative turn: because the refusal must short-circuit before any kipy call
+    (no board read), we evaluate ``|degrees|`` against ``rot_tolerance_deg``
+    rather than the resulting absolute orientation. A rotation by more than the
+    ref's ``rot_tolerance_deg`` (default 0 → any turn) refuses.
+    """
+    refusal = None
+    if constraints_path and not force:
+        # Express the relative turn as an angular delta off the pinned rotation
+        # so the tolerance check sees |degrees| without needing the live pose.
+        from . import constraints as _c
+        try:
+            _loaded = _c.load_constraints(constraints_path)
+        except _c.ConstraintsSchemaError as exc:
+            return {"ok": False, "reason": f"constraints file invalid: {exc}"}
+        _c_entry = _loaded.get(reference)
+        _pinned = _c_entry.rotation_deg if _c_entry is not None else None
+        _new_rot = (_pinned + degrees) if _pinned is not None else None
+        refusal = _c.refuse_if_fixed(
+            _loaded, reference, op="rotate", force=force,
+            new_rotation_deg=_new_rot,
+        )
+    if refusal is not None:
+        return refusal
+    board, err = _get_board_for_mutation(batched)
+    if err:
+        return err
+    from kipy.geometry import Angle
+
+    fp = _find_footprint(board, reference)
+    if fp is None:
+        return {"ok": False, "reason": f"footprint {reference!r} not found"}
+
+    before_deg = float(fp.orientation.degrees)
+    target_deg = before_deg + degrees
+
+    def apply(commit):
+        fp.orientation = Angle.from_degrees(target_deg)
+        board.update_items(fp)
+
+    result = _run_with_drc(board, KiCadCli(), f"rotate {reference} {degrees:+g}",
+                           apply, run_drc, batched=batched)
+    if not result["ok"]:
+        return result
+    fp_after = _find_footprint(board, reference)
+    result["reference"] = reference
+    result["before"] = {"rotation_deg": before_deg}
+    result["after"] = {"rotation_deg": float(fp_after.orientation.degrees)}
+    return result
+
+
+def set_footprint_layer(reference: str, layer: str, run_drc: bool = True,
+                        batched: bool = False,
+                        constraints_path: Optional[str] = None,
+                        force: bool = False) -> dict:
+    """Move a footprint to the named copper layer (``"F.Cu"`` or ``"B.Cu"``).
+
+    Prefer ``flip_footprint`` for the common case of toggling between the
+    two. Honors ``constraints_path`` — fixed refs refuse unless
+    ``force=True``.
+    """
+    refusal = _check_constraint(reference, constraints_path, force,
+                                op="set_layer", new_layer=layer)
+    if refusal is not None:
+        return refusal
+    board, err = _get_board_for_mutation(batched)
+    if err:
+        return err
+    fp = _find_footprint(board, reference)
+    if fp is None:
+        return {"ok": False, "reason": f"footprint {reference!r} not found"}
+    try:
+        target = _resolve_layer(layer)
+    except ValueError as e:
+        return {"ok": False, "reason": str(e)}
+
+    before_layer = int(fp.layer)
+
+    def apply(commit):
+        fp.layer = target
+        board.update_items(fp)
+
+    result = _run_with_drc(board, KiCadCli(), f"set_layer {reference}",
+                           apply, run_drc, batched=batched)
+    if not result["ok"]:
+        return result
+    fp_after = _find_footprint(board, reference)
+    result["reference"] = reference
+    result["before"] = {"layer": _layer_name(before_layer), "layer_id": before_layer}
+    result["after"] = {"layer": _layer_name(int(fp_after.layer)), "layer_id": int(fp_after.layer)}
+    return result
+
+
+def flip_footprint(reference: str, run_drc: bool = True, batched: bool = False,
+                   constraints_path: Optional[str] = None,
+                   force: bool = False) -> dict:
+    """Toggle a footprint between F.Cu and B.Cu. Convenience wrapper.
+
+    Honors ``constraints_path`` — fixed refs refuse unless ``force=True``.
+    """
+    refusal = _check_constraint(reference, constraints_path, force, op="flip")
+    if refusal is not None:
+        return refusal
+    board, err = _get_board_for_mutation(batched)
+    if err:
+        return err
+    fp = _find_footprint(board, reference)
+    if fp is None:
+        return {"ok": False, "reason": f"footprint {reference!r} not found"}
+    from kipy.board_types import BoardLayer
+    current = int(fp.layer)
+    target_name = "B.Cu" if current == BoardLayer.BL_F_Cu else "F.Cu"
+    return set_footprint_layer(reference, target_name, run_drc=run_drc, batched=batched)
+
+
+# --- track mutations ---
+
+
+def _track_summary(t) -> dict:
+    return {
+        "id": t.id.value,
+        "net": t.net.name,
+        "layer": _layer_name(int(t.layer)),
+        "layer_id": int(t.layer),
+        "start_mm": [t.start.x / 1e6, t.start.y / 1e6],
+        "end_mm": [t.end.x / 1e6, t.end.y / 1e6],
+        "width_nm": int(t.width),
+        "width_mm": int(t.width) / 1e6,
+    }
+
+
+def _via_summary(v) -> dict:
+    drill = v.padstack.drill
+    return {
+        "id": v.id.value,
+        "net": v.net.name,
+        "position_mm": [v.position.x / 1e6, v.position.y / 1e6],
+        "diameter_nm": int(v.diameter),
+        "drill_diameter_nm": int(v.drill_diameter),
+        "layer_from": _layer_name(int(drill.start_layer)),
+        "layer_to": _layer_name(int(drill.end_layer)),
+    }
+
+
+def _netclass_width(board, net) -> int:
+    """Default track width for ``net`` from its netclass (nanometers)."""
+    nc = board.get_netclass_for_nets(net)
+    entry = nc.get(net.name) if isinstance(nc, dict) else None
+    if entry is None:
+        return 200_000  # 0.2 mm fallback
+    return int(getattr(entry, "track_width", 200_000))
+
+
+def _netclass_via(board, net) -> tuple[int, int]:
+    """Default (via_diameter, via_drill) for ``net`` from its netclass."""
+    nc = board.get_netclass_for_nets(net)
+    entry = nc.get(net.name) if isinstance(nc, dict) else None
+    if entry is None:
+        return 450_000, 300_000
+    return (int(getattr(entry, "via_diameter", 450_000)),
+            int(getattr(entry, "via_drill", 300_000)))
+
+
+def add_track(
+    net: str,
+    layer: str,
+    points_mm: list,
+    width_mm: Optional[float] = None,
+    run_drc: bool = True,
+    batched: bool = False,
+) -> dict:
+    """Add a chain of tracks connecting ``points_mm`` on ``net`` / ``layer``.
+
+    ``points_mm`` is a list of ``[x, y]`` pairs. For N points, N-1 straight
+    segments are created. ``width_mm`` defaults to the net's netclass width.
+    Returns the list of created track summaries.
+    """
+    board, err = _get_board_for_mutation(batched)
+    if err:
+        return err
+    from kipy.board_types import Track
+    from kipy.geometry import Vector2
+
+    pts = [(float(p[0]), float(p[1])) for p in points_mm]
+    if len(pts) < 2:
+        return {"ok": False, "reason": "need at least 2 points"}
+
+    n = _lookup_net(board, net)
+    if n is None:
+        return {"ok": False, "reason": f"net {net!r} not found"}
+    try:
+        layer_id = _resolve_layer(layer)
+    except ValueError as e:
+        return {"ok": False, "reason": str(e)}
+
+    width_nm = int(width_mm * 1e6) if width_mm is not None else _netclass_width(board, n)
+
+    tracks_to_create = []
+    for a, b in zip(pts[:-1], pts[1:]):
+        t = Track()
+        t.start = Vector2.from_xy_mm(*a)
+        t.end = Vector2.from_xy_mm(*b)
+        t.layer = layer_id
+        t.width = width_nm
+        t.net = n
+        tracks_to_create.append(t)
+
+    created_summaries: list[dict] = []
+
+    def apply(commit):
+        # Build summaries from the create_items() return. In batched mode the
+        # commit hasn't been pushed yet, so board.get_tracks() won't see them —
+        # the returned wrappers are our only handle.
+        for c in board.create_items(tracks_to_create):
+            created_summaries.append(_track_summary(c))
+
+    result = _run_with_drc(
+        board, KiCadCli(),
+        f"add_track {net} ({len(tracks_to_create)} seg)", apply, run_drc,
+        batched=batched,
+    )
+    if not result["ok"]:
+        return result
+    result["net"] = net
+    result["layer"] = _layer_name(layer_id)
+    result["width_nm"] = width_nm
+    result["created_count"] = len(created_summaries)
+    result["created"] = created_summaries
+    return result
+
+
+def delete_track(track_id: str, run_drc: bool = True, batched: bool = False) -> dict:
+    """Remove a single track by its KIID string."""
+    board, err = _get_board_for_mutation(batched)
+    if err:
+        return err
+    t = _find_track_by_id(board, track_id)
+    if t is None:
+        return {"ok": False, "reason": f"track {track_id!r} not found"}
+    summary = _track_summary(t)
+
+    def apply(commit):
+        board.remove_items(t)
+
+    result = _run_with_drc(board, KiCadCli(), f"delete_track {track_id[:8]}",
+                           apply, run_drc, batched=batched)
+    if not result["ok"]:
+        return result
+    result["deleted"] = summary
+    return result
+
+
+def reroute_net(net: str, strategy: str = "straight_line", run_drc: bool = True,
+                batched: bool = False) -> dict:
+    """Delete all tracks on ``net`` and re-route via the chosen strategy.
+
+    Strategies:
+      * ``"delete_only"`` — just remove all existing tracks; add nothing.
+      * ``"straight_line"`` — delete existing tracks, then chain pad centers
+        (pad0 → pad1 → … → padN-1) with straight segments on F.Cu using the
+        netclass default width. Dumbest-possible placeholder so the agent
+        can observe DRC without calling a real autorouter.
+
+    This is not a real autorouter. DRC violations are expected for anything
+    more complex than a 2-pad net; straight_line ignores obstacles.
+    """
+    board, err = _get_board_for_mutation(batched)
+    if err:
+        return err
+    from kipy.board_types import Track
+    from kipy.geometry import Vector2
+
+    if strategy not in ("delete_only", "straight_line"):
+        return {"ok": False, "reason": f"unknown strategy {strategy!r}"}
+
+    n = _lookup_net(board, net)
+    if n is None:
+        return {"ok": False, "reason": f"net {net!r} not found"}
+
+    items = board.get_items_by_net(n)
+    existing_tracks = [it for it in items if type(it).__name__ == "Track"]
+    pads = [it for it in items if type(it).__name__ == "Pad"]
+
+    deleted_summaries = [_track_summary(t) for t in existing_tracks]
+    new_tracks: list = []
+    layer_id = None
+
+    if strategy == "straight_line":
+        if len(pads) < 2:
+            return {"ok": False,
+                    "reason": f"straight_line needs ≥2 pads on {net!r}, found {len(pads)}"}
+        from kipy.board_types import BoardLayer
+        layer_id = BoardLayer.BL_F_Cu
+        width_nm = _netclass_width(board, n)
+        pad_positions = [(p.position.x, p.position.y) for p in pads]
+        for (ax, ay), (bx, by) in zip(pad_positions[:-1], pad_positions[1:]):
+            t = Track()
+            t.start = Vector2.from_xy(ax, ay)
+            t.end = Vector2.from_xy(bx, by)
+            t.layer = layer_id
+            t.width = width_nm
+            t.net = n
+            new_tracks.append(t)
+
+    created_summaries: list[dict] = []
+
+    def apply(commit):
+        if existing_tracks:
+            board.remove_items(existing_tracks)
+        if new_tracks:
+            for c in board.create_items(new_tracks):
+                created_summaries.append(_track_summary(c))
+
+    result = _run_with_drc(
+        board, KiCadCli(),
+        f"reroute_net {net} ({strategy})", apply, run_drc,
+        batched=batched,
+    )
+    if not result["ok"]:
+        return result
+    result["net"] = net
+    result["strategy"] = strategy
+    result["deleted_count"] = len(deleted_summaries)
+    result["deleted"] = deleted_summaries
+    result["created_count"] = len(created_summaries)
+    result["created"] = created_summaries
+    if strategy == "straight_line":
+        result["layer"] = _layer_name(layer_id)
+        result["pad_count"] = len(pads)
+    return result
+
+
+# --- via mutations ---
+
+
+def _seed_padstack_proto(board, net):
+    """Return a padstack protobuf to copy from — prefer a via on the same net,
+    else any via on the board. Returns None if the board has no vias to seed from.
+    """
+    same_net = [v for v in board.get_vias() if v.net.name == net.name]
+    pool = same_net or list(board.get_vias())
+    if not pool:
+        return None
+    return pool[0].padstack.proto
+
+
+def add_via(
+    net: str,
+    layer_from: str,
+    layer_to: str,
+    x_mm: float,
+    y_mm: float,
+    run_drc: bool = True,
+    batched: bool = False,
+) -> dict:
+    """Create a through-or-blind via at (x_mm, y_mm) on ``net``.
+
+    Diameter and drill default to the net's netclass via settings. ``layer_from``
+    / ``layer_to`` define the copper layer span (e.g. ``"F.Cu"`` → ``"B.Cu"`` is
+    a through via on a 2-layer board).
+
+    Requires at least one existing via on the board to seed the padstack proto.
+    This is a known limitation — see LIMITATIONS.md.
+    """
+    board, err = _get_board_for_mutation(batched)
+    if err:
+        return err
+    from kipy.board_types import Via, ViaType
+    from kipy.geometry import Vector2
+
+    n = _lookup_net(board, net)
+    if n is None:
+        return {"ok": False, "reason": f"net {net!r} not found"}
+    try:
+        from_id = _resolve_layer(layer_from)
+        to_id = _resolve_layer(layer_to)
+    except ValueError as e:
+        return {"ok": False, "reason": str(e)}
+
+    seed_proto = _seed_padstack_proto(board, n)
+    if seed_proto is None:
+        return {"ok": False,
+                "reason": "no existing via to seed padstack proto — construct manually or add one first"}
+
+    via_dia, via_drill = _netclass_via(board, n)
+
+    v = Via()
+    v.position = Vector2.from_xy_mm(x_mm, y_mm)
+    v.net = n
+    v.padstack.proto.CopyFrom(seed_proto)
+    v.padstack.drill.start_layer = from_id
+    v.padstack.drill.end_layer = to_id
+    v.type = ViaType.VT_THROUGH if (from_id, to_id) == (_resolve_layer("F.Cu"),
+                                                         _resolve_layer("B.Cu")) \
+        else ViaType.VT_BLIND_BURIED
+
+    created_summaries: list[dict] = []
+
+    def apply(commit):
+        for c in board.create_items(v):
+            created_summaries.append(_via_summary(c))
+
+    result = _run_with_drc(
+        board, KiCadCli(),
+        f"add_via {net} @ ({x_mm:.2f},{y_mm:.2f})", apply, run_drc,
+        batched=batched,
+    )
+    if not result["ok"]:
+        return result
+    result["net"] = net
+    result["layer_from"] = _layer_name(from_id)
+    result["layer_to"] = _layer_name(to_id)
+    result["diameter_nm"] = via_dia
+    result["drill_nm"] = via_drill
+    result["created_count"] = len(created_summaries)
+    result["created"] = created_summaries
+    return result
+
+
+def delete_via(via_id: str, run_drc: bool = True, batched: bool = False) -> dict:
+    """Remove a single via by its KIID string."""
+    board, err = _get_board_for_mutation(batched)
+    if err:
+        return err
+    v = _find_via_by_id(board, via_id)
+    if v is None:
+        return {"ok": False, "reason": f"via {via_id!r} not found"}
+    summary = _via_summary(v)
+
+    def apply(commit):
+        board.remove_items(v)
+
+    result = _run_with_drc(board, KiCadCli(), f"delete_via {via_id[:8]}",
+                           apply, run_drc, batched=batched)
+    if not result["ok"]:
+        return result
+    result["deleted"] = summary
+    return result

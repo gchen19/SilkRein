@@ -1,0 +1,15 @@
+{
+ "decision": "posed",
+ "poses": 1,
+ "declined": 1,
+ "claimed": [],
+ "netlist_ok": true,
+ "decline_reason": "a short",
+ "place": {
+  "U1": {
+   "relative_to": "sheet",
+   "side": "left",
+   "gap_mm": 12.7
+  }
+ }
+}

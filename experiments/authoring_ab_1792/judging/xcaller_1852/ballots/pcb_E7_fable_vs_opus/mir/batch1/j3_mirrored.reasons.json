@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "RIGHT is far more compact with 45\u00b0 routing, headers on the board edges, crystal/decoupling tight to the MCU and a grouped power section, whereas LEFT sprawls with long orthogonal jogging traces, a large empty bottom region and connectors far from the circuitry they serve.",
+ "b1_pair_02": "Both layouts appear identical in placement, routing, via count and silkscreen; no meaningful difference is visible.",
+ "b1_pair_03": "LEFT has numerous physically overlapping parts (stacked BAT54S diodes, R1/R3, R13/R15, caps around U1) and tracks running through clustered footprints, making it unbuildable, while RIGHT has clear non-overlapping placement with complete, readable routing despite longer traces.",
+ "b1_pair_04": "The two layouts appear essentially identical in placement, routing, via count and pour; no meaningful difference in function, electrical quality or craft is visible.",
+ "b1_pair_05": "RIGHT is far more compact with the USB connector on the board edge, crystal/flash/decoupling clustered close to the RP2040, and shorter tracks, whereas LEFT sprawls across a much larger board with long meandering traces and the USB-C/regulator buried in the interior.",
+ "b1_pair_06": "The two layouts appear to be identical in placement and routing with no discernible difference in connectivity, decoupling, or track quality."
+}

@@ -1,0 +1,195 @@
+"""MCP tools — ipc.
+
+Split out of ``server.py`` in SR-604; the bodies moved verbatim. Importing this
+module REGISTERS its tools on the shared ``mcp`` instance.
+"""
+from __future__ import annotations
+
+from typing import Optional
+
+from silkroute.server.mcp_app import (
+    ipc,
+    mcp,
+)
+
+
+@mcp.tool()
+def ipc_check() -> dict:
+    """Diagnose whether the KiCad IPC API is reachable (slice c prerequisite)."""
+    return ipc.check()
+
+
+@mcp.tool()
+def ipc_list_footprints() -> dict:
+    """List footprints on the board currently open in KiCad."""
+    return ipc.list_footprints()
+
+
+@mcp.tool()
+def ipc_move_footprint(
+    reference: str,
+    x_mm: float,
+    y_mm: float,
+    run_drc: bool = True,
+    batched: bool = False,
+    constraints_path: Optional[str] = None,
+    force: bool = False,
+) -> dict:
+    """Move a footprint to an absolute (x_mm, y_mm) on the open PCB.
+
+    When ``batched=True``, stages into the active ``ipc_begin_batch``
+    transaction and skips DRC. Otherwise pushes its own commit and returns
+    a DRC delta showing added/removed violations.
+
+    ``constraints_path`` — optional ``.constraints.json`` sidecar. Refs
+    listed in its ``fixed`` block refuse to move unless ``force=True``.
+    """
+    return ipc.move_footprint(
+        reference, x_mm, y_mm, run_drc=run_drc, batched=batched,
+        constraints_path=constraints_path, force=force,
+    )
+
+
+@mcp.tool()
+def ipc_rotate_footprint(reference: str, degrees: float, run_drc: bool = True,
+                         batched: bool = False,
+                         constraints_path: Optional[str] = None,
+                         force: bool = False) -> dict:
+    """Rotate a footprint by ``degrees`` (relative, positive = counter-clockwise).
+
+    Returns before/after orientation plus the usual DRC delta when unbatched.
+    ``constraints_path`` refuses fixed refs unless ``force=True``.
+    """
+    return ipc.rotate_footprint(
+        reference, degrees, run_drc=run_drc, batched=batched,
+        constraints_path=constraints_path, force=force,
+    )
+
+
+@mcp.tool()
+def ipc_flip_footprint(reference: str, run_drc: bool = True, batched: bool = False,
+                       constraints_path: Optional[str] = None,
+                       force: bool = False) -> dict:
+    """Toggle a footprint between F.Cu and B.Cu.
+
+    ``constraints_path`` refuses fixed refs unless ``force=True``.
+    """
+    return ipc.flip_footprint(
+        reference, run_drc=run_drc, batched=batched,
+        constraints_path=constraints_path, force=force,
+    )
+
+
+@mcp.tool()
+def ipc_set_footprint_layer(reference: str, layer: str, run_drc: bool = True,
+                            batched: bool = False,
+                            constraints_path: Optional[str] = None,
+                            force: bool = False) -> dict:
+    """Move a footprint to the named copper layer (``"F.Cu"`` or ``"B.Cu"``).
+
+    ``constraints_path`` refuses fixed refs unless ``force=True``.
+    """
+    return ipc.set_footprint_layer(
+        reference, layer, run_drc=run_drc, batched=batched,
+        constraints_path=constraints_path, force=force,
+    )
+
+
+@mcp.tool()
+def ipc_add_track(
+    net: str,
+    layer: str,
+    points_mm: list,
+    width_mm: Optional[float] = None,
+    run_drc: bool = True,
+    batched: bool = False,
+) -> dict:
+    """Add a chain of tracks connecting ``points_mm`` on ``net`` / ``layer``.
+
+    Each consecutive pair becomes one straight segment. ``width_mm`` defaults
+    to the net's netclass width.
+    """
+    return ipc.add_track(net, layer, points_mm, width_mm=width_mm,
+                         run_drc=run_drc, batched=batched)
+
+
+@mcp.tool()
+def ipc_delete_track(track_id: str, run_drc: bool = True, batched: bool = False) -> dict:
+    """Delete a track by its KIID string (available from ``list_footprints`` /
+    ``add_track`` output)."""
+    return ipc.delete_track(track_id, run_drc=run_drc, batched=batched)
+
+
+@mcp.tool()
+def ipc_reroute_net(net: str, strategy: str = "straight_line", run_drc: bool = True,
+                    batched: bool = False) -> dict:
+    """Rewire ``net`` using a baseline strategy.
+
+    ``strategy="delete_only"`` removes all existing tracks. ``strategy="straight_line"``
+    additionally chains pad centers with straight F.Cu segments — a dumb
+    placeholder to exercise DRC, not a real autorouter.
+    """
+    return ipc.reroute_net(net, strategy=strategy, run_drc=run_drc, batched=batched)
+
+
+@mcp.tool()
+def ipc_add_via(
+    net: str,
+    layer_from: str,
+    layer_to: str,
+    x_mm: float,
+    y_mm: float,
+    run_drc: bool = True,
+    batched: bool = False,
+) -> dict:
+    """Create a via at (x_mm, y_mm) on ``net`` spanning ``layer_from`` → ``layer_to``.
+
+    Diameter + drill come from the net's netclass. Requires at least one
+    existing via on the board to seed the padstack proto (see LIMITATIONS.md).
+    """
+    return ipc.add_via(net, layer_from, layer_to, x_mm, y_mm,
+                       run_drc=run_drc, batched=batched)
+
+
+@mcp.tool()
+def ipc_delete_via(via_id: str, run_drc: bool = True, batched: bool = False) -> dict:
+    """Delete a via by its KIID string."""
+    return ipc.delete_via(via_id, run_drc=run_drc, batched=batched)
+
+
+# --- Phase 2 batch transactions ---
+
+
+@mcp.tool()
+def ipc_begin_batch(label: str = "batch", run_drc: bool = True) -> dict:
+    """Open a batch transaction — subsequent mutations with ``batched=True``
+    stage into a single kipy commit and skip per-call DRC.
+
+    ``run_drc`` controls whether a "before" DRC snapshot is taken for the
+    aggregate delta that ``ipc_end_batch`` produces. Only one batch may be
+    active at a time.
+    """
+    return ipc.begin_batch(label=label, run_drc=run_drc)
+
+
+@mcp.tool()
+def ipc_end_batch(run_drc: bool = True) -> dict:
+    """Push the active batch's commit and return per-op echoes + aggregate DRC delta."""
+    return ipc.end_batch(run_drc=run_drc)
+
+
+@mcp.tool()
+def ipc_rollback_batch() -> dict:
+    """Drop the active batch's commit without applying anything."""
+    return ipc.rollback_batch()
+
+
+@mcp.tool()
+def ipc_batch_status() -> dict:
+    """Return whether a batch is active and how many operations are staged."""
+    return ipc.batch_status()
+
+
+# --- Phase 3 read-only query surface ---
+
+

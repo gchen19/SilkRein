@@ -1,0 +1,7 @@
+{
+ "b1_pair_01": "Both layouts are essentially identical in placement, routing, decoupling, crystal and USB handling; the only visible difference is a sub-millimetre shift of one RUN-signal via/trace near SW2 on the bottom layer, which has no meaningful effect on function or quality.",
+ "b1_pair_02": "The two layouts appear essentially identical in placement, F.Cu and B.Cu routing, via usage and silkscreen, with no discernible functional or quality difference.",
+ "b1_pair_04": "Both layouts appear identical in placement, routing, pours and silkscreen with no discernible functional or quality difference.",
+ "b1_pair_19": "Both drawings are identical: a single connector J1 with pin 2 labelled ANT and pin 1 unconnected, with no connectivity or legibility differences.",
+ "b1_pair_21": "Both drawings are essentially identical in layout, block organisation, label placement and wiring; no discernible difference in connectivity clarity or legibility."
+}

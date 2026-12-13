@@ -1,0 +1,185 @@
+{
+  "ok": true,
+  "error": null,
+  "model": "claude-opus-5-5",
+  "changed_fields": [],
+  "claimed_changes": [],
+  "notes": "All dimensions confirmed against D0008A package outline (page 8) and example board layout (page 9): pads 1.55 x 0.6 mm, row centre spacing 5.4 mm (x = \u00b12.7), pitch 1.27 mm (y = \u00b10.635, \u00b11.905), R0.05 roundrect corners; body 3.81-3.98 mm (\u22483.9) x 4.81-5.00 mm (\u22484.9), 1.75 mm max height.",
+  "input_tokens": 37969,
+  "output_tokens": 1351,
+  "cache_read_tokens": 5128,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 12.85,
+  "extraction": {
+    "part_number": "LM358",
+    "package_family": "SOIC-8",
+    "pin_count": 8,
+    "body_mm": {
+      "width": 3.9,
+      "length": 4.9,
+      "height": 1.75
+    },
+    "pitch_mm": 1.27,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          -2.7,
+          -1.905
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          -2.7,
+          -0.635
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          -2.7,
+          0.635
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "4",
+        "position_mm": [
+          -2.7,
+          1.905
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "5",
+        "position_mm": [
+          2.7,
+          1.905
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "6",
+        "position_mm": [
+          2.7,
+          0.635
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "7",
+        "position_mm": [
+          2.7,
+          -0.635
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "8",
+        "position_mm": [
+          2.7,
+          -1.905
+        ],
+        "size_mm": [
+          1.55,
+          0.6
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      }
+    ],
+    "exposed_pad": null,
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "OUT1",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": "IN1-",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "3",
+        "name": "IN1+",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "4",
+        "name": "V-",
+        "function": "power_in",
+        "confidence": "low"
+      },
+      {
+        "number": "5",
+        "name": "IN2+",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "6",
+        "name": "IN2-",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "7",
+        "name": "OUT2",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "8",
+        "name": "V+",
+        "function": "power_in",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 9,
+    "overall_confidence": "high",
+    "notes": "LM358 is offered in D (SOIC-8), PW (TSSOP-8), DGK (VSSOP-8), PS (SO-8) and P (PDIP-8); the D0008A SOIC-8 package was chosen. Land pattern from D0008A example board layout: 8x 1.55 x 0.6 mm pads, 5.4 mm row center spacing, 1.27 mm pitch, R0.05 corners. Body 3.81-3.98 x 4.81-5.00 mm nominal; 1.75 mm max height. V- is negative supply or ground in single-supply use."
+  }
+}

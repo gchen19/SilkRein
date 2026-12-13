@@ -1,0 +1,209 @@
+{
+  "_comment": "TPS6213x 3-A buck (SLVSAG7F rev Nov 2021) — transcribed from §11.1 Layout Guidelines + Figure 11-1 Layout Example + §11.3 Thermal. RGT VQFN-16 3x3 EP1.68. Pinout (Fig 6-1, CCW from pin 1 top-left): 1-3 SW (W edge), 4 PG, 5 FB, 6 AGND, 7 FSW, 8 DEF (S edge), 9 SS/TR, 10 AVIN, 11-12 PVIN (E edge), 13 EN, 14 VOS, 15-16 PGND (N edge), 17 EP.",
+  "name": "TPS62130 3-A step-down converter",
+  "part_match": {
+    "value_regex": "TPS6213[0-3]"
+  },
+  "pin_map": {
+    "SW": "1",
+    "PG": "4",
+    "FB": "5",
+    "AGND": "6",
+    "FSW": "7",
+    "DEF": "8",
+    "SS": "9",
+    "AVIN": "10",
+    "VIN": "11",
+    "EN": "13",
+    "VOS": "14",
+    "PGND": "15",
+    "EP": "17"
+  },
+  "companions": [
+    {
+      "net_role": "VIN",
+      "role": "bulk",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "order": 0,
+      "gnd_stitch": true,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "VIN",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.0,
+      "order": 1,
+      "gnd_stitch": true,
+      "side_hint": "NE"
+    },
+    {
+      "net_role": "SW",
+      "role": "inductor",
+      "side": "near",
+      "max_dist_mm": 2.5,
+      "side_hint": "W"
+    },
+    {
+      "net_role": "VOUT",
+      "role": "output",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "gnd_stitch": true,
+      "side_hint": "SW"
+    },
+    {
+      "net_role": "SS",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "gnd_stitch": true,
+      "side_hint": "SE"
+    },
+    {
+      "net_role": "FB",
+      "role": "resistor",
+      "side": "near",
+      "max_dist_mm": 1.5,
+      "order": 0,
+      "side_hint": "S"
+    },
+    {
+      "net_role": "FB",
+      "role": "resistor",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "order": 1,
+      "gnd_stitch": true,
+      "side_hint": "S"
+    },
+    {
+      "net_role": "PG",
+      "role": "pullup",
+      "side": "near",
+      "max_dist_mm": 2.5,
+      "side_hint": "S"
+    }
+  ],
+  "hot_loop": [
+    "VIN",
+    "PGND"
+  ],
+  "wide_nets": [
+    {
+      "net_role": "VIN",
+      "inner_layer": false,
+      "width_mm": 0.6
+    },
+    {
+      "net_role": "SW",
+      "inner_layer": false,
+      "width_mm": 0.5
+    },
+    {
+      "net_role": "VOUT",
+      "inner_layer": false,
+      "width_mm": 0.6
+    }
+  ],
+  "keepout": {
+    "aggressor": "SW",
+    "victims": [
+      "FB"
+    ]
+  },
+  "pours": [
+    {
+      "net_role": "PGND",
+      "layers": [
+        "B.Cu"
+      ]
+    }
+  ],
+  "local_power_pours": [
+    "VIN",
+    "VOUT"
+  ],
+  "tight_decaps": true,
+  "_thermal_via_field": true,
+  "layout_considerations": [
+    {
+      "rule": 1,
+      "type": "loop_min",
+      "nets": [
+        "VIN",
+        "PGND"
+      ],
+      "cite": "SLVSAG7F §11.1 p28 — 'Provide low inductive and resistive paths for loops with high di/dt … paths conducting the switched load current should be as short and wide as possible. Loops which conduct an alternating current should outline an area as small as possible'"
+    },
+    {
+      "rule": 2,
+      "type": "decouple",
+      "net_role": "VIN",
+      "role": "bulk",
+      "max_dist_mm": 2.0,
+      "cite": "SLVSAG7F §11.1 p28 — 'the input and output capacitance should be placed as close as possible to the IC pins'"
+    },
+    {
+      "rule": 2,
+      "type": "decouple",
+      "net_role": "VIN",
+      "role": "decouple",
+      "max_dist_mm": 1.0,
+      "cite": "SLVSAG7F §11.1 p28 — 'The capacitor on the SS/TR pin and on AVIN … should be kept close to the IC and connect directly to those pins and the system ground plane'"
+    },
+    {
+      "rule": 2,
+      "type": "decouple",
+      "net_role": "VOUT",
+      "role": "output",
+      "max_dist_mm": 2.0,
+      "cite": "SLVSAG7F §11.1 p28 — 'the input and output capacitance should be placed as close as possible to the IC pins'; VOS 'connected in the shortest way to VOUT at the output capacitor'"
+    },
+    {
+      "rule": 3,
+      "type": "decouple",
+      "net_role": "SS",
+      "role": "decouple",
+      "max_dist_mm": 1.5,
+      "cite": "SLVSAG7F §11.1 p28 — 'The capacitor on the SS/TR pin … kept close to the IC'"
+    },
+    {
+      "rule": 4,
+      "type": "isolation",
+      "sensitive": "FB",
+      "noisy": "SW",
+      "min_clearance_mm": 2.0,
+      "cite": "SLVSAG7F §11.1 p28 — 'Sensitive nodes like FB and VOS need to be connected with short wires and not nearby high dv/dt signals (for example, SW)'"
+    },
+    {
+      "rule": 5,
+      "type": "path_short",
+      "nets": [
+        "VIN",
+        "VOUT"
+      ],
+      "cite": "SLVSAG7F §11.1 p28 — 'paths conducting the switched load current should be as short and wide as possible'"
+    },
+    {
+      "rule": 6,
+      "type": "node_min",
+      "net": "SW",
+      "cite": "SLVSAG7F §11.1 p28 — 'Provide low capacitive paths (with respect to all other nodes) for wires with high dv/dt'; Fig 11-1 SW copper confined to the pin-to-inductor stub"
+    },
+    {
+      "rule": 7,
+      "type": "plane",
+      "net": "PGND",
+      "cite": "SLVSAG7F §11.1 p28 — 'the direct common ground connection of AGND and PGND to the exposed thermal pad and the system ground (ground plane) is mandatory'"
+    },
+    {
+      "rule": 8,
+      "type": "thermal",
+      "pad": "EP",
+      "cite": "SLVSAG7F §11.1/§11.3 p28-29 — 'exposed thermal pad must be soldered to the circuit board … Internal ground layers can connect to vias directly under the IC'"
+    }
+  ],
+  "split_cap_roles_by_value": true
+}

@@ -1,0 +1,243 @@
+2026-11-06 15:55:55.921 INFO   Freerouting v2.5.0 (build-date: 2026-10-05)
+2026-11-06 15:55:56.194 INFO   Hardware: 24 CPU cores, 462 CPU score, 15224 MB RAM
+2026-11-06 15:55:56.198 WARN   GUI is disabled and you don't have a console available, so the only feedback from Freerouting is in the log.
+2026-11-06 15:55:57.601 INFO   [A2D4A7\C0C2D9] Loading board file 'pre.dsn'...
+2026-11-06 15:55:57.730 WARN   Power-plane validation failed:
+- Dedicated power layer 'F.Cu' has overlapping conduction areas: Area (ID 10, Net(s): [/charge_and_usb_pd/TPS61235P_SW]) and Area (ID 5, Net(s): [+VSYS]) overlap.
+- Dedicated power layer 'F.Cu' has overlapping conduction areas: Area (ID 10, Net(s): [/charge_and_usb_pd/TPS61235P_SW]) and Area (ID 2, Net(s): [GND]) overlap.
+- Dedicated power layer 'F.Cu' has overlapping conduction areas: Area (ID 9, Net(s): [+VDC]) and Area (ID 2, Net(s): [GND]) overlap.
+- Dedicated power layer 'F.Cu' has overlapping conduction areas: Area (ID 8, Net(s): [+BATT]) and Area (ID 2, Net(s): [GND]) overlap.
+- Dedicated power layer 'F.Cu' has overlapping conduction areas: Area (ID 7, Net(s): [/charge_and_usb_pd/BQ25622_SW]) and Area (ID 2, Net(s): [GND]) overlap.
+- Dedicated power layer 'F.Cu' has overlapping conduction areas: Area (ID 6, Net(s): [VBUS]) and Area (ID 2, Net(s): [GND]) overlap.
+- Dedicated power layer 'F.Cu' has overlapping conduction areas: Area (ID 5, Net(s): [+VSYS]) and Area (ID 2, Net(s): [GND]) overlap.
+- Dedicated power layer 'F.Cu' has overlapping conduction areas: Area (ID 4, Net(s): [/charge_and_usb_pd/BQ25622_SW]) and Area (ID 2, Net(s): [GND]) overlap.
+- Dedicated power layer 'F.Cu' has overlapping conduction areas: Area (ID 3, Net(s): [+5V]) and Area (ID 2, Net(s): [GND]) overlap.
+
+Proper Definition and Best Practices for Power Planes:
+1. What Belongs on a Power Plane:
+   - Solid Copper Pours: A single, uninterrupted sheet of copper assigned to one voltage (e.g., +3.3V).
+   - Split Planes: Multiple distinct voltage zones divided by thin isolation gaps (puzzle pieces).
+   - Vias and Anti-Pads: Plated holes passing through the board, surrounded by circular voids (anti-pads) to prevent shorting.
+   - Thermal Reliefs: Spoked connections for vias or pins that connect to the plane, facilitating soldering.
+2. Why Signal Wires/Traces are Banned:
+   - Destroyed Return Paths: High-speed signals on adjacent layers couple to the solid plane below/above as return paths. Crossing a trace gap detours return currents, causing severe EMI and signal integrity issues.
+   - Compromised Power Delivery: Power planes should provide the lowest impedance path. Routing traces chops up the copper, creating bottleneck restrictions and voltage drops.
+
+2026-11-06 15:55:57.759 INFO   [A2D4A7\C0C2D9] Job 'A2D4A7\C0C2D9' started at 2026-11-06T23:55:57.758115888Z.
+2026-11-06 15:55:58.314 INFO   [A2D4A7\C0C2D9] Pipeline thread limits: autorouter pass is single-threaded, optimizer.max_threads=1.
+2026-11-06 15:55:58.758 INFO   [A2D4A7\C0C2D9] Fanout stage started on board 'b2d657d13ae3ae98656856746147b93d' with 283 of 385 SMD pins needing fanout (102 already connected, 0 netless).
+2026-11-06 15:56:02.169 INFO   [A2D4A7\C0C2D9] Fanout pass #1 on board 'd4970cfcdf6753fe67964bbc2746ff83' completed in 3.21 seconds with 60 SMD pins fanouted, 210 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=100).
+2026-11-06 15:56:04.008 INFO   [A2D4A7\C0C2D9] Fanout pass #2 on board '82d0fcd5b808a65388b7c669a2d1ddd1' completed in 1.82 seconds with 3 SMD pins fanouted, 76 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=200).
+2026-11-06 15:56:05.124 INFO   [A2D4A7\C0C2D9] Fanout pass #3 on board '82d0fcd5b808a65388b7c669a2d1ddd1' completed in 1.10 seconds with 0 SMD pins fanouted, 17 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=300).
+2026-11-06 15:56:05.338 INFO   [A2D4A7\C0C2D9] Fanout stage completed: started with 385 total SMD pins, completed in 6.41 seconds, escaped pins: 202/385 (52.5%), using 6.65 total CPU seconds, 2.90 GB total allocated, and 210.2 MB peak heap usage.
+2026-11-06 15:56:05.937 INFO   [A2D4A7\C0C2D9] Auto-routing stage started on board '82d0fcd5b808a65388b7c669a2d1ddd1' with baseline score 484.66 for 126 unrouted items.
+2026-11-06 15:56:32.145 INFO   [A2D4A7\C0C2D9] Auto-routing pass #1 on board '82d0fcd5b808a65388b7c669a2d1ddd1' was completed in 25.98 seconds with score 525.56 (116 unrouted and 0 violations), using 33.11 CPU seconds and the job allocated 23.07 GB of memory so far.
+2026-11-06 15:56:52.177 INFO   [A2D4A7\C0C2D9] Auto-routing pass #2 on board '9b862dec6c7ad42e7730420f7f8587c7' was completed in 19.81 seconds with score 435.58 (138 unrouted and 0 violations), using 52.81 CPU seconds and the job allocated 38.60 GB of memory so far.
+2026-11-06 15:57:16.544 INFO   [A2D4A7\C0C2D9] Auto-routing pass #3 on board '278180b1ef21c0cb9f600174be1d35b9' was completed in 24.17 seconds with score 480.57 (127 unrouted and 0 violations), using 76.63 CPU seconds and the job allocated 55.14 GB of memory so far.
+2026-11-06 15:57:41.730 INFO   [A2D4A7\C0C2D9] Auto-routing pass #4 on board '95176852c94e2c8b3adc9a7bfcbbd12b' was completed in 24.88 seconds with score 456.03 (133 unrouted and 0 violations), using 101.50 CPU seconds and the job allocated 72.80 GB of memory so far.
+2026-11-06 15:58:07.735 INFO   [A2D4A7\C0C2D9] Auto-routing pass #5 on board 'caa5be800e57ea7ffea13b7e1823389f' was completed in 25.81 seconds with score 484.66 (126 unrouted and 0 violations), using 127.39 CPU seconds and the job allocated 90.94 GB of memory so far.
+2026-11-06 15:58:31.110 INFO   [A2D4A7\C0C2D9] Auto-routing pass #6 on board '4c39c18f26ad492bb8ed32fb57570e09' was completed in 23.09 seconds with score 468.30 (130 unrouted and 0 violations), using 151.26 CPU seconds and the job allocated 110.28 GB of memory so far.
+2026-11-06 15:58:54.914 INFO   [A2D4A7\C0C2D9] Auto-routing pass #7 on board '1c80ba2bb894b3294effeb00abefb63d' was completed in 23.61 seconds with score 501.02 (122 unrouted and 0 violations), using 175.11 CPU seconds and the job allocated 128.91 GB of memory so far.
+2026-11-06 15:59:17.075 INFO   [A2D4A7\C0C2D9] Auto-routing pass #8 on board '9b862dec6c7ad42e7730420f7f8587c7' was completed in 0.00 seconds with score 525.56 (116 unrouted and 0 violations), using 196.96 CPU seconds and the job allocated 147.52 GB of memory so far.
+2026-11-06 15:59:37.499 INFO   [A2D4A7\C0C2D9] Auto-routing pass #9 on board '9b862dec6c7ad42e7730420f7f8587c7' was completed in 20.41 seconds with score 456.03 (133 unrouted and 0 violations), using 216.83 CPU seconds and the job allocated 165.60 GB of memory so far.
+2026-11-06 15:59:59.280 INFO   [A2D4A7\C0C2D9] Auto-routing pass #10 on board '41c93252237a1ca6e136484fc54525a1' was completed in 21.53 seconds with score 488.75 (125 unrouted and 0 violations), using 238.67 CPU seconds and the job allocated 185.60 GB of memory so far.
+2026-11-06 16:00:19.212 INFO   [A2D4A7\C0C2D9] Auto-routing pass #11 on board 'af0a36664eea6b65f12e984a8e6ca461' was completed in 19.47 seconds with score 451.94 (134 unrouted and 0 violations), using 258.56 CPU seconds and the job allocated 203.33 GB of memory so far.
+2026-11-06 16:00:41.482 INFO   [A2D4A7\C0C2D9] Auto-routing pass #12 on board '9b862dec6c7ad42e7730420f7f8587c7' was completed in 0.00 seconds with score 525.56 (116 unrouted and 0 violations), using 280.45 CPU seconds and the job allocated 221.91 GB of memory so far.
+2026-11-06 16:01:02.365 INFO   [A2D4A7\C0C2D9] Auto-routing pass #13 on board '9b862dec6c7ad42e7730420f7f8587c7' was completed in 20.87 seconds with score 451.94 (134 unrouted and 0 violations), using 301.30 CPU seconds and the job allocated 241.18 GB of memory so far.
+2026-11-06 16:01:24.332 INFO   [A2D4A7\C0C2D9] Auto-routing pass #14 on board '77f2e57645b22ec63bb969fd45bcce56' was completed in 21.78 seconds with score 492.84 (124 unrouted and 0 violations), using 323.18 CPU seconds and the job allocated 260.95 GB of memory so far.
+2026-11-06 16:01:45.562 INFO   [A2D4A7\C0C2D9] Auto-routing pass #15 on board 'c462292d2a2000733c53bedec16aaea9' was completed in 21.03 seconds with score 456.03 (133 unrouted and 0 violations), using 344.07 CPU seconds and the job allocated 279.22 GB of memory so far.
+2026-11-06 16:02:06.480 INFO   [A2D4A7\C0C2D9] Auto-routing pass #16 on board '9b862dec6c7ad42e7730420f7f8587c7' was completed in 0.00 seconds with score 525.56 (116 unrouted and 0 violations), using 364.96 CPU seconds and the job allocated 298.89 GB of memory so far.
+2026-11-06 16:02:31.300 INFO   [A2D4A7\C0C2D9] Auto-routing pass #17 on board '9b862dec6c7ad42e7730420f7f8587c7' was completed in 24.80 seconds with score 456.03 (133 unrouted and 0 violations), using 389.82 CPU seconds and the job allocated 318.69 GB of memory so far.
+2026-11-06 16:02:54.461 INFO   [A2D4A7\C0C2D9] Auto-routing pass #18 on board '053820c552ac3856ee52085fcfd7c557' was completed in 22.90 seconds with score 492.84 (124 unrouted and 0 violations), using 412.66 CPU seconds and the job allocated 339.12 GB of memory so far.
+2026-11-06 16:02:54.474 INFO   [A2D4A7\C0C2D9] The router's best score (525.56) has not improved by more than 0.5 points since pass #8. Stopping the auto-router after 18 passes (116 items still unconnected).
+The following connections could not be routed -- please review your design (e.g. check pad clearances, trace width rules, and available routing space):
+  Net '+5V' (5 unrouted connections):
+    - conductionarea  ->  conductionarea
+    - U5-6  ->  conductionarea
+    - C16-1  ->  TP4-1
+    - U2-9  ->  U2-6
+    - J8-2  ->  conductionarea
+  Net '/charge_and_usb_pd/BQ25622_SW' (4 unrouted connections):
+    - conductionarea  ->  conductionarea
+    - conductionarea  ->  conductionarea
+    - C4-1  ->  conductionarea
+    - conductionarea  ->  U3-16
+  Net '+VSYS' (4 unrouted connections):
+    - conductionarea  ->  conductionarea
+    - U3-9  ->  conductionarea
+    - TP3-1  ->  conductionarea
+    - J8-3  ->  conductionarea
+  Net 'VBUS' (5 unrouted connections):
+    - conductionarea  ->  conductionarea
+    - conductionarea  ->  C24-1
+    - U6-5  ->  C24-1
+    - TP2-1  ->  conductionarea
+    - conductionarea  ->  J8-1
+  Net '+VDC' (3 unrouted connections):
+    - conductionarea  ->  conductionarea
+    - conductionarea  ->  U3-18
+    - TP5-1  ->  conductionarea
+  Net '+3V0_Display' (3 unrouted connections):
+    - J6-16  ->  J6-15
+    - L4-1  ->  TP7-1
+    - C29-2  ->  TP7-1
+  Net '/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET' (1 unrouted connection):
+    - R18-2  ->  U1-7
+  Net 'Net-(D4-K)' (1 unrouted connection):
+    - R27-1  ->  D4-1
+  Net 'Net-(D5-K)' (1 unrouted connection):
+    - R29-1  ->  D5-1
+  Net 'Net-(D6-K)' (1 unrouted connection):
+    - R30-1  ->  D6-1
+  Net 'Net-(D7-K)' (1 unrouted connection):
+    - D7-1  ->  R31-1
+  Net 'Net-(J7-Pin_1)' (1 unrouted connection):
+    - U3-6  ->  R2-2
+  Net '/MCU_Touch_Display_GDEY0213B74-T11/SWCLK' (1 unrouted connection):
+    - U1-37  ->  R19-2
+  Net '/MCU_Touch_Display_GDEY0213B74-T11/SWDIO' (1 unrouted connection):
+    - U1-34  ->  R20-2
+  Net '/MCU_Touch_Display_GDEY0213B74-T11/SWO' (1 unrouted connection):
+    - R21-2  ->  U1-39
+  Net 'TPS25810_CC_POL' (1 unrouted connection):
+    - U5-18  ->  R25-2
+  Net 'TPS61235P_EN_N' (2 unrouted connections):
+    - R28-2  ->  U8-2
+    - U1-16  ->  R28-2
+  Net 'Net-(U1-PB2)' (1 unrouted connection):
+    - U1-20  ->  R31-2
+  Net 'Net-(R32-Pad1)' (2 unrouted connections):
+    - SW1-2  ->  SW1-2@1
+    - R32-1  ->  SW1-2@1
+  Net 'Net-(U1-PC13)' (2 unrouted connections):
+    - R33-2  ->  SW2-2@1
+    - SW2-2  ->  SW2-2@1
+  Net '/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_TX' (1 unrouted connection):
+    - R34-1  ->  U1-42
+  Net '/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_RX' (1 unrouted connection):
+    - R35-1  ->  U1-43
+  Net '/MCU_Touch_Display_GDEY0213B74-T11/BOOT0' (1 unrouted connection):
+    - U1-44  ->  TP8-1
+  Net 'DISPLAY_PWR_EN' (1 unrouted connection):
+    - U7-3  ->  U1-29
+  Net 'Net-(U3-PMID)' (2 unrouted connections):
+    - C2-1  ->  C3-1
+    - C3-1  ->  U3-17
+  Net 'Net-(U3-BTST)' (2 unrouted connections):
+    - U3-1  ->  C4-2
+    - U3-1@1  ->  U3-1
+  Net 'Net-(U3-REGN)' (1 unrouted connection):
+    - U3-2  ->  C5-1
+  Net '+3V0' (19 unrouted connections):
+    - R23-1  ->  R22-1
+    - U5-5  ->  C19-1
+    - U8-5  ->  R24-1
+    - C21-1  ->  C22-1
+    - R28-1  ->  R10-1
+    - U1-48  ->  C38-1
+    - U1-36  ->  C36-1
+    - D5-2  ->  D6-2
+    - R25-1  ->  R23-1
+    - R26-1  ->  C36-1
+    - TP6-1  ->  D4-2
+    - R16-1  ->  C36-1
+    - C22-1  ->  D4-2
+    - C19-1  ->  R22-1
+    - R26-1  ->  U8-5
+    - U1-9  ->  U1-1
+    - R33-1  ->  D5-2
+    - R10-1  ->  U1-24
+    - D7-2  ->  D4-2
+  Net 'Net-(J6-Pin_18)' (1 unrouted connection):
+    - C30-2  ->  J6-18
+  Net 'Net-(J1-CC2)' (1 unrouted connection):
+    - R14-1  ->  J1-B5
+  Net 'Net-(J1-D+-PadA6)' (1 unrouted connection):
+    - J1-A6  ->  J1-B6
+  Net 'Net-(J1-D--PadA7)' (1 unrouted connection):
+    - J1-B7  ->  J1-A7
+  Net 'Net-(J1-CC1)' (1 unrouted connection):
+    - R15-1  ->  J1-A5
+  Net 'Net-(J2-CC1)' (1 unrouted connection):
+    - U5-11  ->  J2-A5
+  Net 'Net-(U6-DM1)' (2 unrouted connections):
+    - J2-A7  ->  J2-B7
+    - U6-6  ->  J2-B7
+  Net 'Net-(U6-DP1)' (2 unrouted connections):
+    - J2-B6  ->  J2-A6
+    - J2-B6  ->  U6-1
+  Net 'Net-(J2-CC2)' (1 unrouted connection):
+    - U5-13  ->  J2-B5
+  Net 'Net-(U2-EN)' (1 unrouted connection):
+    - U2-7  ->  U8-4
+  Net 'FT6336U_INT' (1 unrouted connection):
+    - J5-2  ->  U1-45
+  Net 'DISPLAY_DATA_CMD' (1 unrouted connection):
+    - U1-27  ->  J6-11
+  Net 'DISPLAY_SPI_CLK' (1 unrouted connection):
+    - J6-13  ->  U1-26
+  Net 'DISPLAY_RESET' (1 unrouted connection):
+    - J6-10  ->  U1-41
+  Net 'DISPLAY_SPI_CS' (1 unrouted connection):
+    - U1-25  ->  J6-12
+  Net 'DISPLAY_SPI_DATA' (1 unrouted connection):
+    - U1-28  ->  J6-14
+  Net 'Net-(U3-ILIM)' (1 unrouted connection):
+    - U3-4  ->  R1-1
+  Net 'Net-(U3-TS_BIAS)' (2 unrouted connections):
+    - U3-5  ->  U3-5@1
+    - U3-5@1  ->  R2-1
+  Net 'Net-(U5-REF_RTN)' (1 unrouted connection):
+    - R6-2  ->  U5-9
+  Net 'Net-(U5-REF)' (1 unrouted connection):
+    - U5-10  ->  R6-1
+  Net 'BQ25622_STAT' (4 unrouted connections):
+    - U3-10  ->  U3-10@1
+    - R7-1  ->  U3-10
+    - R7-1  ->  R30-2
+    - U1-11  ->  R7-1
+  Net 'BQ25622_INT' (2 unrouted connections):
+    - R5-1  ->  U3-11
+    - U1-13  ->  R5-1
+  Net 'BQ25622_PG' (3 unrouted connections):
+    - R9-2  ->  U3-3
+    - R29-2  ->  U3-3
+    - U3-3  ->  U1-10
+  Net 'BQ25622_CE' (3 unrouted connections):
+    - U3-14@1  ->  U3-14
+    - U3-14@1  ->  R8-1
+    - U1-14  ->  R8-1
+  Net 'BQ25622_QON' (2 unrouted connections):
+    - R11-2  ->  U3-7
+    - R11-2  ->  U1-15
+  Net 'TPS61235P_INACT' (2 unrouted connections):
+    - U2-8  ->  R16-2
+    - U1-17  ->  U2-8
+  Net 'BQ25622_I2C_SDA' (3 unrouted connections):
+    - R26-2  ->  U1-31
+    - R26-2  ->  U3-12
+    - U1-31  ->  J5-6
+  Net 'BQ25622_I2C_SCL' (3 unrouted connections):
+    - R10-2  ->  U1-30
+    - R10-2  ->  U3-13
+    - U1-30  ->  J5-5
+  Net 'TPS25810_UFP_N' (3 unrouted connections):
+    - U8-1  ->  R24-2
+    - U5-19  ->  U1-12
+    - U8-1  ->  U1-12
+  Net 'TPS25810_LD_DET_N' (2 unrouted connections):
+    - R23-2  ->  U5-20
+    - U5-20  ->  U1-33
+  Net 'TPS25810_CHG_HI_EN' (1 unrouted connection):
+    - U1-19  ->  U5-8
+  Net 'TPS25810_CHG_EN' (1 unrouted connection):
+    - U5-7  ->  U1-18
+  Net 'TPS25810_FAULT_N' (3 unrouted connections):
+    - R22-2  ->  U5-1
+    - U5-1  ->  U1-32
+    - U1-32  ->  R27-2
+2026-11-06 16:02:55.287 INFO   [A2D4A7\C0C2D9] Auto-routing stage completed: started with 188 unrouted nets, completed in 416.83 seconds, final score: 525.56 (116 unrouted and 0 violations), using 413.62 total CPU seconds, 339.48 GB total allocated, and 500.0 MB peak heap usage.
+2026-11-06 16:02:55.450 INFO   [A2D4A7\C0C2D9] Skipping optimization stage: the board has 116 unrouted connection(s) (optimizer only runs on completely routed boards).
+2026-11-06 16:02:55.463 INFO   [A2D4A7\C0C2D9] Job 'A2D4A7\C0C2D9' finished with state: COMPLETED (elapsed: 6 minutes 57.70 seconds, finished at UTC: 2026-11-07T00:02:55.463423595Z).
+2026-11-06 16:02:55.491 INFO   Saving output file '~/tmp/kicad_mcp_autoroute_szhr8rhr/pre.ses' (SES)...
+2026-11-06 16:02:55.493 INFO   Successfully saved output file '~/tmp/kicad_mcp_autoroute_szhr8rhr/pre.ses' (25299 bytes).

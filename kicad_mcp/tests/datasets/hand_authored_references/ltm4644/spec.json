@@ -1,0 +1,57 @@
+{
+  "_comment": "LTM4644 quad-output step-down uModule regulator (ADI 'LTM4644/LTM4644-1' Rev G, datasheet.pdf co-located). Datasheet-faithful typical-application circuit. NEW corpus archetype: the uMODULE — switching controllers, power FETs, INDUCTORS and support components are ALL INTEGRATED INSIDE the 77-ball BGA (datasheet p1). CONSEQUENCE: NO board-level SW node, NO board inductor, NO board hot loop to minimize (the high-di/dt commutation loop is internal). The board collapses to: per-channel input ceramics at each VINx/GND (p6 'directly between each of VIN pins and GND pins'), per-channel output ceramics at each VOUTx/GND (p6 'directly between these pins and GND pins'), a VIN bulk cap (p1 typical app '22uF x2'), per-channel FB divider resistors (p6 'an additional resistor between the FB and GND pins'), per-channel RUN, and SGND tied to GND at a single point (p7). U1 footprint = REAL vendored BGA (footprints/LTM4644_BGA77.kicad_mod) from LCSC C108020 (easyeda2kicad BGA-77 L15.0xW9.0, 11 rows A-L x 7 cols, 1.27mm pitch); U1 symbol = LTM4644:LTM4644 from the matching LCSC .kicad_sym (footprints/LTM4644.kicad_sym, upgraded to KiCad-10 format), pins named with the SAME BGA coords. Pad names ARE BGA coords (A1..L7) matching the recipe pin_map. Ball assignments from datasheet p6-7 PIN FUNCTIONS + p33 Component BGA Pinout. CONNECTIVITY CHOICES for an ERC-clean scaffold: (1) RUNx (C6/F6/J6/K7) is tied HIGH to its own VINx rail — the always-enabled typical-app case (p6 'Run Control Input'; the internal pull-up enables when RUN is high). (2) SGND (F7) is folded into the GND net here — the datasheet's SGND<->GND single-point tie (p7) is a PCB-layout concern modeled by the recipe's SGND island pour, NOT a separate schematic net (a standalone single-node SGND would just dangle). Added 2026-06-17. See design/datasheet_corpus_expansion_2026-06-16.md.",
+  "board": { "layers": 4, "fab_profile": "jlcpcb_4layer" },
+  "parts": [
+    { "ref": "U1",  "value": "LTM4644", "footprint": "LTM4644_BGA77", "symbol": "LTM4644:LTM4644" },
+
+    { "ref": "C1",  "value": "22uF", "footprint": "0805" },
+    { "ref": "C2",  "value": "22uF", "footprint": "0805" },
+    { "ref": "C3",  "value": "22uF", "footprint": "0805" },
+    { "ref": "C4",  "value": "22uF", "footprint": "0805" },
+    { "ref": "C5",  "value": "22uF", "footprint": "1206" },
+
+    { "ref": "C6",  "value": "47uF", "footprint": "0805" },
+    { "ref": "C7",  "value": "47uF", "footprint": "0805" },
+    { "ref": "C8",  "value": "47uF", "footprint": "0805" },
+    { "ref": "C9",  "value": "47uF", "footprint": "0805" },
+
+    { "ref": "R1",  "value": "40.2k", "footprint": "0402" },
+    { "ref": "R2",  "value": "40.2k", "footprint": "0402" },
+    { "ref": "R3",  "value": "40.2k", "footprint": "0402" },
+    { "ref": "R4",  "value": "40.2k", "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "VIN1", "nodes": [["U1","B3"], ["U1","B4"], ["U1","B5"], ["U1","C6"], ["C1","1"], ["C5","1"]] },
+    { "name": "VIN2", "nodes": [["U1","E3"], ["U1","E4"], ["U1","E5"], ["U1","F6"], ["C2","1"]] },
+    { "name": "VIN3", "nodes": [["U1","H3"], ["U1","H4"], ["U1","H5"], ["U1","J6"], ["C3","1"]] },
+    { "name": "VIN4", "nodes": [["U1","L3"], ["U1","L4"], ["U1","L5"], ["U1","K7"], ["C4","1"]] },
+
+    { "name": "VOUT1", "nodes": [["U1","A1"], ["U1","A2"], ["U1","A3"], ["C6","1"]] },
+    { "name": "VOUT2", "nodes": [["U1","C1"], ["U1","D1"], ["U1","D2"], ["C7","1"]] },
+    { "name": "VOUT3", "nodes": [["U1","F1"], ["U1","G1"], ["U1","G2"], ["C8","1"]] },
+    { "name": "VOUT4", "nodes": [["U1","J1"], ["U1","K1"], ["U1","K2"], ["C9","1"]] },
+
+    { "name": "FB1", "nodes": [["U1","A7"], ["R1","1"]] },
+    { "name": "FB2", "nodes": [["U1","D7"], ["R2","1"]] },
+    { "name": "FB3", "nodes": [["U1","G7"], ["R3","1"]] },
+    { "name": "FB4", "nodes": [["U1","J7"], ["R4","1"]] },
+
+    { "name": "GND", "nodes": [
+      ["U1","F7"],
+      ["U1","A4"], ["U1","A5"],
+      ["U1","B1"], ["U1","B2"],
+      ["U1","C5"],
+      ["U1","D3"], ["U1","D4"], ["U1","D5"],
+      ["U1","E1"], ["U1","E2"],
+      ["U1","F5"],
+      ["U1","G3"], ["U1","G4"], ["U1","G5"],
+      ["U1","H1"], ["U1","H2"],
+      ["U1","J5"],
+      ["U1","K3"], ["U1","K4"],
+      ["U1","L1"], ["U1","L2"],
+      ["C1","2"], ["C2","2"], ["C3","2"], ["C4","2"], ["C5","2"],
+      ["C6","2"], ["C7","2"], ["C8","2"], ["C9","2"],
+      ["R1","2"], ["R2","2"], ["R3","2"], ["R4","2"]
+    ] }
+  ]
+}

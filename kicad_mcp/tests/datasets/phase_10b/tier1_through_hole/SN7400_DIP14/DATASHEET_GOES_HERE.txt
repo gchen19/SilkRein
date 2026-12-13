@@ -1,0 +1,1 @@
+Drop SN7400_DIP14's manufacturer datasheet PDF in this directory as 'datasheet.pdf'. Then delete this placeholder.

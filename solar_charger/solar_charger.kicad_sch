@@ -1,0 +1,98 @@
+(kicad_sch
+	(version 20250114)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "e4c9c2dd-d717-4692-9070-6cd8fc48746b")
+	(paper "A4")
+	(lib_symbols)
+	(sheet
+		(at 199.39 77.47)
+		(size 36.83 27.94)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "9ce2b94f-a83a-40b3-ac1e-ff3743ebbc50")
+		(property "Sheetname" "charge_and_usb_pd"
+			(at 199.39 76.7584 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "charger_and_usb_pd.kicad_sch"
+			(at 199.39 105.9946 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "solar_charger"
+				(path "/e4c9c2dd-d717-4692-9070-6cd8fc48746b"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 90.17 85.09)
+		(size 24.13 16.51)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "ec17032d-0663-467a-b497-6652c10a2441")
+		(property "Sheetname" "MCU_Touch_Display_GDEY0213B74-T11"
+			(at 90.17 84.3784 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mcu_touch_display.kicad_sch"
+			(at 90.17 102.1846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "solar_charger"
+				(path "/e4c9c2dd-d717-4692-9070-6cd8fc48746b"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

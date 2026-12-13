@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "filename": "mcu_dense_left_bus.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "63ace63b-ee8e-56d2-825b-a16d8cabc071",
+      "Root"
+    ]
+  ],
+  "board": {
+    "design_settings": {
+      "rule_severities": {
+        "lib_footprint_issues": "ignore",
+        "silk_over_copper": "ignore"
+      }
+    }
+  },
+  "boards": [],
+  "erc": {
+    "rule_severities": {
+      "lib_symbol_issues": "ignore",
+      "footprint_link_issues": "ignore"
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "text_variables": {}
+}

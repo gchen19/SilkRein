@@ -1,0 +1,10 @@
+split vs whole: split wins 3, ties 0, whole wins 1 (of 4 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (4): panel false preferences 0; per judge j1 0
+- b1_pair_01 rp2040_min__mcu CONTROL: panel TIE [j1=TT]
+- b1_pair_02 rp2040_min__flash_debug split vs whole: panel split [j1=LL] — RIGHT is cramped and chaotic: labels like QSPI_SCLK and QSPI_SD0 sit on U2's pins and body, SWDIO overlaps J2, R9 and GPIO25 collide, and th
+- b1_pair_03 rp2040_flash_gpio__flash_debug split vs whole: panel split [j1=LL] — RIGHT crams everything into one block with many overlapping labels on U2's pins (QSPI_SCLK/SD0 over the pin names), labels colliding with wi
+- b1_pair_04 rp2040_min__flash_debug CONTROL: panel TIE [j1=TT]
+- b1_pair_05 rp2040_flash_gpio__flash_debug CONTROL: panel TIE [j1=TT]
+- b1_pair_06 rp2040_min__usb_power CONTROL: panel TIE [j1=LR]
+- b1_pair_07 rp2040_min__mcu split vs whole: panel whole [j1=RR] — The MCU sheets are essentially identical, so the crystal sheet decides it. On LEFT, C2's '15pF' value is printed across the vertical wire of
+- b1_pair_08 rp2040_min__usb_power split vs whole: panel split [j1=LL] — RIGHT packs the parts tightly, so text collides: the stacked USB_CONN_DP/DM labels at the connector overlap, and U4's value runs into the VB

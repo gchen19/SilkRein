@@ -1,0 +1,21 @@
+{
+ "b1_pair_01": "The drawings are nearly identical except for the rotated +3V3 label on R3's power symbol. In RIGHT that label's top end runs up against the INT/SCL wire, a different net; in LEFT it sits clear of the wire while staying next to its own arrow.",
+ "b1_pair_02": "The two drawings look the same in placement, wiring and labelling, including the same overlapping-text spots (R4/100 near R3 and D3, Cdac against its no-connect markers), so neither communicates the circuit better.",
+ "b1_pair_03": "The two drawings are nearly identical. On the LEFT, the rotated VCC label at J1 runs into J1's pin-1 number and the wire; on the RIGHT it sits clear above, so the text stays legible.",
+ "b1_pair_04": "The two drawings are identical in placement, wiring and text positions, so neither communicates the circuit better than the other.",
+ "b1_pair_05": "The two drawings look identical, with the same layout, the same overlapping QSPI_SS labels, and the same pin-name clashes, so neither communicates the circuit better.",
+ "b1_pair_06": "The two drawings are identical in layout, labels and connectivity, so neither communicates the circuit better.",
+ "b1_pair_07": "I could find no meaningful difference between the two drawings: placement, labels and wiring match, with the same flaws in both.",
+ "b1_pair_08": "I could find no meaningful difference between the two drawings: part placement, wiring, label positions and the minor text crowding (the 100nF value against its wire, the stacked R1/R2 labels) are the same in both.",
+ "b1_pair_09": "The two drawings look identical in layout, wiring, and text placement, so neither communicates the circuit better. They also share the same flaws, such as the 100nF text crossing a wire and the far-off U1 and value labels.",
+ "b1_pair_10": "The two drawings are nearly identical, but in RIGHT the C3 reference runs into the +3V3 power label (\"C3+3V3\"), making both hard to read; in LEFT these two labels are clearly separated.",
+ "b1_pair_11": "In LEFT, the rotated +3V3 label on J1 pin 3 runs across the green ground wire from pin 2, so the label overlaps a wire of a different net. RIGHT places that label clear of the ground wire; the two drawings are otherwise identical.",
+ "b1_pair_12": "The two drawings are nearly identical. In LEFT, the VCC text in the mcu block runs into the no-connect marker on the adjacent pin, so it reads as if it belongs to that pin. RIGHT leaves a clear gap there.",
+ "b1_pair_13": "The two drawings show no meaningful difference in connectivity clarity, text legibility or layout; the part placement, wiring and labels are effectively the same in both.",
+ "b1_pair_14": "The two drawings are nearly identical. In RIGHT, R1's +3V3 label sits right against R4's 10k value and reads as one run of text, which blurs which part each belongs to. LEFT keeps these labels clearly apart.",
+ "b1_pair_15": "The LEFT and RIGHT drawings look identical in layout, wiring, and label placement, so neither communicates the circuit better.",
+ "b1_pair_16": "Both drawings look identical, sharing the same layout, the same overlapping pin-name text inside U1, and the same label placement, so neither communicates the circuit better.",
+ "b1_pair_17": "The two drawings are essentially identical in placement, wiring, and labelling, with the same minor flaws in both (the VCC label crowding J1 pin 1, and RB2's value sitting near the frame edge), so there is no meaningful difference in readability.",
+ "b1_pair_18": "The two drawings are effectively identical. Part placement, wiring, labels and text positions all match, so neither communicates the circuit better.",
+ "b1_pair_19": "The LEFT and RIGHT drawings look identical in layout, wiring, label placement and component arrangement, so neither communicates the circuit better."
+}

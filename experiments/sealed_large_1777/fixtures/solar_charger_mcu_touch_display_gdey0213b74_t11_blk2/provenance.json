@@ -1,0 +1,27 @@
+{
+ "project": "solar_charger/solar_charger.kicad_pro",
+ "sheet_file": "solar_charger/mcu_touch_display.kicad_sch",
+ "sheet_name": "/MCU_Touch_Display_GDEY0213B74-T11/",
+ "instance_path": "/ec17032d-0663-467a-b497-6652c10a2441/",
+ "carve": "blk2",
+ "refs": [
+  "C39",
+  "C40",
+  "D7",
+  "J4",
+  "R18",
+  "R19",
+  "R20",
+  "R21",
+  "R31",
+  "R32",
+  "R33",
+  "SW1",
+  "SW2",
+  "TP8",
+  "U1"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "c4c807574f4596d4c2137748665b2a71583abc90f3f86eb31b5571a7d3d6d9b9"
+}

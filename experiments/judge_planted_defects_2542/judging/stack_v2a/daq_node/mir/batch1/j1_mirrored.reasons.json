@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "The two layouts look identical on every panel: same placement, same routing, same inner planes and same bottom copper, so neither side is better.",
+ "b1_pair_02": "RIGHT is missing the F.Cu track from the RUN switch (SW2) and R5 toward the MCU, so that net looks unrouted. LEFT has this connection routed; the two boards are otherwise essentially identical.",
+ "b1_pair_03": "Both sides show the same placement, routing, layer stack and pours, with no meaningful difference that would affect function, manufacturability or craft.",
+ "b1_pair_04": "The two layouts are nearly identical. RIGHT moves a few signal tracks onto In1.Cu, cutting into the inner reference plane. LEFT routes those same connections on the outer layers, keeping In1 a solid ground return.",
+ "b1_pair_05": "The two layouts look identical in placement, routing and every copper layer, so there is no meaningful difference to judge.",
+ "b1_pair_06": "The two layouts look identical in placement, routing and every copper layer, so neither has a meaningful advantage.",
+ "b1_pair_07": "Routing on both boards is otherwise identical. RIGHT fills In1.Cu with a solid plane, giving a continuous ground return under the top-layer signals. LEFT's In1.Cu is empty apart from via pads, so it has no reference plane there and its plane-stitching vias likely go nowhere.",
+ "b1_pair_08": "The two layouts are otherwise identical, but LEFT's In1.Cu ground plane has a visible void/slot near the MCU that breaks the return path. RIGHT keeps that inner ground plane solid.",
+ "b1_pair_09": "The two layouts look identical in placement, routing, layer usage and vias, so there is no meaningful difference to choose between.",
+ "b1_pair_10": "The two layouts look identical in placement, routing and layers across every panel, with no visible differences.",
+ "b1_pair_11": "The two layouts look identical across every panel: same placement, same routing on F.Cu and B.Cu, and the same inner planes, with no meaningful difference to tell them apart.",
+ "b1_pair_12": "The two layouts are nearly identical. The one visible difference is near U1: on the right, a 100nF decoupling cap sits farther out from the MCU with an extra short diagonal stub, while the left keeps it closer to the supply pins.",
+ "b1_pair_13": "LEFT keeps the 12 MHz crystal and its load caps tight to the MCU. RIGHT moves the crystal down by the RUN button, far from U1, so the oscillator needs long tracks routed through the bottom layer."
+}

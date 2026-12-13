@@ -1,0 +1,360 @@
+{
+ "id": "soc_bringup_straps",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "builds": [
+  {
+   "n": 0,
+   "kwargs": {
+    "project_name": "soc_node",
+    "place_board": true,
+    "generate_pours": true
+   },
+   "eval_s": 169.7,
+   "eval_passes": null,
+   "steps": [
+    {
+     "ok": false,
+     "error": null,
+     "how": "searched",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "searched",
+      "mcu_and_power18_and_shifter_p2": "searched",
+      "mcu_and_power18_and_shifter_p3": "searched",
+      "power_and_sensor_and_usb_p1": "searched",
+      "power_and_sensor_and_usb_p2": "searched",
+      "power_and_sensor_and_usb_p3": "searched"
+     },
+     "reused_1231": null,
+     "passes": 111,
+     "cpu_s": 313.0,
+     "files": 8,
+     "step": "chain",
+     "dir": "auto"
+    },
+    {
+     "ok": false,
+     "error": null,
+     "how": "searched",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "searched",
+      "mcu_and_power18_and_shifter_p2": "searched",
+      "mcu_and_power18_and_shifter_p3": "searched",
+      "power_and_sensor_and_usb_p1": "searched",
+      "power_and_sensor_and_usb_p2": "searched",
+      "power_and_sensor_and_usb_p3": "searched"
+     },
+     "reused_1231": null,
+     "passes": 10,
+     "cpu_s": 36.4,
+     "files": 8,
+     "step": "chain",
+     "dir": "ref"
+    },
+    {
+     "ok": false,
+     "error": null,
+     "how": "pinned",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "pinned",
+      "mcu_and_power18_and_shifter_p2": "pinned",
+      "mcu_and_power18_and_shifter_p3": "pinned",
+      "power_and_sensor_and_usb_p1": "pinned",
+      "power_and_sensor_and_usb_p2": "pinned",
+      "power_and_sensor_and_usb_p3": "pinned"
+     },
+     "reused_1231": null,
+     "passes": 6,
+     "cpu_s": 21.1,
+     "files": 8,
+     "step": "repeat",
+     "dir": "auto"
+    },
+    {
+     "ok": false,
+     "error": null,
+     "how": "searched",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "searched",
+      "mcu_and_power18_and_shifter_p2": "searched",
+      "mcu_and_power18_and_shifter_p3": "searched",
+      "power_and_sensor_and_usb_p1": "searched",
+      "power_and_sensor_and_usb_p2": "searched",
+      "power_and_sensor_and_usb_p3": "searched"
+     },
+     "reused_1231": null,
+     "passes": 10,
+     "cpu_s": 35.8,
+     "files": 8,
+     "step": "repeat",
+     "dir": "ref"
+    },
+    {
+     "ok": false,
+     "error": null,
+     "how": "pinned",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "pinned",
+      "mcu_and_power18_and_shifter_p2": "pinned",
+      "mcu_and_power18_and_shifter_p3": "pinned",
+      "power_and_sensor_and_usb_p1": "pinned",
+      "power_and_sensor_and_usb_p2": "pinned",
+      "power_and_sensor_and_usb_p3": "pinned"
+     },
+     "reused_1231": null,
+     "passes": 6,
+     "cpu_s": 24.4,
+     "files": 8,
+     "step": "repeat, file entries dropped",
+     "dir": "auto"
+    },
+    {
+     "ok": false,
+     "error": null,
+     "how": "kept",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "kept",
+      "mcu_and_power18_and_shifter_p2": "kept",
+      "mcu_and_power18_and_shifter_p3": "kept",
+      "power_and_sensor_and_usb_p1": "kept",
+      "power_and_sensor_and_usb_p2": "kept",
+      "power_and_sensor_and_usb_p3": "kept"
+     },
+     "reused_1231": null,
+     "passes": 0,
+     "cpu_s": 4.3,
+     "files": 8,
+     "step": "repeat again",
+     "dir": "auto"
+    }
+   ],
+   "chain_matches_main": true,
+   "chain_matches_search": true,
+   "repeat_matches_search": true,
+   "pinned_matches_search": true,
+   "kept_matches_search": true,
+   "load": 37.9
+  },
+  {
+   "n": 1,
+   "kwargs": {
+    "project_name": "soc_node",
+    "place_board": true,
+    "generate_pours": true
+   },
+   "eval_s": 244.2,
+   "eval_passes": 111,
+   "steps": [
+    {
+     "ok": false,
+     "error": null,
+     "how": "searched",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "searched",
+      "mcu_and_power18_and_shifter_p2": "kept",
+      "mcu_and_power18_and_shifter_p3": "kept",
+      "power_and_sensor_and_usb_p1": "searched",
+      "power_and_sensor_and_usb_p2": "kept",
+      "power_and_sensor_and_usb_p3": "kept"
+     },
+     "reused_1231": null,
+     "passes": 57,
+     "cpu_s": 281.4,
+     "files": 8,
+     "step": "chain",
+     "dir": "auto"
+    },
+    {
+     "ok": false,
+     "error": null,
+     "how": "searched",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "searched",
+      "mcu_and_power18_and_shifter_p2": "searched",
+      "mcu_and_power18_and_shifter_p3": "searched",
+      "power_and_sensor_and_usb_p1": "searched",
+      "power_and_sensor_and_usb_p2": "searched",
+      "power_and_sensor_and_usb_p3": "searched"
+     },
+     "reused_1231": null,
+     "passes": 58,
+     "cpu_s": 81.7,
+     "files": 8,
+     "step": "chain",
+     "dir": "ref"
+    },
+    {
+     "ok": false,
+     "error": null,
+     "how": "kept",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "kept",
+      "mcu_and_power18_and_shifter_p2": "kept",
+      "mcu_and_power18_and_shifter_p3": "kept",
+      "power_and_sensor_and_usb_p1": "kept",
+      "power_and_sensor_and_usb_p2": "kept",
+      "power_and_sensor_and_usb_p3": "kept"
+     },
+     "reused_1231": null,
+     "passes": 0,
+     "cpu_s": 2.9,
+     "files": 8,
+     "step": "repeat",
+     "dir": "auto"
+    },
+    {
+     "ok": false,
+     "error": null,
+     "how": "searched",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "searched",
+      "mcu_and_power18_and_shifter_p2": "searched",
+      "mcu_and_power18_and_shifter_p3": "searched",
+      "power_and_sensor_and_usb_p1": "searched",
+      "power_and_sensor_and_usb_p2": "searched",
+      "power_and_sensor_and_usb_p3": "searched"
+     },
+     "reused_1231": null,
+     "passes": 10,
+     "cpu_s": 30.4,
+     "files": 8,
+     "step": "repeat",
+     "dir": "ref"
+    },
+    {
+     "ok": false,
+     "error": null,
+     "how": "pinned",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "pinned",
+      "mcu_and_power18_and_shifter_p2": "pinned",
+      "mcu_and_power18_and_shifter_p3": "pinned",
+      "power_and_sensor_and_usb_p1": "pinned",
+      "power_and_sensor_and_usb_p2": "pinned",
+      "power_and_sensor_and_usb_p3": "pinned"
+     },
+     "reused_1231": null,
+     "passes": 6,
+     "cpu_s": 19.3,
+     "files": 8,
+     "step": "repeat, file entries dropped",
+     "dir": "auto"
+    },
+    {
+     "ok": false,
+     "error": null,
+     "how": "kept",
+     "sheets": {
+      "mcu_and_power18_and_shifter_p1": "kept",
+      "mcu_and_power18_and_shifter_p2": "kept",
+      "mcu_and_power18_and_shifter_p3": "kept",
+      "power_and_sensor_and_usb_p1": "kept",
+      "power_and_sensor_and_usb_p2": "kept",
+      "power_and_sensor_and_usb_p3": "kept"
+     },
+     "reused_1231": null,
+     "passes": 0,
+     "cpu_s": 3.0,
+     "files": 8,
+     "step": "repeat again",
+     "dir": "auto"
+    }
+   ],
+   "chain_matches_main": true,
+   "chain_matches_search": true,
+   "repeat_matches_search": true,
+   "pinned_matches_search": true,
+   "kept_matches_search": true,
+   "load": 29.1
+  },
+  {
+   "n": 2,
+   "kwargs": {
+    "project_name": "soc_node",
+    "place_board": false,
+    "generate_pours": true
+   },
+   "eval_s": 112.0,
+   "eval_passes": 109,
+   "steps": [
+    {
+     "ok": false,
+     "error": "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic \u2014 refusing (strict_wire_on_pin",
+     "how": null,
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 109,
+     "cpu_s": 122.8,
+     "files": 8,
+     "step": "chain",
+     "dir": "auto"
+    },
+    {
+     "ok": false,
+     "error": "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic \u2014 refusing (strict_wire_on_pin",
+     "how": null,
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 10,
+     "cpu_s": 25.0,
+     "files": 8,
+     "step": "chain",
+     "dir": "ref"
+    },
+    {
+     "ok": false,
+     "error": "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic \u2014 refusing (strict_wire_on_pin",
+     "how": null,
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 1,
+     "cpu_s": 10.4,
+     "files": 8,
+     "step": "repeat",
+     "dir": "auto"
+    },
+    {
+     "ok": false,
+     "error": "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic \u2014 refusing (strict_wire_on_pin",
+     "how": null,
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 10,
+     "cpu_s": 27.2,
+     "files": 8,
+     "step": "repeat",
+     "dir": "ref"
+    },
+    {
+     "ok": false,
+     "error": "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic \u2014 refusing (strict_wire_on_pin",
+     "how": null,
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 6,
+     "cpu_s": 20.3,
+     "files": 8,
+     "step": "repeat, file entries dropped",
+     "dir": "auto"
+    },
+    {
+     "ok": false,
+     "error": "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic \u2014 refusing (strict_wire_on_pin",
+     "how": null,
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 0,
+     "cpu_s": 1.3,
+     "files": 8,
+     "step": "repeat again",
+     "dir": "auto"
+    }
+   ],
+   "chain_matches_main": true,
+   "chain_matches_search": true,
+   "repeat_matches_search": true,
+   "pinned_matches_search": true,
+   "kept_matches_search": true,
+   "load": 25.0
+  }
+ ]
+}

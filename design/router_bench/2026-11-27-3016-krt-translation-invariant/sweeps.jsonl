@@ -1,0 +1,86 @@
+{"dx": -0.5, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": -0.4, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": -0.3, "req": 57, "esc": 48, "unesc": ["PA1", "PA5", "SD_A10", "SD_A11", "SD_BA0", "SD_DQ0", "SD_DQ2", "SD_DQ6", "SD_NCAS"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": -0.2, "req": 57, "esc": 49, "unesc": ["PA1", "SD_A10", "SD_A11", "SD_BA0", "SD_DQ0", "SD_DQ2", "SD_DQ8", "SD_NCAS"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": -0.1, "req": 57, "esc": 54, "unesc": ["PA1", "SD_A11", "SD_DQ8"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": -0.05, "req": 57, "esc": 48, "unesc": ["PA1", "PA5", "SD_A10", "SD_A11", "SD_BA0", "SD_DQ0", "SD_DQ2", "SD_DQ6", "SD_NCAS"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": 0.0, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": 0.05, "req": 57, "esc": 49, "unesc": ["PA1", "SD_A10", "SD_A11", "SD_BA0", "SD_DQ0", "SD_DQ2", "SD_DQ8", "SD_NCAS"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": 0.1, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": 0.2, "req": 57, "esc": 48, "unesc": ["PA1", "PA5", "SD_A10", "SD_A11", "SD_BA0", "SD_DQ0", "SD_DQ2", "SD_DQ6", "SD_NCAS"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": 0.3, "req": 57, "esc": 49, "unesc": ["PA1", "SD_A10", "SD_A11", "SD_BA0", "SD_DQ0", "SD_DQ2", "SD_DQ8", "SD_NCAS"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": 0.4, "req": 57, "esc": 54, "unesc": ["PA1", "SD_A11", "SD_DQ8"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": 0.5, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": 0.8, "req": 57, "esc": 49, "unesc": ["PA1", "SD_A10", "SD_A11", "SD_BA0", "SD_DQ0", "SD_DQ2", "SD_DQ8", "SD_NCAS"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f"}
+{"dx": -0.5, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.45, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.4, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.35, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.25, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.2, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.15, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.1, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.05, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.05, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.1, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.15, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.25, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.35, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.4, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.45, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.5, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.8, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.123, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.037, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.0123, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 1.7, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -2.35, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.6, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.5, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "2c56cd5f"}
+{"dx": -0.3, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "2c56cd5f"}
+{"dx": -0.2, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "2c56cd5f"}
+{"dx": -0.1, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "2c56cd5f"}
+{"dx": 0.0, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "2c56cd5f"}
+{"dx": 0.1, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "2c56cd5f"}
+{"dx": 0.2, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "2c56cd5f"}
+{"dx": 0.3, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "2c56cd5f"}
+{"dx": 0.5, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "2c56cd5f"}
+{"dx": 0.8, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "2c56cd5f"}
+{"dx": -0.5, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "80fd2c15"}
+{"dx": -0.3, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "80fd2c15"}
+{"dx": -0.2, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "80fd2c15"}
+{"dx": -0.1, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "80fd2c15"}
+{"dx": 0.0, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "80fd2c15"}
+{"dx": 0.1, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "80fd2c15"}
+{"dx": 0.2, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "80fd2c15"}
+{"dx": 0.3, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "80fd2c15"}
+{"dx": 0.5, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "80fd2c15"}
+{"dx": 0.8, "req": 21, "esc": 19, "unesc": ["PA0", "PA1"], "fixture": "bga100_stm32f103", "krt": "80fd2c15"}
+{"dx": -0.5, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "2c56cd5f"}
+{"dx": -0.3, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "2c56cd5f"}
+{"dx": -0.2, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "2c56cd5f"}
+{"dx": -0.1, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "2c56cd5f"}
+{"dx": 0.0, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "2c56cd5f"}
+{"dx": 0.1, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "2c56cd5f"}
+{"dx": 0.2, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "2c56cd5f"}
+{"dx": 0.3, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "2c56cd5f"}
+{"dx": 0.5, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "2c56cd5f"}
+{"dx": 0.8, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "2c56cd5f"}
+{"dx": -0.5, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "80fd2c15"}
+{"dx": -0.3, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "80fd2c15"}
+{"dx": -0.2, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "80fd2c15"}
+{"dx": -0.1, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "80fd2c15"}
+{"dx": 0.0, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "80fd2c15"}
+{"dx": 0.1, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "80fd2c15"}
+{"dx": 0.2, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "80fd2c15"}
+{"dx": 0.3, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "80fd2c15"}
+{"dx": 0.5, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "80fd2c15"}
+{"dx": 0.8, "req": 27, "esc": 27, "unesc": [], "fixture": "ufbga81_stm32u073_hdi", "krt": "80fd2c15"}
+{"dx": 0.0, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.2, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": -0.3, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.3, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "80fd2c15"}
+{"dx": 0.0, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f + underpad.py half only"}
+{"dx": 0.2, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f + underpad.py half only"}
+{"dx": -0.3, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f + underpad.py half only"}
+{"dx": 0.3, "req": 57, "esc": 55, "unesc": ["PA1", "SD_A11"], "fixture": "bga216_stm32f429_sdram", "krt": "2c56cd5f + underpad.py half only"}

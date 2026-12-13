@@ -1,0 +1,11 @@
+{
+  "combo": {
+    "cap_caption_decrowd": true,
+    "derake_body_ride": true,
+    "joint_power_annotation": true,
+    "label_outward_justify": true,
+    "open_lanes": "0",
+    "pin_pose": "U1.1=series.R3:10.16;U1.3=series.R4:25.4;U1.4=up.R7:40.64;U1.5=up.R6:55.88;U1.6=up.R8:68.58;U1.7=down.C5:10.16;U1.21=down.C2:12.7,down.C1:10.16;U1.27=down.C7:33.02;U1.28=down.C6:22.86;U1.29=down.C8:12.7;U1.36=up.R1:27.94;U1.37=down.R2:10.16",
+    "port_labels": true
+  }
+}

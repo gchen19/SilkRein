@@ -1,0 +1,37 @@
+{
+  "_comment": "BIAS STRING (multi-tap level-set divider) motif fixture. A series ladder of three Device:R from the VCC rail down to GND (R1: VCC->THR_HI, R2: THR_HI->THR_LO, R3: THR_LO->GND) with TWO intermediate tap nodes feeding the high-impedance bias/threshold inputs of a comparator/IC stand-in U1 (pin1=IN_HI on THR_HI, pin2=IN_LO on THR_LO, pin3=GND). This is the canonical window-comparator / multi-level-detector threshold string. The motif must draw the ladder as a clean VERTICAL string -- VCC at the top, GND at the bottom -- with each tap stubbing horizontally to its IC input pin, and claim ONLY the internal tap nets (THR_HI, THR_LO) in handled_nets -- NEVER GND (left to the power-symbol router, like decoupler.py/rc_lowpass.py) and NOT the VCC rail (no glyph is drawn for it). CRITICAL DISCRIMINATOR vs the existing fb_divider lever: a bias string's endpoints are a FIXED RAIL (VCC, an undriven supply with NO IC pin on it) at the top and GND at the bottom, and its taps feed high-impedance bias INPUTS -- not a regulator FB pin whose string TOP is the IC's own driven output (the regulator_with_fb_and_indicator fixture's Rfb1/Rfb2 top net VOUT carries U1's output pin). The recognizer requires the top net to be a recognised power rail that carries NO >=3-pin IC pin, which excludes the fb_divider topology. Pins resolved by net role, never pad number.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "R1", "value": "33k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bias", "sheet": "main",
+      "at_mm": [100.0, 80.0], "rotation_deg": 0.0,
+      "role": "filter",
+      "purpose": "Top ladder leg: VCC -> THR_HI. Vertical string, V+ at top." },
+    { "ref": "R2", "value": "10k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bias", "sheet": "main",
+      "at_mm": [100.0, 92.0], "rotation_deg": 0.0,
+      "role": "filter",
+      "purpose": "Middle ladder leg: THR_HI -> THR_LO. Sets the window between the two taps." },
+    { "ref": "R3", "value": "33k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bias", "sheet": "main",
+      "at_mm": [100.0, 104.0], "rotation_deg": 0.0,
+      "role": "filter",
+      "purpose": "Bottom ladder leg: THR_LO -> GND. GND at the bottom of the string." },
+
+    { "ref": "U1", "value": "CMP",
+      "symbol": "Connector_Generic:Conn_01x03", "footprint": "Package_TO_SOT_SMD:SOT-23-3",
+      "subsystem": "bias", "sheet": "main",
+      "at_mm": [124.0, 92.0],
+      "purpose": "Comparator/IC stand-in consuming the two bias taps. Pin 1=IN_HI (upper threshold), 2=IN_LO (lower threshold), 3=OUT (window flag port). IC GND/V- is separate, not part of the bias-string motif." }
+  ],
+  "nets": [
+    { "name": "VCC",     "nodes": [["R1", "1"]] },
+    { "name": "THR_HI",  "nodes": [["R1", "2"], ["R2", "1"], ["U1", "1"]] },
+    { "name": "THR_LO",  "nodes": [["R2", "2"], ["R3", "1"], ["U1", "2"]] },
+    { "name": "GND",     "nodes": [["R3", "2"]] },
+    { "name": "CMP_OUT", "nodes": [["U1", "3"]] }
+  ]
+}

@@ -1,0 +1,217 @@
+[build-system]
+# >=77 for PEP 639 (`license` as an SPDX expression). Older setuptools only
+# understands the deprecated `license = {text = ...}` table form.
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kicad-mcp"
+version = "0.1.0"
+description = "CLI + MCP automation surface for KiCad: verify, describe, mutate."
+readme = "README.md"
+authors = [{ name = "George Chen", email = "4622700+gchen19@users.noreply.github.com" }]
+# The LICENSE + NOTICE files live at the REPO root, one level above this
+# project dir; `license-files` cannot reference paths outside it, so the SPDX
+# expression alone carries the metadata here. See ../LICENSE for the text.
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = [
+    # Capped below 2.0 (issue SR-650). mcp 2.x REMOVED FastMCP — its
+    # `mcp/server/__init__.py` exports MCPServer instead, and there is no
+    # `mcp.server.fastmcp` — so a resolve that picks 2.x breaks every module
+    # importing `kicad_mcp.server` at collection time. The whole server is
+    # built on FastMCP (`mcp_app.py`), so 2.x is not a drop-in; lifting this
+    # cap means porting to MCPServer deliberately, not by transitive resolve.
+    "mcp>=1.0.0,<2",
+    # Imported directly for the event-loop thread offload (issue SR-244); also a
+    # transitive dep of `mcp`. Pinned here so it can't silently drop out.
+    "anyio>=4.0",
+    "sexpdata>=1.0.0",
+    "KicadModTree>=1.1.2",
+    "networkx>=3.0",
+    "numpy>=1.24",
+    # The line models (`silkroute.core.analysis.line_models`) hold every dense
+    # solve to one BLAS thread through threadpoolctl (SR-3148): on a busy
+    # multi-core box OpenBLAS otherwise fans a 100-400 unknown solve out over
+    # every core and spins for seconds. It used to arrive only with the
+    # optional `embeddings` extra (scikit-learn), so the guard was luck.
+    "threadpoolctl>=3.1",
+    # The requirements trace (SR-2591) validates its JSON against a published
+    # JSON Schema on every read and write. Already installed as a hard
+    # dependency of `mcp` (same floor); named here because we import it.
+    "jsonschema>=4.20.0",
+    # The Doorstop reader (SR-2674) parses requirement items with PyYAML
+    # (`yaml.safe_load` only). It also arrives via KicadModTree, but we import
+    # it directly, so it is named here and cannot drop out with that (SR-2735).
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+ipc = ["kicad-python>=0.3.0"]
+# scipy is pinned here (not just in a dev's ambient venv) so CI and local
+# match: the collection gate imports every test module, so the day any
+# collected module gains a top-level `import scipy` it must resolve on the
+# self-hosted CI venv too. Keeping it in `dev` closes that parity tripwire
+# ahead of the openEMS / PDN analysis work (issue SR-258).
+#
+# ruff + mypy (SR-601) are pinned here, not left to an ambient venv, for the same
+# CI/local-parity reason: the lint gate must resolve the SAME rule set and the
+# SAME baseline everywhere, and ruff's default select set widens between minor
+# releases (which would silently move the ratchet).
+#
+# pytest-xdist is a HARD requirement of the documented workflows, not a
+# convenience (SR-862): `scripts/sch_gd_gate_train.sh` runs its `main` group under
+# `-n 8 --dist=loadfile`, and ci.yml / pr.yml both invoke pytest with `-n 8`.
+# It was absent here while `.claude/skills/silkroute-machine` documents
+# `pip install -e ".[dev]"` as THE worktree recipe — so a correctly-provisioned
+# fresh worktree got `pytest: error: unrecognized arguments: -n`, the train's
+# 13-file main group died one second in, and the run still burned 12 h 31 m on
+# the registry group before anyone could see it. The main checkout's .venv had
+# xdist from an ad-hoc install, which is why it was invisible there.
+dev = ["pytest>=8.0", "pytest-xdist>=3.0", "reportlab>=4.0", "matplotlib>=3.7",
+       "Pillow>=10.0", "scipy>=1.10", "ruff>=0.16,<0.17", "mypy>=1.11"]
+# Gerber/Excellon INSPECT path (read side of the fab pipeline). gerbonara is a
+# pure-Python RS-274X + Excellon parser used by gerber_inspect to summarize an
+# exported fab folder, rasterize per-layer PNGs (via the already-present
+# matplotlib dev dep), and sanity-diff gerbers vs the routed .kicad_pcb. Opt-in
+# so the core server stays light; gerber_inspect imports it lazily and raises a
+# clear install hint when absent.
+gerber = ["gerbonara>=1.0"]
+# Datasheet extraction (Phase 11). `anthropic` drives the LLM extraction;
+# `pypdf` is a hard runtime dep of the page-finder + slicer (imported at module
+# top level in extraction/{page_finder,pdf_slicer}.py) — without it the
+# extraction tool surfaces ImportError on first use.
+# No upper bound (SR-2757): pypdf 6.x extracts many ST alternate-function table
+# cells letter-spaced (`P C 0 L P U A R T 1 _ R X`) where 7.x joins them, which
+# changed `find_pin_function_pages`'s answer on STM32L412 (SR-2754, capped <7).
+# The finder now joins letter-spaced runs before matching, so both agree.
+extract = ["anthropic>=0.97.0", "pydantic>=2.0", "pypdf>=4.0"]
+# LCSC / EasyEDA backend — wraps easyeda2kicad as a FootprintBackend so
+# generate_part can fall through to LCSC's catalog (~500k parts incl.
+# Microchip / Infineon / AMD that the datasheet resolver can't reach).
+# No API key needed; EasyEDA's component endpoint is public.
+lcsc = ["easyeda2kicad>=1.0.0"]
+# Real parametric STEP solids for V2 generated bodies (issue SR-93).
+# build123d wraps the OCP OpenCASCADE wheels (large download) — opt-in.
+# Feature-detected at runtime (threed.solids.solids_available): kicad_mcp
+# imports, all non-solid tests pass, and the .wrl path works without it.
+# >=0.11 pins the export_step(timestamp=...) knob the determinism contract
+# relies on (STEP headers embed the wall clock by default).
+solids = ["build123d>=0.11"]
+# DigiKey + Ultra Librarian backend (tier 5 in generate_part). Pure stdlib —
+# wraps DigiKey's OAuth2 Product Search V4 API and extracts UL CAD bundles
+# from the /media endpoint. Requires DIGIKEY_CLIENT_ID + DIGIKEY_CLIENT_SECRET
+# env vars (see design/phase_10b_digikey_kickoff.md for portal setup). The
+# extra has no third-party deps and exists only as a documentation hook so
+# `pip install kicad-mcp[digikey]` is a discoverable "I want this enabled"
+# signal.
+digikey = []
+# Phase 4c-text-3: embedding-based subsystem inference (Pattern B in
+# design/phase_4c_text_strategy.md). Brings torch as a transitive
+# dep (~750 MB on CPU) — gated as opt-in so the rest of the test
+# suite stays light. MiniLM model (~80 MB) downloads on first use.
+embeddings = ["sentence-transformers>=3.0.0", "scikit-learn>=1.3.0"]
+
+[project.scripts]
+kicad-mcp = "kicad_mcp.server:main"
+
+[tool.setuptools.packages.find]
+include = ["kicad_mcp*"]
+
+# The trace format's JSON Schema (SR-2591) moved with the traceability code to
+# silkroute-analysis in SR-3092, which ships it as package data.
+
+# --- lint / type-check (SR-601) ------------------------------------------------
+#
+# Two tiers, deliberately. `ruff check` here is a HARD gate that is at zero
+# today and must stay at zero. Everything ruff/mypy *could* say beyond that is
+# large (4.9k ruff findings, 1069 mypy errors) and is held by the RATCHET in
+# `.github/lint_ratchet.py`, which fails only when a per-rule count GROWS.
+#
+# Why not just enable everything and fix it? Because the biggest families are
+# pure churn on the emitter — 2424 UP045 (`Optional[X]` -> `X | None`), 942
+# unsorted-import fixes — and a reformat of that size landing across
+# sch_writer/pcb_writer/board_placer would bury every real diff for weeks and
+# invalidate the byte-golden corpus review. Style rules earn their way in by
+# being driven down, not by a big-bang commit.
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = [
+    ".venv", "scratchpad", "renders", "examples", "logs",
+    "tests/_work_negctl", "tests/_work_netlist", "tests/goldens",
+]
+
+[tool.ruff.lint]
+# ZERO-TOLERANCE. Every rule here catches a DEFECT, not a style preference,
+# and the tree is clean on all of them. Adding one means fixing it first.
+select = [
+    "E9",    # syntax / IO errors
+    "F",     # pyflakes — undefined names, redefinitions, bad f-strings
+    "PLE",   # pylint errors (e.g. invisible unicode in source)
+    "B002", "B006", "B012", "B018", "B904",   # bugbear, defect-only subset
+]
+ignore = [
+    # F401 (329) — unused imports. The autofix is UNSAFE in this tree: several
+    # backends (footprints, autorouter) register themselves by import
+    # side-effect, so bulk-removing "unused" imports can silently unregister
+    # one. Ratcheted, to be cleared module-by-module with a registry check.
+    "F401",
+    # F841 (80) — unused locals. Mostly deliberate unpacking in the emitter
+    # and diagnostic bindings kept for debugger use. Ratcheted.
+    "F841",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Re-export surfaces: an "unused" import IS the public API here. Doubly true
+# after SR-604 splits the big modules and __init__ becomes a re-export shim.
+"**/__init__.py" = ["F401", "F403"]
+# SR-604: `server.py` is now a registration + re-export surface — it imports 141
+# tool functions and 63 private helpers purely so `kicad_mcp.server.X` keeps
+# resolving for the test suite and direct callers. `mcp_app.py` holds the
+# import surface those tool modules pull FROM, so its imports look unused from
+# inside the file. In both, an "unused" import is the entire point.
+# They live in the silkroute bundle since SR-3092.
+"../packages/silkroute/src/silkroute/server/server.py" = ["F401", "F403"]
+"../packages/silkroute/src/silkroute/server/mcp_app.py" = ["F401"]
+"../packages/silkroute/src/silkroute/server/tools/*.py" = ["F401", "F403"]
+# SR-604: same story for `pcb_writer.py` — the emitter moved into
+# `authoring/pcb/*.py` and this module re-exports all 163 names it used to
+# define so `kicad_mcp.authoring.pcb_writer.X` keeps resolving (482 import
+# statements across 404 files depend on it). Its imports ARE its interface.
+# It lives in silkroute-layout since SR-3091.
+"../packages/silkroute-layout/src/silkroute/layout/authoring/pcb_writer.py" = ["F401"]
+# SR-604: and for `sch_writer.py` — the legacy schematic emitter moved into
+# `authoring/sch/*.py` and this module re-exports all 20 names it used to
+# define (plus its original header imports), so `sch_writer.X` keeps
+# resolving for every existing import site. Its imports ARE its interface.
+# It lives in silkroute-schematic since SR-3090.
+"../packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_writer.py" = ["F401"]
+# SR-604: and for `pcb/board_placer.py` — the placer moved into sibling
+# `authoring/pcb/placer_*.py` modules and this module re-exports all 117 names it
+# used to define (plus its original header imports), so `board_placer.X` keeps
+# resolving for every existing import site. Its imports ARE its interface.
+# It lives in silkroute-layout since SR-3091.
+"../packages/silkroute-layout/src/silkroute/layout/authoring/pcb/board_placer.py" = ["F401"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true       # KiCad/kipy/build123d ship no stubs
+follow_imports = "silent"
+# NOT a hard gate — 1069 errors on `main` today, held by the ratchet. Raising
+# strictness here is how the ratchet target gets tightened later.
+warn_unused_configs = true
+exclude = "(^|/)(\\.venv|scratchpad|renders|examples|logs)/"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not freerouting and not bbox and not slow and not openems and not network'"
+markers = [
+    "freerouting: tests that invoke Freerouting (slow, ~30s+ each); skipped by default. Run via `pytest -m freerouting` or `pytest -m ''` for full regression.",
+    "openems: tests that RUN the openEMS FDTD solver (slow, ~10-40s each); deselected by default, mirroring `freerouting`. Geometry-only openEMS tests (CSX export / mesh, fast) are NOT marked — they stay in the default suite behind a bindings-importable skipif. Run the solver tier via `pytest -m openems` (skips visibly where the bindings are missing) or `pytest -m ''` for full regression. See design/openems_provisioning.md.",
+    "bbox: Suite C — bbox-vs-glyph correctness audits. Needs Pillow + kicad-cli + pdftoppm; produces visual-review overlay PNGs. Skipped by default; run via `pytest -m bbox` for the bbox corpus or `pytest -m ''` for everything.",
+    "slow: tests too expensive for the per-PR tiers — sch_gd auto-select production-path checks (run_on_spec lever sweep, ~24-192 s/fixture) and, since SR-1357, individual PARAMETERS whose cost is pathological (test_pad_short_guard[tps59124]: ~25 min against its sibling's ~47 s, because `_best_seed` is a seed search). Skipped by default; run via `pytest -m slow` or `pytest -m ''` for full regression. Mark the narrowest thing that is slow — a parameter, not the whole test — so the cheap siblings keep their per-PR coverage.",
+    "network: tests that DOWNLOAD third-party reference files at a pinned commit (kicad_mcp.corpus.third_party, SR-2296) into ~/.cache/silkroute/third_party; deselected by default. They skip when the download fails. Run via `pytest -m network`.",
+    "sch_gd_heavy: SR-940 — slow-tier parametrizations of the heavy corpus fixtures (each ~1500-11600 s) that run WEEKLY (.github/workflows/weekly-heavy.yml) instead of in nightly-heavy.yml's slow-regression shards. Applied by tests/conftest.py from the node-id ledger in tests/_sch_gd_heavy.py, never by hand; every one is also `slow`, so the default addopts already skip them. Run via `pytest -m sch_gd_heavy` (hours).",
+]

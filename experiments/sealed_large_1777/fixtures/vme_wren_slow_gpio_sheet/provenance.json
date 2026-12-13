@@ -1,0 +1,23 @@
+{
+ "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+ "sheet_file": "kicad_demos/vme-wren/slow_gpio.kicad_sch",
+ "sheet_name": "/slow_gpio/",
+ "instance_path": "/f7fe73c6-fc33-48cb-9540-af5babda4981/",
+ "carve": "sheet",
+ "refs": [
+  "C277",
+  "C278",
+  "C279",
+  "C345",
+  "IC51",
+  "IC52",
+  "IC55",
+  "IC56",
+  "R460",
+  "R462",
+  "R463"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "43f5b7edf7139f641addd7d22476ad8120517ebf212460ed3491e39a865af41e"
+}

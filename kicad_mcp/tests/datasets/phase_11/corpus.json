@@ -1,0 +1,209 @@
+{
+  "phase": "11",
+  "description": "datasheet typical-app circuit -> schematic template; power-component corpus",
+  "parts": [
+    {
+      "slug": "ams1117_33_sot223",
+      "path": "tier_a_canonical/ams1117_33_sot223",
+      "part_number": "AMS1117-3.3",
+      "manufacturer": "Advanced Monolithic Systems (AMS)",
+      "package_family": "SOT-223",
+      "pin_count": 3,
+      "topology": "ldo_fixed",
+      "tier": "canonical",
+      "edge_case_tags": [
+        "fixed_output",
+        "minimal_bom"
+      ]
+    },
+    {
+      "slug": "tlv70033_sot23",
+      "path": "tier_a_canonical/tlv70033_sot23",
+      "part_number": "TLV70033",
+      "manufacturer": "Texas Instruments",
+      "package_family": "SOT-23-5",
+      "pin_count": 5,
+      "topology": "ldo_fixed",
+      "tier": "canonical",
+      "edge_case_tags": [
+        "fixed_output",
+        "enable_pin"
+      ]
+    },
+    {
+      "slug": "mcp73831_sot23",
+      "path": "tier_a_canonical/mcp73831_sot23",
+      "part_number": "MCP73831",
+      "manufacturer": "Microchip",
+      "package_family": "SOT-23-5",
+      "pin_count": 5,
+      "topology": "charger_linear",
+      "tier": "canonical",
+      "edge_case_tags": [
+        "prog_resistor",
+        "status_led"
+      ]
+    },
+    {
+      "slug": "mt3608_sot23",
+      "path": "tier_a_canonical/mt3608_sot23",
+      "part_number": "MT3608",
+      "manufacturer": "Aerosemi",
+      "package_family": "SOT-23-6",
+      "pin_count": 6,
+      "topology": "boost",
+      "tier": "canonical",
+      "edge_case_tags": [
+        "feedback_divider",
+        "adjustable_output"
+      ]
+    },
+    {
+      "slug": "tps54331_soic8",
+      "path": "tier_b_switchers/tps54331_soic8",
+      "part_number": "TPS54331",
+      "manufacturer": "Texas Instruments",
+      "package_family": "SOIC-8",
+      "pin_count": 8,
+      "topology": "buck_nonsync",
+      "tier": "switchers",
+      "edge_case_tags": [
+        "external_comp",
+        "boot_cap",
+        "feedback_divider",
+        "soft_start_cap"
+      ]
+    },
+    {
+      "slug": "lmr33630_hsoic8",
+      "path": "tier_b_switchers/lmr33630_hsoic8",
+      "part_number": "LMR33630",
+      "manufacturer": "Texas Instruments",
+      "package_family": "HSOIC-8",
+      "pin_count": 8,
+      "topology": "buck_sync",
+      "tier": "switchers",
+      "edge_case_tags": [
+        "multi_variant",
+        "boot_cap"
+      ]
+    },
+    {
+      "slug": "tps61235p_qfn",
+      "path": "tier_b_switchers/tps61235p_qfn",
+      "part_number": "TPS61235P",
+      "manufacturer": "Texas Instruments",
+      "package_family": "QFN-12",
+      "pin_count": 12,
+      "topology": "boost",
+      "tier": "switchers",
+      "edge_case_tags": [
+        "parallel_caps",
+        "exit_criterion"
+      ]
+    },
+    {
+      "slug": "tps63020_qfn",
+      "path": "tier_b_switchers/tps63020_qfn",
+      "part_number": "TPS63020",
+      "manufacturer": "Texas Instruments",
+      "package_family": "QFN-10",
+      "pin_count": 10,
+      "topology": "buck_boost",
+      "tier": "switchers",
+      "edge_case_tags": [
+        "buck_boost",
+        "mode_pins"
+      ]
+    },
+    {
+      "slug": "lm317_to220",
+      "path": "tier_b_switchers/lm317_to220",
+      "part_number": "LM317",
+      "manufacturer": "Texas Instruments",
+      "package_family": "TO-220",
+      "pin_count": 3,
+      "topology": "ldo_adjustable",
+      "tier": "switchers",
+      "edge_case_tags": [
+        "adjustable_divider",
+        "through_hole",
+        "optional_protection_diodes"
+      ]
+    },
+    {
+      "slug": "lm2662_soic8",
+      "path": "tier_c_hard/lm2662_soic8",
+      "part_number": "LM2662",
+      "manufacturer": "Texas Instruments",
+      "package_family": "SOIC-8",
+      "pin_count": 8,
+      "topology": "charge_pump",
+      "tier": "hard",
+      "edge_case_tags": [
+        "charge_pump",
+        "no_inductor",
+        "flying_cap"
+      ]
+    },
+    {
+      "slug": "bq24074_vqfn16",
+      "path": "tier_c_hard/bq24074_vqfn16",
+      "part_number": "BQ24074",
+      "manufacturer": "Texas Instruments",
+      "package_family": "VQFN-16",
+      "pin_count": 16,
+      "topology": "charger_powerpath",
+      "tier": "hard",
+      "edge_case_tags": [
+        "power_path",
+        "multi_status",
+        "set_resistors"
+      ]
+    },
+    {
+      "slug": "tps62840_sot563",
+      "path": "tier_c_hard/tps62840_sot563",
+      "part_number": "TPS62840",
+      "manufacturer": "Texas Instruments",
+      "package_family": "SOT-563",
+      "pin_count": 6,
+      "topology": "buck_sync",
+      "tier": "hard",
+      "edge_case_tags": [
+        "ultra_low_iq",
+        "mode_pins"
+      ]
+    },
+    {
+      "slug": "tps61088_qfn20",
+      "path": "tier_c_hard/tps61088_qfn20",
+      "part_number": "TPS61088",
+      "manufacturer": "Texas Instruments",
+      "package_family": "QFN-20",
+      "pin_count": 20,
+      "topology": "boost",
+      "tier": "hard",
+      "edge_case_tags": [
+        "parallel_caps",
+        "external_comp",
+        "current_sense"
+      ]
+    },
+    {
+      "slug": "tps65263_qfn32",
+      "path": "tier_c_hard/tps65263_qfn32",
+      "part_number": "TPS65263",
+      "manufacturer": "Texas Instruments",
+      "package_family": "QFN-32",
+      "pin_count": 32,
+      "topology": "pmic_triple_buck",
+      "tier": "hard",
+      "edge_case_tags": [
+        "multi_rail",
+        "multi_figure",
+        "disambiguation_required"
+      ]
+    }
+  ]
+}

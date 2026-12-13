@@ -1,0 +1,117 @@
+{
+  "_comment": "T FILTER (L-C-L) motif fixture -- a T-network EMI/attenuator filter (research note design/greenfield/motif_library/research/rc_rlc_filters.md sec.7, ranked #7). Topology is series-shunt-series (the topological DUAL of the ferrite-bead pi, which is shunt-series-shunt): two series elements L1 (V_IN -> FILT) and L2 (FILT -> AOUT) with a single shunt cap C1 dropping from the midpoint node FILT down to GND. L-C-L is the canonical EMI variant; R-C-R (attenuator) shares the same recognizer. U1 is the downstream consumer (an interface stand-in) whose input pin sits on the OUTPUT net AOUT -- it makes the signal-flow direction unambiguous (V_IN is the single-node input port, AOUT drives the consumer). The motif must: place L1/L2 horizontal in line on the L->R signal path, drop C1 vertically to a GND power symbol below the FILT midpoint node, and claim only the internal FILT + AOUT nets in handled_nets (NEVER GND -> leave it to the power-symbol router, like decoupler.py; leave the single-node V_IN input port to the generic router so it stubs an interface label). Recognizer: a shunt Device:C from a non-power MID node to GND, where MID carries EXACTLY two 2-pin series passives (Device:L or Device:R) and NOTHING else (no consumer pin on MID -- that would be two cascaded first-order sections, not a clean T). This is disjoint from ferrite_bead_pi (which keys on a ferrite-bead-family series element with a shunt cap on EACH side) and from rc_lowpass (which bails when MID carries a second series element). Pin map: U1 1=AOUT (filtered output), 8=GND.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "L1",
+      "value": "1uH",
+      "symbol": "Device:L",
+      "footprint": "Inductor_SMD:L_0603_1608Metric",
+      "subsystem": "afe",
+      "sheet": "main",
+      "at_mm": [
+        102.0,
+        90.0
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Input series inductor. V_IN -> FILT on the signal path; horizontal, L->R."
+    },
+    {
+      "ref": "C1",
+      "value": "10nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "afe",
+      "sheet": "main",
+      "at_mm": [
+        114.0,
+        96.0
+      ],
+      "role": "filter",
+      "purpose": "Shunt cap at the T midpoint. FILT -> GND; hangs vertically below the FILT node to a GND symbol."
+    },
+    {
+      "ref": "L2",
+      "value": "1uH",
+      "symbol": "Device:L",
+      "footprint": "Inductor_SMD:L_0603_1608Metric",
+      "subsystem": "afe",
+      "sheet": "main",
+      "at_mm": [
+        120.0,
+        90.0
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Output series inductor. FILT -> AOUT on the signal path; horizontal, L->R."
+    },
+    {
+      "ref": "U1",
+      "value": "LOAD",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "afe",
+      "sheet": "main",
+      "at_mm": [
+        134.0,
+        90.0
+      ],
+      "purpose": "Downstream consumer (interface stand-in). Pin 1=AOUT (filtered output), 8=GND."
+    }
+  ],
+  "nets": [
+    {
+      "name": "V_IN",
+      "nodes": [
+        [
+          "L1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "FILT",
+      "nodes": [
+        [
+          "L1",
+          "2"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "L2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "AOUT",
+      "nodes": [
+        [
+          "L2",
+          "2"
+        ],
+        [
+          "U1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "U1",
+          "8"
+        ]
+      ]
+    }
+  ]
+}

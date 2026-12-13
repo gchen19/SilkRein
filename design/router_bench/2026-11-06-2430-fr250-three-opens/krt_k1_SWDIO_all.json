@@ -1,0 +1,14 @@
+{
+ "krt_ok": true,
+ "secs": 7.8,
+ "closed": [
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO"
+ ],
+ "adopted": true,
+ "fr_unconnected": 114,
+ "finished_unrouted": 113,
+ "errors_added_by_type": {},
+ "rolled_back_nets": [],
+ "rolled_back_closures": [],
+ "rejected_reason": null
+}

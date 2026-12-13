@@ -1,0 +1,80 @@
+{
+  "_comment": "TLV1117-18 (KVU / TO-252 DPAK) — transcribed from SLVS561O §7.4.1 Layout Guidelines (p27, TWO sentences), §7.1 Application Information (p23), Figure 7-11 Layout Example (p27, labelled) and the KVU0003A package outline + land pattern notes (p47-49). The datasheet says NOTHING about a ground plane, so there is deliberately no `plane` rule — an LDO recipe that fires only decouple + path_short + thermal. Like every LDO it has no switching commutation loop, so no hot_loop.",
+  "_thermal_pad_note": "The exposed thermal pad is pad 4 and is at VOUT potential (KVU0003A bottom view: the centre lead, 2 = OUTPUT, is continuous with the pad). `_thermal_via_field` is NOT set: the field is ground vias (`_ic_ground_net`), which is the wrong net for this tab. Since #3608 the tab reads as a DC rail (VOUT is in local_power_pours, no switching-node signal), so `build_project(thermal_via_field=True)` lays a VOUT via field over it plus a VOUT landing pour on B.Cu, and rule 4 below counts the VOUT vias that land in that copper.",
+  "name": "TLV1117 800-mA LDO (KVU / TO-252 DPAK, fixed output)",
+  "part_match": {
+    "value_regex": "TLV1117"
+  },
+  "pin_map": {
+    "GND": "1",
+    "VOUT": "2",
+    "VIN": "3"
+  },
+  "companions": [
+    {
+      "net_role": "VIN",
+      "role": "decouple",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "gnd_stitch": true,
+      "side_hint": "E"
+    },
+    {
+      "net_role": "VOUT",
+      "role": "output",
+      "side": "near",
+      "max_dist_mm": 2.0,
+      "gnd_stitch": true,
+      "side_hint": "W"
+    }
+  ],
+  "wide_nets": [
+    {
+      "net_role": "VIN",
+      "inner_layer": false,
+      "width_mm": 0.8
+    },
+    {
+      "net_role": "VOUT",
+      "inner_layer": false,
+      "width_mm": 0.8
+    }
+  ],
+  "local_power_pours": [
+    "VOUT"
+  ],
+  "tight_decaps": true,
+  "layout_considerations": [
+    {
+      "rule": 1,
+      "type": "decouple",
+      "net_role": "VIN",
+      "role": "decouple",
+      "max_dist_mm": 2.0,
+      "cite": "SLVS561O §7.4.1 p27 — 'One or two input capacitors are recommended if the TLV1117 is not located near the power-supply output filter capacitor. These capacitors filter high-frequency noise and mitigate brief voltage surges from the input'"
+    },
+    {
+      "rule": 2,
+      "type": "decouple",
+      "net_role": "VOUT",
+      "role": "output",
+      "max_dist_mm": 2.0,
+      "cite": "SLVS561O §7.1 p23 — 'An output capacitor is required to further improve transient response and stability'; Fig 7-11 places COUT directly at the OUTPUT pin"
+    },
+    {
+      "rule": 3,
+      "type": "path_short",
+      "nets": [
+        "VIN",
+        "VOUT"
+      ],
+      "cite": "SLVS561O §7.4.1 p27 — 'Make sure traces on the device input and output pins are wide enough to support the full current range needed in the application to minimize I×R drop'"
+    },
+    {
+      "rule": 4,
+      "type": "thermal",
+      "pad": "4",
+      "cite": "SLVS561O KVU0003A land-pattern note 5 (p49) — 'This package is designed to be soldered to a thermal pad on the board'; package outline p47 numbers the EXPOSED THERMAL PAD 4"
+    }
+  ]
+}

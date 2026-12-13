@@ -1,0 +1,159 @@
+{
+  "spec": {
+    "part_number": "TPS61235P",
+    "topology": "boost",
+    "primary_part": "U1",
+    "application_variant": "TPS61235P Typical Application (fixed 5.1 V output)",
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "TPS61235P",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "L1",
+        "type": "inductor",
+        "role": "boost_inductor",
+        "value": "1uH"
+      },
+      {
+        "ref": "C1",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "10uF"
+      },
+      {
+        "ref": "C2",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "22uF"
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "VIN"
+          ],
+          [
+            "L1",
+            "1"
+          ],
+          [
+            "C1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SW",
+        "nodes": [
+          [
+            "U1",
+            "SW"
+          ],
+          [
+            "L1",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT",
+        "nodes": [
+          [
+            "U1",
+            "VOUT"
+          ],
+          [
+            "U1",
+            "FB"
+          ],
+          [
+            "C2",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "EN",
+        "nodes": [
+          [
+            "U1",
+            "EN"
+          ]
+        ],
+        "confidence": "low"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "AGND"
+          ],
+          [
+            "U1",
+            "PGND"
+          ],
+          [
+            "U1",
+            "CC"
+          ],
+          [
+            "U1",
+            "INACT"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "L1": "1uH",
+      "C1": "10uF",
+      "C2": "22uF"
+    },
+    "design_dependent_values": [],
+    "io_ports": [
+      "VIN",
+      "VOUT",
+      "GND",
+      "EN"
+    ],
+    "source_pages": [
+      1
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "TPS61235P is the fixed 5.1 V output variant: per section 9.2.1.2.1, FB is tied directly to VOUT (no external divider). Synchronous boost \u2014 no external catch diode. On the page-1 figure CC and INACT pins are shown tied to ground (CC ties to GND to disable the constant-current programming; INACT is an open-drain status pin shown grounded/unused in this headline figure). EN is shown driven by an ON/OFF switch \u2014 modeled as an IO port for the user to wire. C2 is '22 \u00b5F x 3' (three 22 \u00b5F caps in parallel) \u2014 represented as a single C2 with value 10uF input cap and 22uF output cap class."
+  },
+  "meta": {
+    "input_tokens": 18482,
+    "output_tokens": 1119,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 18.407502523856238,
+    "sliced_pages": [
+      1,
+      16,
+      17,
+      18,
+      19,
+      20,
+      24
+    ]
+  }
+}

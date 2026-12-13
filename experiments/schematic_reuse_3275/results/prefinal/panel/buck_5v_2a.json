@@ -1,0 +1,97 @@
+{
+ "id": "buck_5v_2a",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "builds": [
+  {
+   "n": 0,
+   "kwargs": {
+    "project_name": "buck_5v",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "eval_s": 407.5,
+   "eval_passes": 93,
+   "steps": [
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 93,
+     "cpu_s": 635.9,
+     "files": 2,
+     "step": "chain",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 10,
+     "cpu_s": 121.0,
+     "files": 2,
+     "step": "chain",
+     "dir": "ref"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "pinned",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 5,
+     "cpu_s": 65.0,
+     "files": 2,
+     "step": "repeat",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 10,
+     "cpu_s": 116.9,
+     "files": 2,
+     "step": "repeat",
+     "dir": "ref"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "pinned",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 5,
+     "cpu_s": 67.3,
+     "files": 2,
+     "step": "repeat, file entries dropped",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "kept",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 0,
+     "cpu_s": 1.0,
+     "files": 2,
+     "step": "repeat again",
+     "dir": "auto"
+    }
+   ],
+   "chain_matches_main": true,
+   "chain_matches_search": true,
+   "repeat_matches_search": true,
+   "pinned_matches_search": true,
+   "kept_matches_search": true,
+   "load": 36.3
+  }
+ ]
+}

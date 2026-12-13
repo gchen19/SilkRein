@@ -1,0 +1,44 @@
+{
+ "pair_01": {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "D2",
+  "right": "D2",
+  "control": true
+ },
+ "pair_02": {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "A",
+  "right": "D2",
+  "control": false
+ },
+ "pair_03": {
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "A",
+  "right": "A",
+  "control": true
+ },
+ "pair_04": {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "A",
+  "right": "D2",
+  "control": false
+ },
+ "pair_05": {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "D2",
+  "right": "D2",
+  "control": true
+ },
+ "pair_06": {
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "A",
+  "right": "A",
+  "control": true
+ }
+}

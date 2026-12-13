@@ -1,0 +1,15 @@
+{
+ "decision": "posed",
+ "poses": 2,
+ "claimed": [
+  "MID",
+  "SIG"
+ ],
+ "netlist_ok": true,
+ "partially_retracts": [
+  "user_pose"
+ ],
+ "not_template": [
+  "MID2"
+ ]
+}

@@ -1,0 +1,254 @@
+{
+  "_comment": "Golden pinout fixture for #87: big MCU-ish part (48 pins + thermal EP). Exercises: port banks PA/PB/PC (contiguous, numerically ordered), grouped VDD/VDDA/VBAT power rails top, VSS/VSSA/EP ground bottom, control/debug/clock bank (NRST BOOT0 OSC_*) left.",
+  "part_number": "MCU48DEMO",
+  "package_family": "QFN-48",
+  "footprint_catalog_key": "QFN-48",
+  "pin_count": 48,
+  "pins": [
+    {
+      "number": "1",
+      "name": "PA0",
+      "function": "digital_io"
+    },
+    {
+      "number": "2",
+      "name": "PA1",
+      "function": "digital_io"
+    },
+    {
+      "number": "3",
+      "name": "PA2",
+      "function": "digital_io"
+    },
+    {
+      "number": "4",
+      "name": "PA3",
+      "function": "digital_io"
+    },
+    {
+      "number": "5",
+      "name": "PA4",
+      "function": "digital_io"
+    },
+    {
+      "number": "6",
+      "name": "PA5",
+      "function": "digital_io"
+    },
+    {
+      "number": "7",
+      "name": "PA6",
+      "function": "digital_io"
+    },
+    {
+      "number": "8",
+      "name": "PA7",
+      "function": "digital_io"
+    },
+    {
+      "number": "9",
+      "name": "PA8",
+      "function": "digital_io"
+    },
+    {
+      "number": "10",
+      "name": "PA9",
+      "function": "digital_io"
+    },
+    {
+      "number": "11",
+      "name": "PA10",
+      "function": "digital_io"
+    },
+    {
+      "number": "12",
+      "name": "PA11",
+      "function": "digital_io"
+    },
+    {
+      "number": "13",
+      "name": "PA12",
+      "function": "digital_io"
+    },
+    {
+      "number": "14",
+      "name": "PA13",
+      "function": "digital_io"
+    },
+    {
+      "number": "15",
+      "name": "PA14",
+      "function": "digital_io"
+    },
+    {
+      "number": "16",
+      "name": "PA15",
+      "function": "digital_io"
+    },
+    {
+      "number": "17",
+      "name": "PB0",
+      "function": "digital_io"
+    },
+    {
+      "number": "18",
+      "name": "PB1",
+      "function": "digital_io"
+    },
+    {
+      "number": "19",
+      "name": "PB2",
+      "function": "digital_io"
+    },
+    {
+      "number": "20",
+      "name": "PB3",
+      "function": "digital_io"
+    },
+    {
+      "number": "21",
+      "name": "PB4",
+      "function": "digital_io"
+    },
+    {
+      "number": "22",
+      "name": "PB5",
+      "function": "digital_io"
+    },
+    {
+      "number": "23",
+      "name": "PB6",
+      "function": "digital_io"
+    },
+    {
+      "number": "24",
+      "name": "PB7",
+      "function": "digital_io"
+    },
+    {
+      "number": "25",
+      "name": "PB8",
+      "function": "digital_io"
+    },
+    {
+      "number": "26",
+      "name": "PB9",
+      "function": "digital_io"
+    },
+    {
+      "number": "27",
+      "name": "PB10",
+      "function": "digital_io"
+    },
+    {
+      "number": "28",
+      "name": "PB11",
+      "function": "digital_io"
+    },
+    {
+      "number": "29",
+      "name": "PB12",
+      "function": "digital_io"
+    },
+    {
+      "number": "30",
+      "name": "PB13",
+      "function": "digital_io"
+    },
+    {
+      "number": "31",
+      "name": "PB14",
+      "function": "digital_io"
+    },
+    {
+      "number": "32",
+      "name": "PB15",
+      "function": "digital_io"
+    },
+    {
+      "number": "33",
+      "name": "VDD_1",
+      "function": "power_in"
+    },
+    {
+      "number": "34",
+      "name": "VDD_2",
+      "function": "power_in"
+    },
+    {
+      "number": "35",
+      "name": "VDD_3",
+      "function": "power_in"
+    },
+    {
+      "number": "36",
+      "name": "VDDA",
+      "function": "power_in"
+    },
+    {
+      "number": "37",
+      "name": "VBAT",
+      "function": "power_in"
+    },
+    {
+      "number": "38",
+      "name": "VSS_1",
+      "function": "ground"
+    },
+    {
+      "number": "39",
+      "name": "VSS_2",
+      "function": "ground"
+    },
+    {
+      "number": "40",
+      "name": "VSS_3",
+      "function": "ground"
+    },
+    {
+      "number": "41",
+      "name": "VSSA",
+      "function": "ground"
+    },
+    {
+      "number": "42",
+      "name": "NRST",
+      "function": "reset"
+    },
+    {
+      "number": "43",
+      "name": "BOOT0",
+      "function": "unclassified"
+    },
+    {
+      "number": "44",
+      "name": "OSC_IN",
+      "function": "clock"
+    },
+    {
+      "number": "45",
+      "name": "OSC_OUT",
+      "function": "clock"
+    },
+    {
+      "number": "46",
+      "name": "PC13",
+      "function": "digital_io"
+    },
+    {
+      "number": "47",
+      "name": "PC14",
+      "function": "digital_io"
+    },
+    {
+      "number": "48",
+      "name": "PC15",
+      "function": "digital_io"
+    },
+    {
+      "number": "49",
+      "name": "EP",
+      "function": "ground"
+    }
+  ]
+}

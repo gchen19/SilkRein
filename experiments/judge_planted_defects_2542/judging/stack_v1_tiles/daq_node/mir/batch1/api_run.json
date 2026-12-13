@@ -1,0 +1,3790 @@
+{
+ "ballots": [
+  {
+   "batch": "msgbatch_01G2QXBGUbiAinLVd3Em1DAV",
+   "failure": null,
+   "image": "b1_pair_12_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 267,
+   "pair": "b1_pair_12",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.060344,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_01G2QXBGUbiAinLVd3Em1DAV",
+   "failure": null,
+   "image": "b1_pair_03_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 442,
+   "pair": "b1_pair_03",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.062094,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_01G2QXBGUbiAinLVd3Em1DAV",
+   "failure": null,
+   "image": "b1_pair_09_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 62,
+   "pair": "b1_pair_09",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.058294,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_01G2QXBGUbiAinLVd3Em1DAV",
+   "failure": null,
+   "image": "b1_pair_11_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 455,
+   "pair": "b1_pair_11",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.062224,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_01G2QXBGUbiAinLVd3Em1DAV",
+   "failure": null,
+   "image": "b1_pair_13_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 227,
+   "pair": "b1_pair_13",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.059944,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_01G2QXBGUbiAinLVd3Em1DAV",
+   "failure": null,
+   "image": "b1_pair_02_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 334,
+   "pair": "b1_pair_02",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.061014,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_016eY7QjcuJeLitVHs9UegbG",
+   "failure": null,
+   "image": "b1_pair_07_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 438,
+   "pair": "b1_pair_07",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.062054,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_016eY7QjcuJeLitVHs9UegbG",
+   "failure": null,
+   "image": "b1_pair_08_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 227,
+   "pair": "b1_pair_08",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.059944,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_016eY7QjcuJeLitVHs9UegbG",
+   "failure": null,
+   "image": "b1_pair_04_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 331,
+   "pair": "b1_pair_04",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.060984,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_016eY7QjcuJeLitVHs9UegbG",
+   "failure": null,
+   "image": "b1_pair_01_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 57,
+   "pair": "b1_pair_01",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.058244,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_016eY7QjcuJeLitVHs9UegbG",
+   "failure": null,
+   "image": "b1_pair_06_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 69,
+   "pair": "b1_pair_06",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.058364,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_016eY7QjcuJeLitVHs9UegbG",
+   "failure": null,
+   "image": "b1_pair_10_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 72,
+   "pair": "b1_pair_10",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.058394,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_016eY7QjcuJeLitVHs9UegbG",
+   "failure": null,
+   "image": "b1_pair_05_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j1_mirrored",
+   "modality": "pcb",
+   "model": "claude-opus-5-5",
+   "output_tokens": 63,
+   "pair": "b1_pair_05",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.058304,
+   "worst_case_usd": 0.150604
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_13.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 650,
+   "pair": "b1_pair_13",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.032087,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_01.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 79,
+   "pair": "b1_pair_01",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.029232,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_12.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 80,
+   "pair": "b1_pair_12",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.029237,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_04.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 545,
+   "pair": "b1_pair_04",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.031562,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_05.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 75,
+   "pair": "b1_pair_05",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.029212,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_02.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 638,
+   "pair": "b1_pair_02",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.032027,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_08.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 147,
+   "pair": "b1_pair_08",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.029572,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_09.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 97,
+   "pair": "b1_pair_09",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.029322,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_06.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 71,
+   "pair": "b1_pair_06",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.029192,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_11.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 836,
+   "pair": "b1_pair_11",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.033017,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_03.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 191,
+   "pair": "b1_pair_03",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.029792,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_07.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 429,
+   "pair": "b1_pair_07",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.030982,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "failure": null,
+   "image": "b1_pair_10.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j2",
+   "modality": "pcb",
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 68,
+   "pair": "b1_pair_10",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.029177,
+   "worst_case_usd": 0.075302
+  },
+  {
+   "batch": "msgbatch_01G9NpJyXCA3FpaJuYFxBd1m",
+   "failure": null,
+   "image": "b1_pair_07_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 108,
+   "pair": "b1_pair_07",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.146885,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01G9NpJyXCA3FpaJuYFxBd1m",
+   "failure": null,
+   "image": "b1_pair_01_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 228,
+   "pair": "b1_pair_01",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.149885,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01G9NpJyXCA3FpaJuYFxBd1m",
+   "failure": null,
+   "image": "b1_pair_06_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 57,
+   "pair": "b1_pair_06",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.14561,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01G9NpJyXCA3FpaJuYFxBd1m",
+   "failure": null,
+   "image": "b1_pair_05_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 301,
+   "pair": "b1_pair_05",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.15171,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01G9NpJyXCA3FpaJuYFxBd1m",
+   "failure": null,
+   "image": "b1_pair_10_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 314,
+   "pair": "b1_pair_10",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.152035,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01G9NpJyXCA3FpaJuYFxBd1m",
+   "failure": null,
+   "image": "b1_pair_08_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 570,
+   "pair": "b1_pair_08",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.158435,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01G9NpJyXCA3FpaJuYFxBd1m",
+   "failure": null,
+   "image": "b1_pair_04_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 4579,
+   "pair": "b1_pair_04",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.25866,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01XjB5enBez5Y7L3Wq2gEZYb",
+   "failure": null,
+   "image": "b1_pair_12_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 1723,
+   "pair": "b1_pair_12",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.18726,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01XjB5enBez5Y7L3Wq2gEZYb",
+   "failure": null,
+   "image": "b1_pair_02_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 2374,
+   "pair": "b1_pair_02",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.203535,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01XjB5enBez5Y7L3Wq2gEZYb",
+   "failure": null,
+   "image": "b1_pair_13_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 494,
+   "pair": "b1_pair_13",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.156535,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01XjB5enBez5Y7L3Wq2gEZYb",
+   "failure": null,
+   "image": "b1_pair_11_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 919,
+   "pair": "b1_pair_11",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.16716,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01RLnwfz2yp3aCSJ6d8GH9pa",
+   "failure": null,
+   "image": "b1_pair_09_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 403,
+   "pair": "b1_pair_09",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.15426,
+   "worst_case_usd": 0.37651
+  },
+  {
+   "batch": "msgbatch_01RLnwfz2yp3aCSJ6d8GH9pa",
+   "failure": null,
+   "image": "b1_pair_03_m.png",
+   "images": 7,
+   "input_tokens": 28837,
+   "judge": "j3_mirrored",
+   "modality": "pcb",
+   "model": "claude-fable-5-1",
+   "output_tokens": 735,
+   "pair": "b1_pair_03",
+   "panels": {
+    "LEFT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ],
+    "RIGHT": [
+     "FRONT VIEW",
+     "F.Cu",
+     "In1.Cu",
+     "In2.Cu",
+     "B.Cu"
+    ]
+   },
+   "px_disk": [
+    2968,
+    6142
+   ],
+   "px_sent": [
+    1245,
+    2576
+   ],
+   "tiles": [
+    [
+     "LEFT \u2014 crop 1 of 3, top to bottom",
+     [
+      0,
+      0,
+      1483,
+      2048
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 2 of 3, top to bottom",
+     [
+      0,
+      2048,
+      1483,
+      4096
+     ]
+    ],
+    [
+     "LEFT \u2014 crop 3 of 3, top to bottom",
+     [
+      0,
+      4096,
+      1483,
+      6142
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 1 of 3, top to bottom",
+     [
+      1486,
+      0,
+      2968,
+      2048
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 2 of 3, top to bottom",
+     [
+      1486,
+      2048,
+      2968,
+      4096
+     ]
+    ],
+    [
+     "RIGHT \u2014 crop 3 of 3, top to bottom",
+     [
+      1486,
+      4096,
+      2968,
+      6142
+     ]
+    ]
+   ],
+   "usd": 0.16256,
+   "worst_case_usd": 0.37651
+  }
+ ],
+ "runs": [
+  {
+   "ask": "The first image is the whole pair, reduced to fit. The images after it are full-resolution crops of the SAME two drawings, each labelled with its side; use them to read detail the overview blurs. Compare LEFT and RIGHT. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_01G2QXBGUbiAinLVd3Em1DAV",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j1_mirrored": "claude-opus-5-5"
+   },
+   "max_tokens": 8000,
+   "requests": 6,
+   "stimulus_kind": {
+    "pcb": "pcb_stack_v1"
+   },
+   "system_sha256": {
+    "pcb": "27472b914ca6623de1e893167436b3dd816de2d48ff7877571a3bfd59f6f21fb"
+   },
+   "tiles": true,
+   "worst_case_usd": 0.903624
+  },
+  {
+   "ask": "The first image is the whole pair, reduced to fit. The images after it are full-resolution crops of the SAME two drawings, each labelled with its side; use them to read detail the overview blurs. Compare LEFT and RIGHT. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_016eY7QjcuJeLitVHs9UegbG",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j1_mirrored": "claude-opus-5-5"
+   },
+   "max_tokens": 8000,
+   "requests": 7,
+   "stimulus_kind": {
+    "pcb": "pcb_stack_v1"
+   },
+   "system_sha256": {
+    "pcb": "27472b914ca6623de1e893167436b3dd816de2d48ff7877571a3bfd59f6f21fb"
+   },
+   "tiles": true,
+   "worst_case_usd": 1.054228
+  },
+  {
+   "ask": "The first image is the whole pair, reduced to fit. The images after it are full-resolution crops of the SAME two drawings, each labelled with its side; use them to read detail the overview blurs. Compare LEFT and RIGHT. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_01Bo4n33x1NmvmQPYE3awNPd",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j2": "claude-sonnet-5-5"
+   },
+   "max_tokens": 8000,
+   "requests": 13,
+   "stimulus_kind": {
+    "pcb": "pcb_stack_v1"
+   },
+   "system_sha256": {
+    "pcb": "27472b914ca6623de1e893167436b3dd816de2d48ff7877571a3bfd59f6f21fb"
+   },
+   "tiles": true,
+   "worst_case_usd": 0.978926
+  },
+  {
+   "ask": "The first image is the whole pair, reduced to fit. The images after it are full-resolution crops of the SAME two drawings, each labelled with its side; use them to read detail the overview blurs. Compare LEFT and RIGHT. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_01G9NpJyXCA3FpaJuYFxBd1m",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j3_mirrored": "claude-fable-5-1"
+   },
+   "max_tokens": 8000,
+   "requests": 7,
+   "stimulus_kind": {
+    "pcb": "pcb_stack_v1"
+   },
+   "system_sha256": {
+    "pcb": "27472b914ca6623de1e893167436b3dd816de2d48ff7877571a3bfd59f6f21fb"
+   },
+   "tiles": true,
+   "worst_case_usd": 2.63557
+  },
+  {
+   "ask": "The first image is the whole pair, reduced to fit. The images after it are full-resolution crops of the SAME two drawings, each labelled with its side; use them to read detail the overview blurs. Compare LEFT and RIGHT. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_01XjB5enBez5Y7L3Wq2gEZYb",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j3_mirrored": "claude-fable-5-1"
+   },
+   "max_tokens": 8000,
+   "requests": 4,
+   "stimulus_kind": {
+    "pcb": "pcb_stack_v1"
+   },
+   "system_sha256": {
+    "pcb": "27472b914ca6623de1e893167436b3dd816de2d48ff7877571a3bfd59f6f21fb"
+   },
+   "tiles": true,
+   "worst_case_usd": 1.50604
+  },
+  {
+   "ask": "The first image is the whole pair, reduced to fit. The images after it are full-resolution crops of the SAME two drawings, each labelled with its side; use them to read detail the overview blurs. Compare LEFT and RIGHT. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_01RLnwfz2yp3aCSJ6d8GH9pa",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j3_mirrored": "claude-fable-5-1"
+   },
+   "max_tokens": 8000,
+   "requests": 2,
+   "stimulus_kind": {
+    "pcb": "pcb_stack_v1"
+   },
+   "system_sha256": {
+    "pcb": "27472b914ca6623de1e893167436b3dd816de2d48ff7877571a3bfd59f6f21fb"
+   },
+   "tiles": true,
+   "worst_case_usd": 0.75302
+  }
+ ],
+ "usd_by_judge": {
+  "j3_mirrored": 2.19453
+ },
+ "usd_total": 3.3691429999999998
+}

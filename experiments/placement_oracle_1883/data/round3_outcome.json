@@ -1,0 +1,119 @@
+[
+ {
+  "arm": "blind_1",
+  "fr_unrouted": 6,
+  "unconnected": 1,
+  "drc": {},
+  "primary": 1,
+  "vias": 62,
+  "track_mm": 1140.2,
+  "route_s": 126.4,
+  "adopted": true,
+  "rolled_back": [],
+  "waited_s": 0.0
+ },
+ {
+  "arm": "blind_2",
+  "fr_unrouted": 6,
+  "unconnected": 5,
+  "drc": {},
+  "primary": 5,
+  "vias": 56,
+  "track_mm": 1119.7,
+  "route_s": 129.7,
+  "adopted": true,
+  "rolled_back": [
+   "GND",
+   "GPIO14",
+   "USB_DM"
+  ],
+  "waited_s": 315.7
+ },
+ {
+  "arm": "blind_3",
+  "fr_unrouted": 9,
+  "unconnected": 6,
+  "drc": {},
+  "primary": 6,
+  "vias": 79,
+  "track_mm": 1234.9,
+  "route_s": 180.6,
+  "adopted": true,
+  "rolled_back": [
+   "GND"
+  ],
+  "waited_s": 0.0
+ },
+ {
+  "arm": "oracle_1",
+  "fr_unrouted": 10,
+  "unconnected": 2,
+  "drc": {},
+  "primary": 2,
+  "vias": 68,
+  "track_mm": 1128.4,
+  "route_s": 99.7,
+  "adopted": true,
+  "rolled_back": [],
+  "waited_s": 0.0
+ },
+ {
+  "arm": "oracle_2",
+  "fr_unrouted": 6,
+  "unconnected": 1,
+  "drc": {},
+  "primary": 1,
+  "vias": 66,
+  "track_mm": 1221.9,
+  "route_s": 78.9,
+  "adopted": true,
+  "rolled_back": [],
+  "waited_s": 0.0
+ },
+ {
+  "arm": "oracle_3",
+  "fr_unrouted": 5,
+  "unconnected": 2,
+  "drc": {},
+  "primary": 2,
+  "vias": 61,
+  "track_mm": 1184.1,
+  "route_s": 84.9,
+  "adopted": true,
+  "rolled_back": [],
+  "waited_s": 0.0
+ },
+ {
+  "arm": "tool_fixed",
+  "fr_unrouted": 27,
+  "unconnected": 26,
+  "drc": {
+   "copper_edge_clearance": 5
+  },
+  "primary": 31,
+  "vias": 105,
+  "track_mm": 1826.8,
+  "route_s": 1424.7,
+  "adopted": true,
+  "rolled_back": [
+   "+3V3",
+   "GND",
+   "USB_CONN_DM",
+   "VBUS"
+  ],
+  "waited_s": 0.0
+ },
+ {
+  "arm": "tool_free",
+  "fr_unrouted": 13,
+  "unconnected": 2,
+  "drc": {},
+  "primary": 2,
+  "vias": 146,
+  "track_mm": 2567.0,
+  "route_s": 315.1,
+  "adopted": true,
+  "rolled_back": [],
+  "waited_s": 0.0
+ }
+]

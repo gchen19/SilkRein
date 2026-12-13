@@ -1,0 +1,42 @@
+{
+  "_comment": "Discrete current source / sink: a single transistor whose EMITTER/SOURCE returns to GND through a SENSE resistor Rset that programs the current, with the BASE/GATE held at a FIXED bias (the divider Rb1 +5V->BIAS / Rb2 BIAS->GND), and the COLLECTOR/DRAIN delivering the regulated current up through the load Rload to the +5V rail (research note design/greenfield/motif_library/research/bjt_mosfet_stages.md motif #7). Drawn as an NPN sink, Q1 VERTICAL: collector UP through Rload to +5V, emitter DOWN through the sense resistor Rset to GND, base biased from the LEFT by the fixed divider. The DEFINING element is the emitter/source SENSE resistor Rset (sets I = (Vbias - Vbe)/Rset); the DEFINING separators are (a) vs the common-source/common-emitter AMPLIFIER (motif #5, same divider+Rload+Rset topology) the current source has NO AC coupling caps on the base or collector; (b) vs the low-side SWITCH (motif #1) the emitter is NOT tied directly to GND (it reaches GND only THROUGH Rset) and the base is a fixed divider, not a logic driver pin; (c) vs the FOLLOWER (motif #4) no transistor pad sits directly on a rail (the collector reaches the rail only through Rload). Real symbols (NOT Conn_01x03 stand-ins): Device:Q_NPN with LETTER pads B/C/E -- the emitter resolves terminals by NET ROLE (base<-divider, collector<-Rload->rail, emitter<-Rset->GND), never by pad string (research note section 0.2). GND and +5V are left to the power-symbol router (never claimed in handled_nets, per decoupler.py); only the internal nodes BIAS/COLL/SENSE are owned and wired here.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "Q1", "value": "MMBT3904",
+      "symbol": "Device:Q_NPN", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "bias", "sheet": "main",
+      "at_mm": [120.0, 100.0],
+      "purpose": "Current-sink NPN. Terminals by net role: collector->Rload->+5V (regulated-current output node), emitter->Rset->GND (sense/degeneration), base<-fixed bias divider. Pads are letters B/C/E." },
+
+    { "ref": "Rload", "value": "330",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bias", "sheet": "main",
+      "at_mm": [120.0, 86.0], "rotation_deg": 0.0,
+      "purpose": "Output load the regulated current flows through: +5V -> Rload -> Q1 collector. The collector node is the current-source output." },
+
+    { "ref": "Rset", "value": "100",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bias", "sheet": "main",
+      "at_mm": [120.0, 114.0], "rotation_deg": 0.0,
+      "purpose": "Emitter sense/degeneration resistor: Q1 emitter -> Rset -> GND. Programs the current I = (Vbias - Vbe)/Rset -- the defining current-source element (a switch ties the emitter directly to GND)." },
+
+    { "ref": "Rb1", "value": "47k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bias", "sheet": "main",
+      "at_mm": [104.0, 90.0], "rotation_deg": 0.0,
+      "purpose": "Fixed bias divider top: +5V -> Rb1 -> Q1 base." },
+
+    { "ref": "Rb2", "value": "10k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bias", "sheet": "main",
+      "at_mm": [104.0, 110.0], "rotation_deg": 0.0,
+      "purpose": "Fixed bias divider bottom: Q1 base -> Rb2 -> GND. The fixed divider (no AC coupling cap) is the current-source-vs-amplifier separator." }
+  ],
+  "nets": [
+    { "name": "BIAS",  "nodes": [["Q1", "B"], ["Rb1", "2"], ["Rb2", "1"]] },
+    { "name": "COLL",  "nodes": [["Q1", "C"], ["Rload", "2"]] },
+    { "name": "SENSE", "nodes": [["Q1", "E"], ["Rset", "1"]] },
+    { "name": "+5V",   "nodes": [["Rload", "1"], ["Rb1", "1"]] },
+    { "name": "GND",   "nodes": [["Rset", "2"], ["Rb2", "2"]] }
+  ]
+}

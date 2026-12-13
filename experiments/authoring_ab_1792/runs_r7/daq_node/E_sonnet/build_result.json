@@ -1,0 +1,5568 @@
+{
+ "ok": true,
+ "engine": "sch_gd",
+ "strict_defaults": {
+  "strict_wire_on_pin": true,
+  "strict_visual_short": false,
+  "strict_wire_on_body": false,
+  "strict_net_merge": true
+ },
+ "isolation_ok": true,
+ "isolation": {
+  "checked": false,
+  "ok": true,
+  "strict": true,
+  "standard": "iec60601-1",
+  "topology": {
+   "checked": false,
+   "ok": true,
+   "reason": "no isolation domains declared in the spec"
+  },
+  "derived": null,
+  "emitted": {
+   "verified": false,
+   "reason": "no isolation domains declared in the spec"
+  }
+ },
+ "out_dir": ".",
+ "sheet_uuid": "f4d63e41-10de-5e66-a1f2-0a089f76901e",
+ "files": {
+  "pro": "daq_node.kicad_pro",
+  "sch": "daq_node.kicad_sch",
+  "pcb": "daq_node.kicad_pcb",
+  "lock": "daq_node.kicad_mcp.lock.json",
+  "dru": null
+ },
+ "part_count": 93,
+ "net_count": 81,
+ "preserved_refs": [
+  "C30",
+  "C31",
+  "C32",
+  "C33",
+  "C34",
+  "C35",
+  "C36",
+  "C37",
+  "D4",
+  "D5",
+  "D6",
+  "D7",
+  "R3",
+  "R30",
+  "R31",
+  "R32",
+  "R33",
+  "R34",
+  "R35",
+  "R36",
+  "R37",
+  "R38",
+  "R39",
+  "R40",
+  "R41",
+  "R42",
+  "R43",
+  "R44",
+  "R45"
+ ],
+ "placed_refs": [
+  "C1",
+  "C10",
+  "C11",
+  "C12",
+  "C13",
+  "C14",
+  "C15",
+  "C16",
+  "C17",
+  "C2",
+  "C20",
+  "C21",
+  "C22",
+  "C23",
+  "C24",
+  "C25",
+  "C3",
+  "C30",
+  "C31",
+  "C32",
+  "C33",
+  "C34",
+  "C35",
+  "C36",
+  "C37",
+  "C4",
+  "C40",
+  "C41",
+  "C5",
+  "C6",
+  "C7",
+  "C8",
+  "C9",
+  "D1",
+  "D2",
+  "D3",
+  "D4",
+  "D5",
+  "D6",
+  "D7",
+  "J1",
+  "J2",
+  "J3",
+  "J4",
+  "J5",
+  "J6",
+  "L1",
+  "R1",
+  "R10",
+  "R2",
+  "R20",
+  "R21",
+  "R22",
+  "R3",
+  "R30",
+  "R31",
+  "R32",
+  "R33",
+  "R34",
+  "R35",
+  "R36",
+  "R37",
+  "R38",
+  "R39",
+  "R4",
+  "R40",
+  "R41",
+  "R42",
+  "R43",
+  "R44",
+  "R45",
+  "R5",
+  "R50",
+  "R51",
+  "R52",
+  "R6",
+  "R7",
+  "R8",
+  "R9",
+  "SW1",
+  "SW2",
+  "U1",
+  "U2",
+  "U3",
+  "U4",
+  "U5",
+  "U6#u1",
+  "U6#u2",
+  "U6#u3",
+  "U6#u4",
+  "U6#u5",
+  "U7",
+  "Y1"
+ ],
+ "lethal_wire_on_pin": [],
+ "lethal_net_merge": {
+  "total": 0,
+  "items": []
+ },
+ "lethal_visual_short": {
+  "overlay": 5,
+  "crossing": 6,
+  "total": 11,
+  "items": [
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "overlay",
+    "violation": "power_glyph_on_body",
+    "description": "power_symbol 'GND' glyph overlaps body 'Device:C' (0.54 mm\u00b2) \u2014 reads as the rail bonded to the part",
+    "location": [
+     628.936,
+     289.56
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "overlay",
+    "violation": "power_glyph_on_body",
+    "description": "power_symbol '+3V3' glyph overlaps body 'Device:R' (6.97 mm\u00b2) \u2014 reads as the rail bonded to the part",
+    "location": [
+     671.3855,
+     220.98
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "overlay",
+    "violation": "power_glyph_on_body",
+    "description": "power_symbol '+3V3' glyph overlaps body 'Device:R' (0.55 mm\u00b2) \u2014 reads as the rail bonded to the part",
+    "location": [
+     667.4485,
+     197.898
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "overlay",
+    "violation": "inter_net_wire_overlap",
+    "description": "different-net wires drawn collinearly on top of each other (reads as a short \u2014 no junction)",
+    "location": [
+     607.06,
+     200.66
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "crossing",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (487.68, 608.33) (different nets \u2014 visually busy)",
+    "location": [
+     487.68,
+     608.33
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "crossing",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (487.68, 554.99) (different nets \u2014 visually busy)",
+    "location": [
+     487.68,
+     554.99
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "crossing",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (567.69, 541.02) (different nets \u2014 visually busy)",
+    "location": [
+     567.69,
+     541.02
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "crossing",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (554.99, 608.33) (different nets \u2014 visually busy)",
+    "location": [
+     554.99,
+     608.33
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "crossing",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (567.69, 528.32) (different nets \u2014 visually busy)",
+    "location": [
+     567.69,
+     528.32
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "crossing",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (553.72, 608.33) (different nets \u2014 visually busy)",
+    "location": [
+     553.72,
+     608.33
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "overlay",
+    "violation": "inter_net_wire_overlap",
+    "description": "different-net wires drawn collinearly on top of each other (reads as a short \u2014 no junction)",
+    "location": [
+     722.63,
+     288.29
+    ]
+   }
+  ]
+ },
+ "lethal_wire_on_body": {
+  "wire_through_body": 91,
+  "wire_on_body": 1,
+  "cross": 6,
+  "total": 98,
+  "items": [
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     469.64599999999996,
+     604.52
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     469.64599999999996,
+     604.52
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     467.61400000000003,
+     604.52
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     468.63,
+     604.52
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     588.01,
+     544.83
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     588.01,
+     544.83
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     469.64599999999996,
+     650.24
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     469.64599999999996,
+     650.24
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     467.61400000000003,
+     650.24
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     468.63,
+     650.24
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     620.0139999999999,
+     547.37
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     469.64599999999996,
+     695.96
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     469.64599999999996,
+     695.96
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     467.61400000000003,
+     695.96
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     468.63,
+     695.96
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     603.5039999999999,
+     549.91
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (1.16 mm\u00b2)",
+    "location": [
+     602.8689999999999,
+     549.91
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     604.52,
+     549.91
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     604.52,
+     549.91
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     604.52,
+     549.91
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     469.64599999999996,
+     741.68
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     469.64599999999996,
+     741.68
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     469.64599999999996,
+     741.68
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     611.124,
+     552.45
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (3.10 mm\u00b2)",
+    "location": [
+     611.124,
+     552.45
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     612.14,
+     552.45
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     514.35,
+     627.38
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     514.35,
+     627.38
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     565.15,
+     685.8
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     565.15,
+     685.8
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     565.15,
+     685.8
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     565.15,
+     685.8
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     565.15,
+     685.8
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:C' interior (6.19 mm\u00b2)",
+    "location": [
+     565.15,
+     685.8
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Diode:BAT54S' interior (2.42 mm\u00b2)",
+    "location": [
+     457.51750000000004,
+     40.004999999999995
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Diode:BAT54S' interior (2.42 mm\u00b2)",
+    "location": [
+     469.5825,
+     55.245000000000005
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Connector:USB_C_Receptacle_USB2.0_16P' interior (96.77 mm\u00b2)",
+    "location": [
+     501.015,
+     142.24
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     502.92,
+     285.75
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     502.92,
+     285.75
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (5.16 mm\u00b2)",
+    "location": [
+     598.1700000000001,
+     541.02
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     599.44,
+     541.02
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (5.16 mm\u00b2)",
+    "location": [
+     508.0,
+     540.258
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     508.0,
+     539.75
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     508.0,
+     539.75
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     537.21,
+     575.31
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     537.21,
+     575.31
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     533.4,
+     551.18
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     533.4,
+     551.18
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (5.16 mm\u00b2)",
+    "location": [
+     598.1700000000001,
+     543.56
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     599.44,
+     543.56
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (5.16 mm\u00b2)",
+    "location": [
+     595.63,
+     226.56799999999998
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (5.16 mm\u00b2)",
+    "location": [
+     598.1700000000001,
+     546.1
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (5.16 mm\u00b2)",
+    "location": [
+     599.44,
+     546.608
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     599.44,
+     546.1
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (2.58 mm\u00b2)",
+    "location": [
+     469.265,
+     584.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (2.58 mm\u00b2)",
+    "location": [
+     469.265,
+     584.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (7.74 mm\u00b2)",
+    "location": [
+     466.725,
+     584.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     467.36,
+     584.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     464.82,
+     560.07
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     464.82,
+     560.07
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (5.16 mm\u00b2)",
+    "location": [
+     598.1700000000001,
+     548.64
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     599.44,
+     548.64
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (5.16 mm\u00b2)",
+    "location": [
+     599.44,
+     549.1479999999999
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (5.16 mm\u00b2)",
+    "location": [
+     599.44,
+     549.1479999999999
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (5.16 mm\u00b2)",
+    "location": [
+     599.44,
+     549.1479999999999
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     599.44,
+     548.64
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     596.9,
+     711.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     596.9,
+     711.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     596.9,
+     711.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     596.9,
+     711.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     596.9,
+     711.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     596.9,
+     726.44
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     596.9,
+     741.68
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     590.55,
+     248.92
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     590.55,
+     248.92
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Device:R' interior (10.32 mm\u00b2)",
+    "location": [
+     600.71,
+     248.92
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Switch:SW_Push' interior (18.06 mm\u00b2)",
+    "location": [
+     576.58,
+     248.92000000000002
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Switch:SW_Push' interior (18.06 mm\u00b2)",
+    "location": [
+     576.58,
+     248.92000000000002
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Memory_Flash:W25Q16JVSS' interior (129.03 mm\u00b2)",
+    "location": [
+     596.2650000000001,
+     273.05
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Memory_Flash:W25Q16JVSS' interior (361.29 mm\u00b2)",
+    "location": [
+     601.98,
+     273.05
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Amplifier_Operational:MCP6004' interior (103.23 mm\u00b2)",
+    "location": [
+     496.57,
+     665.48
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Amplifier_Operational:MCP6004' interior (103.23 mm\u00b2)",
+    "location": [
+     496.57,
+     665.48
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Amplifier_Operational:MCP6004' interior (103.23 mm\u00b2)",
+    "location": [
+     496.57,
+     665.48
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Amplifier_Operational:MCP6004' interior (25.81 mm\u00b2)",
+    "location": [
+     496.57,
+     707.39
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Amplifier_Operational:MCP6004' interior (103.23 mm\u00b2)",
+    "location": [
+     496.57,
+     711.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Amplifier_Operational:MCP6004' interior (103.23 mm\u00b2)",
+    "location": [
+     496.57,
+     756.92
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Analog_ADC:ADS1115IDGS' interior (193.55 mm\u00b2)",
+    "location": [
+     565.15,
+     708.6600000000001
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Analog_ADC:ADS1115IDGS' interior (232.26 mm\u00b2)",
+    "location": [
+     565.15,
+     709.9300000000001
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Analog_ADC:ADS1115IDGS' interior (232.26 mm\u00b2)",
+    "location": [
+     565.15,
+     709.9300000000001
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Analog_ADC:ADS1115IDGS' interior (232.26 mm\u00b2)",
+    "location": [
+     565.15,
+     709.9300000000001
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Analog_ADC:ADS1115IDGS' interior (270.97 mm\u00b2)",
+    "location": [
+     565.15,
+     711.2
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "cross",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (487.68, 608.33) (different nets \u2014 visually busy)",
+    "location": [
+     487.68,
+     608.33
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "cross",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (487.68, 554.99) (different nets \u2014 visually busy)",
+    "location": [
+     487.68,
+     554.99
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "cross",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (567.69, 541.02) (different nets \u2014 visually busy)",
+    "location": [
+     567.69,
+     541.02
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "cross",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (554.99, 608.33) (different nets \u2014 visually busy)",
+    "location": [
+     554.99,
+     608.33
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "cross",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (567.69, 528.32) (different nets \u2014 visually busy)",
+    "location": [
+     567.69,
+     528.32
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "cross",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (553.72, 608.33) (different nets \u2014 visually busy)",
+    "location": [
+     553.72,
+     608.33
+    ]
+   },
+   {
+    "sheet": "daq_node.kicad_sch",
+    "kind": "wire_on_body",
+    "violation": "wire_on_body",
+    "description": "wire rides body 'Regulator_Linear:AMS1117-3.3' edge 2.54mm",
+    "location": [
+     588.01,
+     143.51
+    ]
+   }
+  ]
+ },
+ "lethal_other": {
+  "total": 0,
+  "by_kind": {},
+  "items": []
+ },
+ "netlist_partition": {
+  "checked": true,
+  "ok": false,
+  "spec_nets": 81,
+  "merged": [],
+  "split": [
+   {
+    "spec_net": "ADC1",
+    "groups": [
+     [
+      "C31.1",
+      "U7.4"
+     ],
+     [
+      "R33.2"
+     ]
+    ]
+   },
+   {
+    "spec_net": "ADC2",
+    "groups": [
+     [
+      "R37.2",
+      "U7.5"
+     ],
+     [
+      "C33.1"
+     ]
+    ]
+   }
+  ],
+  "unverified_pins": 0,
+  "names_checked": true,
+  "renamed": [
+   {
+    "schematic_net": "Net-(U7-AIN1)",
+    "board_net": "ADC2",
+    "pins": 2,
+    "sample": [
+     "R37.2",
+     "U7.5"
+    ]
+   },
+   {
+    "schematic_net": "unconnected-(R33-Pad2)",
+    "board_net": "ADC1",
+    "pins": 1,
+    "sample": [
+     "R33.2"
+    ]
+   }
+  ],
+  "pins_compared": 330,
+  "pins_without_pad": 0,
+  "pads_without_pin": 0
+ },
+ "layout_recipes": {},
+ "silk_pin_labels": 0,
+ "auto_split": {
+  "applied": false,
+  "skipped_reason": "auto_split=False",
+  "split_report": {},
+  "warnings": []
+ },
+ "warnings": [
+  "pin/pad mismatch on U3: Regulator_Linear:AMS1117-3.3 has 3 pins but footprint Package_TO_SOT_SMD:SOT-223-3_TabPin2 has 4 pads (more pads than pins)",
+  "pin/pad mismatch on J1: Connector:USB_C_Receptacle_USB2.0_16P has 17 pins but footprint Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal has 20 pads (more pads than pins)",
+  "pin/pad mismatch on SW1: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads than pins)",
+  "pin/pad mismatch on SW2: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads than pins)",
+  "pin/pad mismatch on U5: Regulator_Switching:LMR33630ADDA has 9 pins but footprint Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias has 18 pads (more pads than pins)",
+  "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen room)",
+  "PLACEMENT IS NOT LEGAL \u2014 7 pair(s) of LOCKED parts collide (7 with courtyards overlapping: J1/R2, J1/R3, J2/SW2, C1/C6, L1/C22, L1/C23, L1/R20). Both parts of each pair are pinned by the constraints, so the placer cannot separate them \u2014 move one. KiCad DRC reports 7 of them (courtyards_overlap / shorting_items / clearance). The other 17 locked_overlap note(s) in placement.board_score are the placer's 0.25 mm spacing margins touching.",
+  "1 part(s) have a courtyard past the requested outline (110 x 95 mm), pads inside: J1 (0.15 mm past the top edge). Expected for a connector that overhangs its edge; otherwise the part body hangs off the board.",
+  "net class 'DiffPair_USB' was below the fab floor (fab profile jlcpcb_4layer) and was clamped: via_drill 0.2 -> 0.3 mm (min via drill / through hole); via_diameter 0.45 -> 0.56 mm (min annular ring)",
+  "multi-unit: U6 (Amplifier_Operational:MCP6004) was listed once but its nets wire units [1, 2, 3, 4, 5] \u2014 expanded to one entry per unit (#1862). In 'draw', 'U6.<pin>' means the unit that owns the pin; a unit's body is 'U6#u1', 'U6#u2', 'U6#u3', 'U6#u4', 'U6#u5'.",
+  "draw: 1 of 62 entries not honoured \u2014 draw[41] declined: posed wire (59.69, -31.75)->(44.45, -31.75) runs through the body of R2 (see result['draw']['entries'])",
+  "draw: 4 posed entries drew no wire of a net the chain ran along (it did not reach every pin of the net and did not end on 'label') \u2014 draw[17]: RUN; draw[31]: VIN_12V; draw[33]: SW \u2026 (see result['draw']['entries'][i]['undrawn'])",
+  "netlist partition: spec net ADC1 is 2 separate nets in the emitted schematic \u2014 an open",
+  "netlist partition: spec net ADC2 is 2 separate nets in the emitted schematic \u2014 an open",
+  "net name mismatch: schematic net 'Net-(U7-AIN1)' is 'ADC2' on the board (2 pin(s): R37.2, U7.5) \u2014 `kicad-cli pcb drc --schematic-parity` reports each as net_conflict",
+  "net name mismatch: schematic net 'unconnected-(R33-Pad2)' is 'ADC1' on the board (1 pin(s): R33.2) \u2014 `kicad-cli pcb drc --schematic-parity` reports each as net_conflict"
+ ],
+ "draw": {
+  "entries": [
+   {
+    "index": 0,
+    "verb": "place",
+    "ref": "J3",
+    "decision": "posed",
+    "rationale": "place J3 right of U1 at (308.61, 93.98) rot 0, align pin:U1.2=J3.1",
+    "placed": [
+     "J3"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 1,
+    "verb": "place",
+    "ref": "J4",
+    "decision": "posed",
+    "rationale": "place J4 below of J3 at (308.61, 149.86) rot 0",
+    "placed": [
+     "J4"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 2,
+    "verb": "place",
+    "ref": "U2",
+    "decision": "posed",
+    "rationale": "place U2 left of U1 at (166.37, 111.76) rot 0 mirror y, align pin:U1.56=U2.1",
+    "placed": [
+     "U2"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 3,
+    "verb": "place",
+    "ref": "J2",
+    "decision": "posed",
+    "rationale": "place J2 below of Y1 at (203.20, 156.21) rot 0 mirror y",
+    "placed": [
+     "J2"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 4,
+    "verb": "place",
+    "ref": "C11",
+    "decision": "posed",
+    "rationale": "place C11 above of U1 at (247.65, 46.99) rot 0",
+    "placed": [
+     "C11"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 5,
+    "verb": "place",
+    "ref": "C12",
+    "decision": "posed",
+    "rationale": "place C12 right of C11 at (260.35, 46.99) rot 0",
+    "placed": [
+     "C12"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 6,
+    "verb": "place",
+    "ref": "C13",
+    "decision": "posed",
+    "rationale": "place C13 right of C12 at (273.05, 46.99) rot 0",
+    "placed": [
+     "C13"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 7,
+    "verb": "place",
+    "ref": "C10",
+    "decision": "posed",
+    "rationale": "place C10 left of C11 at (234.95, 46.99) rot 0",
+    "placed": [
+     "C10"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 8,
+    "verb": "place",
+    "ref": "C9",
+    "decision": "posed",
+    "rationale": "place C9 left of C10 at (222.25, 46.99) rot 0",
+    "placed": [
+     "C9"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 9,
+    "verb": "place",
+    "ref": "C8",
+    "decision": "posed",
+    "rationale": "place C8 left of C9 at (209.55, 46.99) rot 0",
+    "placed": [
+     "C8"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 10,
+    "verb": "place",
+    "ref": "C7",
+    "decision": "posed",
+    "rationale": "place C7 left of C8 at (196.85, 46.99) rot 0",
+    "placed": [
+     "C7"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 11,
+    "verb": "place",
+    "ref": "C6",
+    "decision": "posed",
+    "rationale": "place C6 left of C7 at (184.15, 46.99) rot 0",
+    "placed": [
+     "C6"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 12,
+    "verb": "place",
+    "ref": "C5",
+    "decision": "posed",
+    "rationale": "place C5 left of C6 at (171.45, 46.99) rot 0",
+    "placed": [
+     "C5"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 13,
+    "verb": "place",
+    "ref": "C14",
+    "decision": "posed",
+    "rationale": "place C14 above of C5 at (171.45, 31.75) rot 0",
+    "placed": [
+     "C14"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 14,
+    "verb": "place",
+    "ref": "C15",
+    "decision": "posed",
+    "rationale": "place C15 right of C14 at (184.15, 31.75) rot 0",
+    "placed": [
+     "C15"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 15,
+    "verb": "place",
+    "ref": "C16",
+    "decision": "posed",
+    "rationale": "place C16 right of C15 at (196.85, 31.75) rot 0",
+    "placed": [
+     "C16"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 16,
+    "verb": "place",
+    "ref": "C17",
+    "decision": "posed",
+    "rationale": "place C17 right of C16 at (209.55, 31.75) rot 0",
+    "placed": [
+     "C17"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 17,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "posed",
+    "rationale": "anchor U1.26; placed ['R8', 'SW2']; adopted []; mirrored []; claimed []; left to the router ['+3V3', 'GND', 'RUN']; run NOT drawn on ['RUN'] (the chain did not reach every pin of the net and did not end it on 'label', so the router owns the whole net)",
+    "placed": [
+     "R8",
+     "SW2"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "undrawn": [
+     "RUN"
+    ]
+   },
+   {
+    "index": 18,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "posed",
+    "rationale": "anchor U1.46; placed ['R5']; adopted []; mirrored []; claimed ['USB_DM']; left to the router ['USB_CONN_DM']",
+    "placed": [
+     "R5"
+    ],
+    "adopted": [],
+    "claimed": [
+     "USB_DM"
+    ]
+   },
+   {
+    "index": 19,
+    "verb": "chain",
+    "ref": "U1",
+    "decision": "posed",
+    "rationale": "anchor U1.47; placed ['R4']; adopted []; mirrored []; claimed ['USB_DP']; left to the router ['USB_CONN_DP']",
+    "placed": [
+     "R4"
+    ],
+    "adopted": [],
+    "claimed": [
+     "USB_DP"
+    ]
+   },
+   {
+    "index": 20,
+    "verb": "place",
+    "ref": "R7",
+    "decision": "posed",
+    "rationale": "place R7 above of U2 at (166.37, 87.63) rot 0",
+    "placed": [
+     "R7"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 21,
+    "verb": "place",
+    "ref": "R6",
+    "decision": "posed",
+    "rationale": "place R6 left of R7 at (156.21, 87.63) rot 0",
+    "placed": [
+     "R6"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 22,
+    "verb": "place",
+    "ref": "SW1",
+    "decision": "posed",
+    "rationale": "place SW1 left of R6 at (142.24, 88.90) rot 0",
+    "placed": [
+     "SW1"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 23,
+    "verb": "place",
+    "ref": "Y1",
+    "decision": "posed",
+    "rationale": "place Y1 left of U1 at (205.74, 128.27) rot 270, align pin:U1.20=Y1.1",
+    "placed": [
+     "Y1"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 24,
+    "verb": "place",
+    "ref": "R1",
+    "decision": "posed",
+    "rationale": "place R1 below of Y1 at (204.47, 140.97) rot 0",
+    "placed": [
+     "R1"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 25,
+    "verb": "place",
+    "ref": "C1",
+    "decision": "posed",
+    "rationale": "place C1 left of Y1 at (193.04, 128.27) rot 0",
+    "placed": [
+     "C1"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 26,
+    "verb": "place",
+    "ref": "C2",
+    "decision": "posed",
+    "rationale": "place C2 below of C1 at (193.04, 140.97) rot 0",
+    "placed": [
+     "C2"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 27,
+    "verb": "place",
+    "ref": "R9",
+    "decision": "posed",
+    "rationale": "place R9 right of J3 at (326.39, 95.25) rot 0",
+    "placed": [
+     "R9"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 28,
+    "verb": "place",
+    "ref": "D1",
+    "decision": "posed",
+    "rationale": "place D1 right of R9 at (337.82, 95.25) rot 0",
+    "placed": [
+     "D1"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 29,
+    "verb": "place",
+    "ref": "U5",
+    "decision": "posed",
+    "rationale": "place U5 above of C14 at (171.45, -22.86) rot 0",
+    "placed": [
+     "U5"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 30,
+    "verb": "place",
+    "ref": "J5",
+    "decision": "posed",
+    "rationale": "place J5 left of U5 at (125.73, -27.94) rot 0 mirror y, align pin:U5.2=J5.1",
+    "placed": [
+     "J5"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 31,
+    "verb": "chain",
+    "ref": "U5",
+    "decision": "posed",
+    "rationale": "anchor U5.2; placed ['C20', 'C21']; adopted []; mirrored []; claimed []; left to the router ['GND', 'VIN_12V']; run NOT drawn on ['VIN_12V'] (the chain did not reach every pin of the net and did not end it on 'label', so the router owns the whole net)",
+    "placed": [
+     "C20",
+     "C21"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "undrawn": [
+     "VIN_12V"
+    ]
+   },
+   {
+    "index": 32,
+    "verb": "chain",
+    "ref": "U5",
+    "decision": "posed",
+    "rationale": "anchor U5.6; placed ['C23']; adopted []; mirrored []; claimed ['BUCK_VCC']; left to the router ['GND']",
+    "placed": [
+     "C23"
+    ],
+    "adopted": [],
+    "claimed": [
+     "BUCK_VCC"
+    ]
+   },
+   {
+    "index": 33,
+    "verb": "chain",
+    "ref": "U5",
+    "decision": "posed",
+    "rationale": "anchor U5.8; placed ['L1']; adopted []; mirrored []; claimed []; left to the router ['+5V', 'SW']; run NOT drawn on ['SW'] (the chain did not reach every pin of the net and did not end it on 'label', so the router owns the whole net)",
+    "placed": [
+     "L1"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "undrawn": [
+     "SW"
+    ]
+   },
+   {
+    "index": 34,
+    "verb": "place",
+    "ref": "C22",
+    "decision": "posed",
+    "rationale": "place C22 right of U5 at (205.74, -21.59) rot 90",
+    "placed": [
+     "C22"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 35,
+    "verb": "place",
+    "ref": "R20",
+    "decision": "posed",
+    "rationale": "place R20 right of U5 at (213.36, -21.59) rot 0",
+    "placed": [
+     "R20"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 36,
+    "verb": "place",
+    "ref": "R21",
+    "decision": "posed",
+    "rationale": "place R21 below of R20 at (213.36, -6.35) rot 0",
+    "placed": [
+     "R21"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 37,
+    "verb": "place",
+    "ref": "R22",
+    "decision": "posed",
+    "rationale": "place R22 below of R21 at (213.36, 8.89) rot 0",
+    "placed": [
+     "R22"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 38,
+    "verb": "place",
+    "ref": "J1",
+    "decision": "posed",
+    "rationale": "place J1 left of U5 at (74.93, -24.13) rot 0 mirror y",
+    "placed": [
+     "J1"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 39,
+    "verb": "chain",
+    "ref": "J1",
+    "decision": "posed",
+    "rationale": "anchor J1.A4; placed ['D3']; adopted []; mirrored []; claimed []; left to the router ['+5V', 'VBUS']; run NOT drawn on ['VBUS'] (the chain did not reach every pin of the net and did not end it on 'label', so the router owns the whole net)",
+    "placed": [
+     "D3"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "undrawn": [
+     "VBUS"
+    ]
+   },
+   {
+    "index": 40,
+    "verb": "chain",
+    "ref": "J1",
+    "decision": "posed",
+    "rationale": "anchor J1.A5; placed ['R2']; adopted []; mirrored []; claimed ['CC1']; left to the router ['GND']",
+    "placed": [
+     "R2"
+    ],
+    "adopted": [],
+    "claimed": [
+     "CC1"
+    ]
+   },
+   {
+    "index": 41,
+    "verb": "chain",
+    "ref": "J1",
+    "decision": "declined",
+    "rationale": "posed wire (59.69, -31.75)->(44.45, -31.75) runs through the body of R2"
+   },
+   {
+    "index": 42,
+    "verb": "place",
+    "ref": "U4",
+    "decision": "posed",
+    "rationale": "place U4 right of J1 at (120.65, -21.59) rot 0, align pin:J1.A6=U4.1",
+    "placed": [
+     "U4"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 43,
+    "verb": "place",
+    "ref": "U3",
+    "decision": "posed",
+    "rationale": "place U3 right of U4 at (163.83, -22.86) rot 0",
+    "placed": [
+     "U3"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 44,
+    "verb": "place",
+    "ref": "C3",
+    "decision": "posed",
+    "rationale": "place C3 left of U3 at (146.05, -20.32) rot 0",
+    "placed": [
+     "C3"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 45,
+    "verb": "place",
+    "ref": "C4",
+    "decision": "posed",
+    "rationale": "place C4 below of U3 at (163.83, 1.27) rot 0",
+    "placed": [
+     "C4"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 46,
+    "verb": "place",
+    "ref": "C24",
+    "decision": "posed",
+    "rationale": "place C24 right of L1 at (220.98, -25.40) rot 0; followed L1 to its posed position",
+    "placed": [
+     "C24"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "leader_moved": {
+     "leader": "L1",
+     "from": [
+      [
+       375.92,
+       -149.86
+      ],
+      0.0
+     ],
+     "to": [
+      [
+       199.39,
+       -25.4
+      ],
+      90.0
+     ],
+     "followed": true,
+     "note": "followed L1 to its posed position"
+    }
+   },
+   {
+    "index": 47,
+    "verb": "place",
+    "ref": "C25",
+    "decision": "posed",
+    "rationale": "place C25 right of C24 at (233.68, -25.40) rot 0; followed C24 to its posed position",
+    "placed": [
+     "C25"
+    ],
+    "adopted": [],
+    "claimed": [],
+    "leader_moved": {
+     "leader": "C24",
+     "from": [
+      [
+       394.97,
+       -149.86
+      ],
+      0.0
+     ],
+     "to": [
+      [
+       220.98,
+       -25.4
+      ],
+      0.0
+     ],
+     "followed": true,
+     "note": "followed C24 to its posed position"
+    }
+   },
+   {
+    "index": 48,
+    "verb": "place",
+    "ref": "R10",
+    "decision": "posed",
+    "rationale": "place R10 right of C4 at (182.88, 1.27) rot 0",
+    "placed": [
+     "R10"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 49,
+    "verb": "place",
+    "ref": "D2",
+    "decision": "posed",
+    "rationale": "place D2 right of R10 at (196.85, 1.27) rot 0",
+    "placed": [
+     "D2"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 50,
+    "verb": "place",
+    "ref": "J6",
+    "decision": "posed",
+    "rationale": "place J6 below of sheet at (-11.43, 504.19) rot 0 mirror y",
+    "placed": [
+     "J6"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 51,
+    "verb": "place",
+    "ref": "U6#u1",
+    "decision": "posed",
+    "rationale": "place U6#u1 right of J6 at (62.23, 504.19) rot 0",
+    "placed": [
+     "U6#u1"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 52,
+    "verb": "place",
+    "ref": "U6#u2",
+    "decision": "posed",
+    "rationale": "place U6#u2 below of U6#u1 at (62.23, 549.91) rot 0",
+    "placed": [
+     "U6#u2"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 53,
+    "verb": "place",
+    "ref": "U6#u3",
+    "decision": "posed",
+    "rationale": "place U6#u3 below of U6#u2 at (62.23, 595.63) rot 0",
+    "placed": [
+     "U6#u3"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 54,
+    "verb": "place",
+    "ref": "U6#u4",
+    "decision": "posed",
+    "rationale": "place U6#u4 below of U6#u3 at (62.23, 641.35) rot 0",
+    "placed": [
+     "U6#u4"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 55,
+    "verb": "place",
+    "ref": "U6#u5",
+    "decision": "posed",
+    "rationale": "place U6#u5 above of U6#u1 at (62.23, 466.09) rot 0",
+    "placed": [
+     "U6#u5"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 56,
+    "verb": "place",
+    "ref": "C40",
+    "decision": "posed",
+    "rationale": "place C40 right of U6#u5 at (80.01, 466.09) rot 0",
+    "placed": [
+     "C40"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 57,
+    "verb": "place",
+    "ref": "U7",
+    "decision": "posed",
+    "rationale": "place U7 right of U6#u2 at (130.81, 551.18) rot 0",
+    "placed": [
+     "U7"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 58,
+    "verb": "place",
+    "ref": "C41",
+    "decision": "posed",
+    "rationale": "place C41 above of U7 at (130.81, 524.51) rot 0",
+    "placed": [
+     "C41"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 59,
+    "verb": "place",
+    "ref": "R50",
+    "decision": "posed",
+    "rationale": "place R50 right of U7 at (162.56, 549.91) rot 0",
+    "placed": [
+     "R50"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 60,
+    "verb": "place",
+    "ref": "R51",
+    "decision": "posed",
+    "rationale": "place R51 below of R50 at (162.56, 565.15) rot 0",
+    "placed": [
+     "R51"
+    ],
+    "adopted": [],
+    "claimed": []
+   },
+   {
+    "index": 61,
+    "verb": "place",
+    "ref": "R52",
+    "decision": "posed",
+    "rationale": "place R52 below of R51 at (162.56, 580.39) rot 0",
+    "placed": [
+     "R52"
+    ],
+    "adopted": [],
+    "claimed": []
+   }
+  ],
+  "retracted": [
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 4,
+    "rationale": "user pose re-posed ['C11']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 5,
+    "rationale": "user pose re-posed ['C12']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 6,
+    "rationale": "user pose re-posed ['C13']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 7,
+    "rationale": "user pose re-posed ['C10']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 8,
+    "rationale": "user pose re-posed ['C9']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 9,
+    "rationale": "user pose re-posed ['C8']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 10,
+    "rationale": "user pose re-posed ['C7']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 11,
+    "rationale": "user pose re-posed ['C6']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 12,
+    "rationale": "user pose re-posed ['C5']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 13,
+    "rationale": "user pose re-posed ['C14']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 14,
+    "rationale": "user pose re-posed ['C15']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 15,
+    "rationale": "user pose re-posed ['C16']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 16,
+    "rationale": "user pose re-posed ['C17']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "qspi_flash",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "QSPI_SS"
+    ],
+    "kept_nets": [
+     "BOOTSEL",
+     "QSPI_SCLK",
+     "QSPI_SD0",
+     "QSPI_SD1",
+     "QSPI_SD2",
+     "QSPI_SD3"
+    ],
+    "cause": 20,
+    "rationale": "user pose re-posed ['R7']; qspi_flash dropped nets ['QSPI_SS'], kept nets ['BOOTSEL', 'QSPI_SCLK', 'QSPI_SD0', 'QSPI_SD1', 'QSPI_SD2', 'QSPI_SD3'] and parts ['R6', 'SW1']"
+   },
+   {
+    "template": "qspi_flash",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "BOOTSEL"
+    ],
+    "kept_nets": [
+     "QSPI_SCLK",
+     "QSPI_SD0",
+     "QSPI_SD1",
+     "QSPI_SD2",
+     "QSPI_SD3"
+    ],
+    "cause": 21,
+    "rationale": "user pose re-posed ['R6']; qspi_flash dropped nets ['BOOTSEL'], kept nets ['QSPI_SCLK', 'QSPI_SD0', 'QSPI_SD1', 'QSPI_SD2', 'QSPI_SD3'] and parts ['SW1']"
+   },
+   {
+    "template": "qspi_flash",
+    "decision": "partially_retracted",
+    "dropped_nets": [],
+    "kept_nets": [
+     "QSPI_SCLK",
+     "QSPI_SD0",
+     "QSPI_SD1",
+     "QSPI_SD2",
+     "QSPI_SD3"
+    ],
+    "cause": 22,
+    "rationale": "user pose re-posed ['SW1']; qspi_flash dropped nets [], kept nets ['QSPI_SCLK', 'QSPI_SD0', 'QSPI_SD1', 'QSPI_SD2', 'QSPI_SD3'] and parts []"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 25,
+    "rationale": "user pose re-posed ['C1']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 26,
+    "rationale": "user pose re-posed ['C2']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 44,
+    "rationale": "user pose re-posed ['C3']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 45,
+    "rationale": "user pose re-posed ['C4']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "opamp_noninverting",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "AIN1_F",
+     "AMP1",
+     "FB1"
+    ],
+    "kept_nets": [],
+    "cause": 51,
+    "rationale": "user pose re-posed ['U6#u1']; opamp_noninverting dropped nets ['AIN1_F', 'AMP1', 'FB1'], kept nets [] and parts ['R31', 'R32']"
+   },
+   {
+    "template": "opamp_noninverting",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "AIN2_F",
+     "AMP2",
+     "FB2"
+    ],
+    "kept_nets": [],
+    "cause": 52,
+    "rationale": "user pose re-posed ['U6#u2']; opamp_noninverting dropped nets ['AIN2_F', 'AMP2', 'FB2'], kept nets [] and parts ['R35', 'R36']"
+   },
+   {
+    "template": "opamp_noninverting",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "AIN3_F",
+     "AMP3",
+     "FB3"
+    ],
+    "kept_nets": [],
+    "cause": 53,
+    "rationale": "user pose re-posed ['U6#u3']; opamp_noninverting dropped nets ['AIN3_F', 'AMP3', 'FB3'], kept nets [] and parts ['R39', 'R40']"
+   },
+   {
+    "template": "opamp_noninverting",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "AIN4_F",
+     "AMP4",
+     "FB4"
+    ],
+    "kept_nets": [],
+    "cause": 54,
+    "rationale": "user pose re-posed ['U6#u4']; opamp_noninverting dropped nets ['AIN4_F', 'AMP4', 'FB4'], kept nets [] and parts ['R43', 'R44']"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 56,
+    "rationale": "user pose re-posed ['C40']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 58,
+    "rationale": "user pose re-posed ['C41']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "usb_front_end",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "USB_CONN_DM",
+     "USB_DM"
+    ],
+    "kept_nets": [
+     "USB_CONN_DP",
+     "USB_DP"
+    ],
+    "cause": 18,
+    "rationale": "user pose re-posed ['R5']; usb_front_end dropped nets ['USB_CONN_DM', 'USB_DM'], kept nets ['USB_CONN_DP', 'USB_DP'] and parts ['R4']"
+   },
+   {
+    "template": "usb_front_end",
+    "decision": "retracted",
+    "dropped_nets": [
+     "USB_CONN_DP",
+     "USB_DP"
+    ],
+    "kept_nets": [],
+    "cause": 19,
+    "rationale": "user pose re-posed ['R4']; usb_front_end dropped nets ['USB_CONN_DP', 'USB_DP'] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 31,
+    "rationale": "user pose re-posed ['C20']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 31,
+    "rationale": "user pose re-posed ['C21']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 32,
+    "rationale": "user pose re-posed ['C23']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 46,
+    "rationale": "user pose re-posed ['C24']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "decoupler",
+    "decision": "retracted",
+    "dropped_nets": [],
+    "kept_nets": [],
+    "cause": 47,
+    "rationale": "user pose re-posed ['C25']; decoupler dropped nets [] (nothing retained)"
+   },
+   {
+    "template": "usb_front_end",
+    "decision": "partially_retracted",
+    "dropped_nets": [
+     "CC1"
+    ],
+    "kept_nets": [
+     "CC2"
+    ],
+    "cause": 40,
+    "rationale": "user pose re-posed ['R2']; usb_front_end dropped nets ['CC1'], kept nets ['CC2'] and parts ['R3']"
+   }
+  ],
+  "drift": {},
+  "stretched": [
+   {
+    "ref": "U6#u4",
+    "rationale": "placing U6#u4 leaves net AIN4_F spanning 770.9 mm to D7 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U6#u3",
+    "rationale": "placing U6#u3 leaves net AIN3_F spanning 676.5 mm to D6 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U6#u2",
+    "rationale": "placing U6#u2 leaves net AIN2_F spanning 663.2 mm to D5 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U6#u1",
+    "rationale": "placing U6#u1 leaves net AIN1_F spanning 646.5 mm to D4 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "R52",
+    "rationale": "placing R52 leaves net ALERT spanning 478.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "R51",
+    "rationale": "placing R51 leaves net SCL spanning 463.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U7",
+    "rationale": "placing U7 leaves net ALERT spanning 457.1 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U7",
+    "rationale": "placing U7 leaves net SCL spanning 457.1 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U7",
+    "rationale": "placing U7 leaves net SDA spanning 457.1 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "R50",
+    "rationale": "placing R50 leaves net SDA spanning 448.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J1",
+    "rationale": "placing J1 leaves net USB_CONN_DM spanning 182.0 mm to R5 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J1",
+    "rationale": "placing J1 leaves net USB_CONN_DP spanning 177.9 mm to R4 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U5",
+    "rationale": "placing U5 leaves net PWR_GOOD spanning 152.5 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U4",
+    "rationale": "placing U4 leaves net USB_CONN_DM spanning 148.2 mm to R5 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U4",
+    "rationale": "placing U4 leaves net USB_CONN_DP spanning 145.6 mm to R4 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J6",
+    "rationale": "placing J6 leaves net AIN4_RAW spanning 140.6 mm to R42 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net RUN spanning 129.0 mm to SW2 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "R22",
+    "rationale": "placing R22 leaves net PWR_GOOD spanning 106.0 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J6",
+    "rationale": "placing J6 leaves net AIN3_RAW spanning 97.8 mm to R38 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "R6",
+    "rationale": "placing R6 leaves net QSPI_SS spanning 94.0 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U6#u4",
+    "rationale": "placing U6#u4 leaves net AMP4 spanning 91.3 mm to R45 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "R7",
+    "rationale": "placing R7 leaves net QSPI_SS spanning 84.1 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U2",
+    "rationale": "placing U2 leaves net QSPI_SCLK spanning 81.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U2",
+    "rationale": "placing U2 leaves net QSPI_SD0 spanning 81.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U2",
+    "rationale": "placing U2 leaves net QSPI_SD1 spanning 81.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U2",
+    "rationale": "placing U2 leaves net QSPI_SD2 spanning 81.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U2",
+    "rationale": "placing U2 leaves net QSPI_SD3 spanning 81.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U2",
+    "rationale": "placing U2 leaves net QSPI_SS spanning 81.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U4",
+    "rationale": "placing U4 leaves net VBUS spanning 80.7 mm to D3 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "R9",
+    "rationale": "placing R9 leaves net GPIO25 spanning 80.0 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO16 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO17 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO18 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO19 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO20 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO21 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO24 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO26 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO27 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO28 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J4",
+    "rationale": "placing J4 leaves net GPIO29 spanning 73.3 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "C13",
+    "rationale": "placing C13 leaves net +1V1 spanning 67.2 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J2",
+    "rationale": "placing J2 leaves net SWCLK spanning 64.7 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J2",
+    "rationale": "placing J2 leaves net SWDIO spanning 64.7 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "C12",
+    "rationale": "placing C12 leaves net +1V1 spanning 63.5 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO0 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO1 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO10 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO11 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO12 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO13 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO14 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO15 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO2 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO3 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO6 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO7 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO8 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J3",
+    "rationale": "placing J3 leaves net GPIO9 spanning 62.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "C11",
+    "rationale": "placing C11 leaves net +1V1 spanning 62.2 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "J6",
+    "rationale": "placing J6 leaves net AIN2_RAW spanning 59.3 mm to R34 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "C1",
+    "rationale": "placing C1 leaves net XIN spanning 57.8 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U6#u1",
+    "rationale": "placing U6#u1 leaves net AMP1 spanning 55.4 mm to R33 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "R1",
+    "rationale": "placing R1 leaves net XOUT spanning 53.6 mm to U1 \u2014 it ships as labels across the sheet, not a readable wire"
+   },
+   {
+    "ref": "U6#u3",
+    "rationale": "placing U6#u3 leaves net AMP3 spanning 53.4 mm to R41 \u2014 it ships as labels across the sheet, not a readable wire"
+   }
+  ],
+  "anomalies": [],
+  "rewritten_wires": [],
+  "counts": {
+   "entries": 62,
+   "posed": 61,
+   "declined": 1,
+   "not_reached": 0,
+   "retracted": 25,
+   "partially_retracted": 9,
+   "drifted": 0,
+   "stretched": 65,
+   "anomalies": 0,
+   "rewritten_wires": 0
+  }
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U6#u1",
+    "owns_refs": [
+     "R31",
+     "R32"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U6#u2",
+    "owns_refs": [
+     "R35",
+     "R36"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U6#u3",
+    "owns_refs": [
+     "R39",
+     "R40"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U6#u4",
+    "owns_refs": [
+     "R43",
+     "R44"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "Y1",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U6#u1",
+    "owns_refs": [
+     "C30",
+     "R30"
+    ],
+    "owns_nets": [
+     "AIN1_F"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U7",
+    "owns_refs": [
+     "C31",
+     "R33"
+    ],
+    "owns_nets": [
+     "ADC1"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U6#u2",
+    "owns_refs": [
+     "C32",
+     "R34"
+    ],
+    "owns_nets": [
+     "AIN2_F"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U7",
+    "owns_refs": [
+     "C33",
+     "R37"
+    ],
+    "owns_nets": [
+     "ADC2"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U6#u3",
+    "owns_refs": [
+     "C34",
+     "R38"
+    ],
+    "owns_nets": [
+     "AIN3_F"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U7",
+    "owns_refs": [
+     "C35",
+     "R41"
+    ],
+    "owns_nets": [
+     "ADC3"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U6#u4",
+    "owns_refs": [
+     "C36",
+     "R42"
+    ],
+    "owns_nets": [
+     "AIN4_F"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U7",
+    "owns_refs": [
+     "C37",
+     "R45"
+    ],
+    "owns_nets": [
+     "ADC4"
+    ]
+   },
+   {
+    "template": "led_indicator",
+    "anchor_ref": "U1",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "qspi_flash",
+    "anchor_ref": "U1",
+    "owns_refs": [],
+    "owns_nets": [
+     "QSPI_SCLK",
+     "QSPI_SD0",
+     "QSPI_SD1",
+     "QSPI_SD2",
+     "QSPI_SD3"
+    ]
+   },
+   {
+    "template": "i2c_pullup_pair",
+    "anchor_ref": "U7",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "usb_front_end",
+    "anchor_ref": "J1",
+    "owns_refs": [
+     "R3"
+    ],
+    "owns_nets": [
+     "CC2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J3",
+    "owns_refs": [
+     "J3"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J4",
+    "owns_refs": [
+     "J4"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "J3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "U2"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "Y1",
+    "owns_refs": [
+     "Y1"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J2",
+    "owns_refs": [
+     "J2"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "Y1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C11",
+    "owns_refs": [
+     "C11"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C12",
+    "owns_refs": [
+     "C12"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C11"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C13",
+    "owns_refs": [
+     "C13"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C12"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C10",
+    "owns_refs": [
+     "C10"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C11"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C9",
+    "owns_refs": [
+     "C9"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C10"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C8",
+    "owns_refs": [
+     "C8"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C9"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C7",
+    "owns_refs": [
+     "C7"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C8"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C6",
+    "owns_refs": [
+     "C6"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C7"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C5",
+    "owns_refs": [
+     "C5"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C6"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C14",
+    "owns_refs": [
+     "C14"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C15",
+    "owns_refs": [
+     "C15"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C14"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C16",
+    "owns_refs": [
+     "C16"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C15"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C17",
+    "owns_refs": [
+     "C17"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C16"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R7",
+    "owns_refs": [
+     "R7"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R6",
+    "owns_refs": [
+     "R6"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "R7"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "SW1",
+    "owns_refs": [
+     "SW1"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "R6"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R1",
+    "owns_refs": [
+     "R1"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "Y1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C1",
+    "owns_refs": [
+     "C1"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "Y1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C2",
+    "owns_refs": [
+     "C2"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R9",
+    "owns_refs": [
+     "R9"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "J3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D1",
+    "owns_refs": [
+     "D1"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "R9"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U5",
+    "owns_refs": [
+     "U5"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C14"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J5",
+    "owns_refs": [
+     "J5"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C22",
+    "owns_refs": [
+     "C22"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R20",
+    "owns_refs": [
+     "R20"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R21",
+    "owns_refs": [
+     "R21"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "R20"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R22",
+    "owns_refs": [
+     "R22"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "R21"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J1",
+    "owns_refs": [
+     "J1"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U4",
+    "owns_refs": [
+     "U4"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "J1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U3",
+    "owns_refs": [
+     "U3"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U4"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C3",
+    "owns_refs": [
+     "C3"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C4",
+    "owns_refs": [
+     "C4"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R10",
+    "owns_refs": [
+     "R10"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C4"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D2",
+    "owns_refs": [
+     "D2"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "R10"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J6",
+    "owns_refs": [
+     "J6"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U6#u1",
+    "owns_refs": [
+     "U6#u1"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "J6"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U6#u2",
+    "owns_refs": [
+     "U6#u2"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U6#u1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U6#u3",
+    "owns_refs": [
+     "U6#u3"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U6#u2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U6#u4",
+    "owns_refs": [
+     "U6#u4"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U6#u3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U6#u5",
+    "owns_refs": [
+     "U6#u5"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U6#u1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C40",
+    "owns_refs": [
+     "C40"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U6#u5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U7",
+    "owns_refs": [
+     "U7"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U6#u2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C41",
+    "owns_refs": [
+     "C41"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U7"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R50",
+    "owns_refs": [
+     "R50"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U7"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R51",
+    "owns_refs": [
+     "R51"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "R50"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R52",
+    "owns_refs": [
+     "R52"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "R51"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R8",
+     "SW2"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R5"
+    ],
+    "owns_nets": [
+     "USB_DM"
+    ],
+    "holds_refs": [
+     "U1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R4"
+    ],
+    "owns_nets": [
+     "USB_DP"
+    ],
+    "holds_refs": [
+     "U1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U5",
+    "owns_refs": [
+     "C20",
+     "C21"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U5",
+    "owns_refs": [
+     "C23"
+    ],
+    "owns_nets": [
+     "BUCK_VCC"
+    ],
+    "holds_refs": [
+     "U5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U5",
+    "owns_refs": [
+     "L1"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "U5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C24",
+    "owns_refs": [
+     "C24"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "L1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C25",
+    "owns_refs": [
+     "C25"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "C24"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J1",
+    "owns_refs": [
+     "D3"
+    ],
+    "owns_nets": [],
+    "holds_refs": [
+     "J1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J1",
+    "owns_refs": [
+     "R2"
+    ],
+    "owns_nets": [
+     "CC1"
+    ],
+    "holds_refs": [
+     "J1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "J1",
+    "owns_refs": [],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [
+   "D4",
+   "D5",
+   "D6",
+   "D7",
+   "U1"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 8
+ },
+ "one_global_label": {
+  "promoted": [
+   "AIN3_RAW",
+   "AIN4_RAW",
+   "BOOT",
+   "GPIO16",
+   "GPIO21",
+   "GPIO24",
+   "GPIO25",
+   "GPIO26",
+   "QSPI_SCLK",
+   "QSPI_SD0",
+   "QSPI_SD1",
+   "QSPI_SD2",
+   "QSPI_SD3",
+   "XOUT",
+   "ALERT",
+   "AMP1",
+   "AMP2",
+   "AMP3",
+   "AMP4",
+   "FB1",
+   "FB2",
+   "FB3",
+   "FB4",
+   "PWR_GOOD",
+   "SCL",
+   "SDA",
+   "VBUS",
+   "+1V1",
+   "AIN1_F",
+   "AIN2_F",
+   "AIN3_F",
+   "AIN4_F",
+   "QSPI_SS",
+   "RUN",
+   "USB_CONN_DM",
+   "USB_CONN_DP",
+   "VIN_12V",
+   "ADC1",
+   "ADC2",
+   "ADC3",
+   "ADC4",
+   "AIN1_RAW",
+   "AIN2_RAW",
+   "BOOTSEL",
+   "BUCK_FB",
+   "BUCK_VCC",
+   "CC1",
+   "CC2",
+   "GPIO0",
+   "GPIO1",
+   "GPIO10",
+   "GPIO11",
+   "GPIO12",
+   "GPIO13",
+   "GPIO14",
+   "GPIO15",
+   "GPIO17",
+   "GPIO18",
+   "GPIO19",
+   "GPIO2",
+   "GPIO20",
+   "GPIO27",
+   "GPIO28",
+   "GPIO29",
+   "GPIO3",
+   "GPIO6",
+   "GPIO7",
+   "GPIO8",
+   "GPIO9",
+   "LED_PWR",
+   "LED_STAT",
+   "SW",
+   "SWCLK",
+   "SWDIO",
+   "USB_DM",
+   "USB_DP",
+   "XIN",
+   "XTAL_R"
+  ],
+  "added": [
+   "ADC1",
+   "ADC2",
+   "ADC3",
+   "ADC4",
+   "AIN1_RAW",
+   "AIN2_RAW",
+   "BOOTSEL",
+   "BUCK_FB",
+   "BUCK_VCC",
+   "CC1",
+   "CC2",
+   "GPIO0",
+   "GPIO1",
+   "GPIO10",
+   "GPIO11",
+   "GPIO12",
+   "GPIO13",
+   "GPIO14",
+   "GPIO15",
+   "GPIO17",
+   "GPIO18",
+   "GPIO19",
+   "GPIO2",
+   "GPIO20",
+   "GPIO27",
+   "GPIO28",
+   "GPIO29",
+   "GPIO3",
+   "GPIO6",
+   "GPIO7",
+   "GPIO8",
+   "GPIO9",
+   "LED_PWR",
+   "LED_STAT",
+   "SW",
+   "SWCLK",
+   "SWDIO",
+   "USB_DM",
+   "USB_DP",
+   "XIN",
+   "XTAL_R"
+  ],
+  "unlabelled": [],
+  "costly": [
+   {
+    "net": "BOOT",
+    "lex": [
+     210,
+     348,
+     607,
+     236
+    ],
+    "was": [
+     210,
+     348,
+     607,
+     234
+    ]
+   },
+   {
+    "net": "GPIO24",
+    "lex": [
+     210,
+     350,
+     607,
+     236
+    ],
+    "was": [
+     210,
+     348,
+     607,
+     236
+    ]
+   },
+   {
+    "net": "GPIO25",
+    "lex": [
+     210,
+     350,
+     607,
+     238
+    ],
+    "was": [
+     210,
+     350,
+     607,
+     236
+    ]
+   },
+   {
+    "net": "QSPI_SCLK",
+    "lex": [
+     210,
+     350,
+     607,
+     236
+    ],
+    "was": [
+     210,
+     348,
+     607,
+     238
+    ]
+   },
+   {
+    "net": "QSPI_SD0",
+    "lex": [
+     210,
+     352,
+     605,
+     234
+    ],
+    "was": [
+     210,
+     350,
+     607,
+     236
+    ]
+   },
+   {
+    "net": "XOUT",
+    "lex": [
+     210,
+     354,
+     605,
+     230
+    ],
+    "was": [
+     210,
+     352,
+     605,
+     230
+    ]
+   },
+   {
+    "net": "VIN_12V",
+    "lex": [
+     210,
+     352,
+     610,
+     226
+    ],
+    "was": [
+     210,
+     352,
+     606,
+     226
+    ]
+   },
+   {
+    "net": "ADC1",
+    "lex": [
+     210,
+     352,
+     614,
+     226
+    ],
+    "was": [
+     210,
+     352,
+     610,
+     226
+    ]
+   },
+   {
+    "net": "ADC3",
+    "lex": [
+     210,
+     352,
+     616,
+     226
+    ],
+    "was": [
+     210,
+     352,
+     614,
+     226
+    ]
+   },
+   {
+    "net": "ADC4",
+    "lex": [
+     210,
+     352,
+     618,
+     226
+    ],
+    "was": [
+     210,
+     352,
+     616,
+     226
+    ]
+   },
+   {
+    "net": "AIN2_RAW",
+    "lex": [
+     210,
+     352,
+     620,
+     226
+    ],
+    "was": [
+     210,
+     352,
+     618,
+     226
+    ]
+   },
+   {
+    "net": "BOOTSEL",
+    "lex": [
+     210,
+     352,
+     624,
+     226
+    ],
+    "was": [
+     210,
+     352,
+     620,
+     226
+    ]
+   },
+   {
+    "net": "BUCK_VCC",
+    "lex": [
+     210,
+     354,
+     626,
+     226
+    ],
+    "was": [
+     210,
+     352,
+     624,
+     226
+    ]
+   },
+   {
+    "net": "CC1",
+    "lex": [
+     210,
+     355,
+     629,
+     226
+    ],
+    "was": [
+     210,
+     354,
+     626,
+     226
+    ]
+   },
+   {
+    "net": "CC2",
+    "lex": [
+     210,
+     355,
+     635,
+     226
+    ],
+    "was": [
+     210,
+     355,
+     629,
+     226
+    ]
+   },
+   {
+    "net": "GPIO1",
+    "lex": [
+     210,
+     355,
+     636,
+     228
+    ],
+    "was": [
+     210,
+     355,
+     635,
+     226
+    ]
+   },
+   {
+    "net": "GPIO10",
+    "lex": [
+     210,
+     355,
+     640,
+     236
+    ],
+    "was": [
+     210,
+     355,
+     636,
+     228
+    ]
+   },
+   {
+    "net": "GPIO11",
+    "lex": [
+     210,
+     355,
+     644,
+     244
+    ],
+    "was": [
+     210,
+     355,
+     640,
+     236
+    ]
+   },
+   {
+    "net": "GPIO12",
+    "lex": [
+     210,
+     355,
+     647,
+     250
+    ],
+    "was": [
+     210,
+     355,
+     644,
+     244
+    ]
+   },
+   {
+    "net": "GPIO13",
+    "lex": [
+     210,
+     355,
+     650,
+     256
+    ],
+    "was": [
+     210,
+     355,
+     647,
+     250
+    ]
+   },
+   {
+    "net": "GPIO14",
+    "lex": [
+     210,
+     355,
+     652,
+     264
+    ],
+    "was": [
+     210,
+     355,
+     650,
+     256
+    ]
+   },
+   {
+    "net": "GPIO15",
+    "lex": [
+     210,
+     355,
+     655,
+     272
+    ],
+    "was": [
+     210,
+     355,
+     652,
+     264
+    ]
+   },
+   {
+    "net": "GPIO17",
+    "lex": [
+     210,
+     355,
+     657,
+     280
+    ],
+    "was": [
+     210,
+     355,
+     655,
+     272
+    ]
+   },
+   {
+    "net": "GPIO18",
+    "lex": [
+     210,
+     355,
+     658,
+     284
+    ],
+    "was": [
+     210,
+     355,
+     657,
+     280
+    ]
+   },
+   {
+    "net": "GPIO19",
+    "lex": [
+     210,
+     355,
+     659,
+     288
+    ],
+    "was": [
+     210,
+     355,
+     658,
+     284
+    ]
+   },
+   {
+    "net": "GPIO2",
+    "lex": [
+     210,
+     355,
+     660,
+     292
+    ],
+    "was": [
+     210,
+     355,
+     659,
+     288
+    ]
+   },
+   {
+    "net": "GPIO20",
+    "lex": [
+     210,
+     355,
+     660,
+     296
+    ],
+    "was": [
+     210,
+     355,
+     660,
+     292
+    ]
+   },
+   {
+    "net": "GPIO27",
+    "lex": [
+     210,
+     355,
+     660,
+     298
+    ],
+    "was": [
+     210,
+     355,
+     660,
+     296
+    ]
+   },
+   {
+    "net": "GPIO3",
+    "lex": [
+     210,
+     355,
+     661,
+     302
+    ],
+    "was": [
+     210,
+     355,
+     660,
+     298
+    ]
+   },
+   {
+    "net": "GPIO6",
+    "lex": [
+     210,
+     355,
+     662,
+     306
+    ],
+    "was": [
+     210,
+     355,
+     661,
+     302
+    ]
+   },
+   {
+    "net": "GPIO7",
+    "lex": [
+     210,
+     355,
+     663,
+     310
+    ],
+    "was": [
+     210,
+     355,
+     662,
+     306
+    ]
+   },
+   {
+    "net": "GPIO8",
+    "lex": [
+     210,
+     355,
+     665,
+     314
+    ],
+    "was": [
+     210,
+     355,
+     663,
+     310
+    ]
+   },
+   {
+    "net": "GPIO9",
+    "lex": [
+     210,
+     355,
+     668,
+     320
+    ],
+    "was": [
+     210,
+     355,
+     665,
+     314
+    ]
+   },
+   {
+    "net": "USB_DM",
+    "lex": [
+     210,
+     357,
+     672,
+     320
+    ],
+    "was": [
+     210,
+     355,
+     668,
+     320
+    ]
+   }
+  ],
+  "lens": "eyeball",
+  "across_wires": [
+   {
+    "net": "GPIO1",
+    "over": [
+     "GPIO0"
+    ]
+   },
+   {
+    "net": "GPIO10",
+    "over": [
+     "GPIO11",
+     "GPIO12",
+     "GPIO13",
+     "GPIO14"
+    ]
+   },
+   {
+    "net": "GPIO11",
+    "over": [
+     "GPIO10",
+     "GPIO7",
+     "GPIO8",
+     "GPIO9"
+    ]
+   },
+   {
+    "net": "GPIO12",
+    "over": [
+     "GPIO13",
+     "GPIO14",
+     "GPIO15"
+    ]
+   },
+   {
+    "net": "GPIO13",
+    "over": [
+     "GPIO14",
+     "GPIO15",
+     "GPIO17"
+    ]
+   },
+   {
+    "net": "GPIO14",
+    "over": [
+     "GPIO15",
+     "GPIO17"
+    ]
+   },
+   {
+    "net": "GPIO15",
+    "over": [
+     "+3V3",
+     "+5V",
+     "GND"
+    ]
+   },
+   {
+    "net": "GPIO17",
+    "over": [
+     "",
+     "GPIO18"
+    ]
+   },
+   {
+    "net": "GPIO18",
+    "over": [
+     ""
+    ]
+   },
+   {
+    "net": "GPIO19",
+    "over": [
+     "GPIO20"
+    ]
+   },
+   {
+    "net": "GPIO2",
+    "over": [
+     "GPIO3"
+    ]
+   },
+   {
+    "net": "GPIO3",
+    "over": [
+     "GPIO6"
+    ]
+   },
+   {
+    "net": "GPIO6",
+    "over": [
+     "GPIO3"
+    ]
+   },
+   {
+    "net": "GPIO7",
+    "over": [
+     "GPIO6"
+    ]
+   },
+   {
+    "net": "GPIO8",
+    "over": [
+     "GPIO6",
+     "GPIO7"
+    ]
+   },
+   {
+    "net": "GPIO9",
+    "over": [
+     "GPIO6",
+     "GPIO7",
+     "GPIO8"
+    ]
+   },
+   {
+    "net": "USB_CONN_DM",
+    "over": [
+     "GND"
+    ]
+   }
+  ],
+  "candidates": [
+   {
+    "net": "BOOT",
+    "offered": 6,
+    "clear": null,
+    "scored": 6
+   },
+   {
+    "net": "GPIO24",
+    "offered": 6,
+    "clear": null,
+    "scored": 6
+   },
+   {
+    "net": "GPIO25",
+    "offered": 6,
+    "clear": null,
+    "scored": 6
+   },
+   {
+    "net": "QSPI_SCLK",
+    "offered": 6,
+    "clear": null,
+    "scored": 6
+   },
+   {
+    "net": "QSPI_SD0",
+    "offered": 6,
+    "clear": null,
+    "scored": 6
+   },
+   {
+    "net": "XOUT",
+    "offered": 6,
+    "clear": null,
+    "scored": 6
+   },
+   {
+    "net": "VIN_12V",
+    "offered": 15,
+    "clear": null,
+    "scored": 15
+   },
+   {
+    "net": "ADC1",
+    "offered": 171,
+    "clear": null,
+    "scored": 171
+   },
+   {
+    "net": "ADC2",
+    "offered": 217,
+    "clear": null,
+    "scored": 217
+   },
+   {
+    "net": "ADC3",
+    "offered": 25,
+    "clear": null,
+    "scored": 25
+   },
+   {
+    "net": "ADC4",
+    "offered": 13,
+    "clear": null,
+    "scored": 13
+   },
+   {
+    "net": "AIN1_RAW",
+    "offered": 546,
+    "clear": null,
+    "scored": 546
+   },
+   {
+    "net": "AIN2_RAW",
+    "offered": 60,
+    "clear": null,
+    "scored": 60
+   },
+   {
+    "net": "BOOTSEL",
+    "offered": 26,
+    "clear": null,
+    "scored": 26
+   },
+   {
+    "net": "BUCK_FB",
+    "offered": 47,
+    "clear": null,
+    "scored": 47
+   },
+   {
+    "net": "BUCK_VCC",
+    "offered": 12,
+    "clear": null,
+    "scored": 12
+   },
+   {
+    "net": "CC1",
+    "offered": 12,
+    "clear": null,
+    "scored": 12
+   },
+   {
+    "net": "CC2",
+    "offered": 14,
+    "clear": null,
+    "scored": 14
+   },
+   {
+    "net": "GPIO0",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO1",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO10",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO11",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO12",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO13",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO14",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO15",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO17",
+    "offered": 52,
+    "clear": null,
+    "scored": 52
+   },
+   {
+    "net": "GPIO18",
+    "offered": 36,
+    "clear": null,
+    "scored": 36
+   },
+   {
+    "net": "GPIO19",
+    "offered": 36,
+    "clear": null,
+    "scored": 36
+   },
+   {
+    "net": "GPIO2",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO20",
+    "offered": 52,
+    "clear": null,
+    "scored": 52
+   },
+   {
+    "net": "GPIO27",
+    "offered": 48,
+    "clear": null,
+    "scored": 48
+   },
+   {
+    "net": "GPIO28",
+    "offered": 48,
+    "clear": null,
+    "scored": 48
+   },
+   {
+    "net": "GPIO29",
+    "offered": 44,
+    "clear": null,
+    "scored": 44
+   },
+   {
+    "net": "GPIO3",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO6",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO7",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO8",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "GPIO9",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "LED_PWR",
+    "offered": 24,
+    "clear": null,
+    "scored": 24
+   },
+   {
+    "net": "LED_STAT",
+    "offered": 24,
+    "clear": null,
+    "scored": 24
+   },
+   {
+    "net": "SW",
+    "offered": 99,
+    "clear": null,
+    "scored": 99
+   },
+   {
+    "net": "SWCLK",
+    "offered": 28,
+    "clear": null,
+    "scored": 28
+   },
+   {
+    "net": "SWDIO",
+    "offered": 30,
+    "clear": null,
+    "scored": 30
+   },
+   {
+    "net": "USB_DM",
+    "offered": 10,
+    "clear": null,
+    "scored": 10
+   },
+   {
+    "net": "USB_DP",
+    "offered": 16,
+    "clear": null,
+    "scored": 16
+   },
+   {
+    "net": "XIN",
+    "offered": 49,
+    "clear": null,
+    "scored": 49
+   },
+   {
+    "net": "XTAL_R",
+    "offered": 43,
+    "clear": null,
+    "scored": 43
+   }
+  ],
+  "kept_labels": [],
+  "already_bare": [],
+  "lex_before": [
+   210,
+   348,
+   607,
+   236
+  ],
+  "restub_vetoed": [],
+  "restubbed": [
+   "c4369306-4b62-5876-9f96-5b3d03161f6c",
+   "9a3b10d0-1e6c-5e55-ae29-23da5d58e83f"
+  ],
+  "lex_after": [
+   204,
+   357,
+   672,
+   320
+  ],
+  "guard": "passed"
+ },
+ "lever_selection": {
+  "ran": false,
+  "reason": "size_gate",
+  "parts": 93,
+  "max_parts": 30,
+  "combo": null
+ },
+ "netclass_fab_clamps": [
+  {
+   "netclass": "DiffPair_USB",
+   "field": "via_drill",
+   "requested": 0.2,
+   "floor": 0.3,
+   "clamped_to": 0.3,
+   "clamped": true,
+   "rule": "min via drill / through hole",
+   "source": "fab profile jlcpcb_4layer"
+  },
+  {
+   "netclass": "DiffPair_USB",
+   "field": "via_diameter",
+   "requested": 0.45,
+   "floor": 0.56,
+   "clamped_to": 0.56,
+   "clamped": true,
+   "rule": "min annular ring",
+   "source": "fab profile jlcpcb_4layer"
+  }
+ ],
+ "placement": {
+  "clusters": {},
+  "cluster_order": [],
+  "connectors": [],
+  "decouplers_snapped": [],
+  "decouples_inferred": {},
+  "orphans_pulled_to_ic": [],
+  "relative_anchors_placed": [],
+  "relative_anchors": {},
+  "locked_anchors": {
+   "C1": [
+    48.5,
+    52.0
+   ],
+   "C10": [
+    47.5,
+    45.0
+   ],
+   "C11": [
+    57.5,
+    34.0
+   ],
+   "C12": [
+    60.0,
+    34.0
+   ],
+   "C13": [
+    62.2,
+    34.0
+   ],
+   "C14": [
+    66.0,
+    38.5
+   ],
+   "C15": [
+    66.0,
+    41.5
+   ],
+   "C16": [
+    66.0,
+    44.5
+   ],
+   "C17": [
+    66.0,
+    47.5
+   ],
+   "C2": [
+    48.5,
+    55.0
+   ],
+   "C20": [
+    66.0,
+    11.0
+   ],
+   "C21": [
+    66.0,
+    15.0
+   ],
+   "C22": [
+    79.0,
+    5.0
+   ],
+   "C23": [
+    80.5,
+    12.5
+   ],
+   "C24": [
+    89.0,
+    10.5
+   ],
+   "C25": [
+    92.5,
+    10.5
+   ],
+   "C3": [
+    37.5,
+    19.5
+   ],
+   "C30": [
+    42.0,
+    73.8
+   ],
+   "C31": [
+    53.5,
+    69.5
+   ],
+   "C32": [
+    42.0,
+    82.2
+   ],
+   "C33": [
+    53.5,
+    86.5
+   ],
+   "C34": [
+    68.0,
+    82.2
+   ],
+   "C35": [
+    56.5,
+    86.5
+   ],
+   "C36": [
+    68.0,
+    73.8
+   ],
+   "C37": [
+    56.5,
+    69.5
+   ],
+   "C4": [
+    37.5,
+    8.5
+   ],
+   "C40": [
+    49.5,
+    78.0
+   ],
+   "C41": [
+    92.0,
+    80.0
+   ],
+   "C5": [
+    48.5,
+    35.5
+   ],
+   "C6": [
+    49.5,
+    50.0
+   ],
+   "C7": [
+    59.0,
+    48.0
+   ],
+   "C8": [
+    61.5,
+    47.0
+   ],
+   "C9": [
+    64.0,
+    35.0
+   ],
+   "D1": [
+    92.0,
+    60.0
+   ],
+   "D2": [
+    86.0,
+    60.0
+   ],
+   "D3": [
+    33.0,
+    9.5
+   ],
+   "D4": [
+    42.0,
+    70.0
+   ],
+   "D5": [
+    42.0,
+    86.0
+   ],
+   "D6": [
+    68.0,
+    86.0
+   ],
+   "D7": [
+    68.0,
+    70.0
+   ],
+   "J1": [
+    24.0,
+    4.3
+   ],
+   "J2": [
+    64.0,
+    52.0
+   ],
+   "J3": [
+    4.0,
+    20.0
+   ],
+   "J4": [
+    106.0,
+    66.9
+   ],
+   "J5": [
+    62.0,
+    5.0
+   ],
+   "J6": [
+    14.0,
+    66.0
+   ],
+   "L1": [
+    82.0,
+    8.0
+   ],
+   "R1": [
+    55.0,
+    48.5
+   ],
+   "R10": [
+    86.0,
+    56.0
+   ],
+   "R2": [
+    28.0,
+    10.5
+   ],
+   "R20": [
+    85.0,
+    12.5
+   ],
+   "R21": [
+    85.0,
+    16.5
+   ],
+   "R22": [
+    70.0,
+    15.0
+   ],
+   "R3": [
+    20.0,
+    10.5
+   ],
+   "R30": [
+    37.0,
+    76.7
+   ],
+   "R31": [
+    46.5,
+    70.5
+   ],
+   "R32": [
+    46.5,
+    74.0
+   ],
+   "R33": [
+    50.5,
+    71.0
+   ],
+   "R34": [
+    37.0,
+    79.3
+   ],
+   "R35": [
+    46.5,
+    85.5
+   ],
+   "R36": [
+    46.5,
+    82.0
+   ],
+   "R37": [
+    50.5,
+    85.0
+   ],
+   "R38": [
+    73.0,
+    79.3
+   ],
+   "R39": [
+    63.5,
+    85.5
+   ],
+   "R4": [
+    46.0,
+    32.0
+   ],
+   "R40": [
+    63.5,
+    82.0
+   ],
+   "R41": [
+    59.5,
+    85.0
+   ],
+   "R42": [
+    73.0,
+    76.7
+   ],
+   "R43": [
+    63.5,
+    70.5
+   ],
+   "R44": [
+    63.5,
+    74.0
+   ],
+   "R45": [
+    59.5,
+    71.0
+   ],
+   "R5": [
+    46.0,
+    34.0
+   ],
+   "R50": [
+    82.0,
+    70.0
+   ],
+   "R51": [
+    85.0,
+    70.0
+   ],
+   "R52": [
+    88.0,
+    70.0
+   ],
+   "R6": [
+    47.5,
+    26.5
+   ],
+   "R7": [
+    47.5,
+    29.0
+   ],
+   "R8": [
+    59.5,
+    54.0
+   ],
+   "R9": [
+    92.0,
+    56.0
+   ],
+   "SW1": [
+    38.0,
+    26.0
+   ],
+   "SW2": [
+    70.0,
+    56.0
+   ],
+   "U1": [
+    55.0,
+    40.0
+   ],
+   "U2": [
+    55.0,
+    28.5
+   ],
+   "U3": [
+    44.0,
+    14.0
+   ],
+   "U4": [
+    24.0,
+    14.5
+   ],
+   "U5": [
+    74.0,
+    10.0
+   ],
+   "U6": [
+    55.0,
+    78.0
+   ],
+   "U7": [
+    88.0,
+    78.0
+   ],
+   "Y1": [
+    52.5,
+    53.0
+   ]
+  },
+  "soft_anchors": {},
+  "regions": {},
+  "routing_channel_mm": 0.25,
+  "global_place": {
+   "enabled": false
+  },
+  "refine": {
+   "enabled": false
+  },
+  "outline_bbox": [
+   0.0,
+   0.0,
+   110.0,
+   95.0
+  ],
+  "pad_short_notes": [],
+  "cluster_clearance_notes": [],
+  "between_pins_notes": [],
+  "board_score": {
+   "summary": {
+    "constraint_violations": 25,
+    "courtyard_overlaps": 0,
+    "off_board_parts": 0,
+    "keepout_violations": 5,
+    "total": 30,
+    "hpwl": 2259.128
+   },
+   "lex_tuple": [
+    25,
+    0,
+    0,
+    5
+   ],
+   "violations": {
+    "constraint_violations": [
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U1",
+       "C11"
+      ],
+      "detail": "locked parts U1/C11 spacing envelopes overlap 0.322 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.3216,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U1",
+       "C12"
+      ],
+      "detail": "locked parts U1/C12 spacing envelopes overlap 0.066 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.0656,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "Y1",
+       "C6"
+      ],
+      "detail": "locked parts Y1/C6 spacing envelopes overlap 0.296 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.2964,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "J1",
+       "R2"
+      ],
+      "detail": "locked parts J1/R2 spacing envelopes overlap 4.533 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 4.5325,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "J1",
+       "R3"
+      ],
+      "detail": "locked parts J1/R3 spacing envelopes overlap 4.533 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 4.5325,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "J1",
+       "D3"
+      ],
+      "detail": "locked parts J1/D3 spacing envelopes overlap 1.304 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.3043,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "J2",
+       "SW2"
+      ],
+      "detail": "locked parts J2/SW2 spacing envelopes overlap 3.648 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 3.648,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "J2",
+       "C8"
+      ],
+      "detail": "locked parts J2/C8 spacing envelopes overlap 0.184 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.1843,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "J2",
+       "C17"
+      ],
+      "detail": "locked parts J2/C17 spacing envelopes overlap 0.877 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.8767,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R4",
+       "R5"
+      ],
+      "detail": "locked parts R4/R5 spacing envelopes overlap 0.035 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.0351,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R5",
+       "C5"
+      ],
+      "detail": "locked parts R5/C5 spacing envelopes overlap 0.328 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.3276,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C1",
+       "C2"
+      ],
+      "detail": "locked parts C1/C2 spacing envelopes overlap 1.025 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.0251,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C1",
+       "C6"
+      ],
+      "detail": "locked parts C1/C6 spacing envelopes overlap 1.525 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.5251,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C4",
+       "D3"
+      ],
+      "detail": "locked parts C4/D3 spacing envelopes overlap 1.590 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.59,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C9",
+       "C13"
+      ],
+      "detail": "locked parts C9/C13 spacing envelopes overlap 0.527 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.5271,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C14",
+       "C15"
+      ],
+      "detail": "locked parts C14/C15 spacing envelopes overlap 1.025 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.0251,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C15",
+       "C16"
+      ],
+      "detail": "locked parts C15/C16 spacing envelopes overlap 1.025 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.0251,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C16",
+       "C17"
+      ],
+      "detail": "locked parts C16/C17 spacing envelopes overlap 1.025 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.0251,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U5",
+       "C22"
+      ],
+      "detail": "locked parts U5/C22 spacing envelopes overlap 0.550 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.5499,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "L1",
+       "C22"
+      ],
+      "detail": "locked parts L1/C22 spacing envelopes overlap 3.871 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 3.8709,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "L1",
+       "C23"
+      ],
+      "detail": "locked parts L1/C23 spacing envelopes overlap 1.568 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.5678,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "L1",
+       "R20"
+      ],
+      "detail": "locked parts L1/R20 spacing envelopes overlap 1.388 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.3884,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C20",
+       "C21"
+      ],
+      "detail": "locked parts C20/C21 spacing envelopes overlap 0.663 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.6633,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U7",
+       "C41"
+      ],
+      "detail": "locked parts U7/C41 spacing envelopes overlap 0.730 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.7298,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_off_board",
+      "refs": [
+       "J1"
+      ],
+      "detail": "locked part J1 spacing envelope (18.40,-0.16)-(29.60,11.00) escapes outline (0.00,0.00)-(110.00,95.00)",
+      "value": 0.0,
+      "finding": "courtyard_over_edge"
+     }
+    ],
+    "courtyard_overlaps": [],
+    "off_board_parts": [],
+    "keepout_violations": [
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J2"
+      ],
+      "detail": "J2 (connector) courtyard (61.95,48.42)-(66.05,59.12) not within 1.00 mm of any board edge",
+      "value": 0.0
+     },
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J3"
+      ],
+      "detail": "J3 (connector) courtyard (1.96,16.42)-(6.04,70.31) not within 1.00 mm of any board edge",
+      "value": 0.0
+     },
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J4"
+      ],
+      "detail": "J4 (connector) courtyard (103.95,21.68)-(108.05,70.48) not within 1.00 mm of any board edge",
+      "value": 0.0
+     },
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J5"
+      ],
+      "detail": "J5 (connector) courtyard (59.95,1.42)-(64.05,9.60) not within 1.00 mm of any board edge",
+      "value": 0.0
+     },
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J6"
+      ],
+      "detail": "J6 (connector) courtyard (11.96,62.42)-(16.05,78.20) not within 1.00 mm of any board edge",
+      "value": 0.0
+     }
+    ]
+   }
+  },
+  "hpwl": {
+   "before": null,
+   "after": 2259.128
+  },
+  "legal": false,
+  "courtyard_overlaps": 7,
+  "off_board_parts": 0,
+  "locked_overlaps": {
+   "total": 24,
+   "collisions": 7,
+   "spacing_only": 17,
+   "unjudged": 0
+  },
+  "movable_overlaps": {
+   "total": 0,
+   "collisions": 0,
+   "spacing_only": 0,
+   "unjudged": 0
+  },
+  "locked_collisions": [
+   {
+    "refs": [
+     "J1",
+     "R2"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "J1",
+     "R3"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "J2",
+     "SW2"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "C1",
+     "C6"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "L1",
+     "C22"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "L1",
+     "C23"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "L1",
+     "R20"
+    ],
+    "kind": "courtyards_overlap"
+   }
+  ],
+  "locked_off_board": {
+   "total": 1,
+   "pads_off_board": 0,
+   "pads_over_edge": 0,
+   "courtyard_only": 1
+  },
+  "locked_off_board_parts": [
+   {
+    "ref": "J1",
+    "at_mm": [
+     24.0,
+     4.3
+    ],
+    "finding": "courtyard_over_edge",
+    "pads_off_board": [],
+    "pads_over_edge": [],
+    "sides": {
+     "top": 0.155
+    }
+   }
+  ]
+ },
+ "outline_fit": {
+  "checked": true,
+  "ok": false,
+  "severity": "warning",
+  "outline_mm": [
+   0.0,
+   0.0,
+   110.0,
+   95.0
+  ],
+  "pads_off_board": 0,
+  "pads_over_edge": 0,
+  "refs_pads_off_board": [],
+  "refs_pads_over_edge": [],
+  "refs_courtyard_over_edge": [
+   "J1"
+  ],
+  "parts": [
+   {
+    "ref": "J1",
+    "at_mm": [
+     24.0,
+     4.3
+    ],
+    "rotation_deg": 180.0,
+    "finding": "courtyard_over_edge",
+    "pads_off_board": [],
+    "pads_over_edge": [],
+    "pad_overhang_mm": 0.0,
+    "courtyard_overhang_mm": 0.155,
+    "sides": {
+     "top": 0.155
+    }
+   }
+  ]
+ },
+ "outline_ok": false,
+ "schematic_sync": {
+  "synced": true,
+  "fields_added": 6,
+  "pads_named": 6
+ },
+ "build_s": 2244.65,
+ "pipeline_runs": 2,
+ "build_work": {
+  "place_reruns": 0,
+  "declash_reruns": 0,
+  "legibility_refine_runs": 2,
+  "legibility_refine_scores": 6094,
+  "legibility_refine_budget_hits": 0
+ }
+}

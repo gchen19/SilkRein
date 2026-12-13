@@ -1,0 +1,275 @@
+{
+  "spec": {
+    "part_number": "LMR33630",
+    "topology": "buck_sync",
+    "primary_part": "U1",
+    "application_variant": "5V output, 400 kHz",
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "LMR33630",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "CIN",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "10uF"
+      },
+      {
+        "ref": "CHF",
+        "type": "capacitor",
+        "role": "input_hf_bypass",
+        "value": "220nF"
+      },
+      {
+        "ref": "CBOOT",
+        "type": "capacitor",
+        "role": "bootstrap",
+        "value": "0.1uF"
+      },
+      {
+        "ref": "CVCC",
+        "type": "capacitor",
+        "role": "vcc_bypass",
+        "value": "1uF"
+      },
+      {
+        "ref": "COUT",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "22uF"
+      },
+      {
+        "ref": "L1",
+        "type": "inductor",
+        "role": "buck_inductor",
+        "value": "8uH"
+      },
+      {
+        "ref": "RFBT",
+        "type": "resistor",
+        "role": "feedback_top",
+        "value": "100k"
+      },
+      {
+        "ref": "RFBB",
+        "type": "resistor",
+        "role": "feedback_bottom",
+        "value": "24.9k"
+      },
+      {
+        "ref": "RPG",
+        "type": "resistor",
+        "role": "pg_pullup",
+        "value": "100k"
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "VIN"
+          ],
+          [
+            "U1",
+            "EN"
+          ],
+          [
+            "CIN",
+            "1"
+          ],
+          [
+            "CHF",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SW",
+        "nodes": [
+          [
+            "U1",
+            "SW"
+          ],
+          [
+            "CBOOT",
+            "1"
+          ],
+          [
+            "L1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "BOOT",
+        "nodes": [
+          [
+            "U1",
+            "BOOT"
+          ],
+          [
+            "CBOOT",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT",
+        "nodes": [
+          [
+            "L1",
+            "2"
+          ],
+          [
+            "COUT",
+            "1"
+          ],
+          [
+            "RFBT",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "FB",
+        "nodes": [
+          [
+            "U1",
+            "FB"
+          ],
+          [
+            "RFBT",
+            "2"
+          ],
+          [
+            "RFBB",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VCC",
+        "nodes": [
+          [
+            "U1",
+            "VCC"
+          ],
+          [
+            "CVCC",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "PG",
+        "nodes": [
+          [
+            "U1",
+            "PG"
+          ],
+          [
+            "RPG",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "PG_PULLUP",
+        "nodes": [
+          [
+            "RPG",
+            "2"
+          ]
+        ],
+        "confidence": "low"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "PGND"
+          ],
+          [
+            "U1",
+            "AGND"
+          ],
+          [
+            "CIN",
+            "2"
+          ],
+          [
+            "CHF",
+            "2"
+          ],
+          [
+            "CVCC",
+            "2"
+          ],
+          [
+            "COUT",
+            "2"
+          ],
+          [
+            "RFBB",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "CIN": "10uF",
+      "CHF": "220nF",
+      "CBOOT": "0.1uF",
+      "CVCC": "1uF",
+      "COUT": "22uF",
+      "L1": "8uH",
+      "RFBT": "100k",
+      "RFBB": "24.9k",
+      "RPG": "100k"
+    },
+    "design_dependent_values": [
+      "RFBT",
+      "RFBB"
+    ],
+    "io_ports": [
+      "VIN",
+      "VOUT",
+      "GND",
+      "PG",
+      "PG_PULLUP"
+    ],
+    "source_pages": [
+      1,
+      2,
+      3
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "Extracted from Figure 9-1 (400 kHz, 5V output variant). CFF is shown 'open' in the table for this variant, so omitted. COUT is 4x22uF in the table; represented as a single COUT=22uF here. PG pulled up via 100k to an external supply (typically VCC or VOUT); figure shows pull-up labeled 'PG' net, exact pull-up rail not explicitly shown."
+  },
+  "meta": {
+    "input_tokens": 8120,
+    "output_tokens": 1266,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 15.560372319072485,
+    "sliced_pages": [
+      1,
+      19,
+      20
+    ]
+  }
+}

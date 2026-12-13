@@ -1,0 +1,27 @@
+{
+ "project": "kicad_demos/openair-max/One-Air-Max.kicad_pro",
+ "sheet_file": "kicad_demos/openair-max/One-Air-Max.kicad_sch",
+ "sheet_name": "/",
+ "instance_path": "/",
+ "carve": "blk1",
+ "refs": [
+  "C10",
+  "C11",
+  "C12",
+  "C13",
+  "C52",
+  "C65",
+  "CE1",
+  "CO2",
+  "I2C1",
+  "I2C2",
+  "I2C3",
+  "IO1",
+  "NO2",
+  "PM1",
+  "PM2"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "d84c9cbc5d36dbbb75342ed099e77baece6bd8e533128a0fe2da6e9d9c9233b1"
+}

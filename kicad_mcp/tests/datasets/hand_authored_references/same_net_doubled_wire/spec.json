@@ -1,0 +1,39 @@
+{
+  "_comment": "A POSITIVE CONTROL / must-stay-cosmetic (Scope A anti-Goodhart). Scope A promotes wire-on-body + DIFFERENT-net wire-on-wire crossing to LETHAL, but explicitly EXEMPTS (a) a wire through its OWN connected body (own-body) and (b) a same-net doubled/redundant wire. This fixture's spec gives a deliberately wire-rich rail topology: one IC plus three caps all sharing VCC and GND, so the VCC rail has 4 collinear nodes (U1, C1, C2, C3) — a natural place to draw a redundant SAME-NET wire — and each cap's own pad wire can be drawn crossing its OWN body. HAND-AUTHOR INTENT for the gold: deliberately draw (1) a doubled same-net VCC wire and (2) a wire that grazes a cap's own body, then assert A scores BOTH cosmetic, NOT lethal. This is the over-flag failure mode that would make A's gate unusable; the fixture pins it down.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "QUAD_GATE",
+      "symbol": "Connector_Generic:Conn_01x04", "footprint": "SOIC-8",
+      "subsystem": "core", "sheet": "main",
+      "at_mm": [110.0, 92.0],
+      "purpose": "Generic IC. Pin 1=VCC, 2=GND, 3=A (input), 4=Y (output)." },
+
+    { "ref": "C1", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "core", "sheet": "main",
+      "at_mm": [95.0, 88.0],
+      "purpose": "Decoupler 1 on VCC/GND. One of three collinear rail caps." },
+    { "ref": "C2", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "core", "sheet": "main",
+      "at_mm": [125.0, 88.0],
+      "purpose": "Decoupler 2 on VCC/GND. Its own-pad wire is the intended own-body-graze case." },
+    { "ref": "C3", "value": "10uF",
+      "symbol": "Device:C", "footprint": "0603",
+      "subsystem": "core", "sheet": "main",
+      "at_mm": [125.0, 98.0],
+      "purpose": "Bulk cap on VCC/GND. Third collinear rail node — gives the doubled same-net VCC wire somewhere to land." },
+
+    { "ref": "R1", "value": "4k7",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "core", "sheet": "main",
+      "at_mm": [128.0, 84.0], "rotation_deg": 90.0,
+      "purpose": "Pull-up on the input A (+VCC -> U1 pin 3). Gives a non-power signal so the sheet isn't pure power." }
+  ],
+  "nets": [
+    { "name": "VCC", "nodes": [["U1", "1"], ["C1", "1"], ["C2", "1"], ["C3", "1"], ["R1", "1"]] },
+    { "name": "GND", "nodes": [["U1", "2"], ["C1", "2"], ["C2", "2"], ["C3", "2"]] },
+    { "name": "A", "nodes": [["U1", "3"], ["R1", "2"]] },
+    { "name": "Y", "nodes": [["U1", "4"]] }
+  ]
+}

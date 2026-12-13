@@ -1,0 +1,12 @@
+active: true
+derived: false
+header: ''
+level: 1.1
+links: []
+normative: true
+rationale: USB supply
+ref: ''
+reviewed: VfOn3kqLDQyi9BynUywWzN4n23I5bIuHfNzMM6-ggNI=
+text: |
+  The board shall run from 5 V ± 5 %.
+verification_method: test

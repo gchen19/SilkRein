@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Both layouts appear identical across all five panels \u2014 same placement, same routing on F.Cu/B.Cu, same via pattern and inner planes \u2014 with no discernible functional or craft difference.",
+ "b1_pair_02": "Both layouts are essentially identical in placement, routing on all four layers, via usage and power rail widths; no meaningful difference in function or quality is visible.",
+ "b1_pair_03": "Both share the same placement and near-identical routing, but RIGHT's bottom-right header area has a fragmented via-chain/dotted trace run on F.Cu and B.Cu (many unnecessary vias and stubs), while LEFT routes the same nets with clean continuous tracks.",
+ "b1_pair_04": "RIGHT keeps In1.Cu as an unbroken ground plane and has a slightly cleaner bottom layer, while LEFT cuts several signal traces through the inner ground plane (and adds extra bottom-side detours) for otherwise identical placement.",
+ "b1_pair_05": "Both layouts are essentially identical in placement, routing, layer usage and via count; no discernible difference in functionality, electrical quality or craft.",
+ "b1_pair_06": "Both layouts appear essentially identical in placement, routing on all four layers, via count and power/ground structure, with no discernible functional or quality difference.",
+ "b1_pair_07": "Both sides have identical top/bottom routing, but RIGHT's In1.Cu inner layer is empty (no pour), so the ground/power net that LEFT distributes through a solid In1 plane is left unconnected on RIGHT, meaning missing returns/unrouted nets; LEFT provides a continuous ground plane and complete connectivity.",
+ "b1_pair_08": "The two layouts are otherwise identical, but RIGHT has a rectangular cut in the In1.Cu ground plane right beside the MCU, splitting the return path under the densest signal routing; LEFT keeps a solid unbroken ground plane.",
+ "b1_pair_09": "Both layouts share identical placement, stackup and essentially the same routing on every layer (same thick 12V/power paths, same B.Cu diagonal bundles, same In1/In2 planes), with only trivial track-shape differences that do not change function, decoupling or craft.",
+ "b1_pair_10": "Both layouts appear identical across all five panels \u2014 same placement, same routing, same vias and pours \u2014 with no discernible difference in connectivity, electrical quality or craft.",
+ "b1_pair_11": "Both layouts share identical placement and essentially the same routing on all four layers (same thick power runs, same via pattern, same inner planes), with no discernible difference in connectivity, decoupling or craft.",
+ "b1_pair_12": "Both layouts share identical placement, stackup and essentially the same routing on every layer; no discernible difference in connectivity, decoupling or trace craft.",
+ "b1_pair_13": "Both sides are the same 4-layer layout with identical placement, pours and essentially the same routing; the only differences are trivial reroutes of a few bottom-layer tracks near the MCU and ADS1115 that neither fix nor introduce any functional, electrical, or craft issue."
+}

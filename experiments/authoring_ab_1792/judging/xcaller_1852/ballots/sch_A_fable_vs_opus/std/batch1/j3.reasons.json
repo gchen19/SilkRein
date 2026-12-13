@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "Both drawings appear identical in placement, labeling, and wiring with no discernible difference in connectivity clarity, text legibility, or organisation.",
+ "b1_pair_02": "The two drawings are essentially identical in layout, labelling, and block organisation (same placement of channels, ADC, pull-ups, LDO, and connectors), with no discernible difference in connectivity clarity or text legibility.",
+ "b1_pair_03": "RIGHT wires the QSPI flash, crystal, status LED and GPIO header directly to the RP2040 pins and groups each function in a boxed block, whereas LEFT scatters adjacent parts (flash, crystal, LED, headers) around the page and relies on net labels where short wires would do; RIGHT is denser but text remains legible with no connectivity ambiguity.",
+ "b1_pair_04": "LEFT wires the four channels straight from J1 and directly into the ADS1115 inputs with clean staggered routing, giving a readable left-to-right flow; RIGHT breaks nearly every connection into net labels (including redundant AINx_F/AMPx/FBx/LED_PWR labels on already-wired nets), forcing the reader to hunt for matching names, with otherwise similar clamp-text crowding on both."
+}

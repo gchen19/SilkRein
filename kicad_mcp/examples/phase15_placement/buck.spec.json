@@ -1,0 +1,178 @@
+{
+  "parts": [
+    {
+      "ref": "J1",
+      "value": "VBUS",
+      "footprint": "0805",
+      "role": "connector"
+    },
+    {
+      "ref": "U2",
+      "value": "buck",
+      "footprint": "SOIC-8",
+      "subsystem": "reg"
+    },
+    {
+      "ref": "L1",
+      "value": "4u7",
+      "footprint": "1206",
+      "subsystem": "reg"
+    },
+    {
+      "ref": "C3",
+      "value": "10u",
+      "footprint": "0805",
+      "subsystem": "reg"
+    },
+    {
+      "ref": "U1",
+      "value": "MCU",
+      "footprint": "SOIC-8",
+      "subsystem": "mcu"
+    },
+    {
+      "ref": "C1",
+      "value": "100n",
+      "footprint": "0402",
+      "subsystem": "mcu",
+      "decouples": "U1.8"
+    },
+    {
+      "ref": "R1",
+      "value": "1k",
+      "footprint": "0603",
+      "subsystem": "led"
+    },
+    {
+      "ref": "D1",
+      "value": "LED",
+      "footprint": "0603",
+      "subsystem": "led"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBUS",
+      "nodes": [
+        [
+          "J1",
+          "1"
+        ],
+        [
+          "U2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "J1",
+          "2"
+        ],
+        [
+          "U2",
+          "4"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "U1",
+          "5"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "D1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "SW",
+      "nodes": [
+        [
+          "U2",
+          "2"
+        ],
+        [
+          "L1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "3V3",
+      "direction": "out",
+      "driver": "U2/5",
+      "nodes": [
+        [
+          "U2",
+          "5"
+        ],
+        [
+          "L1",
+          "2"
+        ],
+        [
+          "C3",
+          "1"
+        ],
+        [
+          "U1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VDD",
+      "nodes": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "C1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GP",
+      "direction": "out",
+      "driver": "U1/4",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "LEDK",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "D1",
+          "1"
+        ]
+      ]
+    }
+  ],
+  "board": {
+    "layers": 2,
+    "fab_profile": "generic_2layer"
+  }
+}

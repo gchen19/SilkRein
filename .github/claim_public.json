@@ -1,0 +1,4 @@
+{
+  "public": true,
+  "why": "claim records on a public repo are world-readable: send no hostname or worktree path (docs/agent_claims.md)"
+}

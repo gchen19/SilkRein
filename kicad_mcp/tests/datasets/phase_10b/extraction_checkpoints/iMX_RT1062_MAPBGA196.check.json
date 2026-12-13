@@ -1,0 +1,1214 @@
+{
+  "ok": true,
+  "error": null,
+  "model": "claude-opus-5-5",
+  "changed_fields": [],
+  "claimed_changes": [],
+  "notes": "Confirmed: body 12 x 12 mm and 0.8 mm pitch (page 1 package information and Table 87 title, PDF page 10); grid rows A-P (14 rows, I/O skipped) and columns 1-14 with all 196 positions populated (Table 87, PDF pages 10-11), consistent with pin_count 196. Not verifiable: ball_diameter_mm 0.4 and body height \u2014 the supplied pages omit the package mechanical drawing (Figure 54) and any recommended land pattern, so these were left as extracted and should be checked against the NXP 12 x 12 mm MAPBGA outline (SOT/98ASA case drawing) before fabrication. Note the datasheet text on page 10 mistakenly says '10 x 10 mm, 0.8 mm pitch' in the sentence introducing Table 87; the table title (12 x 12 mm, 0.8 mm pitch) governs.",
+  "input_tokens": 55920,
+  "output_tokens": 8238,
+  "cache_read_tokens": 5128,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 79.15,
+  "extraction": {
+    "part_number": "MIMXRT1062DVL6A",
+    "package_family": "MAPBGA-196",
+    "pin_count": 196,
+    "body_mm": {
+      "width": 12.0,
+      "length": 12.0,
+      "height": null
+    },
+    "pitch_mm": null,
+    "pads": [],
+    "exposed_pad": null,
+    "ball_grid": {
+      "rows": "A-P",
+      "cols": "1-14",
+      "pitch_mm": 0.8,
+      "ball_diameter_mm": 0.4,
+      "depopulated_balls": []
+    },
+    "pins": [
+      {
+        "number": "A1",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "A2",
+        "name": "GPIO_EMC_27",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A3",
+        "name": "GPIO_EMC_20",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A4",
+        "name": "GPIO_EMC_17",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A5",
+        "name": "GPIO_EMC_16",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A6",
+        "name": "GPIO_EMC_13",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A7",
+        "name": "GPIO_EMC_40",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A8",
+        "name": "GPIO_B0_06",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A9",
+        "name": "GPIO_B0_07",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A10",
+        "name": "GPIO_B0_11",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A11",
+        "name": "GPIO_B1_00",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A12",
+        "name": "GPIO_B1_08",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A13",
+        "name": "GPIO_B1_09",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "A14",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "B1",
+        "name": "GPIO_EMC_15",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B2",
+        "name": "GPIO_EMC_18",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B3",
+        "name": "GPIO_EMC_26",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B4",
+        "name": "GPIO_EMC_19",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B5",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "B6",
+        "name": "GPIO_EMC_14",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B7",
+        "name": "GPIO_EMC_39",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B8",
+        "name": "GPIO_B0_05",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B9",
+        "name": "GPIO_B0_08",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B10",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "B11",
+        "name": "GPIO_B1_01",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B12",
+        "name": "GPIO_B1_07",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B13",
+        "name": "GPIO_B1_10",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "B14",
+        "name": "GPIO_B1_15",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C1",
+        "name": "GPIO_EMC_21",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C2",
+        "name": "GPIO_EMC_09",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C3",
+        "name": "GPIO_EMC_36",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C4",
+        "name": "GPIO_EMC_33",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C5",
+        "name": "GPIO_EMC_31",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C6",
+        "name": "GPIO_EMC_30",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C7",
+        "name": "GPIO_EMC_41",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C8",
+        "name": "GPIO_B0_04",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C9",
+        "name": "GPIO_B0_09",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C10",
+        "name": "GPIO_B0_12",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C11",
+        "name": "GPIO_B1_02",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C12",
+        "name": "GPIO_B1_06",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C13",
+        "name": "GPIO_B1_11",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "C14",
+        "name": "GPIO_B1_14",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D1",
+        "name": "GPIO_EMC_28",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D2",
+        "name": "GPIO_EMC_25",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D3",
+        "name": "GPIO_EMC_24",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D4",
+        "name": "GPIO_EMC_34",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D5",
+        "name": "GPIO_EMC_32",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D6",
+        "name": "GPIO_EMC_38",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D7",
+        "name": "GPIO_B0_00",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D8",
+        "name": "GPIO_B0_03",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D9",
+        "name": "GPIO_B0_10",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D10",
+        "name": "GPIO_B0_13",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D11",
+        "name": "GPIO_B1_03",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D12",
+        "name": "GPIO_B1_05",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D13",
+        "name": "GPIO_B1_12",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "D14",
+        "name": "GPIO_B1_13",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "E1",
+        "name": "GPIO_EMC_29",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "E2",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "E3",
+        "name": "GPIO_EMC_00",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "E4",
+        "name": "GPIO_EMC_37",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "E5",
+        "name": "GPIO_EMC_35",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "E6",
+        "name": "NVCC_EMC",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "E7",
+        "name": "GPIO_B0_01",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "E8",
+        "name": "GPIO_B0_02",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "E9",
+        "name": "NVCC_GPIO",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "E10",
+        "name": "GPIO_B0_14",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "E11",
+        "name": "GPIO_B0_15",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "E12",
+        "name": "GPIO_B1_04",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "E13",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "E14",
+        "name": "GPIO_AD_B0_06",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "F1",
+        "name": "GPIO_EMC_22",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "F2",
+        "name": "GPIO_EMC_04",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "F3",
+        "name": "GPIO_EMC_01",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "F4",
+        "name": "GPIO_EMC_02",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "F5",
+        "name": "NVCC_EMC",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "F6",
+        "name": "VDD_SOC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "F7",
+        "name": "VDD_SOC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "F8",
+        "name": "VDD_SOC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "F9",
+        "name": "VDD_SOC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "F10",
+        "name": "NVCC_GPIO",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "F11",
+        "name": "GPIO_AD_B0_04",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "F12",
+        "name": "GPIO_AD_B0_07",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "F13",
+        "name": "GPIO_AD_B0_08",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "F14",
+        "name": "GPIO_AD_B0_09",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "G1",
+        "name": "GPIO_EMC_10",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "G2",
+        "name": "GPIO_EMC_23",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "G3",
+        "name": "GPIO_EMC_11",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "G4",
+        "name": "GPIO_EMC_03",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "G5",
+        "name": "GPIO_EMC_05",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "G6",
+        "name": "VDD_SOC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "G7",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "G8",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "G9",
+        "name": "VDD_SOC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "G10",
+        "name": "GPIO_AD_B0_11",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "G11",
+        "name": "GPIO_AD_B0_03",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "G12",
+        "name": "GPIO_AD_B1_14",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "G13",
+        "name": "GPIO_AD_B0_10",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "G14",
+        "name": "GPIO_AD_B0_05",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "H1",
+        "name": "GPIO_EMC_12",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "H2",
+        "name": "GPIO_SD_B0_04",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "H3",
+        "name": "GPIO_EMC_08",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "H4",
+        "name": "GPIO_EMC_07",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "H5",
+        "name": "GPIO_EMC_06",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "H6",
+        "name": "VDD_SOC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "H7",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "H8",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "H9",
+        "name": "VDD_SOC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "H10",
+        "name": "GPIO_AD_B0_01",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "H11",
+        "name": "GPIO_AD_B1_13",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "H12",
+        "name": "GPIO_AD_B1_12",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "H13",
+        "name": "GPIO_AD_B1_08",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "H14",
+        "name": "GPIO_AD_B0_14",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "J1",
+        "name": "GPIO_SD_B0_02",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "J2",
+        "name": "GPIO_SD_B0_05",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "J3",
+        "name": "GPIO_SD_B0_01",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "J4",
+        "name": "GPIO_SD_B0_00",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "J5",
+        "name": "DCDC_SENSE",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "J6",
+        "name": "NVCC_SD0",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "J7",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "J8",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "J9",
+        "name": "VDD_SOC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "J10",
+        "name": "NVCC_GPIO",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "J11",
+        "name": "GPIO_AD_B1_00",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "J12",
+        "name": "GPIO_AD_B1_06",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "J13",
+        "name": "GPIO_AD_B1_11",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "J14",
+        "name": "GPIO_AD_B1_15",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "K1",
+        "name": "GPIO_SD_B0_03",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "K2",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "K3",
+        "name": "DCDC_PSWITCH",
+        "function": "unclassified",
+        "confidence": "low"
+      },
+      {
+        "number": "K4",
+        "name": "DCDC__IN_Q",
+        "function": "power_in",
+        "confidence": "low"
+      },
+      {
+        "number": "K5",
+        "name": "NVCC_SD1",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "K6",
+        "name": "TEST_MODE",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "K7",
+        "name": "PMIC_ON_REQ",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "K8",
+        "name": "VDD_USB_CAP",
+        "function": "power_out",
+        "confidence": "low"
+      },
+      {
+        "number": "K9",
+        "name": "NGND_KEL0",
+        "function": "ground",
+        "confidence": "low"
+      },
+      {
+        "number": "K10",
+        "name": "GPIO_AD_B1_07",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "K11",
+        "name": "GPIO_AD_B1_01",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "K12",
+        "name": "GPIO_AD_B1_05",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "K13",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "K14",
+        "name": "GPIO_AD_B0_12",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "L1",
+        "name": "DCDC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "L2",
+        "name": "DCDC_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "L3",
+        "name": "GPIO_SD_B1_06",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "L4",
+        "name": "GPIO_SD_B1_07",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "L5",
+        "name": "GPIO_SD_B1_00",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "L6",
+        "name": "WAKEUP",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "L7",
+        "name": "PMIC_STBY_REQ",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "L8",
+        "name": "USB_OTG1_DP",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "L9",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "L10",
+        "name": "GPIO_AD_B0_15",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "L11",
+        "name": "GPIO_AD_B1_02",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "L12",
+        "name": "GPIO_AD_B1_04",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "L13",
+        "name": "GPIO_AD_B1_10",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "L14",
+        "name": "GPIO_AD_B0_13",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "M1",
+        "name": "DCDC_LP",
+        "function": "power_out",
+        "confidence": "low"
+      },
+      {
+        "number": "M2",
+        "name": "DCDC_LP",
+        "function": "power_out",
+        "confidence": "low"
+      },
+      {
+        "number": "M3",
+        "name": "GPIO_SD_B1_02",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "M4",
+        "name": "GPIO_SD_B1_03",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "M5",
+        "name": "GPIO_SD_B1_01",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "M6",
+        "name": "ONOFF",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "M7",
+        "name": "POR_B",
+        "function": "reset",
+        "confidence": "high"
+      },
+      {
+        "number": "M8",
+        "name": "USB_OTG1_DN",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "M9",
+        "name": "VDD_SNVS_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "M10",
+        "name": "VDD_SNVS_CAP",
+        "function": "power_out",
+        "confidence": "low"
+      },
+      {
+        "number": "M11",
+        "name": "GPIO_AD_B0_02",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "M12",
+        "name": "GPIO_AD_B1_03",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "M13",
+        "name": "GPIO_AD_B1_09",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "M14",
+        "name": "GPIO_AD_B0_00",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "N1",
+        "name": "DCDC_GND",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "N2",
+        "name": "DCDC_GND",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "N3",
+        "name": "GPIO_SD_B1_05",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "N4",
+        "name": "GPIO_SD_B1_09",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "N5",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "N6",
+        "name": "USB_OTG1_VBUS",
+        "function": "power_in",
+        "confidence": "low"
+      },
+      {
+        "number": "N7",
+        "name": "USB_OTG2_DN",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "N8",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "N9",
+        "name": "RTC_XTALI",
+        "function": "clock",
+        "confidence": "high"
+      },
+      {
+        "number": "N10",
+        "name": "GPANAIO",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "N11",
+        "name": "XTALO",
+        "function": "clock",
+        "confidence": "high"
+      },
+      {
+        "number": "N12",
+        "name": "USB_OTG1_CHD_B",
+        "function": "unclassified",
+        "confidence": "low"
+      },
+      {
+        "number": "N13",
+        "name": "CCM_CLK1_P",
+        "function": "clock",
+        "confidence": "low"
+      },
+      {
+        "number": "N14",
+        "name": "VDDA_ADC_3P3",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "P1",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "P2",
+        "name": "GPIO_SD_B1_04",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "P3",
+        "name": "GPIO_SD_B1_08",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "P4",
+        "name": "GPIO_SD_B1_10",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "P5",
+        "name": "GPIO_SD_B1_11",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "P6",
+        "name": "USB_OTG2_VBUS",
+        "function": "power_in",
+        "confidence": "low"
+      },
+      {
+        "number": "P7",
+        "name": "USB_OTG2_DP",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "P8",
+        "name": "VDD_HIGH_CAP",
+        "function": "power_out",
+        "confidence": "low"
+      },
+      {
+        "number": "P9",
+        "name": "RTC_XTALO",
+        "function": "clock",
+        "confidence": "high"
+      },
+      {
+        "number": "P10",
+        "name": "NVCC_PLL",
+        "function": "unclassified",
+        "confidence": "low"
+      },
+      {
+        "number": "P11",
+        "name": "XTALI",
+        "function": "clock",
+        "confidence": "high"
+      },
+      {
+        "number": "P12",
+        "name": "VDD_HIGH_IN",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "P13",
+        "name": "CCM_CLK1_N",
+        "function": "clock",
+        "confidence": "low"
+      },
+      {
+        "number": "P14",
+        "name": "VSS",
+        "function": "ground",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 10,
+    "overall_confidence": "low",
+    "notes": "MIMXRT1062DVL6A uses the 196-pin MAPBGA 12 x 12 mm, 0.8 mm pitch package (DVJ = 10 x 10 mm 0.65 mm). Ball map from Table 87 (PDF pages 10-11): 14 x 14 full array, rows A-P skipping I and O, no depopulated balls. The provided excerpt does not include the mechanical drawing or a recommended land pattern; ball diameter 0.4 mm is an assumed typical value for 0.8 mm pitch MAPBGA and must be verified against the NXP package outline (Figure 54). Body height not given. Pin functions from ball map and Table 86 (Digital GPIO type); power/cap/DCDC/USB classifications are inferred from names."
+  }
+}

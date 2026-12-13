@@ -1,0 +1,77 @@
+{
+  "_comment": "TPS546C25 — 35A single-IC synchronous buck (D-CAP4), SINGLE-PHASE / standalone (SLVSH95A). Datasheet-faithful single-phase typical-application circuit. ISHARE (pin 1) + TRIGGER (pin 3) FLOAT (no nodes) — standalone, NOT stacked. Footprint is the HAND-AUTHORED genuine 'WQFN-FCRLF-33' (footprints/WQFN-FCRLF-33.kicad_mod), transcribed from the datasheet land pattern VBD0033A (4x5mm): 9 signal pads down the left (1-9), the 6-finger SW land across the bottom (10-15), 9 up the right (16-24), 6 across the top (25-30), and the THREE large power lands UNDERNEATH the package stacked vertically in the center (31/32/33) — the distinctive feature a generic peripheral ring cannot represent. Pin numbers are from Table 4-1 (NOT the unreliable layout prose). AGND (26/31) and PGND (8/9/16/17/33) are wired to ONE GND net here (the DRAFT simplification; the datasheet's quiet-AGND-island + 0R tie to PGND is recipe _agnd_island_note intent, not modeled in this spec). REMOTE SENSE: VOSNS+ (pin 24) is folded into the VOUT net (the +sense Kelvin-connects to the output node at the load), so the IC touches VOUT and the output/bulk caps bind to the VOUT role; GOSNS- (pin 25) is the separate Kelvin-ground return of the VSEL/FB divider bottom (R4). Provenance: datasheet.pdf (co-located), Table 4-1 (pinout), pp.152-153 (layout).",
+  "board": { "layers": 4, "fab_profile": "jlcpcb_4layer" },
+  "parts": [
+    { "ref": "U1",  "value": "TPS546C25", "footprint": "WQFN-FCRLF-33" },
+    { "ref": "L1",  "value": "0.47uH", "footprint": "1206" },
+
+    { "ref": "C1",  "value": "22uF",  "footprint": "0805" },
+    { "ref": "C2",  "value": "22uF",  "footprint": "0805" },
+    { "ref": "C3",  "value": "10uF",  "footprint": "0805" },
+    { "ref": "C4",  "value": "100nF", "footprint": "0402" },
+
+    { "ref": "C5",  "value": "100uF", "footprint": "1206" },
+    { "ref": "C6",  "value": "100uF", "footprint": "1206" },
+    { "ref": "C7",  "value": "47uF",  "footprint": "0805" },
+    { "ref": "C8",  "value": "47uF",  "footprint": "0805" },
+    { "ref": "C9",  "value": "100nF", "footprint": "0402" },
+
+    { "ref": "C10", "value": "1uF",   "footprint": "0402" },
+    { "ref": "C11", "value": "1uF",   "footprint": "0402" },
+    { "ref": "C12", "value": "100nF", "footprint": "0402" },
+
+    { "ref": "R1",  "value": "10k",   "footprint": "0402" },
+    { "ref": "R2",  "value": "10k",   "footprint": "0402" },
+
+    { "ref": "R3",  "value": "100k",  "footprint": "0402" },
+    { "ref": "R4",  "value": "47k",   "footprint": "0402" },
+    { "ref": "R5",  "value": "22k",   "footprint": "0402" },
+
+    { "ref": "R6",  "value": "10k",   "footprint": "0402" },
+    { "ref": "R7",  "value": "10k",   "footprint": "0402" },
+    { "ref": "R8",  "value": "10k",   "footprint": "0402" },
+
+    { "ref": "R9",  "value": "10k",   "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["U1","7"], ["U1","18"], ["U1","32"],
+                                  ["C1","1"], ["C2","1"], ["C3","1"], ["C4","1"]] },
+
+    { "name": "SW",   "nodes": [["U1","10"], ["U1","11"], ["U1","12"], ["U1","13"], ["U1","14"], ["U1","15"],
+                                  ["L1","1"]] },
+
+    { "name": "VOUT", "nodes": [["U1","24"],
+                                  ["L1","2"], ["C5","1"], ["C6","1"], ["C7","1"], ["C8","1"], ["C9","1"],
+                                  ["R3","1"]] },
+
+    { "name": "FB",    "nodes": [["U1","22"], ["R3","2"], ["R4","1"]] },
+    { "name": "GOSNS", "nodes": [["U1","25"], ["R4","2"]] },
+
+    { "name": "BOOT", "nodes": [["U1","20"], ["C12","1"]] },
+    { "name": "PHASE", "nodes": [["U1","19"], ["C12","2"]] },
+
+    { "name": "VCC",  "nodes": [["U1","5"], ["C10","1"]] },
+    { "name": "VDRV", "nodes": [["U1","6"], ["C11","1"]] },
+
+    { "name": "EN",   "nodes": [["U1","21"], ["R5","1"]] },
+
+    { "name": "MSEL1", "nodes": [["U1","30"], ["R6","1"]] },
+    { "name": "MSEL2", "nodes": [["U1","4"],  ["R7","1"]] },
+    { "name": "PMB_ADDR", "nodes": [["U1","23"], ["R8","1"]] },
+
+    { "name": "PMB_CLK",  "nodes": [["U1","27"], ["R1","1"]] },
+    { "name": "PMB_DATA", "nodes": [["U1","28"], ["R2","1"]] },
+    { "name": "SMB_ALERT", "nodes": [["U1","29"], ["R9","1"]] },
+
+    { "name": "PG",   "nodes": [["U1","2"]] },
+
+    { "name": "VPULL", "nodes": [["R1","2"], ["R2","2"], ["R5","2"], ["R9","2"]] },
+
+    { "name": "GND",  "nodes": [["U1","8"], ["U1","9"], ["U1","16"], ["U1","17"], ["U1","33"],
+                                  ["U1","26"], ["U1","31"],
+                                  ["C1","2"], ["C2","2"], ["C3","2"], ["C4","2"],
+                                  ["C5","2"], ["C6","2"], ["C7","2"], ["C8","2"], ["C9","2"],
+                                  ["C10","2"], ["C11","2"],
+                                  ["R6","2"], ["R7","2"], ["R8","2"]] }
+  ]
+}

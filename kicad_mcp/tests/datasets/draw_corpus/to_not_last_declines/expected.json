@@ -1,0 +1,6 @@
+{
+ "decision": "declined",
+ "claimed": [],
+ "netlist_ok": true,
+ "decline_reason": "must be the last step"
+}

@@ -1,0 +1,27 @@
+{
+ "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+ "sheet_file": "kicad_demos/jetson-agx-thor-baseboard/csi.kicad_sch",
+ "sheet_name": "/CSI/",
+ "instance_path": "/5735e52d-0a61-43fd-a7c9-5087dffafe64/",
+ "carve": "blk0",
+ "refs": [
+  "C155",
+  "R159",
+  "R160",
+  "R162",
+  "R163",
+  "R167",
+  "TP21",
+  "TP22",
+  "TP23",
+  "TP24",
+  "TP25",
+  "TP26",
+  "TP27",
+  "TP28",
+  "U43"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "626526db408a99f52c820da5dfa7d8e55cafad49f70c0c2dbb7cec256fea4dca"
+}

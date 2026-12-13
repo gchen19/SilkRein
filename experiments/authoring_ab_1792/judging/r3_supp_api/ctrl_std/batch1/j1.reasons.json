@@ -1,0 +1,6 @@
+{
+ "b1_pair_04": "In LEFT, a green wire loops from pin 1 up to the ANT label beside pin 2, so it is unclear which pin ANT belongs to and pins 1 and 2 look shorted; RIGHT has no such wire, so the label reads as belonging to its own pin.",
+ "b1_pair_06": "At this scale the two layouts look essentially identical: the same placement, the same top and bottom routing, and the same ground pour, with no visible difference in manufacturability or electrical quality.",
+ "b1_pair_08": "The two drawings look identical. Part placement, wiring, labels and the crowded ADC/regulator area are the same in both, and the same overlap issues appear on each, so neither communicates the circuit better.",
+ "b1_pair_19": "Both sides show no meaningful difference. Placement, top-copper routing, ground pours and via locations match, so neither is better on manufacturability or layout quality."
+}

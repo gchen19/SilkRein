@@ -1,0 +1,18 @@
+head vs base: head wins 9, ties 1, base wins 1 (of 11 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (5): panel false preferences 0; per judge j1 0
+- b1_pair_01 max14830 CONTROL: panel TIE [j1=TT]
+- b1_pair_02 sx1276 head vs base: panel head [j1=LL] — RIGHT has several connectivity and legibility problems: a long wire runs from C10/C9 down to the J1 antenna, labels crowd the VR_ANA/VR_DIG/
+- b1_pair_03 atsamd21e CONTROL: panel TIE [j1=TT]
+- b1_pair_04 sx1276 CONTROL: panel TIE [j1=TT]
+- b1_pair_05 max14830 head vs base: panel head [j1=LL] — LEFT keeps the crystal network wired directly beside the XIN/XOUT pins and its text stays readable, though that corner is crowded. RIGHT put
+- b1_pair_06 stm32g431 base vs head: panel TIE [j1=LR] — RIGHT crams the crystal, R1, C1/C2 and the OSC_OUT/XTAL_R labels onto the MCU's PF/PC pins, so text overlaps and connectivity is ambiguous, 
+- b1_pair_07 dp83825i base vs head: panel head [j1=RR] — Both drawings share the same minor text clutter, including the C5/R3 value overlap. RIGHT places the 25MHz crystal and its two 18pF load cap
+- b1_pair_08 atmega1284p base vs head: panel head [j1=RR] — LEFT has overlapping text (C5 value and reference merge into '100nC5', and the MISO label sits on J1's pins). It also scatters parts: the cr
+- b1_pair_09 atsamd21e head vs base: panel head [j1=LL] — RIGHT has cramped, overlapping decoupling capacitors with tangled power symbols and labels (C3/C8 and +3V3 text colliding), the crystal is p
+- b1_pair_10 mcp2517fd base vs head: panel base [j1=LL] — RIGHT crams the crystal, C1/C2, R1 and labels into the area around U1, causing overlapping text and ambiguous wiring. LEFT stays legible and
+- b1_pair_11 esp32c3 CONTROL: panel TIE [j1=TT]
+- b1_pair_12 tusb2036 base vs head: panel head [j1=RR] — RIGHT puts the crystal and its load capacitors right at the XTAL pins and the reset capacitor at the RESET pin. LEFT leaves the crystal isol
+- b1_pair_13 cy7c68013a base vs head: panel head [j1=RR] — RIGHT draws the crystal and its 12pF load caps beside the XTAL pins in the usual form and lines up the decoupling caps neatly. LEFT strands 
+- b1_pair_14 esp32c3 head vs base: panel head [j1=LL] — RIGHT is cramped, with overlapping text and labels (decoupling cap values and references colliding, XTAL labels crowding the crystal pins, p
+- b1_pair_15 nrf52810 head vs base: panel head [j1=LL] — RIGHT's RF section is badly cramped: C10 is drawn over the ANT label, and the inductor, the RF label and the capacitor text overlap wires. I
+- b1_pair_16 cy7c68013a CONTROL: panel TIE [j1=TT]

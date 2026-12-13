@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "The LEFT and RIGHT drawings look the same in layout, labels and connectivity, with no visible difference to tell them apart.",
+ "b1_pair_02": "LEFT is badly cluttered: QSPI_SCLK and QSPI_SD0 labels sit on top of U2's pin names, SWDIO overlaps the J2 body, and the GPIO25/330 and RUN/R8/10k text overlap each other. RIGHT has a few minor overlaps, such as RUN on R8's 10k and QSPI_SS near R7's value, plus some long wire runs. Even so, it is far more legible and better organised into blocks.",
+ "b1_pair_03": "LEFT has heavy text collisions: QSPI labels pile onto U2's pins, SWDIO sits over J2's body, and RUN/R8 and GPIO25/330 overlap. RIGHT keeps the flash IC's labels clean and splits the drawing into readable blocks, with only minor flaws such as 10k touching RUN and the QSPI_SS text crowding R7.",
+ "b1_pair_04": "The two drawings look identical. Both have the same flaws, such as the QSPI_SS label overlapping R7's value, the RUN label overlapping R8's value, and the SWDIO ground symbol overlap, so neither communicates the circuit better.",
+ "b1_pair_05": "The two drawings look identical in layout, labels and wiring, with the same flaws on both sides: the RUN label overlaps the 10k text and the R7 QSPI_SS label overlaps the wire.",
+ "b1_pair_06": "The power and UI pages are identical; the difference is at U4 on the USB page. On the RIGHT, the vertical USB_CONN_DP/USB_CONN_DM labels are crammed against U4 and overlap its pin numbers 1 and 3. On the LEFT the same labels sit slightly further out and read more cleanly.",
+ "b1_pair_07": "Both MCU sheets are essentially the same, so the crystal sheet decides it. LEFT runs Y1 pin 3 straight to R1 with C2 at the junction. RIGHT sends that net on a long loop down to XTAL_R and back, and its vertical wire runs through C2's '15pF' value text.",
+ "b1_pair_08": "RIGHT is the clearer drawing: it splits power and UI into their own spacious blocks, so the regulator and LED circuits read plainly. LEFT crams the regulator, capacitors and LED into a tiny area where labels like VBUS, +3V3 and U3 crowd the pins and wires. Both share the same CC2 wire running through the USB_CONN labels."
+}

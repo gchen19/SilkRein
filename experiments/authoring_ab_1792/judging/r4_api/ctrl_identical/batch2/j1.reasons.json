@@ -1,0 +1,3 @@
+{
+ "b2_pair_05": "The two drawings are nearly identical, so the difference is small. The deciding factor is the ADC channel routing to the ADS1115. LEFT runs several vertical wires along x\u2248590\u2013600, and they cross the ADC2 label and line up end-to-end with the ADC1 run. This makes it unclear which channel lands on which AIN pin. RIGHT keeps fewer, separated vertical runs and avoids that crowding near the ADC inputs."
+}

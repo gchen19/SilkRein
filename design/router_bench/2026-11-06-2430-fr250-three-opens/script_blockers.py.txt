@@ -1,0 +1,58 @@
+"""For each target net: take its path(s) in SES A (routed), and list wires of other nets
+in SES B that come within width/2+w2/2+clearance of it on the same layer."""
+import re,sys,collections
+import math
+def _ps(p,a,b):
+    ax,ay=a;bx,by=b;px,py=p;dx,dy=bx-ax,by-ay
+    L=dx*dx+dy*dy
+    t=0 if L==0 else max(0,min(1,((px-ax)*dx+(py-ay)*dy)/L))
+    return math.hypot(px-ax-t*dx,py-ay-t*dy)
+def _cross(a,b,c,d):
+    o=lambda p,q,r:(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])
+    return o(a,b,c)*o(a,b,d)<0 and o(c,d,a)*o(c,d,b)<0
+def _ss(a,b,c,d):
+    if _cross(a,b,c,d): return 0.0
+    return min(_ps(a,c,d),_ps(b,c,d),_ps(c,a,b),_ps(d,a,b))
+class LineString:
+    def __init__(s,pts): s.pts=pts
+    @property
+    def length(s): return sum(math.dist(s.pts[i],s.pts[i+1]) for i in range(len(s.pts)-1))
+    def distance(s,o):
+        return min(_ss(s.pts[i],s.pts[i+1],o.pts[j],o.pts[j+1]) for i in range(len(s.pts)-1) for j in range(len(o.pts)-1))
+
+NETS=["MCU_RESET","SWDIO","DISPLAY_RESET"]
+CLR=1050  # 105 um in 0.1um units
+def parse(p):
+    t=open(p).read()
+    out=collections.defaultdict(list)
+    no=t[t.find("(network_out"):]
+    for m in re.finditer(r'\(net\s+("?)([^\n]+?)\1\s*\n(.*?)(?=\n\s{6}\(net\s|\Z)',no,re.S):
+        name=m.group(2)
+        for l,w,c in re.findall(r'\(path (\S+) (\d+)\s+([-\d\s]+)\)',m.group(3)):
+            v=list(map(int,c.split()))
+            pts=list(zip(v[::2],v[1::2]))
+            if len(pts)>=2: out[name].append((l,int(w),LineString(pts)))
+    return out
+A,B=parse(sys.argv[1]),parse(sys.argv[2])
+for tn in NETS:
+    an=[n for n in A if n.endswith(tn)][0]
+    print(f"== {tn}: {len(A[an])} paths in A, {len(B.get(an,[]))} in B; A length {sum(g.length for _,_,g in A[an])/1e4:.1f} mm")
+    hits=collections.Counter()
+    for l,w,g in A[an]:
+        for bn,paths in B.items():
+            if bn==an: continue
+            for l2,w2,g2 in paths:
+                if l2!=l: continue
+                if g.distance(g2) < (w+w2)/2+CLR:
+                    hits[(bn.split('/')[-1],l2)]+=1
+    for k,v in hits.most_common(): print("   blocked-by",k,v)
+print("---- detail")
+for tn in NETS:
+    an=[n for n in A if n.endswith(tn)][0]
+    for l,w,g in A[an]:
+        for bn,paths in B.items():
+            if bn==an: continue
+            for l2,w2,g2 in paths:
+                if l2==l and g.distance(g2) < (w+w2)/2+CLR:
+                    inA=any(l3==l2 and g3.pts==g2.pts for l3,_,g3 in A.get(bn,[]))
+                    print(tn,"<-",bn.split('/')[-1],l2,w2,f"len {g2.length/1e4:.1f}mm",[(x/1e4,-y/1e4) for x,y in g2.pts],"same wire in A:",inA)

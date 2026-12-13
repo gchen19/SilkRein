@@ -1,0 +1,13 @@
+{
+  "part_number": "LM358",
+  "manufacturer": "Texas Instruments",
+  "year": null,
+  "package_family": "SOIC-8",
+  "pin_count": 8,
+  "tier": "smt_jellybean",
+  "edge_case_tags": [],
+  "datasheet_url_hint": "https://www.ti.com/lit/ds/symlink/lm358.pdf",
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Seed part. Happy-path baseline \u2014 if this doesn't pass, the extractor is broken. Pin functions are standard dual op-amp."
+}

@@ -1,0 +1,1137 @@
+{
+ "schema": "kicad_mcp.ifa_result/1",
+ "pcb": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/lte_low_ifa.kicad_pcb",
+ "pcb_sha256": "4bdfc2eb479cc8252c64593f24e8e985ed5b166e6f003bf84f57d528ee4f3740",
+ "recorded_at": "2026-10-27T04:17:21.730318+00:00",
+ "result": {
+  "ok": true,
+  "converged": true,
+  "iterations": 3,
+  "solves": 3,
+  "history": [
+   {
+    "iter": 0,
+    "arm_mm": 119.0355,
+    "feed_frac": 0.295,
+    "f_res_hz": 1068770326.5651549,
+    "detuning_pct": 30.34,
+    "s11_at_f0_db": -0.52,
+    "s11_min_db": -1.18,
+    "r_at_res_ohm": 2.645,
+    "bw_10db_hz": 0.0,
+    "f_res_from": "im_z_series_crossing",
+    "feed_arc_mm": 34.461411,
+    "feed_connected": true,
+    "resonance_in_window": true,
+    "passive_ok": true,
+    "track_hz": null,
+    "tracked": false,
+    "candidates": [
+     {
+      "f_hz": 1068770326.5651549,
+      "r_ohm": 2.641,
+      "kind": "im_z_series_crossing"
+     }
+    ],
+    "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim_i0"
+   },
+   {
+    "iter": 1,
+    "arm_mm": 140.6672,
+    "feed_frac": 0.295,
+    "f_res_hz": 828992496.1025989,
+    "detuning_pct": 1.1,
+    "s11_at_f0_db": -1.92,
+    "s11_min_db": -26.12,
+    "r_at_res_ohm": 6.224,
+    "bw_10db_hz": 85280000.0,
+    "f_res_from": "im_z_series_crossing",
+    "feed_arc_mm": 38.9668,
+    "feed_connected": true,
+    "resonance_in_window": true,
+    "passive_ok": true,
+    "track_hz": 819999999.9999999,
+    "tracked": true,
+    "candidates": [
+     {
+      "f_hz": 828992496.1025989,
+      "r_ohm": 6.158,
+      "kind": "im_z_series_crossing"
+     },
+     {
+      "f_hz": 961040000.0,
+      "kind": "s11_minimum",
+      "s11_db": -26.12,
+      "prominence_db": 23.09,
+      "r_ohm": 55.183,
+      "x_ohm": 0.383,
+      "x_slope": "-"
+     }
+    ],
+    "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim_i1"
+   },
+   {
+    "iter": 2,
+    "arm_mm": 141.7304,
+    "feed_frac": 0.295,
+    "f_res_hz": 816886036.1103961,
+    "detuning_pct": -0.38,
+    "s11_at_f0_db": -2.24,
+    "s11_min_db": -21.42,
+    "r_at_res_ohm": 6.135,
+    "bw_10db_hz": 78720000.0,
+    "f_res_from": "im_z_series_crossing",
+    "feed_arc_mm": 39.2326,
+    "feed_connected": true,
+    "resonance_in_window": true,
+    "passive_ok": true,
+    "track_hz": 819999999.9999999,
+    "tracked": true,
+    "candidates": [
+     {
+      "f_hz": 816886036.1103961,
+      "r_ohm": 6.149,
+      "kind": "im_z_series_crossing"
+     },
+     {
+      "f_hz": 944640000.0,
+      "kind": "s11_minimum",
+      "s11_db": -21.42,
+      "prominence_db": 18.79,
+      "r_ohm": 59.176,
+      "x_ohm": 1.288,
+      "x_slope": "-"
+     }
+    ],
+    "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim_i2"
+   }
+  ],
+  "arm_steps": [
+   {
+    "arm_mm": 140.66720239509422,
+    "how": "quarter-wave law",
+    "clamped_short": false,
+    "m": 1.0,
+    "hidden_mm": 58.7328,
+    "bracket": [
+     119.0355,
+     null
+    ],
+    "bisected": false,
+    "step_capped": false,
+    "f_predicted_hz": 819999999.9999999,
+    "detail": "arm 119.035 -> 140.667 mm on f_res 1068.8 -> 820.0 MHz via quarter-wave law (m=1.000, hiding 58.73 mm of limb copper, bracket=[119.0355, None])",
+    "f_measured_hz": 828992496.1025989,
+    "law_ratio": 1.011
+   },
+   {
+    "arm_mm": 141.73036417033867,
+    "how": "exponent fitted over 2 points",
+    "clamped_short": false,
+    "m": 0.9588,
+    "hidden_mm": 58.7328,
+    "bracket": [
+     140.6672,
+     null
+    ],
+    "bisected": false,
+    "step_capped": false,
+    "f_predicted_hz": 819999999.9999999,
+    "detail": "arm 140.667 -> 141.730 mm on f_res 829.0 -> 820.0 MHz via exponent fitted over 2 points (m=0.959, hiding 58.73 mm of limb copper, bracket=[140.6672, None])",
+    "f_measured_hz": 816886036.1103961,
+    "law_ratio": 1.004
+   }
+  ],
+  "stop_reason": "on frequency",
+  "mesh_limited": false,
+  "scaling_law": {
+   "ok": true,
+   "n_points": 3,
+   "dropped_points": 0,
+   "product_spread_pct": 1.09,
+   "mean_product_mm_hz": 76677819020.55507,
+   "meander_hidden_mm": 58.7328,
+   "detail": "f_res x (L_eff+H) varies 1.09 % across 3 solves (quarter-wave law: constant; <= 5 % is the bar); L_eff discounts 58.73 mm of limb copper (eta=0.448)"
+  },
+  "tap_law": {
+   "ok": null,
+   "n_points": 3,
+   "r_ref_ohm": 16.18,
+   "detail": "needs >= 2 distinct feed_frac values and the tap never moved: either arm-only tuning (which never moves it) or a 2-D search that saturated on its first step. Check `tap_steps` / `stop_reason` \u2014 with one point R_ref is assumed, not fitted (single-point R_ref = 16.18 ohm)"
+  },
+  "dims": {
+   "arm_mm": 141.7304,
+   "arm_min_mm": 44.6244,
+   "arm_max_mm": 80.4001,
+   "height_mm": 11.0,
+   "feed_offset_mm": 38.9668,
+   "trace_width_mm": 0.5,
+   "quarter_wave_mm": 91.4001,
+   "eps_eff_bracket": [
+    1.0,
+    2.7
+   ],
+   "total_length_mm": 152.7304
+  },
+  "best": {
+   "ok": true,
+   "control": {
+    "passed": false,
+    "checks": [
+     {
+      "name": "no_dropped_primitives",
+      "pass": true,
+      "detail": "engine kept every primitive"
+     },
+     {
+      "name": "feed_and_short_touch_the_radiator",
+      "pass": true,
+      "detail": "feed tap touches the arm: True, short touches the arm: True (tap snapped 0.2658 mm along the arm to reach reachable copper) \u2014 a disconnected radiator still returns a plausible Zin through the tap's stray capacitance, so this check leads for the same reason no_dropped_primitives does (#991)"
+     },
+     {
+      "name": "matched_at_f0",
+      "pass": false,
+      "detail": "|S11| at f0 = -2.24 dB (#583 slice B bar: <= -10 dB, i.e. <= 10 % of offered power reflected)"
+     },
+     {
+      "name": "arm_within_synthesis_bracket",
+      "pass": false,
+      "detail": "arm 141.73 mm vs bracket [103.36, 139.13] \u2014 outside means the quarter-wave model is wrong, not that the antenna is (bracket widened by the 58.73 mm of limb copper this fold hides)"
+     },
+     {
+      "name": "directivity_physical_for_a_finite_counterpoise",
+      "pass": true,
+      "detail": "2.44 dBi (must beat isotropic; cannot reach the 5.15 dBi of a monopole over an INFINITE plane)"
+     },
+     {
+      "name": "radiation_efficiency_high_on_lossless_substrate",
+      "pass": false,
+      "detail": "eta_rad = 0.56514 (PEC on a LOSSLESS substrate \u2014 excludes laminate loss, which on FR4 is not small; see #593)"
+     },
+     {
+      "name": "counterpoise_as_declared",
+      "pass": true,
+      "detail": "ground plane 50.000 x 80.000 mm on a 50.000 mm board edge, declared gnd_width_mm=50"
+     }
+    ]
+   },
+   "dims": {
+    "arm_mm": 141.7304,
+    "arm_min_mm": 44.6244,
+    "arm_max_mm": 80.4001,
+    "height_mm": 11.0,
+    "feed_offset_mm": 38.9668,
+    "trace_width_mm": 0.5,
+    "quarter_wave_mm": 91.4001,
+    "eps_eff_bracket": [
+     1.0,
+     2.7
+    ],
+    "total_length_mm": 152.7304
+   },
+   "layout": {
+    "board_l_mm": 50.0,
+    "board_w_mm": 99.85,
+    "y_gnd_mm": 80.0,
+    "y_arm_mm": 91.0,
+    "x_short_mm": 1.25,
+    "x_feed_mm": 10.0826,
+    "feed_width_mm": 2.949273,
+    "arm_rects": [
+     [
+      1.0,
+      90.75,
+      2.7618,
+      91.25
+     ],
+     [
+      2.2618,
+      90.75,
+      2.7618,
+      98.85
+     ],
+     [
+      2.2618,
+      98.35,
+      5.2854,
+      98.85
+     ],
+     [
+      4.7854,
+      90.75,
+      5.2854,
+      98.85
+     ],
+     [
+      4.7854,
+      90.75,
+      7.809,
+      91.25
+     ],
+     [
+      7.309,
+      90.75,
+      7.809,
+      98.85
+     ],
+     [
+      7.309,
+      98.35,
+      10.3326,
+      98.85
+     ],
+     [
+      9.8326,
+      90.75,
+      10.3326,
+      98.85
+     ],
+     [
+      9.8326,
+      90.75,
+      12.8562,
+      91.25
+     ],
+     [
+      12.3562,
+      90.75,
+      12.8562,
+      98.85
+     ],
+     [
+      12.3562,
+      98.35,
+      15.3798,
+      98.85
+     ],
+     [
+      14.8798,
+      90.75,
+      15.3798,
+      98.85
+     ],
+     [
+      14.8798,
+      90.75,
+      17.9034,
+      91.25
+     ],
+     [
+      17.4034,
+      90.75,
+      17.9034,
+      98.85
+     ],
+     [
+      17.4034,
+      98.35,
+      20.427,
+      98.85
+     ],
+     [
+      19.927,
+      90.75,
+      20.427,
+      98.85
+     ],
+     [
+      19.927,
+      90.75,
+      22.9506,
+      91.25
+     ],
+     [
+      22.4506,
+      90.75,
+      22.9506,
+      98.85
+     ],
+     [
+      22.4506,
+      98.35,
+      25.4742,
+      98.85
+     ],
+     [
+      24.9742,
+      90.75,
+      25.4742,
+      98.85
+     ],
+     [
+      24.9742,
+      90.75,
+      27.9978,
+      91.25
+     ],
+     [
+      27.4978,
+      90.75,
+      27.9978,
+      98.85
+     ],
+     [
+      27.4978,
+      98.35,
+      30.5214,
+      98.85
+     ],
+     [
+      30.0214,
+      90.75,
+      30.5214,
+      98.85
+     ],
+     [
+      30.0214,
+      90.75,
+      33.045,
+      91.25
+     ],
+     [
+      32.545,
+      90.75,
+      33.045,
+      98.85
+     ],
+     [
+      32.545,
+      98.35,
+      35.5686,
+      98.85
+     ],
+     [
+      35.0686,
+      90.75,
+      35.5686,
+      98.85
+     ],
+     [
+      35.0686,
+      90.75,
+      36.8304,
+      91.25
+     ]
+    ],
+    "arm": [
+     1.0,
+     90.75,
+     36.8304,
+     98.85
+    ],
+    "arm_span_mm": 35.3304,
+    "feed_arc_mm": 39.2326,
+    "feed_arc_requested_mm": 38.9668,
+    "feed_tap_moved_mm": 0.2658,
+    "meander": {
+     "n_limbs": 14,
+     "amplitude_mm": 7.6,
+     "span_mm": 35.3304,
+     "pitch_mm": 2.5236,
+     "gap_mm": 2.0236,
+     "unfolded_mm": 141.7304,
+     "compression": 0.2493
+    },
+    "short": [
+     1.0,
+     79.5,
+     1.5,
+     91.25
+    ],
+    "feed_ms": [
+     8.607964,
+     40.0,
+     11.557236,
+     80.0
+    ],
+    "feed_tap": [
+     9.8326,
+     80.0,
+     10.3326,
+     91.25
+    ],
+    "short_via": [
+     1.0,
+     79.5,
+     1.5,
+     80.0
+    ],
+    "ground": [
+     0.0,
+     0.0,
+     50.0,
+     80.0
+    ],
+    "port_at": [
+     10.0826,
+     40.0
+    ]
+   },
+   "connectivity": {
+    "feed": true,
+    "short": true,
+    "tap_moved_mm": 0.2658
+   },
+   "resonance": {
+    "f_res_hz": 816886036.1103961,
+    "f_res_from": "im_z_series_crossing",
+    "mode": "series",
+    "r_at_res_ohm": 6.135,
+    "crossings": [
+     {
+      "f_hz": 816886036.1103961,
+      "r_ohm": 6.149,
+      "kind": "series"
+     },
+     {
+      "f_hz": 945849293.0588579,
+      "r_ohm": 59.283,
+      "kind": "anti"
+     }
+    ],
+    "candidates": [
+     {
+      "f_hz": 816886036.1103961,
+      "r_ohm": 6.149,
+      "kind": "im_z_series_crossing"
+     },
+     {
+      "f_hz": 944640000.0,
+      "kind": "s11_minimum",
+      "s11_db": -21.42,
+      "prominence_db": 18.79,
+      "r_ohm": 59.176,
+      "x_ohm": 1.288,
+      "x_slope": "-"
+     }
+    ],
+    "tracked": true,
+    "track_hz": 819999999.9999999,
+    "resonance_in_window": true,
+    "search_window_hz": [
+     492000000.0,
+     1148000000.0
+    ],
+    "s11_max_db": -0.474,
+    "passive_ok": true,
+    "s11_min_db": -21.42,
+    "f_s11_min_hz": 944640000.0,
+    "s11_min_at_band_edge": false,
+    "bw_10db_hz": 78720000.0,
+    "band_10db_hz": [
+     908560000.0,
+     987280000.0
+    ],
+    "bw_clipped_by_window": false,
+    "s11_at_f0_db": -2.24,
+    "detuning_pct": -0.38,
+    "z_at_f0_ohm": [
+     6.41,
+     0.77
+    ]
+   },
+   "metrics": {
+    "freq_hz": 820000000.0,
+    "directivity_dbi": 2.445,
+    "directivity_lin": 1.75573,
+    "radiated_power_w": 4.676585590554015e-26,
+    "radiation_efficiency": 0.56514,
+    "mismatch_efficiency": 0.40288,
+    "realized_gain_dbi": -3.982,
+    "peak_theta_deg": 96.0,
+    "peak_phi_deg": 185.0,
+    "front_to_back_db": 2.52,
+    "lossless_substrate": false,
+    "pec_conductor": false
+   },
+   "e_plane": {
+    "phi_deg": 0.0,
+    "theta_deg": [
+     0.0,
+     2.0,
+     4.0,
+     6.0,
+     8.0,
+     10.0,
+     12.0,
+     14.0,
+     16.0,
+     18.0,
+     20.0,
+     22.0,
+     24.0,
+     26.0,
+     28.0,
+     30.0,
+     32.0,
+     34.0,
+     36.0,
+     38.0,
+     40.0,
+     42.0,
+     44.0,
+     46.0,
+     48.0,
+     50.0,
+     52.0,
+     54.0,
+     56.0,
+     58.0,
+     60.0,
+     62.0,
+     64.0,
+     66.0,
+     68.0,
+     70.0,
+     72.0,
+     74.0,
+     76.0,
+     78.0,
+     80.0,
+     82.0,
+     84.0,
+     86.0,
+     88.0,
+     90.0,
+     92.0,
+     94.0,
+     96.0,
+     98.0,
+     100.0,
+     102.0,
+     104.0,
+     106.0,
+     108.0,
+     110.0,
+     112.0,
+     114.0,
+     116.0,
+     118.0,
+     120.0,
+     122.0,
+     124.0,
+     126.0,
+     128.0,
+     130.0,
+     132.0,
+     134.0,
+     136.0,
+     138.0,
+     140.0,
+     142.0,
+     144.0,
+     146.0,
+     148.0,
+     150.0,
+     152.0,
+     154.0,
+     156.0,
+     158.0,
+     160.0,
+     162.0,
+     164.0,
+     166.0,
+     168.0,
+     170.0,
+     172.0,
+     174.0,
+     176.0,
+     178.0,
+     180.0
+    ],
+    "amplitude_db": [
+     -0.148,
+     -0.253,
+     -0.358,
+     -0.462,
+     -0.564,
+     -0.663,
+     -0.759,
+     -0.851,
+     -0.939,
+     -1.021,
+     -1.096,
+     -1.165,
+     -1.226,
+     -1.279,
+     -1.324,
+     -1.36,
+     -1.387,
+     -1.406,
+     -1.416,
+     -1.417,
+     -1.411,
+     -1.396,
+     -1.375,
+     -1.347,
+     -1.314,
+     -1.275,
+     -1.233,
+     -1.187,
+     -1.138,
+     -1.087,
+     -1.036,
+     -0.984,
+     -0.932,
+     -0.882,
+     -0.833,
+     -0.786,
+     -0.741,
+     -0.699,
+     -0.661,
+     -0.626,
+     -0.596,
+     -0.569,
+     -0.547,
+     -0.529,
+     -0.516,
+     -0.508,
+     -0.504,
+     -0.505,
+     -0.511,
+     -0.521,
+     -0.536,
+     -0.555,
+     -0.579,
+     -0.605,
+     -0.636,
+     -0.67,
+     -0.706,
+     -0.745,
+     -0.786,
+     -0.828,
+     -0.87,
+     -0.913,
+     -0.956,
+     -0.997,
+     -1.036,
+     -1.073,
+     -1.106,
+     -1.135,
+     -1.16,
+     -1.178,
+     -1.191,
+     -1.197,
+     -1.196,
+     -1.187,
+     -1.171,
+     -1.146,
+     -1.113,
+     -1.072,
+     -1.023,
+     -0.967,
+     -0.903,
+     -0.832,
+     -0.756,
+     -0.673,
+     -0.586,
+     -0.495,
+     -0.4,
+     -0.302,
+     -0.203,
+     -0.102,
+     0.0
+    ],
+    "normalized": true
+   },
+   "h_plane": {
+    "phi_deg": 90.0,
+    "theta_deg": [
+     0.0,
+     2.0,
+     4.0,
+     6.0,
+     8.0,
+     10.0,
+     12.0,
+     14.0,
+     16.0,
+     18.0,
+     20.0,
+     22.0,
+     24.0,
+     26.0,
+     28.0,
+     30.0,
+     32.0,
+     34.0,
+     36.0,
+     38.0,
+     40.0,
+     42.0,
+     44.0,
+     46.0,
+     48.0,
+     50.0,
+     52.0,
+     54.0,
+     56.0,
+     58.0,
+     60.0,
+     62.0,
+     64.0,
+     66.0,
+     68.0,
+     70.0,
+     72.0,
+     74.0,
+     76.0,
+     78.0,
+     80.0,
+     82.0,
+     84.0,
+     86.0,
+     88.0,
+     90.0,
+     92.0,
+     94.0,
+     96.0,
+     98.0,
+     100.0,
+     102.0,
+     104.0,
+     106.0,
+     108.0,
+     110.0,
+     112.0,
+     114.0,
+     116.0,
+     118.0,
+     120.0,
+     122.0,
+     124.0,
+     126.0,
+     128.0,
+     130.0,
+     132.0,
+     134.0,
+     136.0,
+     138.0,
+     140.0,
+     142.0,
+     144.0,
+     146.0,
+     148.0,
+     150.0,
+     152.0,
+     154.0,
+     156.0,
+     158.0,
+     160.0,
+     162.0,
+     164.0,
+     166.0,
+     168.0,
+     170.0,
+     172.0,
+     174.0,
+     176.0,
+     178.0,
+     180.0
+    ],
+    "amplitude_db": [
+     -0.148,
+     -0.174,
+     -0.213,
+     -0.262,
+     -0.324,
+     -0.397,
+     -0.482,
+     -0.579,
+     -0.689,
+     -0.81,
+     -0.945,
+     -1.092,
+     -1.252,
+     -1.426,
+     -1.614,
+     -1.816,
+     -2.032,
+     -2.264,
+     -2.511,
+     -2.775,
+     -3.056,
+     -3.354,
+     -3.672,
+     -4.01,
+     -4.37,
+     -4.752,
+     -5.159,
+     -5.592,
+     -6.054,
+     -6.547,
+     -7.075,
+     -7.642,
+     -8.25,
+     -8.906,
+     -9.615,
+     -10.383,
+     -11.218,
+     -12.127,
+     -13.117,
+     -14.19,
+     -15.335,
+     -16.518,
+     -17.648,
+     -18.549,
+     -18.983,
+     -18.793,
+     -18.052,
+     -16.989,
+     -15.813,
+     -14.646,
+     -13.543,
+     -12.52,
+     -11.579,
+     -10.716,
+     -9.922,
+     -9.19,
+     -8.513,
+     -7.886,
+     -7.303,
+     -6.759,
+     -6.252,
+     -5.776,
+     -5.33,
+     -4.911,
+     -4.518,
+     -4.147,
+     -3.799,
+     -3.47,
+     -3.161,
+     -2.87,
+     -2.597,
+     -2.339,
+     -2.098,
+     -1.871,
+     -1.66,
+     -1.462,
+     -1.278,
+     -1.108,
+     -0.95,
+     -0.805,
+     -0.673,
+     -0.553,
+     -0.445,
+     -0.349,
+     -0.264,
+     -0.192,
+     -0.131,
+     -0.081,
+     -0.043,
+     -0.016,
+     0.0
+    ],
+    "normalized": true
+   },
+   "farfield_at": {
+    "freq_hz": 820000000.0,
+    "is_resonance": true,
+    "detuning_pct": -0.38
+   },
+   "s11_lin": 0.77274,
+   "timestep_budget": {
+    "requested": 60000,
+    "excite_timesteps": 7693,
+    "multiple": 3.0,
+    "required": 23079,
+    "used": 60000,
+    "raised": false,
+    "excite_seconds": 0.0
+   },
+   "setup": {
+    "f0_hz": 820000000.0,
+    "lambda0_mm": 365.601,
+    "eps_r": 4.4,
+    "h_mm": 1.6,
+    "res_fine_mm": 0.5,
+    "res_bg_mm": 12.1867,
+    "air_margin_mm": 121.867,
+    "mesher": "tuner",
+    "boundary": [
+     "PML_8",
+     "PML_8",
+     "PML_8",
+     "PML_8",
+     "PML_8",
+     "PML_8"
+    ],
+    "cells": 1238328
+   },
+   "engine_health": {
+    "parsed": true,
+    "n_samples": 24,
+    "last_timestep": 14763,
+    "final_energy_db": -50.2,
+    "min_energy_db": -50.2,
+    "tail_slope_db": -17.12,
+    "end_criteria_db": -50.0,
+    "reached_end_criteria": true,
+    "excite_timesteps": 7693,
+    "run_timesteps": 14763,
+    "excitation_covered": true,
+    "dropped_primitives": [],
+    "conductor_fallback": {
+     "lines": 28,
+     "primitives": 1,
+     "primitive_ids": [
+      1259
+     ],
+     "dimensions": [
+      3
+     ],
+     "zero_param_lines": 0,
+     "param_error_lines": 0,
+     "fell_back": true
+    },
+    "aborted": false,
+    "verdict": "decayed",
+    "healthy": null,
+    "timesteps_budget": 60000,
+    "timesteps_used_frac": 0.246,
+    "log_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim_i2/openems_engine.log"
+   },
+   "loss_model": {
+    "lossless": false,
+    "loss_tangent": 0.02,
+    "dielectric_model": "constant_kappa",
+    "f_eval_hz": 820000000.0,
+    "pec_conductor": false,
+    "copper_conductivity_s_per_m": 58000000.0,
+    "copper_thickness_mm": 0.035,
+    "tan_delta_profile": {
+     "model": "constant_kappa",
+     "f_eval_hz": 820000000.0,
+     "band_hz": [
+      492000000.0,
+      1148000000.0
+     ],
+     "tan_delta_target": 0.02,
+     "tan_delta_at": {
+      "1GHz": 0.0164
+     },
+     "tan_delta_at_band_edges": [
+      0.033333,
+      0.014286
+     ],
+     "max_err_pct": 66.7,
+     "worst_at_hz": 492000000.0000003,
+     "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.67x the 0.02 target at 0.492 GHz and 0.71x at 1.15 GHz (exact only at 0.82 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'."
+    },
+    "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.67x the 0.02 target at 0.492 GHz and 0.71x at 1.15 GHz (exact only at 0.82 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'.",
+    "copper_sheets": {
+     "primitives": 34,
+     "planar": 33,
+     "solid": 1,
+     "solid_kinds": {
+      "Box": 1
+     }
+    },
+    "copper_engine_fallback": {
+     "primitives": 1,
+     "of": 34,
+     "lines": 28,
+     "dimensions": [
+      3
+     ],
+     "full": false
+    },
+    "copper_requested": "ConductingSheet",
+    "copper": "partial ConductingSheet (engine fell back to PEC on 1 of 34 primitives, #1613)",
+    "conductor_caveat": "conductor = openEMS 2-D ConductingSheet on every copper layer (strip and ground both lossy; vias PEC by policy, #1613). On the 40 mm 50-ohm coupon this export path (lumped ports, export mesh) read 0.70 / 0.88 / 0.73 / 0.61x the Wheeler/Hammerstad-Jensen strip+ground loss at 1 / 2 / 5 / 10 GHz, while the simulate_microstrip rig with a lossy ground read ~1.0x (#1762) - so conductor loss here may be UNDER-stated ~1.1-1.6x (cause not isolated). The sheet is also not mesh-converged (singular edge current; ~4 % more loss per joint y/z halving on the coupon), and its behaviour at gate-scale meshes is unmeasured."
+   },
+   "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim_i2",
+   "sim_dir_kept": true,
+   "iter": 2
+  },
+  "best_pick": {
+   "iter": 2,
+   "detuning_pct": -0.38,
+   "on_frequency": true,
+   "s11_at_f0_db": -2.24,
+   "objective": "resonance",
+   "match_target_db": null,
+   "bar_met": null,
+   "reason": "the solve nearest f0 (0.38 % off, tol 1 %); arm-only mode ranks on the resonance and states no match bar"
+  },
+  "polish": {
+   "mesher": "gate",
+   "res_bg_mm": 1.5,
+   "res_fine_mm": 0.3,
+   "lambda_frac": 243.73,
+   "coarse_f_res_hz": 816886036.1103961,
+   "solves": 0,
+   "ok": false,
+   "error": "geometry refused at arm_mm=141.7304: estimated cell count 25,752,320 exceeds budget 12,000,000 (nx=352, ny=472, nz=155); raise max_cells, lower lambda_frac, or coarsen res_bg_mm"
+  },
+  "mesh_bias": {
+   "res_fine_mm": 0.5,
+   "verdict_res_fine_mm": 0.3,
+   "length_mm": 152.7304,
+   "polished": false,
+   "cell_over_length_pct": 0.327,
+   "expected_shift_pct": [
+    0.052,
+    0.131
+   ],
+   "f_res_verdict_mesh_band_hz": [
+    817313920,
+    817955746
+   ],
+   "exceeds_tol": false,
+   "note": "measured on a 0.5 mm cell; expected verdict-mesh shift 0.05-0.13 % is within tol_pct=1"
+  },
+  "resolution": {
+   "n_band_requested": 201,
+   "n_band": 201,
+   "raised": false,
+   "capped": false,
+   "sweep_grid_pct": 0.4,
+   "resolves_tol": true,
+   "tol_pct": 1.0,
+   "res_fine_mm": 0.5,
+   "mesh_limited": false
+  },
+  "board": {
+   "path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/lte_low_ifa.kicad_pcb",
+   "antenna_ref": "AE1",
+   "footprint": "kicad_mcp:IFA_820MHz_meander",
+   "board_l_mm": 50.0,
+   "board_w_mm": 99.85,
+   "keepout": [
+    0.0,
+    80.0,
+    50.0,
+    99.85
+   ],
+   "port": {
+    "at": [
+     10.0826,
+     40.0
+    ],
+    "width_mm": 2.949273,
+    "axis": "x"
+   },
+   "arm_mm": 141.7304,
+   "height_mm": 11.0,
+   "laminate": {
+    "material": null,
+    "epsilon_r": 4.4,
+    "loss_tangent": 0.02,
+    "lossless": false
+   }
+  },
+  "sim_dirs": {
+   "policy": "best",
+   "best": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim_i2",
+   "kept": [
+    "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim_i2"
+   ],
+   "removed": [
+    "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim_i0",
+    "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_low_20261027_032652Z_zb6f80kh/sim_i1"
+   ],
+   "freed_bytes": 338692973
+  }
+ }
+}

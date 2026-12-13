@@ -1,0 +1,527 @@
+{
+ "arm_dir": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r4/afe4ch/E_haiku",
+ "erc": {
+  "error:pin_to_pin": 2,
+  "warning:label_multiple_wires": 8,
+  "warning:multiple_net_names": 3
+ },
+ "erc_errors": 2,
+ "sheets": 1,
+ "netlist_exact": false,
+ "netlist_missing": [
+  [
+   [
+    "R6",
+    "2"
+   ],
+   [
+    "R7",
+    "1"
+   ],
+   [
+    "U1",
+    "6"
+   ]
+  ],
+  [
+   [
+    "C1",
+    "2"
+   ],
+   [
+    "C10",
+    "2"
+   ],
+   [
+    "C11",
+    "2"
+   ],
+   [
+    "C12",
+    "2"
+   ],
+   [
+    "C2",
+    "2"
+   ],
+   [
+    "C3",
+    "2"
+   ],
+   [
+    "C4",
+    "2"
+   ],
+   [
+    "C5",
+    "2"
+   ],
+   [
+    "C6",
+    "2"
+   ],
+   [
+    "C7",
+    "2"
+   ],
+   [
+    "C8",
+    "2"
+   ],
+   [
+    "C9",
+    "2"
+   ],
+   [
+    "D1",
+    "1"
+   ],
+   [
+    "D2",
+    "1"
+   ],
+   [
+    "D3",
+    "1"
+   ],
+   [
+    "D4",
+    "1"
+   ],
+   [
+    "D5",
+    "1"
+   ],
+   [
+    "J1",
+    "5"
+   ],
+   [
+    "J2",
+    "2"
+   ],
+   [
+    "R11",
+    "2"
+   ],
+   [
+    "R15",
+    "2"
+   ],
+   [
+    "R3",
+    "2"
+   ],
+   [
+    "R7",
+    "2"
+   ],
+   [
+    "U1",
+    "11"
+   ],
+   [
+    "U2",
+    "1"
+   ],
+   [
+    "U2",
+    "3"
+   ],
+   [
+    "U3",
+    "1"
+   ]
+  ],
+  [
+   [
+    "R14",
+    "1"
+   ],
+   [
+    "R16",
+    "1"
+   ],
+   [
+    "U1",
+    "14"
+   ]
+  ],
+  [
+   [
+    "C5",
+    "1"
+   ],
+   [
+    "D4",
+    "3"
+   ],
+   [
+    "R9",
+    "2"
+   ],
+   [
+    "U1",
+    "10"
+   ]
+  ],
+  [
+   [
+    "R10",
+    "1"
+   ],
+   [
+    "R12",
+    "1"
+   ],
+   [
+    "U1",
+    "8"
+   ]
+  ],
+  [
+   [
+    "C10",
+    "1"
+   ],
+   [
+    "C12",
+    "1"
+   ],
+   [
+    "C9",
+    "1"
+   ],
+   [
+    "D2",
+    "2"
+   ],
+   [
+    "D3",
+    "2"
+   ],
+   [
+    "D4",
+    "2"
+   ],
+   [
+    "D5",
+    "2"
+   ],
+   [
+    "R17",
+    "1"
+   ],
+   [
+    "R18",
+    "1"
+   ],
+   [
+    "R19",
+    "1"
+   ],
+   [
+    "R20",
+    "1"
+   ],
+   [
+    "U1",
+    "4"
+   ],
+   [
+    "U2",
+    "8"
+   ],
+   [
+    "U3",
+    "2"
+   ]
+  ]
+ ],
+ "netlist_extra": [
+  [
+   [
+    "C1",
+    "2"
+   ],
+   [
+    "C10",
+    "2"
+   ],
+   [
+    "C11",
+    "2"
+   ],
+   [
+    "C12",
+    "2"
+   ],
+   [
+    "C2",
+    "2"
+   ],
+   [
+    "C3",
+    "2"
+   ],
+   [
+    "C4",
+    "2"
+   ],
+   [
+    "C5",
+    "2"
+   ],
+   [
+    "C6",
+    "2"
+   ],
+   [
+    "C7",
+    "2"
+   ],
+   [
+    "C8",
+    "2"
+   ],
+   [
+    "C9",
+    "2"
+   ],
+   [
+    "D1",
+    "1"
+   ],
+   [
+    "D2",
+    "1"
+   ],
+   [
+    "D3",
+    "1"
+   ],
+   [
+    "D4",
+    "1"
+   ],
+   [
+    "D5",
+    "1"
+   ],
+   [
+    "J1",
+    "5"
+   ],
+   [
+    "J2",
+    "2"
+   ],
+   [
+    "R11",
+    "2"
+   ],
+   [
+    "R14",
+    "1"
+   ],
+   [
+    "R15",
+    "2"
+   ],
+   [
+    "R16",
+    "1"
+   ],
+   [
+    "R3",
+    "2"
+   ],
+   [
+    "R7",
+    "2"
+   ],
+   [
+    "U1",
+    "11"
+   ],
+   [
+    "U1",
+    "14"
+   ],
+   [
+    "U2",
+    "1"
+   ],
+   [
+    "U2",
+    "3"
+   ],
+   [
+    "U3",
+    "1"
+   ]
+  ],
+  [
+   [
+    "C5",
+    "1"
+   ],
+   [
+    "D4",
+    "3"
+   ],
+   [
+    "R6",
+    "2"
+   ],
+   [
+    "R7",
+    "1"
+   ],
+   [
+    "R9",
+    "2"
+   ],
+   [
+    "U1",
+    "10"
+   ],
+   [
+    "U1",
+    "6"
+   ]
+  ],
+  [
+   [
+    "C10",
+    "1"
+   ],
+   [
+    "C12",
+    "1"
+   ],
+   [
+    "C9",
+    "1"
+   ],
+   [
+    "D2",
+    "2"
+   ],
+   [
+    "D3",
+    "2"
+   ],
+   [
+    "D4",
+    "2"
+   ],
+   [
+    "D5",
+    "2"
+   ],
+   [
+    "R10",
+    "1"
+   ],
+   [
+    "R12",
+    "1"
+   ],
+   [
+    "R17",
+    "1"
+   ],
+   [
+    "R18",
+    "1"
+   ],
+   [
+    "R19",
+    "1"
+   ],
+   [
+    "R20",
+    "1"
+   ],
+   [
+    "U1",
+    "4"
+   ],
+   [
+    "U1",
+    "8"
+   ],
+   [
+    "U2",
+    "8"
+   ],
+   [
+    "U3",
+    "2"
+   ]
+  ]
+ ],
+ "footprint_mismatch": [],
+ "refs": 42,
+ "score_lex_nospec": [
+  191,
+  244,
+  255,
+  67
+ ],
+ "score_kinds": {
+  "lethal:wire_through_foreign_pin": 7,
+  "lethal:wire_through_body": 168,
+  "lethal:power_glyph_on_body": 3,
+  "lethal:wire_over_pin_stub": 3,
+  "lethal:inter_net_power_symbol_overlap": 1,
+  "lethal:inter_net_wire_crossing": 7,
+  "lethal:label_anchor_on_foreign_wire": 2,
+  "hard:label_over_annotation": 224,
+  "hard:label_inside_body": 6,
+  "hard:label_on_connector_strip": 3,
+  "hard:wire_through_body": 1,
+  "hard:body_over_foreign_pin": 1,
+  "hard:label_over_pin_text": 1,
+  "hard:label_over_label": 1,
+  "hard:excessive_wire_overlap": 6,
+  "hard:dense_anchor_cluster": 1
+ },
+ "sch_pages": [
+  "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r4/afe4ch/E_haiku/_eval/sch_p1.png"
+ ],
+ "sch_stats": {
+  "wire": 137,
+  "label": 11,
+  "global_label": 24,
+  "hierarchical_label": 0,
+  "junction": 10,
+  "no_connect": 0,
+  "power_symbols": 43
+ },
+ "drc": {
+  "error:clearance": 4,
+  "error:copper_edge_clearance": 3,
+  "error:courtyards_overlap": 9,
+  "warning:silk_edge_clearance": 2,
+  "warning:silk_overlap": 12,
+  "warning:track_dangling": 2
+ },
+ "drc_errors": 16,
+ "unconnected": 2,
+ "parity_items": 45,
+ "parity_kinds": {
+  "net_conflict": 45
+ },
+ "board_mm": [
+  60.0,
+  80.0
+ ],
+ "board_area_mm2": 4800.0,
+ "track_mm": 858.2,
+ "segments": 452,
+ "vias": 80,
+ "zones": 1,
+ "pcb_render": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r4/afe4ch/E_haiku/_eval/pcb.png"
+}

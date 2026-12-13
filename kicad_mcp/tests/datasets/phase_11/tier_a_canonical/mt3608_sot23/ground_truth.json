@@ -1,0 +1,48 @@
+{
+  "part_number": "MT3608",
+  "manufacturer": "Aerosemi",
+  "package": "SOT-23-6",
+  "topology": "boost",
+  "primary_part": "U1",
+  "source_pages": [1, 2, 6],
+  "primary_part_pinmap": {
+    "SW": "1",
+    "GND": "2",
+    "FB": "3",
+    "EN": "4",
+    "IN": "5",
+    "NC": "6"
+  },
+  "parts": [
+    {"ref": "U1", "type": "MT3608", "role": "regulator"},
+    {"ref": "C1", "type": "capacitor", "role": "input_decoupling"},
+    {"ref": "L1", "type": "inductor", "role": "boost_inductor"},
+    {"ref": "D1", "type": "diode", "role": "boost_rectifier"},
+    {"ref": "C2", "type": "capacitor", "role": "output_decoupling"},
+    {"ref": "R1", "type": "resistor", "role": "feedback_top"},
+    {"ref": "R2", "type": "resistor", "role": "feedback_bottom"}
+  ],
+  "nets": [
+    {"name": "VIN",  "nodes": [["U1", "IN"], ["U1", "EN"], ["C1", "1"], ["L1", "1"]], "confidence": "high"},
+    {"name": "SW",   "nodes": [["U1", "SW"], ["L1", "2"], ["D1", "A"]], "confidence": "high"},
+    {"name": "VOUT", "nodes": [["D1", "K"], ["C2", "1"], ["R1", "1"]], "confidence": "high"},
+    {"name": "FB",   "nodes": [["U1", "FB"], ["R1", "2"], ["R2", "1"]], "confidence": "high"},
+    {"name": "GND",  "nodes": [["U1", "GND"], ["C1", "2"], ["C2", "2"], ["R2", "2"]], "confidence": "high"}
+  ],
+  "recommended_values": {
+    "C1": "22uF",
+    "C2": "22uF",
+    "L1": "4.7uH",
+    "D1": "Schottky",
+    "R1": "190k",
+    "R2": "10k"
+  },
+  "design_dependent_values": ["R1", "R2"],
+  "io_ports": ["VIN", "VOUT", "GND"],
+  "notes": "Asynchronous boost. Basic Application Circuit on p1 (Fig 1) is unlabeled; topology is high-confidence, component VALUES come from the Application Information text (p6). Boost chain: VIN -> L1 -> SW node (= L1/D1 junction, also the IC SW pin) -> D1 anode; D1 cathode -> VOUT. Feedback divider VOUT -> R1 -> FB -> R2 -> GND sets Vout = Vref*(1+R1/R2), Vref = 0.6 V. R1/R2 are design-dependent on the target Vout; example values shown give Vout ~= 12 V (R2 = 10k -> R1 = 190k). Inductor 4.7-22 uH, input/output ceramic caps 22 uF (X5R/X7R), D1 a Schottky rectifier (p6). NOTE: the p1 figure labels the IC power pin 'VIN' but the canonical pin name (Pin Description, p2) is 'IN' (pin 5) — a real name mismatch the extractor must reconcile. EN (pin 4): datasheet says 'when not used, connect EN to the input supply for automatic startup' — so tying EN to VIN is datasheet-endorsed, not a quirk.",
+  "quirks": [
+    "ic_power_pin_labeled_VIN_in_figure_but_IN_in_table",
+    "fb_divider_values_design_dependent",
+    "figure_values_unlabeled_taken_from_text"
+  ]
+}

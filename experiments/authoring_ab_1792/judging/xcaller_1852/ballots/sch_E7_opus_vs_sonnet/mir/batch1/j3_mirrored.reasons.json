@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "LEFT keeps compact functional blocks (USB, regulator, RP2040, op-amp stages, ADC) with short wires; RIGHT scatters parts across a huge sheet with long diagonal wires crossing symbols and text, overlapping labels near the MCU and op-amps, making connectivity hard to trace.",
+ "b1_pair_02": "The two drawings appear essentially identical in placement, labeling, and wiring (same overlaps at R18/R19 labels and AIN1_F/FB1 text in both), so neither communicates the circuit better.",
+ "b1_pair_03": "RIGHT has pervasive text overlaps (D2\u2013D5 'BAT54S' colliding with pin labels, AINx_F labels on wires, R2/R6 values over caps, R18/R19/R20 jammed into pins of U1E/U2) and scatters the pull-ups and I2C nets with labels; LEFT keeps each filter/amp block clean with readable labels and a clearer ADC/power layout.",
+ "b1_pair_04": "Nearly identical, but on LEFT the C12/C13 value texts (100nF, 1uF) sit on top of their +1V1 power-symbol labels, hiding which rail they tie to; RIGHT moves the values clear so all three +1V1 symbols are legible.",
+ "b1_pair_05": "RIGHT has a clearer layout (USB/regulator top-left, RP2040 centre with direct wires to J3, flash and SWD nearby) with only minor label collisions, whereas LEFT has severe illegibility: vertically stacked GPIO net labels overlapping each other and J3's pin wires running through them, U4 and R2/R3 labels overlapping part bodies, and parts scattered with long detours.",
+ "b1_pair_06": "The two drawings appear essentially identical in placement, labelling and wiring, with the same minor label crowding (USB_CONN_DM/DP near the ESD part, op-amp input networks) in both."
+}

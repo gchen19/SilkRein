@@ -1,0 +1,63 @@
+user_pose|draw[0]|posed|spec_draw_place|place J1 left of U3 at (72.39, -45.72) rot 0, align pin:U3.18=J1.A4
+user_pose|draw[1]|posed|spec_draw_place|place U3 above of sheet at (194.31, -60.96) rot 0 mirror y
+user_pose|draw[2]|posed|spec_draw_place|place U2 below of U3 at (214.63, 10.16) rot 0, align pin:U3.9=U2.3
+user_pose|draw[3]|posed|spec_draw_place|place U8 left of U2 at (166.37, 5.08) rot 0, align pin:U2.7=U8.4
+user_pose|draw[4]|posed|spec_draw_place|place J7 right of U3 at (260.35, -48.26) rot 0, align pin:U3.6=J7.1
+user_pose|draw[5]|posed|spec_draw_place|place R7 below of J1 at (74.93, -3.81) rot 0
+user_pose|draw[6]|posed|spec_draw_place|place R5 right of R7 at (85.09, -3.81) rot 0
+user_pose|draw[7]|posed|spec_draw_place|place R9 right of R5 at (95.25, -3.81) rot 0
+user_pose|draw[8]|posed|spec_draw_place|place R11 right of R9 at (105.41, -3.81) rot 0
+user_pose|draw[9]|posed|spec_draw_place|place R8 right of R11 at (115.57, -3.81) rot 0
+user_pose|draw[10]|posed|spec_draw_place|place D6 below of R7 at (74.93, 11.43) rot 0 mirror y
+user_pose|draw[11]|posed|spec_draw_place|place D5 below of D6 at (74.93, 22.86) rot 0 mirror y
+user_pose|draw[12]|posed|spec_draw|anchor U3.18; placed ['C1']; adopted []; mirrored []; claimed []; left to the router ['+VDC', 'GND']
+user_pose|draw[13]|posed|spec_draw|anchor J1.A5; placed ['R15']; adopted []; mirrored []; claimed ['Net-(J1-CC1)']; left to the router ['GND']
+user_pose|draw[14]|posed|spec_draw|anchor J1.B5; placed ['R14']; adopted []; mirrored []; claimed ['Net-(J1-CC2)']; left to the router ['GND']
+templates|usb_front_end|retracted|user_pose|user pose re-posed ['R14']; usb_front_end dropped nets ['Net-(J1-CC2)'] (nothing retained)
+user_pose|draw[15]|posed|spec_draw|anchor U3.17; placed ['C2', 'C3']; adopted []; mirrored []; claimed ['Net-(U3-PMID)']; left to the router ['GND']
+user_pose|draw[16]|posed|spec_draw|anchor U3.16; placed []; adopted []; mirrored []; claimed []; left to the router ['BQ25622_SW']
+user_pose|draw[17]|posed|spec_draw|anchor U3.14; placed []; adopted []; mirrored []; claimed []; left to the router ['BQ25622_CE']
+user_pose|draw[18]|posed|spec_draw|anchor U3.11; placed []; adopted []; mirrored []; claimed []; left to the router ['BQ25622_INT']
+user_pose|draw[19]|posed|spec_draw|anchor U3.10; placed []; adopted []; mirrored []; claimed []; left to the router ['BQ25622_STAT']
+user_pose|draw[20]|posed|spec_draw|anchor U3.1; placed ['C4', 'L1']; adopted []; mirrored []; claimed ['Net-(U3-BTST)']; left to the router ['+VSYS', 'BQ25622_SW']
+user_pose|draw[21]|posed|spec_draw|anchor U3.2; placed ['C5']; adopted []; mirrored []; claimed ['Net-(U3-REGN)']; left to the router ['GND']
+user_pose|draw[22]|posed|spec_draw|anchor U3.3; placed []; adopted []; mirrored []; claimed []; left to the router ['BQ25622_PG']
+user_pose|draw[23]|posed|spec_draw|anchor U3.4; placed ['R1']; adopted []; mirrored []; claimed ['Net-(U3-ILIM)']; left to the router ['GND']
+user_pose|draw[24]|posed|spec_draw|anchor U3.5; placed []; adopted []; mirrored []; claimed []; left to the router ['Net-(U3-TS_BIAS)']
+user_pose|draw[25]|posed|spec_draw|anchor U3.6; placed []; adopted []; mirrored []; claimed []; left to the router ['Net-(J7-Pin_1)']
+user_pose|draw[26]|posed|spec_draw|anchor U3.7; placed []; adopted []; mirrored []; claimed []; left to the router ['BQ25622_QON']
+user_pose|draw[27]|posed|spec_draw|anchor U3.8; placed ['C6']; adopted []; mirrored []; claimed ['+BATT']; left to the router ['GND']
+user_pose|draw[28]|posed|spec_draw|anchor U3.9; placed ['C10', 'C7', 'C8', 'C9']; adopted []; mirrored []; claimed []; left to the router ['+VSYS', 'GND']
+user_pose|draw[29]|posed|spec_draw|anchor J7.1; placed ['R2', 'R3']; adopted []; mirrored []; claimed []; left to the router ['GND', 'Net-(J7-Pin_1)', 'Net-(U3-TS_BIAS)']
+user_pose|draw[30]|posed|spec_draw|anchor D6.1; placed ['R30']; adopted []; mirrored []; claimed ['Net-(D6-K)']; left to the router ['BQ25622_STAT']
+user_pose|draw[31]|posed|spec_draw|anchor D5.1; placed ['R29']; adopted []; mirrored []; claimed ['Net-(D5-K)']; left to the router ['BQ25622_PG']
+user_pose|draw[32]|posed|spec_draw|anchor U2.2; placed ['L2']; adopted []; mirrored []; claimed ['TPS61235P_SW']; left to the router ['+VSYS']
+user_pose|draw[33]|posed|spec_draw|anchor U2.9; placed ['C13', 'C14', 'C15']; adopted []; mirrored []; claimed []; left to the router ['+5V', 'GND']
+user_pose|draw[34]|posed|spec_draw|anchor U2.8; placed ['R16']; adopted []; mirrored []; claimed ['TPS61235P_INACT']; left to the router ['+3V0']
+user_pose|draw[35]|posed|spec_draw|anchor U8.4; placed []; adopted ['U2']; mirrored []; claimed ['Net-(U2-EN)']; left to the router []
+user_pose|draw[36]|posed|spec_draw|anchor U8.1; placed []; adopted []; mirrored []; claimed ['TPS25810_UFP_N']; left to the router []
+user_pose|draw[37]|posed|spec_draw|anchor U8.2; placed ['R28']; adopted []; mirrored []; claimed ['TPS61235P_EN_N']; left to the router ['+3V0']
+user_pose|U3|stretched|spec_draw_place_span|placing U3 leaves net BQ25622_PG spanning 132.7 mm to R29 — it ships as labels across the sheet, not a readable wire
+user_pose|R7|stretched|spec_draw_place_span|placing R7 leaves net BQ25622_STAT spanning 132.3 mm to U3 — it ships as labels across the sheet, not a readable wire
+user_pose|U3|stretched|spec_draw_place_span|placing U3 leaves net BQ25622_STAT spanning 132.3 mm to R7 — it ships as labels across the sheet, not a readable wire
+user_pose|R5|stretched|spec_draw_place_span|placing R5 leaves net BQ25622_INT spanning 123.3 mm to U3 — it ships as labels across the sheet, not a readable wire
+user_pose|U3|stretched|spec_draw_place_span|placing U3 leaves net BQ25622_INT spanning 123.3 mm to R5 — it ships as labels across the sheet, not a readable wire
+user_pose|J1|stretched|spec_draw_place_span|placing J1 leaves net +VDC spanning 122.9 mm to U3 — it ships as labels across the sheet, not a readable wire
+user_pose|U3|stretched|spec_draw_place_span|placing U3 leaves net +VDC spanning 122.9 mm to J1 — it ships as labels across the sheet, not a readable wire
+user_pose|R7|stretched|spec_draw_place_span|placing R7 leaves net +3V0 spanning 116.1 mm to R16 — it ships as labels across the sheet, not a readable wire
+user_pose|D5|stretched|spec_draw_place_span|placing D5 leaves net +3V0 spanning 114.5 mm to R16 — it ships as labels across the sheet, not a readable wire
+user_pose|D6|stretched|spec_draw_place_span|placing D6 leaves net +3V0 spanning 114.4 mm to R16 — it ships as labels across the sheet, not a readable wire
+user_pose|R9|stretched|spec_draw_place_span|placing R9 leaves net BQ25622_PG spanning 114.4 mm to U3 — it ships as labels across the sheet, not a readable wire
+user_pose|R5|stretched|spec_draw_place_span|placing R5 leaves net +3V0 spanning 106.1 mm to R16 — it ships as labels across the sheet, not a readable wire
+user_pose|R11|stretched|spec_draw_place_span|placing R11 leaves net BQ25622_QON spanning 105.7 mm to U3 — it ships as labels across the sheet, not a readable wire
+user_pose|U3|stretched|spec_draw_place_span|placing U3 leaves net BQ25622_QON spanning 105.7 mm to R11 — it ships as labels across the sheet, not a readable wire
+user_pose|R8|stretched|spec_draw_place_span|placing R8 leaves net BQ25622_CE spanning 97.3 mm to U3 — it ships as labels across the sheet, not a readable wire
+user_pose|U3|stretched|spec_draw_place_span|placing U3 leaves net BQ25622_CE spanning 97.3 mm to R8 — it ships as labels across the sheet, not a readable wire
+user_pose|R9|stretched|spec_draw_place_span|placing R9 leaves net +3V0 spanning 96.2 mm to R16 — it ships as labels across the sheet, not a readable wire
+user_pose|U8|stretched|spec_draw_place_span|placing U8 leaves net +3V0 spanning 93.2 mm to D5 — it ships as labels across the sheet, not a readable wire
+user_pose|R11|stretched|spec_draw_place_span|placing R11 leaves net +3V0 spanning 86.2 mm to R16 — it ships as labels across the sheet, not a readable wire
+user_pose|U3|stretched|spec_draw_place_span|placing U3 leaves net +VSYS spanning 79.1 mm to L2 — it ships as labels across the sheet, not a readable wire
+user_pose|U2|stretched|spec_draw_place_span|placing U2 leaves net +VSYS spanning 74.0 mm to U3 — it ships as labels across the sheet, not a readable wire
+user_pose|U3|stretched|spec_draw_place_span|placing U3 leaves net Net-(U3-PMID) spanning 71.4 mm to C3 — it ships as labels across the sheet, not a readable wire
+user_pose|J7|stretched|spec_draw_place_span|placing J7 leaves net Net-(J7-Pin_1) spanning 67.2 mm to U3 — it ships as labels across the sheet, not a readable wire
+user_pose|U3|stretched|spec_draw_place_span|placing U3 leaves net Net-(J7-Pin_1) spanning 67.2 mm to J7 — it ships as labels across the sheet, not a readable wire

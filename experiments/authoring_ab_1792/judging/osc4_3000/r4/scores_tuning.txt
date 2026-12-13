@@ -1,0 +1,93 @@
+## tbase+tbase_b -> v2+v2b
+| rp2040_min | True/True | [1, 8, 81, 32] -> [1, 4, 80, 30] | [1, 20, 23, 33] -> [1, 16, 22, 30] | osc 3->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '3->0', 'H:label_on_connector_strip': '3->2'}
+     eyeball UP {'H:annotation_stack_illegible': '0->1', 'S:wire_over_pin_text': '1->2'} DOWN {'H:critical_attach_far': '3->0', 'H:label_over_pin_text': '5->4', 'H:label_struck_by_own_wire': '6->5'}
+ft2232hl MISSING False True
+| rp2350a | True/True | [0, 4, 44, 14] -> [0, 2, 42, 9] | [0, 6, 12, 16] -> [0, 2, 8, 11] | osc 3->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:power_glyph_on_own_net_label': '0->1'} DOWN {'H:critical_attach_far': '3->0'}
+     eyeball UP {'H:power_glyph_on_own_net_label': '0->1', 'S:critical_attach_far': '3->4', 'S:label_over_pin_text': '0->1'} DOWN {'H:critical_attach_far': '3->0', 'H:label_over_pin_text': '1->0', 'H:wire_through_own_power_body': '1->0'}
+| usb2514b | True/True | [0, 6, 40, 11] -> [0, 1, 37, 21] | [0, 6, 14, 11] -> [0, 1, 13, 18] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:power_symbol_inside_body': '0->1'} DOWN {'H:critical_attach_far': '4->0', 'H:label_inside_body': '1->0', 'H:label_over_pin_text': '1->0'}
+     eyeball UP {'H:power_symbol_inside_body': '0->1', 'S:annotation_crowds_foreign_part': '0->1', 'S:divider_as_floaters': '0->1', 'S:label_crossed_by_foreign_wire': '0->1', 'S:wire_crosses_annotation_band': '0->3', 'S:wire_over_pin_text': '1->2'} DOWN {'H:critical_attach_far': '4->0', 'H:label_inside_body': '1->0', 'H:label_over_pin_text': '1->0'}
+| ufbga81 | True/True | [6, 8, 53, 35] -> [1, 4, 52, 35] | [6, 10, 30, 36] -> [1, 7, 28, 39] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:label_on_connector_strip': '0->1', 'H:label_over_annotation': '0->1'} DOWN {'H:annotation_over_foreign_body': '1->0', 'H:body_overlap': '1->0', 'H:critical_attach_far': '4->0', 'L:inter_net_wire_crossing': '4->0', 'L:wire_over_power_glyph': '1->0'}
+     eyeball UP {'H:label_on_connector_strip': '0->1', 'H:label_over_annotation': '0->1', 'H:label_over_pin_text': '0->1', 'H:label_struck_by_own_wire': '0->1', 'S:label_crossed_by_foreign_wire': '12->14', 'S:label_over_foreign_wire': '0->1', 'S:wire_over_pin_text': '1->2'} DOWN {'H:annotation_over_foreign_body': '1->0', 'H:body_overlap': '1->0', 'H:critical_attach_far': '4->0', 'H:wire_through_own_power_body': '2->1', 'L:inter_net_wire_crossing': '4->0', 'L:wire_over_power_glyph': '1->0'}
+| bga100 | True/True | [3, 4, 49, 37] -> [0, 0, 48, 31] | [3, 11, 35, 35] -> [0, 2, 35, 33] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0', 'L:wire_over_power_glyph': '2->0', 'L:wire_through_body': '1->0'}
+     eyeball UP {'S:annotation_crowds_foreign_part': '0->1', 'S:label_crossed_by_foreign_wire': '14->15', 'S:label_over_foreign_wire': '0->2', 'S:wire_detour': '0->1'} DOWN {'H:critical_attach_far': '4->0', 'H:label_over_annotation': '1->0', 'H:label_struck_by_own_wire': '3->2', 'H:power_glyph_into_own_pin': '2->0', 'H:wire_along_own_pin': '1->0', 'L:wire_over_power_glyph': '2->0', 'L:wire_through_body': '1->0'}
+| bga216 | True/True | [12, 9, 154, 50] -> [1, 3, 158, 47] | [12, 23, 53, 50] -> [1, 7, 46, 48] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:label_over_label': '1->2'} DOWN {'H:critical_attach_far': '4->0', 'H:label_inside_body': '1->0', 'H:label_over_annotation': '2->0', 'L:inter_net_wire_crossing': '11->0'}
+     eyeball UP {'H:label_over_label': '1->2', 'S:critical_attach_far': '20->24', 'S:label_over_annotation': '0->1'} DOWN {'H:critical_attach_far': '4->0', 'H:label_inside_body': '1->0', 'H:label_over_annotation': '2->0', 'H:power_glyph_into_own_pin': '8->0', 'H:wire_along_own_pin': '2->1', 'H:wire_through_own_power_body': '1->0', 'L:inter_net_wire_crossing': '11->0'}
+| daq_node | True/True | [9, 19, 133, 81] -> [9, 16, 133, 80] | [9, 39, 54, 74] -> [9, 35, 55, 73] | osc 3->0 | erc {'pin_not_connected:error': 1, 'isolated_pin_label:warning': 1, 'unconnected_wire_endpoint:warning': 1} / {'pin_not_connected:error': 1, 'isolated_pin_label:warning': 1, 'unconnected_wire_endpoint:warning': 1} | part False/False | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '3->0'}
+     eyeball UP {'S:wire_over_pin_text': '1->2'} DOWN {'H:critical_attach_far': '3->0', 'H:label_over_annotation': '5->4'}
+| atmega328p | True/True | [0, 4, 15, 11] -> [0, 1, 15, 10] | [0, 5, 9, 11] -> [0, 1, 4, 10] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:label_over_label': '0->1'} DOWN {'H:critical_attach_far': '4->0'}
+     eyeball UP {'H:label_over_label': '0->1'} DOWN {'H:annotation_stack_illegible': '1->0', 'H:critical_attach_far': '4->0'}
+| atmega32u4 | True/True | [0, 4, 30, 11] -> [0, 0, 25, 17] | [0, 7, 14, 11] -> [0, 0, 18, 18] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0'}
+     eyeball UP {'S:label_crossed_by_foreign_wire': '0->3', 'S:wire_detour': '0->1', 'S:wire_leaves_subsystem_frame': '0->1', 'S:wire_over_pin_text': '1->2'} DOWN {'H:critical_attach_far': '4->0', 'H:label_on_connector_strip': '1->0', 'H:label_over_pin_text': '1->0', 'H:label_struck_by_own_wire': '1->0'}
+| ch340g | True/True | [0, 5, 20, 10] -> [0, 0, 19, 6] | [0, 5, 12, 10] -> [0, 0, 8, 6] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0', 'H:label_inside_body': '1->0'}
+     eyeball UP {'S:critical_attach_far': '1->2'} DOWN {'H:critical_attach_far': '4->0', 'H:label_inside_body': '1->0'}
+| lan8720a | True/True | [0, 8, 26, 9] -> [0, 2, 27, 18] | [0, 8, 11, 8] -> [0, 2, 13, 17] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0', 'H:label_over_label': '2->0'}
+     eyeball UP {'S:label_over_annotation': '0->1', 'S:wire_across_label_flag': '0->1'} DOWN {'H:critical_attach_far': '4->0', 'H:label_over_label': '2->0'}
+| lpc1768 | True/True | [0, 4, 28, 19] -> [0, 0, 30, 28] | [0, 6, 9, 18] -> [0, 0, 9, 30] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0'}
+     eyeball UP {'S:critical_attach_far': '4->6'} DOWN {'H:critical_attach_far': '4->0', 'H:label_over_annotation': '2->0'}
+| mcp2515 | True/True | [0, 5, 19, 6] -> [0, 0, 19, 11] | [0, 5, 5, 6] -> [0, 0, 7, 11] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0', 'H:label_over_label': '1->0'}
+     eyeball UP {'S:label_crossed_by_foreign_wire': '2->4'} DOWN {'H:critical_attach_far': '4->0', 'H:label_over_label': '1->0'}
+| nrf52832 | True/True | [0, 5, 19, 14] -> [0, 2, 21, 15] | [0, 5, 10, 13] -> [0, 4, 12, 15] | osc 5->1 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:label_inside_body': '0->1'} DOWN {'H:critical_attach_far': '5->1'}
+     eyeball UP {'H:annotation_stack_illegible': '0->1', 'H:label_inside_body': '0->1', 'H:label_struck_by_own_wire': '0->1', 'S:label_crossed_by_foreign_wire': '0->1', 'S:label_over_annotation': '0->1', 'S:label_over_foreign_wire': '0->1', 'S:wire_over_pin_text': '1->2'} DOWN {'H:critical_attach_far': '5->1'}
+| usb3300 | True/True | [0, 6, 34, 9] -> [0, 1, 41, 5] | [0, 6, 13, 11] -> [0, 1, 8, 5] | osc 4->0 | erc {'pin_to_pin:error': 2, 'pin_to_pin:warning': 1} / {'pin_to_pin:error': 2, 'pin_to_pin:warning': 1} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0', 'H:label_over_label': '2->1'}
+     eyeball UP {'S:critical_attach_far': '3->4', 'S:label_over_annotation': '0->1'} DOWN {'H:critical_attach_far': '4->0', 'H:label_over_label': '2->1'}
+| w5500 | True/True | [0, 4, 30, 6] -> [0, 1, 31, 21] | [0, 5, 9, 6] -> [0, 1, 15, 21] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:label_over_label': '0->1'} DOWN {'H:critical_attach_far': '4->0'}
+     eyeball UP {'H:label_over_label': '0->1', 'S:critical_attach_far': '2->4', 'S:label_crossed_by_foreign_wire': '1->3', 'S:label_over_foreign_wire': '0->1', 'S:label_over_pin_text': '0->2', 'S:wire_detour': '0->1'} DOWN {'H:critical_attach_far': '4->0', 'H:wire_along_own_pin': '1->0'}
+| cc2500 | True/True | [0, 4, 19, 8] -> [0, 0, 15, 11] | [0, 4, 9, 7] -> [0, 1, 10, 11] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0'}
+     eyeball UP {'H:wire_through_own_power_body': '0->1', 'S:label_crossed_by_foreign_wire': '0->3', 'S:wire_across_label_flag': '0->1', 'S:wire_over_pin_text': '1->3'} DOWN {'H:critical_attach_far': '4->0'}
+| ch32v305 | True/True | [0, 4, 22, 12] -> [0, 0, 21, 13] | [0, 4, 9, 15] -> [0, 0, 6, 15] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0'}
+     eyeball UP {} DOWN {'H:critical_attach_far': '4->0'}
+| dp83848 | True/True | [0, 5, 25, 7] -> [0, 0, 26, 15] | [0, 5, 8, 6] -> [0, 7, 6, 14] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0', 'H:label_over_label': '1->0'}
+     eyeball UP {'H:label_on_connector_strip': '0->2', 'H:label_over_pin_text': '0->2', 'H:label_struck_by_own_wire': '0->2', 'H:power_glyph_into_own_pin': '0->1', 'S:annotation_crowds_foreign_part': '0->1'} DOWN {'H:critical_attach_far': '4->0', 'H:label_over_label': '1->0'}
+| enc28j60 | True/True | [0, 8, 30, 18] -> [0, 2, 30, 8] | [0, 10, 15, 17] -> [0, 3, 9, 8] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:label_over_annotation': '0->1'} DOWN {'H:body_over_foreign_pin': '2->0', 'H:critical_attach_far': '4->0', 'H:label_over_label': '2->1'}
+     eyeball UP {'H:label_over_annotation': '0->1', 'S:divider_as_floaters': '0->1', 'S:wire_over_pin_text': '0->2'} DOWN {'H:body_over_foreign_pin': '2->0', 'H:critical_attach_far': '4->0', 'H:label_over_label': '2->1', 'H:label_over_pin_text': '1->0'}
+| fe1_1s | True/True | [0, 4, 27, 10] -> [0, 0, 25, 13] | [0, 4, 8, 10] -> [0, 0, 7, 13] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0'}
+     eyeball UP {'S:annotation_over_annotation': '0->1'} DOWN {'H:critical_attach_far': '4->0'}
+| ft4232h | True/True | [0, 7, 38, 20] -> [0, 0, 38, 19] | [0, 8, 13, 27] -> [0, 2, 13, 21] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0', 'H:label_inside_body': '1->0', 'H:label_over_annotation': '1->0', 'H:label_over_label': '1->0'}
+     eyeball UP {'S:wire_over_pin_text': '1->2'} DOWN {'H:critical_attach_far': '4->0', 'H:label_inside_body': '1->0', 'H:label_over_label': '1->0'}
+| ksz8081 | True/True | [0, 4, 26, 21] -> [0, 2, 29, 31] | [0, 4, 17, 23] -> [0, 9, 21, 32] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:label_over_label': '0->1', 'H:power_symbol_inside_body': '0->1'} DOWN {'H:critical_attach_far': '4->0'}
+     eyeball UP {'H:label_on_connector_strip': '0->2', 'H:label_over_label': '0->1', 'H:label_over_pin_text': '0->2', 'H:label_struck_by_own_wire': '0->2', 'H:power_glyph_into_own_pin': '0->1', 'H:power_symbol_inside_body': '0->1', 'S:label_over_annotation': '0->1', 'S:wire_across_label_flag': '1->4', 'S:wire_crosses_annotation_band': '1->2', 'S:wire_detour': '0->1'} DOWN {'H:critical_attach_far': '4->0'}
+| lpc11u24 | True/True | [0, 5, 27, 16] -> [0, 1, 28, 13] | [0, 7, 14, 17] -> [0, 3, 13, 13] | osc 4->0 | erc {'pin_to_pin:warning': 1} / {'pin_to_pin:warning': 1} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0'}
+     eyeball UP {'S:wire_over_pin_text': '2->3'} DOWN {'H:critical_attach_far': '4->0'}
+| mcp25625 | True/True | [1, 8, 23, 15] -> [0, 2, 28, 9] | [1, 13, 6, 13] -> [0, 3, 9, 7] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:annotation_over_foreign_body': '0->1'} DOWN {'H:critical_attach_far': '4->0', 'H:label_on_connector_strip': '1->0', 'H:label_over_label': '2->0', 'L:wire_over_power_glyph': '1->0'}
+     eyeball UP {'H:annotation_over_foreign_body': '0->1', 'S:critical_attach_far': '1->2', 'S:wire_crosses_annotation_band': '0->1', 'S:wire_detour': '0->1', 'S:wire_leaves_subsystem_frame': '0->1', 'S:wire_over_pin_text': '1->2'} DOWN {'H:critical_attach_far': '4->0', 'H:label_on_connector_strip': '1->0', 'H:label_over_annotation': '2->1', 'H:label_over_label': '2->0', 'H:label_over_pin_text': '1->0', 'H:label_struck_by_own_wire': '2->0', 'L:wire_over_power_glyph': '1->0'}
+| pcm2902 | True/True | [0, 5, 32, 17] -> [0, 0, 30, 16] | [0, 6, 13, 19] -> [0, 1, 12, 16] | osc 4->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '4->0', 'H:label_inside_body': '1->0'}
+     eyeball UP {'S:wire_over_pin_text': '1->2'} DOWN {'H:critical_attach_far': '4->0', 'H:label_inside_body': '1->0'}
+| pic18f45k50 | True/True | [0, 4, 25, 9] -> [0, 3, 27, 13] | [0, 5, 6, 10] -> [0, 5, 11, 13] | osc 3->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:label_inside_body': '0->1', 'H:label_over_label': '1->2'} DOWN {'H:critical_attach_far': '3->0'}
+     eyeball UP {'H:label_inside_body': '0->1', 'H:label_over_label': '1->2', 'H:label_over_pin_text': '0->1', 'H:label_struck_by_own_wire': '0->1', 'S:annotation_crowds_foreign_part': '0->1', 'S:inter_net_label_overlap': '0->1', 'S:label_crossed_by_foreign_wire': '1->2', 'S:label_over_pin_text': '0->1', 'S:wire_over_pin_text': '1->2'} DOWN {'H:critical_attach_far': '3->0', 'H:wire_through_own_power_body': '1->0'}
+| rp2350b | True/True | [0, 5, 42, 8] -> [0, 3, 39, 7] | [0, 7, 9, 10] -> [0, 4, 7, 10] | osc 3->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:label_over_label': '2->3'} DOWN {'H:critical_attach_far': '3->0'}
+     eyeball UP {'H:label_over_label': '2->3', 'S:annotation_over_annotation': '0->1', 'S:critical_attach_far': '2->3'} DOWN {'H:critical_attach_far': '3->0', 'H:label_over_annotation': '1->0'}
+| sc16is752 | True/True | [0, 3, 21, 21] -> [0, 0, 20, 18] | [0, 3, 20, 21] -> [0, 3, 11, 17] | osc 3->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {} DOWN {'H:critical_attach_far': '3->0'}
+     eyeball UP {'H:label_over_annotation': '0->1', 'H:label_struck_by_own_wire': '0->2', 'S:label_over_pin_text': '0->2'} DOWN {'H:critical_attach_far': '3->0'}
+| stm32f072 | True/True | [0, 3, 24, 10] -> [0, 2, 25, 16] | [0, 3, 8, 15] -> [0, 3, 12, 18] | osc 3->0 | erc {} / {} | part True/True | sheets True | 
+     production UP {'H:label_inside_body': '0->1', 'H:label_over_annotation': '0->1'} DOWN {'H:critical_attach_far': '3->0'}
+     eyeball UP {'H:label_inside_body': '0->1', 'H:label_over_annotation': '0->2', 'S:critical_attach_far': '3->5', 'S:label_crossed_by_foreign_wire': '1->2', 'S:wire_over_pin_text': '1->2'} DOWN {'H:critical_attach_far': '3->0'}
+{('production', 'L', 'b'): 32, ('production', 'L', 'h'): 12, ('eyeball', 'L', 'b'): 32, ('eyeball', 'L', 'h'): 12, ('production', 'H', 'b'): 172, ('production', 'H', 'h'): 52, ('eyeball', 'H', 'b'): 250, ('eyeball', 'H', 'h'): 123}

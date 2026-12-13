@@ -1,0 +1,452 @@
+{
+ "title": "base `488898b28a` x2 vs head `488898b28a`; boards afe4ch, rp2040_min, rs485_node, daq_node; stages placed",
+ "base": {
+  "tree": "~/SilkRoute-worktrees/ctl-2778-base",
+  "sha": "488898b28a2249ec733d8ac9a3ae4a3dd895b386"
+ },
+ "head": {
+  "tree": "~/SilkRoute-worktrees/2778-ruler-guard",
+  "sha": "488898b28a2249ec733d8ac9a3ae4a3dd895b386"
+ },
+ "build_kwargs": {
+  "schematic": false,
+  "place_board": true,
+  "generate_pours": true
+ },
+ "boards": {
+  "afe4ch@placed": {
+   "stage": "placed",
+   "base_runs": 2,
+   "failures": [],
+   "notes": [],
+   "legality": {
+    "veto.drc_errors": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "fab.violations": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "placement.courtyard_overlaps": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "placement.pad_conflicts": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    }
+   },
+   "craft": {
+    "placement.outside_outline_errors": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.pth_in_courtyard": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.board_area_mm2": {
+     "base": 2948.4,
+     "head": 2948.4,
+     "delta": 0.0,
+     "floor": 294.84,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.ratsnest_crossings_per_edge": {
+     "base": 4.95,
+     "head": 4.95,
+     "delta": 0.0,
+     "floor": 0.5,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "craft.power_pins_without_cap": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "craft.decaps_on_other_side": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "fab.warnings": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    }
+   },
+   "noise": {},
+   "verdict": "pass",
+   "sha256_identical_base_runs": true
+  },
+  "rp2040_min@placed": {
+   "stage": "placed",
+   "base_runs": 2,
+   "failures": [],
+   "notes": [],
+   "legality": {
+    "veto.drc_errors": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "fab.violations": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "placement.courtyard_overlaps": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "placement.pad_conflicts": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    }
+   },
+   "craft": {
+    "placement.outside_outline_errors": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.pth_in_courtyard": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.board_area_mm2": {
+     "base": 4262.4,
+     "head": 4262.4,
+     "delta": 0.0,
+     "floor": 426.24,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.ratsnest_crossings_per_edge": {
+     "base": 4.18,
+     "head": 4.18,
+     "delta": 0.0,
+     "floor": 0.5,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "craft.power_pins_without_cap": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "craft.decaps_on_other_side": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "fab.warnings": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    }
+   },
+   "noise": {},
+   "verdict": "pass",
+   "sha256_identical_base_runs": true
+  },
+  "rs485_node@placed": {
+   "stage": "placed",
+   "base_runs": 2,
+   "failures": [],
+   "notes": [],
+   "legality": {
+    "veto.drc_errors": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "fab.violations": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "placement.courtyard_overlaps": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "placement.pad_conflicts": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    }
+   },
+   "craft": {
+    "placement.outside_outline_errors": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.pth_in_courtyard": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.board_area_mm2": {
+     "base": 4062.1,
+     "head": 4062.1,
+     "delta": 0.0,
+     "floor": 406.21,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.ratsnest_crossings_per_edge": {
+     "base": 3.72,
+     "head": 3.72,
+     "delta": 0.0,
+     "floor": 0.5,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "craft.power_pins_without_cap": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "craft.decaps_on_other_side": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "fab.warnings": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    }
+   },
+   "noise": {},
+   "verdict": "pass",
+   "sha256_identical_base_runs": true
+  },
+  "daq_node@placed": {
+   "stage": "placed",
+   "base_runs": 2,
+   "failures": [],
+   "notes": [],
+   "legality": {
+    "veto.drc_errors": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "fab.violations": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "placement.courtyard_overlaps": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    },
+    "placement.pad_conflicts": {
+     "base": [
+      0,
+      0
+     ],
+     "head": 0,
+     "floor": 0.0,
+     "state": "ok"
+    }
+   },
+   "craft": {
+    "placement.outside_outline_errors": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.pth_in_courtyard": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.board_area_mm2": {
+     "base": 6281.3,
+     "head": 6281.3,
+     "delta": 0.0,
+     "floor": 628.13,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "placement.ratsnest_crossings_per_edge": {
+     "base": 7.15,
+     "head": 7.15,
+     "delta": 0.0,
+     "floor": 0.715,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "craft.power_pins_without_cap": {
+     "base": 1,
+     "head": 1,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "craft.decaps_on_other_side": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    },
+    "fab.warnings": {
+     "base": 0,
+     "head": 0,
+     "delta": 0,
+     "floor": 0.0,
+     "noise": 0.0,
+     "state": "same"
+    }
+   },
+   "noise": {},
+   "verdict": "pass",
+   "sha256_identical_base_runs": true
+  }
+ },
+ "notes": [],
+ "wall_s": {
+  "build": 160.5,
+  "measure": 1015.9,
+  "total": 1176.8
+ },
+ "verdict": "pass",
+ "blind_spots": [
+  "No ruler measures crystal-to-MCU distance or connector-to-edge distance: a crystal moved 7 -> 15 mm or a header moved inboard changes no column here.",
+  "The decoupling ruler reads the NEAREST capacitor per power pin: 0 of 3 planted decap moves on daq_node moved it (another capacitor on the rail is nearer).",
+  "No craft column gates. A board that is legal and worse (jogs, vias, narrowed power, a cut ground return) passes; #2546 measured that no ruler tracks the blind panel.",
+  "The DRC verdict is taken under each side's OWN .kicad_pro, so a change that lowers a rule's severity hides the errors it would have raised: read `rule_severities_changed`.",
+  "`placed` cannot see a router regression; `routed` is one default route of four small boards, not the router bench (design/router_bench/)."
+ ]
+}

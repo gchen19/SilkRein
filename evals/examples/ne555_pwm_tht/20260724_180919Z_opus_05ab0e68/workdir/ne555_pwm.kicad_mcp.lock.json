@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "parts": {
+    "C1": {
+      "at_mm": [
+        86.36,
+        99.06
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "86.3600/99.0600/0.0"
+    },
+    "C2": {
+      "at_mm": [
+        86.36,
+        119.38
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "86.3600/119.3800/0.0"
+    },
+    "C3": {
+      "at_mm": [
+        81.28,
+        147.32
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "81.2800/147.3200/0.0"
+    },
+    "D1": {
+      "at_mm": [
+        109.22,
+        134.62
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "109.2200/134.6200/0.0"
+    },
+    "D2": {
+      "at_mm": [
+        99.06,
+        147.32
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "99.0600/147.3200/0.0"
+    },
+    "J1": {
+      "at_mm": [
+        40.64,
+        116.84
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "40.6400/116.8400/0.0"
+    },
+    "R1": {
+      "at_mm": [
+        71.12,
+        147.32
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "71.1200/147.3200/0.0"
+    },
+    "RV1": {
+      "at_mm": [
+        101.6,
+        119.38
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "101.6000/119.3800/0.0"
+    },
+    "U1": {
+      "at_mm": [
+        63.5,
+        121.92
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "63.5000/121.9200/0.0"
+    }
+  }
+}

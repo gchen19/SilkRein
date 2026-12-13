@@ -1,0 +1,268 @@
+"""Phase 16 Thread C, slice 5 — return-path stitch via (targeted flavour).
+
+The C5 grader (:func:`analysis.pdn.analyze_reference_plane_continuity`) flags a
+high-speed signal trace whose return current has no continuous reference plane —
+most acutely at a layer-transition via, where the return current has to *hop*
+between reference planes with no nearby low-impedance path. The documented
+routing fix is a **return-path stitch via**: at each high-speed signal via, drop a
+GND stitch via right next to it so the return current can transition reference
+planes through copper instead of detouring (an impedance discontinuity + EMI
+antenna otherwise).
+
+This is the *targeted* sibling of Phase 16 B′.3's
+:func:`authoring.pcb_writer._generate_stitch_vias`, which lays down a regular GND
+*grid* at build time. That grid is plane-to-plane PDN bonding; this one pairs a
+GND via to each *signal* via and only runs **post-route** — it needs a routed
+board to know where the signal vias actually landed.
+
+Default-off: this is a standalone post-route callable. It is never wired into
+``build_pcb`` (which emits an *unrouted* board), so every existing emit path is
+byte-identical.
+"""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import Optional
+
+from silkroute.core import sexpr
+from silkroute.core.analysis.pdn_parse import _declared_nets, _net_ref_tokens, _net_tables
+from silkroute.core.sexpr import insert_before_final_paren as _insert_before_final_paren
+from silkroute.layout.authoring.pcb_writer import (
+    _STITCH_VIA_DRILL_MM,
+    _STITCH_VIA_SIZE_MM,
+    _emit_via,
+)
+
+# Fixed offset directions tried, in order, when placing the companion GND via.
+# We pick the *first* direction (right, +x) for v1 determinism; the remaining
+# cardinals are fallbacks if a later slice wants to dodge an obstacle. A fixed
+# offset is acceptable for v1 (documented): the stitch only needs to be inside
+# the return-current loop, and ``radius_mm`` (≈ one via pitch) keeps it adjacent.
+_OFFSET_DIRECTIONS: tuple[tuple[float, float], ...] = (
+    (1.0, 0.0),    # +x  (right) — the v1 default
+    (0.0, 1.0),    # +y  (down)
+    (-1.0, 0.0),   # -x  (left)
+    (0.0, -1.0),   # -y  (up)
+)
+
+
+def _num(v) -> float:
+    if isinstance(v, (int, float)):
+        return float(v)
+    return float(str(v))
+
+
+def _parse_net_table(doc: list) -> dict[int, str]:
+    """``{net_id: name}`` for a board in either net dialect (SR-1905).
+
+    Our emitter's ``(net N "name")`` table is read as written. A KiCad 10 save
+    has no table — its nets are interned to synthetic ids by
+    :func:`pdn_parse._net_tables`, so the vias can still be matched to their
+    nets. Those ids exist only in memory: see :func:`_net_ref_tokens` for what
+    gets WRITTEN.
+    """
+    return _net_tables(doc)[0]
+
+
+def _parse_vias(doc: list, name_to_id: dict[str, int]) -> list[dict]:
+    """Every ``(via …)`` on the board → ``[{at, net_id, layers}]``.
+
+    Net ids are read from the inline ``(net N)`` ref; a Freerouting-style quoted
+    name ``(net "GND")`` is resolved through ``name_to_id``. Vias without a
+    resolvable net are dropped (they can't be matched to a signal net anyway)."""
+    vias: list[dict] = []
+    for via in sexpr.find_all(doc, "via"):
+        at = sexpr.first(via, "at")
+        if at is None or len(at) < 3:
+            continue
+        nref = sexpr.first(via, "net")
+        net_id: Optional[int] = None
+        if nref is not None and len(nref) >= 2:
+            val = nref[1]
+            if isinstance(val, (int, float)):
+                net_id = int(val)
+            else:
+                net_id = name_to_id.get(str(val))
+        if net_id is None:
+            continue
+        layers_node = sexpr.first(via, "layers")
+        layers = [str(x).strip('"') for x in layers_node[1:]] if layers_node else []
+        vias.append({
+            "at": (_num(at[1]), _num(at[2])),
+            "net_id": net_id,
+            "layers": layers,
+        })
+    return vias
+
+
+def _resolve_reference(doc: list, name_to_id: dict[str, int],
+                       reference_net: str, ref_net_id: Optional[int]):
+    """``(match id, (net …) payload to write, declared id or None)`` for the
+    reference net. The payload is the id where the board declares it (or the
+    caller forced one), else the quoted name — the board's own dialect."""
+    gid = ref_net_id if ref_net_id is not None else name_to_id.get(reference_net)
+    if gid is None:
+        return None, None, None
+    if ref_net_id is not None or gid in _declared_nets(doc):
+        return gid, gid, gid
+    return gid, _net_ref_tokens(doc).get(reference_net), None
+
+
+def _no_reference_result(pcb_in: Path, pcb_out: Path, text: str, doc: list,
+                         reference_net: str, *, readable: bool) -> dict:
+    """The result when the reference net is not on the board. The board is
+    copied through unchanged so the caller still gets a valid output file. A
+    board whose nets were read and that simply lacks the net is a warned
+    no-op; one with pads and NO readable net is an error (SR-1905)."""
+    pcb_out.parent.mkdir(parents=True, exist_ok=True)
+    pcb_out.write_text(text)
+    result = {
+        "ok": True, "added": 0, "signal_vias": 0, "skipped_existing": 0,
+        "reference_net": reference_net, "reference_net_id": None,
+        "added_vias": [], "warnings": [], "path": str(pcb_out),
+    }
+    pads = sexpr.find_all(doc, "pad")
+    if pads and not readable:
+        result["ok"] = False
+        result["error"] = (
+            f"{pcb_in}: {len(pads)} pads but no named net could be read from "
+            "the board — nothing was stitched")
+    else:
+        result["warnings"].append(
+            f"reference net {reference_net!r} not present in board net table; "
+            f"no return-path vias added")
+    return result
+
+
+def add_return_path_vias(
+    pcb_in: Path | str,
+    pcb_out: Path | str,
+    signal_nets,
+    *,
+    reference_net: str = "GND",
+    radius_mm: float = 0.5,
+    existing_ok_mm: float = 0.6,
+    via_size_mm: float = _STITCH_VIA_SIZE_MM,
+    via_drill_mm: float = _STITCH_VIA_DRILL_MM,
+    ref_net_id: Optional[int] = None,
+) -> dict:
+    """Pair a ``reference_net`` (GND) stitch via to each high-speed signal via.
+
+    Post-route transform (needs a routed board). For every via on a net named in
+    ``signal_nets``, ensure a ``reference_net`` via sits within ``existing_ok_mm``
+    of it — the return-current hop path at that layer transition. If one is
+    already there (router or B′.3 grid put it), it's left alone; otherwise a new
+    GND via is inserted ``radius_mm`` away (offset +x by default — see
+    :data:`_OFFSET_DIRECTIONS`; a fixed direction is the documented v1 choice).
+
+    The board text is re-serialized to ``pcb_out`` by splicing the new ``(via …)``
+    S-exprs in before the final closing paren — the same text-append approach the
+    pour / grid-stitch emitters use — so the rest of the routed board is untouched
+    byte-for-byte.
+
+    Resolves the GND net from the board's ``(net N "GND")`` table, or — on a
+    board KiCad 10 saved, which has no table — from the names its copper
+    carries; pass ``ref_net_id`` to override (or to name a GND net that isn't
+    literally "GND"). The new vias are written in the board's own dialect:
+    ``(net N)`` where the board declares the id, ``(net "GND")`` where it does
+    not (SR-1905 — a bare id on a table-less board loads on no net, or the wrong one).
+    ``reference_net_id`` / ``added_vias[*].net_id`` are the board's declared id,
+    or ``None`` on a name-only board (``net`` carries the name either way).
+    If no reference net is found the board is copied through with a warning;
+    if it has pads and no readable net at all, ``ok`` is ``False``.
+
+    Returns ``{ok, added, signal_vias, skipped_existing, reference_net,
+    reference_net_id, added_vias, warnings}``. Deterministic: same input →
+    byte-identical output (no randomness, vias emitted in board order with stable
+    UUIDs from :func:`pcb_writer._emit_via`).
+    """
+    pcb_in = Path(pcb_in)
+    pcb_out = Path(pcb_out)
+    text = pcb_in.read_text()
+    doc = sexpr.load(pcb_in)
+
+    net_table = _parse_net_table(doc)
+    name_to_id = {name: nid for nid, name in net_table.items()}
+
+    warnings: list[str] = []
+
+    # Resolve the reference (GND) net: its id for matching, its token for writing.
+    gid, ref_token, written_id = _resolve_reference(
+        doc, name_to_id, reference_net, ref_net_id)
+    if gid is None:
+        return _no_reference_result(pcb_in, pcb_out, text, doc, reference_net,
+                                    readable=any(net_table.values()))
+
+    signal_ids = {name_to_id[s] for s in signal_nets if s in name_to_id}
+    for s in signal_nets:
+        if s not in name_to_id:
+            warnings.append(f"signal net {s!r} not found in board net table")
+
+    vias = _parse_vias(doc, name_to_id)
+    sig_vias = [v for v in vias if v["net_id"] in signal_ids]
+    ref_vias = [v for v in vias if v["net_id"] == gid]
+
+    existing2 = existing_ok_mm * existing_ok_mm
+
+    def _has_nearby_ref(px: float, py: float, extra: list[tuple[float, float]]) -> bool:
+        for rv in ref_vias:
+            rx, ry = rv["at"]
+            if (rx - px) ** 2 + (ry - py) ** 2 <= existing2:
+                return True
+        for rx, ry in extra:
+            if (rx - px) ** 2 + (ry - py) ** 2 <= existing2:
+                return True
+        return False
+
+    added_blocks: list[str] = []
+    added_vias: list[dict] = []
+    added_positions: list[tuple[float, float]] = []
+    skipped_existing = 0
+
+    # Deterministic order: board order (sig_vias preserves parse order). When a
+    # signal via spans a non-default layer pair, mirror it on the GND via so the
+    # stitch ties the same planes the signal transitions between.
+    for sv in sig_vias:
+        sx, sy = sv["at"]
+        if _has_nearby_ref(sx, sy, added_positions):
+            skipped_existing += 1
+            continue
+        # Pick the first offset direction; fixed +x for v1 determinism.
+        dx, dy = _OFFSET_DIRECTIONS[0]
+        gx = round(sx + dx * radius_mm, 4)
+        gy = round(sy + dy * radius_mm, 4)
+        sig_layers = sv.get("layers") or []
+        layer_pair = (
+            (sig_layers[0], sig_layers[-1])
+            if len(sig_layers) >= 2 else ("F.Cu", "B.Cu")
+        )
+        added_blocks.append(
+            _emit_via(ref_token, gx, gy, size_mm=via_size_mm,
+                      drill_mm=via_drill_mm, layer_pair=layer_pair))
+        added_vias.append({
+            "at": [gx, gy], "net_id": written_id, "net": reference_net,
+            "for_signal_via": [round(sx, 4), round(sy, 4)],
+            "layers": list(layer_pair),
+        })
+        added_positions.append((gx, gy))
+
+    if added_blocks:
+        out_text = _insert_before_final_paren(text, added_blocks)
+    else:
+        out_text = text
+
+    pcb_out.parent.mkdir(parents=True, exist_ok=True)
+    pcb_out.write_text(out_text)
+
+    return {
+        "ok": True,
+        "added": len(added_blocks),
+        "signal_vias": len(sig_vias),
+        "skipped_existing": skipped_existing,
+        "reference_net": reference_net,
+        "reference_net_id": written_id,
+        "added_vias": added_vias,
+        "warnings": warnings,
+        "path": str(pcb_out),
+    }

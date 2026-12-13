@@ -1,0 +1,658 @@
+"""Tests for KRT plane routing (SR-411 lane 2).
+
+Three layers, mirroring ``test_route_diff_pairs.py``:
+
+* **Backend CLI/stats tests** (hermetic): a fake KRT checkout + patched
+  ``subprocess.run`` pin the ``route_planes.py`` /
+  ``route_disconnected_planes.py`` / ``stitch_planes.py`` invocations and
+  the summary → ``stats`` mappings — including the two KRT quirks the
+  backend must absorb (``route_planes.py`` exits 0 on its own arg-mismatch
+  error path; ``stitch_planes.py`` prints ``STITCH_SUMMARY:`` not
+  ``JSON_SUMMARY:``).
+* **Wrapper orchestration tests** (hermetic): a fake backend + fake KiCadCli
+  drive ``autorouter.planes`` — option forwarding, failure isolation, and
+  the ship-with-sidecars contract.
+* **Live integration**: real KRT on tiny emitted boards. Skips cleanly when
+  KRT isn't installed/built.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from kicad_mcp.autorouter import routability as r
+from kicad_mcp.autorouter import planes as pl
+from kicad_mcp.autorouter.base import AutorouterResult
+from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+
+#: SR-1615 — these fake checkouts run under the test interpreter; see the fixture.
+pytestmark = pytest.mark.usefixtures("fake_krt_interpreter_deps_ok")
+
+_PLANES_SUMMARY = {"min_clearance_used": 0.2,
+                   "intentional_edge_band_nets": ["GND"]}
+_PLANES_STDOUT = f"Done\nJSON_SUMMARY: {json.dumps(_PLANES_SUMMARY)}\n"
+
+_REPAIR_SUMMARY = {"total_routes": 3, "total_regions": 2,
+                   "min_clearance_used": 0.2}
+_REPAIR_STDOUT = f"Done\nJSON_SUMMARY: {json.dumps(_REPAIR_SUMMARY)}\n"
+
+# stitch_planes.py prints STITCH_SUMMARY (not JSON_SUMMARY) — see its
+# ``_summary`` keys.
+_STITCH_SUMMARY = {"pours": 2, "plane_nets": ["GND", "VCC"], "vias": 5,
+                   "traces": 4, "pads_needing_vias": 6, "escaped_pads": 1,
+                   "escape_vias": 1, "total_time": 1.2}
+_STITCH_STDOUT = f"Done\nSTITCH_SUMMARY: {json.dumps(_STITCH_SUMMARY)}\n"
+
+
+def _fake_krt(tmp_path: Path, *, with_planes: bool = True,
+              with_repair: bool = True, with_stitch: bool = True,
+              planes_vintage: str = "new", route_stitch_flag: bool = True) -> Path:
+    """A directory that passes ``available()`` plus the plane entry points.
+
+    ``planes_vintage`` seeds the route_planes.py stub with (or without) the
+    ``JSON_SUMMARY`` marker so the backend's summary-required version sniff
+    is exercised: ``"new"`` → 0.18.x (emits a summary; its absence at
+    runtime is a failure); ``"old"`` → 0.15.x (no summary ever)."""
+    d = tmp_path / "krt"
+    (d / "rust_router").mkdir(parents=True)
+    (d / "route.py").write_text(
+        "# stub\n" + ("add_argument('--stitch-planes')\n" if route_stitch_flag else ""))
+    (d / "rust_router/grid_router.so").write_text("")
+    if with_planes:
+        marker = ('# stub print("JSON_SUMMARY: ...")\n'
+                  if planes_vintage == "new" else "# stub\n")
+        (d / "route_planes.py").write_text(marker)
+    if with_repair:
+        (d / "route_disconnected_planes.py").write_text("# stub\n")
+    if with_stitch:
+        (d / "stitch_planes.py").write_text("# stub\n")
+    return d
+
+
+def _backend(tmp_path: Path, **kw) -> KiCadRoutingToolsBackend:
+    return KiCadRoutingToolsBackend(
+        krt_dir=_fake_krt(tmp_path, **kw), python=sys.executable)
+
+
+def _patch_run(monkeypatch, calls: list, stdout: str = _PLANES_STDOUT,
+               returncode: int = 0):
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        return SimpleNamespace(returncode=returncode, stdout=stdout, stderr="")
+    monkeypatch.setattr(r.subprocess, "run", fake_run)
+
+
+def _src(tmp_path: Path) -> Path:
+    src = tmp_path / "in.kicad_pcb"
+    src.write_text("(kicad_pcb)")
+    return src
+
+
+# --- backend: route_planes ---------------------------------------------------
+
+def test_route_planes_cmd_defaults(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    res = b.route_planes(_src(tmp_path), tmp_path / "out.kicad_pcb",
+                         nets=["GND"], plane_layers=["In1.Cu"])
+    assert res.ok
+    (cmd,) = calls
+    assert cmd[1].endswith("route_planes.py")
+    assert "--overwrite" in cmd and "--verbose" in cmd
+    assert cmd[cmd.index("--nets") + 1] == "GND"
+    assert cmd[cmd.index("--plane-layers") + 1] == "In1.Cu"
+    # Everything else stays opt-in — the baseline invocation lets KRT read
+    # the board's own rules (no project file here → no netclass flags either).
+    for absent in ("--clearance", "--track-width", "--via-size", "--via-drill",
+                   "--zone-clearance", "--grid-step", "--board-edge-clearance",
+                   "--skip-existing-zones", "--rip-blocker-nets",
+                   "--power-nets", "--add-gnd-vias", "--add-teardrops"):
+        assert absent not in cmd
+
+
+def test_route_planes_cmd_full_options(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    b.route_planes(
+        _src(tmp_path), tmp_path / "out.kicad_pcb",
+        nets=["GND", "VA19|VA11"], plane_layers=["In1.Cu", "In2.Cu"],
+        options={"clearance": 0.2, "track_width": 0.3, "via_size": 0.5,
+                 "via_drill": 0.3, "zone_clearance": 0.25, "grid_step": 0.05,
+                 "board_edge_clearance": 0.4, "skip_existing_zones": True,
+                 "rip_blocker_nets": ["SIG*"], "max_rip_nets": 5,
+                 "reroute_ripped_nets": True,
+                 "power_nets": ["VIN"], "power_net_widths": [0.8],
+                 "add_gnd_vias": True, "gnd_via_net": "AGND",
+                 "gnd_via_distance": 1.5, "add_teardrops": True})
+    (cmd,) = calls
+    i = cmd.index("--nets")
+    assert cmd[i + 1:i + 3] == ["GND", "VA19|VA11"]
+    i = cmd.index("--plane-layers")
+    assert cmd[i + 1:i + 3] == ["In1.Cu", "In2.Cu"]
+    assert cmd[cmd.index("--clearance") + 1] == "0.2"
+    assert cmd[cmd.index("--track-width") + 1] == "0.3"
+    assert cmd[cmd.index("--via-size") + 1] == "0.5"
+    assert cmd[cmd.index("--via-drill") + 1] == "0.3"
+    assert cmd[cmd.index("--zone-clearance") + 1] == "0.25"
+    assert cmd[cmd.index("--grid-step") + 1] == "0.05"
+    assert cmd[cmd.index("--board-edge-clearance") + 1] == "0.4"
+    assert "--skip-existing-zones" in cmd
+    assert cmd[cmd.index("--rip-blocker-nets") + 1] == "SIG*"
+    assert cmd[cmd.index("--max-rip-nets") + 1] == "5"
+    assert "--reroute-ripped-nets" in cmd
+    assert cmd[cmd.index("--power-nets") + 1] == "VIN"
+    assert cmd[cmd.index("--power-nets-widths") + 1] == "0.8"
+    assert "--add-gnd-vias" in cmd
+    assert cmd[cmd.index("--gnd-via-net") + 1] == "AGND"
+    assert cmd[cmd.index("--gnd-via-distance") + 1] == "1.5"
+    assert "--add-teardrops" in cmd
+
+
+def test_route_planes_netclass_autoread(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    src = _src(tmp_path)
+    (tmp_path / "in.kicad_pro").write_text(json.dumps({
+        "net_settings": {"classes": [{
+            "name": "Default", "clearance": 0.15, "track_width": 0.2}]}}))
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    res = b.route_planes(src, tmp_path / "out.kicad_pcb",
+                         nets=["GND"], plane_layers=["B.Cu"])
+    (cmd,) = calls
+    assert cmd[cmd.index("--clearance") + 1] == "0.15"
+    assert cmd[cmd.index("--track-width") + 1] == "0.2"
+    assert res.stats["probe_geometry"] == {"clearance": 0.15,
+                                           "track_width": 0.2}
+
+
+def test_route_planes_nets_layers_mismatch_fails_before_copy(tmp_path,
+                                                             monkeypatch):
+    # route_planes.py's own mismatch handler is a print + exit 0 — the
+    # backend must reject the pairing itself, before any file lands at
+    # pcb_out and without spawning KRT at all.
+    b = _backend(tmp_path)
+    out = tmp_path / "out.kicad_pcb"
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    res = b.route_planes(_src(tmp_path), out,
+                         nets=["GND", "VCC"], plane_layers=["In1.Cu"])
+    assert not res.ok
+    assert "pair one-to-one" in (res.reason or "")
+    assert not out.exists()
+    assert calls == []
+
+
+def test_route_planes_empty_nets_rejected(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    out = tmp_path / "out.kicad_pcb"
+    _patch_run(monkeypatch, [])
+    res = b.route_planes(_src(tmp_path), out, nets=[], plane_layers=[])
+    assert not res.ok
+    assert not out.exists()
+
+
+def test_route_planes_power_pairing_validated(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    out = tmp_path / "out.kicad_pcb"
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    res = b.route_planes(
+        _src(tmp_path), out, nets=["GND"], plane_layers=["B.Cu"],
+        options={"power_nets": ["VIN"], "power_net_widths": []})
+    assert not res.ok
+    assert "power_nets" in (res.reason or "")
+    assert not out.exists() and calls == []
+
+
+def test_route_planes_missing_summary_is_failure(tmp_path, monkeypatch):
+    # On a summary-emitting checkout (0.18.x+), exit 0 without the trailing
+    # JSON_SUMMARY means route_planes.py died on one of its print-and-return
+    # error paths — not a successful pour.
+    b = _backend(tmp_path)
+    _patch_run(monkeypatch, [], stdout="ERROR: something\n", returncode=0)
+    res = b.route_planes(_src(tmp_path), tmp_path / "out.kicad_pcb",
+                         nets=["GND"], plane_layers=["B.Cu"])
+    assert not res.ok
+
+
+def test_route_planes_old_krt_needs_no_summary(tmp_path, monkeypatch):
+    # 0.15.x route_planes.py never prints JSON_SUMMARY — an exit-0 run with
+    # no summary line is an honest success there (version-sniffed, same
+    # pattern as the diff-pair polarity CLI drift).
+    b = _backend(tmp_path, planes_vintage="old")
+    _patch_run(monkeypatch, [], stdout="Output written\n", returncode=0)
+    res = b.route_planes(_src(tmp_path), tmp_path / "out.kicad_pcb",
+                         nets=["GND"], plane_layers=["B.Cu"])
+    assert res.ok
+    assert res.stats["summary"] is None
+
+
+def test_route_planes_stats_from_summary(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    _patch_run(monkeypatch, [])
+    res = b.route_planes(_src(tmp_path), tmp_path / "out.kicad_pcb",
+                         nets=["GND"], plane_layers=["B.Cu"])
+    assert res.stats["min_clearance_used"] == 0.2
+    assert res.stats["intentional_edge_band_nets"] == ["GND"]
+    assert res.stats["nets"] == ["GND"]
+    assert res.stats["plane_layers"] == ["B.Cu"]
+
+
+def test_route_planes_missing_script_fails_cleanly(tmp_path):
+    b = _backend(tmp_path, with_planes=False)
+    res = b.route_planes(_src(tmp_path), tmp_path / "out.kicad_pcb",
+                         nets=["GND"], plane_layers=["B.Cu"])
+    assert not res.ok
+    assert "route_planes.py missing" in (res.reason or "")
+
+
+# --- backend: repair_planes --------------------------------------------------
+
+def test_repair_planes_cmd_defaults(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    calls: list = []
+    _patch_run(monkeypatch, calls, stdout=_REPAIR_STDOUT)
+    res = b.repair_planes(_src(tmp_path), tmp_path / "out.kicad_pcb")
+    assert res.ok
+    (cmd,) = calls
+    assert cmd[1].endswith("route_disconnected_planes.py")
+    assert "--overwrite" in cmd and "--verbose" in cmd
+    # Omitted nets/plane-layers ⇒ KRT auto-detects every net/layer with
+    # zones; pad repair stays at its default (on) with no negating flag.
+    for absent in ("--nets", "--plane-layers", "--no-repair-pads",
+                   "--max-track-width", "--min-track-width", "--via-size",
+                   "--zone-clearance", "--grid-step"):
+        assert absent not in cmd
+    assert res.stats["total_routes"] == 3
+    assert res.stats["total_regions"] == 2
+
+
+def test_repair_planes_cmd_full_options(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    calls: list = []
+    _patch_run(monkeypatch, calls, stdout=_REPAIR_STDOUT)
+    b.repair_planes(
+        _src(tmp_path), tmp_path / "out.kicad_pcb",
+        nets=["GND"], plane_layers=["In1.Cu"],
+        options={"clearance": 0.2, "track_width": 0.3,
+                 "max_track_width": 1.5, "min_track_width": 0.15,
+                 "via_size": 0.5, "via_drill": 0.3, "zone_clearance": 0.25,
+                 "grid_step": 0.05, "board_edge_clearance": 0.4,
+                 "repair_pads": False})
+    (cmd,) = calls
+    assert cmd[cmd.index("--nets") + 1] == "GND"
+    assert cmd[cmd.index("--plane-layers") + 1] == "In1.Cu"
+    assert cmd[cmd.index("--max-track-width") + 1] == "1.5"
+    assert cmd[cmd.index("--min-track-width") + 1] == "0.15"
+    assert cmd[cmd.index("--board-edge-clearance") + 1] == "0.4"
+    assert "--no-repair-pads" in cmd
+
+
+def test_repair_planes_missing_script_fails_cleanly(tmp_path):
+    b = _backend(tmp_path, with_repair=False)
+    res = b.repair_planes(_src(tmp_path), tmp_path / "out.kicad_pcb")
+    assert not res.ok
+    assert "route_disconnected_planes.py missing" in (res.reason or "")
+
+
+# --- backend: stitch_planes --------------------------------------------------
+
+def test_stitch_planes_cmd_defaults(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    out = tmp_path / "out.kicad_pcb"
+    calls: list = []
+    _patch_run(monkeypatch, calls, stdout=_STITCH_STDOUT)
+    res = b.stitch_planes(_src(tmp_path), out)
+    assert res.ok
+    (cmd,) = calls
+    assert cmd[1].endswith("stitch_planes.py")
+    # No --overwrite in stitch_planes.py's CLI: input/output positionals,
+    # in == out stitches the copy in place.
+    assert cmd[2] == str(out) and cmd[3] == str(out)
+    assert "--overwrite" not in cmd
+    assert "--verbose" in cmd
+    for absent in ("--clearance", "--track-width", "--via-size", "--via-drill",
+                   "--hole-to-hole-clearance", "--grid-step"):
+        assert absent not in cmd
+
+
+def test_stitch_planes_cmd_full_options(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    calls: list = []
+    _patch_run(monkeypatch, calls, stdout=_STITCH_STDOUT)
+    b.stitch_planes(
+        _src(tmp_path), tmp_path / "out.kicad_pcb",
+        options={"clearance": 0.15, "track_width": 0.15, "via_size": 0.45,
+                 "via_drill": 0.25, "hole_to_hole_clearance": 0.3,
+                 "grid_step": 0.05})
+    (cmd,) = calls
+    assert cmd[cmd.index("--clearance") + 1] == "0.15"
+    assert cmd[cmd.index("--track-width") + 1] == "0.15"
+    assert cmd[cmd.index("--via-size") + 1] == "0.45"
+    assert cmd[cmd.index("--via-drill") + 1] == "0.25"
+    assert cmd[cmd.index("--hole-to-hole-clearance") + 1] == "0.3"
+    assert cmd[cmd.index("--grid-step") + 1] == "0.05"
+
+
+def test_stitch_planes_netclass_autoread(tmp_path, monkeypatch):
+    # stitch_planes.py's own CLI defaults (0.15/0.15) are NOT board-derived;
+    # the backend keeps it consistent with the other methods by reading the
+    # board's netclass when the caller didn't choose.
+    b = _backend(tmp_path)
+    src = _src(tmp_path)
+    (tmp_path / "in.kicad_pro").write_text(json.dumps({
+        "net_settings": {"classes": [{
+            "name": "Default", "clearance": 0.2, "track_width": 0.25}]}}))
+    calls: list = []
+    _patch_run(monkeypatch, calls, stdout=_STITCH_STDOUT)
+    b.stitch_planes(src, tmp_path / "out.kicad_pcb")
+    (cmd,) = calls
+    assert cmd[cmd.index("--clearance") + 1] == "0.2"
+    assert cmd[cmd.index("--track-width") + 1] == "0.25"
+
+
+def test_stitch_planes_parses_stitch_summary(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    _patch_run(monkeypatch, [], stdout=_STITCH_STDOUT)
+    res = b.stitch_planes(_src(tmp_path), tmp_path / "out.kicad_pcb")
+    assert res.stats["pours"] == 2
+    assert res.stats["plane_nets"] == ["GND", "VCC"]
+    assert res.stats["vias"] == 5
+    assert res.stats["traces"] == 4
+    assert res.stats["pads_needing_vias"] == 6
+    assert res.stats["escaped_pads"] == 1
+    assert res.stats["escape_vias"] == 1
+    assert res.stats["summary"]["total_time"] == 1.2
+
+
+def test_stitch_planes_missing_script_fails_cleanly(tmp_path):
+    b = _backend(tmp_path, with_stitch=False)
+    res = b.stitch_planes(_src(tmp_path), tmp_path / "out.kicad_pcb")
+    assert not res.ok
+    assert "stitch_planes.py missing" in (res.reason or "")
+    # SR-1609: upstream never shipped it; the pinned fork line carries it, so the
+    # advice is to provision the pinned submodule, not an upstream checkout.
+    assert "SR-1609" not in res.reason and "provision_krt.py" in res.reason
+
+
+# --- backend: route_pcb --stitch-planes pass-through -------------------------
+
+def test_route_pcb_stitch_planes_flag(tmp_path, monkeypatch):
+    b = _backend(tmp_path)
+    calls: list = []
+    _patch_run(monkeypatch, calls,
+               stdout='JSON_SUMMARY: {"routed_single": [], '
+                      '"failed_single": []}\n')
+    b.route_pcb(_src(tmp_path), tmp_path / "out.kicad_pcb")
+    assert "--stitch-planes" not in calls[0]  # strictly opt-in
+    b.route_pcb(_src(tmp_path), tmp_path / "out2.kicad_pcb",
+                options={"stitch_planes": True})
+    assert "--stitch-planes" in calls[1]
+
+
+def test_route_pcb_stitch_planes_refused_with_neither_flag_nor_script(tmp_path, monkeypatch):
+    """SR-1609: upstream 0.22's route.py has no --stitch-planes (an argparse hard
+    error if passed). With no standalone stitch_planes.py either, refuse by name
+    before the copy."""
+    b = _backend(tmp_path, route_stitch_flag=False, with_stitch=False)
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    out = tmp_path / "out.kicad_pcb"
+    res = b.route_pcb(_src(tmp_path), out, options={"stitch_planes": True})
+    assert res.ok is False
+    assert "stitch_planes.py" in res.reason and "SR-1609" not in res.reason
+    assert calls == [] and not out.exists()
+
+
+def test_route_pcb_stitch_planes_runs_post_route_on_the_pinned_fork(tmp_path, monkeypatch):
+    """SR-1609: the pinned fork line carries stitch_planes.py but its route.py has
+    no --stitch-planes, so the option is served as a stitch pass after the route."""
+    b = _backend(tmp_path, route_stitch_flag=False, with_stitch=True)
+    calls: list = []
+    _patch_run(monkeypatch, calls,
+               stdout='JSON_SUMMARY: {"routed_single": [], "failed_single": []}\n'
+                      'STITCH_SUMMARY: {"vias": 2, "traces": 1, "pours": 3}\n')
+    res = b.route_pcb(_src(tmp_path), tmp_path / "out.kicad_pcb",
+                      options={"stitch_planes": True})
+    assert res.ok, res.reason
+    route_cmd, stitch_cmd = calls[0], calls[1]
+    assert "--stitch-planes" not in route_cmd
+    assert any(str(c).endswith("stitch_planes.py") for c in stitch_cmd)
+    assert "stitch_planes" in res.stats and "ok" in res.stats["stitch_planes"]
+
+
+# --- wrapper orchestration (fake backend + fake cli) ------------------------
+
+class _FakeBackend:
+    """Scriptable plane backend: records calls, writes marker boards."""
+
+    name = "fake-krt"
+
+    def __init__(self, *, available=(True, ""), ok=True):
+        self._available = available
+        self._ok = ok
+        self.calls: list = []
+
+    def available(self):
+        return self._available
+
+    def _result(self, pcb_out, marker, stats):
+        if self._ok:
+            Path(pcb_out).write_text(marker)
+        return AutorouterResult(
+            ok=self._ok, backend=self.name, pcb_out=Path(pcb_out),
+            stats=stats, reason=None if self._ok else "plane tool failed")
+
+    def route_planes(self, pcb_in, pcb_out, *, nets, plane_layers,
+                     options=None, timeout_s=0):
+        self.calls.append({"method": "route_planes", "nets": nets,
+                           "plane_layers": plane_layers, "options": options})
+        return self._result(pcb_out, "(kicad_pcb poured)", {
+            "nets": nets, "plane_layers": plane_layers,
+            "min_clearance_used": 0.2, "intentional_edge_band_nets": []})
+
+    def repair_planes(self, pcb_in, pcb_out, *, nets=None, plane_layers=None,
+                      options=None, timeout_s=0):
+        self.calls.append({"method": "repair_planes", "nets": nets,
+                           "plane_layers": plane_layers, "options": options})
+        return self._result(pcb_out, "(kicad_pcb repaired)", {
+            "total_routes": 3, "total_regions": 2, "min_clearance_used": 0.2})
+
+    def stitch_planes(self, pcb_in, pcb_out, *, options=None, timeout_s=0):
+        self.calls.append({"method": "stitch_planes", "options": options})
+        return self._result(pcb_out, "(kicad_pcb stitched)", {
+            "pours": 2, "plane_nets": ["GND"], "vias": 5, "traces": 4,
+            "pads_needing_vias": 6, "escaped_pads": 1, "escape_vias": 1})
+
+
+class _FakeCli:
+    def __init__(self):
+        self.drc_calls: list = []
+
+    def drc(self, pcb, report_path=None, schematic_parity=True, **_kw):
+        self.drc_calls.append(Path(pcb))
+        return SimpleNamespace(report={"violations": [],
+                                       "unconnected_items": []})
+
+    def refill_zones(self, pcb, **_kw):  # pragma: no cover - pour-less fixtures
+        raise AssertionError("refill on a pour-less board")
+
+
+def _board(tmp_path: Path) -> Path:
+    pcb = tmp_path / "board.kicad_pcb"
+    pcb.write_text("(kicad_pcb)")
+    return pcb
+
+
+def test_wrapper_unavailable_backend_short_circuits(tmp_path):
+    out = pl.stitch_planes(
+        _board(tmp_path), backend=_FakeBackend(available=(False, "no krt")),
+        cli=_FakeCli())
+    assert out == {"ok": False, "backend": "fake-krt", "reason": "no krt"}
+
+
+def test_wrapper_failure_returns_reason_without_drc(tmp_path):
+    cli = _FakeCli()
+    out = pl.route_planes(_board(tmp_path), nets=["GND"],
+                          plane_layers=["B.Cu"],
+                          backend=_FakeBackend(ok=False), cli=cli)
+    assert not out["ok"]
+    assert out["reason"] == "plane tool failed"
+    assert cli.drc_calls == []  # no verify on a failed run
+    assert "pcb_out" not in out
+
+
+def test_wrapper_route_planes_forwards_and_ships(tmp_path):
+    cli = _FakeCli()
+    b = _FakeBackend()
+    out = pl.route_planes(
+        _board(tmp_path), nets=["GND"], plane_layers=["In1.Cu"],
+        clearance_mm=0.2, via_size_mm=0.5, add_gnd_vias=True,
+        gnd_via_distance_mm=1.5, power_nets=["VIN"], power_net_widths=[0.8],
+        add_teardrops=True, backend=b, cli=cli)
+    assert out["ok"]
+    (call,) = b.calls
+    assert call["nets"] == ["GND"] and call["plane_layers"] == ["In1.Cu"]
+    opts = call["options"]
+    assert opts["clearance"] == 0.2
+    assert opts["via_size"] == 0.5
+    assert opts["add_gnd_vias"] is True
+    assert opts["gnd_via_distance"] == 1.5
+    assert opts["power_nets"] == ["VIN"]
+    assert opts["power_net_widths"] == [0.8]
+    assert opts["add_teardrops"] is True
+    routed = Path(out["pcb_out"])
+    assert routed.name == "board.planes.kicad_pcb"
+    assert routed.read_text() == "(kicad_pcb poured)"
+    assert out["planes"]["min_clearance_used"] == 0.2
+    assert out["drc_delta"]["totals"]["net"] == 0
+    # before-DRC on the ORIGINAL, after-DRC on the poured copy
+    assert cli.drc_calls[0].name == "board.kicad_pcb"
+
+
+def test_wrapper_repair_planes_autodetect_default(tmp_path):
+    b = _FakeBackend()
+    out = pl.repair_planes(_board(tmp_path), backend=b, cli=_FakeCli())
+    assert out["ok"]
+    (call,) = b.calls
+    assert call["nets"] is None and call["plane_layers"] is None
+    assert call["options"]["repair_pads"] is True
+    assert Path(out["pcb_out"]).name == "board.plane_repair.kicad_pcb"
+    assert out["plane_repair"] == {"total_routes": 3, "total_regions": 2,
+                                   "min_clearance_used": 0.2}
+
+
+def test_wrapper_stitch_planes_ships_stats_block(tmp_path):
+    out = pl.stitch_planes(_board(tmp_path), via_size_mm=0.45,
+                           backend=_FakeBackend(), cli=_FakeCli())
+    assert out["ok"]
+    assert Path(out["pcb_out"]).name == "board.stitched.kicad_pcb"
+    assert out["stitch"]["vias"] == 5
+    assert out["stitch"]["plane_nets"] == ["GND"]
+
+
+def test_wrapper_verify_off_skips_drc(tmp_path):
+    cli = _FakeCli()
+    out = pl.stitch_planes(_board(tmp_path), backend=_FakeBackend(), cli=cli,
+                           verify=False)
+    assert out["ok"] and "drc_delta" not in out
+    assert cli.drc_calls == []
+
+
+def test_wrapper_ships_both_rule_sidecars(tmp_path):
+    pcb = _board(tmp_path)
+    pcb.with_suffix(".kicad_pro").write_text("{}")
+    pcb.with_suffix(".kicad_dru").write_text("(version 1)")
+    out = pl.stitch_planes(pcb, backend=_FakeBackend(), cli=_FakeCli(),
+                           verify=False)
+    routed = Path(out["pcb_out"])
+    assert Path(out["pro_out"]) == routed.with_suffix(".kicad_pro")
+    assert Path(out["dru_out"]) == routed.with_suffix(".kicad_dru")
+    assert routed.with_suffix(".kicad_dru").read_text() == "(version 1)"
+
+
+def test_wrapper_explicit_out_pcb(tmp_path):
+    dst = tmp_path / "sub" / "custom.kicad_pcb"
+    out = pl.stitch_planes(_board(tmp_path), out_pcb=dst,
+                           backend=_FakeBackend(), cli=_FakeCli(),
+                           verify=False)
+    assert Path(out["pcb_out"]) == dst.resolve()
+    assert dst.exists()
+
+
+# --- live integration (real KRT; skips when absent) -------------------------
+
+def _live_backend(*scripts: str) -> KiCadRoutingToolsBackend:
+    backend = KiCadRoutingToolsBackend()
+    ok, reason = backend.available()
+    if not ok:
+        pytest.skip(f"KRT not available: {reason}")
+    for s in scripts:
+        # SR-1567 item 3: ask the backend (flat OR py_router/py_tools layout,
+        # SR-1450), not ``dir / s`` — the flat lookup skipped these at the pinned
+        # 0.22.0 as "predates", which is backwards (SR-1609: some were dropped).
+        if backend.script(s) is None:
+            pytest.skip(f"KRT {backend.version} at {backend.dir} ships no {s} "
+                        "(flat or py_router layout) — see SR-1609")
+    return backend
+
+
+def test_stitch_planes_live_pourless_noop(tmp_path):
+    # A board with no pours must no-op clean — the property that makes the
+    # stitch pass safe to run unconditionally after a route. This also
+    # exercises the real stitch_planes.py CLI (flag drift shows up here,
+    # not in the hermetic cmd tests).
+    backend = _live_backend("stitch_planes.py")
+    from kicad_mcp.authoring.pcb_writer import build_pcb
+
+    spec = {
+        "parts": [
+            {"ref": "R1", "value": "1k", "footprint": "0603"},
+            {"ref": "R2", "value": "1k", "footprint": "0603"},
+        ],
+        "nets": [{"name": "SIG", "nodes": [["R1", "1"], ["R2", "1"]]}],
+    }
+    pcb = tmp_path / "tiny.kicad_pcb"
+    built = build_pcb(spec, pcb, place_board=True)
+    assert built["ok"]
+
+    out = pl.stitch_planes(pcb, verify=False, backend=backend,
+                           timeout_s=180.0)
+    assert out["ok"], out.get("reason")
+    assert Path(out["pcb_out"]).exists()
+    assert not out["stitch"]["pours"]  # no pours → clean no-op
+
+
+def test_route_planes_live_gnd_pour(tmp_path):
+    # Pour GND on B.Cu of a tiny two-resistor board and verify the zone
+    # materializes in the output — a real end-to-end route_planes.py run.
+    backend = _live_backend("route_planes.py")
+    from kicad_mcp.authoring.pcb_writer import build_pcb
+
+    spec = {
+        "parts": [
+            {"ref": "R1", "value": "1k", "footprint": "0603"},
+            {"ref": "R2", "value": "1k", "footprint": "0603"},
+        ],
+        "nets": [
+            {"name": "SIG", "nodes": [["R1", "1"], ["R2", "1"]]},
+            {"name": "GND", "nodes": [["R1", "2"], ["R2", "2"]]},
+        ],
+    }
+    pcb = tmp_path / "tiny.kicad_pcb"
+    built = build_pcb(spec, pcb, place_board=True)
+    assert built["ok"]
+
+    out = pl.route_planes(pcb, nets=["GND"], plane_layers=["B.Cu"],
+                          verify=False, backend=backend, timeout_s=300.0)
+    assert out["ok"], out.get("reason")
+    routed = Path(out["pcb_out"])
+    assert routed.exists()
+    txt = routed.read_text()
+    assert "(zone" in txt and '"GND"' in txt

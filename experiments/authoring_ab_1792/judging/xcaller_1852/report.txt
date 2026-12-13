@@ -1,0 +1,96 @@
+=== pcb_A_fable_vs_opus (head=opus)
+opus vs fable: opus wins 0, ties 0, fable wins 2 (of 2 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (2): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=LR]
+- b1_pair_02 rp2040_min opus vs fable: panel fable [j1=RR j2=LL j3=RR] — RIGHT has an orderly placement with the USB-C connector on the board edge, a continuous ground return plane and cleaner routing. LEFT is cro
+- b1_pair_03 afe4ch opus vs fable: panel fable [j1=RR j2=RL j3=RR] — RIGHT has a more compact, orderly placement: the op-amp channels are grouped symmetrically around U1, the ADC and regulator sit beside the H
+- b1_pair_04 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+=== pcb_A_fable_vs_sonnet (head=sonnet)
+sonnet vs fable: sonnet wins 0, ties 1, fable wins 1 (of 2 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (2): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=LR]
+- b1_pair_02 rp2040_min sonnet vs fable: panel TIE [j1=LL j2=RL j3=LR] — LEFT places the RP2040 decoupling caps right at the IC supply pins and keeps the crystal tight to the MCU. RIGHT has cleaner 45° routing, bu
+- b1_pair_03 afe4ch sonnet vs fable: panel fable [j1=RR j2=RR j3=RR] — RIGHT is the more compact, orderly layout. Its connectors sit on the board edges, routing is shorter with some 45° bends, and the regulator 
+- b1_pair_04 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+=== pcb_A_opus_vs_sonnet (head=sonnet)
+sonnet vs opus: sonnet wins 0, ties 1, opus wins 1 (of 2 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (2): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 afe4ch sonnet vs opus: panel opus [j1=RR j2=RR j3=RR] — RIGHT is compact, with both connectors on the board edge and short, direct analog paths. LEFT sprawls, routing its analog inputs in long loo
+- b1_pair_02 rp2040_min opus vs sonnet: panel TIE [j1=RR j2=LL j3=LR] — RIGHT clusters its decoupling caps tightly around the RP2040 supply pins and has a solid ground return. LEFT's decoupling caps sit farther f
+- b1_pair_03 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_04 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+=== pcb_E7_fable_vs_opus (head=opus)
+opus vs fable: opus wins 2, ties 1, fable wins 0 (of 3 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (3): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 daq_node fable vs opus: panel opus [j1=RR j2=RR j3=RL] — RIGHT sits USB-C and every connector on the board edge and clusters the analog section away from the MCU. LEFT is densely tangled, with the 
+- b1_pair_02 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_03 afe4ch opus vs fable: panel opus [j1=LL j2=LL j3=RL] — RIGHT packs parts so tightly around U1/U2 that footprints and silkscreen overlap, which risks shorts and makes it hard to build. LEFT is ord
+- b1_pair_04 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_05 rp2040_min opus vs fable: panel TIE [j1=LR j2=RR j3=LL] — LEFT keeps the RP2040 decoupling caps and crystal clustered tightly around U1 on a compact, orderly board, though its silkscreen there is cr
+- b1_pair_06 daq_node CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+=== pcb_E7_fable_vs_sonnet (head=sonnet)
+sonnet vs fable: sonnet wins 0, ties 1, fable wins 2 (of 3 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (3): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 daq_node sonnet vs fable: panel fable [j1=RR j2=RR j3=RR] — RIGHT is far more compact, with decoupling, crystal and regulator parts clustered tight around their ICs and connectors on the edges. LEFT i
+- b1_pair_02 afe4ch fable vs sonnet: panel fable [j1=LL j2=LL j3=LR] — LEFT is a more compact, orderly layout with shorter direct routing and the regulator near the host connector. RIGHT sprawls, with long cross
+- b1_pair_03 rp2040_min fable vs sonnet: panel TIE [j1=LL j2=RL j3=RR] — LEFT has a more orderly, compact placement with connectors on the edges and cleaner routing. RIGHT crowds components around U1 with heavily 
+- b1_pair_04 daq_node CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_05 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_06 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+=== pcb_E7_opus_vs_sonnet (head=sonnet)
+sonnet vs opus: sonnet wins 0, ties 1, opus wins 2 (of 3 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (3): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_02 daq_node CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_03 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_04 daq_node opus vs sonnet: panel opus [j1=LR j2=LL j3=LL] — LEFT is more compact and orderly. The USB connector, crystal and decoupling caps sit close to the MCU, and the connectors are on the board e
+- b1_pair_05 rp2040_min opus vs sonnet: panel TIE [j1=LL j2=RL j3=RL] — LEFT is a compact, orderly layout with the USB connector and headers on the board edges and the support parts clustered around the RP2040. R
+- b1_pair_06 afe4ch sonnet vs opus: panel opus [j1=RR j2=RR j3=RR] — RIGHT has an orderly, spread-out placement with wide power traces and regulator caps tight to U3. LEFT crams parts together with overlapping
+=== sch_A_fable_vs_opus (head=opus)
+opus vs fable: opus wins 0, ties 1, fable wins 1 (of 2 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (2): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_02 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_03 rp2040_min opus vs fable: panel fable [j1=RR j2=RR j3=RR] — RIGHT groups the circuit into framed functional blocks and draws real wires for the flash, crystal, status LED and GPIO headers. LEFT scatte
+- b1_pair_04 afe4ch fable vs opus: panel TIE [j1=RR j2=RL j3=LL] — RIGHT draws the BAT54S clamps cleanly and groups its blocks tidily, though it relies more on net labels than LEFT's direct wiring. LEFT's ho
+=== sch_A_fable_vs_sonnet (head=sonnet)
+sonnet vs fable: sonnet wins 0, ties 0, fable wins 2 (of 2 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (2): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 rp2040_min sonnet vs fable: panel fable [j1=RR j2=RR j3=RR] — LEFT has several text collisions: the bypass note runs into D2/GND, the ESD note into the USB_CONN labels, and the crystal and C2 labels ove
+- b1_pair_02 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_03 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_04 afe4ch sonnet vs fable: panel fable [j1=RR j2=RL j3=RR] — RIGHT wires each channel straight through (RC, clamp, gain stage, anti-alias, ADC) with little crowding. LEFT breaks short connections with 
+=== sch_A_opus_vs_sonnet (head=sonnet)
+sonnet vs opus: sonnet wins 0, ties 0, opus wins 2 (of 2 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (2): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_02 afe4ch opus vs sonnet: panel opus [j1=LL j2=LL j3=LL] — RIGHT crowds each clamp diode against its filter capacitor, so the C1–C7 refs and values and the diode pin numbers overlap one another. LEFT
+- b1_pair_03 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_04 rp2040_min opus vs sonnet: panel opus [j1=LL j2=RL j3=LL] — RIGHT has more overlaps: vertical USB_CONN labels collide with the ESD note, the bypass note runs into D2/GND, the crystal's XTAL_R and C2 t
+=== sch_E7_fable_vs_opus (head=opus)
+opus vs fable: opus wins 3, ties 0, fable wins 0 (of 3 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (3): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 rp2040_min fable vs opus: panel opus [j1=RR j2=RR j3=LR] — RIGHT reads more cleanly: USB-C and the regulator feed the RP2040 from the top-left, and the LED/resistor chains are drawn as recognisable u
+- b1_pair_02 afe4ch fable vs opus: panel opus [j1=RR j2=RL j3=RR] — LEFT has confusing connectivity and overlapping text around J1, where the AIN wires and labels collide (AIN2_RAW is drawn over another label
+- b1_pair_03 daq_node CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_04 rp2040_min CONTROL: panel TIE [j1=TL j2=TT j3=TT]
+- b1_pair_05 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_06 daq_node fable vs opus: panel opus [j1=RR j2=RR j3=RR] — LEFT has heavily congested wiring and overlapping labels around the RP2040 GPIO pins, the J3/J4 connectors and the flash/boot section, which
+=== sch_E7_fable_vs_sonnet (head=sonnet)
+sonnet vs fable: sonnet wins 0, ties 0, fable wins 3 (of 3 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (3): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 rp2040_min sonnet vs fable: panel fable [j1=RR j2=RL j3=RR] — LEFT has many overlapping, illegible labels: GPIO labels stacked vertically near the J3 wires, a cluttered USBLC6 block, overlapping USB_CON
+- b1_pair_02 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_03 daq_node CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_04 daq_node sonnet vs fable: panel fable [j1=RR j2=RR j3=RR] — LEFT has long diagonal wires crossing the sheet and passing through parts. Its op-amp blocks are scattered, with feedback resistors far from
+- b1_pair_05 afe4ch fable vs sonnet: panel fable [j1=LR j2=LL j3=LL] — LEFT has some text crowding, such as 10k values on resistor bodies and AIN2_RAW near the J1 wire. RIGHT is worse: BAT54S labels sit on the d
+- b1_pair_06 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+=== sch_E7_opus_vs_sonnet (head=sonnet)
+sonnet vs opus: sonnet wins 0, ties 0, opus wins 3 (of 3 scored pairs; judges j1, j2, j3, 2 ballots per judge per pair)
+controls (3): panel false preferences 0; per judge j1 0, j2 0, j3 0
+- b1_pair_01 daq_node sonnet vs opus: panel opus [j1=RR j2=RR j3=RR] — LEFT has long diagonal wires sweeping across the sheet and over parts, overlapping labels, and analog parts scattered far from their op-amps
+- b1_pair_02 afe4ch CONTROL: panel TIE [j1=TT j2=TT j3=TT]
+- b1_pair_03 afe4ch sonnet vs opus: panel opus [j1=RR j2=RR j3=RR] — LEFT has many text collisions (BAT54S values over diode pins, 100nF over R2, 4.7k on C10, net labels over C1 and R4) and scattered pull-ups 
+- b1_pair_04 rp2040_min CONTROL: panel TIE [j1=TT j2=TT j3=RL]
+- b1_pair_05 rp2040_min opus vs sonnet: panel opus [j1=LL j2=LL j3=LL] — LEFT is the clearer drawing. Its GPIO labels are neatly aligned to the headers, and the USB, regulator, flash and crystal blocks are each ke
+- b1_pair_06 daq_node CONTROL: panel TIE [j1=LR j2=TT j3=TT]

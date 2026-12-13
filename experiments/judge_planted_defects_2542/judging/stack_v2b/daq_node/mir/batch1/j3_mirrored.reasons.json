@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Both layouts appear identical in placement, routing on all four copper layers, via usage and silkscreen; no discernible difference in function, electrical quality or craft.",
+ "b1_pair_02": "The layouts are nearly identical, but around SW2/RUN the RIGHT board's switch pads appear isolated on F.Cu (likely unrouted), whereas LEFT shows the switch tied through R8 to the MCU with short direct traces.",
+ "b1_pair_03": "Both layouts have identical placement, stackup and essentially identical routing on every layer with no discernible functional or quality difference.",
+ "b1_pair_04": "Same placement, but RIGHT routes several signal tracks through the In1.Cu ground plane (slicing the return path), whereas LEFT keeps the inner ground plane solid and routes those nets on outer layers.",
+ "b1_pair_05": "Both layouts are effectively identical in placement, routing, layer usage and decoupling; no meaningful difference is visible.",
+ "b1_pair_06": "Both layouts have identical component placement, the same four-layer stackup, and essentially indistinguishable routing on every copper layer, with no visible difference in connectivity, decoupling, or craft.",
+ "b1_pair_07": "Layouts are otherwise identical, but LEFT's In1.Cu inner layer is completely empty (no plane/pour), so whatever net that plane carries is likely unconnected, whereas RIGHT has both inner planes filled giving a solid return/power path.",
+ "b1_pair_08": "The layouts are otherwise identical, but LEFT's In1.Cu ground plane has a rectangular void/split under the signal-dense area near the MCU/flash, breaking return paths, while RIGHT keeps a solid, uninterrupted ground plane.",
+ "b1_pair_09": "Both sides have identical placement, stackup (4-layer with two ground/power planes) and essentially the same routing; only a few trivial trace path variations near the J4 header and ADS1115 area differ, with no impact on function, decoupling, or craft.",
+ "b1_pair_10": "The two layouts are essentially identical in placement and routing; the only visible difference is the thick bottom-layer power track to J4, which runs straight into its pin on LEFT but takes an extra diagonal jog on RIGHT, giving LEFT a marginal craft edge.",
+ "b1_pair_11": "Both layouts share identical placement, stackup and essentially the same routing on every layer; only negligible track-path differences near J4, with no change in electrical quality or manufacturability.",
+ "b1_pair_12": "Both layouts have identical placement, stackup and essentially the same routing on every layer with no visible difference in connectivity, decoupling, or craft.",
+ "b1_pair_13": "Layouts are otherwise identical, but LEFT keeps the 12MHz crystal Y1 and its 15pF caps tight against the MCU, whereas RIGHT moves Y1 down toward SW2/RUN, lengthening the crystal traces and separating it from its load caps."
+}

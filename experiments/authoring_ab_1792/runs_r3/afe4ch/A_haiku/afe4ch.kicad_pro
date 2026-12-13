@@ -1,0 +1,43 @@
+(kicad_pro (version 1)
+  (project "afe4ch"
+    (name "afe4ch")
+    (revision "1.0")
+    (title "AFE4CH - 4-Channel Analog Front End")
+    (company "")
+    (date_time "2026-09-29T09:12:11.859574")
+    (layer_presets)
+    (net_settings
+      (net_classes
+        (net_class "Default"
+          (clearance 0.2)
+          (trace_width 0.25)
+          (via_dia 0.8)
+          (via_drill 0.4)
+          (uvia_dia 0.3)
+          (uvia_drill 0.1)
+        )
+        (net_class "Power"
+          (clearance 0.3)
+          (trace_width 0.5)
+          (via_dia 1.0)
+          (via_drill 0.5)
+        )
+      )
+    )
+    (pcb_plot_params
+      (copper_thickness 0.035)
+      (drill_size_selection 1)
+    )
+    (schematic_settings
+      (bus_width 12)
+      (connected_segments yes)
+      (text_offset_ratio 0.15)
+    )
+    (appearance
+      (grid_spacing 5 5)
+      (default_line_thickness 6)
+      (default_text_size 50 50)
+      (default_text_thickness 12)
+    )
+  )
+)

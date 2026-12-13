@@ -1,0 +1,48 @@
+#!/bin/sh
+# Leak gate before a push: the same check CI's `leak gate` job runs.
+#
+# Install once per clone:   git config core.hooksPath .githooks
+#
+# For each pushed ref it scans every file at the pushed commit, and what that
+# commit adds over the remote (or over the default branch, for a new branch).
+# Maintainers who hold the exact list set LEAK_GATE_DENY or point
+# LEAK_GATE_DENY_FILE at it; without it the generic rules run alone. The
+# issue-number rule asks the GitHub API for the newest number and is skipped
+# offline. Bypass in an emergency with `git push --no-verify`, and expect CI
+# to fail the same way.
+
+remote="$1"
+url="$2"
+root=$(git rev-parse --show-toplevel) || exit 1
+gate="$root/.github/leak_gate.py"
+[ -f "$gate" ] || exit 0
+py=$(command -v python3 || command -v python) || {
+    echo "pre-push: no python3 on PATH; leak gate skipped" >&2
+    exit 0
+}
+
+slug=$(printf '%s\n' "$url" | sed -n 's#.*github\.com[:/]\([^/]*/[^/]*\)$#\1#p' | sed 's#\.git$##')
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+    case "$local_sha" in *[!0]*) ;; *) continue ;; esac   # a branch deletion
+    base=""
+    case "$remote_sha" in
+        *[!0]*) git cat-file -e "$remote_sha^{commit}" 2>/dev/null && base=$remote_sha ;;
+    esac
+    if [ -z "$base" ]; then
+        default=$(git symbolic-ref -q --short "refs/remotes/$remote/HEAD" 2>/dev/null) \
+            || default="$remote/main"
+        base=$(git merge-base "$local_sha" "$default" 2>/dev/null) || base=""
+    fi
+    set -- --repo "$root" --rev "$local_sha" --offline-ok
+    [ -n "$base" ] && set -- "$@" --diff "$base"
+    [ -n "$slug" ] && set -- "$@" --max-issue-repo "$slug"
+    echo "pre-push: leak gate on $local_ref" >&2
+    "$py" -I "$gate" "$@" || status=1
+done
+
+if [ "$status" -ne 0 ]; then
+    echo "pre-push: leak gate failed; fix the lines above (see .github/leak_gate.py)" >&2
+fi
+exit $status

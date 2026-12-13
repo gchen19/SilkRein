@@ -1,0 +1,25 @@
+{
+ "project": "kicad_demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pro",
+ "sheet_file": "kicad_demos/royalblue54L_feather/sch/nPM1300.kicad_sch",
+ "sheet_name": "/nPM1300/",
+ "instance_path": "/79d06a01-15ae-4276-9cac-debde3b18a91/",
+ "carve": "sheet",
+ "refs": [
+  "C1",
+  "C11",
+  "C2",
+  "C3",
+  "C4",
+  "C5",
+  "C6",
+  "C8",
+  "D3",
+  "JP1",
+  "L1",
+  "R4",
+  "U2"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "b9fb3ee299531010e223ba08d07a2d508afd2d4238e78b7449accaee31dfac12"
+}

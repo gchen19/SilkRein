@@ -1,0 +1,1560 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>~/SilkRoute/experiments/arm_e_1814/runs/test/jetson_agx_thor_baseboard_dcdc_blk0/base/b0.kicad_sch</source>
+    <date>2026-09-29T12:18:15</date>
+    <tool>Eeschema 10.0.0</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title/>
+        <company/>
+        <rev/>
+        <date/>
+        <source>b0.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="C42">
+      <value>C_22u_25V_0805</value>
+      <footprint>antmicro-footprints:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">antmicro-footprints:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitorsmisc" part="C_22u_25V_0805" description="SMT Multilayer Ceramic Capacitor, 22uF, +/-20%, 25V, X5R, 0805 [2012 Metric]"/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0805, SMT, CAPACITOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>080fca98-b0b8-5af8-81b0-0e61ae3a58ae</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C45">
+      <value>C_22u_25V_0805</value>
+      <footprint>antmicro-footprints:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">antmicro-footprints:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitorsmisc" part="C_22u_25V_0805" description="SMT Multilayer Ceramic Capacitor, 22uF, +/-20%, 25V, X5R, 0805 [2012 Metric]"/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0805, SMT, CAPACITOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>04f60213-89aa-5b0a-80fe-e2017898c661</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C48">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>2ccdc8e3-41f2-5907-a94c-504665f36fcd</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C52">
+      <value>C_1u_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_1u_0402" description="SMD Multilayer Ceramic Capacitor, 1 µF, 10 V, 0402 [1005 Metric], ± 10%, X6S, C"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8041569a-bcbe-5ee5-897e-fc1b1c48f308</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C55">
+      <value>C_4u7_25V_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_4u7_25V_0402" description="SMD Multilayer Ceramic Capacitor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d90c6d61-c20f-549f-ab46-35b3226ad739</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C59">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>be666c00-e48f-5e19-88aa-afd9d15dc7de</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C63">
+      <value>C_22u_16V_0603</value>
+      <footprint>antmicro-footprints:C_0603_1608Metric_EIA</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0603_1608Metric_EIA</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0603" part="C_22u_16V_0603" description="SMD Multilayer Ceramic Capacitor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0603, SMT, CAPACITOR, PASSIVE, CERAMIC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e99a60f1-a4a9-53a1-9ee6-a5777a0543a9</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C66">
+      <value>C_22u_16V_0603</value>
+      <footprint>antmicro-footprints:C_0603_1608Metric_EIA</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0603_1608Metric_EIA</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0603" part="C_22u_16V_0603" description="SMD Multilayer Ceramic Capacitor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0603, SMT, CAPACITOR, PASSIVE, CERAMIC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>496ce7a6-3a05-5456-ad9a-ba25cf70c44e</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C69">
+      <value>C_22u_16V_0603</value>
+      <footprint>antmicro-footprints:C_0603_1608Metric_EIA</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0603_1608Metric_EIA</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0603" part="C_22u_16V_0603" description="SMD Multilayer Ceramic Capacitor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0603, SMT, CAPACITOR, PASSIVE, CERAMIC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>5a7d28b8-eb42-5bf0-b25a-d90de2f2d5c0</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C72">
+      <value>C_22u_16V_0603</value>
+      <footprint>antmicro-footprints:C_0603_1608Metric_EIA</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0603_1608Metric_EIA</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0603" part="C_22u_16V_0603" description="SMD Multilayer Ceramic Capacitor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0603, SMT, CAPACITOR, PASSIVE, CERAMIC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>3b04a51a-2713-5905-ae80-c3226abbaa49</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C197">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>27f6846f-f144-5fbb-9a5d-a71b3cfbbd9c</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C217">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e5045109-ce92-5c8a-baaa-b96043a2ab4d</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C267">
+      <value>C_22u_25V_0805</value>
+      <footprint>antmicro-footprints:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">antmicro-footprints:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitorsmisc" part="C_22u_25V_0805" description="SMT Multilayer Ceramic Capacitor, 22uF, +/-20%, 25V, X5R, 0805 [2012 Metric]"/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0805, SMT, CAPACITOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>b83fa496-2f5b-56c8-9815-a984dc1da1cd</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C271">
+      <value>C_22u_25V_0805</value>
+      <footprint>antmicro-footprints:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_0</field>
+        <field name="Footprint">antmicro-footprints:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitorsmisc" part="C_22u_25V_0805" description="SMT Multilayer Ceramic Capacitor, 22uF, +/-20%, 25V, X5R, 0805 [2012 Metric]"/>
+      <property name="Subsystem" value="subsystem_0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0805, SMT, CAPACITOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>9c87a737-da2e-5b1c-a44e-4739c3ca014f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C382">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>ad92e812-e748-5d49-812e-f04d4fca49c3</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C383">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>0f316f58-11cf-5bc6-9363-dbbdcf11bf75</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C384">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>f23c26d0-1f1b-57bc-ad5b-273ab4ae9952</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C387">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>353239cd-2212-5d85-adbc-48db8fd52b81</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="D8">
+      <value>PESD5Z5.0F</value>
+      <footprint>antmicro-footprints:SOD-523</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:SOD-523</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroTVSDiodes" part="PESD5Z5_0F" description="Unidirectional TVS, 30 kV,  SOD-523, 5 V, 89 pF"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="DIODE, SEMICONDUCTOR, TVS, ESD"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>31a2f8ce-6be6-5e61-8d7a-91ab6725a3b9</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="D9">
+      <value>PESD5Z5.0F</value>
+      <footprint>antmicro-footprints:SOD-523</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:SOD-523</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroTVSDiodes" part="PESD5Z5_0F" description="Unidirectional TVS, 30 kV,  SOD-523, 5 V, 89 pF"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="DIODE, SEMICONDUCTOR, TVS, ESD"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>f4f88b1e-7da4-5c06-a13b-7d8dc8f51a15</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="D62">
+      <value>PESD5Z5.0F</value>
+      <footprint>antmicro-footprints:SOD-523</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:SOD-523</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroTVSDiodes" part="PESD5Z5_0F" description="Unidirectional TVS, 30 kV,  SOD-523, 5 V, 89 pF"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="DIODE, SEMICONDUCTOR, TVS, ESD"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>ba89ecb1-da3b-58fb-a608-6564e4a85c4f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="L1">
+      <value>L_1u_20A_Bourns-SRP6050CA</value>
+      <footprint>antmicro-footprints:L_Bourns-SRP6050CA</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:L_Bourns-SRP6050CA</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroFixedInductors" part="L_1u_20A_Bourns-SRP6050CA" description="Power Inductor (SMT), 1 µH, 20 A, Shielded, 23 A, SRP6050CA"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="SMT, INDUCTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>3e500f57-308c-5bb8-a0fe-36e4e425df6b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R36">
+      <value>R_499k_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_499k_0402" description="SMD Chip Resistor, 499 kohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>879ace1e-41ab-5fca-905d-1af7c9ea1c2e</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R37">
+      <value>R_499k_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_499k_0402" description="SMD Chip Resistor, 499 kohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8a0c66ba-06a2-5c22-b190-0dfb0fed778c</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R42">
+      <value>R_200k_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_200k_0402" description="SMD Chip Resistor, 200 kohm, ± 1%, 62.5 mW, 0402 [1005 Metric], Thick Film, General Purpose"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>30cd177d-e532-5d64-bb5f-39e32b92e028</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R52">
+      <value>R_73k2_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_73k2_0402" description="SMD Chip Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a81e970f-e77b-58a3-882e-0ff421b3ea6b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R53">
+      <value>R_10k_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_10k_0402" description="SMD Chip Resistor, 10 kohm, ± 1%, 62.5 mW, 0402 [1005 Metric], Thick Film, General Purpose"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>93f6fa54-f942-5b3d-ad75-6a1dda7e2b16</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R77">
+      <value>R_0R001_0805</value>
+      <footprint>antmicro-footprints:R_0805_2012Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:R_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistorsmisc" part="R_0R001_0805" description="Current Sense Resistors - SMD MSMA, 0805 SIZE, 1/2 Watt, 1 mohm, 50 TCR MnCu Metal AEC-Q"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0805, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>ea9edb38-c05d-5945-8fc9-7b1011475db0</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R258">
+      <value>R_0R001_0805</value>
+      <footprint>antmicro-footprints:R_0805_2012Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:R_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistorsmisc" part="R_0R001_0805" description="Current Sense Resistors - SMD MSMA, 0805 SIZE, 1/2 Watt, 1 mohm, 50 TCR MnCu Metal AEC-Q"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0805, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>32207c9f-bef2-5973-9ba1-b2ec148430d6</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R314">
+      <value>R_27R_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_27R_0402" description="SMD Chip Resistor, 27 ohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>3c6b436a-a288-5873-874f-e24d47a33d3f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R315">
+      <value>R_27R_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_27R_0402" description="SMD Chip Resistor, 27 ohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d4357fd8-1918-5bfe-89ef-e5566b57f29b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R316">
+      <value>R_27R_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_27R_0402" description="SMD Chip Resistor, 27 ohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>ed30c414-d3cd-52a7-be82-9e8a95439283</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R366">
+      <value>R_0R001_0805</value>
+      <footprint>antmicro-footprints:R_0805_2012Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:R_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistorsmisc" part="R_0R001_0805" description="Current Sense Resistors - SMD MSMA, 0805 SIZE, 1/2 Watt, 1 mohm, 50 TCR MnCu Metal AEC-Q"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0805, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8c9a8054-d817-5ec3-b146-2e13714a34ec</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R367">
+      <value>R_27R_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_27R_0402" description="SMD Chip Resistor, 27 ohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>0e59f3cd-1cbb-523e-acd7-3ee368eabd92</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R368">
+      <value>R_27R_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_27R_0402" description="SMD Chip Resistor, 27 ohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>dd6a0c99-dd19-53a8-830f-81d88f9c2c81</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R369">
+      <value>R_27R_0402</value>
+      <footprint>antmicro-footprints:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_1</field>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroResistors0402" part="R_27R_0402" description="SMD Chip Resistor, 27 ohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose"/>
+      <property name="Subsystem" value="subsystem_1"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, RESISTOR, PASSIVE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8982c0ab-3ef9-5ff7-8bec-918f26ea5d64</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U12">
+      <value>SIC431AED-T1-GE3</value>
+      <footprint>antmicro-footprints:MLP44-24L_4x4x0.75mm</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:MLP44-24L_4x4x0.75mm</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroDCDCConverters" part="SIC431AED-T1-GE3" description="DC/DC Synchronous Regulator, Adjustable, 3V to 24VIn, 0.6V to 22V/24AOut, 1MHz, MLP44-24L"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="SMT, PMIC, IC, DC-DC, CONVERTER, SWITCHING, VOLTAGE"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>045f9a50-0c31-5135-9bc2-f943ea9732e2</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="26"/>
+            <pin num="22"/>
+            <pin num="1"/>
+            <pin num="19"/>
+            <pin num="21"/>
+            <pin num="20"/>
+            <pin num="15"/>
+            <pin num="12"/>
+            <pin num="14"/>
+            <pin num="23"/>
+            <pin num="24"/>
+            <pin num="9"/>
+            <pin num="8"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="7"/>
+            <pin num="28"/>
+            <pin num="11"/>
+            <pin num="10"/>
+            <pin num="18"/>
+            <pin num="17"/>
+            <pin num="16"/>
+            <pin num="25"/>
+            <pin num="4"/>
+            <pin num="13"/>
+            <pin num="3"/>
+            <pin num="27"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U50">
+      <value>INA219AIDCNR</value>
+      <footprint>antmicro-footprints:SOT-23-8</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:SOT-23-8</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroPowerMeasurement" part="INA219AIDCNR" description="Zerø-Drift, Bidirectional Current/Power Monitor With I2C Interface"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="IC, PMIC, SMT, MONITOR"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>10969906-9918-5a08-bf97-4e5da0ac4fdb</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="6"/>
+            <pin num="5"/>
+            <pin num="8"/>
+            <pin num="7"/>
+            <pin num="2"/>
+            <pin num="4"/>
+            <pin num="3"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U60">
+      <value>INA219AIDCNR</value>
+      <footprint>antmicro-footprints:SOT-23-8</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:SOT-23-8</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroPowerMeasurement" part="INA219AIDCNR" description="Zerø-Drift, Bidirectional Current/Power Monitor With I2C Interface"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="IC, PMIC, SMT, MONITOR"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>ea060bfe-7566-5d77-b0dc-abb3c4416758</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="6"/>
+            <pin num="5"/>
+            <pin num="8"/>
+            <pin num="7"/>
+            <pin num="2"/>
+            <pin num="4"/>
+            <pin num="3"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U76">
+      <value>INA219AIDCNR</value>
+      <footprint>antmicro-footprints:SOT-23-8</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:SOT-23-8</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroPowerMeasurement" part="INA219AIDCNR" description="Zerø-Drift, Bidirectional Current/Power Monitor With I2C Interface"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/b0.kicad_sch"/>
+      <property name="ki_keywords" value="IC, PMIC, SMT, MONITOR"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>790430a1-14c0-5eab-8abb-3ef28930669c</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="6"/>
+            <pin num="5"/>
+            <pin num="8"/>
+            <pin num="7"/>
+            <pin num="2"/>
+            <pin num="4"/>
+            <pin num="3"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="antmicroCapacitors0402" part="C_100n_0402">
+      <description>SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series</description>
+      <docs>https://www.murata.com/products/productdetail?partno=GRM155R61H104KE14%23</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C_100n_0402</field>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet">https://www.murata.com/products/productdetail?partno=GRM155R61H104KE14%23</field>
+        <field name="Description">SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series</field>
+        <field name="MPN">GRM155R61H104KE14D</field>
+        <field name="Manufacturer">Murata</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">100n</field>
+        <field name="Voltage">50V</field>
+        <field name="Dielectric">X5R</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroCapacitors0402" part="C_1u_0402">
+      <description>SMD Multilayer Ceramic Capacitor, 1 µF, 10 V, 0402 [1005 Metric], ± 10%, X6S, C</description>
+      <docs>https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C1005X6S1A105K050BC</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C_1u_0402</field>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet">https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C1005X6S1A105K050BC</field>
+        <field name="Description">SMD Multilayer Ceramic Capacitor, 1 µF, 10 V, 0402 [1005 Metric], ± 10%, X6S, C</field>
+        <field name="MPN">C1005X6S1A105K050BC</field>
+        <field name="Manufacturer">TDK</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">1u</field>
+        <field name="Voltage"/>
+        <field name="Dielectric"/>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroCapacitors0402" part="C_4u7_25V_0402">
+      <description>SMD Multilayer Ceramic Capacitor</description>
+      <docs>https://www.murata.com/products/productdetail?partno=GRM155C61E475ME15%23</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C_4u7_25V_0402</field>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet">https://www.murata.com/products/productdetail?partno=GRM155C61E475ME15%23</field>
+        <field name="Description">SMD Multilayer Ceramic Capacitor</field>
+        <field name="MPN">GRM155C61E475ME15J</field>
+        <field name="Manufacturer">Murata</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">4u7</field>
+        <field name="Voltage">25V</field>
+        <field name="Dielectric">X5S</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroCapacitors0603" part="C_22u_16V_0603">
+      <description>SMD Multilayer Ceramic Capacitor</description>
+      <docs>https://product.samsungsem.com/mlcc/CL10A226MO7JZN.do</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C_22u_16V_0603</field>
+        <field name="Footprint">antmicro-footprints:C_0603_1608Metric_EIA</field>
+        <field name="Datasheet">https://product.samsungsem.com/mlcc/CL10A226MO7JZN.do</field>
+        <field name="Description">SMD Multilayer Ceramic Capacitor</field>
+        <field name="MPN">CL10A226MO7JZNC</field>
+        <field name="Manufacturer">Samsung Electro-Mechanics</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">22u</field>
+        <field name="Voltage">16V</field>
+        <field name="Dielectric"/>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroCapacitorsmisc" part="C_22u_25V_0805">
+      <description>SMT Multilayer Ceramic Capacitor, 22uF, +/-20%, 25V, X5R, 0805 [2012 Metric]</description>
+      <docs>https://product.samsungsem.com/mlcc/CL21A226MAYNNN.do</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C_22u_25V_0805</field>
+        <field name="Footprint">antmicro-footprints:C_0805_2012Metric</field>
+        <field name="Datasheet">https://product.samsungsem.com/mlcc/CL21A226MAYNNN.do</field>
+        <field name="Description">SMT Multilayer Ceramic Capacitor, 22uF, +/-20%, 25V, X5R, 0805 [2012 Metric]</field>
+        <field name="MPN">CL21A226MAYNNNE</field>
+        <field name="Manufacturer">Samsung Electro-Mechanics</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">22u</field>
+        <field name="Voltage">25V</field>
+        <field name="Dielectric">X5R</field>
+        <field name="Public">False</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroDCDCConverters" part="SIC431AED-T1-GE3">
+      <description>DC/DC Synchronous Regulator, Adjustable, 3V to 24VIn, 0.6V to 22V/24AOut, 1MHz, MLP44-24L</description>
+      <docs>https://www.vishay.com/docs/74589/sic431.pdf</docs>
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">SIC431AED-T1-GE3</field>
+        <field name="Footprint">antmicro-footprints:MLP44-24L_4x4x0.75mm</field>
+        <field name="Datasheet">https://www.vishay.com/docs/74589/sic431.pdf</field>
+        <field name="Description">DC/DC Synchronous Regulator, Adjustable, 3V to 24VIn, 0.6V to 22V/24AOut, 1MHz, MLP44-24L</field>
+        <field name="Manufacturer">Vishay</field>
+        <field name="MPN">SIC431AED-T1-GE3 </field>
+        <field name="Author">Antmicro</field>
+        <field name="License">Apache-2.0</field>
+      </fields>
+      <pins>
+        <pin num="1" name="V_{IN}" type="power_in"/>
+        <pin num="2" name="V_{IN}" type="passive"/>
+        <pin num="3" name="P_{GND}" type="passive"/>
+        <pin num="4" name="P_{GND}" type="passive"/>
+        <pin num="5" name="SW" type="passive"/>
+        <pin num="6" name="SW" type="passive"/>
+        <pin num="7" name="SW" type="passive"/>
+        <pin num="8" name="SW" type="passive"/>
+        <pin num="9" name="SW" type="passive"/>
+        <pin num="10" name="GL" type="passive"/>
+        <pin num="11" name="GL" type="passive"/>
+        <pin num="12" name="V_{DRV}" type="passive"/>
+        <pin num="13" name="P_{GND}" type="power_in"/>
+        <pin num="14" name="P_{GOOD}" type="output"/>
+        <pin num="15" name="V_{DD}" type="passive"/>
+        <pin num="16" name="A_{GND}" type="power_in"/>
+        <pin num="17" name="FB" type="passive"/>
+        <pin num="18" name="V_{OUT}" type="passive"/>
+        <pin num="19" name="EN" type="input"/>
+        <pin num="20" name="MODE2" type="input"/>
+        <pin num="21" name="MODE1" type="input"/>
+        <pin num="22" name="V_{IN}" type="passive"/>
+        <pin num="23" name="BOOT" type="passive"/>
+        <pin num="24" name="PHASE" type="passive"/>
+        <pin num="25" name="A_{GND}" type="passive"/>
+        <pin num="26" name="V_{IN}" type="passive"/>
+        <pin num="27" name="P_{GND}" type="passive"/>
+        <pin num="28" name="GL" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroFixedInductors" part="L_1u_20A_Bourns-SRP6050CA">
+      <description>Power Inductor (SMT), 1 µH, 20 A, Shielded, 23 A, SRP6050CA</description>
+      <docs>https://www.bourns.com/docs/Product-Datasheets/SRP6050CA.pdf</docs>
+      <fields>
+        <field name="Reference">L</field>
+        <field name="Value">L_1u_20A_Bourns-SRP6050CA</field>
+        <field name="Footprint">antmicro-footprints:L_Bourns-SRP6050CA</field>
+        <field name="Datasheet">https://www.bourns.com/docs/Product-Datasheets/SRP6050CA.pdf</field>
+        <field name="Description">Power Inductor (SMT), 1 µH, 20 A, Shielded, 23 A, SRP6050CA</field>
+        <field name="Val">1u/20A</field>
+        <field name="Manufacturer">Bourns</field>
+        <field name="MPN">SRP6050CA-1R0M</field>
+        <field name="ISat">23 A</field>
+        <field name="IMax">20 A</field>
+        <field name="Size">6.6x6.4</field>
+        <field name="Author">Antmicro</field>
+        <field name="License">Apache-2.0</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroPowerMeasurement" part="INA219AIDCNR">
+      <description>Zerø-Drift, Bidirectional Current/Power Monitor With I2C Interface</description>
+      <docs>https://www.ti.com/lit/ds/symlink/ina219.pdf?ts=1713856455637&amp;ref_url=https%253A%252F%252Fwww.mouser.es%252F</docs>
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">INA219AIDCNR</field>
+        <field name="Footprint">antmicro-footprints:SOT-23-8</field>
+        <field name="Datasheet">https://www.ti.com/lit/ds/symlink/ina219.pdf?ts=1713856455637&amp;ref_url=https%253A%252F%252Fwww.mouser.es%252F</field>
+        <field name="Description">Zerø-Drift, Bidirectional Current/Power Monitor With I2C Interface</field>
+        <field name="Manufacturer">Texas Instruments</field>
+        <field name="MPN">INA219AIDCNR</field>
+        <field name="Author">Antmicro</field>
+        <field name="License">Apache-2.0</field>
+      </fields>
+      <pins>
+        <pin num="1" name="IN+" type="passive"/>
+        <pin num="2" name="IN-" type="passive"/>
+        <pin num="3" name="GND" type="power_in"/>
+        <pin num="4" name="V_{S}" type="power_in"/>
+        <pin num="5" name="SCL" type="open_collector"/>
+        <pin num="6" name="SDA" type="open_collector"/>
+        <pin num="7" name="A0" type="passive"/>
+        <pin num="8" name="A1" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroResistors0402" part="R_10k_0402">
+      <description>SMD Chip Resistor, 10 kohm, ± 1%, 62.5 mW, 0402 [1005 Metric], Thick Film, General Purpose</description>
+      <docs>https://www.bourns.com/docs/product-datasheets/cr.pdf</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R_10k_0402</field>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet">https://www.bourns.com/docs/product-datasheets/cr.pdf</field>
+        <field name="Description">SMD Chip Resistor, 10 kohm, ± 1%, 62.5 mW, 0402 [1005 Metric], Thick Film, General Purpose</field>
+        <field name="MPN">CR0402-FX-1002GLF</field>
+        <field name="Manufacturer">Bourns</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">10k</field>
+        <field name="Tolerance">1%</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroResistors0402" part="R_200k_0402">
+      <description>SMD Chip Resistor, 200 kohm, ± 1%, 62.5 mW, 0402 [1005 Metric], Thick Film, General Purpose</description>
+      <docs>https://www.bourns.com/docs/product-datasheets/cr.pdf</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R_200k_0402</field>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet">https://www.bourns.com/docs/product-datasheets/cr.pdf</field>
+        <field name="Description">SMD Chip Resistor, 200 kohm, ± 1%, 62.5 mW, 0402 [1005 Metric], Thick Film, General Purpose</field>
+        <field name="MPN">CR0402-FX-2003GLF</field>
+        <field name="Manufacturer">Bourns</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">200k</field>
+        <field name="Tolerance">1%</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroResistors0402" part="R_27R_0402">
+      <description>SMD Chip Resistor, 27 ohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose</description>
+      <docs>https://www.bourns.com/docs/product-datasheets/cr.pdf</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R_27R_0402</field>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet">https://www.bourns.com/docs/product-datasheets/cr.pdf</field>
+        <field name="Description">SMD Chip Resistor, 27 ohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose</field>
+        <field name="MPN">CR0402-FX-27R0GLF</field>
+        <field name="Manufacturer">Bourns</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">27R</field>
+        <field name="Tolerance">1%</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroResistors0402" part="R_499k_0402">
+      <description>SMD Chip Resistor, 499 kohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose</description>
+      <docs>https://www.mouser.com/datasheet/2/54/cr-1858361.pdf</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R_499k_0402</field>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet">https://www.mouser.com/datasheet/2/54/cr-1858361.pdf</field>
+        <field name="Description">SMD Chip Resistor, 499 kohm, ± 1%, 63 mW, 0402 [1005 Metric], Thick Film, General Purpose</field>
+        <field name="MPN">CR0402-FX-4993GLF</field>
+        <field name="Manufacturer">Bourns</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">499k</field>
+        <field name="Tolerance">1%</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroResistors0402" part="R_73k2_0402">
+      <description>SMD Chip Resistor</description>
+      <docs>https://www.bourns.com/docs/product-datasheets/cr.pdf</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R_73k2_0402</field>
+        <field name="Footprint">antmicro-footprints:R_0402_1005Metric</field>
+        <field name="Datasheet">https://www.bourns.com/docs/product-datasheets/cr.pdf</field>
+        <field name="Description">SMD Chip Resistor</field>
+        <field name="MPN">CR0402-FX-7322GLF</field>
+        <field name="Manufacturer">Bourns</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">73k2</field>
+        <field name="Tolerance">1%</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroResistorsmisc" part="R_0R001_0805">
+      <description>Current Sense Resistors - SMD MSMA, 0805 SIZE, 1/2 Watt, 1 mohm, 50 TCR MnCu Metal AEC-Q</description>
+      <docs>https://www.eaton.com/content/dam/eaton/products/electronic-components/resources/data-sheet/eaton-msma-automotive-smd-current-sense-resistor-metal-strip-data-sheet-elx1179.pdf</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R_0R001_0805</field>
+        <field name="Footprint">antmicro-footprints:R_0805_2012Metric</field>
+        <field name="Datasheet">https://www.eaton.com/content/dam/eaton/products/electronic-components/resources/data-sheet/eaton-msma-automotive-smd-current-sense-resistor-metal-strip-data-sheet-elx1179.pdf</field>
+        <field name="Description">Current Sense Resistors - SMD MSMA, 0805 SIZE, 1/2 Watt, 1 mohm, 50 TCR MnCu Metal AEC-Q</field>
+        <field name="MPN">MSMA0805R0010FSM</field>
+        <field name="Manufacturer">Eaton</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">0R001</field>
+        <field name="Tolerance">1%</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroTVSDiodes" part="PESD5Z5_0F">
+      <description>Unidirectional TVS, 30 kV,  SOD-523, 5 V, 89 pF</description>
+      <docs>https://assets.nexperia.com/documents/data-sheet/PESD5Z5_0.pdf</docs>
+      <fields>
+        <field name="Reference">D</field>
+        <field name="Value">PESD5Z5_0F</field>
+        <field name="Footprint">antmicro-footprints:SOD-523</field>
+        <field name="Datasheet">https://assets.nexperia.com/documents/data-sheet/PESD5Z5_0.pdf</field>
+        <field name="Description">Unidirectional TVS, 30 kV,  SOD-523, 5 V, 89 pF</field>
+        <field name="Manufacturer">Nexperia</field>
+        <field name="MPN">PESD5Z5.0F</field>
+        <field name="Author">Antmicro</field>
+        <field name="License">Apache-2.0</field>
+      </fields>
+      <pins>
+        <pin num="1" name="C" type="passive"/>
+        <pin num="2" name="A" type="passive"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries/>
+  <nets>
+    <net code="1" name="+3V3" class="Default">
+      <node ref="D9" pin="1" pinfunction="C_1" pintype="passive"/>
+      <node ref="R258" pin="2" pintype="passive"/>
+      <node ref="R369" pin="2" pintype="passive"/>
+    </net>
+    <net code="2" name="+5V" class="Default">
+      <node ref="D8" pin="1" pinfunction="C_1" pintype="passive"/>
+      <node ref="R368" pin="2" pintype="passive"/>
+      <node ref="R77" pin="2" pintype="passive"/>
+    </net>
+    <net code="3" name="/+3V3_AON" class="Default">
+      <node ref="C197" pin="2" pintype="passive"/>
+      <node ref="C217" pin="2" pintype="passive"/>
+      <node ref="C387" pin="2" pintype="passive"/>
+      <node ref="U50" pin="4" pinfunction="V_{S}_4" pintype="power_in"/>
+      <node ref="U50" pin="7" pinfunction="A0_7" pintype="passive"/>
+      <node ref="U60" pin="4" pinfunction="V_{S}_4" pintype="power_in"/>
+      <node ref="U76" pin="4" pinfunction="V_{S}_4" pintype="power_in"/>
+      <node ref="U76" pin="8" pinfunction="A1_8" pintype="passive"/>
+    </net>
+    <net code="4" name="/+5V_AON" class="Default">
+      <node ref="D62" pin="1" pinfunction="C_1" pintype="passive"/>
+      <node ref="R366" pin="2" pintype="passive"/>
+      <node ref="R367" pin="2" pintype="passive"/>
+    </net>
+    <net code="5" name="/5V_BOOT" class="Default">
+      <node ref="C59" pin="2" pintype="passive"/>
+      <node ref="U12" pin="23" pinfunction="BOOT_23" pintype="passive"/>
+    </net>
+    <net code="6" name="/5V_FB" class="Default">
+      <node ref="R52" pin="1" pintype="passive"/>
+      <node ref="R53" pin="2" pintype="passive"/>
+      <node ref="U12" pin="17" pinfunction="FB_17" pintype="passive"/>
+    </net>
+    <net code="7" name="/5V_MODE1" class="Default">
+      <node ref="R36" pin="1" pintype="passive"/>
+      <node ref="R37" pin="2" pintype="passive"/>
+      <node ref="U12" pin="21" pinfunction="MODE1_21" pintype="input"/>
+    </net>
+    <net code="8" name="/5V_OUT" class="Default">
+      <node ref="C63" pin="2" pintype="passive"/>
+      <node ref="C66" pin="2" pintype="passive"/>
+      <node ref="C69" pin="2" pintype="passive"/>
+      <node ref="C72" pin="2" pintype="passive"/>
+      <node ref="L1" pin="2" pintype="passive"/>
+      <node ref="R315" pin="2" pintype="passive"/>
+      <node ref="R52" pin="2" pintype="passive"/>
+      <node ref="R77" pin="1" pintype="passive"/>
+      <node ref="U12" pin="18" pinfunction="V_{OUT}_18" pintype="passive"/>
+    </net>
+    <net code="9" name="/5V_PHASE" class="Default">
+      <node ref="C59" pin="1" pintype="passive"/>
+      <node ref="U12" pin="24" pinfunction="PHASE_24" pintype="passive"/>
+    </net>
+    <net code="10" name="/5V_SW" class="Default">
+      <node ref="L1" pin="1" pintype="passive"/>
+      <node ref="U12" pin="5" pinfunction="SW_5" pintype="passive"/>
+      <node ref="U12" pin="6" pinfunction="SW_6" pintype="passive"/>
+      <node ref="U12" pin="7" pinfunction="SW_7" pintype="passive"/>
+      <node ref="U12" pin="8" pinfunction="SW_8" pintype="passive"/>
+      <node ref="U12" pin="9" pinfunction="SW_9" pintype="passive"/>
+    </net>
+    <net code="11" name="/5V_VDD" class="Default">
+      <node ref="C52" pin="2" pintype="passive"/>
+      <node ref="R36" pin="2" pintype="passive"/>
+      <node ref="U12" pin="15" pinfunction="V_{DD}_15" pintype="passive"/>
+    </net>
+    <net code="12" name="/CARRIER_PWR_ON" class="Default">
+      <node ref="U12" pin="19" pinfunction="EN_19" pintype="input"/>
+    </net>
+    <net code="13" name="/I2C_{SYS}.SCL" class="Default">
+      <node ref="U50" pin="5" pinfunction="SCL_5" pintype="open_collector"/>
+      <node ref="U60" pin="5" pinfunction="SCL_5" pintype="open_collector"/>
+      <node ref="U76" pin="5" pinfunction="SCL_5" pintype="open_collector"/>
+    </net>
+    <net code="14" name="/I2C_{SYS}.SDA" class="Default">
+      <node ref="U50" pin="6" pinfunction="SDA_6" pintype="open_collector"/>
+      <node ref="U60" pin="6" pinfunction="SDA_6" pintype="open_collector"/>
+      <node ref="U60" pin="7" pinfunction="A0_7" pintype="passive"/>
+      <node ref="U76" pin="6" pinfunction="SDA_6" pintype="open_collector"/>
+    </net>
+    <net code="15" name="/Net-(U50-IN+)" class="Default">
+      <node ref="C383" pin="2" pintype="passive"/>
+      <node ref="R315" pin="1" pintype="passive"/>
+      <node ref="U50" pin="1" pinfunction="IN+_1" pintype="passive"/>
+    </net>
+    <net code="16" name="/Net-(U50-IN-)" class="Default">
+      <node ref="C383" pin="1" pintype="passive"/>
+      <node ref="R368" pin="1" pintype="passive"/>
+      <node ref="U50" pin="2" pinfunction="IN-_2" pintype="passive"/>
+    </net>
+    <net code="17" name="/Net-(U60-IN+)" class="Default">
+      <node ref="C384" pin="2" pintype="passive"/>
+      <node ref="R316" pin="1" pintype="passive"/>
+      <node ref="U60" pin="1" pinfunction="IN+_1" pintype="passive"/>
+    </net>
+    <net code="18" name="/Net-(U60-IN-)" class="Default">
+      <node ref="C384" pin="1" pintype="passive"/>
+      <node ref="R369" pin="1" pintype="passive"/>
+      <node ref="U60" pin="2" pinfunction="IN-_2" pintype="passive"/>
+    </net>
+    <net code="19" name="/Net-(U76-IN+)" class="Default">
+      <node ref="C382" pin="2" pintype="passive"/>
+      <node ref="R314" pin="1" pintype="passive"/>
+      <node ref="U76" pin="1" pinfunction="IN+_1" pintype="passive"/>
+    </net>
+    <net code="20" name="/Net-(U76-IN-)" class="Default">
+      <node ref="C382" pin="1" pintype="passive"/>
+      <node ref="R367" pin="1" pintype="passive"/>
+      <node ref="U76" pin="2" pinfunction="IN-_2" pintype="passive"/>
+    </net>
+    <net code="21" name="GND" class="Default">
+      <node ref="C197" pin="1" pintype="passive"/>
+      <node ref="C217" pin="1" pintype="passive"/>
+      <node ref="C267" pin="1" pintype="passive"/>
+      <node ref="C271" pin="1" pintype="passive"/>
+      <node ref="C387" pin="1" pintype="passive"/>
+      <node ref="C42" pin="1" pintype="passive"/>
+      <node ref="C45" pin="1" pintype="passive"/>
+      <node ref="C48" pin="2" pintype="passive"/>
+      <node ref="C52" pin="1" pintype="passive"/>
+      <node ref="C55" pin="1" pintype="passive"/>
+      <node ref="C63" pin="1" pintype="passive"/>
+      <node ref="C66" pin="1" pintype="passive"/>
+      <node ref="C69" pin="1" pintype="passive"/>
+      <node ref="C72" pin="1" pintype="passive"/>
+      <node ref="D62" pin="2" pinfunction="A_2" pintype="passive"/>
+      <node ref="D8" pin="2" pinfunction="A_2" pintype="passive"/>
+      <node ref="D9" pin="2" pinfunction="A_2" pintype="passive"/>
+      <node ref="R37" pin="1" pintype="passive"/>
+      <node ref="R42" pin="1" pintype="passive"/>
+      <node ref="R53" pin="1" pintype="passive"/>
+      <node ref="U12" pin="13" pinfunction="P_{GND}_13" pintype="power_in"/>
+      <node ref="U12" pin="16" pinfunction="A_{GND}_16" pintype="power_in"/>
+      <node ref="U12" pin="25" pinfunction="A_{GND}_25" pintype="passive"/>
+      <node ref="U12" pin="27" pinfunction="P_{GND}_27" pintype="passive"/>
+      <node ref="U12" pin="3" pinfunction="P_{GND}_3" pintype="passive"/>
+      <node ref="U12" pin="4" pinfunction="P_{GND}_4" pintype="passive"/>
+      <node ref="U50" pin="3" pinfunction="GND_3" pintype="power_in"/>
+      <node ref="U50" pin="8" pinfunction="A1_8" pintype="passive"/>
+      <node ref="U60" pin="3" pinfunction="GND_3" pintype="power_in"/>
+      <node ref="U60" pin="8" pinfunction="A1_8" pintype="passive"/>
+      <node ref="U76" pin="3" pinfunction="GND_3" pintype="power_in"/>
+      <node ref="U76" pin="7" pinfunction="A0_7" pintype="passive"/>
+    </net>
+    <net code="22" name="Net-(R258-Pad1)" class="Default">
+      <node ref="R258" pin="1" pintype="passive"/>
+      <node ref="R316" pin="2" pintype="passive"/>
+    </net>
+    <net code="23" name="Net-(R314-Pad2)" class="Default">
+      <node ref="R314" pin="2" pintype="passive"/>
+      <node ref="R366" pin="1" pintype="passive"/>
+    </net>
+    <net code="24" name="Net-(U12-GL-Pad10)" class="Default">
+      <node ref="U12" pin="10" pinfunction="GL_10" pintype="passive"/>
+      <node ref="U12" pin="11" pinfunction="GL_11" pintype="passive"/>
+      <node ref="U12" pin="28" pinfunction="GL_28" pintype="passive"/>
+    </net>
+    <net code="25" name="Net-(U12-MODE2)" class="Default">
+      <node ref="R42" pin="2" pintype="passive"/>
+      <node ref="U12" pin="20" pinfunction="MODE2_20" pintype="input"/>
+    </net>
+    <net code="26" name="Net-(U12-V_{DRV})" class="Default">
+      <node ref="C55" pin="2" pintype="passive"/>
+      <node ref="U12" pin="12" pinfunction="V_{DRV}_12" pintype="passive"/>
+    </net>
+    <net code="27" name="VCC" class="Default">
+      <node ref="C267" pin="2" pintype="passive"/>
+      <node ref="C271" pin="2" pintype="passive"/>
+      <node ref="C42" pin="2" pintype="passive"/>
+      <node ref="C45" pin="2" pintype="passive"/>
+      <node ref="C48" pin="1" pintype="passive"/>
+      <node ref="U12" pin="1" pinfunction="V_{IN}_1" pintype="power_in"/>
+      <node ref="U12" pin="2" pinfunction="V_{IN}_2" pintype="passive"/>
+      <node ref="U12" pin="22" pinfunction="V_{IN}_22" pintype="passive"/>
+      <node ref="U12" pin="26" pinfunction="V_{IN}_26" pintype="passive"/>
+    </net>
+    <net code="28" name="unconnected-(U12-P_{GOOD}-Pad14)" class="Default">
+      <node ref="U12" pin="14" pinfunction="P_{GOOD}_14" pintype="output+no_connect"/>
+    </net>
+  </nets>
+</export>

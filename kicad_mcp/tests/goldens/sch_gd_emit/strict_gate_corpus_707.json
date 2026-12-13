@@ -1,0 +1,736 @@
+{
+ "corpus": "kicad_mcp/tests/datasets/hand_authored_references/*/spec.json",
+ "fixtures": 103,
+ "frame": "ship (build_sch engine=sch_gd: run_on_spec + final-emit-only serialize flags)",
+ "issue": 707,
+ "measured": "2026-08-15",
+ "per_fixture": {
+  "adp5052": {
+   "emit_s": 42.14,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 3,
+   "wire_on_pin": 0
+  },
+  "ams1117": {
+   "emit_s": 2.01,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "back_to_back_fet": {
+   "emit_s": 1.46,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "bias_string": {
+   "emit_s": 1.16,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "bjt_current_mirror": {
+   "emit_s": 1.54,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "boot_strap_button": {
+   "emit_s": 1.06,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "boot_strap_pulldown": {
+   "emit_s": 0.91,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "boot_strap_pullup": {
+   "emit_s": 0.87,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "bq25622": {
+   "emit_s": 284.83,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "bq25622_charger": {
+   "emit_s": 24.67,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "bus_with_third_consumer": {
+   "emit_s": 37.39,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "common_source_amp": {
+   "emit_s": 2.26,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "compensation_network": {
+   "emit_s": 1.37,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "crystal_damping_r": {
+   "emit_s": 2.68,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "crystal_load_caps": {
+   "emit_s": 6.43,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "crystal_lse_32k": {
+   "emit_s": 2.29,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "crystal_rotated": {
+   "emit_s": 3.74,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "current_source": {
+   "emit_s": 1.23,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "debug_header_bdm26": {
+   "emit_s": 31.73,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "debug_header_cortex10": {
+   "emit_s": 4.72,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "debug_header_updi3": {
+   "emit_s": 0.79,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "diff_pair_mirror": {
+   "emit_s": 9.29,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "dual_ic_star_ground": {
+   "emit_s": 3.77,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "dual_ldo_power_tree": {
+   "emit_s": 154.58,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "ferrite_bead_pi": {
+   "emit_s": 1.04,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "four_sided_chip": {
+   "emit_s": 49.7,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "hysteresis_comparator": {
+   "emit_s": 1.62,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "i2c_bidir_ports": {
+   "emit_s": 13.4,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "i2c_pullup_pair": {
+   "emit_s": 2.4,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "indicator_not_anchored": {
+   "emit_s": 6.74,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "instrumentation_amp": {
+   "emit_s": 30.11,
+   "net_merge": 0,
+   "visual_short": 2,
+   "wire_on_body": 1,
+   "wire_on_pin": 0
+  },
+  "lc_output_filter": {
+   "emit_s": 0.97,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "ldo_3v3_board": {
+   "emit_s": 7.13,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "led_bank4": {
+   "emit_s": 2.79,
+   "net_merge": 0,
+   "visual_short": 4,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "led_single_sink": {
+   "emit_s": 1.02,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "led_single_source": {
+   "emit_s": 2.29,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "level_shifter": {
+   "emit_s": 0.88,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "lm2662": {
+   "emit_s": 6.11,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "lmr33630": {
+   "emit_s": 153.95,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 1,
+   "wire_on_pin": 0
+  },
+  "lt3045": {
+   "emit_s": 18.74,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "lt8640": {
+   "emit_s": 396.37,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "lt8640s": {
+   "emit_s": 31.09,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "ltm4644": {
+   "emit_s": 294.64,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "max38641": {
+   "emit_s": 66.27,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mcu_dec_bank": {
+   "emit_s": 1.35,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mcu_decoupling_congestion": {
+   "emit_s": 2077.31,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mcu_quad_decoupling": {
+   "emit_s": 60.29,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mcu_reset_button": {
+   "emit_s": 1.19,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mcu_reset_cap_only": {
+   "emit_s": 0.89,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mcu_reset_pullup": {
+   "emit_s": 0.85,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mcu_reset_supervisor": {
+   "emit_s": 1.39,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mcu_vcap": {
+   "emit_s": 1.0,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mosfet_gate_drive": {
+   "emit_s": 6.16,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mosfet_high_side_switch": {
+   "emit_s": 1.16,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "mosfet_low_side_switch": {
+   "emit_s": 1.56,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "opamp_buffer": {
+   "emit_s": 2.41,
+   "net_merge": 0,
+   "visual_short": 2,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "opamp_difference": {
+   "emit_s": 4.71,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "opamp_differentiator": {
+   "emit_s": 3.49,
+   "net_merge": 0,
+   "visual_short": 2,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "opamp_integrator": {
+   "emit_s": 3.22,
+   "net_merge": 0,
+   "visual_short": 2,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "opamp_inverter": {
+   "emit_s": 3.64,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "opamp_inverting": {
+   "emit_s": 3.52,
+   "net_merge": 0,
+   "visual_short": 2,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "opamp_noninverting": {
+   "emit_s": 3.81,
+   "net_merge": 0,
+   "visual_short": 2,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "opamp_sallen_key": {
+   "emit_s": 2.92,
+   "net_merge": 0,
+   "visual_short": 2,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "opamp_summing": {
+   "emit_s": 16.84,
+   "net_merge": 0,
+   "visual_short": 2,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "pi_filter": {
+   "emit_s": 1.17,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "por_rc": {
+   "emit_s": 0.97,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "push_pull_output": {
+   "emit_s": 0.94,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "qspi_flash_bootsel": {
+   "emit_s": 8.48,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "qspi_flash_quad": {
+   "emit_s": 29.28,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "rc_highpass": {
+   "emit_s": 0.95,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "rc_lowpass": {
+   "emit_s": 0.89,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "rc_snubber": {
+   "emit_s": 1.65,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "regulator_with_fb_and_indicator": {
+   "emit_s": 13.06,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "same_net_doubled_wire": {
+   "emit_s": 11.28,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "series_vref": {
+   "emit_s": 1.8,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "signal_bus_crossing": {
+   "emit_s": 23.94,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "signal_chain_3block": {
+   "emit_s": 10.68,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "solar_charger_full": {
+   "emit_s": 1019.95,
+   "net_merge": 0,
+   "visual_short": 9,
+   "wire_on_body": 7,
+   "wire_on_pin": 0
+  },
+  "solar_charger_pd": {
+   "emit_s": 399.15,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 2,
+   "wire_on_pin": 0
+  },
+  "solar_mcu_display": {
+   "emit_s": 114.69,
+   "net_merge": 0,
+   "visual_short": 3,
+   "wire_on_body": 11,
+   "wire_on_pin": 0
+  },
+  "source_follower": {
+   "emit_s": 1.36,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "t_filter": {
+   "emit_s": 1.17,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "timer_555_pwm": {
+   "emit_s": 49.01,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "tl431_shunt_ref": {
+   "emit_s": 1.05,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "tlv70033": {
+   "emit_s": 9.15,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "tps25810": {
+   "emit_s": 35.84,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "tps546c23": {
+   "emit_s": 612.37,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "tps546c25": {
+   "emit_s": 599.0,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 1,
+   "wire_on_pin": 0
+  },
+  "tps56a37": {
+   "emit_s": 222.34,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "tps59124": {
+   "emit_s": 1947.89,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "tps61088": {
+   "emit_s": 435.98,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "tps61235": {
+   "emit_s": 33.46,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "tps65263": {
+   "emit_s": 42.01,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "tps7h4012": {
+   "emit_s": 1496.36,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "transimpedance_amp": {
+   "emit_s": 3.75,
+   "net_merge": 0,
+   "visual_short": 2,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "usb_front_end_c": {
+   "emit_s": 23.02,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "usb_front_end_micro": {
+   "emit_s": 6.99,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "vdda_0r_filter": {
+   "emit_s": 1.07,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "vdda_bead_filter": {
+   "emit_s": 1.01,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "vref_caps": {
+   "emit_s": 0.81,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "wheatstone_bridge": {
+   "emit_s": 0.9,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "wheatstone_bridge_rail": {
+   "emit_s": 1.54,
+   "net_merge": 0,
+   "visual_short": 0,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  },
+  "window_comparator": {
+   "emit_s": 2.36,
+   "net_merge": 0,
+   "visual_short": 1,
+   "wire_on_body": 0,
+   "wire_on_pin": 0
+  }
+ },
+ "totals": {
+  "net_merge": 0,
+  "visual_short": 45,
+  "wire_on_body": 26,
+  "wire_on_pin": 0
+ }
+}

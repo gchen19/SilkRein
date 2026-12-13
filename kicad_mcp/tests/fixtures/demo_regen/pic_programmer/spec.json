@@ -1,0 +1,1165 @@
+{
+ "parts": [
+  {
+   "ref": "C1",
+   "value": "100\u00b5F",
+   "footprint": "Capacitor_THT:CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal",
+   "symbol": "pic_programmer:CP"
+  },
+  {
+   "ref": "C2",
+   "value": "220uF",
+   "footprint": "Capacitor_THT:CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal",
+   "symbol": "pic_programmer:CP"
+  },
+  {
+   "ref": "C3",
+   "value": "22uF/25V",
+   "footprint": "Capacitor_THT:C_Axial_L12.0mm_D6.5mm_P20.00mm_Horizontal",
+   "symbol": "pic_programmer:CP"
+  },
+  {
+   "ref": "C4",
+   "value": "0",
+   "footprint": "Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm",
+   "symbol": "pic_programmer:C"
+  },
+  {
+   "ref": "C5",
+   "value": "10nF",
+   "footprint": "Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm",
+   "symbol": "pic_programmer:C"
+  },
+  {
+   "ref": "C9",
+   "value": "220nF",
+   "footprint": "Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm",
+   "symbol": "pic_programmer:C"
+  },
+  {
+   "ref": "D1",
+   "value": "1N4004",
+   "footprint": "Diode_THT:D_DO-35_SOD27_P12.70mm_Horizontal",
+   "symbol": "pic_programmer:D"
+  },
+  {
+   "ref": "D2",
+   "value": "BAT43",
+   "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+   "symbol": "pic_programmer:D_Schottky"
+  },
+  {
+   "ref": "D3",
+   "value": "BAT43",
+   "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+   "symbol": "pic_programmer:D_Schottky"
+  },
+  {
+   "ref": "D4",
+   "value": "BAT43",
+   "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+   "symbol": "pic_programmer:D_Schottky"
+  },
+  {
+   "ref": "D5",
+   "value": "BAT43",
+   "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+   "symbol": "pic_programmer:D_Schottky"
+  },
+  {
+   "ref": "D6",
+   "value": "BAT43",
+   "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+   "symbol": "pic_programmer:D_Schottky"
+  },
+  {
+   "ref": "D7",
+   "value": "BAT43",
+   "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+   "symbol": "pic_programmer:D_Schottky"
+  },
+  {
+   "ref": "D8",
+   "value": "RED-LED",
+   "footprint": "LED_THT:LED_D5.0mm",
+   "symbol": "pic_programmer:LED"
+  },
+  {
+   "ref": "D9",
+   "value": "GREEN-LED",
+   "footprint": "LED_THT:LED_D5.0mm",
+   "symbol": "pic_programmer:LED"
+  },
+  {
+   "ref": "D10",
+   "value": "SCHOTTKY",
+   "footprint": "Diode_THT:D_DO-35_SOD27_P12.70mm_Horizontal",
+   "symbol": "pic_programmer:D_Schottky"
+  },
+  {
+   "ref": "D11",
+   "value": "BAT43",
+   "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+   "symbol": "pic_programmer:D_Schottky"
+  },
+  {
+   "ref": "D12",
+   "value": "YELLOW-LED",
+   "footprint": "LED_THT:LED_D5.0mm",
+   "symbol": "pic_programmer:LED"
+  },
+  {
+   "ref": "J1",
+   "value": "DB9-FEMAL",
+   "footprint": "Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm",
+   "symbol": "pic_programmer:DB9"
+  },
+  {
+   "ref": "JP1",
+   "value": "JUMPER",
+   "footprint": "Jumper:SolderJumper-2_P1.3mm_Open_TrianglePad1.0x1.5mm",
+   "symbol": "pic_programmer:JUMPER"
+  },
+  {
+   "ref": "L1",
+   "value": "22uH",
+   "footprint": "Inductor_THT:L_Radial_D7.8mm_P5.00mm_Fastron_07HCP",
+   "symbol": "pic_programmer:INDUCTOR"
+  },
+  {
+   "ref": "P1",
+   "value": "CONN_2",
+   "footprint": "TerminalBlock_Altech:Altech_AK300_1x02_P5.00mm_45-Degree",
+   "symbol": "pic_programmer:CONN_2"
+  },
+  {
+   "ref": "Q1",
+   "value": "BC237",
+   "footprint": "footprints:TO-92",
+   "symbol": "pic_programmer:BC237"
+  },
+  {
+   "ref": "Q2",
+   "value": "BC307",
+   "footprint": "footprints:TO-92",
+   "symbol": "pic_programmer:BC307"
+  },
+  {
+   "ref": "Q3",
+   "value": "BC307",
+   "footprint": "footprints:TO-92",
+   "symbol": "pic_programmer:BC307"
+  },
+  {
+   "ref": "R1",
+   "value": "10K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R2",
+   "value": "10K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R3",
+   "value": "10K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R4",
+   "value": "10K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R5",
+   "value": "10K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R6",
+   "value": "10K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R7",
+   "value": "10K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R8",
+   "value": "1K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R9",
+   "value": "2.2K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R10",
+   "value": "5,1K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R11",
+   "value": "22K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R12",
+   "value": "470",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R13",
+   "value": "470",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R14",
+   "value": "470",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R15",
+   "value": "6.2K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R16",
+   "value": "62K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R17",
+   "value": "22K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R18",
+   "value": "220",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R19",
+   "value": "2.2K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R20",
+   "value": "2.2K",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "R21",
+   "value": "470",
+   "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+   "symbol": "pic_programmer:R"
+  },
+  {
+   "ref": "RV1",
+   "value": "1K",
+   "footprint": "footprints:RV2X4",
+   "symbol": "pic_programmer:POT"
+  },
+  {
+   "ref": "U2",
+   "value": "74HC125",
+   "footprint": "Package_DIP:DIP-14_W7.62mm_LongPads",
+   "symbol": "pic_programmer:74LS125"
+  },
+  {
+   "ref": "U3",
+   "value": "7805",
+   "footprint": "Package_TO_SOT_THT:TO-220-3_Horizontal_TabDown",
+   "symbol": "pic_programmer:7805"
+  },
+  {
+   "ref": "U4",
+   "value": "LT1373",
+   "footprint": "Package_DIP:DIP-8_W7.62mm_LongPads",
+   "symbol": "pic_programmer:LT1373"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "footprint": "Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm",
+   "symbol": "pic_programmer:C"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "footprint": "Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm",
+   "symbol": "pic_programmer:C"
+  },
+  {
+   "ref": "P2",
+   "value": "SUPP28",
+   "footprint": "Package_DIP:DIP-28_W7.62mm_Socket_LongPads",
+   "symbol": "pic_programmer:SUPP28"
+  },
+  {
+   "ref": "P3",
+   "value": "SUPP40",
+   "footprint": "footprints:40tex-Ell600",
+   "symbol": "pic_programmer:SUPP40"
+  },
+  {
+   "ref": "U1",
+   "value": "24Cxx",
+   "footprint": "Package_DIP:DIP-8_W7.62mm_Socket_LongPads",
+   "symbol": "pic_programmer:24C16"
+  },
+  {
+   "ref": "U5",
+   "value": "PIC_18_PINS",
+   "footprint": "Package_DIP:DIP-18_W7.62mm_Socket_LongPads",
+   "symbol": "pic_programmer:PIC16F54"
+  },
+  {
+   "ref": "U6",
+   "value": "PIC_8_PINS",
+   "footprint": "Package_DIP:DIP-8_W7.62mm_Socket_LongPads",
+   "symbol": "pic_programmer:PIC12C508A"
+  }
+ ],
+ "nets": [
+  {
+   "name": "CLOCK-RB6",
+   "nodes": [
+    [
+     "P2",
+     "27"
+    ],
+    [
+     "P3",
+     "39"
+    ],
+    [
+     "R13",
+     "2"
+    ],
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "U5",
+     "12"
+    ],
+    [
+     "U6",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "DATA-RB7",
+   "nodes": [
+    [
+     "P2",
+     "28"
+    ],
+    [
+     "P3",
+     "40"
+    ],
+    [
+     "R12",
+     "2"
+    ],
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "U2",
+     "12"
+    ],
+    [
+     "U5",
+     "13"
+    ],
+    [
+     "U6",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "PC-CLOCK-OUT",
+   "nodes": [
+    [
+     "J1",
+     "7"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "R6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PC-DATA-IN",
+   "nodes": [
+    [
+     "J1",
+     "8"
+    ],
+    [
+     "U2",
+     "11"
+    ]
+   ]
+  },
+  {
+   "name": "PC-DATA-OUT",
+   "nodes": [
+    [
+     "J1",
+     "4"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "R4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VPP_MCLR",
+   "nodes": [
+    [
+     "P2",
+     "1"
+    ],
+    [
+     "P3",
+     "1"
+    ],
+    [
+     "R18",
+     "2"
+    ],
+    [
+     "U5",
+     "4"
+    ],
+    [
+     "U6",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "VPP_ON",
+   "nodes": [
+    [
+     "J1",
+     "3"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "pic_sockets_VCC_PIC",
+   "nodes": [
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "JP1",
+     "2"
+    ],
+    [
+     "P2",
+     "20"
+    ],
+    [
+     "P3",
+     "11"
+    ],
+    [
+     "P3",
+     "32"
+    ],
+    [
+     "Q3",
+     "1"
+    ],
+    [
+     "R21",
+     "2"
+    ],
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "U5",
+     "14"
+    ],
+    [
+     "U6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "D12",
+     "1"
+    ],
+    [
+     "D3",
+     "2"
+    ],
+    [
+     "D5",
+     "2"
+    ],
+    [
+     "D7",
+     "2"
+    ],
+    [
+     "D8",
+     "1"
+    ],
+    [
+     "D9",
+     "1"
+    ],
+    [
+     "J1",
+     "5"
+    ],
+    [
+     "P1",
+     "1"
+    ],
+    [
+     "P2",
+     "19"
+    ],
+    [
+     "P2",
+     "8"
+    ],
+    [
+     "P3",
+     "12"
+    ],
+    [
+     "P3",
+     "31"
+    ],
+    [
+     "P3",
+     "8"
+    ],
+    [
+     "Q1",
+     "3"
+    ],
+    [
+     "R15",
+     "2"
+    ],
+    [
+     "R17",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "U2",
+     "10"
+    ],
+    [
+     "U2",
+     "13"
+    ],
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "U2",
+     "7"
+    ],
+    [
+     "U3",
+     "2"
+    ],
+    [
+     "U4",
+     "6"
+    ],
+    [
+     "U4",
+     "7"
+    ],
+    [
+     "U5",
+     "5"
+    ],
+    [
+     "U6",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(C5-Pad1)",
+   "nodes": [
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "R10",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D1-A)",
+   "nodes": [
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "P1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D1-K)",
+   "nodes": [
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "U3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D2-A)",
+   "nodes": [
+    [
+     "D2",
+     "2"
+    ],
+    [
+     "D3",
+     "1"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "U2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D4-A)",
+   "nodes": [
+    [
+     "D4",
+     "2"
+    ],
+    [
+     "D5",
+     "1"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "U2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D6-A)",
+   "nodes": [
+    [
+     "D6",
+     "2"
+    ],
+    [
+     "D7",
+     "1"
+    ],
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "U2",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D8-A)",
+   "nodes": [
+    [
+     "D8",
+     "2"
+    ],
+    [
+     "R9",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D9-A)",
+   "nodes": [
+    [
+     "D9",
+     "2"
+    ],
+    [
+     "R14",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D10-A)",
+   "nodes": [
+    [
+     "D10",
+     "2"
+    ],
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "U4",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D11-A)",
+   "nodes": [
+    [
+     "D11",
+     "2"
+    ],
+    [
+     "R19",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D11-K)",
+   "nodes": [
+    [
+     "D11",
+     "1"
+    ],
+    [
+     "Q1",
+     "1"
+    ],
+    [
+     "R11",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D12-A)",
+   "nodes": [
+    [
+     "D12",
+     "2"
+    ],
+    [
+     "R21",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(Q1-B)",
+   "nodes": [
+    [
+     "Q1",
+     "2"
+    ],
+    [
+     "R8",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(Q2-B)",
+   "nodes": [
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "Q2",
+     "2"
+    ],
+    [
+     "R11",
+     "2"
+    ],
+    [
+     "R7",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(Q2-C)",
+   "nodes": [
+    [
+     "Q2",
+     "1"
+    ],
+    [
+     "R17",
+     "1"
+    ],
+    [
+     "R18",
+     "1"
+    ],
+    [
+     "R9",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(Q3-B)",
+   "nodes": [
+    [
+     "Q3",
+     "2"
+    ],
+    [
+     "R19",
+     "2"
+    ],
+    [
+     "R20",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(R8-Pad1)",
+   "nodes": [
+    [
+     "R8",
+     "1"
+    ],
+    [
+     "U2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(R12-Pad1)",
+   "nodes": [
+    [
+     "R12",
+     "1"
+    ],
+    [
+     "U2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(R13-Pad1)",
+   "nodes": [
+    [
+     "R13",
+     "1"
+    ],
+    [
+     "U2",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(R15-Pad1)",
+   "nodes": [
+    [
+     "R15",
+     "1"
+    ],
+    [
+     "RV1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(R16-Pad1)",
+   "nodes": [
+    [
+     "R16",
+     "1"
+    ],
+    [
+     "RV1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U4-FB+)",
+   "nodes": [
+    [
+     "RV1",
+     "2"
+    ],
+    [
+     "U4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U4-Vc)",
+   "nodes": [
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "R10",
+     "1"
+    ],
+    [
+     "U4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VCC",
+   "nodes": [
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "D2",
+     "1"
+    ],
+    [
+     "D4",
+     "1"
+    ],
+    [
+     "D6",
+     "1"
+    ],
+    [
+     "JP1",
+     "1"
+    ],
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "Q3",
+     "3"
+    ],
+    [
+     "R14",
+     "1"
+    ],
+    [
+     "R20",
+     "1"
+    ],
+    [
+     "U2",
+     "14"
+    ],
+    [
+     "U3",
+     "3"
+    ],
+    [
+     "U4",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "VPP",
+   "nodes": [
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "D10",
+     "1"
+    ],
+    [
+     "Q2",
+     "3"
+    ],
+    [
+     "R16",
+     "2"
+    ],
+    [
+     "R7",
+     "1"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "layers": 2,
+  "size_mm": [
+   160.0,
+   110.0
+  ],
+  "origin_mm": [
+   0.0,
+   0.0
+  ]
+ }
+}

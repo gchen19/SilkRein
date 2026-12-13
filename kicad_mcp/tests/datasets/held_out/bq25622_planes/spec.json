@@ -1,0 +1,266 @@
+{
+  "_comment": "Extracted from bq25622_planes.kicad_pcb via pcb_to_spec (held-out generalization corpus, epic #188/#190). 12 parts, 11 named nets, 0 pinfunction pins (placement-only fidelity).",
+  "_lib_symbols": {},
+  "board": {
+    "layers": 4
+  },
+  "parts": [
+    {
+      "ref": "C6",
+      "value": "1uF",
+      "symbol": "Device:C",
+      "footprint": "R_0603"
+    },
+    {
+      "ref": "U1",
+      "value": "BQ25622RYKR",
+      "symbol": "Connector_Generic:Conn_01x18",
+      "footprint": "WQFN-HR18__RYK_TEX"
+    },
+    {
+      "ref": "C2",
+      "value": "22uF",
+      "symbol": "Device:C",
+      "footprint": "R_1206"
+    },
+    {
+      "ref": "C5",
+      "value": "22uF",
+      "symbol": "Device:C",
+      "footprint": "R_1206"
+    },
+    {
+      "ref": "C3",
+      "value": "1uF",
+      "symbol": "Device:C",
+      "footprint": "R_0603"
+    },
+    {
+      "ref": "L1",
+      "value": "2.2uH",
+      "symbol": "Device:L",
+      "footprint": "R_1206"
+    },
+    {
+      "ref": "C1",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "R_0805"
+    },
+    {
+      "ref": "R1",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402"
+    },
+    {
+      "ref": "C7",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "R_0805"
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402"
+    },
+    {
+      "ref": "C4",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "R_0805"
+    },
+    {
+      "ref": "C8",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "R_0402"
+    }
+  ],
+  "nets": [
+    {
+      "name": "BAT",
+      "nodes": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "C7",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "BTST",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "C8",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "C6",
+          "2"
+        ],
+        [
+          "U1",
+          "15"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C5",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C7",
+          "2"
+        ],
+        [
+          "C4",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "PMID",
+      "nodes": [
+        [
+          "U1",
+          "17"
+        ],
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "C1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "REGN",
+      "nodes": [
+        [
+          "C6",
+          "1"
+        ],
+        [
+          "U1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "SCL",
+      "nodes": [
+        [
+          "U1",
+          "13"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SDA",
+      "nodes": [
+        [
+          "U1",
+          "12"
+        ],
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SW",
+      "nodes": [
+        [
+          "U1",
+          "16"
+        ],
+        [
+          "L1",
+          "1"
+        ],
+        [
+          "C8",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SYS",
+      "nodes": [
+        [
+          "U1",
+          "9"
+        ],
+        [
+          "C5",
+          "1"
+        ],
+        [
+          "L1",
+          "2"
+        ],
+        [
+          "C4",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VBUS",
+      "nodes": [
+        [
+          "U1",
+          "18"
+        ],
+        [
+          "C3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VPULL",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "R2",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

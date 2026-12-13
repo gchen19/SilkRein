@@ -1,0 +1,77 @@
+{
+  "_loop_orient_trial": "#1511 — +32.0 % enclosed hot-loop area AND +0.125 side agreement (0.4375->0.5625) AND 3.8 % tighter slack, placement-bound 0->0. The corpus's best case: every axis improves.",
+  "loop_orient_trial": true,
+  "_status": "DRAFT 2026-06-16 — PROVENANCE VERIFIED against the datasheet PDF (ADI 'LT8640S/LT8643S/LT8640SA/LT8643SA' Rev D, tests/datasets/lt8640s-lt8643s-lt8640sa-lt8643sa.pdf). Pin numbers from PIN CONFIGURATION (p2) + PIN FUNCTIONS (p12-13); layout quotes verbatim from the 'Low EMI PCB Layout' section (p16-17), 'Input Capacitors' (p22) and OPERATION (p15). NO gold board / test fixture / footprint yet. For review. See design/datasheet_corpus_expansion_2026-06-16.md.",
+  "_comment": "LT8640S — 42V, 6A fully-integrated synchronous step-down (BUCK) Silent Switcher 2, 24-Lead 4mm x 4mm LQFN, exposed pad (pins 25-28) = GND. Added as the controlled A/B against lt8640.json: SAME plain-buck topology and almost the same pin family, but this is SILENT SWITCHER 2 — the fast hot-loop bypass capacitors (VIN, BST, INTVCC) are INTEGRATED INSIDE the package (p15: 'This includes the integration of ceramic capacitors into the package for VIN, BST, and INTVCC ... These caps keep all the fast AC current loops small'). So the dominant high-di/dt input loop is internal, and the part is advertised as layout-INSENSITIVE (p1: 'Eliminates PCB Layout Sensitivity' / 'reducing layout sensitivity'). Three contrasts with lt8640.json to encode: (1) ARCHETYPE — lt8640 needs the SPLIT SYMMETRIC external hot loop (two 1uF caps at VIN1/GND1 and VIN2/GND2 whose fields cancel); lt8640s puts that cancellation INSIDE the package, so the remaining external caps (two <1uF + one >=2.2uF) are EMI/ripple decouplers placed 'one on each side', NOT a field-cancellation matched pair — symmetry sensitivity is relaxed. (2) CONNECTIVITY TRAP — lt8640 exposed pad is SW; lt8640s exposed pad is GND (p2: 'EXPOSED PAD (PINS 25-28) ARE GND') — so the canonical under-IC thermal-via field here lands on GND, NOT SW, and there is no SW-pad thermal short to avoid. (3) Distinct package: laminate LQFN (4x4) vs lt8640's 3x4 QFN. This is the 'integrated / insensitive' end of the symmetric-loop archetype — the rubric must learn that an integrated-cap Silent Switcher 2 part scores well on a layout that would penalize the plain LT8640.",
+  "name": "LT8640S buck (Silent Switcher 2, integrated hot loop)",
+  "part_match": { "value_regex": "LT8640S" },
+  "_provenance": {
+    "datasheet_pdf": "tests/datasets/lt8640s-lt8643s-lt8640sa-lt8643sa.pdf — ADI 'LT8640S/LT8643S/LT8640SA/LT8643SA' Rev D.",
+    "package": "p1: 'Small 24-Lead 4mm x 4mm LQFN Package'. p2: 'LQFN PACKAGE / 24-LEAD (4mm x 4mm x 0.94mm) / JEDEC BOARD: thetaJA = 38 C/W, thetaJC(PAD) = 7 C/W ... DEMO BOARD: thetaJA = 24 C/W'. p2 order info: 'LQFN (Laminate Package with QFN Footprint)'. p2: 'The LT8640S/LT8643S/LT8640SA/LT8643SA package has the same dimensions as a standard 4mm x 4mm QFN package.'",
+    "headline_specs": "p1: '42V, 6A Synchronous Step-Down Silent Switcher 2 with 2.5uA Quiescent Current'; 'Wide Input Voltage Range: 3.4V to 42V'; 'Output Voltage Range: 0.97V to 10V (LT8640S/LT8643S)'; '6A Maximum Continuous, 7A Peak Output'; 'Adjustable and Synchronizable: 200kHz to 3MHz'. FB regulated to 0.970V (p13). No VOUT pin — output is the inductor far node, sensed via the FB divider; BIAS typically tied to VOUT (p12).",
+    "pinout": "p2 PIN CONFIGURATION + p12-13 PIN FUNCTIONS verbatim pin numbers (LT8640S/LT8640SA variant): BIAS=1, INTVCC=2, GND=3, NC=4, VIN=5, VIN=6, BST=7, SW=8, SW=9, SW=10, SW=11, SW=12, VIN=13, VIN=14, NC=15, GND=16, EN/UV=17, RT=18, CLKOUT=19, SYNC/MODE=20, TR/SS=21, GND=22 (LT8640S/LT8640SA Only; this pin is VC on the LT8643S/LT8643SA), PG=23, FB=24, EXPOSED PAD pins 25-28 = GND. p12: 'GND (Pins 3, 16, Exposed Pad Pins 25-28)'; 'VIN (Pins 5, 6, 13, 14)'; 'SW (Pins 8-12)'.",
+    "exposed_pad_is_GND": "p2: 'EXPOSED PAD (PINS 25-28) ARE GND, SHOULD BE SOLDERED TO PCB'. p12: 'GND (Pins 3, 16, Exposed Pad Pins 25-28): Ground. Place the negative terminal of the input capacitor as close to the GND pins as possible. The exposed pads should be soldered to the PCB for good thermal performance. If necessary due to manufacturing limitations Pins 25 to 28 may be left disconnected, however thermal performance will be degraded.' (CONTRAST: the plain LT8640 exposed pad is SW, not GND.)",
+    "integrated_caps_silent_switcher2": "p15 OPERATION VERBATIM: 'The \"S\" in LT8640S/LT8643S/LT8640SA/LT8643SA refers to the second generation silent switcher technology. This technology allows fast switching edges for high efficiency at high switching frequencies, while simultaneously achieving good EMI performance. This includes the integration of ceramic capacitors into the package for VIN, BST, and INTVCC (see Block Diagram). These caps keep all the fast AC current loops small, which improves EMI performance.' p1 FEATURES: 'Internal Bypass Capacitors Reduce Radiated EMI'.",
+    "layout_insensitivity": "p1 DESCRIPTION VERBATIM: 'This includes the integration of bypass capacitors to optimize all the fast current loops inside and make it easy to achieve advertised EMI performance by reducing layout sensitivity.' p1 FEATURES: 'Ultralow EMI Emissions on Any PCB' and 'Eliminates PCB Layout Sensitivity'. (This is the A/B distinction vs lt8640.json — the external hot loop is no longer field-cancellation-critical.)",
+    "external_input_caps": "p16 'Low EMI PCB Layout' VERBATIM: 'For optimal performance the LT8640S/LT8643S/LT8640SA/LT8643SA should use multiple VIN bypass capacitors. Two small <1uF capacitors can be placed as close as possible to the LT8640S/LT8643S/LT8640SA/LT8643SA, one capacitor on each side of the device (COPT1, COPT2). A third capacitor with a larger value, 2.2uF or higher, should be placed near COPT1 or COPT2.' p22 'Input Capacitors' VERBATIM: 'The VIN of the LT8640S/LT8643S/LT8640SA/LT8643SA should be bypassed with at least three ceramic capacitors for best performance. Two small ceramic capacitors of <1uF can be placed close to the part; one on each side of the device (COPT1, COPT2). These capacitors should be 0402 or 0603 in size. ... A third, larger ceramic capacitor of 2.2uF or larger should be placed close to COPT1 or COPT2.' p12 VIN function: 'These pins must be tied together and be locally bypassed with a capacitor of 2.2uF or more. Be sure to place the positive terminal of the input capacitor as close as possible to the VIN pins, and the negative capacitor terminal as close as possible to the GND pins.'",
+    "hot_loop_input": "p16 VERBATIM: 'Note that large, switched currents flow in the LT8640S/LT8643S/LT8640SA/LT8643SA VIN and GND pins and the input capacitors. The loops formed by the input capacitors should be as small as possible by placing the capacitors adjacent to the VIN and GND pins. Capacitors with small case size such as 0603 are optimal due to lowest parasitic inductance.' (Note: vs lt8640 this is a SINGLE VIN/GND loop instruction — there is no VIN1/GND1 + VIN2/GND2 split-symmetric pairing, because the field-cancellation loop is now internal.)",
+    "same_side_and_inner_plane": "p16 VERBATIM: 'The input capacitors, along with the inductor and output capacitors, should be placed on the same side of the circuit board, and their connections should be made on that layer. Place a local, unbroken ground plane under the application circuit on the layer closest to the surface layer.'",
+    "sw_bst_small_and_fb_rt_shield": "p12 SW function: 'This node should be kept small on the PCB for good performance and low EMI.' p17 VERBATIM: 'The SW and BOOST nodes should be as small as possible. Finally, keep the FB and RT nodes small so that the ground traces will shield them from the SW and BOOST nodes.' (SW and BST are aggressors; FB and RT are victims.)",
+    "gnd_thermal_vias": "p17 VERBATIM: 'The exposed pads on the bottom of the package should be soldered to the PCB to reduce thermal resistance to ambient. To keep thermal resistance low, extend the ground plane from GND as much as possible, and add thermal vias to additional ground planes within the circuit board and on the bottom side.'",
+    "fb_phase_lead": "p13 FB function VERBATIM: 'The LT8640S/LT8643S/LT8640SA/LT8643SA regulates the FB pin to 0.970V. Connect the feedback resistor divider tap to this pin. Also, connect a phase lead capacitor between FB and VOUT. Typically, this capacitor is 4.7pF to 22pF.'",
+    "demo_board_ref": "p16: 'For more detail and PCB design files refer to the Demo Board guide for the LT8640S/LT8643S/LT8640SA/LT8643SA.' p2 reports a DEMO BOARD thetaJA = 24 C/W (vs JEDEC 38 C/W) — an authoritative ADI-laid-out gold-board candidate."
+  },
+  "_pin_map_note": "pin_map maps net_role -> ONE representative IC pin; the binder resolves the NET from net_of(ic, pin). VIN (5,6,13,14) is one net; GND (3,16,22,25-28) is one net; SW (8-12) is one net. The exposed pad (25-28) is GND, NOT SW (cf. lt8640). Pin 22 is GND on the LT8640S/LT8640SA but VC on the LT8643S/LT8643SA — this recipe matches LT8640S, so 22 = GND.",
+  "pin_map": {
+    "VIN": "5",
+    "SW": "8",
+    "BST": "7",
+    "GND": "3",
+    "FB": "24",
+    "EN": "17",
+    "RT": "18",
+    "INTVCC": "2",
+    "BIAS": "1",
+    "TR/SS": "21",
+    "SYNC/MODE": "20",
+    "PG": "23"
+  },
+  "companions": [
+    { "net_role": "VIN",    "role": "decouple", "side": "near", "max_dist_mm": 0.6, "order": 0, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "VIN",    "role": "decouple", "side": "near", "max_dist_mm": 0.6, "order": 1, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "VIN",    "role": "bulk",     "side": "near", "max_dist_mm": 2.0, "order": 2, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "SW",     "role": "inductor", "side": "near", "max_dist_mm": 2.0, "side_hint": "N" },
+    { "net_role": "BST",    "role": "boot",     "side": "near", "max_dist_mm": 1.0, "side_hint": "N" },
+    { "net_role": "INTVCC", "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "S" },
+    { "net_role": "BIAS",   "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "S" },
+    { "net_role": "FB",     "role": "resistor", "side": "near", "max_dist_mm": 2.0, "order": 0, "side_hint": "SE" },
+    { "net_role": "RT",     "role": "resistor", "side": "near", "max_dist_mm": 1.5, "side_hint": "SE" }
+  ],
+  "hot_loop": ["VIN", "GND"],
+  "_hot_loop_note": "Buck hot loop is the INPUT commutation loop (input cap -> VIN -> internal high+low FETs -> GND). On Silent Switcher 2 the DOMINANT fast loop is INTERNAL — p15: VIN/BST/INTVCC bypass caps are integrated into the package and 'keep all the fast AC current loops small'. The external caps (COPT1, COPT2 + a >=2.2uF bulk) are still placed 'one on each side of the device' (p16/p22) as EMI/ripple decouplers, so VIN decouple companions are kept, but with two crucial differences vs lt8640.json: (1) NO field-cancellation matched-pair requirement — the W/E decouple companions are placed for distributed bypass, not anti-parallel field cancellation, so the rubric should NOT impose the lt8640 |area_W - area_E| symmetry penalty here; (2) symmetry sensitivity is RELAXED (p1: 'reducing layout sensitivity' / 'Eliminates PCB Layout Sensitivity'). A layout that fails the strict lt8640 symmetric-loop check can still score well on this part.",
+  "wide_nets": [
+    { "net_role": "SW",  "inner_layer": false, "width_mm": 0.4 },
+    { "net_role": "VIN", "inner_layer": false, "width_mm": 0.5 }
+  ],
+  "keepout": { "aggressor": "SW", "victims": ["FB", "RT"] },
+  "_keepout_note": "p17: 'keep the FB and RT nodes small so that the ground traces will shield them from the SW and BOOST nodes.' BOTH SW and BST are aggressors; the single-aggressor keepout schema carries SW here — add BST as a second aggressor once the schema supports a list (or a second keepout entry).",
+  "pours": [
+    { "net_role": "GND", "layers": ["In1.Cu", "B.Cu"] }
+  ],
+  "_pours_note": "p16: 'Place a local, unbroken ground plane under the application circuit on the layer closest to the surface layer' (In1.Cu), plus p17 thermal vias 'to additional ground planes within the circuit board and on the bottom side' (B.Cu). On a 2-layer build In1.Cu is N/A and this correctly degrades to B.Cu (rubric doc: 2-layer fails inner archetypes — the right verdict, not a coordinate mismatch).",
+  "_thermal_note": "UNLIKE lt8640 (exposed pad = SW), here the exposed pad (pins 25-28) is GND (p2/p12). So there is exactly ONE under-IC exposed-copper thermal role and it is on GND: the exposed pad solders to GND copper, GND plane is extended from the GND pins, and a thermal-via array sinks into inner/bottom GND planes (p17). The canonical under-IC thermal-via field here is GND — no SW-pad thermal short to avoid. This is the cleaner thermal case vs lt8640's split SW-pad-thermal + GND-pin-thermal.",
+  "local_power_pours": ["VIN"],
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["VIN", "GND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "VIN", "role": "decouple", "max_dist_mm": 0.6, "derived": "companions" },
+    { "type": "decouple", "net_role": "BST", "role": "boot", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "INTVCC", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "BIAS", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "isolation", "sensitive": "FB", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "RT", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "node_min", "net": "SW", "derived": "keepout" },
+    { "type": "path_short", "nets": ["VIN"], "derived": "wide_nets" },
+    { "type": "plane", "net": "GND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

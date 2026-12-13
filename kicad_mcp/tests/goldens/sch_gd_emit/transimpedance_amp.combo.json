@@ -1,0 +1,7 @@
+{
+  "combo": {
+    "connection_aware_orient": true,
+    "joint_power_annotation": true,
+    "port_labels": true
+  }
+}

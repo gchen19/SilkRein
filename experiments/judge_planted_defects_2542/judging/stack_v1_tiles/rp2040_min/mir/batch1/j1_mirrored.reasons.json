@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "The two layouts look the same: placement, routing, vias and pours match on every panel, so neither has a functional, electrical or craft advantage.",
+ "b1_pair_02": "The two boards are nearly identical, but RIGHT moves decoupling cap C15 away from the RP2040 into open space. It then reaches the MCU through an extra via and a long, awkward diagonal bottom-layer track. LEFT keeps C15 in the cap cluster right at the IC supply pins.",
+ "b1_pair_03": "RIGHT leaves the SW2 (RUN) switch pads and their nearby pad unconnected on F.Cu, so that net looks unrouted. LEFT routes it to the RUN line and is otherwise essentially identical.",
+ "b1_pair_04": "The two layouts look identical in placement, routing and every copper layer, so neither has a meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_05": "Both sides show the same placement, routing and vias on F.Cu and B.Cu, with no discernible difference in manufacturability, electrical layout or craft.",
+ "b1_pair_06": "The two layouts appear identical in placement, routing and layer usage, and no meaningful difference is visible between them.",
+ "b1_pair_07": "The two layouts look identical: same placement, routing, vias and pours on both layers, with no visible functional or craft difference.",
+ "b1_pair_08": "The two layouts are otherwise identical. LEFT's B.Cu ground pour ties together the ground vias and pins, giving a solid return. In RIGHT the same ground vias sit isolated with no copper joining them, so ground appears unrouted."
+}

@@ -1,0 +1,114 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "power_narrowed__one_net",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "power_narrowed__all",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "decap_far__20mm",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "clean",
+  "control": true
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "ortho_jogs__3_nets",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "xtal_far__far",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "clean",
+  "control": true
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "decap_far_open__10mm",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "extra_vias__12",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "defect",
+  "control": false
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "decap_far__20mm",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "connector_inboard__one",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "defect",
+  "control": false
+ },
+ "b1_pair_10": {
+  "batch": 1,
+  "fixture": "ortho_jogs__all_nets",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ },
+ "b1_pair_11": {
+  "batch": 1,
+  "fixture": "extra_vias__4",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "defect",
+  "control": false
+ },
+ "b1_pair_12": {
+  "batch": 1,
+  "fixture": "decap_far__5mm",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "defect",
+  "control": false
+ },
+ "b1_pair_13": {
+  "batch": 1,
+  "fixture": "xtal_far__far",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ },
+ "b1_pair_14": {
+  "batch": 1,
+  "fixture": "gnd_cut_usb__slot",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "defect",
+  "control": false
+ }
+}

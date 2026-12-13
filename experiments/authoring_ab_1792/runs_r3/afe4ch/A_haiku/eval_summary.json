@@ -1,0 +1,225 @@
+{
+ "arm_dir": "/tmp/scratch",
+ "erc": {},
+ "erc_errors": 0,
+ "sheets": 1,
+ "netlist_exact": false,
+ "netlist_missing": [
+  [
+   [
+    "C11",
+    "1"
+   ],
+   [
+    "J2",
+    "1"
+   ],
+   [
+    "U3",
+    "3"
+   ]
+  ],
+  [
+   [
+    "R10",
+    "2"
+   ],
+   [
+    "R11",
+    "1"
+   ],
+   [
+    "U1",
+    "9"
+   ]
+  ],
+  [
+   [
+    "J1",
+    "1"
+   ],
+   [
+    "R1",
+    "1"
+   ]
+  ],
+  [
+   [
+    "D1",
+    "2"
+   ],
+   [
+    "R17",
+    "2"
+   ]
+  ],
+  [
+   [
+    "C3",
+    "1"
+   ],
+   [
+    "D3",
+    "3"
+   ],
+   [
+    "R5",
+    "2"
+   ],
+   [
+    "U1",
+    "5"
+   ]
+  ],
+  [
+   [
+    "J2",
+    "4"
+   ],
+   [
+    "R19",
+    "2"
+   ],
+   [
+    "U2",
+    "10"
+   ]
+  ],
+  [
+   [
+    "C4",
+    "1"
+   ],
+   [
+    "R8",
+    "2"
+   ],
+   [
+    "U2",
+    "5"
+   ]
+  ],
+  [
+   [
+    "C8",
+    "1"
+   ],
+   [
+    "R16",
+    "2"
+   ],
+   [
+    "U2",
+    "7"
+   ]
+  ],
+  [
+   [
+    "J1",
+    "4"
+   ],
+   [
+    "R13",
+    "1"
+   ]
+  ],
+  [
+   [
+    "J2",
+    "3"
+   ],
+   [
+    "R18",
+    "2"
+   ],
+   [
+    "U2",
+    "9"
+   ]
+  ]
+ ],
+ "netlist_extra": [],
+ "footprint_mismatch": [
+  "U1",
+  "U2",
+  "U3",
+  "J1",
+  "J2",
+  "D1",
+  "R17",
+  "R18",
+  "R19",
+  "R20",
+  "C9",
+  "C10",
+  "C11",
+  "C12",
+  "R1",
+  "R2",
+  "R3",
+  "R4",
+  "C1",
+  "C2",
+  "D2",
+  "R5",
+  "R6",
+  "R7",
+  "R8",
+  "C3",
+  "C4",
+  "D3",
+  "R9",
+  "R10",
+  "R11",
+  "R12",
+  "C5",
+  "C6",
+  "D4",
+  "R13",
+  "R14",
+  "R15",
+  "R16",
+  "C7",
+  "C8",
+  "D5"
+ ],
+ "refs": 0,
+ "score_lex_nospec": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "score_kinds": {},
+ "sch_pages": [
+  "/tmp/scratch"
+ ],
+ "sch_stats": {
+  "wire": 0,
+  "label": 0,
+  "global_label": 0,
+  "hierarchical_label": 0,
+  "junction": 0,
+  "no_connect": 0,
+  "power_symbols": 0
+ },
+ "drc": {
+  "warning:lib_footprint_mismatch": 42
+ },
+ "drc_errors": 0,
+ "unconnected": 0,
+ "parity_items": 42,
+ "parity_kinds": {
+  "extra_footprint": 42
+ },
+ "board_mm": [
+  96.0,
+  76.0
+ ],
+ "board_area_mm2": 7296.0,
+ "track_mm": 0,
+ "segments": 0,
+ "vias": 0,
+ "zones": 0,
+ "pcb_render": "/tmp/scratch"
+}

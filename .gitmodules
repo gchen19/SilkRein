@@ -1,0 +1,11 @@
+[submodule "references/OLINUXINO"]
+	path = references/OLINUXINO
+	url = https://github.com/OLIMEX/OLINUXINO.git
+	shallow = true
+[submodule "references/MLX90640-Thermal-Camera"]
+	path = references/MLX90640-Thermal-Camera
+	url = https://github.com/Circuit-Digest/MLX90640-Thermal-Camera.git
+[submodule "references/KiCadRoutingTools"]
+	path = references/KiCadRoutingTools
+	url = https://github.com/gchen19/KiCadRoutingTools-silkroute.git
+	branch = silkroute

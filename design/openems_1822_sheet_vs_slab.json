@@ -1,0 +1,1232 @@
+{
+ "_board": {
+  "port": {
+   "at": [
+    6.5,
+    30.0
+   ],
+   "width_mm": 1.452761,
+   "axis": "x"
+  },
+  "params": {
+   "f0_hz": 915000000.0,
+   "eps_r": 4.4,
+   "h_mm": 0.8,
+   "height_mm": 5.0,
+   "trace_width_mm": 0.6,
+   "feed_frac": 0.25,
+   "arm_mm": 73.624,
+   "feed_arc_mm": 5.2,
+   "meander": {
+    "n_limbs": 4,
+    "amplitude_mm": 8.0
+   },
+   "gnd_len_mm": 60.0,
+   "gnd_width_mm": 90.0,
+   "edge_gap_mm": 1.0
+  },
+  "sha256": "3b996e377ff72febf4755b2bbae7d20424aa7c4904e703898af8cd28c1974560"
+ },
+ "_plan": {
+  "slab@r06": {
+   "ok": true,
+   "cells": 3718416,
+   "lines": {
+    "x": 236,
+    "y": 202,
+    "z": 78
+   },
+   "min_cell_mm": {
+    "x": 0.2,
+    "y": 0.2,
+    "z": 0.035
+   },
+   "cfl_dt_s": 1.1332833018814745e-13,
+   "z_near_board_mm": [
+    -0.41537,
+    -0.24298,
+    -0.12795,
+    -0.05121,
+    0.0,
+    0.035,
+    0.30167,
+    0.56833,
+    0.835,
+    0.87,
+    0.92121,
+    0.99795,
+    1.11298,
+    1.28537
+   ],
+   "port_z_mm": [
+    0.035,
+    0.8350000000000001
+   ],
+   "sheet_z_mm": {},
+   "resolution_mm": 0.6,
+   "sheet_z_snap": null
+  },
+  "sheet@r06": {
+   "ok": true,
+   "cells": 3718416,
+   "lines": {
+    "x": 236,
+    "y": 202,
+    "z": 78
+   },
+   "min_cell_mm": {
+    "x": 0.2,
+    "y": 0.2,
+    "z": 0.035
+   },
+   "cfl_dt_s": 1.1332833018814745e-13,
+   "z_near_board_mm": [
+    -0.41537,
+    -0.24298,
+    -0.12795,
+    -0.05121,
+    0.0,
+    0.035,
+    0.30167,
+    0.56833,
+    0.835,
+    0.87,
+    0.92121,
+    0.99795,
+    1.11298,
+    1.28537
+   ],
+   "port_z_mm": [
+    0.035,
+    0.8350000000000001
+   ],
+   "sheet_z_mm": {
+    "B.Cu": 0.035,
+    "F.Cu": 0.8350000000000001
+   },
+   "resolution_mm": 0.6,
+   "sheet_z_snap": {
+    "snapped": 1,
+    "max_drift_mm": 4.440892098500626e-15
+   }
+  },
+  "slab@r06z2": {
+   "ok": true,
+   "cells": 4147464,
+   "lines": {
+    "x": 236,
+    "y": 202,
+    "z": 87
+   },
+   "min_cell_mm": {
+    "x": 0.2,
+    "y": 0.2,
+    "z": 0.0175
+   },
+   "cfl_dt_s": 5.79318609026237e-14,
+   "z_near_board_mm": [
+    -0.32494,
+    -0.20171,
+    -0.11875,
+    -0.06291,
+    -0.02531,
+    0.0,
+    0.0175,
+    0.035,
+    0.16833,
+    0.30167,
+    0.435,
+    0.56833,
+    0.70167,
+    0.835,
+    0.8525,
+    0.87,
+    0.89531,
+    0.93291,
+    0.98875,
+    1.07171,
+    1.19494,
+    1.37799
+   ],
+   "port_z_mm": [
+    0.035,
+    0.8350000000000001
+   ],
+   "sheet_z_mm": {},
+   "resolution_mm": 0.6,
+   "sheet_z_snap": null
+  },
+  "sheet@r06z2": {
+   "ok": true,
+   "cells": 4147464,
+   "lines": {
+    "x": 236,
+    "y": 202,
+    "z": 87
+   },
+   "min_cell_mm": {
+    "x": 0.2,
+    "y": 0.2,
+    "z": 0.0175
+   },
+   "cfl_dt_s": 5.79318609026237e-14,
+   "z_near_board_mm": [
+    -0.32494,
+    -0.20171,
+    -0.11875,
+    -0.06291,
+    -0.02531,
+    0.0,
+    0.0175,
+    0.035,
+    0.16833,
+    0.30167,
+    0.435,
+    0.56833,
+    0.70167,
+    0.835,
+    0.8525,
+    0.87,
+    0.89531,
+    0.93291,
+    0.98875,
+    1.07171,
+    1.19494,
+    1.37799
+   ],
+   "port_z_mm": [
+    0.035,
+    0.8350000000000001
+   ],
+   "sheet_z_mm": {
+    "B.Cu": 0.035,
+    "F.Cu": 0.8350000000000001
+   },
+   "resolution_mm": 0.6,
+   "sheet_z_snap": {
+    "snapped": 1,
+    "max_drift_mm": 4.440892098500626e-15
+   }
+  },
+  "slab@r078": {
+   "ok": true,
+   "cells": 2352108,
+   "lines": {
+    "x": 206,
+    "y": 173,
+    "z": 66
+   },
+   "min_cell_mm": {
+    "x": 0.125,
+    "y": 0.125,
+    "z": 0.035
+   },
+   "cfl_dt_s": 1.0854709408540252e-13,
+   "z_near_board_mm": [
+    -0.40977,
+    -0.24175,
+    -0.12831,
+    -0.05171,
+    0.0,
+    0.035,
+    0.30167,
+    0.56833,
+    0.835,
+    0.87,
+    0.92171,
+    0.99831,
+    1.11175,
+    1.27977
+   ],
+   "port_z_mm": [
+    0.035,
+    0.8350000000000001
+   ],
+   "sheet_z_mm": {},
+   "resolution_mm": 0.7801000728597449,
+   "sheet_z_snap": null
+  },
+  "sheet@r078": {
+   "ok": true,
+   "cells": 2352108,
+   "lines": {
+    "x": 206,
+    "y": 173,
+    "z": 66
+   },
+   "min_cell_mm": {
+    "x": 0.125,
+    "y": 0.125,
+    "z": 0.035
+   },
+   "cfl_dt_s": 1.0854709408540252e-13,
+   "z_near_board_mm": [
+    -0.40977,
+    -0.24175,
+    -0.12831,
+    -0.05171,
+    0.0,
+    0.035,
+    0.30167,
+    0.56833,
+    0.835,
+    0.87,
+    0.92171,
+    0.99831,
+    1.11175,
+    1.27977
+   ],
+   "port_z_mm": [
+    0.035,
+    0.8350000000000001
+   ],
+   "sheet_z_mm": {
+    "B.Cu": 0.035,
+    "F.Cu": 0.8350000000000001
+   },
+   "resolution_mm": 0.7801000728597449,
+   "sheet_z_snap": {
+    "snapped": 1,
+    "max_drift_mm": 4.440892098500626e-15
+   }
+  }
+ },
+ "slab@r06": {
+  "arm": "slab@r06",
+  "model": "slab",
+  "level": "r06",
+  "ok": true,
+  "error": null,
+  "wall_s": 4022,
+  "lock_wait_s": 1838,
+  "finished": "2026-11-27T15:51:18Z",
+  "passed": false,
+  "reasons": [
+   "engine health: openEMS dropped metal_GND (Cylinder) \u2014 copper on the board that owned no cell, so the solve was not of this board and its S-parameters are not trusted (#2624)",
+   "in-band |S11| reaches -4.23 dB at 0.9232 GHz \u2014 above the declared -6.0 dB bar across 0.9059-0.9242 GHz"
+  ],
+  "in_band_max_db": -4.23,
+  "at_f0_db": -5.2,
+  "min_db": -17.51,
+  "f_min_hz": 877354285.7142857,
+  "bandwidth_at_bar_hz": 4086282.8408128023,
+  "resonance": {
+   "f_hz": 930766632.0207887,
+   "r_ohm": 243.282,
+   "kind": "im_z_anti_crossing",
+   "detuning_pct": 1.72
+  },
+  "engine_health": {
+   "parsed": true,
+   "n_samples": 184,
+   "last_timestep": 153368,
+   "final_energy_db": -44.15,
+   "min_energy_db": -44.15,
+   "tail_slope_db": -12.17,
+   "end_criteria_db": -50.0,
+   "reached_end_criteria": false,
+   "excite_timesteps": 38342,
+   "run_timesteps": 153368,
+   "excitation_covered": true,
+   "dropped_primitives": [
+    "metal_GND (Cylinder)"
+   ],
+   "conductor_fallback": {
+    "lines": 0,
+    "primitives": 0,
+    "primitive_ids": [],
+    "dimensions": [],
+    "zero_param_lines": 0,
+    "param_error_lines": 0,
+    "fell_back": false
+   },
+   "aborted": false,
+   "verdict": "ringing",
+   "healthy": true,
+   "timesteps_budget": 153368,
+   "timesteps_used_frac": 1.0,
+   "engine_s": 4005.99,
+   "engine_cells": 3718416,
+   "engine_mcells_per_s": 142.36,
+   "log_path": "/tmp/scratch"
+  },
+  "mesh": {
+   "resolution_mm": 0.6,
+   "res_bg_mm": 3.0,
+   "merge_tol_mm": 0.03,
+   "merged_lines": {
+    "x": 23,
+    "y": 16
+   },
+   "keep_lines_requested": {
+    "x": 1,
+    "y": 1
+   },
+   "keep_lines_surviving": {
+    "x": 1,
+    "y": 1
+   },
+   "merge_collapse_warnings": [],
+   "lines": {
+    "x": 236,
+    "y": 202,
+    "z": 78
+   },
+   "estimated_cells": 3718416,
+   "budget_exceeded": false,
+   "extent_mm": {
+    "x": [
+     -81.91050765027322,
+     171.91050765027322
+    ],
+    "y": [
+     -81.91050765027322,
+     156.2105076502732
+    ],
+    "z": [
+     -81.9105,
+     82.7805
+    ]
+   }
+  },
+  "loss_model": {
+   "copper": "PEC",
+   "dielectric": "lossy (constant kappa)",
+   "dielectric_model": "constant_kappa",
+   "copper_conductivity_s_per_m": null,
+   "loss_tangent": 0.02,
+   "declared_loss_tangent": 0.02,
+   "f_eval_hz": 915000000.0,
+   "lossless": false,
+   "tan_delta_profile": {
+    "model": "constant_kappa",
+    "f_eval_hz": 915000000.0,
+    "band_hz": [
+     503250000.00000006,
+     1326750000.0
+    ],
+    "tan_delta_target": 0.02,
+    "tan_delta_at": {
+     "1GHz": 0.0183
+    },
+    "tan_delta_at_band_edges": [
+     0.036364,
+     0.013793
+    ],
+    "max_err_pct": 81.8,
+    "worst_at_hz": 503250000.00000054,
+    "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'."
+   },
+   "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'.",
+   "pec_conductor": true
+  },
+  "timestep_budget": {
+   "requested": 90000,
+   "excite_timesteps": 38342,
+   "multiple": 4.0,
+   "required": 153368,
+   "used": 153368,
+   "raised": true,
+   "excite_seconds": 4.31858e-09
+  },
+  "recipe_resolution_mm": 0.6,
+  "recipe_min_gap_mm": 0.2,
+  "r_f0_ohm": 141.227,
+  "x_f0_ohm": 62.553,
+  "re_low10pct_ohm": 18.3088,
+  "sim_dir_exists": true
+ },
+ "sheet@r06": {
+  "arm": "sheet@r06",
+  "model": "sheet",
+  "level": "r06",
+  "ok": true,
+  "error": null,
+  "wall_s": 5727,
+  "lock_wait_s": 3909,
+  "finished": "2026-11-27T18:31:58Z",
+  "passed": false,
+  "reasons": [
+   "in-band |S11| reaches -4.39 dB at 0.9232 GHz \u2014 above the declared -6.0 dB bar across 0.9059-0.9242 GHz"
+  ],
+  "in_band_max_db": -4.39,
+  "at_f0_db": -5.41,
+  "min_db": -17.7,
+  "f_min_hz": 878530714.2857144,
+  "bandwidth_at_bar_hz": 5520057.992448926,
+  "resonance": {
+   "f_hz": 932151035.6550201,
+   "r_ohm": 242.227,
+   "kind": "im_z_anti_crossing",
+   "detuning_pct": 1.87
+  },
+  "engine_health": {
+   "parsed": true,
+   "n_samples": 184,
+   "last_timestep": 153368,
+   "final_energy_db": -44.32,
+   "min_energy_db": -44.32,
+   "tail_slope_db": -12.14,
+   "end_criteria_db": -50.0,
+   "reached_end_criteria": false,
+   "excite_timesteps": 38342,
+   "run_timesteps": 153368,
+   "excitation_covered": true,
+   "dropped_primitives": [],
+   "conductor_fallback": {
+    "lines": 0,
+    "primitives": 0,
+    "primitive_ids": [],
+    "dimensions": [],
+    "zero_param_lines": 0,
+    "param_error_lines": 0,
+    "fell_back": false
+   },
+   "aborted": false,
+   "verdict": "ringing",
+   "healthy": true,
+   "timesteps_budget": 153368,
+   "timesteps_used_frac": 1.0,
+   "engine_s": 5708.75,
+   "engine_cells": 3718416,
+   "engine_mcells_per_s": 99.9,
+   "log_path": "/tmp/scratch"
+  },
+  "mesh": {
+   "resolution_mm": 0.6,
+   "res_bg_mm": 3.0,
+   "merge_tol_mm": 0.03,
+   "merged_lines": {
+    "x": 23,
+    "y": 16
+   },
+   "keep_lines_requested": {
+    "x": 1,
+    "y": 1
+   },
+   "keep_lines_surviving": {
+    "x": 1,
+    "y": 1
+   },
+   "merge_collapse_warnings": [],
+   "lines": {
+    "x": 236,
+    "y": 202,
+    "z": 78
+   },
+   "estimated_cells": 3718416,
+   "budget_exceeded": false,
+   "extent_mm": {
+    "x": [
+     -81.91050765027322,
+     171.91050765027322
+    ],
+    "y": [
+     -81.91050765027322,
+     156.2105076502732
+    ],
+    "z": [
+     -81.9105,
+     82.7805
+    ]
+   },
+   "sheet_z_snap": {
+    "snapped": 1,
+    "max_drift_mm": 4.440892098500626e-15
+   }
+  },
+  "loss_model": {
+   "copper": "ConductingSheet",
+   "dielectric": "lossy (constant kappa)",
+   "dielectric_model": "constant_kappa",
+   "copper_conductivity_s_per_m": 58000000.0,
+   "loss_tangent": 0.02,
+   "declared_loss_tangent": 0.02,
+   "f_eval_hz": 915000000.0,
+   "copper_geometry": "2-D sheets (thickness is the material parameter)",
+   "copper_sheet_z_mm": {
+    "B.Cu": 0.035,
+    "F.Cu": 0.8350000000000001
+   },
+   "vias": "PEC (3-D barrels/pads/stitches; policy, #1613)",
+   "copper_sheets": {
+    "primitives": 0,
+    "planar": 0,
+    "solid": 0,
+    "solid_kinds": {}
+   },
+   "copper_engine_fallback": {
+    "primitives": 0,
+    "of": 0,
+    "lines": 0,
+    "dimensions": [],
+    "full": false
+   },
+   "conductor_caveat": "conductor = openEMS 2-D ConductingSheet on every copper layer (strip and ground both lossy; vias PEC by policy, #1613). On the 40 mm 50-ohm coupon this export path (lumped ports, export mesh) read 0.70 / 0.88 / 0.73 / 0.61x the Wheeler/Hammerstad-Jensen strip+ground loss at 1 / 2 / 5 / 10 GHz, while the simulate_microstrip rig with a lossy ground read ~1.0x (#1762) - so conductor loss here may be UNDER-stated ~1.1-1.6x (cause not isolated). The sheet is also not mesh-converged (singular edge current; ~4 % more loss per joint y/z halving on the coupon), and its behaviour at gate-scale meshes is unmeasured.",
+   "lossless": false,
+   "tan_delta_profile": {
+    "model": "constant_kappa",
+    "f_eval_hz": 915000000.0,
+    "band_hz": [
+     503250000.00000006,
+     1326750000.0
+    ],
+    "tan_delta_target": 0.02,
+    "tan_delta_at": {
+     "1GHz": 0.0183
+    },
+    "tan_delta_at_band_edges": [
+     0.036364,
+     0.013793
+    ],
+    "max_err_pct": 81.8,
+    "worst_at_hz": 503250000.00000054,
+    "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'."
+   },
+   "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'.",
+   "pec_conductor": false
+  },
+  "timestep_budget": {
+   "requested": 90000,
+   "excite_timesteps": 38342,
+   "multiple": 4.0,
+   "required": 153368,
+   "used": 153368,
+   "raised": true,
+   "excite_seconds": 4.31858e-09
+  },
+  "recipe_resolution_mm": 0.6,
+  "recipe_min_gap_mm": 0.2,
+  "r_f0_ohm": 133.584,
+  "x_f0_ohm": 61.716,
+  "re_low10pct_ohm": 17.957,
+  "sim_dir_exists": true
+ },
+ "slab@r06z2": {
+  "arm": "slab@r06z2",
+  "model": "slab",
+  "level": "r06z2",
+  "ok": true,
+  "error": null,
+  "wall_s": 21843,
+  "lock_wait_s": 7218,
+  "finished": "2026-11-28T03:42:25Z",
+  "passed": false,
+  "reasons": [
+   "engine health: openEMS dropped metal_GND (Cylinder) \u2014 copper on the board that owned no cell, so the solve was not of this board and its S-parameters are not trusted (#2624)",
+   "in-band |S11| reaches -4.42 dB at 0.9232 GHz \u2014 above the declared -6.0 dB bar across 0.9059-0.9242 GHz"
+  ],
+  "in_band_max_db": -4.42,
+  "at_f0_db": -5.55,
+  "min_db": -18.41,
+  "f_min_hz": 879707142.8571429,
+  "bandwidth_at_bar_hz": 6550936.648117185,
+  "resonance": {
+   "f_hz": 933666967.3007809,
+   "r_ohm": 251.84,
+   "kind": "im_z_anti_crossing",
+   "detuning_pct": 2.04
+  },
+  "engine_health": {
+   "parsed": true,
+   "n_samples": 167,
+   "last_timestep": 360000,
+   "final_energy_db": -39.89,
+   "min_energy_db": -39.89,
+   "tail_slope_db": -10.9,
+   "end_criteria_db": -50.0,
+   "reached_end_criteria": false,
+   "excite_timesteps": 99974,
+   "run_timesteps": 360000,
+   "excitation_covered": true,
+   "dropped_primitives": [
+    "metal_GND (Cylinder)"
+   ],
+   "conductor_fallback": {
+    "lines": 0,
+    "primitives": 0,
+    "primitive_ids": [],
+    "dimensions": [],
+    "zero_param_lines": 0,
+    "param_error_lines": 0,
+    "fell_back": false
+   },
+   "aborted": false,
+   "verdict": "ringing",
+   "healthy": true,
+   "timesteps_budget": 360000,
+   "timesteps_used_frac": 1.0,
+   "engine_s": 21834.57,
+   "engine_cells": 4147464,
+   "engine_mcells_per_s": 68.38,
+   "log_path": "/tmp/scratch"
+  },
+  "mesh": {
+   "resolution_mm": 0.6,
+   "res_bg_mm": 3.0,
+   "merge_tol_mm": 0.03,
+   "merged_lines": {
+    "x": 23,
+    "y": 16
+   },
+   "keep_lines_requested": {
+    "x": 1,
+    "y": 1
+   },
+   "keep_lines_surviving": {
+    "x": 1,
+    "y": 1
+   },
+   "merge_collapse_warnings": [],
+   "lines": {
+    "x": 236,
+    "y": 202,
+    "z": 87
+   },
+   "estimated_cells": 4147464,
+   "budget_exceeded": false,
+   "extent_mm": {
+    "x": [
+     -81.91050765027322,
+     171.91050765027322
+    ],
+    "y": [
+     -81.91050765027322,
+     156.2105076502732
+    ],
+    "z": [
+     -81.9105,
+     82.7805
+    ]
+   }
+  },
+  "loss_model": {
+   "copper": "PEC",
+   "dielectric": "lossy (constant kappa)",
+   "dielectric_model": "constant_kappa",
+   "copper_conductivity_s_per_m": null,
+   "loss_tangent": 0.02,
+   "declared_loss_tangent": 0.02,
+   "f_eval_hz": 915000000.0,
+   "lossless": false,
+   "tan_delta_profile": {
+    "model": "constant_kappa",
+    "f_eval_hz": 915000000.0,
+    "band_hz": [
+     503250000.00000006,
+     1326750000.0
+    ],
+    "tan_delta_target": 0.02,
+    "tan_delta_at": {
+     "1GHz": 0.0183
+    },
+    "tan_delta_at_band_edges": [
+     0.036364,
+     0.013793
+    ],
+    "max_err_pct": 81.8,
+    "worst_at_hz": 503250000.00000054,
+    "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'."
+   },
+   "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'.",
+   "pec_conductor": true
+  },
+  "timestep_budget": {
+   "requested": 90000,
+   "excite_timesteps": 90000,
+   "multiple": 4.0,
+   "required": 360000,
+   "used": 360000,
+   "raised": true,
+   "excite_seconds": 3.88769e-09
+  },
+  "recipe_resolution_mm": 0.6,
+  "recipe_min_gap_mm": 0.2,
+  "r_f0_ohm": 126.035,
+  "x_f0_ohm": 62.962,
+  "re_low10pct_ohm": 16.6188,
+  "sim_dir_exists": true
+ },
+ "sheet@r06z2": {
+  "arm": "sheet@r06z2",
+  "model": "sheet",
+  "level": "r06z2",
+  "ok": true,
+  "error": null,
+  "wall_s": 7407,
+  "lock_wait_s": 0,
+  "finished": "2026-11-28T05:49:55Z",
+  "passed": false,
+  "reasons": [
+   "in-band |S11| reaches -4.16 dB at 0.9232 GHz \u2014 above the declared -6.0 dB bar across 0.9059-0.9242 GHz"
+  ],
+  "in_band_max_db": -4.16,
+  "at_f0_db": -5.19,
+  "min_db": -18.42,
+  "f_min_hz": 877354285.7142857,
+  "bandwidth_at_bar_hz": 4358009.306269884,
+  "resonance": {
+   "f_hz": 931557957.2837701,
+   "r_ohm": 254.491,
+   "kind": "im_z_anti_crossing",
+   "detuning_pct": 1.81
+  },
+  "engine_health": {
+   "parsed": true,
+   "n_samples": 165,
+   "last_timestep": 359865,
+   "final_energy_db": -39.74,
+   "min_energy_db": -39.74,
+   "tail_slope_db": -11.22,
+   "end_criteria_db": -50.0,
+   "reached_end_criteria": false,
+   "excite_timesteps": 99974,
+   "run_timesteps": 360000,
+   "excitation_covered": true,
+   "dropped_primitives": [],
+   "conductor_fallback": {
+    "lines": 0,
+    "primitives": 0,
+    "primitive_ids": [],
+    "dimensions": [],
+    "zero_param_lines": 0,
+    "param_error_lines": 0,
+    "fell_back": false
+   },
+   "aborted": false,
+   "verdict": "ringing",
+   "healthy": true,
+   "timesteps_budget": 360000,
+   "timesteps_used_frac": 1.0,
+   "engine_s": 7397.63,
+   "engine_cells": 4147464,
+   "engine_mcells_per_s": 201.83,
+   "log_path": "/tmp/scratch"
+  },
+  "mesh": {
+   "resolution_mm": 0.6,
+   "res_bg_mm": 3.0,
+   "merge_tol_mm": 0.03,
+   "merged_lines": {
+    "x": 23,
+    "y": 16
+   },
+   "keep_lines_requested": {
+    "x": 1,
+    "y": 1
+   },
+   "keep_lines_surviving": {
+    "x": 1,
+    "y": 1
+   },
+   "merge_collapse_warnings": [],
+   "lines": {
+    "x": 236,
+    "y": 202,
+    "z": 87
+   },
+   "estimated_cells": 4147464,
+   "budget_exceeded": false,
+   "extent_mm": {
+    "x": [
+     -81.91050765027322,
+     171.91050765027322
+    ],
+    "y": [
+     -81.91050765027322,
+     156.2105076502732
+    ],
+    "z": [
+     -81.9105,
+     82.7805
+    ]
+   },
+   "sheet_z_snap": {
+    "snapped": 1,
+    "max_drift_mm": 4.440892098500626e-15
+   }
+  },
+  "loss_model": {
+   "copper": "ConductingSheet",
+   "dielectric": "lossy (constant kappa)",
+   "dielectric_model": "constant_kappa",
+   "copper_conductivity_s_per_m": 58000000.0,
+   "loss_tangent": 0.02,
+   "declared_loss_tangent": 0.02,
+   "f_eval_hz": 915000000.0,
+   "copper_geometry": "2-D sheets (thickness is the material parameter)",
+   "copper_sheet_z_mm": {
+    "B.Cu": 0.035,
+    "F.Cu": 0.8350000000000001
+   },
+   "vias": "PEC (3-D barrels/pads/stitches; policy, #1613)",
+   "copper_sheets": {
+    "primitives": 0,
+    "planar": 0,
+    "solid": 0,
+    "solid_kinds": {}
+   },
+   "copper_engine_fallback": {
+    "primitives": 0,
+    "of": 0,
+    "lines": 0,
+    "dimensions": [],
+    "full": false
+   },
+   "conductor_caveat": "conductor = openEMS 2-D ConductingSheet on every copper layer (strip and ground both lossy; vias PEC by policy, #1613). On the 40 mm 50-ohm coupon this export path (lumped ports, export mesh) read 0.70 / 0.88 / 0.73 / 0.61x the Wheeler/Hammerstad-Jensen strip+ground loss at 1 / 2 / 5 / 10 GHz, while the simulate_microstrip rig with a lossy ground read ~1.0x (#1762) - so conductor loss here may be UNDER-stated ~1.1-1.6x (cause not isolated). The sheet is also not mesh-converged (singular edge current; ~4 % more loss per joint y/z halving on the coupon), and its behaviour at gate-scale meshes is unmeasured.",
+   "lossless": false,
+   "tan_delta_profile": {
+    "model": "constant_kappa",
+    "f_eval_hz": 915000000.0,
+    "band_hz": [
+     503250000.00000006,
+     1326750000.0
+    ],
+    "tan_delta_target": 0.02,
+    "tan_delta_at": {
+     "1GHz": 0.0183
+    },
+    "tan_delta_at_band_edges": [
+     0.036364,
+     0.013793
+    ],
+    "max_err_pct": 81.8,
+    "worst_at_hz": 503250000.00000054,
+    "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'."
+   },
+   "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'.",
+   "pec_conductor": false
+  },
+  "timestep_budget": {
+   "requested": 90000,
+   "excite_timesteps": 90000,
+   "multiple": 4.0,
+   "required": 360000,
+   "used": 360000,
+   "raised": true,
+   "excite_seconds": 3.88769e-09
+  },
+  "recipe_resolution_mm": 0.6,
+  "recipe_min_gap_mm": 0.2,
+  "r_f0_ohm": 137.697,
+  "x_f0_ohm": 65.22,
+  "re_low10pct_ohm": 17.7498,
+  "sim_dir_exists": true
+ },
+ "slab@r078": {
+  "arm": "slab@r078",
+  "model": "slab",
+  "level": "r078",
+  "ok": true,
+  "error": null,
+  "wall_s": 2036,
+  "lock_wait_s": 3705,
+  "finished": "2026-11-28T07:25:39Z",
+  "passed": false,
+  "reasons": [
+   "engine health: openEMS dropped metal_GND (Cylinder) \u2014 copper on the board that owned no cell, so the solve was not of this board and its S-parameters are not trusted (#2624)"
+  ],
+  "in_band_max_db": -6.26,
+  "at_f0_db": -7.68,
+  "min_db": -14.08,
+  "f_min_hz": 887942142.8571429,
+  "bandwidth_at_bar_hz": 18300000.0,
+  "resonance": {
+   "f_hz": 887942142.8571429,
+   "kind": "s11_minimum",
+   "s11_db": -14.08,
+   "prominence_db": 13.52,
+   "r_ohm": 37.342,
+   "x_ohm": 11.984,
+   "x_slope": "+",
+   "detuning_pct": -2.96
+  },
+  "engine_health": {
+   "parsed": true,
+   "n_samples": 184,
+   "last_timestep": 166880,
+   "final_energy_db": -49.48,
+   "min_energy_db": -49.51,
+   "tail_slope_db": -13.12,
+   "end_criteria_db": -50.0,
+   "reached_end_criteria": false,
+   "excite_timesteps": 41720,
+   "run_timesteps": 166880,
+   "excitation_covered": true,
+   "dropped_primitives": [
+    "metal_GND (Cylinder)"
+   ],
+   "conductor_fallback": {
+    "lines": 0,
+    "primitives": 0,
+    "primitive_ids": [],
+    "dimensions": [],
+    "zero_param_lines": 0,
+    "param_error_lines": 0,
+    "fell_back": false
+   },
+   "aborted": false,
+   "verdict": "ringing",
+   "healthy": true,
+   "timesteps_budget": 166880,
+   "timesteps_used_frac": 1.0,
+   "engine_s": 2030.55,
+   "engine_cells": 2352108,
+   "engine_mcells_per_s": 193.31,
+   "log_path": "/tmp/scratch"
+  },
+  "mesh": {
+   "resolution_mm": 0.7801,
+   "res_bg_mm": 3.9005,
+   "merge_tol_mm": 0.039005,
+   "merged_lines": {
+    "x": 16,
+    "y": 13
+   },
+   "keep_lines_requested": {
+    "x": 1,
+    "y": 1
+   },
+   "keep_lines_surviving": {
+    "x": 1,
+    "y": 1
+   },
+   "merge_collapse_warnings": [],
+   "lines": {
+    "x": 206,
+    "y": 173,
+    "z": 66
+   },
+   "estimated_cells": 2352108,
+   "budget_exceeded": false,
+   "extent_mm": {
+    "x": [
+     -81.91050765027322,
+     171.91050765027322
+    ],
+    "y": [
+     -81.91050765027322,
+     156.2105076502732
+    ],
+    "z": [
+     -81.9105,
+     82.7805
+    ]
+   }
+  },
+  "loss_model": {
+   "copper": "PEC",
+   "dielectric": "lossy (constant kappa)",
+   "dielectric_model": "constant_kappa",
+   "copper_conductivity_s_per_m": null,
+   "loss_tangent": 0.02,
+   "declared_loss_tangent": 0.02,
+   "f_eval_hz": 915000000.0,
+   "lossless": false,
+   "tan_delta_profile": {
+    "model": "constant_kappa",
+    "f_eval_hz": 915000000.0,
+    "band_hz": [
+     503250000.00000006,
+     1326750000.0
+    ],
+    "tan_delta_target": 0.02,
+    "tan_delta_at": {
+     "1GHz": 0.0183
+    },
+    "tan_delta_at_band_edges": [
+     0.036364,
+     0.013793
+    ],
+    "max_err_pct": 81.8,
+    "worst_at_hz": 503250000.00000054,
+    "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'."
+   },
+   "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'.",
+   "pec_conductor": true
+  },
+  "timestep_budget": {
+   "requested": 90000,
+   "excite_timesteps": 41720,
+   "multiple": 4.0,
+   "required": 166880,
+   "used": 166880,
+   "raised": true,
+   "excite_seconds": 4.31853e-09
+  },
+  "recipe_resolution_mm": 0.7801000728597449,
+  "recipe_min_gap_mm": 0.1,
+  "r_f0_ohm": 80.967,
+  "x_f0_ohm": 48.661,
+  "re_low10pct_ohm": 23.0166,
+  "sim_dir_exists": true
+ },
+ "sheet@r078": {
+  "arm": "sheet@r078",
+  "model": "sheet",
+  "level": "r078",
+  "ok": true,
+  "error": null,
+  "wall_s": 1918,
+  "lock_wait_s": 0,
+  "finished": "2026-11-28T07:57:40Z",
+  "passed": true,
+  "reasons": [],
+  "in_band_max_db": -6.5,
+  "at_f0_db": -8.01,
+  "min_db": -14.21,
+  "f_min_hz": 889118571.4285715,
+  "bandwidth_at_bar_hz": 18300000.0,
+  "resonance": {
+   "f_hz": 889118571.4285715,
+   "kind": "s11_minimum",
+   "s11_db": -14.21,
+   "prominence_db": 13.64,
+   "r_ohm": 37.434,
+   "x_ohm": 11.708,
+   "x_slope": "+",
+   "detuning_pct": -2.83
+  },
+  "engine_health": {
+   "parsed": true,
+   "n_samples": 184,
+   "last_timestep": 166880,
+   "final_energy_db": -49.69,
+   "min_energy_db": -49.69,
+   "tail_slope_db": -13.18,
+   "end_criteria_db": -50.0,
+   "reached_end_criteria": true,
+   "excite_timesteps": 41720,
+   "run_timesteps": 166880,
+   "excitation_covered": true,
+   "dropped_primitives": [],
+   "conductor_fallback": {
+    "lines": 0,
+    "primitives": 0,
+    "primitive_ids": [],
+    "dimensions": [],
+    "zero_param_lines": 0,
+    "param_error_lines": 0,
+    "fell_back": false
+   },
+   "aborted": false,
+   "verdict": "decayed",
+   "healthy": true,
+   "timesteps_budget": 166880,
+   "timesteps_used_frac": 1.0,
+   "engine_s": 1912.5,
+   "engine_cells": 2352108,
+   "engine_mcells_per_s": 205.24,
+   "log_path": "/tmp/scratch"
+  },
+  "mesh": {
+   "resolution_mm": 0.7801,
+   "res_bg_mm": 3.9005,
+   "merge_tol_mm": 0.039005,
+   "merged_lines": {
+    "x": 16,
+    "y": 13
+   },
+   "keep_lines_requested": {
+    "x": 1,
+    "y": 1
+   },
+   "keep_lines_surviving": {
+    "x": 1,
+    "y": 1
+   },
+   "merge_collapse_warnings": [],
+   "lines": {
+    "x": 206,
+    "y": 173,
+    "z": 66
+   },
+   "estimated_cells": 2352108,
+   "budget_exceeded": false,
+   "extent_mm": {
+    "x": [
+     -81.91050765027322,
+     171.91050765027322
+    ],
+    "y": [
+     -81.91050765027322,
+     156.2105076502732
+    ],
+    "z": [
+     -81.9105,
+     82.7805
+    ]
+   },
+   "sheet_z_snap": {
+    "snapped": 1,
+    "max_drift_mm": 4.440892098500626e-15
+   }
+  },
+  "loss_model": {
+   "copper": "ConductingSheet",
+   "dielectric": "lossy (constant kappa)",
+   "dielectric_model": "constant_kappa",
+   "copper_conductivity_s_per_m": 58000000.0,
+   "loss_tangent": 0.02,
+   "declared_loss_tangent": 0.02,
+   "f_eval_hz": 915000000.0,
+   "copper_geometry": "2-D sheets (thickness is the material parameter)",
+   "copper_sheet_z_mm": {
+    "B.Cu": 0.035,
+    "F.Cu": 0.8350000000000001
+   },
+   "vias": "PEC (3-D barrels/pads/stitches; policy, #1613)",
+   "copper_sheets": {
+    "primitives": 0,
+    "planar": 0,
+    "solid": 0,
+    "solid_kinds": {}
+   },
+   "copper_engine_fallback": {
+    "primitives": 0,
+    "of": 0,
+    "lines": 0,
+    "dimensions": [],
+    "full": false
+   },
+   "conductor_caveat": "conductor = openEMS 2-D ConductingSheet on every copper layer (strip and ground both lossy; vias PEC by policy, #1613). On the 40 mm 50-ohm coupon this export path (lumped ports, export mesh) read 0.70 / 0.88 / 0.73 / 0.61x the Wheeler/Hammerstad-Jensen strip+ground loss at 1 / 2 / 5 / 10 GHz, while the simulate_microstrip rig with a lossy ground read ~1.0x (#1762) - so conductor loss here may be UNDER-stated ~1.1-1.6x (cause not isolated). The sheet is also not mesh-converged (singular edge current; ~4 % more loss per joint y/z halving on the coupon), and its behaviour at gate-scale meshes is unmeasured.",
+   "lossless": false,
+   "tan_delta_profile": {
+    "model": "constant_kappa",
+    "f_eval_hz": 915000000.0,
+    "band_hz": [
+     503250000.00000006,
+     1326750000.0
+    ],
+    "tan_delta_target": 0.02,
+    "tan_delta_at": {
+     "1GHz": 0.0183
+    },
+    "tan_delta_at_band_edges": [
+     0.036364,
+     0.013793
+    ],
+    "max_err_pct": 81.8,
+    "worst_at_hz": 503250000.00000054,
+    "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'."
+   },
+   "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.82x the 0.02 target at 0.503 GHz and 0.69x at 1.33 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'.",
+   "pec_conductor": false
+  },
+  "timestep_budget": {
+   "requested": 90000,
+   "excite_timesteps": 41720,
+   "multiple": 4.0,
+   "required": 166880,
+   "used": 166880,
+   "raised": true,
+   "excite_seconds": 4.31853e-09
+  },
+  "recipe_resolution_mm": 0.7801000728597449,
+  "recipe_min_gap_mm": 0.1,
+  "r_f0_ohm": 77.607,
+  "x_f0_ohm": 46.405,
+  "re_low10pct_ohm": 22.7444,
+  "sim_dir_exists": true
+ }
+}

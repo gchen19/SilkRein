@@ -1,0 +1,139 @@
+# Running the kicad-mcp server — which code does it load? (SR-1795)
+
+The `silkroute` MCP server is an **editable install**: `kicad_mcp/.venv/bin/kicad-mcp`
+imports the package from the checkout it was installed from, at whatever commit that
+checkout has checked out **when the server starts**. If agents `git switch` that checkout,
+every session's tools change behaviour on the next server restart. On 2026-10-03 the
+primary checkout `~/SilkRoute` was on a fix branch **211 commits behind
+`origin/main`**.
+
+## What the server tells you now
+
+* `server_info` (tool): package dir, git SHA, branch, dirty flag, commits behind/ahead
+  of `origin/main` (at the last fetch, so no network call), and `head_moved`, meaning the
+  checkout moved after the server started and you need to restart to load it.
+* Every tool result carries `server_staleness` (and a `server_staleness:` line at the
+  head of any `warnings` list; a first line on string results) when the loaded code is
+  more than `KICAD_MCP_STALE_COMMITS` (default 20) commits behind `origin/main`, or the
+  checkout moved since start. Being on a feature branch near main is not a warning.
+* Startup prints the same provenance to stderr.
+* `KICAD_MCP_STALENESS=0` disables the per-result stamp. The test suite sets it in
+  `tests/conftest.py`.
+
+## Recommended deployment: a dedicated checkout that tracks main
+
+Serve from a worktree that no agent works in, fast-forwarded to `origin/main`:
+
+```bash
+git -C ~/SilkRoute worktree add --detach ~/SilkRoute-mcp origin/main
+# keep it current (cron, or a post-merge hook) — detached, so --ff is a plain checkout
+*/15 * * * * git -C ~/SilkRoute-mcp fetch -q origin && git -C ~/SilkRoute-mcp checkout -q --detach origin/main
+```
+
+Point the MCP config at that tree, reusing the main venv's interpreter, with
+`PYTHONPATH` selecting the code:
+
+```json
+"silkroute": {
+  "type": "stdio",
+  "command": "<home>/SilkRoute/kicad_mcp/.venv/bin/python",
+  "args": ["-m", "kicad_mcp.server"],
+  "env": {"PYTHONPATH": "<home>/SilkRoute-mcp/kicad_mcp"}
+}
+```
+
+`PYTHONPATH` wins over the editable install's path hook, so the server loads
+`~/SilkRoute-mcp` regardless of what the primary checkout has checked out. Restart the MCP
+server after an update; `server_info.head_moved` says when one is due. Dependency changes
+(a new requirement in `pyproject.toml`) still need `pip install -e` into the venv.
+
+Never serve from a checkout agents switch branches in: the primary checkout, or any
+`SilkRoute-worktrees/*`.
+
+### The same deployment with uv (SR-3086)
+
+The repo is also a uv workspace (root `pyproject.toml`, one `uv.lock`; epic SR-3084 is
+splitting the code into `silkroute-*` packages under `packages/`). uv can run the server
+from the dedicated checkout with no venv or `PYTHONPATH` to manage:
+
+```json
+"silkroute": {
+  "type": "stdio",
+  "command": "uv",
+  "args": ["run", "--project", "<home>/SilkRoute-mcp", "--package", "kicad-mcp",
+           "--locked", "kicad-mcp"]
+}
+```
+
+* The first start builds `~/SilkRoute-mcp/.venv` from `uv.lock` (a few seconds from uv's
+  cache); later starts reuse it, and a dependency change in the lock is picked up on the next
+  restart, with no `pip install -e`. Measured on a fresh checkout: 216 tools, ~5 s to the
+  `initialize` reply.
+* `--locked` refuses to start if `uv.lock` is out of date with a `pyproject.toml`, instead of
+  silently resolving something else. After changing any dependency, run `uv lock` and commit
+  the lock.
+* Add `"--extra", "ipc"` for the KiCad IPC tools (`kicad-python`).
+* `server_info.release` reports the release version and every package's version (from the
+  checkout's `packages/*/pyproject.toml`); `packages/VERSIONING.md` says how they move.
+* The profiles file is found the same way (`<checkout>/evals/tool_groups.json`). When the
+  server moves into the `silkroute` package (SR-3092), it ships the file as package data, and
+  the command becomes `--package silkroute silkroute-mcp`, with `kicad-mcp` kept as an alias
+  until v1.0.
+
+The venv + `PYTHONPATH` recipe above keeps working, and CI still uses `kicad_mcp/.venv`.
+
+## Tool profiles: serve a slice of the surface (SR-2584)
+
+The server registers every tool by default (193 on 2026-11-10). A client without deferred
+tool loading reads every schema on every turn, and picks the wrong tool more often as the
+count grows. Start the server with `KICAD_MCP_TOOL_PROFILE` to register only one slice:
+
+```json
+"env": {"PYTHONPATH": "<home>/SilkRoute-mcp/kicad_mcp",
+        "KICAD_MCP_TOOL_PROFILE": "authoring"}
+```
+
+* Unset, empty or `all`: every tool. This is the default and the profile code does nothing
+  on that path (no filter installed, the map is not read).
+* `authoring,fab`: comma-separated names take the union.
+* An unknown name, or a named profile whose map cannot be read, stops the server at import
+  with the reason and the valid names. It never falls back to serving everything.
+* The profile is fixed for the life of the process. There is no CLI flag: tools register
+  when the module is imported, before `main()` could parse one.
+* `server_info.tool_profile` reports `name`, `tool_count`, `withheld`, `groups` and the
+  `available` names; startup prints the same line to stderr. Every profile includes the
+  `introspection` group, so `server_info` is always there to ask.
+
+**Where the profiles are defined.** `evals/tool_groups.json`, under `profiles`: each is a
+list of that file's capability groups, the same groups `evals/report.py --coverage`
+partitions the live surface with. There is one file and no packaged copy. The server reads
+it from the checkout it is running from (`<repo>/evals/tool_groups.json`), which is what
+the deployment above is. A wheel installed with no checkout beside it serves `all` as
+before; to use a named profile there, point `KICAD_MCP_TOOL_GROUPS` at a copy of the file.
+
+**Adding a tool.** Add it to a group in `evals/tool_groups.json` (the existing SR-719 rule).
+It then belongs to every profile that lists that group. A new *group* must be added to at
+least one profile; `tests/test_tool_profiles.py` fails until it is.
+
+**Measured size** — `scripts/tool_profile_sizes.py`, one real server per profile, `mcp`
+1.27.1, main a729c616 + this change. Bytes are the compact JSON of the `tools/list` payload;
+tokens are bytes / 4, a rule of thumb and not a tokenizer count. Description length differs
+between `mcp` versions (some dedent docstrings), so re-run the script rather than comparing
+against these numbers on another version.
+
+| profile | tools | schema bytes | ~tokens | of `all` | groups |
+|---|---:|---:|---:|---:|---|
+| `all` | 193 | 441,916 | 110,479 | 100% | (every group) |
+| `authoring` | 51 | 137,788 | 34,447 | 31% | introspection, authoring, verification, refine_repair, simulation, digital_boot |
+| `layout` | 75 | 151,133 | 37,783 | 34% | introspection, verification, routing, refine_repair, interactive_ipc, datasheet, mech_3d |
+| `rf` | 50 | 123,262 | 30,816 | 28% | introspection, verification, si_pi_rf, openems, simulation |
+| `analysis` | 51 | 83,636 | 20,909 | 19% | introspection, verification, digital_boot, thermal, safety, si_pi_rf, simulation |
+| `sourcing` | 42 | 73,501 | 18,375 | 17% | introspection, sourcing, part_cad, datasheet |
+| `fab` | 42 | 62,047 | 15,512 | 14% | introspection, verification, fab, mech_3d, safety |
+
+The grouping was drawn for eval coverage, so three seams show: `refine_repair` holds both
+the schematic symbol edits and the board placement graders, so `authoring` and `layout`
+both take it; `interactive_ipc` holds the read-only board queries (`board_summary`,
+`describe_net`, `describe_region`, `find_footprints`) along with the live-editor
+mutations, so only `layout` has them; and `verification` (`verify`, the renders, `export`)
+is in every profile but `sourcing`.

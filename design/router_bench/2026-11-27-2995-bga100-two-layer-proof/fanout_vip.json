@@ -1,0 +1,464 @@
+{
+ "ok": true,
+ "drc_errors_by_type": {},
+ "drc_errors_added_by_type": {},
+ "unconnected_after": 84,
+ "part": {
+  "ref": "U1",
+  "balls_to_escape": 35,
+  "escaped": 33,
+  "refused": 2,
+  "left_to_router": 0,
+  "by_method": {
+   "top_layer": 13,
+   "via_in_pad": 20
+  },
+  "refused_by_reason": {
+   "fanout_tool_dropped": 2
+  }
+ },
+ "rows": [
+  {
+   "pad": "A2",
+   "net": "LED",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "A9",
+   "net": "SWCLK",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "A10",
+   "net": "SWDIO",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "B2",
+   "net": "+3V3",
+   "ring": 1,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "B10",
+   "net": "USB_DP",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "C1",
+   "net": "OSC_IN",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "C2",
+   "net": "GND",
+   "ring": 1,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "C9",
+   "net": "PA9",
+   "ring": 1,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "C10",
+   "net": "USB_DM",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "D1",
+   "net": "OSC_OUT",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "D2",
+   "net": "+3V3",
+   "ring": 1,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "D5",
+   "net": "BOOT0",
+   "ring": 3,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "D10",
+   "net": "PA10",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "E1",
+   "net": "NRST",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "E4",
+   "net": "GND",
+   "ring": 3,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "E5",
+   "net": "GND",
+   "ring": 4,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "E6",
+   "net": "GND",
+   "ring": 4,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "E7",
+   "net": "GND",
+   "ring": 3,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "F4",
+   "net": "+3V3",
+   "ring": 3,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "F5",
+   "net": "+3V3",
+   "ring": 4,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "F6",
+   "net": "+3V3",
+   "ring": 4,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "F7",
+   "net": "+3V3",
+   "ring": 3,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "G1",
+   "net": "GND",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "G2",
+   "net": "PA0",
+   "ring": 1,
+   "planned": "via_in_pad",
+   "escaped": false,
+   "method": null,
+   "layers": [],
+   "why": {
+    "reason": "fanout_tool_dropped",
+    "detail": "KRT bga_fanout placed no escape (planned via_in_pad)"
+   }
+  },
+  {
+   "pad": "G3",
+   "net": "PA4",
+   "ring": 2,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "G5",
+   "net": "BOOT1",
+   "ring": 3,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "H1",
+   "net": "GND",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "H2",
+   "net": "PA1",
+   "ring": 1,
+   "planned": "via_in_pad",
+   "escaped": false,
+   "method": null,
+   "layers": [],
+   "why": {
+    "reason": "fanout_tool_dropped",
+    "detail": "KRT bga_fanout placed no escape (planned via_in_pad)"
+   }
+  },
+  {
+   "pad": "H3",
+   "net": "PA5",
+   "ring": 2,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "J1",
+   "net": "VDDA",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "J2",
+   "net": "PA2",
+   "ring": 1,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "J3",
+   "net": "PA6",
+   "ring": 1,
+   "planned": "via_in_pad",
+   "escaped": true,
+   "method": "via_in_pad",
+   "layers": [
+    "B.Cu",
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "K1",
+   "net": "VDDA",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "K2",
+   "net": "PA3",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  },
+  {
+   "pad": "K3",
+   "net": "PA7",
+   "ring": 0,
+   "planned": "top_layer",
+   "escaped": true,
+   "method": "top_layer",
+   "layers": [
+    "F.Cu"
+   ],
+   "why": null
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "RIGHT has several text collisions (rotated XTAL_R labels over C2/15pF, D2's GND under the bypass note, vertical USB_CONN_DM over the ESD note) and scatters the crystal, flash and BOOTSEL far from the RP2040 via net labels, whereas LEFT keeps each functional block self-contained with the crystal and flash wired directly beside the MCU and no significant overlaps.",
+ "b1_pair_02": "Both drawings are essentially identical in placement, labeling, and wiring with no discernible difference in connectivity clarity, text legibility, or organisation.",
+ "b1_pair_03": "Both drawings appear essentially identical in layout, labeling, wiring and block organisation, with no discernible difference in connectivity clarity or text legibility.",
+ "b1_pair_04": "LEFT wires each channel continuously (filter node to op-amp, op-amp to ADC) and keeps the BAT54S clamp legibly separate from its capacitor, whereas RIGHT breaks short connections with duplicated AINx_F/FB/AMP net labels and crams the vertical diode pair against C1 with COM/pin-number text crowding the 100nF value; RIGHT's block headings help but don't outweigh these."
+}

@@ -1,0 +1,24 @@
+{
+  "_comment": "TL431 programmable shunt voltage reference + setpoint divider. U1 is a real Reference_Voltage:TL431DBZ (1=K cathode, 2=REF, 3=A anode). Rs is the series bias resistor from the +5V supply rail down into the cathode/output node VREF; the setpoint divider R1 (top, VREF->FB) / R2 (bottom, FB->GND) taps its midpoint FB back to REF. The motif must recognize the TL431 (by lib_id prefix / value), draw it cathode-up with the bias R to the rail above and anode to GND below, and the divider drawn vertically with the tap to REF. It must NOT be claimed as a generic fb_divider: the divider top-net (VREF) is an undriven node set BY the TL431, not a regulator's own output pin.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "TL431DBZ", "symbol": "Reference_Voltage:TL431DBZ",
+      "footprint": "Package_TO_SOT_SMD:SOT-23", "subsystem": "main", "sheet": "main",
+      "at_mm": [100.0, 100.0], "role": "power_mgmt", "purpose": "tl431 shunt voltage reference" },
+    { "ref": "Rs", "value": "1k", "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric", "subsystem": "main", "sheet": "main",
+      "at_mm": [100.0, 85.0], "purpose": "TL431 cathode bias resistor" },
+    { "ref": "R1", "value": "10k", "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric", "subsystem": "main", "sheet": "main",
+      "at_mm": [115.0, 95.0], "purpose": "TL431 setpoint divider, upper leg" },
+    { "ref": "R2", "value": "10k", "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric", "subsystem": "main", "sheet": "main",
+      "at_mm": [115.0, 110.0], "purpose": "TL431 setpoint divider, lower leg" }
+  ],
+  "nets": [
+    { "name": "+5V",  "nodes": [["Rs", "1"]] },
+    { "name": "VREF", "nodes": [["Rs", "2"], ["U1", "1"], ["R1", "1"]] },
+    { "name": "FB",   "nodes": [["U1", "2"], ["R1", "2"], ["R2", "1"]] },
+    { "name": "GND",  "nodes": [["U1", "3"], ["R2", "2"]] }
+  ]
+}

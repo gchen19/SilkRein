@@ -1,0 +1,1 @@
+Drop STM32L412_WLCSP36's manufacturer datasheet PDF in this directory as 'datasheet.pdf'. Then delete this placeholder.

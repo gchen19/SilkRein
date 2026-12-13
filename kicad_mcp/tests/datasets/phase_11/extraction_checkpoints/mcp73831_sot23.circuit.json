@@ -1,0 +1,190 @@
+{
+  "spec": {
+    "part_number": "MCP73831",
+    "topology": "charger_linear",
+    "primary_part": "U1",
+    "application_variant": "Standalone Li-Ion charger (Figure 6-1, SOT-23-5)",
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "MCP73831",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "C1",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "4.7uF"
+      },
+      {
+        "ref": "C2",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "4.7uF"
+      },
+      {
+        "ref": "D1",
+        "type": "diode",
+        "role": "input_tvs",
+        "value": "SMAJ5.0A"
+      },
+      {
+        "ref": "D2",
+        "type": "led",
+        "role": "status_indicator",
+        "value": null
+      },
+      {
+        "ref": "R1",
+        "type": "resistor",
+        "role": "led_series",
+        "value": "470"
+      },
+      {
+        "ref": "R2",
+        "type": "resistor",
+        "role": "prog_current",
+        "value": "2k"
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "VDD"
+          ],
+          [
+            "C1",
+            "1"
+          ],
+          [
+            "D1",
+            "K"
+          ],
+          [
+            "R1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "VSS"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ],
+          [
+            "D1",
+            "A"
+          ],
+          [
+            "R2",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "N_LED",
+        "nodes": [
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "D2",
+            "A"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "STAT",
+        "nodes": [
+          [
+            "D2",
+            "K"
+          ],
+          [
+            "U1",
+            "STAT"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VBAT",
+        "nodes": [
+          [
+            "U1",
+            "VBAT"
+          ],
+          [
+            "C2",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "PROG",
+        "nodes": [
+          [
+            "U1",
+            "PROG"
+          ],
+          [
+            "R2",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "C1": "4.7uF",
+      "C2": "4.7uF",
+      "D1": "SMAJ5.0A",
+      "R1": "470",
+      "R2": "2k"
+    },
+    "design_dependent_values": [
+      "R2"
+    ],
+    "io_ports": [
+      "VIN",
+      "GND",
+      "VBAT"
+    ],
+    "source_pages": [
+      1,
+      2
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "Values (4.7uF caps, 470 ohm LED resistor, 2k PROG) read from the page-1 thumbnail; Figure 6-1 on page 2 adds the SMAJ5.0A TVS at the input and shows the LED/RLED in series from VIN to the STAT pin. RPROG sets the charge current (1V / RPROG) and is design-dependent."
+  },
+  "meta": {
+    "input_tokens": 5576,
+    "output_tokens": 1687,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 21.03206227091141,
+    "sliced_pages": [
+      1,
+      17
+    ]
+  }
+}

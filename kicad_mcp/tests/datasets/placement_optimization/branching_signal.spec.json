@@ -1,0 +1,13 @@
+{
+  "_comment": "Toy D4 — single 1-to-4 branching signal. U1 is the source; C1-C4 are consumers spread in a 2x2 grid centred around (140, 110). Initial spec places U1 at the top-left corner (~80 mm Manhattan from the consumer centroid) so the greedy-MST chain in the trace solver emits a long opening segment from U1 into the consumer cluster. The optimizer should pull U1 toward the consumer cluster, shortening that opening leg. Note: the optimizer's MST-lite is greedy-nearest, not Steiner-optimal — accept whatever it finds and lock as a ceiling. Expected: total wire mm with use_trace_optimizer=True is < 95% of baseline, ERC clean.",
+  "parts": [
+    { "ref": "U1", "value": "SRC", "footprint": "SOIC-8", "at_mm": [60.96, 60.96] },
+    { "ref": "C1", "value": "100n", "footprint": "0603", "at_mm": [127.00, 101.60] },
+    { "ref": "C2", "value": "100n", "footprint": "0603", "at_mm": [152.40, 101.60] },
+    { "ref": "C3", "value": "100n", "footprint": "0603", "at_mm": [127.00, 121.92] },
+    { "ref": "C4", "value": "100n", "footprint": "0603", "at_mm": [152.40, 121.92] }
+  ],
+  "nets": [
+    { "name": "SIG_FANOUT", "nodes": [["U1", "1"], ["C1", "1"], ["C2", "1"], ["C3", "1"], ["C4", "1"]] }
+  ]
+}

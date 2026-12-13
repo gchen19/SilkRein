@@ -1,0 +1,66 @@
+{
+  "_comment": "MCU-style chip with 4 Vcc pins at different Y positions, each with its OWN 100nF decoupler. 9 parts. Tests Y-aware decoupler placement: K11 currently stacks every cap at the FIRST consumer pin's Y (all caps at the top), but each Vcc pin needs its OWN cap at ITS own Y. The hand-wired reference encodes 'one decoupler per Vcc pin, at the pin's Y'.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "GENERIC_MCU",
+      "symbol": "Connector_Generic:Conn_01x33", "footprint": "QFN-32",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [100.0, 95.0],
+      "purpose": "32-pin chip + thermal pad. Pins 4/12/20/28 are Vcc; 3/11/19/27 are GND. Pin 1 is the thermal pad (also GND)." },
+
+    { "ref": "C1", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [115.0, 80.0],
+      "purpose": "Decoupler for Vcc pin 4 (top quadrant)." },
+    { "ref": "C2", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [115.0, 90.0],
+      "purpose": "Decoupler for Vcc pin 12." },
+    { "ref": "C3", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [115.0, 100.0],
+      "purpose": "Decoupler for Vcc pin 20." },
+    { "ref": "C4", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [115.0, 110.0],
+      "purpose": "Decoupler for Vcc pin 28 (bottom quadrant)." },
+
+    { "ref": "Cbulk", "value": "10uF",
+      "symbol": "Device:C", "footprint": "0603",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [85.0, 90.0],
+      "purpose": "Bulk reservoir cap for the whole VDD rail." },
+
+    { "ref": "R1", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [85.0, 75.0],
+      "rotation_deg": 0.0,
+      "purpose": "Pullup on RESET (pin 2)." },
+    { "ref": "R2", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "mcu", "sheet": "main",
+      "at_mm": [115.0, 75.0],
+      "rotation_deg": 0.0,
+      "purpose": "Pullup on BOOT (pin 32)." }
+  ],
+  "nets": [
+    { "name": "VDD", "nodes": [
+      ["U1", "4"], ["U1", "12"], ["U1", "20"], ["U1", "28"],
+      ["C1", "1"], ["C2", "1"], ["C3", "1"], ["C4", "1"],
+      ["Cbulk", "1"],
+      ["R1", "1"], ["R2", "1"]
+    ] },
+    { "name": "GND", "nodes": [
+      ["U1", "1"], ["U1", "3"], ["U1", "11"], ["U1", "19"], ["U1", "27"],
+      ["C1", "2"], ["C2", "2"], ["C3", "2"], ["C4", "2"],
+      ["Cbulk", "2"]
+    ] },
+    { "name": "nRESET", "nodes": [["U1", "2"], ["R1", "2"]] },
+    { "name": "BOOT0",  "nodes": [["U1", "32"], ["R2", "2"]] }
+  ]
+}

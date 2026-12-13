@@ -1,0 +1,11 @@
+{
+ "decision": "posed",
+ "claimed": [
+  "MID",
+  "SIG"
+ ],
+ "netlist_ok": true,
+ "adopted": [
+  "J1"
+ ]
+}

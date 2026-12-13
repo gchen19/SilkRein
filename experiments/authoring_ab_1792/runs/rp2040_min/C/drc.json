@@ -1,0 +1,1204 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-09-29T01:52:56",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "key": "silk_over_copper"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "schematic_parity": [
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C17",
+                    "pos": {
+                        "x": 46.5,
+                        "y": 9.0
+                    },
+                    "uuid": "014ef10e-27c6-5798-a5d2-6a0342e87a99"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint D1",
+                    "pos": {
+                        "x": 51.5,
+                        "y": 27.0
+                    },
+                    "uuid": "39a49ebd-4a15-53ed-8868-9f09fbec18e8"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 61.5,
+                        "y": 19.5
+                    },
+                    "uuid": "9cc49f9a-01fb-5503-9da8-a7f437024dd0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R6",
+                    "pos": {
+                        "x": 42.5,
+                        "y": 7.505
+                    },
+                    "uuid": "cf96a201-50a7-5eeb-86b2-b50ea711a9eb"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R7",
+                    "pos": {
+                        "x": 42.0,
+                        "y": 10.0
+                    },
+                    "uuid": "7467bc2b-d8b3-5af3-a760-3ca41cef6956"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R8",
+                    "pos": {
+                        "x": 42.0,
+                        "y": 36.495
+                    },
+                    "uuid": "acb65f50-b97b-56cf-b329-b7165cc8fc67"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R9",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 32.5
+                    },
+                    "uuid": "96f07717-1f4b-5b95-a0ef-da4af66eb37a"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint SW1",
+                    "pos": {
+                        "x": 44.525,
+                        "y": 15.0
+                    },
+                    "uuid": "fae42bb2-0312-537d-97d6-456e77f45b58"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint SW2",
+                    "pos": {
+                        "x": 44.525,
+                        "y": 30.5
+                    },
+                    "uuid": "2a56704a-2a62-58c9-b208-e89af17d02c6"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint U2",
+                    "pos": {
+                        "x": 49.5,
+                        "y": 21.5
+                    },
+                    "uuid": "2d3b5fdf-44a1-569e-807a-68708b83cb51"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J3",
+                    "pos": {
+                        "x": 8.0,
+                        "y": 3.0
+                    },
+                    "uuid": "245a7629-1549-570f-8e8a-fed56897798d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J4",
+                    "pos": {
+                        "x": 10.4,
+                        "y": 41.0
+                    },
+                    "uuid": "fc0ffff6-ec66-55a2-aeed-188dc66f4688"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C1",
+                    "pos": {
+                        "x": 28.5,
+                        "y": 33.0
+                    },
+                    "uuid": "3f1d5057-1db2-5a62-b154-64aa20f6837d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C2",
+                    "pos": {
+                        "x": 33.0,
+                        "y": 35.0
+                    },
+                    "uuid": "16c1b373-5ef5-5565-b08d-9ca4cdec5c8d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C5",
+                    "pos": {
+                        "x": 23.0,
+                        "y": 30.5
+                    },
+                    "uuid": "1ad917f9-1397-5bcf-acb0-010e0ccefe20"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C6",
+                    "pos": {
+                        "x": 23.5,
+                        "y": 19.0
+                    },
+                    "uuid": "04c1bb00-d4f0-580c-82f3-e5f4196c3ce0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C7",
+                    "pos": {
+                        "x": 24.5,
+                        "y": 11.5
+                    },
+                    "uuid": "8142e577-1500-5526-bda2-cc88c2af1699"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C8",
+                    "pos": {
+                        "x": 37.0,
+                        "y": 20.0
+                    },
+                    "uuid": "243ed902-91f6-5d2c-aeea-f6aee9586b31"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C9",
+                    "pos": {
+                        "x": 38.0,
+                        "y": 22.5
+                    },
+                    "uuid": "108c77d7-7a32-5a87-8e7b-d3d37f3a0356"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C10",
+                    "pos": {
+                        "x": 37.0,
+                        "y": 17.5
+                    },
+                    "uuid": "00140b38-7744-5247-932b-4c706b032159"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C11",
+                    "pos": {
+                        "x": 24.0,
+                        "y": 24.0
+                    },
+                    "uuid": "aa077400-04aa-5998-9593-be51f081d582"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C12",
+                    "pos": {
+                        "x": 30.0,
+                        "y": 14.0
+                    },
+                    "uuid": "564c77d0-ba0f-5666-b86c-6866ec2e3870"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C13",
+                    "pos": {
+                        "x": 24.5,
+                        "y": 14.0
+                    },
+                    "uuid": "3800259f-b7ed-53e5-86b3-3e50bdb9e59b"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C14",
+                    "pos": {
+                        "x": 29.0,
+                        "y": 8.0
+                    },
+                    "uuid": "7d0bad96-a2df-5db9-9707-7d340196acdc"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C15",
+                    "pos": {
+                        "x": 41.0,
+                        "y": 20.0
+                    },
+                    "uuid": "6edfa29b-a195-5fa0-b47a-0b0f372e10ad"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C16",
+                    "pos": {
+                        "x": 42.5,
+                        "y": 22.5
+                    },
+                    "uuid": "75f79499-fa93-5a9f-abf7-31383a513830"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R1",
+                    "pos": {
+                        "x": 30.5,
+                        "y": 26.0
+                    },
+                    "uuid": "6cd00e16-e6a6-5611-b4e0-d4fa95010f61"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint U1",
+                    "pos": {
+                        "x": 30.5,
+                        "y": 20.0
+                    },
+                    "uuid": "06067f90-ef76-5a6e-a586-8612ec54d1f2"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint Y1",
+                    "pos": {
+                        "x": 32.0,
+                        "y": 31.5
+                    },
+                    "uuid": "e3396513-a228-510b-b674-43e58d1b9753"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C3",
+                    "pos": {
+                        "x": 15.0,
+                        "y": 17.5
+                    },
+                    "uuid": "28eca4c5-1cfc-507e-a335-0b6381049484"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'MCP_Decouples' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C4",
+                    "pos": {
+                        "x": 19.5,
+                        "y": 17.5
+                    },
+                    "uuid": "ded2380a-c247-5f73-9e7d-c8257d35d14f"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint D2",
+                    "pos": {
+                        "x": 42.5,
+                        "y": 25.5
+                    },
+                    "uuid": "ed972a09-b25f-5e30-9008-305f46e8f7e7"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 4.2,
+                        "y": 22.0
+                    },
+                    "uuid": "f35bcf8a-de2e-5122-b124-292c06e499b1"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad missing net given by schematic (unconnected-(J1-SBU1-PadA8))",
+            "items": [
+                {
+                    "description": "Pad A8 [<no net>] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.88,
+                        "y": 23.25
+                    },
+                    "uuid": "6abb94fc-1331-41e1-9002-68927173cd38"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad missing net given by schematic (unconnected-(J1-SBU2-PadB8))",
+            "items": [
+                {
+                    "description": "Pad B8 [<no net>] of J1 on F.Cu",
+                    "pos": {
+                        "x": 7.88,
+                        "y": 20.25
+                    },
+                    "uuid": "dca3f9c4-82e9-4e2c-9698-351f58bc8155"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R2",
+                    "pos": {
+                        "x": 19.0,
+                        "y": 30.5
+                    },
+                    "uuid": "d41234b1-97cc-5e76-96e1-498c372a27b0"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R3",
+                    "pos": {
+                        "x": 13.5,
+                        "y": 26.0
+                    },
+                    "uuid": "4b4a982a-a9d0-5a26-b8b1-b96fb23b3a9b"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R4",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 25.0
+                    },
+                    "uuid": "9ca91ae2-0e99-5ecb-acf3-71f6c755544d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R5",
+                    "pos": {
+                        "x": 18.0,
+                        "y": 34.0
+                    },
+                    "uuid": "fbc6e4fa-5736-5a5f-a5ba-f6300d9fa15d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R10",
+                    "pos": {
+                        "x": 45.5,
+                        "y": 35.0
+                    },
+                    "uuid": "fa1da1ef-90ec-539f-be58-66a1806da0ad"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint U3",
+                    "pos": {
+                        "x": 17.5,
+                        "y": 11.0
+                    },
+                    "uuid": "2dd0120e-93d3-56c0-876c-119e2ea2d8ee"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Role' in footprint",
+            "items": [
+                {
+                    "description": "Footprint U4",
+                    "pos": {
+                        "x": 14.5,
+                        "y": 33.995
+                    },
+                    "uuid": "20b5b9ca-a07f-5852-b5fb-285094d7f690"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        }
+    ],
+    "source": "rp2040_min.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [+3V3] on F.Cu, length 0.1895 mm",
+                    "pos": {
+                        "x": 26.9285,
+                        "y": 17.266
+                    },
+                    "uuid": "3b760460-00b8-41c4-b3ec-9dd6f96cff1e"
+                },
+                {
+                    "description": "Pad 10 [+3V3] of U1 on F.Cu",
+                    "pos": {
+                        "x": 27.0625,
+                        "y": 21.0
+                    },
+                    "uuid": "3785510a-78c2-42cf-8fa8-08b408452c96"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 45 [+1V1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 32.3,
+                        "y": 16.5625
+                    },
+                    "uuid": "754cce10-31ae-4553-867b-a3ad211e9b57"
+                },
+                {
+                    "description": "Pad 50 [+1V1] of U1 on F.Cu",
+                    "pos": {
+                        "x": 30.3,
+                        "y": 16.5625
+                    },
+                    "uuid": "560f5a8e-0836-4629-9e30-da9ae0c0984e"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [RUN] on F.Cu, length 2.2858 mm",
+                    "pos": {
+                        "x": 43.6608,
+                        "y": 28.6
+                    },
+                    "uuid": "e54ba2ef-edc2-4083-88c2-d6c848c8c670"
+                },
+                {
+                    "description": "Pad 26 [RUN] of U1 on F.Cu",
+                    "pos": {
+                        "x": 32.3,
+                        "y": 23.4375
+                    },
+                    "uuid": "5cc57ab2-9581-4e16-b3fe-e8c1c7aae705"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 34 [GPIO22] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.9375,
+                        "y": 20.6
+                    },
+                    "uuid": "c62d8951-e1e2-4973-b5ff-fc6bcd6082d2"
+                },
+                {
+                    "description": "PTH pad 7 [GPIO22] of J4",
+                    "pos": {
+                        "x": 25.64,
+                        "y": 41.0
+                    },
+                    "uuid": "24651748-835e-4294-8639-1f66fa43b2f4"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 36 [GPIO24] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.9375,
+                        "y": 19.8
+                    },
+                    "uuid": "25718520-0f6a-463e-848e-eee3d9e68b29"
+                },
+                {
+                    "description": "Via [GPIO24] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 42.5,
+                        "y": 21.75
+                    },
+                    "uuid": "365c18d9-0950-46de-9ee1-823453e85d0c"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 37 [GPIO25] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.9375,
+                        "y": 19.4
+                    },
+                    "uuid": "163cff6d-32a6-42c8-940d-dac2783f68cc"
+                },
+                {
+                    "description": "Pad 1 [GPIO25] of R9 on F.Cu",
+                    "pos": {
+                        "x": 50.175,
+                        "y": 32.5
+                    },
+                    "uuid": "4cc32aab-1221-4473-85ed-515ccf01e809"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 40 [GPIO28] of U1 on F.Cu",
+                    "pos": {
+                        "x": 33.9375,
+                        "y": 18.2
+                    },
+                    "uuid": "68d4c274-e087-49ff-b8e9-6e75c7978684"
+                },
+                {
+                    "description": "PTH pad 12 [GPIO28] of J4",
+                    "pos": {
+                        "x": 38.34,
+                        "y": 41.0
+                    },
+                    "uuid": "9a5fbedb-c7f7-45a5-ad17-dd0bdcf491ed"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [USB_DP] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 24.175
+                    },
+                    "uuid": "9fcd3544-829b-433e-94c1-5ccf4a70706b"
+                },
+                {
+                    "description": "Pad 47 [USB_DP] of U1 on F.Cu",
+                    "pos": {
+                        "x": 31.5,
+                        "y": 16.5625
+                    },
+                    "uuid": "f4b8c533-1e17-442c-91b5-5478234fe789"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Clearance violation (netclass 'Default' clearance 0.1500 mm; actual 0.1391 mm)",
+            "items": [
+                {
+                    "description": "Track [GPIO4] on B.Cu, length 1.7824 mm",
+                    "pos": {
+                        "x": 24.1815,
+                        "y": 21.1109
+                    },
+                    "uuid": "351780da-6e13-4e31-a3b0-9b6db727678e"
+                },
+                {
+                    "description": "Via [GPIO9] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 25.05,
+                        "y": 21.65
+                    },
+                    "uuid": "da93222d-4b3e-4444-b64a-4d60caeeaba6"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.3000 mm; actual 0.2000 mm)",
+            "items": [
+                {
+                    "description": "Via [USB_DM] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 39.5228,
+                        "y": 29.8016
+                    },
+                    "uuid": "23782c38-d1b4-4b2f-93c6-1125fb8a55d7"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.3000 mm; actual 0.2000 mm)",
+            "items": [
+                {
+                    "description": "Via [USB_DM] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 33.403,
+                        "y": 29.1256
+                    },
+                    "uuid": "aef05214-1ba0-428f-9d08-1fb199ac360a"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.3000 mm; actual 0.2000 mm)",
+            "items": [
+                {
+                    "description": "Via [USB_DM] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 25.8512,
+                        "y": 36.2051
+                    },
+                    "uuid": "c1caa812-9e96-4542-847d-1e2e3603ec91"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.3000 mm; actual 0.2000 mm)",
+            "items": [
+                {
+                    "description": "Via [USB_DM] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 40.8657,
+                        "y": 15.95
+                    },
+                    "uuid": "e37e9e0e-c793-4951-80ba-fbfcfb6d56c1"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.3000 mm; actual 0.2000 mm)",
+            "items": [
+                {
+                    "description": "Via [USB_CONN_DP] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 20.6699,
+                        "y": 26.6555
+                    },
+                    "uuid": "734ab7a7-c05b-4d1b-b15f-137fd19a9a30"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.3000 mm; actual 0.2000 mm)",
+            "items": [
+                {
+                    "description": "Via [USB_CONN_DP] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 16.2305,
+                        "y": 32.2568
+                    },
+                    "uuid": "cc928679-98db-4985-822e-095eafb487cb"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [GPIO24] on F.Cu, length 0.5657 mm",
+                    "pos": {
+                        "x": 43.05,
+                        "y": 21.15
+                    },
+                    "uuid": "27df3bd4-c5a6-4681-a776-2cfb90e7f170"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GPIO25] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 50.175,
+                        "y": 32.5
+                    },
+                    "uuid": "c02f0362-10bc-4909-b413-4d986086103c"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [USB_DP] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 24.175
+                    },
+                    "uuid": "9fcd3544-829b-433e-94c1-5ccf4a70706b"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C10 on F.Silkscreen",
+                    "pos": {
+                        "x": 36.85942,
+                        "y": 18.01
+                    },
+                    "uuid": "2ea90c73-a112-4bf8-8079-50f8881c096b"
+                },
+                {
+                    "description": "Reference field of C8",
+                    "pos": {
+                        "x": 37.0,
+                        "y": 18.57
+                    },
+                    "uuid": "9c817a6c-7975-470e-8ae0-546ad6afda2e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C2",
+                    "pos": {
+                        "x": 33.0,
+                        "y": 33.57
+                    },
+                    "uuid": "597cd82e-9d9a-4768-a4b3-65d29d84d122"
+                },
+                {
+                    "description": "Segment of Y1 on F.Silkscreen",
+                    "pos": {
+                        "x": 29.94,
+                        "y": 33.21
+                    },
+                    "uuid": "b9b4ce6b-7cef-4fc7-9b35-20ea732e2218"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C1 on F.Silkscreen",
+                    "pos": {
+                        "x": 29.01,
+                        "y": 32.85942
+                    },
+                    "uuid": "2406eeb5-cade-479e-823b-52e71f4d0575"
+                },
+                {
+                    "description": "Reference field of C1",
+                    "pos": {
+                        "x": 29.93,
+                        "y": 33.0
+                    },
+                    "uuid": "6cb3e74c-630b-4329-a698-99af6db85f81"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C1",
+                    "pos": {
+                        "x": 29.93,
+                        "y": 33.0
+                    },
+                    "uuid": "6cb3e74c-630b-4329-a698-99af6db85f81"
+                },
+                {
+                    "description": "Segment of Y1 on F.Silkscreen",
+                    "pos": {
+                        "x": 29.94,
+                        "y": 33.21
+                    },
+                    "uuid": "b9b4ce6b-7cef-4fc7-9b35-20ea732e2218"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C7 on F.Silkscreen",
+                    "pos": {
+                        "x": 24.35942,
+                        "y": 12.01
+                    },
+                    "uuid": "239dfaf0-3176-4380-ba1b-6e0f5d10e769"
+                },
+                {
+                    "description": "Reference field of C13",
+                    "pos": {
+                        "x": 24.5,
+                        "y": 12.57
+                    },
+                    "uuid": "f19dc89e-0413-4797-94e3-80cb37c2c9b0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of D1",
+                    "pos": {
+                        "x": 52.93,
+                        "y": 27.0
+                    },
+                    "uuid": "72a3392d-aabc-4174-a047-ad5a3f6aa9b9"
+                },
+                {
+                    "description": "Segment of D1 on F.Silkscreen",
+                    "pos": {
+                        "x": 52.235,
+                        "y": 27.8
+                    },
+                    "uuid": "f2dead7a-a1be-414c-b3d9-8e61d41488b2"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of SW1",
+                    "pos": {
+                        "x": 44.525,
+                        "y": 11.25
+                    },
+                    "uuid": "0fc88032-8838-49cb-b728-e0b2251840d2"
+                },
+                {
+                    "description": "Segment of D2 on F.Silkscreen",
+                    "pos": {
+                        "x": 41.015,
+                        "y": 26.235
+                    },
+                    "uuid": "3c5c732c-8748-4dd4-bbb8-3d84be105d4e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R6 on F.Silkscreen",
+                    "pos": {
+                        "x": 42.262742,
+                        "y": 8.0275
+                    },
+                    "uuid": "4f351169-469e-404e-88ad-d0d90dbd6ac3"
+                },
+                {
+                    "description": "Reference field of R7",
+                    "pos": {
+                        "x": 42.0,
+                        "y": 8.57
+                    },
+                    "uuid": "ccad7837-2e9b-4013-9c07-8ea769095f40"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        }
+    ]
+}

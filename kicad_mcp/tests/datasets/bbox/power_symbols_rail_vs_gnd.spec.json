@@ -1,0 +1,12 @@
+{
+  "_comment": "Toy C3 — Rail (+3V3) and GND power-symbol bbox math. Spec emits BOTH glyph orientations natural to the emitter: rot=0 rails (body extends -Y), rot=0 GND (body extends +Y), and rot=180 PWR_FLAG (after the candidate-search picks the down-pointing diamond to clear pin_text — see Phase 4g-followup). Two cap-on-rail subsystems flank a connector so the overlay shows both rail and GND glyphs side by side. The user reviews the overlay to confirm each bbox actually hugs the rendered glyph extent.",
+  "parts": [
+    { "ref": "U1", "value": "TARGET", "footprint": "SOIC-8", "at_mm": [76.20, 76.20] },
+    { "ref": "C1", "value": "100n",   "footprint": "0603",   "at_mm": [50.80, 76.20] },
+    { "ref": "C2", "value": "100n",   "footprint": "0603",   "at_mm": [101.60, 76.20] }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["U1", "8"], ["C1", "1"], ["C2", "1"]] },
+    { "name": "GND",  "nodes": [["U1", "4"], ["C1", "2"], ["C2", "2"]] }
+  ]
+}

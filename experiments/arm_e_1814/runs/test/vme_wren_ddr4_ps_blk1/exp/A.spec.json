@@ -1,0 +1,557 @@
+{
+ "_comment": "#1777 sealed-large candidate: kicad_demos/vme-wren/vme-wren.kicad_pro sheet /ddr4-ps/ (blk1), 24 parts; nets from kicad-cli netlist, symbols from the sheet's lib_symbols.",
+ "_lib_symbols": {
+  "Capacitors SMD:CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF": "\t(symbol \"Capacitors SMD:CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF\"\n\t\t(pin_names\n\t\t\t(offset 1.27)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 3.81 3.048 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF\"\n\t\t\t(at 0 -6.223 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"Capacitors SMD:CAPC1005X55N\"\n\t\t\t(at 0 -8.128 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 -10.033 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Val\" \"100nF\"\n\t\t\t(at 3.81 -3.048 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Part Number\" \"CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF\"\n\t\t\t(at 0 -11.938 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Ref\" \"Capacitor - non polarized\"\n\t\t\t(at 0 -13.843 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Path\" \"SchLib\\\\Capacitors.SchLib\"\n\t\t\t(at 0 -15.748 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Comment\" \"100nF\"\n\t\t\t(at 0 -17.653 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Component Kind\" \"Standard\"\n\t\t\t(at 0 -19.558 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Component Type\" \"Standard\"\n\t\t\t(at 0 -21.463 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Pin Count\" \"2\"\n\t\t\t(at 0 -23.368 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Path\" \"PcbLib\\\\Capacitors SMD.PcbLib\"\n\t\t\t(at 0 -25.273 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Ref\" \"CAPC1005X55N\"\n\t\t\t(at 0 -27.178 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"PackageDescription\" \" \"\n\t\t\t(at 0 -29.083 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Status\" \"Not Recommended\"\n\t\t\t(at 0 -30.988 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Status Comment\" \" \"\n\t\t\t(at 0 -32.893 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Voltage\" \"25V\"\n\t\t\t(at 0 -34.798 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"TC\" \"X7R\"\n\t\t\t(at 0 -36.703 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Tolerance\" \"\u00b110%\"\n\t\t\t(at 0 -38.608 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Part Description\" \"SMD Multilayer Chip Ceramic Capacitor (High Dielectric Type) for Automotive / Industrial Applications\"\n\t\t\t(at 0 -40.513 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"TAIYO YUDEN\"\n\t\t\t(at 0 -42.418 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer Part Number\" \"TMK105B7104KVHF\"\n\t\t\t(at 0 -44.323 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Case\" \"0402\"\n\t\t\t(at 0 -46.228 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Mounted\" \"Yes\"\n\t\t\t(at 0 -48.133 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Socket\" \"No\"\n\t\t\t(at 0 -50.038 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"SMD\" \"Yes\"\n\t\t\t(at 0 -51.943 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"PressFit\" \" \"\n\t\t\t(at 0 -53.848 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Sense\" \"No\"\n\t\t\t(at 0 -55.753 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Sense Comment\" \" \"\n\t\t\t(at 0 -57.658 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ComponentHeight\" \"0.55mm\"\n\t\t\t(at 0 -59.563 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 Example\" \" \"\n\t\t\t(at 0 -61.468 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 Part Number\" \" \"\n\t\t\t(at 0 -63.373 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 ComponentHeight\" \" \"\n\t\t\t(at 0 -65.278 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"HelpURL\" \"\"\n\t\t\t(at 0 -67.183 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"CERN DEM JLC\"\n\t\t\t(at 0 -69.088 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"CreateDate\" \"05/10/17 00:00:00\"\n\t\t\t(at 0 -70.993 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"LatestRevisionDate\" \"05/10/17 00:00:00\"\n\t\t\t(at 0 -72.898 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Database Table Name\" \"Capacitors\"\n\t\t\t(at 0 -74.803 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Name\" \"Capacitors SMD\"\n\t\t\t(at 0 -76.708 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Library\" \"Capacitors SMD\"\n\t\t\t(at 0 -78.613 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"CC-BY-SA 4.0\"\n\t\t\t(at 0 -80.518 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_locked\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.54 0) (xy 3.302 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 3.302 -2.032) (xy 3.302 2.032)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 4.318 2.032) (xy 4.318 -2.032)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 5.08 0) (xy 4.318 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 7.62 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "Capacitors SMD:CC0402_4.7UF_6.3V_20%_X5R": "\t(symbol \"Capacitors SMD:CC0402_4.7UF_6.3V_20%_X5R\"\n\t\t(pin_names\n\t\t\t(offset 1.27)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 3.81 3.048 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"CC0402_4.7UF_6.3V_20%_X5R\"\n\t\t\t(at 0 -6.223 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"Capacitors SMD:CAPC1005X55N\"\n\t\t\t(at 0 -8.128 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 -10.033 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Val\" \"4.7uF\"\n\t\t\t(at 3.81 -3.048 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Part Number\" \"CC0402_4.7UF_6.3V_20%_X5R\"\n\t\t\t(at 0 -11.938 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Ref\" \"Capacitor - non polarized\"\n\t\t\t(at 0 -13.843 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Path\" \"SchLib\\\\Capacitors.SchLib\"\n\t\t\t(at 0 -15.748 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Comment\" \"4.7uF\"\n\t\t\t(at 0 -17.653 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Component Kind\" \"Standard\"\n\t\t\t(at 0 -19.558 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Component Type\" \"Standard\"\n\t\t\t(at 0 -21.463 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Pin Count\" \"2\"\n\t\t\t(at 0 -23.368 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Path\" \"PcbLib\\\\Capacitors SMD.PcbLib\"\n\t\t\t(at 0 -25.273 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Ref\" \"CAPC1005X55N\"\n\t\t\t(at 0 -27.178 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"PackageDescription\" \" \"\n\t\t\t(at 0 -29.083 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Status\" \"Preferred\"\n\t\t\t(at 0 -30.988 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Status Comment\" \" \"\n\t\t\t(at 0 -32.893 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Voltage\" \"6.3V\"\n\t\t\t(at 0 -34.798 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"TC\" \"X5R\"\n\t\t\t(at 0 -36.703 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Tolerance\" \"\u00b120%\"\n\t\t\t(at 0 -38.608 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Part Description\" \"SMD Multilayer Chip Ceramic Capacitor\"\n\t\t\t(at 0 -40.513 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"GENERIC\"\n\t\t\t(at 0 -42.418 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer Part Number\" \"CC0402_4.7UF_6.3V_20%_X5R\"\n\t\t\t(at 0 -44.323 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Case\" \"0402\"\n\t\t\t(at 0 -46.228 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Mounted\" \"Yes\"\n\t\t\t(at 0 -48.133 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Socket\" \"No\"\n\t\t\t(at 0 -50.038 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"SMD\" \"Yes\"\n\t\t\t(at 0 -51.943 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"PressFit\" \" \"\n\t\t\t(at 0 -53.848 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Sense\" \"No\"\n\t\t\t(at 0 -55.753 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Sense Comment\" \" \"\n\t\t\t(at 0 -57.658 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ComponentHeight\" \" \"\n\t\t\t(at 0 -59.563 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 Example\" \"TDK\"\n\t\t\t(at 0 -61.468 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 Part Number\" \"C1005X5R0J475M050\"\n\t\t\t(at 0 -63.373 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 ComponentHeight\" \"0.65mm\"\n\t\t\t(at 0 -65.278 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"HelpURL\" \"\"\n\t\t\t(at 0 -67.183 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"CERN DEM JLC\"\n\t\t\t(at 0 -69.088 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"CreateDate\" \"03/03/15 00:00:00\"\n\t\t\t(at 0 -70.993 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"LatestRevisionDate\" \"03/03/15 00:00:00\"\n\t\t\t(at 0 -72.898 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Database Table Name\" \"Capacitors\"\n\t\t\t(at 0 -74.803 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Name\" \"Capacitors SMD\"\n\t\t\t(at 0 -76.708 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Library\" \"Capacitors SMD\"\n\t\t\t(at 0 -78.613 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"CC-BY-SA 4.0\"\n\t\t\t(at 0 -80.518 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_locked\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CC0402_4.7UF_6.3V_20%_X5R_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.54 0) (xy 3.302 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 3.302 -2.032) (xy 3.302 2.032)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 4.318 2.032) (xy 4.318 -2.032)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 5.08 0) (xy 4.318 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 7.62 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "Capacitors SMD:CC0402_470NF_6.3V_10%_X5R": "\t(symbol \"Capacitors SMD:CC0402_470NF_6.3V_10%_X5R\"\n\t\t(pin_names\n\t\t\t(offset 1.27)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 3.81 3.048 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"CC0402_470NF_6.3V_10%_X5R\"\n\t\t\t(at 0 -6.223 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"Capacitors SMD:CAPC1005X55N\"\n\t\t\t(at 0 -8.128 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 -10.033 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Val\" \"470nF\"\n\t\t\t(at 3.81 -3.048 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Part Number\" \"CC0402_470NF_6.3V_10%_X5R\"\n\t\t\t(at 0 -11.938 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Ref\" \"Capacitor - non polarized\"\n\t\t\t(at 0 -13.843 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Path\" \"SchLib\\\\Capacitors.SchLib\"\n\t\t\t(at 0 -15.748 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Comment\" \"470nF\"\n\t\t\t(at 0 -17.653 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Component Kind\" \"Standard\"\n\t\t\t(at 0 -19.558 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Component Type\" \"Standard\"\n\t\t\t(at 0 -21.463 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Pin Count\" \"2\"\n\t\t\t(at 0 -23.368 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Path\" \"PcbLib\\\\Capacitors SMD.PcbLib\"\n\t\t\t(at 0 -25.273 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Ref\" \"CAPC1005X55N\"\n\t\t\t(at 0 -27.178 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"PackageDescription\" \" \"\n\t\t\t(at 0 -29.083 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Status\" \"Preferred\"\n\t\t\t(at 0 -30.988 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Status Comment\" \" \"\n\t\t\t(at 0 -32.893 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Voltage\" \"6.3V\"\n\t\t\t(at 0 -34.798 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"TC\" \"X5R\"\n\t\t\t(at 0 -36.703 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Tolerance\" \"\u00b110%\"\n\t\t\t(at 0 -38.608 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Part Description\" \"SMD Multilayer Chip Ceramic Capacitor\"\n\t\t\t(at 0 -40.513 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"GENERIC\"\n\t\t\t(at 0 -42.418 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer Part Number\" \"CC0402_470NF_6.3V_10%_X5R\"\n\t\t\t(at 0 -44.323 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Case\" \"0402\"\n\t\t\t(at 0 -46.228 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Mounted\" \"Yes\"\n\t\t\t(at 0 -48.133 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Socket\" \"No\"\n\t\t\t(at 0 -50.038 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"SMD\" \"Yes\"\n\t\t\t(at 0 -51.943 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"PressFit\" \" \"\n\t\t\t(at 0 -53.848 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Sense\" \"No\"\n\t\t\t(at 0 -55.753 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Sense Comment\" \" \"\n\t\t\t(at 0 -57.658 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ComponentHeight\" \" \"\n\t\t\t(at 0 -59.563 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 Example\" \"KEMET\"\n\t\t\t(at 0 -61.468 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 Part Number\" \"C0402C474K9PACTU\"\n\t\t\t(at 0 -63.373 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 ComponentHeight\" \"0.55mm\"\n\t\t\t(at 0 -65.278 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"HelpURL\" \"\"\n\t\t\t(at 0 -67.183 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"CERN DEM JLC\"\n\t\t\t(at 0 -69.088 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"CreateDate\" \"04/22/10 00:00:00\"\n\t\t\t(at 0 -70.993 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"LatestRevisionDate\" \"03/18/21 00:00:00\"\n\t\t\t(at 0 -72.898 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Database Table Name\" \"Capacitors\"\n\t\t\t(at 0 -74.803 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Name\" \"Capacitors SMD\"\n\t\t\t(at 0 -76.708 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Library\" \"Capacitors SMD\"\n\t\t\t(at 0 -78.613 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"CC-BY-SA 4.0\"\n\t\t\t(at 0 -80.518 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_locked\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CC0402_470NF_6.3V_10%_X5R_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.54 0) (xy 3.302 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 3.302 -2.032) (xy 3.302 2.032)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 4.318 2.032) (xy 4.318 -2.032)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 5.08 0) (xy 4.318 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 7.62 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "Capacitors SMD:CC0402_68NF_16V_10%_X7R": "\t(symbol \"Capacitors SMD:CC0402_68NF_16V_10%_X7R\"\n\t\t(pin_names\n\t\t\t(offset 1.27)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 3.81 3.048 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"CC0402_68NF_16V_10%_X7R\"\n\t\t\t(at 0 -6.223 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"Capacitors SMD:CAPC1005X55N\"\n\t\t\t(at 0 -8.128 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 -10.033 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Val\" \"68nF\"\n\t\t\t(at 3.81 -3.048 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Part Number\" \"CC0402_68NF_16V_10%_X7R\"\n\t\t\t(at 0 -11.938 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Ref\" \"Capacitor - non polarized\"\n\t\t\t(at 0 -13.843 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Path\" \"SchLib\\\\Capacitors.SchLib\"\n\t\t\t(at 0 -15.748 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Comment\" \"68nF\"\n\t\t\t(at 0 -17.653 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Component Kind\" \"Standard\"\n\t\t\t(at 0 -19.558 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Component Type\" \"Standard\"\n\t\t\t(at 0 -21.463 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Pin Count\" \"2\"\n\t\t\t(at 0 -23.368 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Path\" \"PcbLib\\\\Capacitors SMD.PcbLib\"\n\t\t\t(at 0 -25.273 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Ref\" \"CAPC1005X55N\"\n\t\t\t(at 0 -27.178 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"PackageDescription\" \" \"\n\t\t\t(at 0 -29.083 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Status\" \"Not Recommended\"\n\t\t\t(at 0 -30.988 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Status Comment\" \" \"\n\t\t\t(at 0 -32.893 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Voltage\" \"16V\"\n\t\t\t(at 0 -34.798 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"TC\" \"X7R\"\n\t\t\t(at 0 -36.703 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Tolerance\" \"\u00b110%\"\n\t\t\t(at 0 -38.608 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Part Description\" \"SMD Multilayer Chip Ceramic Capacitor\"\n\t\t\t(at 0 -40.513 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"GENERIC\"\n\t\t\t(at 0 -42.418 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer Part Number\" \"CC0402_68NF_16V_10%_X7R\"\n\t\t\t(at 0 -44.323 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Case\" \"0402\"\n\t\t\t(at 0 -46.228 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Mounted\" \"Yes\"\n\t\t\t(at 0 -48.133 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Socket\" \"No\"\n\t\t\t(at 0 -50.038 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"SMD\" \"Yes\"\n\t\t\t(at 0 -51.943 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"PressFit\" \" \"\n\t\t\t(at 0 -53.848 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Sense\" \"No\"\n\t\t\t(at 0 -55.753 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Sense Comment\" \" \"\n\t\t\t(at 0 -57.658 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ComponentHeight\" \" \"\n\t\t\t(at 0 -59.563 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 Example\" \"PHYCOMP\"\n\t\t\t(at 0 -61.468 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 Part Number\" \"223878715647\"\n\t\t\t(at 0 -63.373 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer1 ComponentHeight\" \"0.55mm\"\n\t\t\t(at 0 -65.278 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"HelpURL\" \"\"\n\t\t\t(at 0 -67.183 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"CERN DEM JLC\"\n\t\t\t(at 0 -69.088 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"CreateDate\" \"12/03/07 00:00:00\"\n\t\t\t(at 0 -70.993 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"LatestRevisionDate\" \"12/03/07 00:00:00\"\n\t\t\t(at 0 -72.898 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Database Table Name\" \"Capacitors\"\n\t\t\t(at 0 -74.803 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Library Name\" \"Capacitors SMD\"\n\t\t\t(at 0 -76.708 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint Library\" \"Capacitors SMD\"\n\t\t\t(at 0 -78.613 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"CC-BY-SA 4.0\"\n\t\t\t(at 0 -80.518 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_locked\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"CC0402_68NF_16V_10%_X7R_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.54 0) (xy 3.302 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 3.302 -2.032) (xy 3.302 2.032)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 4.318 2.032) (xy 4.318 -2.032)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 5.08 0) (xy 4.318 0)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 7.62 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 0.0254 0.0254)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)"
+ },
+ "nets": [
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C150",
+     "1"
+    ],
+    [
+     "C153",
+     "1"
+    ],
+    [
+     "C155",
+     "1"
+    ],
+    [
+     "C156",
+     "1"
+    ],
+    [
+     "C174",
+     "1"
+    ],
+    [
+     "C175",
+     "1"
+    ],
+    [
+     "C178",
+     "1"
+    ],
+    [
+     "C179",
+     "1"
+    ],
+    [
+     "C180",
+     "1"
+    ],
+    [
+     "C181",
+     "1"
+    ],
+    [
+     "C182",
+     "1"
+    ],
+    [
+     "C183",
+     "1"
+    ],
+    [
+     "C184",
+     "1"
+    ],
+    [
+     "C185",
+     "1"
+    ],
+    [
+     "C194",
+     "1"
+    ],
+    [
+     "C195",
+     "1"
+    ],
+    [
+     "C198",
+     "1"
+    ],
+    [
+     "C199",
+     "1"
+    ],
+    [
+     "C200",
+     "1"
+    ],
+    [
+     "C201",
+     "1"
+    ],
+    [
+     "C202",
+     "1"
+    ],
+    [
+     "C203",
+     "1"
+    ],
+    [
+     "C204",
+     "1"
+    ],
+    [
+     "C205",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "P1V2",
+   "nodes": [
+    [
+     "C174",
+     "2"
+    ],
+    [
+     "C175",
+     "2"
+    ],
+    [
+     "C178",
+     "2"
+    ],
+    [
+     "C179",
+     "2"
+    ],
+    [
+     "C180",
+     "2"
+    ],
+    [
+     "C181",
+     "2"
+    ],
+    [
+     "C182",
+     "2"
+    ],
+    [
+     "C183",
+     "2"
+    ],
+    [
+     "C184",
+     "2"
+    ],
+    [
+     "C185",
+     "2"
+    ],
+    [
+     "C194",
+     "2"
+    ],
+    [
+     "C195",
+     "2"
+    ],
+    [
+     "C198",
+     "2"
+    ],
+    [
+     "C199",
+     "2"
+    ],
+    [
+     "C200",
+     "2"
+    ],
+    [
+     "C201",
+     "2"
+    ],
+    [
+     "C202",
+     "2"
+    ],
+    [
+     "C203",
+     "2"
+    ],
+    [
+     "C204",
+     "2"
+    ],
+    [
+     "C205",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "P2V5",
+   "nodes": [
+    [
+     "C150",
+     "2"
+    ],
+    [
+     "C153",
+     "2"
+    ],
+    [
+     "C155",
+     "2"
+    ],
+    [
+     "C156",
+     "2"
+    ]
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C150",
+   "symbol": "Capacitors SMD:CC0402_4.7UF_6.3V_20%_X5R",
+   "value": "CC0402_4.7UF_6.3V_20%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C153",
+   "symbol": "Capacitors SMD:CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF",
+   "value": "CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C155",
+   "symbol": "Capacitors SMD:CC0402_4.7UF_6.3V_20%_X5R",
+   "value": "CC0402_4.7UF_6.3V_20%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C156",
+   "symbol": "Capacitors SMD:CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF",
+   "value": "CC0402_100NF_25V_10%_X7R_YUDEN_TMK105B7104KVHF"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C174",
+   "symbol": "Capacitors SMD:CC0402_4.7UF_6.3V_20%_X5R",
+   "value": "CC0402_4.7UF_6.3V_20%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C175",
+   "symbol": "Capacitors SMD:CC0402_4.7UF_6.3V_20%_X5R",
+   "value": "CC0402_4.7UF_6.3V_20%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C178",
+   "symbol": "Capacitors SMD:CC0402_470NF_6.3V_10%_X5R",
+   "value": "CC0402_470NF_6.3V_10%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C179",
+   "symbol": "Capacitors SMD:CC0402_470NF_6.3V_10%_X5R",
+   "value": "CC0402_470NF_6.3V_10%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C180",
+   "symbol": "Capacitors SMD:CC0402_68NF_16V_10%_X7R",
+   "value": "CC0402_68NF_16V_10%_X7R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C181",
+   "symbol": "Capacitors SMD:CC0402_68NF_16V_10%_X7R",
+   "value": "CC0402_68NF_16V_10%_X7R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C182",
+   "symbol": "Capacitors SMD:CC0402_470NF_6.3V_10%_X5R",
+   "value": "CC0402_470NF_6.3V_10%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C183",
+   "symbol": "Capacitors SMD:CC0402_470NF_6.3V_10%_X5R",
+   "value": "CC0402_470NF_6.3V_10%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C184",
+   "symbol": "Capacitors SMD:CC0402_68NF_16V_10%_X7R",
+   "value": "CC0402_68NF_16V_10%_X7R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C185",
+   "symbol": "Capacitors SMD:CC0402_68NF_16V_10%_X7R",
+   "value": "CC0402_68NF_16V_10%_X7R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C194",
+   "symbol": "Capacitors SMD:CC0402_4.7UF_6.3V_20%_X5R",
+   "value": "CC0402_4.7UF_6.3V_20%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C195",
+   "symbol": "Capacitors SMD:CC0402_4.7UF_6.3V_20%_X5R",
+   "value": "CC0402_4.7UF_6.3V_20%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C198",
+   "symbol": "Capacitors SMD:CC0402_470NF_6.3V_10%_X5R",
+   "value": "CC0402_470NF_6.3V_10%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C199",
+   "symbol": "Capacitors SMD:CC0402_470NF_6.3V_10%_X5R",
+   "value": "CC0402_470NF_6.3V_10%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C200",
+   "symbol": "Capacitors SMD:CC0402_68NF_16V_10%_X7R",
+   "value": "CC0402_68NF_16V_10%_X7R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C201",
+   "symbol": "Capacitors SMD:CC0402_68NF_16V_10%_X7R",
+   "value": "CC0402_68NF_16V_10%_X7R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C202",
+   "symbol": "Capacitors SMD:CC0402_470NF_6.3V_10%_X5R",
+   "value": "CC0402_470NF_6.3V_10%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C203",
+   "symbol": "Capacitors SMD:CC0402_470NF_6.3V_10%_X5R",
+   "value": "CC0402_470NF_6.3V_10%_X5R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C204",
+   "symbol": "Capacitors SMD:CC0402_68NF_16V_10%_X7R",
+   "value": "CC0402_68NF_16V_10%_X7R"
+  },
+  {
+   "footprint": "Capacitors SMD:CAPC1005X55N",
+   "ref": "C205",
+   "symbol": "Capacitors SMD:CC0402_68NF_16V_10%_X7R",
+   "value": "CC0402_68NF_16V_10%_X7R"
+  }
+ ],
+ "draw": [
+  {
+   "place": "C150",
+   "relative_to": "sheet",
+   "side": "left",
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C155",
+   "relative_to": "C150",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C153",
+   "relative_to": "C155",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C156",
+   "relative_to": "C153",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C174",
+   "relative_to": "C150",
+   "side": "below",
+   "gap_mm": 12.7,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C175",
+   "relative_to": "C174",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C178",
+   "relative_to": "C175",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C179",
+   "relative_to": "C178",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C182",
+   "relative_to": "C179",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C183",
+   "relative_to": "C182",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C180",
+   "relative_to": "C183",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C181",
+   "relative_to": "C180",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C184",
+   "relative_to": "C181",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C185",
+   "relative_to": "C184",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C194",
+   "relative_to": "C174",
+   "side": "below",
+   "gap_mm": 12.7,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C195",
+   "relative_to": "C194",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C198",
+   "relative_to": "C195",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C199",
+   "relative_to": "C198",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C202",
+   "relative_to": "C199",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C203",
+   "relative_to": "C202",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C200",
+   "relative_to": "C203",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C201",
+   "relative_to": "C200",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C204",
+   "relative_to": "C201",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  },
+  {
+   "place": "C205",
+   "relative_to": "C204",
+   "side": "right",
+   "gap_mm": 7.62,
+   "rotation": 90,
+   "override": true
+  }
+ ]
+}

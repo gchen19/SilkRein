@@ -1,0 +1,713 @@
+"""Phase 7b-acpdn — AC PDN impedance profile (target-impedance method).
+
+The frequency-domain counterpart to the DC IR-drop analyzer, and the close on
+the decoupling-placement arc: the repo can *place* decoupling caps well, but
+nothing verified they actually keep the power net quiet. The target-impedance
+method does:
+
+    Keep the rail's small-signal impedance |Z(f)| below
+        Z_target = V_ripple_allowed / I_transient
+    across the band the load switches in. Anti-resonance peaks — where a cap
+    has gone inductive and rings against another cap's capacitance or the plane
+    / VRM inductance — are where real boards fail.
+
+Pure lumped RLC + a numpy frequency sweep. No field solver, no openEMS. See
+``design/phase_7b_ac_pdn_scope.md`` for the full rationale + decisions.
+
+**Cap model (Decision #1 / the data-source question):** each capacitor is a
+series **R-L-C** (ESR, ESL, C). ``C`` comes from the part value; ESR + ESL come
+from a **per-package default table** (option A) — coarse (±2–3×) but it captures
+the self-resonant-frequency ordering that sets the impedance *shape* — and a
+**caller override** (``cap_models={ref: {esr, esl, c}}``, option C) when the
+exact part is known. MPN tables / vendor S-params are deferred.
+"""
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+from silkroute.analysis.analysis.pdn import _parse_pcb
+from silkroute.core import sexpr
+from silkroute.core.analysis.board_stackup import safe_resolve_board_stackup
+from silkroute.core.analysis.pdn_parse import _extract_net_id, _net_tables
+
+# --- physics constants -----------------------------------------------------
+
+_EPS0_F_PER_M = 8.8541878128e-12   # vacuum permittivity
+
+# Per-package typical *mounted* equivalent series inductance (H) — body ESL
+# plus a short, typical pad/via mount. The dominant knob: ESL sets the
+# self-resonant frequency f0 = 1/(2π√(ESL·C)) and the +20 dB/dec inductive rise
+# above it. Coarse but captures the shape; override per-ref for accuracy.
+CAP_ESL_BY_PACKAGE: dict[str, float] = {
+    "0201": 0.3e-9, "0402": 0.4e-9, "0603": 0.7e-9, "0805": 1.0e-9,
+    "1206": 1.4e-9, "1210": 1.5e-9, "1812": 2.0e-9, "2010": 2.2e-9,
+    "2512": 2.5e-9,
+}
+
+# Per-package typical MLCC (X7R/X5R) equivalent series resistance (Ω) near the
+# self-resonant frequency — sets the impedance floor at resonance.
+CAP_ESR_BY_PACKAGE: dict[str, float] = {
+    "0201": 60e-3, "0402": 40e-3, "0603": 25e-3, "0805": 15e-3,
+    "1206": 10e-3, "1210": 8e-3, "1812": 8e-3, "2010": 6e-3, "2512": 5e-3,
+}
+
+# Unknown footprint → assume a small package (conservative: higher ESL/ESR,
+# worse HF performance) and warn.
+_DEFAULT_PACKAGE = "0402"
+
+# Default VRM / bulk-source output impedance when the caller gives none: a few
+# mΩ of flat resistance with a few nH of output inductance (the regulator's
+# loop runs out of gain at HF and looks inductive). Override via ``vrm=``.
+_DEFAULT_VRM_R_OHM = 2e-3
+_DEFAULT_VRM_L_H = 2e-9
+
+# Near-ideal parasitics for the plane-capacitance branch (a plane is a very
+# low-ESR, low-ESL capacitor — its job is the top of the band).
+_PLANE_ESR_OHM = 1e-3
+_PLANE_ESL_H = 5e-12
+
+
+# --- closed-form branch impedances -----------------------------------------
+
+
+def cap_impedance(f: np.ndarray, c: float, esr: float, esl: float) -> np.ndarray:
+    """Complex impedance of a real capacitor (series R-L-C) over ``f`` (Hz).
+
+    ``Z = ESR + j(2πf·ESL − 1/(2πf·C))``. ``|Z|`` bottoms at ESR at the
+    self-resonant frequency ``f0 = 1/(2π√(ESL·C))`` and rises inductively above.
+    """
+    w = 2.0 * math.pi * f
+    return esr + 1j * (w * esl - 1.0 / (w * c))
+
+
+def vrm_impedance(f: np.ndarray, r: float, l: float) -> np.ndarray:
+    """Complex impedance of a first-order VRM / bulk source: ``R + jωL``."""
+    w = 2.0 * math.pi * f
+    return r + 1j * w * l
+
+
+def plane_capacitance(area_mm2: float, eps_r: float, d_mm: float) -> float:
+    """Parallel-plate capacitance (F) of a power/return plane pair:
+    ``C = ε₀·εr·A/d``."""
+    if area_mm2 <= 0 or d_mm <= 0:
+        return 0.0
+    return _EPS0_F_PER_M * eps_r * (area_mm2 * 1e-6) / (d_mm * 1e-3)
+
+
+def self_resonant_freq(c: float, esl: float) -> float:
+    """Series-RLC self-resonant frequency ``f0 = 1/(2π√(L·C))`` (Hz)."""
+    if c <= 0 or esl <= 0:
+        return float("inf")
+    return 1.0 / (2.0 * math.pi * math.sqrt(esl * c))
+
+
+# --- per-package cap-model defaults (option A) -----------------------------
+
+
+def default_cap_model(package: Optional[str]) -> tuple[float, float, str]:
+    """(ESR Ω, ESL H, package_used) for a package code, falling back to a small
+    package when unknown."""
+    pkg = (package or "").strip()
+    if pkg in CAP_ESL_BY_PACKAGE:
+        return CAP_ESR_BY_PACKAGE[pkg], CAP_ESL_BY_PACKAGE[pkg], pkg
+    return (CAP_ESR_BY_PACKAGE[_DEFAULT_PACKAGE],
+            CAP_ESL_BY_PACKAGE[_DEFAULT_PACKAGE], _DEFAULT_PACKAGE)
+
+
+# --- placement-dependent mounting inductance (Phase 16 B1) -----------------
+#
+# ``CAP_ESL_BY_PACKAGE`` is the *body* ESL plus a typical short mount. The
+# *placement*-dependent part — the mounting loop ``IC power pin → trace → cap →
+# cap ground pad → ground via → reference plane → IC ground pin`` — is what a
+# decap-placement objective gets to move. At high frequency the cap's effective
+# series inductance is ``ESL_body + L_mount`` and the branch impedance there is
+# ``≈ ω·(ESL_body + L_mount)``, so a tighter loop lowers the PDN impedance.
+#
+# ``mounting_loop_inductance`` is the fast closed form that a placement inner
+# loop would call. It is the *proxy*; ``analyze_pdn_impedance`` (the analytic
+# PDN oracle) and openEMS (the field oracle) are what it is validated against —
+# see ``tests/test_loop_inductance_pdn.py`` for the proxy-vs-oracle ρ gate.
+
+MU0_H_PER_M = 4.0e-7 * math.pi   # vacuum permeability
+
+
+def mounting_loop_inductance(
+    pin_to_cap_mm: float,
+    cap_to_via_mm: float,
+    *,
+    plane_depth_mm: float = 0.2,
+    trace_width_mm: float = 0.3,
+    via_radius_mm: float = 0.15,
+    n_return_vias: int = 1,
+) -> float:
+    """Closed-form mounting-loop inductance (H) of a decap's connection.
+
+    The loop is the current path above the reference plane: a horizontal run
+    from the IC power pin to the cap (``pin_to_cap_mm``) and from the cap ground
+    pad to its ground via (``cap_to_via_mm``), closed by the via(s) dropping to
+    the plane at ``plane_depth_mm``. Two physically-grounded terms:
+
+    * **Horizontal trace over a plane** — external (loop) inductance of a track
+      at height ``plane_depth_mm`` above its return image, width
+      ``trace_width_mm``: ``L = μ₀·h·ℓ/w`` (microstrip loop, ℓ = the horizontal
+      run). This is the dominant, *placement*-sensitive term.
+    * **Via to the plane** — partial inductance of each return via of length
+      ``plane_depth_mm``, radius ``via_radius_mm``:
+      ``L_via ≈ (μ₀·h/2π)·ln(2h/r)``. Small on a thin (≈0.2 mm to an inner
+      plane) stackup; large on a 2-layer board whose return is the far copper —
+      pass the board thickness as ``plane_depth_mm`` there.
+
+    A proxy, not a field solve: it captures *how placement moves L_mount*, which
+    is what a placement objective needs. Validate it against the PDN/EM oracle
+    before letting it drive placement (the kickoff's non-negotiable)."""
+    h = max(0.0, plane_depth_mm) * 1e-3
+    w = max(1e-6, trace_width_mm) * 1e-3
+    r = max(1e-6, via_radius_mm) * 1e-3
+    horiz = max(0.0, pin_to_cap_mm + cap_to_via_mm) * 1e-3
+    l_horiz = MU0_H_PER_M * h * horiz / w
+    ln_arg = max(1.0, 2.0 * h / r)   # clamp so the via term is never negative
+    l_via = max(0, n_return_vias) * (MU0_H_PER_M * h / (2.0 * math.pi)) * math.log(ln_arg)
+    return l_horiz + l_via
+
+
+# --- where the loop actually closes (SR-1144) ---------------------------------
+#
+# ``mounting_loop_inductance``'s ``plane_depth_mm`` is the single most leveraged
+# number in the loop model: L scales ~linearly with it. Callers used to pass a
+# hard-coded 0.2 mm — "the F.Cu → In1.Cu prepreg of a typical 4-layer" — which is
+# wrong twice over. On a **2-layer** board the commutation loop closes through
+# B.Cu at the full board thickness (~1.5 mm), understating L by ~8x. And even on
+# a 4-layer board the first inner copper is only the return plane **if it
+# actually carries a ground pour** — an unpoured In1.Cu pushes the return down to
+# the next ground layer.
+#
+# ``resolve_return_plane`` derives the depth from the board instead: the emitted
+# stackup gives the true dielectric + copper thicknesses, and the board's own
+# zones say which layers carry ground. Every result carries a ``provenance``
+# string naming what it was derived from, so a fallback can never masquerade as
+# a measurement.
+
+_NO_STACKUP_PLANE_DEPTH_MM = 0.2
+"""Last-resort loop height (mm) when the board carries **no stackup at all**.
+
+Not a physical claim about any particular board — it is the pre-SR-1144 constant,
+kept only so a stackup-less board (a minimal spec-emitted fixture) still yields a
+number instead of raising. Any :class:`ReturnPlane` built from it is stamped
+``derived=False`` and says so in ``provenance``; callers that care must check.
+"""
+
+
+@dataclass(frozen=True)
+class ReturnPlane:
+    """Where a top-layer loop's return current closes, and how we know.
+
+    ``depth_mm``   — copper-to-copper separation from the signal layer.
+    ``layer``      — the return layer's name (``None`` when nothing was found).
+    ``derived``    — True when read off the board's stackup, False for the
+                     no-stackup fallback. A grader should surface this.
+    ``ground_pour``— True when the chosen layer actually carries a ground pour;
+                     False when we fell back to the nearest copper layer.
+    ``provenance`` — one human-readable line naming the derivation.
+    """
+    depth_mm: float
+    layer: str | None = None
+    derived: bool = False
+    ground_pour: bool = False
+    provenance: str = ""
+
+
+def resolve_return_plane(
+    stackup,
+    ground_pour_layers=(),
+    *,
+    signal_layer: str = "F.Cu",
+) -> ReturnPlane:
+    """Depth from ``signal_layer`` to the layer its return current closes through.
+
+    ``stackup`` is the ordered copper+dielectric layer list from
+    :func:`analysis.impedance.parse_stackup` (anything with ``.name``, ``.kind``
+    and ``.thickness_mm`` will do). ``ground_pour_layers`` is the set of layer
+    names carrying a ground pour on the board being graded — typically
+    ``{layer for (net, layer) in zones if net is a ground net}``.
+
+    Preference order, walking **down** from ``signal_layer``:
+
+    1. the nearest copper layer below it that carries a ground pour — the real
+       image plane for the loop (``ground_pour=True``);
+    2. failing that, the nearest copper layer below it — a structural return
+       (no pour found, so this is a bound, not a measurement);
+    3. failing that (no stackup, or the signal layer is the bottom copper), the
+       ``_NO_STACKUP_PLANE_DEPTH_MM`` fallback, stamped ``derived=False``.
+
+    The signal layer's *own* coplanar ground pour is deliberately **not** a
+    candidate: this depth is the height of the loop above its image plane, and a
+    same-layer pour would read as zero height and zero inductance.
+
+    Depth is the physical copper-to-copper separation — the intervening
+    dielectrics **plus** any copper layers passed through on the way down.
+    """
+    layers = list(stackup or [])
+    pours = {str(ly) for ly in (ground_pour_layers or ())}
+
+    start = next((i for i, la in enumerate(layers)
+                  if getattr(la, "kind", None) == "copper"
+                  and getattr(la, "name", None) == signal_layer), None)
+    if start is None:
+        return ReturnPlane(
+            depth_mm=_NO_STACKUP_PLANE_DEPTH_MM, layer=None, derived=False,
+            provenance=(
+                f"no {signal_layer} in the board stackup "
+                f"({len(layers)} stackup layers) — assumed "
+                f"{_NO_STACKUP_PLANE_DEPTH_MM} mm loop height"))
+
+    # Walk down accumulating separation; record every copper layer below.
+    below: list[tuple[str, float]] = []
+    depth = 0.0
+    for la in layers[start + 1:]:
+        thick = float(getattr(la, "thickness_mm", 0.0) or 0.0)
+        if getattr(la, "kind", None) == "copper":
+            below.append((str(getattr(la, "name", "")), depth))
+        depth += thick
+
+    grounded = next(((nm, d) for nm, d in below if nm in pours), None)
+    if grounded is not None:
+        nm, d = grounded
+        return ReturnPlane(
+            depth_mm=d, layer=nm, derived=True, ground_pour=True,
+            provenance=(f"{signal_layer}→{nm} = {d:.3f} mm from the board "
+                        f"stackup; {nm} carries a ground pour"))
+
+    if below:
+        nm, d = below[0]
+        return ReturnPlane(
+            depth_mm=d, layer=nm, derived=True, ground_pour=False,
+            provenance=(
+                f"{signal_layer}→{nm} = {d:.3f} mm from the board stackup; "
+                f"NO ground pour on any layer below {signal_layer} "
+                f"({len(below)} copper layer(s) checked) — nearest copper "
+                f"used as the structural return"))
+
+    return ReturnPlane(
+        depth_mm=_NO_STACKUP_PLANE_DEPTH_MM, layer=None, derived=False,
+        provenance=(
+            f"{signal_layer} is the bottom copper — no return layer below it; "
+            f"assumed {_NO_STACKUP_PLANE_DEPTH_MM} mm loop height"))
+
+
+def mounted_cap_esl(
+    package: Optional[str],
+    pin_to_cap_mm: float,
+    cap_to_via_mm: float,
+    **geom,
+) -> float:
+    """Effective ESL (H) = package body ESL + placement ``mounting_loop_inductance``.
+    Convenience for building a placement-aware cap branch / ``cap_models`` esl."""
+    _esr, esl_body, _pkg = default_cap_model(package)
+    return esl_body + mounting_loop_inductance(pin_to_cap_mm, cap_to_via_mm, **geom)
+
+
+# --- the solve --------------------------------------------------------------
+
+
+def _branch_impedance(branch: dict, f: np.ndarray) -> np.ndarray:
+    kind = branch["kind"]
+    if kind == "vrm":
+        return vrm_impedance(f, branch["r"], branch["l"])
+    # cap + plane_cap are both series R-L-C.
+    return cap_impedance(f, branch["c"], branch["esr"], branch["esl"])
+
+
+def pdn_impedance_profile(branches: list[dict], f: np.ndarray) -> np.ndarray:
+    """``|Z(f)|`` of every branch in parallel: ``Y = Σ 1/Zᵢ``, ``Z = 1/Y``."""
+    y = np.zeros_like(f, dtype=complex)
+    for branch in branches:
+        y = y + 1.0 / _branch_impedance(branch, f)
+    return np.abs(1.0 / y)
+
+
+def _local_maxima(z: np.ndarray) -> list[int]:
+    """Interior local-maximum indices of ``|Z|`` — the anti-resonance peaks."""
+    return [i for i in range(1, len(z) - 1)
+            if z[i] > z[i - 1] and z[i] >= z[i + 1]]
+
+
+def analyze_pdn_impedance(
+    *,
+    caps: list[dict],
+    v_ripple_v: float,
+    i_transient_a: float,
+    vrm: Optional[dict] = None,
+    plane_cap_f: float = 0.0,
+    f_start_hz: float = 1e4,
+    f_stop_hz: float = 1e9,
+    points_per_decade: int = 50,
+    warnings: Optional[list[str]] = None,
+) -> dict:
+    """Compute |Z(f)| for an explicit branch set and grade it vs Z_target.
+
+    ``caps`` is a list of ``{c, esr, esl, [ref], [package], [source]}``. ``vrm``
+    is ``{r, l}`` or ``None`` (omit the VRM branch). ``plane_cap_f`` adds a
+    near-ideal plane-capacitance branch. The pure engine behind
+    :func:`analyze_ac_pdn`; testable against hand-computed RLC math.
+
+    ``Z_target = v_ripple_v / i_transient_a`` (flat). Returns the downsampled
+    ``Z(f)`` curve, the global peak, the anti-resonance peaks, and the
+    within-target verdict + margin.
+    """
+    warnings = list(warnings or [])
+    z_target = v_ripple_v / i_transient_a if i_transient_a > 0 else float("inf")
+
+    branches: list[dict] = []
+    if vrm is not None:
+        branches.append({"kind": "vrm", "r": vrm["r"], "l": vrm["l"]})
+    for cap in caps:
+        branches.append({"kind": "cap", "c": cap["c"],
+                         "esr": cap["esr"], "esl": cap["esl"]})
+    if plane_cap_f > 0:
+        branches.append({"kind": "plane_cap", "c": plane_cap_f,
+                         "esr": _PLANE_ESR_OHM, "esl": _PLANE_ESL_H})
+
+    if not branches:
+        return {"ok": False, "error": "no branches — need at least one cap, "
+                "VRM, or plane capacitance", "warnings": warnings}
+
+    n_decades = math.log10(f_stop_hz / f_start_hz)
+    n_points = max(2, int(points_per_decade * n_decades) + 1)
+    f = np.logspace(math.log10(f_start_hz), math.log10(f_stop_hz), n_points)
+    zmag = pdn_impedance_profile(branches, f)
+
+    peak_idx = int(np.argmax(zmag))
+    peak = {"freq_hz": float(f[peak_idx]), "z_ohm": float(zmag[peak_idx])}
+
+    anti: list[dict] = []
+    for i in _local_maxima(zmag):
+        anti.append({
+            "freq_hz": round(float(f[i]), 2),
+            "z_ohm": float(zmag[i]),
+            "breaches_target": bool(zmag[i] > z_target),
+        })
+    anti.sort(key=lambda a: a["z_ohm"], reverse=True)
+
+    within = bool(np.all(zmag <= z_target))
+    margin = float(z_target / zmag[peak_idx]) if zmag[peak_idx] > 0 else float("inf")
+
+    # Downsample the curve for the report (~60 points).
+    stride = max(1, n_points // 60)
+    curve_f = [round(float(x), 2) for x in f[::stride]]
+    curve_z = [float(x) for x in zmag[::stride]]
+
+    cap_report = []
+    for cap in caps:
+        cap_report.append({
+            "ref": cap.get("ref"),
+            "value_f": cap["c"],
+            "package": cap.get("package"),
+            "esr_ohm": cap["esr"],
+            "esl_h": cap["esl"],
+            "srf_hz": round(self_resonant_freq(cap["c"], cap["esl"]), 1),
+            "source": cap.get("source", "default"),
+        })
+
+    return {
+        "ok": True,
+        "z_target_ohm": z_target,
+        "v_ripple_v": v_ripple_v,
+        "i_transient_a": i_transient_a,
+        "f_start_hz": f_start_hz,
+        "f_stop_hz": f_stop_hz,
+        "points": n_points,
+        "peak": {"freq_hz": round(peak["freq_hz"], 2),
+                 "z_ohm": round(peak["z_ohm"], 6)},
+        "within_target": within,
+        "margin": round(margin, 3),
+        "anti_resonances": anti[:6],
+        "freq_hz": curve_f,
+        "z_ohm": curve_z,
+        "branches": {
+            "caps": cap_report,
+            "vrm": vrm,
+            "plane_cap_f": plane_cap_f if plane_cap_f > 0 else None,
+        },
+        "warnings": warnings,
+    }
+
+
+# --- board / spec discovery -------------------------------------------------
+
+
+_PACKAGE_RE = re.compile(r"(0201|0402|0603|0805|1206|1210|1812|2010|2512)")
+
+
+def parse_capacitance(value: str) -> Optional[float]:
+    """Parse a capacitor value string to farads. Handles ``100nF``, ``4.7uF``,
+    ``0.1uF``, ``22pF``, RKM ``4u7``/``100n``. Returns ``None`` if unparseable.
+
+    Read by the repo's one value parser (``component_values.parse``, SR-2615),
+    so ``m`` is milli and ``M`` is mega — and a capacitance written with a
+    kilo-or-larger prefix (``1M``, ``2M2``) or a non-farad unit is ``None``
+    rather than a number: this used to lower-case first and return 1 mF for
+    ``1M``."""
+    from silkroute.core.component_values import parse
+    got = parse(str(value)) if value is not None else None
+    if got is None or got.unit not in ("", "f") or got.prefix in ("k", "Meg", "G", "T"):
+        return None
+    return got.value
+
+
+def package_from_footprint(footprint: str) -> Optional[str]:
+    """Extract the package size code (``0402`` …) from a footprint lib name."""
+    if not footprint:
+        return None
+    m = _PACKAGE_RE.search(footprint)
+    return m.group(1) if m else None
+
+
+def _footprint_value_and_lib(fp: list) -> tuple[Optional[str], Optional[str], str]:
+    """(reference, value, footprint_lib_name) for a ``(footprint …)`` block."""
+    ref = value = None
+    for prop in sexpr.find_all(fp, "property"):
+        if len(prop) >= 3:
+            if str(prop[1]) == "Reference":
+                ref = str(prop[2])
+            elif str(prop[1]) == "Value":
+                value = str(prop[2])
+    lib = str(fp[1]) if len(fp) > 1 else ""
+    return ref, value, lib
+
+
+def _resolve_net_id(name_to_id: dict[str, int], net: str) -> Optional[int]:
+    if net in name_to_id:
+        return name_to_id[net]
+    for alt in (f"/{net}", net.lstrip("/")):
+        if alt in name_to_id:
+            return name_to_id[alt]
+    return None
+
+
+def _discover_decoupling_caps(
+    pcb_path: Path | str, rail_net_id: int, return_net_ids: set[int],
+) -> tuple[list[dict], list[str]]:
+    """Find C* parts with one pad on the rail and one on the return net.
+
+    Returns ``([{ref, value_f, package, footprint}], warnings)``.
+    """
+    doc = sexpr.load(pcb_path)
+    # The SAME tables ``_parse_pcb`` hands the caller its rail / return ids
+    # from, so a name-only pad ``(net "+3V3")`` (KiCad 10's save — no net
+    # table) resolves to the id the caller is asking about. Reading the
+    # declared table alone found zero caps on every such board (SR-1931).
+    _, name_to_id = _net_tables(doc)
+
+    caps: list[dict] = []
+    warnings: list[str] = []
+    for fp in sexpr.find_all(doc, "footprint"):
+        ref, value, lib = _footprint_value_and_lib(fp)
+        if not ref or not ref.upper().startswith("C"):
+            continue
+        pad_nets: set[int] = set()
+        for pad in fp:
+            if not isinstance(pad, list) or sexpr.tag_of(pad) != "pad":
+                continue
+            nid = _extract_net_id(pad, name_to_id)
+            if nid is not None:
+                pad_nets.add(nid)
+        if rail_net_id not in pad_nets or not (pad_nets & return_net_ids):
+            continue
+        c = parse_capacitance(value)
+        if c is None:
+            warnings.append(f"cap {ref}: unparseable value {value!r} — skipped")
+            continue
+        caps.append({
+            "ref": ref, "value_f": c,
+            "package": package_from_footprint(lib), "footprint": lib,
+        })
+    return caps, warnings
+
+
+def _polygon_area_mm2(pts: list[tuple[float, float]]) -> float:
+    """Shoelace area (mm²) of a closed polygon."""
+    n = len(pts)
+    if n < 3:
+        return 0.0
+    area = 0.0
+    for i in range(n):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+        area += x1 * y2 - x2 * y1
+    return abs(area) / 2.0
+
+
+def _thinnest_inter_copper_dielectric(stackup) -> Optional[tuple[float, float]]:
+    """(thickness_mm, eps_r) of the thinnest dielectric sitting between two
+    copper layers — the dominant plane-pair gap. ``None`` if none."""
+    kinds = [l.kind for l in stackup]
+    best: Optional[tuple[float, float]] = None
+    for i, layer in enumerate(stackup):
+        if layer.kind != "dielectric" or layer.eps_r is None or layer.thickness_mm <= 0:
+            continue
+        if "copper" in kinds[:i] and "copper" in kinds[i + 1:]:
+            # Confirm immediate neighbours are copper (a true plane pair).
+            prev_cu = any(stackup[j].kind == "copper" for j in range(i - 1, -1, -1))
+            next_cu = any(stackup[j].kind == "copper" for j in range(i + 1, len(stackup)))
+            if prev_cu and next_cu and (best is None or layer.thickness_mm < best[0]):
+                best = (layer.thickness_mm, layer.eps_r)
+    return best
+
+
+def _board_loop_geometry(pcb_path, pcb: dict, return_ids: set) -> dict:
+    """The stackup facts the AC PDN solve reads off the board (SR-2554).
+
+    One accessor for the plane-pair gap and the cap mounting-loop height: the
+    board's stackup, or the emitter's default stack marked assumed. The loop
+    height is :func:`resolve_return_plane` from F.Cu over the return net's own
+    pours — it used to be ``mounting_loop_inductance``'s 0.2 mm default even on
+    a board whose stackup said otherwise.
+    """
+    stack = safe_resolve_board_stackup(pcb_path)
+    pours = {ly for z in pcb.get("zones", []) if z.net_id in return_ids
+             for ly in z.layers}
+    plane = resolve_return_plane(list(stack.layers), pours)
+    return {"stack": stack, "gap": _thinnest_inter_copper_dielectric(stack.layers),
+            "return_plane": plane}
+
+
+def analyze_ac_pdn(
+    pcb_path: Path | str,
+    rail: str,
+    *,
+    v_ripple_v: float,
+    i_transient_a: float,
+    return_net: str = "GND",
+    cap_models: Optional[dict[str, dict]] = None,
+    cap_geometry: Optional[dict[str, dict]] = None,
+    vrm: Optional[dict] = None,
+    include_plane_cap: bool = True,
+    f_start_hz: float = 1e4,
+    f_stop_hz: float = 1e9,
+    points_per_decade: int = 50,
+) -> dict:
+    """AC PDN impedance profile for one power rail on a routed board.
+
+    Discovers the rail's decoupling caps from the PCB (a ``C*`` part with a pad
+    on ``rail`` and a pad on ``return_net``), models each as a series R-L-C
+    using per-package ESR/ESL defaults — overridable per ref via
+    ``cap_models={ref: {esr, esl, c}}`` — adds the plane capacitance (from the
+    stackup + the rail's pour area) and a VRM branch (``{r, l}``, default a few
+    mΩ / nH), and sweeps ``|Z(f)|`` against ``Z_target = v_ripple_v /
+    i_transient_a``.
+
+    Returns the :func:`analyze_pdn_impedance` report plus the discovered cap
+    list, or a structured ``{ok: False, error}`` (rail not found, no caps).
+
+    ``cap_geometry`` (Phase 16 B1) maps a cap ref → ``{pin_to_cap_mm,
+    cap_to_via_mm, [plane_depth_mm, trace_width_mm, via_radius_mm,
+    n_return_vias]}`` — an omitted ``plane_depth_mm`` is the board's F.Cu →
+    return-plane depth (SR-2554, ``return_plane`` on the result); each such
+    cap's ESL gains its placement
+    :func:`mounting_loop_inductance` on top of the package body ESL, so the
+    profile reflects *where the cap sits*, not just its package. ``None`` ⇒ the
+    historical package-only ESL (byte-identical). An explicit ``cap_models``
+    ``esl`` override still wins (the caller pinned it exactly).
+    """
+    cap_models = cap_models or {}
+    cap_geometry = cap_geometry or {}
+    pcb = _parse_pcb(pcb_path)
+    net_names = pcb["net_names"]
+    name_to_id = {name: nid for nid, name in net_names.items()}
+
+    rail_id = _resolve_net_id(name_to_id, rail)
+    if rail_id is None:
+        return {"ok": False, "rail": rail,
+                "error": f"rail {rail!r} not found in pcb "
+                         f"(available: {sorted(name_to_id)[:10]}…)"}
+    return_ids = set()
+    for cand in (return_net, f"/{return_net}", return_net.lstrip("/")):
+        if cand in name_to_id:
+            return_ids.add(name_to_id[cand])
+    if not return_ids:
+        return {"ok": False, "rail": rail,
+                "error": f"return net {return_net!r} not found in pcb"}
+
+    discovered, warnings = _discover_decoupling_caps(pcb_path, rail_id, return_ids)
+    board_geo = _board_loop_geometry(pcb_path, pcb, return_ids)
+    warnings.extend(board_geo["stack"].warnings)
+
+    caps: list[dict] = []
+    for d in discovered:
+        override = cap_models.get(d["ref"], {})
+        esr_d, esl_d, pkg_used = default_cap_model(d["package"])
+        if d["package"] is None:
+            warnings.append(
+                f"cap {d['ref']}: package unknown from footprint "
+                f"{d['footprint']!r} — assumed {pkg_used}")
+        # Phase 16 B1: fold placement mounting-loop inductance into ESL (unless
+        # the caller pinned esl via cap_models). esl = body ESL + L_mount(geom).
+        esl_val = override.get("esl")
+        source = "override" if override else "default"
+        if esl_val is None:
+            esl_val = esl_d
+            geom = cap_geometry.get(d["ref"])
+            if geom:
+                loop_kw = {k: geom[k] for k in (
+                    "plane_depth_mm", "trace_width_mm", "via_radius_mm",
+                    "n_return_vias") if k in geom}
+                loop_kw.setdefault("plane_depth_mm",
+                                   board_geo["return_plane"].depth_mm)
+                l_mount = mounting_loop_inductance(
+                    geom["pin_to_cap_mm"], geom["cap_to_via_mm"], **loop_kw)
+                esl_val = esl_d + l_mount
+                source = "mounted"
+        caps.append({
+            "ref": d["ref"],
+            "c": override.get("c", d["value_f"]),
+            "esr": override.get("esr", esr_d),
+            "esl": esl_val,
+            "package": d["package"] or pkg_used,
+            "source": source,
+        })
+
+    # Plane capacitance from the rail's pour area × the thinnest plane-pair gap.
+    plane_cap_f = 0.0
+    if include_plane_cap:
+        rail_zones = [z for z in pcb.get("zones", []) if z.net_id == rail_id]
+        if rail_zones:
+            gap = board_geo["gap"]
+            if gap is not None:
+                area = sum(_polygon_area_mm2(z.outline) for z in rail_zones)
+                d_mm, eps_r = gap
+                plane_cap_f = plane_capacitance(area, eps_r, d_mm)
+            else:
+                warnings.append(
+                    "include_plane_cap: no stackup / plane-pair dielectric "
+                    "resolved — plane capacitance omitted")
+
+    if not caps and plane_cap_f <= 0:
+        return {"ok": False, "rail": rail,
+                "error": f"no decoupling caps found on {rail!r}↔{return_net!r} "
+                         f"and no plane capacitance — nothing to analyze",
+                "warnings": warnings}
+
+    result = analyze_pdn_impedance(
+        caps=caps,
+        v_ripple_v=v_ripple_v,
+        i_transient_a=i_transient_a,
+        vrm=vrm if vrm is not None else {"r": _DEFAULT_VRM_R_OHM, "l": _DEFAULT_VRM_L_H},
+        plane_cap_f=plane_cap_f,
+        f_start_hz=f_start_hz,
+        f_stop_hz=f_stop_hz,
+        points_per_decade=points_per_decade,
+        warnings=warnings,
+    )
+    result["rail"] = rail
+    result["return_net"] = return_net
+    result["cap_count"] = len(caps)
+    result.update(board_geo["stack"].provenance())
+    result["return_plane"] = {"depth_mm": board_geo["return_plane"].depth_mm,
+                              "layer": board_geo["return_plane"].layer,
+                              "provenance": board_geo["return_plane"].provenance}
+    return result

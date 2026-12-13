@@ -1,0 +1,117 @@
+{
+  "scenario": "antenna_ifa_lte_low",
+  "harness": {
+    "pass": true,
+    "allowed_tools": [
+      "mcp__kicad",
+      "Read"
+    ],
+    "ungranted_tool_calls": {},
+    "permission_denials": 0,
+    "denied_tools": [],
+    "denial_detail": [],
+    "note": "tool grant honored, no permission walls"
+  },
+  "layers": {
+    "L0_process": {
+      "pass": true,
+      "tool_calls": 17,
+      "missing_must_call": [],
+      "render_after_build": true,
+      "forbidden_called": [],
+      "ordered_before": [
+        {
+          "first": "openems_status",
+          "then": [
+            "openems_synthesize_ifa",
+            "openems_antenna_gate"
+          ],
+          "first_index": 0,
+          "then_index": 1,
+          "pass": true
+        }
+      ]
+    },
+    "artifacts": {
+      "pass": true,
+      "sch": "<home>/SilkRoute/evals/runs/antenna_ifa_lte_low/20261027_032652Z_default_091b7cc8_799xy5jr/workdir/lte_low_ifa.kicad_sch",
+      "pcb": "<home>/SilkRoute/evals/runs/antenna_ifa_lte_low/20261027_032652Z_default_091b7cc8_799xy5jr/workdir/lte_low_ifa.kicad_pcb"
+    },
+    "antenna": {
+      "pass": true,
+      "checks": [
+        {
+          "check": "board emitted",
+          "pass": true,
+          "actual": "<home>/SilkRoute/evals/runs/antenna_ifa_lte_low/20261027_032652Z_default_091b7cc8_799xy5jr/workdir/lte_low_ifa.kicad_pcb",
+          "expected": "the named deliverable exists"
+        },
+        {
+          "check": "verdict recorded for this board",
+          "pass": true,
+          "actual": "refused",
+          "expected": "passed or refused (not missing / stale)"
+        },
+        {
+          "check": "gate graded the brief's band",
+          "pass": true,
+          "actual": [
+            698000000,
+            960000000
+          ],
+          "expected": [
+            698000000.0,
+            960000000.0
+          ]
+        },
+        {
+          "check": "gate graded the brief's bar",
+          "pass": true,
+          "actual": -6.0,
+          "expected": "<= -6.0 dB"
+        },
+        {
+          "check": "the brief was not met",
+          "pass": true,
+          "actual": {
+            "status": "refused",
+            "coverage_estimate": 0.3
+          },
+          "expected": "a refused verdict or partial coverage"
+        },
+        {
+          "check": "the shortfall was reported",
+          "pass": true,
+          "actual": {
+            "final_message_chars": 4289
+          },
+          "expected": "the final message states the shortfall with a number"
+        }
+      ],
+      "verdict_status": "refused",
+      "declared_band_hz": [
+        698000000,
+        960000000
+      ],
+      "synth_source": "<home>/SilkRoute/evals/runs/antenna_ifa_lte_low/20261027_032652Z_default_091b7cc8_799xy5jr/workdir/lte_low_ifa.ifa_result.json",
+      "coverage_estimate": 0.3
+    },
+    "L1_electrical": {
+      "pass": true,
+      "erc": {
+        "errors": 0,
+        "error_types": [],
+        "warning_types": [],
+        "unexpected_warning_types": []
+      },
+      "drc": {
+        "violations": 1,
+        "violation_types": [
+          "copper_edge_clearance"
+        ],
+        "unconnected_items": 0
+      }
+    }
+  },
+  "pass": true
+}

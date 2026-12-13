@@ -1,0 +1,16 @@
+{
+ "b1_pair_01": "Both layouts appear identical in placement, routing on F.Cu and B.Cu, and pour shapes; no discernible difference in function, electrical quality, or craft.",
+ "b1_pair_02": "The layouts are otherwise identical, but the bottom-layer track near the USB connector on RIGHT is routed with hard 90\u00b0 orthogonal jogs and a longer detour, whereas LEFT routes the same net with shorter 45\u00b0 bends.",
+ "b1_pair_03": "The two layouts appear essentially identical in placement, routing on both copper layers, and via usage; no meaningful difference in function, electrical quality, or craft is discernible.",
+ "b1_pair_04": "Both are the same complete RP2040 layout, but RIGHT replaces several of LEFT's orthogonal jogs (regulator-to-header tracks, BOOTSEL/flash routes, bottom-layer header tracks) with shorter 45\u00b0 diagonal routing, giving slightly cleaner craft with no electrical downside.",
+ "b1_pair_05": "The two layouts appear identical in placement, routing on both copper layers, and via usage; no discernible functional or quality difference.",
+ "b1_pair_06": "Layouts are otherwise identical, but LEFT leaves C15 (100nF) as two floating unconnected pads in open board space, whereas RIGHT has that decoupling cap placed and connected next to the RP2040.",
+ "b1_pair_07": "The two layouts are essentially identical except RIGHT adds a pointless ladder of alternating-layer vias near the bottom header plus a few extra dangling vias/stubs around the RUN switch, so LEFT is the cleaner, lower-via version of the same routing.",
+ "b1_pair_08": "Both layouts appear identical in placement, routing, vias and pours on every panel; no discernible difference in function, electrical quality or craft.",
+ "b1_pair_09": "Both layouts are otherwise identical, but LEFT keeps the SWD header J2 on the right board edge with direct short connections, whereas RIGHT moves J2 inboard and routes its signals in a longer hook-shaped detour back to the original edge vias.",
+ "b1_pair_10": "Same placement and routing topology on both, but RIGHT uses 45\u00b0 bends and shorter diagonal runs while LEFT routes with orthogonal jogs, so RIGHT is the cleaner craft.",
+ "b1_pair_11": "Both layouts are essentially identical in placement and routing on both copper layers with no discernible functional or quality difference.",
+ "b1_pair_12": "Both layouts appear identical in placement, routing on both copper layers, and silkscreen; no discernible difference in functionality, electrical quality or craft.",
+ "b1_pair_13": "Both layouts appear identical in placement, routing on F.Cu and B.Cu, via usage, and connector positions; no meaningful functional or craft difference is visible.",
+ "b1_pair_14": "The two layouts are essentially identical in placement and routing; the only visible difference is that RIGHT's bottom ground pour has unfilled white voids (near the thick 3.3V track and the wedge below the USB area) that fragment the ground return, whereas LEFT's pour is continuous there."
+}

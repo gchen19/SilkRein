@@ -1,0 +1,22 @@
+[
+  {"pid": "r00", "prefer": "A", "confidence": "low", "reason": "A keeps passives wired near U1; B scatters resistors across top via labels"},
+  {"pid": "r01", "prefer": "B", "confidence": "medium", "reason": "A crowded with overlapping labels; B spaced out and legible"},
+  {"pid": "r02", "prefer": "tie", "confidence": "high", "reason": "Sheets essentially identical"},
+  {"pid": "r03", "prefer": "tie", "confidence": "low", "reason": "Nearly identical layouts; same overlaps near IC10"},
+  {"pid": "r04", "prefer": "B", "confidence": "low", "reason": "A scattered over huge area; B more compact grouping"},
+  {"pid": "r05", "prefer": "A", "confidence": "medium", "reason": "B piles resistor text on top of each other; A legible"},
+  {"pid": "r06", "prefer": "B", "confidence": "medium", "reason": "A strands U2 far from caps; B compact, same text overlaps"},
+  {"pid": "r07", "prefer": "tie", "confidence": "high", "reason": "Sheets identical"},
+  {"pid": "r08", "prefer": "B", "confidence": "high", "reason": "A stacks connectors overlapping; B separates connectors cleanly"},
+  {"pid": "r09", "prefer": "A", "confidence": "low", "reason": "B crowds labels onto IC pins; A looser though long wires"},
+  {"pid": "r10", "prefer": "B", "confidence": "medium", "reason": "A piles passives in illegible cluster; B distributes around IC"},
+  {"pid": "r11", "prefer": "A", "confidence": "medium", "reason": "B stacks parts with overlapping text; A grouped clearly"},
+  {"pid": "r12", "prefer": "B", "confidence": "low", "reason": "A heavily overlapped labels near U4; B scattered but legible"},
+  {"pid": "r13", "prefer": "A", "confidence": "medium", "reason": "A tidy row of decoupling caps; B scattered with overlaps"},
+  {"pid": "r14", "prefer": "B", "confidence": "medium", "reason": "A crammed with overlapping text; B spread and readable"},
+  {"pid": "r15", "prefer": "B", "confidence": "medium", "reason": "A parts scattered far from IC; B compact, wired near IC"},
+  {"pid": "r16", "prefer": "A", "confidence": "medium", "reason": "B overlaps D101/P102/C104 text; A clean and readable"},
+  {"pid": "r17", "prefer": "A", "confidence": "medium", "reason": "B crams parts around U4 with overlaps; A legible"},
+  {"pid": "r18", "prefer": "A", "confidence": "medium", "reason": "B overlaps text near U18/U28; A spread and legible"},
+  {"pid": "r19", "prefer": "B", "confidence": "medium", "reason": "A has overlapping labels around transistors; B legible"}
+]

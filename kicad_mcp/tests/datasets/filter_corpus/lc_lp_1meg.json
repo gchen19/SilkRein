@@ -1,0 +1,169 @@
+{
+  "circuit_spec": {
+    "nets": [
+      {
+        "name": "IN",
+        "nodes": [
+          [
+            "C1",
+            "1"
+          ],
+          [
+            "L1",
+            "1"
+          ],
+          [
+            "RS1",
+            "2"
+          ]
+        ]
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ],
+          [
+            "C3",
+            "2"
+          ],
+          [
+            "RL1",
+            "2"
+          ]
+        ]
+      },
+      {
+        "name": "N1",
+        "nodes": [
+          [
+            "L1",
+            "2"
+          ],
+          [
+            "C2",
+            "1"
+          ],
+          [
+            "L2",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "OUT",
+        "nodes": [
+          [
+            "L2",
+            "2"
+          ],
+          [
+            "C3",
+            "1"
+          ],
+          [
+            "RL1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "SRC",
+        "nodes": [
+          [
+            "RS1",
+            "1"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "at_mm": [
+          100.0,
+          50.0
+        ],
+        "footprint": "0603",
+        "ref": "C1",
+        "symbol": "Device:C",
+        "value": "2n"
+      },
+      {
+        "at_mm": [
+          110.0,
+          50.0
+        ],
+        "footprint": "0805",
+        "ref": "L1",
+        "symbol": "Device:L",
+        "value": "13u"
+      },
+      {
+        "at_mm": [
+          120.0,
+          50.0
+        ],
+        "footprint": "0603",
+        "ref": "C2",
+        "symbol": "Device:C",
+        "value": "6.2n"
+      },
+      {
+        "at_mm": [
+          130.0,
+          50.0
+        ],
+        "footprint": "0805",
+        "ref": "L2",
+        "symbol": "Device:L",
+        "value": "13u"
+      },
+      {
+        "at_mm": [
+          140.0,
+          50.0
+        ],
+        "footprint": "0603",
+        "ref": "C3",
+        "symbol": "Device:C",
+        "value": "2n"
+      },
+      {
+        "at_mm": [
+          90.0,
+          50.0
+        ],
+        "footprint": "0603",
+        "ref": "RS1",
+        "symbol": "Device:R",
+        "value": "50"
+      },
+      {
+        "at_mm": [
+          150.0,
+          50.0
+        ],
+        "footprint": "0603",
+        "ref": "RL1",
+        "symbol": "Device:R",
+        "value": "50"
+      }
+    ]
+  },
+  "meets_spec": true,
+  "name": "lc_lp_1meg",
+  "request": {
+    "cutoff_hz": 1000000.0,
+    "family": "butterworth",
+    "include_terminations": true,
+    "kind": "lowpass",
+    "order": 5,
+    "topology": "passive_lc"
+  }
+}

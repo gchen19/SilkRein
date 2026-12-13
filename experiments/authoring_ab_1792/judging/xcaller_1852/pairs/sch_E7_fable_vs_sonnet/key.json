@@ -1,0 +1,50 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "rp2040_min",
+  "modality": "schematic",
+  "left": "sonnet",
+  "right": "fable",
+  "control": false
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "rp2040_min",
+  "modality": "schematic",
+  "left": "fable",
+  "right": "fable",
+  "control": true
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "daq_node",
+  "modality": "schematic",
+  "left": "fable",
+  "right": "fable",
+  "control": true
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "daq_node",
+  "modality": "schematic",
+  "left": "sonnet",
+  "right": "fable",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "afe4ch",
+  "modality": "schematic",
+  "left": "fable",
+  "right": "sonnet",
+  "control": false
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "afe4ch",
+  "modality": "schematic",
+  "left": "sonnet",
+  "right": "sonnet",
+  "control": true
+ }
+}

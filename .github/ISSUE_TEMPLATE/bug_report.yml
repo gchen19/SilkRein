@@ -1,0 +1,57 @@
+name: Bug report
+description: Shipped behaviour is wrong — including a check or test that passes without asserting its thing.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A maintainer adds the domain and subsystem labels
+        (see the label table in `CLAUDE.md`); the fields below help pick them.
+        **Security issue?** Do not file it here — see `SECURITY.md`.
+        Please leave out hostnames, home-directory paths, account names and API keys
+        from logs you paste.
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Domain
+      description: Which verification signal would prove it fixed? ERC / legibility ⇒ schematic; DRC / routing ⇒ pcb design; S-parameter, impedance or delay ⇒ rf.
+      multiple: true
+      options:
+        - schematic
+        - pcb design
+        - rf
+        - not sure
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Tool, function or script
+      description: The MCP tool (e.g. `build_project`, `autoroute`) or module that misbehaves.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The smallest spec, board or command that shows it. Attach files if you can.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The tool result, ERC/DRC report or traceback.
+      render: text
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, KiCad version (`kicad-cli version`), SilkRoute commit, and Freerouting / KRT / openEMS versions if they are involved.
+    validations:
+      required: true

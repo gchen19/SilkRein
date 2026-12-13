@@ -1,0 +1,911 @@
+{
+ "order": "batch_closed, mean_open_mm, -opens, name",
+ "max_nets": 64,
+ "budget_s": 900.0,
+ "nets": [
+  {
+   "net": "Net-(U3-BTST)",
+   "opens": 1,
+   "ratsnest_mm": 0.277,
+   "mean_open_mm": 0.277,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 114,
+   "unconnected_after": 113,
+   "errors_added_by_type": {},
+   "secs": 12.7
+  },
+  {
+   "net": "/MCU_Touch_Display_GDEY0213B74-T11/BOOT0",
+   "opens": 1,
+   "ratsnest_mm": 0.483,
+   "mean_open_mm": 0.483,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 113,
+   "unconnected_after": 112,
+   "errors_added_by_type": {},
+   "secs": 11.5
+  },
+  {
+   "net": "Net-(J1-D+-PadA6)",
+   "opens": 1,
+   "ratsnest_mm": 1.0,
+   "mean_open_mm": 1.0,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 112,
+   "unconnected_after": 111,
+   "errors_added_by_type": {},
+   "secs": 11.6
+  },
+  {
+   "net": "Net-(J1-D--PadA7)",
+   "opens": 1,
+   "ratsnest_mm": 1.0,
+   "mean_open_mm": 1.0,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 111,
+   "unconnected_after": 110,
+   "errors_added_by_type": {},
+   "secs": 11.8
+  },
+  {
+   "net": "Net-(U5-REF_RTN)",
+   "opens": 1,
+   "ratsnest_mm": 1.087,
+   "mean_open_mm": 1.087,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 110,
+   "unconnected_after": 109,
+   "errors_added_by_type": {},
+   "secs": 11.2
+  },
+  {
+   "net": "TPS25810_CC_POL",
+   "opens": 1,
+   "ratsnest_mm": 1.117,
+   "mean_open_mm": 1.117,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 109,
+   "unconnected_after": 108,
+   "errors_added_by_type": {},
+   "secs": 12.0
+  },
+  {
+   "net": "Net-(U5-REF)",
+   "opens": 1,
+   "ratsnest_mm": 1.255,
+   "mean_open_mm": 1.255,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 108,
+   "unconnected_after": 107,
+   "errors_added_by_type": {},
+   "secs": 12.1
+  },
+  {
+   "net": "Net-(D4-K)",
+   "opens": 1,
+   "ratsnest_mm": 1.403,
+   "mean_open_mm": 1.403,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 107,
+   "unconnected_after": 106,
+   "errors_added_by_type": {},
+   "secs": 11.7
+  },
+  {
+   "net": "Net-(D5-K)",
+   "opens": 1,
+   "ratsnest_mm": 1.403,
+   "mean_open_mm": 1.403,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 106,
+   "unconnected_after": 105,
+   "errors_added_by_type": {},
+   "secs": 11.3
+  },
+  {
+   "net": "Net-(U3-PMID)",
+   "opens": 2,
+   "ratsnest_mm": 2.845,
+   "mean_open_mm": 1.423,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 105,
+   "unconnected_after": 104,
+   "errors_added_by_type": {},
+   "secs": 12.1
+  },
+  {
+   "net": "Net-(D6-K)",
+   "opens": 1,
+   "ratsnest_mm": 1.453,
+   "mean_open_mm": 1.453,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 104,
+   "unconnected_after": 103,
+   "errors_added_by_type": {},
+   "secs": 11.6
+  },
+  {
+   "net": "Net-(D7-K)",
+   "opens": 1,
+   "ratsnest_mm": 1.453,
+   "mean_open_mm": 1.453,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 103,
+   "unconnected_after": 102,
+   "errors_added_by_type": {},
+   "secs": 10.7
+  },
+  {
+   "net": "Net-(U6-DM1)",
+   "opens": 2,
+   "ratsnest_mm": 3.415,
+   "mean_open_mm": 1.708,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 102,
+   "unconnected_after": 100,
+   "errors_added_by_type": {},
+   "secs": 10.8
+  },
+  {
+   "net": "Net-(U6-DP1)",
+   "opens": 2,
+   "ratsnest_mm": 3.428,
+   "mean_open_mm": 1.714,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 100,
+   "unconnected_after": 98,
+   "errors_added_by_type": {},
+   "secs": 11.7
+  },
+  {
+   "net": "Net-(J7-Pin_1)",
+   "opens": 1,
+   "ratsnest_mm": 1.861,
+   "mean_open_mm": 1.861,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 98,
+   "unconnected_after": 97,
+   "errors_added_by_type": {},
+   "secs": 11.9
+  },
+  {
+   "net": "Net-(U2-EN)",
+   "opens": 1,
+   "ratsnest_mm": 1.94,
+   "mean_open_mm": 1.94,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 97,
+   "unconnected_after": 96,
+   "errors_added_by_type": {},
+   "secs": 14.8
+  },
+  {
+   "net": "Net-(U3-TS_BIAS)",
+   "opens": 1,
+   "ratsnest_mm": 2.254,
+   "mean_open_mm": 2.254,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 96,
+   "unconnected_after": 95,
+   "errors_added_by_type": {},
+   "secs": 17.0
+  },
+  {
+   "net": "Net-(J1-CC1)",
+   "opens": 1,
+   "ratsnest_mm": 2.259,
+   "mean_open_mm": 2.259,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 95,
+   "unconnected_after": 94,
+   "errors_added_by_type": {},
+   "secs": 15.9
+  },
+  {
+   "net": "Net-(J1-CC2)",
+   "opens": 1,
+   "ratsnest_mm": 2.259,
+   "mean_open_mm": 2.259,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 94,
+   "unconnected_after": 93,
+   "errors_added_by_type": {},
+   "secs": 16.2
+  },
+  {
+   "net": "Net-(U3-REGN)",
+   "opens": 1,
+   "ratsnest_mm": 2.261,
+   "mean_open_mm": 2.261,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 93,
+   "unconnected_after": 92,
+   "errors_added_by_type": {},
+   "secs": 14.5
+  },
+  {
+   "net": "Net-(U3-ILIM)",
+   "opens": 1,
+   "ratsnest_mm": 2.48,
+   "mean_open_mm": 2.48,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 92,
+   "unconnected_after": 91,
+   "errors_added_by_type": {},
+   "secs": 13.9
+  },
+  {
+   "net": "+VDC",
+   "opens": 2,
+   "ratsnest_mm": 5.272,
+   "mean_open_mm": 2.636,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 91,
+   "unconnected_after": 89,
+   "errors_added_by_type": {},
+   "secs": 17.6
+  },
+  {
+   "net": "Net-(U1-PC13)",
+   "opens": 2,
+   "ratsnest_mm": 5.382,
+   "mean_open_mm": 2.691,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 89,
+   "unconnected_after": 87,
+   "errors_added_by_type": {},
+   "secs": 13.4
+  },
+  {
+   "net": "/charge_and_usb_pd/BQ25622_SW",
+   "opens": 1,
+   "ratsnest_mm": 4.854,
+   "mean_open_mm": 4.854,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 87 -> 87: routes no more",
+   "unconnected_before": 87,
+   "unconnected_after": 87,
+   "errors_added_by_type": {},
+   "secs": 17.5
+  },
+  {
+   "net": "TPS61235P_INACT",
+   "opens": 2,
+   "ratsnest_mm": 12.454,
+   "mean_open_mm": 6.227,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 87,
+   "unconnected_after": 85,
+   "errors_added_by_type": {},
+   "secs": 14.0
+  },
+  {
+   "net": "VBUS",
+   "opens": 4,
+   "ratsnest_mm": 32.019,
+   "mean_open_mm": 8.005,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "router laid track copper on plane layer(s) {'In1.Cu': 3} (#1824)",
+   "unconnected_before": 85,
+   "unconnected_after": null,
+   "errors_added_by_type": {},
+   "secs": 11.5
+  },
+  {
+   "net": "Net-(J2-CC2)",
+   "opens": 1,
+   "ratsnest_mm": 8.114,
+   "mean_open_mm": 8.114,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 85 -> 85: routes no more",
+   "unconnected_before": 85,
+   "unconnected_after": 85,
+   "errors_added_by_type": {},
+   "secs": 14.0
+  },
+  {
+   "net": "+3V0_Display",
+   "opens": 3,
+   "ratsnest_mm": 25.728,
+   "mean_open_mm": 8.576,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 85 -> 83 but ADDS DRC errors {'starved_thermal': 1}",
+   "unconnected_before": 85,
+   "unconnected_after": 83,
+   "errors_added_by_type": {
+    "starved_thermal": 1
+   },
+   "secs": 14.1
+  },
+  {
+   "net": "+VSYS",
+   "opens": 2,
+   "ratsnest_mm": 18.736,
+   "mean_open_mm": 9.368,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 85,
+   "unconnected_after": 83,
+   "errors_added_by_type": {},
+   "secs": 17.3
+  },
+  {
+   "net": "TPS25810_LD_DET_N",
+   "opens": 2,
+   "ratsnest_mm": 18.832,
+   "mean_open_mm": 9.416,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 83 -> 82 but ADDS DRC errors {'hole_clearance': 1}",
+   "unconnected_before": 83,
+   "unconnected_after": 82,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 14.0
+  },
+  {
+   "net": "/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET",
+   "opens": 1,
+   "ratsnest_mm": 9.507,
+   "mean_open_mm": 9.507,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 83 -> 84: routes no more",
+   "unconnected_before": 83,
+   "unconnected_after": 84,
+   "errors_added_by_type": {
+    "starved_thermal": 1
+   },
+   "secs": 14.0
+  },
+  {
+   "net": "+5V",
+   "opens": 4,
+   "ratsnest_mm": 39.734,
+   "mean_open_mm": 9.934,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 83,
+   "unconnected_after": 80,
+   "errors_added_by_type": {},
+   "secs": 18.2
+  },
+  {
+   "net": "TPS25810_UFP_N",
+   "opens": 3,
+   "ratsnest_mm": 30.253,
+   "mean_open_mm": 10.084,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 80,
+   "unconnected_after": 79,
+   "errors_added_by_type": {},
+   "secs": 14.8
+  },
+  {
+   "net": "Net-(J2-CC1)",
+   "opens": 1,
+   "ratsnest_mm": 11.208,
+   "mean_open_mm": 11.208,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 79 -> 80: routes no more",
+   "unconnected_before": 79,
+   "unconnected_after": 80,
+   "errors_added_by_type": {},
+   "secs": 13.1
+  },
+  {
+   "net": "BQ25622_INT",
+   "opens": 2,
+   "ratsnest_mm": 25.51,
+   "mean_open_mm": 12.755,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 79 -> 80: routes no more",
+   "unconnected_before": 79,
+   "unconnected_after": 80,
+   "errors_added_by_type": {
+    "hole_clearance": 1,
+    "starved_thermal": 1
+   },
+   "secs": 14.6
+  },
+  {
+   "net": "BQ25622_QON",
+   "opens": 2,
+   "ratsnest_mm": 26.05,
+   "mean_open_mm": 13.025,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 79,
+   "unconnected_after": 78,
+   "errors_added_by_type": {},
+   "secs": 14.4
+  },
+  {
+   "net": "TPS25810_CHG_EN",
+   "opens": 1,
+   "ratsnest_mm": 14.342,
+   "mean_open_mm": 14.342,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 78 -> 79: routes no more",
+   "unconnected_before": 78,
+   "unconnected_after": 79,
+   "errors_added_by_type": {},
+   "secs": 13.2
+  },
+  {
+   "net": "DISPLAY_PWR_EN",
+   "opens": 1,
+   "ratsnest_mm": 14.385,
+   "mean_open_mm": 14.385,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 78 -> 77 but ADDS DRC errors {'hole_clearance': 1}",
+   "unconnected_before": 78,
+   "unconnected_after": 77,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 13.5
+  },
+  {
+   "net": "BQ25622_STAT",
+   "opens": 3,
+   "ratsnest_mm": 43.725,
+   "mean_open_mm": 14.575,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 78 -> 78: routes no more",
+   "unconnected_before": 78,
+   "unconnected_after": 78,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 13.3
+  },
+  {
+   "net": "TPS25810_CHG_HI_EN",
+   "opens": 1,
+   "ratsnest_mm": 15.101,
+   "mean_open_mm": 15.101,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 78 -> 79: routes no more",
+   "unconnected_before": 78,
+   "unconnected_after": 79,
+   "errors_added_by_type": {},
+   "secs": 12.8
+  },
+  {
+   "net": "/MCU_Touch_Display_GDEY0213B74-T11/SWO",
+   "opens": 1,
+   "ratsnest_mm": 15.14,
+   "mean_open_mm": 15.14,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 78 -> 80: routes no more",
+   "unconnected_before": 78,
+   "unconnected_after": 80,
+   "errors_added_by_type": {},
+   "secs": 13.4
+  },
+  {
+   "net": "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_RX",
+   "opens": 1,
+   "ratsnest_mm": 15.298,
+   "mean_open_mm": 15.298,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 78 -> 78: routes no more",
+   "unconnected_before": 78,
+   "unconnected_after": 78,
+   "errors_added_by_type": {},
+   "secs": 13.2
+  },
+  {
+   "net": "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_TX",
+   "opens": 1,
+   "ratsnest_mm": 16.362,
+   "mean_open_mm": 16.362,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 78 -> 77 but ADDS DRC errors {'hole_clearance': 1}",
+   "unconnected_before": 78,
+   "unconnected_after": 77,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 13.2
+  },
+  {
+   "net": "BQ25622_PG",
+   "opens": 3,
+   "ratsnest_mm": 49.693,
+   "mean_open_mm": 16.564,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 78 -> 87: routes no more",
+   "unconnected_before": 78,
+   "unconnected_after": 87,
+   "errors_added_by_type": {
+    "hole_clearance": 3,
+    "starved_thermal": 1
+   },
+   "secs": 14.0
+  },
+  {
+   "net": "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO",
+   "opens": 1,
+   "ratsnest_mm": 18.627,
+   "mean_open_mm": 18.627,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 78,
+   "unconnected_after": 77,
+   "errors_added_by_type": {},
+   "secs": 13.2
+  },
+  {
+   "net": "Net-(R32-Pad1)",
+   "opens": 2,
+   "ratsnest_mm": 38.574,
+   "mean_open_mm": 19.287,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 77 -> 78: routes no more",
+   "unconnected_before": 77,
+   "unconnected_after": 78,
+   "errors_added_by_type": {
+    "hole_clearance": 1,
+    "starved_thermal": 1
+   },
+   "secs": 12.8
+  },
+  {
+   "net": "/MCU_Touch_Display_GDEY0213B74-T11/SWCLK",
+   "opens": 1,
+   "ratsnest_mm": 19.986,
+   "mean_open_mm": 19.986,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 77 -> 77: routes no more",
+   "unconnected_before": 77,
+   "unconnected_after": 77,
+   "errors_added_by_type": {
+    "hole_clearance": 1,
+    "starved_thermal": 1
+   },
+   "secs": 12.3
+  },
+  {
+   "net": "BQ25622_I2C_SDA",
+   "opens": 2,
+   "ratsnest_mm": 43.05,
+   "mean_open_mm": 21.525,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 77 -> 79: routes no more",
+   "unconnected_before": 77,
+   "unconnected_after": 79,
+   "errors_added_by_type": {
+    "hole_clearance": 1,
+    "starved_thermal": 1
+   },
+   "secs": 13.3
+  },
+  {
+   "net": "FT6336U_RST",
+   "opens": 1,
+   "ratsnest_mm": 24.593,
+   "mean_open_mm": 24.593,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 77 -> 79: routes no more",
+   "unconnected_before": 77,
+   "unconnected_after": 79,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 12.4
+  },
+  {
+   "net": "FT6336U_INT",
+   "opens": 1,
+   "ratsnest_mm": 24.756,
+   "mean_open_mm": 24.756,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 77 -> 79: routes no more",
+   "unconnected_before": 77,
+   "unconnected_after": 79,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 12.9
+  },
+  {
+   "net": "Net-(U1-PB2)",
+   "opens": 1,
+   "ratsnest_mm": 24.903,
+   "mean_open_mm": 24.903,
+   "batch_closed": true,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 77,
+   "unconnected_after": 76,
+   "errors_added_by_type": {},
+   "secs": 13.1
+  },
+  {
+   "net": "DISPLAY_RESET",
+   "opens": 1,
+   "ratsnest_mm": 32.225,
+   "mean_open_mm": 32.225,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 76 -> 79: routes no more",
+   "unconnected_before": 76,
+   "unconnected_after": 79,
+   "errors_added_by_type": {
+    "starved_thermal": 1
+   },
+   "secs": 12.5
+  },
+  {
+   "net": "DISPLAY_SPI_DATA",
+   "opens": 1,
+   "ratsnest_mm": 35.569,
+   "mean_open_mm": 35.569,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 76 -> 78: routes no more",
+   "unconnected_before": 76,
+   "unconnected_after": 78,
+   "errors_added_by_type": {
+    "hole_clearance": 2
+   },
+   "secs": 12.3
+  },
+  {
+   "net": "DISPLAY_SPI_CLK",
+   "opens": 1,
+   "ratsnest_mm": 35.646,
+   "mean_open_mm": 35.646,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 76 -> 78: routes no more",
+   "unconnected_before": 76,
+   "unconnected_after": 78,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 12.0
+  },
+  {
+   "net": "DISPLAY_DATA_CMD",
+   "opens": 1,
+   "ratsnest_mm": 35.685,
+   "mean_open_mm": 35.685,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 76 -> 78: routes no more",
+   "unconnected_before": 76,
+   "unconnected_after": 78,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 12.3
+  },
+  {
+   "net": "DISPLAY_SPI_CS",
+   "opens": 1,
+   "ratsnest_mm": 35.732,
+   "mean_open_mm": 35.732,
+   "batch_closed": true,
+   "outcome": "refused",
+   "reason": "unconnected 76 -> 78: routes no more",
+   "unconnected_before": 76,
+   "unconnected_after": 78,
+   "errors_added_by_type": {
+    "hole_clearance": 2
+   },
+   "secs": 12.4
+  },
+  {
+   "net": "+3V0",
+   "opens": 16,
+   "ratsnest_mm": 62.8,
+   "mean_open_mm": 3.925,
+   "batch_closed": false,
+   "outcome": "refused",
+   "reason": "unconnected 76 -> 64 but ADDS DRC errors {'hole_clearance': 1}",
+   "unconnected_before": 76,
+   "unconnected_after": 64,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 13.1
+  },
+  {
+   "net": "TPS61235P_EN_N",
+   "opens": 2,
+   "ratsnest_mm": 12.338,
+   "mean_open_mm": 6.169,
+   "batch_closed": false,
+   "outcome": "adopted",
+   "reason": null,
+   "unconnected_before": 76,
+   "unconnected_after": 74,
+   "errors_added_by_type": {},
+   "secs": 11.5
+  },
+  {
+   "net": "TPS25810_FAULT_N",
+   "opens": 3,
+   "ratsnest_mm": 39.049,
+   "mean_open_mm": 13.016,
+   "batch_closed": false,
+   "outcome": "refused",
+   "reason": "unconnected 74 -> 71 but ADDS DRC errors {'hole_clearance': 1}",
+   "unconnected_before": 74,
+   "unconnected_after": 71,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 14.0
+  },
+  {
+   "net": "BQ25622_CE",
+   "opens": 2,
+   "ratsnest_mm": 26.751,
+   "mean_open_mm": 13.376,
+   "batch_closed": false,
+   "outcome": "refused",
+   "reason": "unconnected 74 -> 73 but ADDS DRC errors {'hole_clearance': 1}",
+   "unconnected_before": 74,
+   "unconnected_after": 73,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 11.7
+  },
+  {
+   "net": "GND",
+   "opens": 7,
+   "ratsnest_mm": 142.067,
+   "mean_open_mm": 20.295,
+   "batch_closed": false,
+   "outcome": "refused",
+   "reason": "unconnected 74 -> 71 but ADDS DRC errors {'starved_thermal': 2}",
+   "unconnected_before": 74,
+   "unconnected_after": 71,
+   "errors_added_by_type": {
+    "starved_thermal": 2
+   },
+   "secs": 22.0
+  },
+  {
+   "net": "BQ25622_I2C_SCL",
+   "opens": 2,
+   "ratsnest_mm": 43.632,
+   "mean_open_mm": 21.816,
+   "batch_closed": false,
+   "outcome": "refused",
+   "reason": "unconnected 74 -> 76: routes no more",
+   "unconnected_before": 74,
+   "unconnected_after": 76,
+   "errors_added_by_type": {
+    "hole_clearance": 1
+   },
+   "secs": 11.4
+  }
+ ],
+ "tried": 62,
+ "adopted": 31,
+ "refused": 31,
+ "not_tried": 0,
+ "adopted_nets": [
+  "Net-(U3-BTST)",
+  "/MCU_Touch_Display_GDEY0213B74-T11/BOOT0",
+  "Net-(J1-D+-PadA6)",
+  "Net-(J1-D--PadA7)",
+  "Net-(U5-REF_RTN)",
+  "TPS25810_CC_POL",
+  "Net-(U5-REF)",
+  "Net-(D4-K)",
+  "Net-(D5-K)",
+  "Net-(U3-PMID)",
+  "Net-(D6-K)",
+  "Net-(D7-K)",
+  "Net-(U6-DM1)",
+  "Net-(U6-DP1)",
+  "Net-(J7-Pin_1)",
+  "Net-(U2-EN)",
+  "Net-(U3-TS_BIAS)",
+  "Net-(J1-CC1)",
+  "Net-(J1-CC2)",
+  "Net-(U3-REGN)",
+  "Net-(U3-ILIM)",
+  "+VDC",
+  "Net-(U1-PC13)",
+  "TPS61235P_INACT",
+  "+VSYS",
+  "+5V",
+  "TPS25810_UFP_N",
+  "BQ25622_QON",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO",
+  "Net-(U1-PB2)",
+  "TPS61235P_EN_N"
+ ],
+ "unconnected_before": 114,
+ "unconnected_after": 74,
+ "errors_by_type_before": {
+  "starved_thermal": 14
+ },
+ "errors_by_type_after": {
+  "starved_thermal": 14
+ },
+ "stopped_by": null,
+ "secs": 831.2
+}

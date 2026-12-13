@@ -1,0 +1,290 @@
+[
+ {
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "A",
+  "right": "Br",
+  "control": false,
+  "pair": "pair_01",
+  "votes": [
+   "A",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": null,
+  "final": "A"
+ },
+ {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "D",
+  "right": "A",
+  "control": false,
+  "pair": "pair_02",
+  "votes": [
+   "A",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": null,
+  "final": "A"
+ },
+ {
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "A",
+  "right": "C",
+  "control": false,
+  "pair": "pair_03",
+  "votes": [
+   "A",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": null,
+  "final": "A"
+ },
+ {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "C",
+  "right": "B",
+  "control": false,
+  "pair": "pair_04",
+  "votes": [
+   "C",
+   "C",
+   "C"
+  ],
+  "judges": "C",
+  "fab_veto_winner": null,
+  "final": "C"
+ },
+ {
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "C",
+  "right": "Br",
+  "control": false,
+  "pair": "pair_05",
+  "votes": [
+   "C",
+   "C",
+   "C"
+  ],
+  "judges": "C",
+  "fab_veto_winner": null,
+  "final": "C"
+ },
+ {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "Br",
+  "right": "A",
+  "control": false,
+  "pair": "pair_06",
+  "votes": [
+   "A",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": null,
+  "final": "A"
+ },
+ {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "A",
+  "right": "C",
+  "control": false,
+  "pair": "pair_07",
+  "votes": [
+   "A",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": "A",
+  "final": "A"
+ },
+ {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "A",
+  "right": "C",
+  "control": false,
+  "pair": "pair_08",
+  "votes": [
+   "C",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": null,
+  "final": "A"
+ },
+ {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "D",
+  "right": "C",
+  "control": false,
+  "pair": "pair_10",
+  "votes": [
+   "C",
+   "C",
+   "C"
+  ],
+  "judges": "C",
+  "fab_veto_winner": null,
+  "final": "C"
+ },
+ {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "D",
+  "right": "A",
+  "control": false,
+  "pair": "pair_11",
+  "votes": [
+   "A",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": null,
+  "final": "A"
+ },
+ {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "C",
+  "right": "D",
+  "control": false,
+  "pair": "pair_12",
+  "votes": [
+   "C",
+   "C",
+   "C"
+  ],
+  "judges": "C",
+  "fab_veto_winner": "D",
+  "final": "D"
+ },
+ {
+  "circuit": "afe4ch",
+  "modality": "schematic",
+  "left": "A",
+  "right": "C",
+  "control": false,
+  "pair": "pair_13",
+  "votes": [
+   "A",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": null,
+  "final": "A"
+ },
+ {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "B",
+  "right": "D",
+  "control": false,
+  "pair": "pair_14",
+  "votes": [
+   "D",
+   "D",
+   "D"
+  ],
+  "judges": "D",
+  "fab_veto_winner": "D",
+  "final": "D"
+ },
+ {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "Br",
+  "right": "C",
+  "control": false,
+  "pair": "pair_15",
+  "votes": [
+   "C",
+   "C",
+   "C"
+  ],
+  "judges": "C",
+  "fab_veto_winner": null,
+  "final": "C"
+ },
+ {
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "C",
+  "right": "B",
+  "control": false,
+  "pair": "pair_18",
+  "votes": [
+   "C",
+   "C",
+   "C"
+  ],
+  "judges": "C",
+  "fab_veto_winner": null,
+  "final": "C"
+ },
+ {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "D",
+  "right": "Br",
+  "control": false,
+  "pair": "pair_19",
+  "votes": [
+   "D",
+   "D",
+   "D"
+  ],
+  "judges": "D",
+  "fab_veto_winner": null,
+  "final": "D"
+ },
+ {
+  "circuit": "rp2040_min",
+  "modality": "schematic",
+  "left": "B",
+  "right": "A",
+  "control": false,
+  "pair": "pair_20",
+  "votes": [
+   "A",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": null,
+  "final": "A"
+ },
+ {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "A",
+  "right": "B",
+  "control": false,
+  "pair": "pair_22",
+  "votes": [
+   "A",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": "A",
+  "final": "A"
+ }
+]

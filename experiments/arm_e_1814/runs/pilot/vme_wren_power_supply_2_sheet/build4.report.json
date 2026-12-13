@@ -1,0 +1,239 @@
+{
+ "sch": "build4/vme_wren_power_supply_2_sheet.kicad_sch",
+ "seconds": 55.3,
+ "parity": true,
+ "total": 23,
+ "matched": 23,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {
+  "pin_to_pin": 2
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "IC31"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L15",
+    "owns_refs": [
+     "L15"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L16",
+    "owns_refs": [
+     "L16"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L17",
+    "owns_refs": [
+     "L17"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L18",
+    "owns_refs": [
+     "L18"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C332",
+     "C333",
+     "C334",
+     "C335",
+     "C336",
+     "C337",
+     "C338",
+     "C339"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C288",
+     "R213"
+    ],
+    "owns_nets": [
+     "Net-(IC31-VDRV)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C290"
+    ],
+    "owns_nets": [
+     "Net-(IC31-1V8)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "R215"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C291",
+     "R214"
+    ],
+    "owns_nets": [
+     "MGT_0V85"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C347"
+    ],
+    "owns_nets": [
+     "P3V3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C292",
+     "R216"
+    ],
+    "owns_nets": [
+     "Net-(IC31-ADDR_PROT)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C295",
+     "R217"
+    ],
+    "owns_nets": [
+     "Net-(IC31-MTP)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L15",
+    "owns_refs": [
+     "C120",
+     "IC31"
+    ],
+    "owns_nets": [
+     "Net-(C120-Pad1)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L15",
+    "owns_refs": [
+     "C160",
+     "C161",
+     "C231",
+     "IC31"
+    ],
+    "owns_nets": [
+     "MGT_1V2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L16",
+    "owns_refs": [
+     "C298",
+     "IC31"
+    ],
+    "owns_nets": [
+     "Net-(C298-Pad1)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L16",
+    "owns_refs": [
+     "C309",
+     "C310",
+     "C311"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L17",
+    "owns_refs": [
+     "C299",
+     "IC31"
+    ],
+    "owns_nets": [
+     "Net-(C299-Pad1)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L17",
+    "owns_refs": [
+     "C312",
+     "C313",
+     "C314",
+     "IC31"
+    ],
+    "owns_nets": [
+     "P1V2"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L18",
+    "owns_refs": [
+     "C300",
+     "IC31"
+    ],
+    "owns_nets": [
+     "Net-(C300-Pad1)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L18",
+    "owns_refs": [
+     "C315",
+     "C316",
+     "C317",
+     "IC31"
+    ],
+    "owns_nets": [
+     "MGT_0V9"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 2
+ }
+}

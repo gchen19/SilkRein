@@ -1,0 +1,25 @@
+{
+  "schema": "kicad_mcp.supply_cassette.v1",
+  "_synthetic": true,
+  "_note": "HAND-AUTHORED SYNTHETIC fixture (#533): LCSC id resolution only \u2014 the LCSC backend serves no stock or price.",
+  "backend": "lcsc",
+  "method": "resolve_lcsc_id",
+  "request": {
+    "query": {
+      "part_number": "AP2112R-3.3TRG1",
+      "extra": {}
+    }
+  },
+  "response": {
+    "result": [
+      "C475492",
+      {
+        "source": "search",
+        "hits": 1,
+        "matched_name": "AP2112R-3.3TRG1",
+        "matched_package": "DFN-6"
+      }
+    ],
+    "tuple": true
+  }
+}

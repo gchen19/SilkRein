@@ -1,0 +1,104 @@
+{
+  "structure": "open-circuit shunt \u03bb/4 stub notch on a 50 \u03a9 microstrip",
+  "model": "authoring.distributed_elements synthesis (Hammerstad-Jensen widths and \u03b5eff, copper thickness in both; Hammerstad open-end \u0394L); notch at \u03b8_stub = 90\u00b0",
+  "inputs": {
+    "frequency_hz": 2500000000.0,
+    "z0_ohm": 50.0,
+    "stackup": {
+      "height_mm": 0.2,
+      "eps_r": 4.4,
+      "copper_mm": 0.035,
+      "material": "FR4",
+      "loss_tangent": 0.02
+    }
+  },
+  "synthesized": {
+    "through_line": {
+      "z0_ohm": 50.0,
+      "width_mm": 0.3526,
+      "eps_eff": 3.1821,
+      "quarter_wave_mm": 16.8061
+    },
+    "stub": {
+      "z0_ohm": 50.0,
+      "width_mm": 0.3526,
+      "eps_eff": 3.1821,
+      "quarter_wave_mm": 16.8061,
+      "open_end_correction_mm": 0.0776,
+      "length_mm": 16.7285
+    }
+  },
+  "analytic_verification": {
+    "notch_freq_hz": 2500000500.0,
+    "notch_freq_err_pct": 0.0,
+    "notch_depth_db": 92.6,
+    "passband_il_db_at_half_f0": 0.027,
+    "fractional_bw_3db": 0.591
+  },
+  "fdtd_ports": [
+    {
+      "at": [
+        5.5,
+        5.4992
+      ],
+      "role": "port1",
+      "z0": 50.0
+    },
+    {
+      "at": [
+        39.112,
+        5.4992
+      ],
+      "role": "port2",
+      "z0": 50.0
+    }
+  ],
+  "board": {
+    "l_mm": 44.612,
+    "w_mm": 28.081
+  },
+  "pass_criteria": {
+    "notch_freq_within_pct": 6.0,
+    "notch_min_depth_db": 15.0,
+    "note": "PRIMARY: the FDTD |S21| minimum lands within 6.0% of f0 = 2.5 GHz and cuts \u2265 15.0 dB below the low-band passband \u2014 the synthesis' frequency prediction is field-accurate. Requires a quiet box (see operational notes)."
+  },
+  "rig": {
+    "f_max_hz": 10000000000.0,
+    "n_freq": 1001,
+    "nr_timesteps": 30000,
+    "boundary": "PML_8",
+    "loss_tangent": "stackup",
+    "df_f0_hz": 2500000000.0
+  },
+  "measured": {
+    "fixture": {
+      "notch_hz": 2485900000.0,
+      "notch_err_pct": -0.56,
+      "depth_db": 29.46,
+      "verdict": "ringing",
+      "tail_slope_db": 0.04,
+      "max_s21_db": -0.333,
+      "max_s11_db": -0.558
+    },
+    "moved_boxes": {
+      "pour_in_0p5": {
+        "notch_hz": 2485900000.0,
+        "depth_db": 29.37,
+        "verdict": "ringing",
+        "tail_slope_db": -1.83
+      },
+      "outline_out_0p5": {
+        "notch_hz": 2485900000.0,
+        "depth_db": 29.44,
+        "verdict": "rising",
+        "tail_slope_db": 1.03
+      },
+      "outline_out_1p0": {
+        "notch_hz": 2485900000.0,
+        "depth_db": 29.44,
+        "verdict": "ringing",
+        "tail_slope_db": -1.24
+      }
+    }
+  }
+}

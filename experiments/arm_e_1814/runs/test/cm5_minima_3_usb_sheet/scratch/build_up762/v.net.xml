@@ -1,0 +1,446 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>~/SilkRoute/experiments/arm_e_1814/runs/test/cm5_minima_3_usb_sheet/build_up762/v.kicad_sch</source>
+    <date>2026-10-05T10:13:07</date>
+    <tool>Eeschema 10.0.0</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title/>
+        <company/>
+        <rev/>
+        <date/>
+        <source>v.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="C701">
+      <value>10u</value>
+      <footprint>CM5IO:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="Footprint">CM5IO:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="CM5IO" part="C" description="Unpolarized capacitor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_up762/v.kicad_sch"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="C_*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>43c40feb-afe2-5a25-af34-e6f477688028</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C702">
+      <value>100uF</value>
+      <footprint>CM5IO:CP_EIA-3528-21_Kemet-B</footprint>
+      <fields>
+        <field name="Footprint">CM5IO:CP_EIA-3528-21_Kemet-B</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="CM5IO" part="C_Polarized" description="Polarized capacitor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_up762/v.kicad_sch"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="CP_*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>b8ff091e-4a6c-51f3-a8b9-4da10199e08a</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C703">
+      <value>10u</value>
+      <footprint>CM5IO:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="Footprint">CM5IO:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="CM5IO" part="C" description="Unpolarized capacitor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_up762/v.kicad_sch"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="C_*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>98f226e6-cbb1-5f34-8782-50406c770c1f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="D701">
+      <value>RCLAMP0502BA</value>
+      <footprint>CM5IO:SOT-416</footprint>
+      <fields>
+        <field name="Footprint">CM5IO:SOT-416</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="CM5IO" part="RCLAMP0502BA" description="Low capacitance unidirectional dual ESD protection diode, SC-75"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_up762/v.kicad_sch"/>
+      <property name="ki_keywords" value="tvs unidirectional"/>
+      <property name="ki_fp_filters" value="SOT?416*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>32ff0405-ee47-5d72-aea3-5c3abb9f9f5b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="3"/>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R701">
+      <value>15k</value>
+      <footprint>CM5IO:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">CM5IO:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="CM5IO" part="R" description="Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_up762/v.kicad_sch"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d503d8ba-e320-5cfc-becd-430918340d98</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R702">
+      <value>22k</value>
+      <footprint>CM5IO:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">CM5IO:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="CM5IO" part="R" description="Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_up762/v.kicad_sch"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>0fe71cb0-4dab-51cb-81b1-e89b40a5f4ac</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R703">
+      <value>22k</value>
+      <footprint>CM5IO:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">CM5IO:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="CM5IO" part="R" description="Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_up762/v.kicad_sch"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a5284aad-0be0-54c0-8003-2609e6ce9175</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U701">
+      <value>AP22653W6</value>
+      <footprint>CM5IO:SOT-23-6</footprint>
+      <fields>
+        <field name="Footprint">CM5IO:SOT-23-6</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="CM5IO" part="AP2553W6" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_up762/v.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>89119517-c0c2-5ec9-a161-2c6bb9983ba7</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="6"/>
+            <pin num="5"/>
+            <pin num="4"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="USB701">
+      <value>TYPEC-305-ACP16H458</value>
+      <footprint>CM5IO:USB-C-SMD_TYPEC-305-ACP16H458</footprint>
+      <fields>
+        <field name="Footprint">CM5IO:USB-C-SMD_TYPEC-305-ACP16H458</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="CM5IO" part="TYPEC-305-ACP16H458" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_up762/v.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>9744f811-a10b-5073-8feb-a90ad9e87721</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="A1"/>
+            <pin num="A4"/>
+            <pin num="A5"/>
+            <pin num="A6"/>
+            <pin num="A7"/>
+            <pin num="A8"/>
+            <pin num="A9"/>
+            <pin num="A12"/>
+            <pin num="1"/>
+            <pin num="B12"/>
+            <pin num="B9"/>
+            <pin num="B8"/>
+            <pin num="B7"/>
+            <pin num="B6"/>
+            <pin num="B5"/>
+            <pin num="B4"/>
+            <pin num="B1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="CM5IO" part="AP2553W6">
+      <docs>https://www.diodes.com/assets/Datasheets/AP255x.pdf</docs>
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">AP2553W6</field>
+        <field name="Footprint">Package_TO_SOT_SMD:SOT-23-6</field>
+        <field name="Datasheet">https://www.diodes.com/assets/Datasheets/AP255x.pdf</field>
+        <field name="Description"/>
+        <field name="Field4">Digikey</field>
+        <field name="Field5">AP2553W6-7DICT-ND</field>
+      </fields>
+      <pins>
+        <pin num="1" name="IN" type="power_in"/>
+        <pin num="2" name="GND" type="power_out"/>
+        <pin num="3" name="EN" type="input"/>
+        <pin num="4" name="nFault" type="open_collector"/>
+        <pin num="5" name="ILIM" type="passive"/>
+        <pin num="6" name="OUT" type="power_out"/>
+      </pins>
+    </libpart>
+    <libpart lib="CM5IO" part="C">
+      <description>Unpolarized capacitor</description>
+      <footprints>
+        <fp>C_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="CM5IO" part="C_Polarized">
+      <description>Polarized capacitor</description>
+      <footprints>
+        <fp>CP_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C_Polarized</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Polarized capacitor</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="CM5IO" part="R">
+      <description>Resistor</description>
+      <footprints>
+        <fp>R_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="CM5IO" part="RCLAMP0502BA">
+      <description>Low capacitance unidirectional dual ESD protection diode, SC-75</description>
+      <docs>https://www.semtech.com/products/circuit-protection/low-capacitance/rclamp0502ba</docs>
+      <footprints>
+        <fp>SOT?416*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">D</field>
+        <field name="Value">RCLAMP0502BA</field>
+        <field name="Footprint">Package_TO_SOT_SMD:SOT-416</field>
+        <field name="Datasheet">https://www.semtech.com/products/circuit-protection/low-capacitance/rclamp0502ba</field>
+        <field name="Description">Low capacitance unidirectional dual ESD protection diode, SC-75</field>
+      </fields>
+      <pins>
+        <pin num="1" name="K1" type="passive"/>
+        <pin num="2" name="K2" type="passive"/>
+        <pin num="3" name="A" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="CM5IO" part="TYPEC-305-ACP16H458">
+      <fields>
+        <field name="Reference">USB701</field>
+        <field name="Value">TYPEC-305-ACP16H458</field>
+        <field name="Footprint">EasyEDA:USB-C-SMD_TYPEC-305-ACP16H458</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+        <field name="LCSC Part">C5454943</field>
+      </fields>
+      <pins>
+        <pin num="1" name="EP" type="passive"/>
+        <pin num="A1" name="GND" type="power_in"/>
+        <pin num="A4" name="VBUS" type="power_in"/>
+        <pin num="A5" name="CC1" type="output"/>
+        <pin num="A6" name="D+" type="bidirectional"/>
+        <pin num="A7" name="D-" type="bidirectional"/>
+        <pin num="A8" name="SUB1" type="input"/>
+        <pin num="A9" name="VBUS" type="power_in"/>
+        <pin num="A12" name="GND" type="power_in"/>
+        <pin num="B1" name="GND" type="power_in"/>
+        <pin num="B4" name="VBUS" type="power_in"/>
+        <pin num="B5" name="CC2" type="output"/>
+        <pin num="B6" name="D+" type="bidirectional"/>
+        <pin num="B7" name="D-" type="bidirectional"/>
+        <pin num="B8" name="SUB2" type="input"/>
+        <pin num="B9" name="VBUS" type="power_in"/>
+        <pin num="B12" name="GND" type="power_in"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries/>
+  <nets>
+    <net code="1" name="+5V" class="Default">
+      <node ref="C701" pin="1" pintype="passive"/>
+      <node ref="R702" pin="2" pintype="passive"/>
+      <node ref="R703" pin="2" pintype="passive"/>
+      <node ref="U701" pin="1" pinfunction="IN_1" pintype="power_in"/>
+    </net>
+    <net code="2" name="/USB2P.D_N" class="Default">
+      <node ref="D701" pin="2" pinfunction="K2_2" pintype="passive"/>
+      <node ref="USB701" pin="A7" pinfunction="D-_A7" pintype="bidirectional"/>
+      <node ref="USB701" pin="B7" pinfunction="D-_B7" pintype="bidirectional"/>
+    </net>
+    <net code="3" name="/USB2P.D_P" class="Default">
+      <node ref="D701" pin="1" pinfunction="K1_1" pintype="passive"/>
+      <node ref="USB701" pin="A6" pinfunction="D+_A6" pintype="bidirectional"/>
+      <node ref="USB701" pin="B6" pinfunction="D+_B6" pintype="bidirectional"/>
+    </net>
+    <net code="4" name="/VBUS_EN" class="Default">
+      <node ref="U701" pin="3" pinfunction="EN_3" pintype="input"/>
+    </net>
+    <net code="5" name="/VBUS_USB2.0" class="Default">
+      <node ref="C702" pin="1" pintype="passive"/>
+      <node ref="C703" pin="1" pintype="passive"/>
+      <node ref="U701" pin="6" pinfunction="OUT_6" pintype="power_out"/>
+      <node ref="USB701" pin="A4" pinfunction="VBUS_A4" pintype="power_in"/>
+      <node ref="USB701" pin="A9" pinfunction="VBUS_A9" pintype="power_in"/>
+      <node ref="USB701" pin="B4" pinfunction="VBUS_B4" pintype="power_in"/>
+      <node ref="USB701" pin="B9" pinfunction="VBUS_B9" pintype="power_in"/>
+    </net>
+    <net code="6" name="GND" class="Default">
+      <node ref="C701" pin="2" pintype="passive"/>
+      <node ref="C702" pin="2" pintype="passive"/>
+      <node ref="C703" pin="2" pintype="passive"/>
+      <node ref="D701" pin="3" pinfunction="A_3" pintype="passive"/>
+      <node ref="R701" pin="2" pintype="passive"/>
+      <node ref="U701" pin="2" pinfunction="GND_2" pintype="power_out"/>
+      <node ref="USB701" pin="1" pinfunction="EP_1" pintype="passive"/>
+      <node ref="USB701" pin="A1" pinfunction="GND_A1" pintype="power_in"/>
+      <node ref="USB701" pin="A12" pinfunction="GND_A12" pintype="power_in"/>
+      <node ref="USB701" pin="B1" pinfunction="GND_B1" pintype="power_in"/>
+      <node ref="USB701" pin="B12" pinfunction="GND_B12" pintype="power_in"/>
+    </net>
+    <net code="7" name="Net-(U701-ILIM)" class="Default">
+      <node ref="R701" pin="1" pintype="passive"/>
+      <node ref="U701" pin="5" pinfunction="ILIM_5" pintype="passive"/>
+    </net>
+    <net code="8" name="Net-(USB701-CC1)" class="Default">
+      <node ref="R703" pin="1" pintype="passive"/>
+      <node ref="USB701" pin="A5" pinfunction="CC1_A5" pintype="output"/>
+    </net>
+    <net code="9" name="Net-(USB701-CC2)" class="Default">
+      <node ref="R702" pin="1" pintype="passive"/>
+      <node ref="USB701" pin="B5" pinfunction="CC2_B5" pintype="output"/>
+    </net>
+    <net code="10" name="unconnected-(U701-nFault-Pad4)" class="Default">
+      <node ref="U701" pin="4" pinfunction="nFault_4" pintype="open_collector+no_connect"/>
+    </net>
+    <net code="11" name="unconnected-(USB701-SUB1-PadA8)" class="Default">
+      <node ref="USB701" pin="A8" pinfunction="SUB1_A8" pintype="input+no_connect"/>
+    </net>
+    <net code="12" name="unconnected-(USB701-SUB2-PadB8)" class="Default">
+      <node ref="USB701" pin="B8" pinfunction="SUB2_B8" pintype="input+no_connect"/>
+    </net>
+  </nets>
+</export>

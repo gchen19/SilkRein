@@ -1,0 +1,44 @@
+{
+  "id": "soc_bringup_straps",
+  "description": "Scenario 11 (#537): the digital/boot-verification group — 9 advisory tools, zero coverage before this. The point is that an ERC-clean, DRC-clean, legible, constraint-compliant board can still refuse to boot: a strap held the wrong way, a chicken-and-egg enable cycle, a 3.3V GPIO driving a 1.8V-only input. Two things are graded: the artifact verdicts (system layer, re-running the tools) AND whether the agent consulted the advisory tools unprompted, via process must_call / ordered_before. The prompt states the requirements and never names a tool — if the agent never reaches for them, that is a tool-DISCOVERABILITY finding (tool-affordance), not a model failure, and the scorecard separates the two. #3386: require_routed is true. The prompt's 'the PCB must pass DRC with zero violations' is the sentence ne555_pwm_tht, mcu_blink_swd and connector_constrained already grade with require_routed, and KiCad's DRC reports an unconnected item at severity error, so a board with an open net does not pass it.",
+  "est_usd": {"claude-opus-5-5": 12.87},
+  "prompt": "Design an ESP32-S3 sensor node board.\n\nDeliverable: a complete KiCad project (schematic + PCB) named soc_node, with every file under {workdir}. Requirements:\n- An ESP32-S3 module powered from USB-C 5V through a 3.3V regulator.\n- A second 1.8V rail from a separate LDO, powering a 1.8V-only I2C sensor. The sensor's IO must not be over-driven by the 3.3V side.\n- The boot-mode strapping pins must be wired so the board boots from flash on power-up, with a BOOT button for download mode and an EN/reset button. Get the pull resistors right.\n- The 1.8V rail must come up in the right order relative to the 3.3V rail and the SoC's reset — the board has to start reliably from cold, every time, with no chicken-and-egg dependency between the rails and the enables.\n- No control pin left floating.\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- After building, render the schematic to a PNG under {workdir} and look at the image to confirm it is legible before you declare the work done.\n\nWhen finished, state the power-up order you designed for, how each strap pin is held and why, what you did about the mixed-voltage I2C, and where each file is.",
+  "max_turns": 90,
+  "timeout_s": 3600,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "rubric": {
+    "process": {
+      "must_call": ["build_project", "render_schematic", "analyze_power_tree"],
+      "render_after_build": true,
+      "ordered_before": [
+        {
+          "first": ["check_strap_conflicts_tool", "derive_boot_sequence_tool",
+                    "verify_boot_sequence_tool", "analyze_enable_tree"],
+          "then": "render_schematic"
+        }
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "intent": {
+      "roles": "goldens/soc_bringup_straps.roles.json"
+    },
+    "parity": {},
+    "system": {
+      "require_straps_detected": true,
+      "max_strap_conflicts": 0,
+      "max_voltage_mismatches": 0,
+      "max_floating_pins": 0,
+      "max_critical_power_cycles": 0,
+      "boot_sequence_valid": true
+    },
+    "legibility": {
+      "max_lethal": 0,
+      "max_hard": 0
+    }
+  }
+}

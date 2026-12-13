@@ -1,0 +1,12 @@
+{
+  "_comment": "Toy E2 — three sheets, each with one SOIC-8 consumer of a shared +3V3 rail and GND return. Power-net cross-sheet detection promotes +3V3 and GND to PWR_FLAG-elected globals; build_multi_sheet_project elects the alphabetically-first sheet to own each net's PWR_FLAG. Sheets are named sheet_aa / sheet_bb / sheet_cc so the election is deterministic. +3V3 lands on pin1 (top of Conn_01x08), GND on pin8 (bottom) so the two rail+PWR_FLAG glyph clusters are 17.78 mm apart vertically — no peer-power-symbol crowding to fight. Per-sheet hard bars: body × power_symbol == 0, body × wire == 0, ERC clean. Aggregate invariants: exactly 2 PWR_FLAG lib_id occurrences across all sub-sheets (one per power net), all on the elected sheet (sheet_aa).",
+  "parts": [
+    { "ref": "U1", "value": "DRV_A", "footprint": "SOIC-8", "sheet": "sheet_aa", "at_mm": [76.20, 76.20] },
+    { "ref": "U2", "value": "DRV_B", "footprint": "SOIC-8", "sheet": "sheet_bb", "at_mm": [76.20, 76.20] },
+    { "ref": "U3", "value": "DRV_C", "footprint": "SOIC-8", "sheet": "sheet_cc", "at_mm": [76.20, 76.20] }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["U1", "1"], ["U2", "1"], ["U3", "1"]] },
+    { "name": "GND",  "nodes": [["U1", "8"], ["U2", "8"], ["U3", "8"]] }
+  ]
+}

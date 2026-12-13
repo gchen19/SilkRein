@@ -1,0 +1,546 @@
+{
+ "ok": true,
+ "engine": "sch_gd",
+ "strict_defaults": {
+  "strict_wire_on_pin": true,
+  "strict_visual_short": false,
+  "strict_wire_on_body": false,
+  "strict_net_merge": true
+ },
+ "isolation_ok": true,
+ "isolation": {
+  "checked": false,
+  "ok": true,
+  "strict": true,
+  "standard": "iec60601-1",
+  "topology": {
+   "checked": false,
+   "ok": true,
+   "reason": "no isolation domains declared in the spec"
+  },
+  "derived": null,
+  "emitted": {
+   "verified": false,
+   "reason": "no isolation domains declared in the spec"
+  }
+ },
+ "out_dir": "/tmp/scratch",
+ "sheet_uuid": "3ec1d6dc-7cf1-5d0c-ac3f-6a93769f4948",
+ "files": {
+  "pro": "/tmp/scratch",
+  "sch": "/tmp/scratch",
+  "pcb": "/tmp/scratch",
+  "lock": "/tmp/scratch",
+  "dru": null
+ },
+ "part_count": 46,
+ "net_count": 27,
+ "preserved_refs": [],
+ "placed_refs": [
+  "C1",
+  "C10",
+  "C11",
+  "C12",
+  "C2",
+  "C3",
+  "C4",
+  "C5",
+  "C6",
+  "C7",
+  "C8",
+  "C9",
+  "D1",
+  "D2",
+  "D3",
+  "D4",
+  "D5",
+  "J1",
+  "J2",
+  "R1",
+  "R10",
+  "R11",
+  "R12",
+  "R13",
+  "R14",
+  "R15",
+  "R16",
+  "R17",
+  "R18",
+  "R19",
+  "R2",
+  "R20",
+  "R3",
+  "R4",
+  "R5",
+  "R6",
+  "R7",
+  "R8",
+  "R9",
+  "U1#u1",
+  "U1#u2",
+  "U1#u3",
+  "U1#u4",
+  "U1#u5",
+  "U2",
+  "U3"
+ ],
+ "lethal_wire_on_pin": [],
+ "lethal_net_merge": {
+  "total": 0,
+  "items": []
+ },
+ "lethal_visual_short": {
+  "overlay": 0,
+  "crossing": 1,
+  "total": 1,
+  "items": [
+   {
+    "sheet": "afe4ch.kicad_sch",
+    "kind": "crossing",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (243.84, 243.84) (different nets \u2014 visually busy)",
+    "location": [
+     243.84,
+     243.84
+    ]
+   }
+  ]
+ },
+ "lethal_wire_on_body": {
+  "wire_through_body": 1,
+  "wire_on_body": 2,
+  "cross": 1,
+  "total": 4,
+  "items": [
+   {
+    "sheet": "afe4ch.kicad_sch",
+    "kind": "wire_through_body",
+    "violation": "wire_through_body",
+    "description": "wire '' crosses body 'Amplifier_Operational:MCP6004' interior (1.02 mm\u00b2)",
+    "location": [
+     394.97,
+     243.84
+    ]
+   },
+   {
+    "sheet": "afe4ch.kicad_sch",
+    "kind": "cross",
+    "violation": "inter_net_wire_crossing",
+    "description": "wires cross at (243.84, 243.84) (different nets \u2014 visually busy)",
+    "location": [
+     243.84,
+     243.84
+    ]
+   },
+   {
+    "sheet": "afe4ch.kicad_sch",
+    "kind": "wire_on_body",
+    "violation": "wire_on_body",
+    "description": "wire rides body 'Amplifier_Operational:MCP6004' edge 10.16mm",
+    "location": [
+     185.42,
+     243.84
+    ]
+   },
+   {
+    "sheet": "afe4ch.kicad_sch",
+    "kind": "wire_on_body",
+    "violation": "wire_on_body",
+    "description": "wire rides body 'Connector_Generic:Conn_01x05' edge 2.54mm",
+    "location": [
+     237.49,
+     113.03
+    ]
+   }
+  ]
+ },
+ "layout_recipes": {},
+ "silk_pin_labels": 0,
+ "auto_split": {
+  "applied": false,
+  "skipped_reason": "multi_unit_refs",
+  "split_report": {},
+  "warnings": []
+ },
+ "warnings": [
+  "pin/pad mismatch on U3: Regulator_Linear:AMS1117-3.3 has 3 pins but footprint Package_TO_SOT_SMD:SOT-223-3_TabPin2 has 4 pads (more pads than pins)",
+  "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen room)"
+ ],
+ "layer2": {
+  "engaged": [
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u1",
+    "owns_refs": [
+     "R2",
+     "R3",
+     "U1#u1"
+    ],
+    "owns_nets": [
+     "AIN1_F",
+     "AMP1",
+     "FB1"
+    ]
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [
+     "R6",
+     "R7",
+     "U1#u2"
+    ],
+    "owns_nets": [
+     "AIN2_F",
+     "AMP2",
+     "FB2"
+    ]
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u3",
+    "owns_refs": [
+     "R10",
+     "R11",
+     "U1#u3"
+    ],
+    "owns_nets": [
+     "AIN3_F",
+     "AMP3",
+     "FB3"
+    ]
+   },
+   {
+    "template": "opamp_noninverting",
+    "anchor_ref": "U1#u4",
+    "owns_refs": [
+     "R14",
+     "R15",
+     "U1#u4"
+    ],
+    "owns_nets": [
+     "AIN4_F",
+     "AMP4",
+     "FB4"
+    ]
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C1",
+    "owns_refs": [
+     "C1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C10",
+    "owns_refs": [
+     "C10"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C11",
+    "owns_refs": [
+     "C11"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C12",
+    "owns_refs": [
+     "C12"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C2",
+    "owns_refs": [
+     "C2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C3",
+    "owns_refs": [
+     "C3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C4",
+    "owns_refs": [
+     "C4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C5",
+    "owns_refs": [
+     "C5"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C6",
+    "owns_refs": [
+     "C6"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C7",
+    "owns_refs": [
+     "C7"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C8",
+    "owns_refs": [
+     "C8"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C9",
+    "owns_refs": [
+     "C9"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U1#u1",
+    "owns_refs": [
+     "C1",
+     "R1"
+    ],
+    "owns_nets": [
+     "AIN1_F"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C2",
+     "R4"
+    ],
+    "owns_nets": [
+     "ADC1"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U1#u2",
+    "owns_refs": [
+     "C3",
+     "R5"
+    ],
+    "owns_nets": [
+     "AIN2_F"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C4",
+     "R8"
+    ],
+    "owns_nets": [
+     "ADC2"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U1#u3",
+    "owns_refs": [
+     "C5",
+     "R9"
+    ],
+    "owns_nets": [
+     "AIN3_F"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C6",
+     "R12"
+    ],
+    "owns_nets": [
+     "ADC3"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U1#u4",
+    "owns_refs": [
+     "C7",
+     "R13"
+    ],
+    "owns_nets": [
+     "AIN4_F"
+    ]
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C8",
+     "R16"
+    ],
+    "owns_nets": [
+     "ADC4"
+    ]
+   },
+   {
+    "template": "i2c_pullup_pair",
+    "anchor_ref": "U2",
+    "owns_refs": [],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5",
+   "J1",
+   "J2",
+   "R17",
+   "R18",
+   "R19",
+   "R20",
+   "U1#u5",
+   "U2",
+   "U3"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 4
+ },
+ "lever_selection": {
+  "ran": false,
+  "reason": "size_gate",
+  "parts": 46,
+  "max_parts": 30,
+  "combo": null
+ },
+ "placement": {
+  "clusters": {
+   "misc": [
+    "U1",
+    "U2",
+    "U3",
+    "D1",
+    "R17",
+    "R18",
+    "R19",
+    "R20",
+    "C9",
+    "C10",
+    "C11",
+    "C12",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "C1",
+    "C2",
+    "D2",
+    "R5",
+    "R6",
+    "R7",
+    "R8",
+    "C3",
+    "C4",
+    "D3",
+    "R9",
+    "R10",
+    "R11",
+    "R12",
+    "C5",
+    "C6",
+    "D4",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "C7",
+    "C8",
+    "D5"
+   ]
+  },
+  "cluster_order": [
+   "misc"
+  ],
+  "connectors": [
+   "J1",
+   "J2"
+  ],
+  "decouplers_snapped": [
+   "C11",
+   "C1",
+   "C2",
+   "C3",
+   "C4",
+   "C5",
+   "C6",
+   "C7",
+   "C8"
+  ],
+  "decouples_inferred": {
+   "C1": "U1.3",
+   "C11": "U3.3",
+   "C2": "U2.4",
+   "C3": "U1.5",
+   "C4": "U2.5",
+   "C5": "U1.10",
+   "C6": "U2.6",
+   "C7": "U1.12",
+   "C8": "U2.7"
+  },
+  "orphans_pulled_to_ic": [],
+  "relative_anchors_placed": [],
+  "relative_anchors": {},
+  "locked_anchors": {},
+  "soft_anchors": {},
+  "regions": {},
+  "routing_channel_mm": 0.25,
+  "global_place": {
+   "enabled": false
+  },
+  "refine": {
+   "enabled": false
+  },
+  "outline_bbox": [
+   0.455,
+   0.625,
+   46.255,
+   53.205
+  ],
+  "pad_short_notes": [],
+  "cluster_clearance_notes": [],
+  "between_pins_notes": [],
+  "hpwl": {
+   "before": null,
+   "after": 726.689
+  }
+ },
+ "_wall_s": 116.8
+}

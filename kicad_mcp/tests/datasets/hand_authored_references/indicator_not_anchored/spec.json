@@ -1,0 +1,42 @@
+{
+  "_comment": "B NEGATIVE / DECOY (Scope B anti-Goodhart). Contains a series-R + LED indicator motif — the SAME 2-part shape Scope B detects on bq25622's STAT_DRV branch — EXCEPT this indicator is a bare POWER-RAIL indicator (R1 from +3V3, D1 to GND), NOT hung off any IC signal/status pin. B's pin_anchor trigger ('2-pin R whose net joins exactly one >=3-pin IC pin') must NOT fire: there is no IC pin on the R1 net. Gold places the rail indicator at the rail (top, near the +3V3 entry), NOT fanned to an IC pin. U1 + Cdec give a real cluster so the sheet isn't degenerate. Purpose: prove B anchors on a real IC-pin motif, not on any series-R+LED.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LOGIC_IC",
+      "symbol": "Connector_Generic:Conn_01x04", "footprint": "SOIC-8",
+      "subsystem": "core", "sheet": "main",
+      "at_mm": [110.0, 92.0],
+      "purpose": "Generic logic IC. Pin 1=+3V3, 2=GND, 3=EN (input), 4=DOUT (output). NOT connected to the indicator." },
+
+    { "ref": "Cdec", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "core", "sheet": "main",
+      "at_mm": [98.0, 90.0],
+      "purpose": "U1 VCC decoupler." },
+
+    { "ref": "R1", "value": "1k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "indicator", "sheet": "main",
+      "at_mm": [130.0, 78.0], "rotation_deg": 90.0,
+      "purpose": "THE DECOY anchor: power-rail indicator series resistor, +3V3 -> R1 -> LED. One end on +3V3 (a power net), the other on LED_A. NEITHER end touches an IC pin -> B must not anchor it." },
+
+    { "ref": "D1", "value": "GRN",
+      "symbol": "Device:LED", "footprint": "0603",
+      "subsystem": "indicator", "sheet": "main",
+      "at_mm": [130.0, 88.0],
+      "purpose": "Power-on indicator LED: R1 -> D1 -> GND. Pure rail indicator, no IC pin." },
+
+    { "ref": "R2", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "core", "sheet": "main",
+      "at_mm": [124.0, 96.0], "rotation_deg": 90.0,
+      "purpose": "EN pull-up (+3V3 -> U1 pin 3). Present so U1 has a real signal-side passive; not part of the decoy." }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["U1", "1"], ["Cdec", "1"], ["R1", "1"], ["R2", "1"]] },
+    { "name": "LED_A", "nodes": [["R1", "2"], ["D1", "2"]] },
+    { "name": "EN", "nodes": [["U1", "3"], ["R2", "2"]] },
+    { "name": "DOUT", "nodes": [["U1", "4"]] },
+    { "name": "GND", "nodes": [["U1", "2"], ["Cdec", "2"], ["D1", "1"]] }
+  ]
+}

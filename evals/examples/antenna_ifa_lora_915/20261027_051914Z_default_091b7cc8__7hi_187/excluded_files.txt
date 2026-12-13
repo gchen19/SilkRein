@@ -1,0 +1,26 @@
+# 24 file(s), 67.0 MB, left behind at ~/SilkRoute/evals/runs/antenna_ifa_lora_915/20261027_051914Z_default_091b7cc8__7hi_187
+# rule: any sim*/ directory (sim/, sim_polish_i0/, sim_t1_i1/ ...), *.h5, any file > 2097152 bytes
+         103  workdir/sim/gate/ABORT
+      886094  workdir/sim/gate/et
+      886107  workdir/sim/gate/ht
+      171364  workdir/sim/gate/openems_engine.log
+        6273  workdir/sim/gate/port_it_1
+        6115  workdir/sim/gate/port_ut_1
+      293831  workdir/sim_t0_i2/et
+      293826  workdir/sim_t0_i2/ht
+      291220  workdir/sim_t0_i2/nf2ff.h5
+     3125424  workdir/sim_t0_i2/nf2ff_E_0.h5
+     3125424  workdir/sim_t0_i2/nf2ff_E_1.h5
+     2175984  workdir/sim_t0_i2/nf2ff_E_2.h5
+     2175984  workdir/sim_t0_i2/nf2ff_E_3.h5
+    10736424  workdir/sim_t0_i2/nf2ff_E_4.h5
+    10736424  workdir/sim_t0_i2/nf2ff_E_5.h5
+     3125424  workdir/sim_t0_i2/nf2ff_H_0.h5
+     3125424  workdir/sim_t0_i2/nf2ff_H_1.h5
+     2175984  workdir/sim_t0_i2/nf2ff_H_2.h5
+     2175984  workdir/sim_t0_i2/nf2ff_H_3.h5
+    10736424  workdir/sim_t0_i2/nf2ff_H_4.h5
+    10736424  workdir/sim_t0_i2/nf2ff_H_5.h5
+        5694  workdir/sim_t0_i2/openems_engine.log
+        3344  workdir/sim_t0_i2/port_it_1
+        3299  workdir/sim_t0_i2/port_ut_1

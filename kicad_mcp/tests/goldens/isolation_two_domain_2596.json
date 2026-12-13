@@ -1,0 +1,1875 @@
+{
+ "1xMOOP/x": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     0.0,
+     0.0,
+     28.75,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     31.25,
+     0.0,
+     60.0,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 2.5 mm creepage corridor",
+    "region": [
+     26.025,
+     0.0,
+     33.975,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": 30.0,
+    "y_mm": 20.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": {
+    "axis": "x",
+    "clearance_mm": 2.0,
+    "creepage_mm": 2.5,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 31.25,
+    "lo": 28.75,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     28.75,
+     0.0,
+     31.25,
+     40.0
+    ],
+    "row_source": "IEC 60950-1 spacing adopted by IEC 60601-1 3rd ed. \u00a78.9 for means of operator protection; <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 2.5
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     0.0,
+     0.0,
+     28.75,
+     40.0
+    ],
+    "SELV": [
+     31.25,
+     0.0,
+     60.0,
+     40.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 2.5 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      29.5,
+      0.0,
+      30.5,
+      40.0
+     ],
+     "required_creepage_mm": 2.5,
+     "shortfall_mm": 1.83,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     0.0,
+     0.0,
+     28.75,
+     40.0
+    ],
+    "R2": [
+     31.25,
+     0.0,
+     60.0,
+     40.0
+    ],
+    "U1": [
+     26.025,
+     0.0,
+     33.975,
+     40.0
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 2.5 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "1xMOOP/y": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     0.0,
+     0.0,
+     60.0,
+     18.75
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     0.0,
+     21.25,
+     60.0,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 2.5 mm creepage corridor",
+    "region": [
+     0.0,
+     17.05,
+     60.0,
+     22.95
+    ],
+    "rotation_deg": null,
+    "x_mm": 30.0,
+    "y_mm": 20.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": {
+    "axis": "y",
+    "clearance_mm": 2.0,
+    "creepage_mm": 2.5,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 21.25,
+    "lo": 18.75,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     0.0,
+     18.75,
+     60.0,
+     21.25
+    ],
+    "row_source": "IEC 60950-1 spacing adopted by IEC 60601-1 3rd ed. \u00a78.9 for means of operator protection; <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 2.5
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     0.0,
+     0.0,
+     60.0,
+     18.75
+    ],
+    "SELV": [
+     0.0,
+     21.25,
+     60.0,
+     40.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 2.5 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      0.0,
+      19.5,
+      60.0,
+      20.5
+     ],
+     "required_creepage_mm": 2.5,
+     "shortfall_mm": 1.83,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     0.0,
+     0.0,
+     60.0,
+     18.75
+    ],
+    "R2": [
+     0.0,
+     21.25,
+     60.0,
+     40.0
+    ],
+    "U1": [
+     0.0,
+     17.05,
+     60.0,
+     22.95
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 2.5 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "1xMOPP/x": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     0.0,
+     0.0,
+     28.0,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     32.0,
+     0.0,
+     60.0,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 4 mm creepage corridor",
+    "region": [
+     26.025,
+     0.0,
+     33.975,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": 30.0,
+    "y_mm": 20.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": {
+    "axis": "x",
+    "clearance_mm": 2.5,
+    "creepage_mm": 4.0,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 32.0,
+    "lo": 28.0,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     28.0,
+     0.0,
+     32.0,
+     40.0
+    ],
+    "row_source": "IEC 60601-1 3rd ed. \u00a78.9 Table 12 (means of patient protection); <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 4.0
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     0.0,
+     0.0,
+     28.0,
+     40.0
+    ],
+    "SELV": [
+     32.0,
+     0.0,
+     60.0,
+     40.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 4 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      29.5,
+      0.0,
+      30.5,
+      40.0
+     ],
+     "required_creepage_mm": 4.0,
+     "shortfall_mm": 3.33,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     0.0,
+     0.0,
+     28.0,
+     40.0
+    ],
+    "R2": [
+     32.0,
+     0.0,
+     60.0,
+     40.0
+    ],
+    "U1": [
+     26.025,
+     0.0,
+     33.975,
+     40.0
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 4 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "1xMOPP/y": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     0.0,
+     0.0,
+     60.0,
+     18.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     0.0,
+     22.0,
+     60.0,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 4 mm creepage corridor",
+    "region": [
+     0.0,
+     17.05,
+     60.0,
+     22.95
+    ],
+    "rotation_deg": null,
+    "x_mm": 30.0,
+    "y_mm": 20.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": {
+    "axis": "y",
+    "clearance_mm": 2.5,
+    "creepage_mm": 4.0,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 22.0,
+    "lo": 18.0,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     0.0,
+     18.0,
+     60.0,
+     22.0
+    ],
+    "row_source": "IEC 60601-1 3rd ed. \u00a78.9 Table 12 (means of patient protection); <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 4.0
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     0.0,
+     0.0,
+     60.0,
+     18.0
+    ],
+    "SELV": [
+     0.0,
+     22.0,
+     60.0,
+     40.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 4 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      0.0,
+      19.5,
+      60.0,
+      20.5
+     ],
+     "required_creepage_mm": 4.0,
+     "shortfall_mm": 3.33,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     0.0,
+     0.0,
+     60.0,
+     18.0
+    ],
+    "R2": [
+     0.0,
+     22.0,
+     60.0,
+     40.0
+    ],
+    "U1": [
+     0.0,
+     17.05,
+     60.0,
+     22.95
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 4 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "2xMOOP/x": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     0.0,
+     0.0,
+     27.5,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     32.5,
+     0.0,
+     60.0,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 5 mm creepage corridor",
+    "region": [
+     26.025,
+     0.0,
+     33.975,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": 30.0,
+    "y_mm": 20.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": {
+    "axis": "x",
+    "clearance_mm": 4.0,
+    "creepage_mm": 5.0,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 32.5,
+    "lo": 27.5,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     27.5,
+     0.0,
+     32.5,
+     40.0
+    ],
+    "row_source": "IEC 60950-1 spacing adopted by IEC 60601-1 3rd ed. \u00a78.9 for means of operator protection; <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 5.0
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     0.0,
+     0.0,
+     27.5,
+     40.0
+    ],
+    "SELV": [
+     32.5,
+     0.0,
+     60.0,
+     40.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 5 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      29.5,
+      0.0,
+      30.5,
+      40.0
+     ],
+     "required_creepage_mm": 5.0,
+     "shortfall_mm": 4.33,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     0.0,
+     0.0,
+     27.5,
+     40.0
+    ],
+    "R2": [
+     32.5,
+     0.0,
+     60.0,
+     40.0
+    ],
+    "U1": [
+     26.025,
+     0.0,
+     33.975,
+     40.0
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 5 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "2xMOOP/y": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     0.0,
+     0.0,
+     60.0,
+     17.5
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     0.0,
+     22.5,
+     60.0,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 5 mm creepage corridor",
+    "region": [
+     0.0,
+     17.05,
+     60.0,
+     22.95
+    ],
+    "rotation_deg": null,
+    "x_mm": 30.0,
+    "y_mm": 20.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": {
+    "axis": "y",
+    "clearance_mm": 4.0,
+    "creepage_mm": 5.0,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 22.5,
+    "lo": 17.5,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     0.0,
+     17.5,
+     60.0,
+     22.5
+    ],
+    "row_source": "IEC 60950-1 spacing adopted by IEC 60601-1 3rd ed. \u00a78.9 for means of operator protection; <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 5.0
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     0.0,
+     0.0,
+     60.0,
+     17.5
+    ],
+    "SELV": [
+     0.0,
+     22.5,
+     60.0,
+     40.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 5 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      0.0,
+      19.5,
+      60.0,
+      20.5
+     ],
+     "required_creepage_mm": 5.0,
+     "shortfall_mm": 4.33,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     0.0,
+     0.0,
+     60.0,
+     17.5
+    ],
+    "R2": [
+     0.0,
+     22.5,
+     60.0,
+     40.0
+    ],
+    "U1": [
+     0.0,
+     17.05,
+     60.0,
+     22.95
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 5 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "2xMOPP/x": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     0.0,
+     0.0,
+     26.0,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     34.0,
+     0.0,
+     60.0,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 8 mm creepage corridor",
+    "region": [
+     26.025,
+     0.0,
+     33.975,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": 30.0,
+    "y_mm": 20.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": {
+    "axis": "x",
+    "clearance_mm": 5.0,
+    "creepage_mm": 8.0,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 34.0,
+    "lo": 26.0,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     26.0,
+     0.0,
+     34.0,
+     40.0
+    ],
+    "row_source": "IEC 60601-1 3rd ed. \u00a78.9 Table 12 (means of patient protection); <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 8.0
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     0.0,
+     0.0,
+     26.0,
+     40.0
+    ],
+    "SELV": [
+     34.0,
+     0.0,
+     60.0,
+     40.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 8 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      29.5,
+      0.0,
+      30.5,
+      40.0
+     ],
+     "required_creepage_mm": 8.0,
+     "shortfall_mm": 7.33,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     0.0,
+     0.0,
+     26.0,
+     40.0
+    ],
+    "R2": [
+     34.0,
+     0.0,
+     60.0,
+     40.0
+    ],
+    "U1": [
+     26.025,
+     0.0,
+     33.975,
+     40.0
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 8 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "2xMOPP/x/board_rect": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     10.0,
+     5.0,
+     38.5,
+     45.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     46.5,
+     5.0,
+     75.0,
+     45.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 8 mm creepage corridor",
+    "region": [
+     38.525,
+     5.0,
+     46.475,
+     45.0
+    ],
+    "rotation_deg": null,
+    "x_mm": 42.5,
+    "y_mm": 25.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    10.0,
+    5.0,
+    75.0,
+    45.0
+   ],
+   "corridor": {
+    "axis": "x",
+    "clearance_mm": 5.0,
+    "creepage_mm": 8.0,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 46.5,
+    "lo": 38.5,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     38.5,
+     5.0,
+     46.5,
+     45.0
+    ],
+    "row_source": "IEC 60601-1 3rd ed. \u00a78.9 Table 12 (means of patient protection); <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 8.0
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     10.0,
+     5.0,
+     38.5,
+     45.0
+    ],
+    "SELV": [
+     46.5,
+     5.0,
+     75.0,
+     45.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 8 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      42.0,
+      5.0,
+      43.0,
+      45.0
+     ],
+     "required_creepage_mm": 8.0,
+     "shortfall_mm": 7.33,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     10.0,
+     5.0,
+     38.5,
+     45.0
+    ],
+    "R2": [
+     46.5,
+     5.0,
+     75.0,
+     45.0
+    ],
+    "U1": [
+     38.525,
+     5.0,
+     46.475,
+     45.0
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 8 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "2xMOPP/x/margin1": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     1.0,
+     1.0,
+     26.0,
+     39.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     34.0,
+     1.0,
+     59.0,
+     39.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 8 mm creepage corridor",
+    "region": [
+     26.025,
+     1.0,
+     33.975,
+     39.0
+    ],
+    "rotation_deg": null,
+    "x_mm": 30.0,
+    "y_mm": 20.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": {
+    "axis": "x",
+    "clearance_mm": 5.0,
+    "creepage_mm": 8.0,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 34.0,
+    "lo": 26.0,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     26.0,
+     0.0,
+     34.0,
+     40.0
+    ],
+    "row_source": "IEC 60601-1 3rd ed. \u00a78.9 Table 12 (means of patient protection); <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 8.0
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     1.0,
+     1.0,
+     26.0,
+     39.0
+    ],
+    "SELV": [
+     34.0,
+     1.0,
+     59.0,
+     39.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 8 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      29.5,
+      1.0,
+      30.5,
+      39.0
+     ],
+     "required_creepage_mm": 8.0,
+     "shortfall_mm": 7.33,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     1.0,
+     1.0,
+     26.0,
+     39.0
+    ],
+    "R2": [
+     34.0,
+     1.0,
+     59.0,
+     39.0
+    ],
+    "U1": [
+     26.025,
+     1.0,
+     33.975,
+     39.0
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 8 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "2xMOPP/y": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     0.0,
+     0.0,
+     60.0,
+     16.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     0.0,
+     24.0,
+     60.0,
+     40.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 8 mm creepage corridor",
+    "region": [
+     0.0,
+     17.05,
+     60.0,
+     22.95
+    ],
+    "rotation_deg": null,
+    "x_mm": 30.0,
+    "y_mm": 20.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": {
+    "axis": "y",
+    "clearance_mm": 5.0,
+    "creepage_mm": 8.0,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 24.0,
+    "lo": 16.0,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     0.0,
+     16.0,
+     60.0,
+     24.0
+    ],
+    "row_source": "IEC 60601-1 3rd ed. \u00a78.9 Table 12 (means of patient protection); <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 8.0
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     0.0,
+     0.0,
+     60.0,
+     16.0
+    ],
+    "SELV": [
+     0.0,
+     24.0,
+     60.0,
+     40.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 8 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      0.0,
+      19.5,
+      60.0,
+      20.5
+     ],
+     "required_creepage_mm": 8.0,
+     "shortfall_mm": 7.33,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     0.0,
+     0.0,
+     60.0,
+     16.0
+    ],
+    "R2": [
+     0.0,
+     24.0,
+     60.0,
+     40.0
+    ],
+    "U1": [
+     0.0,
+     17.05,
+     60.0,
+     22.95
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 8 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "2xMOPP/y/100x30": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     0.0,
+     0.0,
+     100.0,
+     11.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     0.0,
+     19.0,
+     100.0,
+     30.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 8 mm creepage corridor",
+    "region": [
+     0.0,
+     12.05,
+     100.0,
+     17.95
+    ],
+    "rotation_deg": null,
+    "x_mm": 50.0,
+    "y_mm": 15.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    100.0,
+    30.0
+   ],
+   "corridor": {
+    "axis": "y",
+    "clearance_mm": 5.0,
+    "creepage_mm": 8.0,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 19.0,
+    "lo": 11.0,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     0.0,
+     11.0,
+     100.0,
+     19.0
+    ],
+    "row_source": "IEC 60601-1 3rd ed. \u00a78.9 Table 12 (means of patient protection); <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 8.0
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     0.0,
+     0.0,
+     100.0,
+     11.0
+    ],
+    "SELV": [
+     0.0,
+     19.0,
+     100.0,
+     30.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 8 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      0.0,
+      14.5,
+      100.0,
+      15.5
+     ],
+     "required_creepage_mm": 8.0,
+     "shortfall_mm": 7.33,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     0.0,
+     0.0,
+     100.0,
+     11.0
+    ],
+    "R2": [
+     0.0,
+     19.0,
+     100.0,
+     30.0
+    ],
+    "U1": [
+     0.0,
+     12.05,
+     100.0,
+     17.95
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 8 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "barrier_too_narrow": {
+  "refused": {
+   "detail": {
+    "barriers": {
+     "U1": 0.67
+    },
+    "corridor_mm": 8.0,
+    "plan": {
+     "barrier_refs": [
+      "U1"
+     ],
+     "board_rect": [
+      0.0,
+      0.0,
+      60.0,
+      40.0
+     ],
+     "corridor": {
+      "axis": "x",
+      "clearance_mm": 5.0,
+      "creepage_mm": 8.0,
+      "domains": [
+       "MAINS",
+       "SELV"
+      ],
+      "hi": 34.0,
+      "lo": 26.0,
+      "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+      "rect_mm": [
+       26.0,
+       0.0,
+       34.0,
+       40.0
+      ],
+      "row_source": "IEC 60601-1 3rd ed. \u00a78.9 Table 12 (means of patient protection); <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+      "width_mm": 8.0
+     },
+     "counts": {
+      "barriers": 1,
+      "proposals": 0,
+      "regions": 3,
+      "warnings": 0
+     },
+     "domain_regions": {
+      "MAINS": [
+       0.0,
+       0.0,
+       26.0,
+       40.0
+      ],
+      "SELV": [
+       34.0,
+       0.0,
+       60.0,
+       40.0
+      ]
+     },
+     "part_domain": {
+      "R1": "MAINS",
+      "R2": "SELV"
+     },
+     "proposals": [],
+     "regions": {
+      "R1": [
+       0.0,
+       0.0,
+       26.0,
+       40.0
+      ],
+      "R2": [
+       34.0,
+       0.0,
+       60.0,
+       40.0
+      ],
+      "U1": [
+       26.025,
+       0.0,
+       33.975,
+       40.0
+      ]
+     },
+     "warnings": []
+    }
+   },
+   "error": "barrier part(s) cannot span the 8 mm creepage the pair requires: U1 (0.67 mm between pad sides). A package whose two pad sides sit closer than the required creepage has no placement that puts them the required distance apart \u2014 this is a part-selection verdict, not a placement one. Three legal moves: pick a wide-body barrier, declare the part's CERTIFIED creepage in its isolation_rating (a datasheet figure covers the internal path a footprint cannot show), or cut a routed slot under the package (proposal attached). IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 8 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      29.5,
+      0.0,
+      30.5,
+      40.0
+     ],
+     "required_creepage_mm": 8.0,
+     "shortfall_mm": 7.33,
+     "width_mm": 1.0
+    }
+   ]
+  }
+ },
+ "certified_but_short/1xMOOP": {
+  "constraints": {
+   "R1": {
+    "lock": false,
+    "reason": "isolation region for domain MAINS",
+    "region": [
+     0.0,
+     0.0,
+     18.75,
+     20.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "R2": {
+    "lock": false,
+    "reason": "isolation region for domain SELV",
+    "region": [
+     21.25,
+     0.0,
+     40.0,
+     20.0
+    ],
+    "rotation_deg": null,
+    "x_mm": null,
+    "y_mm": null
+   },
+   "U1": {
+    "lock": false,
+    "reason": "isolation barrier \u2014 straddles the 2.5 mm creepage corridor",
+    "region": [
+     16.025,
+     0.0,
+     23.975,
+     20.0
+    ],
+    "rotation_deg": null,
+    "x_mm": 20.0,
+    "y_mm": 10.0
+   }
+  },
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    40.0,
+    20.0
+   ],
+   "corridor": {
+    "axis": "x",
+    "clearance_mm": 2.0,
+    "creepage_mm": 2.5,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "hi": 21.25,
+    "lo": 18.75,
+    "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+    "rect_mm": [
+     18.75,
+     0.0,
+     21.25,
+     20.0
+    ],
+    "row_source": "IEC 60950-1 spacing adopted by IEC 60601-1 3rd ed. \u00a78.9 for means of operator protection; <=250 V r.m.s. band, pollution degree 2, material group IIIb. Secondary source: Mean Well app note 'The Difference between MOPP and MOOP in IEC 60601-1 3rd' (creepage independently corroborated by Advanced Energy app note E01.R00). NOT hand-read from the IEC document. [row: <= 250 V, read by next-higher-row]",
+    "width_mm": 2.5
+   },
+   "counts": {
+    "barriers": 1,
+    "proposals": 1,
+    "regions": 3,
+    "warnings": 1
+   },
+   "domain_regions": {
+    "MAINS": [
+     0.0,
+     0.0,
+     18.75,
+     20.0
+    ],
+    "SELV": [
+     21.25,
+     0.0,
+     40.0,
+     20.0
+    ]
+   },
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [
+    {
+     "achievable_creepage_mm": 0.67,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot_U1",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "barrier U1 is 0.67 mm across, less than the 2.5 mm creepage it must span. A slot under the package between its two pad sides lengthens the surface path so the pads can stay where the footprint puts them. Verify the package's own certified creepage/DTI covers the requirement too \u2014 a board slot cannot fix an under-rated part.",
+     "rect_mm": [
+      19.5,
+      0.0,
+      20.5,
+      20.0
+     ],
+     "required_creepage_mm": 2.5,
+     "shortfall_mm": 1.83,
+     "width_mm": 1.0
+    }
+   ],
+   "regions": {
+    "R1": [
+     0.0,
+     0.0,
+     18.75,
+     20.0
+    ],
+    "R2": [
+     21.25,
+     0.0,
+     40.0,
+     20.0
+    ],
+    "U1": [
+     16.025,
+     0.0,
+     23.975,
+     20.0
+    ]
+   },
+   "warnings": [
+    "barrier U1 declares a CERTIFIED 8 mm creepage, but its pads sit 0.67 mm apart on the board \u2014 below the 2.5 mm rule. Stock DRC and Freerouting both measure copper, so expect iso_creepage/iso_clearance violations on U1's own terminals AND for the router to leave U1's nets unrouted. Two resolutions: pass the certified figure to check_routed_isolation(certified_barriers=\u2026) so the gate records the component-certification exemption explicitly, or cut the proposed slot under the package."
+   ]
+  }
+ },
+ "functional/x": {
+  "constraints": {},
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": null,
+   "counts": {
+    "barriers": 1,
+    "proposals": 0,
+    "regions": 0,
+    "warnings": 1
+   },
+   "domain_regions": {},
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [],
+   "regions": {},
+   "warnings": [
+    "domains MAINS/SELV own parts but the rule set derived no spacing rule for the pair (functional insulation, or the pair is undeclared) \u2014 no corridor is required, so no region partition was imposed"
+   ]
+  }
+ },
+ "functional/y": {
+  "constraints": {},
+  "plan": {
+   "barrier_refs": [
+    "U1"
+   ],
+   "board_rect": [
+    0.0,
+    0.0,
+    60.0,
+    40.0
+   ],
+   "corridor": null,
+   "counts": {
+    "barriers": 1,
+    "proposals": 0,
+    "regions": 0,
+    "warnings": 1
+   },
+   "domain_regions": {},
+   "part_domain": {
+    "R1": "MAINS",
+    "R2": "SELV"
+   },
+   "proposals": [],
+   "regions": {},
+   "warnings": [
+    "domains MAINS/SELV own parts but the rule set derived no spacing rule for the pair (functional insulation, or the pair is undeclared) \u2014 no corridor is required, so no region partition was imposed"
+   ]
+  }
+ },
+ "too_small": {
+  "refused": {
+   "detail": {
+    "axis": "x",
+    "corridor_mm": 8.0,
+    "domains": [
+     "MAINS",
+     "SELV"
+    ],
+    "need_mm": {
+     "MAINS": 3.05,
+     "SELV": 3.05
+    },
+    "shortfall_mm": 5.1,
+    "span_mm": 9.0
+   },
+   "error": "isolation floorplan does not fit: domains MAINS and SELV need 3.05 mm + 3.05 mm of x-extent plus a 8 mm creepage corridor = 14.10 mm, but the outline gives 9.00 mm \u2014 short by 5.10 mm. Widening the board or shrinking the corridor are the two obvious moves and only one of them is legal; the third is to buy the surface path with a routed slot (proposal attached). IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+   "proposals": [
+    {
+     "achievable_creepage_mm": 2.9,
+     "credited_creepage_mm": null,
+     "name": "iso_creepage_slot",
+     "provenance": "IEC 60601-1 spacing reproduced from vendor application notes (Mean Well, Advanced Energy) \u2014 NOT hand-read from the paywalled IEC document. See authoring/isolation_rules.py for the exact quotes. Engineering aid, not a certified dimension.",
+     "reason": "the outline cannot give the 8 mm creepage corridor the MAINS/SELV pair requires (2xMOPP @ 250 V). A slot through the barrier region forces the surface path around its ends, buying creepage without buying area. Clearance (through air) is NOT affected by a slot and still needs 5 mm.",
+     "rect_mm": [
+      4.0,
+      1.0,
+      5.0,
+      19.0
+     ],
+     "required_creepage_mm": 8.0,
+     "shortfall_mm": 5.1,
+     "width_mm": 1.0
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,196 @@
+{
+  "spec": {
+    "part_number": "MT3608",
+    "topology": "boost",
+    "primary_part": "U1",
+    "application_variant": null,
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "MT3608",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "C1",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "22uF"
+      },
+      {
+        "ref": "C2",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "22uF"
+      },
+      {
+        "ref": "L1",
+        "type": "inductor",
+        "role": "boost_inductor",
+        "value": "4.7uH"
+      },
+      {
+        "ref": "D1",
+        "type": "diode",
+        "role": "catch_diode",
+        "value": null
+      },
+      {
+        "ref": "R1",
+        "type": "resistor",
+        "role": "feedback_top",
+        "value": null
+      },
+      {
+        "ref": "R2",
+        "type": "resistor",
+        "role": "feedback_bottom",
+        "value": null
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "IN"
+          ],
+          [
+            "C1",
+            "1"
+          ],
+          [
+            "L1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SW",
+        "nodes": [
+          [
+            "U1",
+            "SW"
+          ],
+          [
+            "L1",
+            "2"
+          ],
+          [
+            "D1",
+            "A"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT",
+        "nodes": [
+          [
+            "D1",
+            "K"
+          ],
+          [
+            "C2",
+            "1"
+          ],
+          [
+            "R1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "FB",
+        "nodes": [
+          [
+            "U1",
+            "FB"
+          ],
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "R2",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "ON/OFF",
+        "nodes": [
+          [
+            "U1",
+            "EN"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "GND"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ],
+          [
+            "R2",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "C1": "22uF",
+      "C2": "22uF",
+      "L1": "4.7uH"
+    },
+    "design_dependent_values": [
+      "R1",
+      "R2"
+    ],
+    "io_ports": [
+      "VIN",
+      "VOUT",
+      "GND",
+      "ON/OFF"
+    ],
+    "source_pages": [
+      1,
+      2,
+      6
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "Pin 6 (NC) is not connected. EN is shown as the ON/OFF control input in the figure; per datasheet, tie EN to VIN for automatic startup if unused. Inductor value 4.7uH chosen as low end of recommended 4.7-22uH range; feedback resistors are design-dependent (VOUT = 0.6V * (1 + R1/R2))."
+  },
+  "meta": {
+    "input_tokens": 14652,
+    "output_tokens": 837,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 11.86146180680953,
+    "sliced_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  }
+}

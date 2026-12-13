@@ -1,0 +1,65 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-09-29T01:52:53",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Library symbol issue",
+            "key": "lib_symbol_issues"
+        },
+        {
+            "description": "Footprint link issue",
+            "key": "footprint_link_issues"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/9d49cba5-3acd-58c0-8cfe-f2760dd2572e",
+            "violations": []
+        },
+        {
+            "path": "/flash_debug/",
+            "uuid_path": "/9d49cba5-3acd-58c0-8cfe-f2760dd2572e/23409627-745d-5e3a-a6d6-82f633b96ee2",
+            "violations": []
+        },
+        {
+            "path": "/gpio_headers/",
+            "uuid_path": "/9d49cba5-3acd-58c0-8cfe-f2760dd2572e/a0b70b06-8166-53fd-92dd-230c51ff4a4e",
+            "violations": []
+        },
+        {
+            "path": "/mcu/",
+            "uuid_path": "/9d49cba5-3acd-58c0-8cfe-f2760dd2572e/190061a7-8840-5ad6-a6bd-e2e35e70a24b",
+            "violations": []
+        },
+        {
+            "path": "/usb_power/",
+            "uuid_path": "/9d49cba5-3acd-58c0-8cfe-f2760dd2572e/676b53cf-694b-5d17-8204-c06913da213a",
+            "violations": []
+        }
+    ],
+    "source": "rp2040_min.kicad_sch"
+}

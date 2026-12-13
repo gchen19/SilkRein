@@ -1,0 +1,163 @@
+{
+ "_comment": "#1852 pose-fidelity bench fixtures: the arm-E agents' final layouts from #1810, replayed with the exact build_project arguments each agent used (from its build script / notes).",
+ "fixtures": [
+  {
+   "id": "rp2040_min__E_fable",
+   "circuit": "rp2040_min",
+   "canonical": "canonical/rp2040_min.spec.json",
+   "constraints": true,
+   "build_kwargs": {
+    "auto_split": false,
+    "place_board": true,
+    "generate_pours": true,
+    "pour_thermal": false,
+    "preserve_edits": false
+   },
+   "draw_entries": 76,
+   "parts": 40,
+   "source": "#1810 arm E_fable final spec (experiments/authoring_ab_1792/runs_r3/rp2040_min/...)"
+  },
+  {
+   "id": "rp2040_min__E_opus",
+   "circuit": "rp2040_min",
+   "canonical": "canonical/rp2040_min.spec.json",
+   "constraints": true,
+   "build_kwargs": {
+    "auto_split": false,
+    "place_board": true,
+    "generate_pours": true,
+    "pour_thermal": false,
+    "preserve_edits": false
+   },
+   "draw_entries": 49,
+   "parts": 40,
+   "source": "#1810 arm E_opus final spec (experiments/authoring_ab_1792/runs_r3/rp2040_min/...)"
+  },
+  {
+   "id": "rp2040_min__E_sonnet",
+   "circuit": "rp2040_min",
+   "canonical": "canonical/rp2040_min.spec.json",
+   "constraints": true,
+   "build_kwargs": {
+    "place_board": true,
+    "generate_pours": true,
+    "single_sheet_global_labels": true,
+    "preserve_edits": false
+   },
+   "draw_entries": 36,
+   "parts": 40,
+   "source": "#1810 arm E_sonnet final spec (experiments/authoring_ab_1792/runs_r3/rp2040_min/...)"
+  },
+  {
+   "id": "rp2040_min__E_haiku",
+   "circuit": "rp2040_min",
+   "canonical": "canonical/rp2040_min.spec.json",
+   "constraints": false,
+   "build_kwargs": {
+    "place_board": true,
+    "generate_pours": true
+   },
+   "draw_entries": 21,
+   "parts": 40,
+   "source": "#1810 arm E_haiku final spec (experiments/authoring_ab_1792/runs_r3/rp2040_min/...)"
+  },
+  {
+   "id": "afe4ch__E_fable",
+   "circuit": "afe4ch",
+   "canonical": "canonical/afe4ch.spec.json",
+   "constraints": true,
+   "build_kwargs": {
+    "auto_split": false,
+    "preserve_edits": false,
+    "place_board": true,
+    "generate_pours": true,
+    "pour_thermal": false,
+    "sch_gd_levers": {
+     "wire_net_names": true
+    },
+    "single_sheet_global_labels": true
+   },
+   "draw_entries": 35,
+   "parts": 46,
+   "source": "#1810 arm E_fable final spec (experiments/authoring_ab_1792/runs_r3/afe4ch/...)"
+  },
+  {
+   "id": "afe4ch__E_opus",
+   "circuit": "afe4ch",
+   "canonical": "canonical/afe4ch.spec.json",
+   "constraints": true,
+   "build_kwargs": {
+    "auto_split": false,
+    "preserve_edits": false,
+    "place_board": true,
+    "generate_pours": true,
+    "sch_gd_levers": {
+     "label_outward_justify": true
+    }
+   },
+   "draw_entries": 30,
+   "parts": 46,
+   "source": "#1810 arm E_opus final spec (experiments/authoring_ab_1792/runs_r3/afe4ch/...)"
+  },
+  {
+   "id": "afe4ch__E_sonnet",
+   "circuit": "afe4ch",
+   "canonical": "canonical/afe4ch.spec.json",
+   "constraints": true,
+   "build_kwargs": {
+    "auto_split": false,
+    "place_board": true,
+    "generate_pours": true
+   },
+   "draw_entries": 30,
+   "parts": 46,
+   "source": "#1810 arm E_sonnet final spec (experiments/authoring_ab_1792/runs_r3/afe4ch/...)"
+  },
+  {
+   "id": "afe4ch__E_haiku",
+   "circuit": "afe4ch",
+   "canonical": "canonical/afe4ch.spec.json",
+   "constraints": true,
+   "build_kwargs": {
+    "place_board": true,
+    "generate_pours": true
+   },
+   "draw_entries": 6,
+   "parts": 46,
+   "source": "#1810 arm E_haiku final spec (experiments/authoring_ab_1792/runs_r3/afe4ch/...)"
+  },
+  {
+   "id": "daq_node__E_fable",
+   "circuit": "daq_node",
+   "canonical": "canonical/daq_node.spec.json",
+   "constraints": true,
+   "build_kwargs": {
+    "place_board": true,
+    "generate_pours": true,
+    "pour_power_planes": true,
+    "pour_thermal": false,
+    "single_sheet_global_labels": true,
+    "sch_gd_levers": {
+     "label_outward_justify": true
+    },
+    "preserve_edits": false
+   },
+   "draw_entries": 95,
+   "parts": 93,
+   "source": "#1810 arm E_fable final spec (experiments/authoring_ab_1792/runs_r3/daq_node/...)"
+  },
+  {
+   "id": "vme_wren_psu__E_pilot_1814",
+   "circuit": "vme_wren_power_supply_2_sheet",
+   "canonical": "canonical/vme_wren_power_supply_2_sheet.spec.json",
+   "constraints": false,
+   "build_kwargs": {
+    "preserve_edits": false,
+    "strict_footprints": false
+   },
+   "draw_entries": 21,
+   "parts": 40,
+   "source": "#1814 DEV pilot vme_wren_power_supply_2_sheet (experiments/arm_e_1814/runs/pilot/, PR #1942) \u2014 every shunt carries drop_mm written against the pre-#1859 origin placement; #1955 regression fixture; Altium-library footprints are not in KiCad's libs, so strict_footprints=False (#1440) keeps the schematic and lists them; the board holds none of its 40 parts, so `parity` reads 40 by construction \u2014 the schematic columns are the ones this fixture measures"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+{
+ "pair_01": "The two layouts appear essentially identical in placement, routing, pours and silkscreen on all layers, with no discernible functional or quality difference.",
+ "pair_03": "The drawings are identical except for the USB ESD array U4: LEFT draws it horizontally with clear pin stubs and net labels, while RIGHT rotates it into a cramped vertical footprint where the USB_CONN_DP/DM labels and pin numbers crowd against the body and stubs, making the D+/D- pass-through harder to read.",
+ "pair_05": "Both layouts are essentially identical in placement and routing (same traces, vias, and copper pours on both layers) with only trivial geometric differences in one short bottom-layer trace, so there is no meaningful difference in function, electrical quality, or craft.",
+ "pair_06": "The two drawings appear identical in placement, routing, labels and block organisation, with no discernible difference in connectivity clarity or legibility."
+}

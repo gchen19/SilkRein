@@ -1,0 +1,139 @@
+{
+  "_comment": "CRYSTAL + SERIES DAMPING R (#395, RP2040 pattern): 12MHz crystal with 22pF load caps, plus a 1k Device:R in SERIES in the XTAL_OUT leg (MCU-side of the crystal) \u2014 the drive-level damper. The crystal-side net XTAL2_Y carries {Y1, Cl2, R1}; the chip-side net XTAL2 carries {U1.6, R1}. Recognizer must traverse the one series R to find the chip (structural \u2014 NO pin names needed, per #395 'proceed independently of A'). Canonical frame: R replaces the 7.62mm horizontal run of the XTAL_OUT leg. NO VCC decoupler on purpose: the canonical osc frame's corridor vs decoupler-snap interplay is crystal_load_caps' concern (#104); this fixture isolates the damping-R recognizer/emit.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "GENERIC_MCU_W_OSC",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "SOIC-8",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        100.0,
+        90.0
+      ],
+      "purpose": "MCU stand-in. Pin 5 = OSC_IN, pin 6 = OSC_OUT, pin 1 = VCC, pin 8 = GND."
+    },
+    {
+      "ref": "Y1",
+      "value": "12MHz",
+      "symbol": "Device:Crystal",
+      "footprint": "Crystal-3225",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        120.0,
+        87.0
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Crystal. XTAL1 direct to OSC_IN; XTAL2_Y reaches OSC_OUT through R1."
+    },
+    {
+      "ref": "R1",
+      "value": "1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        116.0,
+        90.0
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Series damping resistor, OSC_OUT leg (RP2040 design guide: 1k)."
+    },
+    {
+      "ref": "Cl1",
+      "value": "22pF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        115.0,
+        95.0
+      ],
+      "purpose": "Load cap, OSC_IN side."
+    },
+    {
+      "ref": "Cl2",
+      "value": "22pF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        125.0,
+        95.0
+      ],
+      "purpose": "Load cap, crystal side of the damping R."
+    }
+  ],
+  "nets": [
+    {
+      "name": "XTAL1",
+      "nodes": [
+        [
+          "U1",
+          "5"
+        ],
+        [
+          "Y1",
+          "1"
+        ],
+        [
+          "Cl1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "XTAL2",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "XTAL2_Y",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "Y1",
+          "2"
+        ],
+        [
+          "Cl2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "Cl1",
+          "2"
+        ],
+        [
+          "Cl2",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

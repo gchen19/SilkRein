@@ -1,0 +1,14 @@
+[
+ ["U1", "Frame3511:KeepOut", 0, 0, 0, "front"],
+ ["U2", "Frame3511:KeepOut", 40, 30, 0, "front"],
+ ["U3", "Frame3511:KeepOut", 70, 30, 90, "front"],
+ ["U4", "Frame3511:KeepOut", 100, 30, 180, "front"],
+ ["U5", "Frame3511:KeepOut", 130, 30, 270, "front"],
+ ["U6", "Frame3511:KeepOut", 40, 60, 30, "front"],
+ ["U7", "Frame3511:KeepOut", 70, 60, 222.5, "front"],
+ ["U8", "Frame3511:KeepOut", 100, 60, 0, "back"],
+ ["U9", "Frame3511:KeepOut", 130, 60, 90, "back"],
+ ["U10", "Frame3511:KeepOut", 40, 90, 180, "back"],
+ ["U11", "Frame3511:KeepOut", 70, 90, 30, "back"],
+ ["U12", "Frame3511:KeepOut", 100, 90, 301, "back"]
+]

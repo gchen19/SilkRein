@@ -1,0 +1,258 @@
+[
+ {
+  "arm": "blind_1",
+  "rep": 1,
+  "fr_unrouted": 11,
+  "unconnected": 2,
+  "drc": {},
+  "primary": 2,
+  "vias": 68,
+  "track_mm": 1156.1,
+  "route_s": 137.4,
+  "adopted": true,
+  "rolled_back": null,
+  "ok": true
+ },
+ {
+  "arm": "blind_1",
+  "rep": 2,
+  "fr_unrouted": 11,
+  "unconnected": 2,
+  "drc": {},
+  "primary": 2,
+  "vias": 68,
+  "track_mm": 1156.1,
+  "route_s": 136.4,
+  "adopted": true,
+  "rolled_back": null,
+  "ok": true
+ },
+ {
+  "arm": "blind_2",
+  "rep": 1,
+  "fr_unrouted": 8,
+  "unconnected": 4,
+  "drc": {
+   "drill_out_of_range": 4
+  },
+  "primary": 8,
+  "vias": 57,
+  "track_mm": 1130.2,
+  "route_s": 139.6,
+  "adopted": true,
+  "rolled_back": [
+   "GND"
+  ],
+  "ok": true
+ },
+ {
+  "arm": "blind_2",
+  "rep": 2,
+  "fr_unrouted": 8,
+  "unconnected": 4,
+  "drc": {
+   "drill_out_of_range": 4
+  },
+  "primary": 8,
+  "vias": 57,
+  "track_mm": 1130.2,
+  "route_s": 138.4,
+  "adopted": true,
+  "rolled_back": [
+   "GND"
+  ],
+  "ok": true
+ },
+ {
+  "arm": "blind_3",
+  "rep": 1,
+  "fr_unrouted": 4,
+  "unconnected": 2,
+  "drc": {
+   "drill_out_of_range": 6
+  },
+  "primary": 8,
+  "vias": 55,
+  "track_mm": 1154.4,
+  "route_s": 98.0,
+  "adopted": true,
+  "rolled_back": null,
+  "ok": true
+ },
+ {
+  "arm": "blind_3",
+  "rep": 2,
+  "fr_unrouted": 4,
+  "unconnected": 2,
+  "drc": {
+   "drill_out_of_range": 6
+  },
+  "primary": 8,
+  "vias": 55,
+  "track_mm": 1154.4,
+  "route_s": 95.2,
+  "adopted": true,
+  "rolled_back": null,
+  "ok": true
+ },
+ {
+  "arm": "oracle_1",
+  "rep": 1,
+  "fr_unrouted": 2,
+  "unconnected": 2,
+  "drc": {},
+  "primary": 2,
+  "vias": 72,
+  "track_mm": 1084.1,
+  "route_s": 87.1,
+  "adopted": false,
+  "rolled_back": [
+   "QSPI_SD3"
+  ],
+  "ok": true
+ },
+ {
+  "arm": "oracle_1",
+  "rep": 2,
+  "fr_unrouted": 2,
+  "unconnected": 2,
+  "drc": {},
+  "primary": 2,
+  "vias": 72,
+  "track_mm": 1084.1,
+  "route_s": 86.0,
+  "adopted": false,
+  "rolled_back": [
+   "QSPI_SD3"
+  ],
+  "ok": true
+ },
+ {
+  "arm": "oracle_2",
+  "rep": 1,
+  "fr_unrouted": 4,
+  "unconnected": 1,
+  "drc": {
+   "drill_out_of_range": 4
+  },
+  "primary": 5,
+  "vias": 68,
+  "track_mm": 1138.7,
+  "route_s": 67.7,
+  "adopted": true,
+  "rolled_back": null,
+  "ok": true
+ },
+ {
+  "arm": "oracle_2",
+  "rep": 2,
+  "fr_unrouted": 4,
+  "unconnected": 1,
+  "drc": {
+   "drill_out_of_range": 4
+  },
+  "primary": 5,
+  "vias": 68,
+  "track_mm": 1138.7,
+  "route_s": 68.4,
+  "adopted": true,
+  "rolled_back": null,
+  "ok": true
+ },
+ {
+  "arm": "oracle_3",
+  "rep": 1,
+  "fr_unrouted": 8,
+  "unconnected": 3,
+  "drc": {},
+  "primary": 3,
+  "vias": 69,
+  "track_mm": 1099.4,
+  "route_s": 96.5,
+  "adopted": true,
+  "rolled_back": [
+   "GPIO6"
+  ],
+  "ok": true
+ },
+ {
+  "arm": "oracle_3",
+  "rep": 2,
+  "fr_unrouted": 8,
+  "unconnected": 3,
+  "drc": {},
+  "primary": 3,
+  "vias": 69,
+  "track_mm": 1099.4,
+  "route_s": 94.6,
+  "adopted": true,
+  "rolled_back": [
+   "GPIO6"
+  ],
+  "ok": true
+ },
+ {
+  "arm": "tool_free",
+  "rep": 1,
+  "fr_unrouted": 19,
+  "unconnected": 18,
+  "drc": {
+   "drill_out_of_range": 14
+  },
+  "primary": 32,
+  "vias": 135,
+  "track_mm": 3914.6,
+  "route_s": 450.3,
+  "adopted": true,
+  "rolled_back": [
+   "+3V3",
+   "GND",
+   "QSPI_SD3"
+  ],
+  "ok": true
+ },
+ {
+  "arm": "tool_free",
+  "rep": 2,
+  "fr_unrouted": 19,
+  "unconnected": 18,
+  "drc": {
+   "drill_out_of_range": 14
+  },
+  "primary": 32,
+  "vias": 135,
+  "track_mm": 3914.6,
+  "route_s": 434.3,
+  "adopted": true,
+  "rolled_back": [
+   "+3V3",
+   "GND",
+   "QSPI_SD3"
+  ],
+  "ok": true
+ },
+ {
+  "arm": "tool_pb",
+  "rep": 1,
+  "verdict": "not legal before routing \u2014 not routed",
+  "placed": {
+   "errors": 1,
+   "by_kind": {
+    "copper_edge_clearance": 1
+   },
+   "unconnected": 141
+  }
+ },
+ {
+  "arm": "tool_pb",
+  "rep": 2,
+  "verdict": "not legal before routing \u2014 not routed",
+  "placed": {
+   "errors": 1,
+   "by_kind": {
+    "copper_edge_clearance": 1
+   },
+   "unconnected": 141
+  }
+ }
+]

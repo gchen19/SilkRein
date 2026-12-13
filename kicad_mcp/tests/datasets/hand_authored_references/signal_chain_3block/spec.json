@@ -1,0 +1,51 @@
+{
+  "_comment": "Fresh 3-BLOCK signal chain (sensor -> gain -> adc) for R12 flow-order. A spec-only fixture (NO hand_wired gold; not in the scorecard _FIXTURES) added 2026-06-01 to exercise R12 flow-order, the Task C own-body-aware connectivity repair, and title-lift on a topology distinct from the corpus's two 2-block fixtures. The driver chain SIG (U1->U2) + SIG_AMP (U2->U3) makes the flow order sensor->gain->adc the EXACT REVERSE of the alphabetical default (adc<gain<sensor) -> every block moves, a strong R12 test. VCC carries a 7-node multi-cap chain across all 3 blocks (incl. Cbulk+Csen sharing the sensor node) to stress the cap-body-aware routing/repair. 8 parts.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "SENSOR",
+      "symbol": "Connector_Generic:Conn_01x03", "footprint": "SOT-23-3",
+      "subsystem": "sensor", "sheet": "main",
+      "at_mm": [80.0, 90.0],
+      "purpose": "Signal source. Pin 1=VCC, 2=GND, 3=SIG (output, drives the chain)." },
+    { "ref": "Csen", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "sensor", "sheet": "main",
+      "at_mm": [68.0, 86.0],
+      "purpose": "Sensor VCC decoupler." },
+    { "ref": "Cbulk", "value": "10uF",
+      "symbol": "Device:C", "footprint": "0603",
+      "subsystem": "sensor", "sheet": "main",
+      "at_mm": [68.0, 96.0],
+      "purpose": "Input bulk cap (shares the sensor VCC node with Csen)." },
+
+    { "ref": "U2", "value": "GAIN_AMP",
+      "symbol": "Connector_Generic:Conn_01x04", "footprint": "SOT-23-5",
+      "subsystem": "gain", "sheet": "main",
+      "at_mm": [120.0, 90.0],
+      "purpose": "Gain stage. Pin 1=VCC, 2=GND, 3=SIG (input), 4=SIG_AMP (output)." },
+    { "ref": "Cgain", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "gain", "sheet": "main",
+      "at_mm": [108.0, 86.0],
+      "purpose": "Gain-stage VCC decoupler." },
+
+    { "ref": "U3", "value": "ADC",
+      "symbol": "Connector_Generic:Conn_01x03", "footprint": "SOT-23-3",
+      "subsystem": "adc", "sheet": "main",
+      "at_mm": [160.0, 90.0],
+      "purpose": "Signal sink. Pin 1=VCC, 2=GND, 3=SIG_AMP (input)." },
+    { "ref": "Cadc", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "adc", "sheet": "main",
+      "at_mm": [172.0, 86.0],
+      "purpose": "ADC VCC decoupler." }
+  ],
+  "nets": [
+    { "name": "SIG", "nodes": [["U1", "3"], ["U2", "3"]], "driver": "U1/3" },
+    { "name": "SIG_AMP", "nodes": [["U2", "4"], ["U3", "3"]], "driver": "U2/4" },
+    { "name": "VCC", "nodes": [["U1", "1"], ["U2", "1"], ["U3", "1"],
+                                ["Csen", "1"], ["Cbulk", "1"], ["Cgain", "1"], ["Cadc", "1"]] },
+    { "name": "GND", "nodes": [["U1", "2"], ["U2", "2"], ["U3", "2"],
+                                ["Csen", "2"], ["Cbulk", "2"], ["Cgain", "2"], ["Cadc", "2"]] }
+  ]
+}

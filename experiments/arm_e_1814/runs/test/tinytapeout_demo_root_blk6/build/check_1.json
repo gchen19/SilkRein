@@ -1,0 +1,105 @@
+{
+ "sch": "build/tinytapeout_demo_root_blk6.kicad_sch",
+ "seconds": 1.6,
+ "parity": true,
+ "total": 9,
+ "matched": 9,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {},
+ "layer2": {
+  "engaged": [
+   {
+    "template": "user_pose",
+    "anchor_ref": "SW4",
+    "owns_refs": [
+     "SW4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "SW4",
+    "owns_refs": [
+     "R11"
+    ],
+    "owns_nets": [
+     "Net-(R11-Pad2)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "SW4",
+    "owns_refs": [
+     "R10"
+    ],
+    "owns_nets": [
+     "Net-(R10-Pad2)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "SW4",
+    "owns_refs": [
+     "R6"
+    ],
+    "owns_nets": [
+     "Net-(R6-Pad2)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "SW4",
+    "owns_refs": [
+     "R5"
+    ],
+    "owns_nets": [
+     "Net-(R5-Pad2)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "SW4",
+    "owns_refs": [
+     "R4"
+    ],
+    "owns_nets": [
+     "Net-(R4-Pad2)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "SW4",
+    "owns_refs": [
+     "R3"
+    ],
+    "owns_nets": [
+     "Net-(R3-Pad2)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "SW4",
+    "owns_refs": [
+     "R2"
+    ],
+    "owns_nets": [
+     "Net-(R2-Pad2)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "SW4",
+    "owns_refs": [
+     "R1"
+    ],
+    "owns_nets": [
+     "Net-(R1-Pad2)"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ }
+}

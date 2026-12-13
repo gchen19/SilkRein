@@ -1,0 +1,154 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "rp2040_min__E7~fable~sonnet",
+  "modality": "pcb",
+  "left": "x",
+  "right": "x",
+  "control": true
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "rp2040_min__E7~opus~sonnet",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "daq_node__E7~opus~sonnet",
+  "modality": "pcb",
+  "left": "y",
+  "right": "x",
+  "control": false
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "afe4ch__E7~fable~sonnet",
+  "modality": "pcb",
+  "left": "y",
+  "right": "x",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "afe4ch__E7~opus~sonnet",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "rp2040_min__E7~fable~opus",
+  "modality": "pcb",
+  "left": "y",
+  "right": "x",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "rp2040_min__E7~opus~sonnet",
+  "modality": "pcb",
+  "left": "x",
+  "right": "x",
+  "control": true
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "afe4ch__E7~fable~opus",
+  "modality": "pcb",
+  "left": "y",
+  "right": "x",
+  "control": false
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "daq_node__E7~fable~sonnet",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false
+ },
+ "b1_pair_10": {
+  "batch": 1,
+  "fixture": "afe4ch__A~fable~opus",
+  "modality": "pcb",
+  "left": "y",
+  "right": "x",
+  "control": false
+ },
+ "b1_pair_11": {
+  "batch": 1,
+  "fixture": "rp2040_min__A~fable~sonnet",
+  "modality": "pcb",
+  "left": "y",
+  "right": "x",
+  "control": false
+ },
+ "b1_pair_12": {
+  "batch": 1,
+  "fixture": "afe4ch__A~opus~sonnet",
+  "modality": "pcb",
+  "left": "y",
+  "right": "y",
+  "control": true
+ },
+ "b1_pair_13": {
+  "batch": 1,
+  "fixture": "rp2040_min__A~opus~sonnet",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false
+ },
+ "b1_pair_14": {
+  "batch": 1,
+  "fixture": "afe4ch__A~fable~sonnet",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false
+ },
+ "b1_pair_15": {
+  "batch": 1,
+  "fixture": "daq_node__E7~fable~opus",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false
+ },
+ "b1_pair_16": {
+  "batch": 1,
+  "fixture": "afe4ch__A~opus~sonnet",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false
+ },
+ "b1_pair_17": {
+  "batch": 1,
+  "fixture": "rp2040_min__A~fable~opus",
+  "modality": "pcb",
+  "left": "x",
+  "right": "y",
+  "control": false
+ },
+ "b1_pair_18": {
+  "batch": 1,
+  "fixture": "rp2040_min__E7~fable~sonnet",
+  "modality": "pcb",
+  "left": "y",
+  "right": "x",
+  "control": false
+ },
+ "b1_pair_19": {
+  "batch": 1,
+  "fixture": "rp2040_min__A~fable~opus",
+  "modality": "pcb",
+  "left": "y",
+  "right": "y",
+  "control": true
+ }
+}

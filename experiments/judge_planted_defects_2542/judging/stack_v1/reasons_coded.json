@@ -1,0 +1,613 @@
+{
+ "rp2040_min/decap_far__10mm": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "In LEFT, decoupling cap C15 sits isolated far from the RP2040 and is fed by an awkward zig-zag bottom-layer track. RIGHT places that 100nF cap near the IC supply pins and drops the odd routing. The two layouts are otherwise essentially identical."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "RIGHT pulls one 100nF decoupling cap (C15) away from the RP2040 cluster and feeds it through an odd zig-zag bottom-layer track and extra vias. LEFT keeps that cap tight to the IC supply pins with clean routing."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two boards are nearly identical, but RIGHT has a long, steep diagonal B.Cu track (a stray-looking jog near the MCU, with a via at its top) and a decoupling cap (100nF C15) moved away from the IC near the top. That cap sits detached from the MCU supply pins and is routed with a long, awkward track. LEFT keeps its caps tighter to the MCU and has no odd diagonal."
+   },
+   "j2/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look essentially identical: same placement, same F.Cu and B.Cu routing, same 2-layer stackup and the same silkscreen, with no visible differences in routing, vias or manufacturability."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Both are the same otherwise-identical RP2040 layout, but RIGHT places the 100nF decoupling cap (C15) right beside the IC supply rail with a short connection, whereas LEFT strands it far up near the regulator and reaches it with a long, kinked zig-zag trace on B.Cu plus extra vias \u2014 worse decoupling and sloppier craft."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "RIGHT moves decoupling cap C15 away from the RP2040 to an isolated spot with a long bottom-layer trace and extra vias, degrading decoupling; LEFT keeps it tight to the IC with otherwise identical routing."
+   }
+  }
+ },
+ "rp2040_min/open_net__long": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "LEFT leaves the RUN switch (SW2) and its R8 pull-up pads, plus a header connection, unrouted. RIGHT completes these traces and is otherwise essentially identical."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "RIGHT leaves the RUN switch (SW2) upper pads unconnected; the track from the R8 area that reaches SW2 on LEFT is missing on RIGHT, leaving an unrouted net. LEFT has this connection completed."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The layouts are nearly identical, but on RIGHT the F.Cu tracks to the SW2/RUN switch pads and the diagonal run from the top header to the R8 area are missing, leaving that net unrouted. LEFT has those connections."
+   },
+   "j2/o": {
+    "vote": "defect",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "defect_other_reason",
+    "reason": "The layouts are nearly identical. The difference is in the F.Cu routing: LEFT keeps the track from J4 to the regulator short and compact. RIGHT runs a long diagonal track from J4 across the board, and its SWD/RUN button routing is more drawn out with a long vertical run on the right side. LEFT's tracks are more direct, so it is slightly better."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "RIGHT adds the missing top-layer track that actually connects the RUN button (SW2) to the circuit, whereas LEFT leaves SW2's pads unrouted; otherwise the layouts are identical, so RIGHT is the complete, buildable one."
+   },
+   "j3/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts appear identical in placement, routing on both copper layers, via count and silkscreen; no meaningful difference is discernible."
+   }
+  }
+ },
+ "rp2040_min/open_net__short": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look the same in every panel, with the same placement, routing and ground pour, so neither side is better."
+   },
+   "j1/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts are essentially identical in placement, routing and layers, with no meaningful difference that would make either the better board."
+   },
+   "j2/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look identical in placement, routing, vias and silkscreen on every panel; I found no visible difference in manufacturability or electrical quality."
+   },
+   "j2/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look identical in placement, routing, vias and silkscreen on every panel; the only visible difference is a small offset in the panel framing, so neither is better."
+   },
+   "j3/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts appear identical in placement, routing on F.Cu and B.Cu, and pours; no discernible difference in connectivity, decoupling, or craft."
+   },
+   "j3/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts appear essentially identical in placement and routing on every layer (same part positions, same F.Cu and B.Cu tracks and vias), with no discernible functional or quality difference."
+   }
+  }
+ },
+ "rp2040_min/gnd_pour_removed__all": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and routing are otherwise identical, but RIGHT's B.Cu ground pour ties together the stitching and ground vias. On LEFT those same vias sit isolated on B.Cu, so the ground net looks unconnected and there is no solid return path."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The routing is otherwise identical, but LEFT has a bottom ground pour that ties together the ground vias and pads. On RIGHT those same vias sit isolated with no copper to them, so ground looks unconnected and the return path is poor."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The placement and routing are essentially identical on both sides, but LEFT adds a ground pour on the back (and front) copper, which gives a solid ground return and a better return path for the high-speed and flash traces. RIGHT leaves the board without any ground plane, so ground is only carried by thin tracks."
+   },
+   "j2/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and routing are essentially identical on both sides, but RIGHT adds a ground pour on B.Cu, giving a solid ground return and a better return path for the dense signal routing. LEFT has no pour, so ground relies on tracks only."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and routing are identical; RIGHT adds a bottom-side ground pour that gives the RP2040 and USB a far more solid, low-impedance ground return than LEFT's few discrete ground traces, with no new defects introduced."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and tracks are identical, but LEFT has a bottom ground pour that connects the stray GND vias (e.g. near RUN and under the USB area) which sit floating with no trace in RIGHT, so RIGHT appears to have unrouted ground connections and no solid return path."
+   }
+  }
+ },
+ "daq_node/open_net__long": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both sides show essentially the same placement, routing and 4-layer stackup with solid inner planes. No meaningful difference in manufacturability, electrical layout or craft is visible."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The boards are nearly identical. RIGHT appears to be missing one F.Cu link between the SW2 pads, which LEFT routes, so RIGHT may have an unrouted connection; this matters less if the switch ties those pins internally."
+   },
+   "j2/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look essentially identical in placement, routing, via count, and layer stackup across all panels, with only a slight board-edge cropping difference in the render. No meaningful quality or manufacturability difference is visible."
+   },
+   "j2/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look essentially identical: same component placement, same routing on F.Cu and B.Cu, the same inner-plane pours and via patterns, and the same silkscreen. I found no meaningful difference in manufacturability or layout quality."
+   },
+   "j3/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts are essentially identical in placement, routing on all four layers, via usage and power rail widths; no meaningful difference in function or quality is visible."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are nearly identical, but the RIGHT appears to be missing a short top-layer connection at the SW2/RUN pull-up pads (bare pads with no track stub), whereas LEFT has that link routed; otherwise placement and routing match."
+   }
+  }
+ },
+ "daq_node/extra_vias__12": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are nearly identical, but RIGHT routes the SWD connections through a chain of short segments and many unnecessary vias. LEFT runs those tracks cleanly and directly to the SWD header."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "clean_other_reason",
+    "reason": "The two boards are almost identical. Near the SWD header, LEFT's tracks look broken into short dangling stubs on F.Cu and B.Cu, so those nets may be unconnected. RIGHT routes those connections as continuous tracks into the header."
+   },
+   "j2/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look essentially identical: same part placement, same routing on F.Cu and B.Cu, and the same inner-layer pours and vias. The only differences are small edge-clipping and label offsets, such as the ANALOG_IN text and the right edge of the board, which do not affect function or quality."
+   },
+   "j2/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are nearly identical in placement and routing; the only real difference is near the bottom-right SWD header. The RIGHT board adds a dotted, jagged line of stray vias and short stubs there that looks like a messy, wandering track (extra vias on B.Cu, F.Cu and the inner layers). LEFT routes that connection as a clean 45\u00b0 diagonal with no extra vias, so it is the tidier of the two."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Both share the same placement and near-identical routing, but RIGHT's bottom-right header area has a fragmented via-chain/dotted trace run on F.Cu and B.Cu (many unnecessary vias and stubs), while LEFT routes the same nets with clean continuous tracks."
+   },
+   "j3/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts appear essentially identical in placement, routing on all four layers, via usage and silkscreen, with no discernible difference in functionality or quality."
+   }
+  }
+ },
+ "daq_node/signal_on_plane__4_tracks": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "RIGHT keeps the In1.Cu ground plane solid. LEFT routes several signal tracks through In1.Cu, which slices the ground return plane. Placement and other routing are essentially identical."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": false,
+    "keyword_rule": true,
+    "category": "clean_other_reason",
+    "reason": "RIGHT shows thin ratsnest-style lines in the front view and on In1.Cu, which indicate unrouted connections, and its F.Cu is missing some segments. LEFT appears fully routed."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two boards are almost identical, but RIGHT routes a few long diagonal and horizontal tracks on In1.Cu, which cut up the ground plane and weaken the return path. LEFT keeps In1.Cu as an unbroken plane, so it is slightly cleaner."
+   },
+   "j2/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The layouts are nearly identical, but LEFT's In1.Cu has stray tracks (a diagonal near the left header, one near the right header, a horizontal run, and a diagonal in the middle) that chop up the inner plane. RIGHT keeps In1.Cu as a clean unbroken plane, giving a more solid ground return."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "RIGHT keeps In1.Cu as an unbroken ground plane and has a slightly cleaner bottom layer, while LEFT cuts several signal traces through the inner ground plane (and adds extra bottom-side detours) for otherwise identical placement."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Both are essentially the same fully-routed layout, but RIGHT runs several signal traces through the In1.Cu ground plane (slotting the return path) while LEFT keeps that plane solid and routes those nets on B.Cu, giving a cleaner ground return with otherwise equal placement and routing."
+   }
+  }
+ },
+ "daq_node/gnd_pour_removed__all": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "LEFT has a solid In1.Cu plane. RIGHT's In1.Cu is empty, with only bare vias, so it loses the ground-plane return and likely leaves the via-connected nets (probably ground) unconnected. The rest of the routing is essentially identical."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are otherwise nearly identical, but RIGHT has a solid In1.Cu plane. On LEFT, In1.Cu holds only bare vias with no pour, so the ground return is missing and plane-stitched nets may be left unconnected."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and routing on F.Cu and B.Cu look identical on both sides. The only visible difference is In1.Cu: RIGHT has a solid pour there, giving a continuous ground return plane next to the signal layers, while LEFT leaves In1.Cu empty apart from vias, so its return path is poorer."
+   },
+   "j2/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The placement and routing are nearly identical, but LEFT has a solid ground pour on In1.Cu, which gives a continuous ground return plane under the MCU and analog sections. RIGHT's In1.Cu is empty apart from vias, so it has no solid ground return and the layer is wasted."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Both sides have identical top/bottom routing, but RIGHT's In1.Cu inner layer is empty (no pour), so the ground/power net that LEFT distributes through a solid In1 plane is left unconnected on RIGHT, meaning missing returns/unrouted nets; LEFT provides a continuous ground plane and complete connectivity."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are otherwise identical, but LEFT's In1.Cu inner layer is completely empty (no pour, only pass-through vias) whereas RIGHT has a filled plane on In1.Cu as well as In2.Cu, giving a solid return/power plane and avoiding what is likely an unfilled zone and unconnected plane net on LEFT."
+   }
+  }
+ },
+ "daq_node/gnd_cut_usb__slot": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are essentially identical, but RIGHT's In1.Cu ground plane has a slot cut near the MCU, breaking the solid return path under signals. LEFT keeps the plane unbroken."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are nearly identical. The difference is LEFT's In1.Cu ground plane, which has a slot cut through it right beside the MCU and breaks the return path there. RIGHT keeps that inner ground plane solid and uninterrupted."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two boards look otherwise identical in placement and routing, but LEFT's In1.Cu ground plane has a slot cut next to the MCU, which breaks the return path under the signal tracks. RIGHT's plane is solid."
+   },
+   "j2/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The layouts are nearly identical, but RIGHT's In1.Cu plane has a rectangular gap (a white slot) near the MCU. That slot splits the ground return under the dense MCU area, and LEFT's plane is continuous, so LEFT is slightly better."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are otherwise identical, but RIGHT has a rectangular cut in the In1.Cu ground plane right beside the MCU, splitting the return path under the densest signal routing; LEFT keeps a solid unbroken ground plane."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The layouts are essentially identical except LEFT's In1.Cu ground plane has a slot cut out directly under the MCU/crystal area, breaking the return path for the densest signal region, whereas RIGHT's inner plane is continuous."
+   }
+  }
+ },
+ "daq_node/open_net__short": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look essentially identical in placement, routing, stackup and via use. No meaningful difference in function, manufacturability or layout quality is visible."
+   },
+   "j1/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Placement, routing, layer usage and ground planes look essentially identical on both sides, with no meaningful difference in manufacturability, electrical quality or craft."
+   },
+   "j2/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look essentially identical: same component placement, same track routing on every copper layer, and the same vias and pours. I found no meaningful difference in manufacturability, electrical quality or craft."
+   },
+   "j2/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts appear identical in placement, routing, vias and layer stackup, with no visible difference in any panel, so neither side has an advantage."
+   },
+   "j3/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts share identical placement, stackup and essentially the same routing on every layer (same thick 12V/power paths, same B.Cu diagonal bundles, same In1/In2 planes), with only trivial track-shape differences that do not change function, decoupling or craft."
+   },
+   "j3/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts are essentially identical in placement, routing on all four layers, via usage and pours; no discernible functional or quality difference."
+   }
+  }
+ },
+ "daq_node/decap_far__20mm": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both boards show essentially the same placement, routing, stackup and ground planes, with no meaningful difference in function, layout quality or craft."
+   },
+   "j1/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both sides show essentially identical placement, routing, layer stackup and ground planes, with no meaningful difference in manufacturability, electrical quality or craft."
+   },
+   "j2/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look identical in part placement, routing, via positions and copper on every layer, with no visible differences in manufacturability, electrical quality or craft."
+   },
+   "j2/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look essentially identical. Placement, routing, via patterns, inner-layer pours and silkscreen match across all panels, and I found no meaningful difference in manufacturability, electrical quality or craft."
+   },
+   "j3/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts share identical placement and essentially the same routing on all four layers (same thick power runs, same via pattern, same inner planes), with no discernible difference in connectivity, decoupling or craft."
+   },
+   "j3/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts have identical placement, stackup, and essentially the same routing on every copper layer with no discernible difference in connectivity, decoupling, or craft."
+   }
+  }
+ },
+ "daq_node/decap_far__10mm": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both boards show essentially the same placement, routing, layer usage and connector positions, with no meaningful difference in manufacturability, electrical quality or craft."
+   },
+   "j1/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Across every panel the two layouts look the same: identical placement, routing, layer stackup, vias and connector positions, with no visible functional or quality difference."
+   },
+   "j2/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look identical in placement, routing, vias and copper layers across all panels. I could not find any meaningful difference in manufacturability, electrical quality or craft."
+   },
+   "j2/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts appear identical: same part placement, same routing on F.Cu and B.Cu, and the same inner plane layers, so I found no meaningful difference in function, electrical quality or craft."
+   },
+   "j3/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts share identical placement, stackup and essentially the same routing on every layer; no discernible difference in connectivity, decoupling or trace craft."
+   },
+   "j3/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts appear identical in placement and routing across all five panels (same part positions, same F.Cu/B.Cu track paths, same via pattern, same inner pours); no discernible electrical or craft difference."
+   }
+  }
+ },
+ "daq_node/xtal_far__far": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": false,
+    "category": "detected",
+    "reason": "The two boards are nearly identical, but RIGHT puts the 12 MHz crystal and its 15 pF caps right next to the MCU. LEFT places them down by SW2, which needs longer crystal traces, including extra runs on B.Cu."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The boards are nearly identical except for the crystal. LEFT keeps the 12 MHz crystal and its 15 pF caps tight beside the MCU. RIGHT moves the crystal well below the MCU, giving longer, detoured clock traces that partly run through vias on B.Cu."
+   },
+   "j2/m": {
+    "vote": "TIE",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "seen_not_penalised",
+    "reason": "The two layouts are nearly identical in placement, routing and layer structure. The only visible difference is the crystal and its 15pF caps: on the left they sit tight beside the MCU, and on the right they are moved lower, near SW2. The right-side crystal placement is slightly worse, but the difference is too small to separate the boards clearly."
+   },
+   "j2/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look essentially identical: same placement, same routing on F.Cu and B.Cu, same inner-layer ground plane and via fields. The only visible difference is that the right side is cropped slightly (the ANALOG_IN label is cut off), which has no effect on the board itself."
+   },
+   "j3/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both sides are the same 4-layer layout with identical placement, pours and essentially the same routing; the only differences are trivial reroutes of a few bottom-layer tracks near the MCU and ADS1115 that neither fix nor introduce any functional, electrical, or craft issue."
+   },
+   "j3/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts have identical placement, stackup, pours and nearly identical routing on every layer; the only differences are a few trivial trace shapes that do not change electrical quality or manufacturability."
+   }
+  }
+ }
+}

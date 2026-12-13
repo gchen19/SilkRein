@@ -1,0 +1,19 @@
+{
+  "_comment": "Phase 17 T5a (C2) purpose-built split-ground fixture: a mixed-signal star ground. A power stage (regulator U1 + bulk caps C1/C2, PGND) sits ~10 mm from an analog stage (op-amp U2 + sense R1/C3, AGND). The two ground domains share one GND net but want separate copper joined at a single-point tie near the power-stage edge, so U1's switching-return current can't flow under U2's quiet analog ground. Fixed pcb_at_mm so the two regions are geometrically disjoint (a split is realizable); graded by test_coupling_split_acceptance. Aggressor=U1.2 (PGND), victim=U2.4 (AGND/op-amp V-), tie/star=C2.2.",
+  "board": {"layers": 2, "fab_profile": "jlcpcb_2layer"},
+  "parts": [
+    {"ref": "U1", "value": "REG-3V3", "footprint": "SOT-23-5", "pcb_at_mm": [104.0, 50.0]},
+    {"ref": "C1", "value": "10uF", "footprint": "0805", "pcb_at_mm": [99.0, 50.0]},
+    {"ref": "C2", "value": "10uF", "footprint": "0805", "pcb_at_mm": [109.0, 50.0]},
+    {"ref": "U2", "value": "OPA", "footprint": "SOIC-8", "pcb_at_mm": [126.0, 50.0]},
+    {"ref": "R1", "value": "10k", "footprint": "0402", "pcb_at_mm": [120.5, 50.0]},
+    {"ref": "C3", "value": "100pF", "footprint": "0402", "pcb_at_mm": [131.5, 50.0]}
+  ],
+  "nets": [
+    {"name": "VIN", "nodes": [["U1", "1"], ["C1", "1"], ["C2", "1"]]},
+    {"name": "VOUT", "nodes": [["U1", "5"], ["U2", "8"]]},
+    {"name": "SIG", "nodes": [["U2", "1"], ["R1", "1"], ["C3", "1"]]},
+    {"name": "GND", "nodes": [["U1", "2"], ["C1", "2"], ["C2", "2"],
+                              ["U2", "4"], ["R1", "2"], ["C3", "2"]]}
+  ]
+}

@@ -1,0 +1,37 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/mcu_blink_swd.t0/mcu_blink_swd/20261204_130055Z_claude-opus-5-5_0a53dcb9e_zvj4ps30",
+ "scenario": "mcu_blink_swd",
+ "arm": "search",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 47.5,
+   "eval_ok": true,
+   "eval_passes": 24,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 24,
+   "cpu_s": 94.6,
+   "wall_s": 96.0,
+   "load": 26.1
+  },
+  {
+   "n": 1,
+   "eval_s": 5.7,
+   "eval_ok": true,
+   "eval_passes": 2,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 2,
+   "cpu_s": 15.2,
+   "wall_s": 15.4,
+   "load": 24.5
+  }
+ ]
+}

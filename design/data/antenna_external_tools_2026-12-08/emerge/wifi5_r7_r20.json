@@ -1,0 +1,92 @@
+{
+ "result_file": "<home>/SilkRoute/kicad_mcp/tests/fixtures/openems_2775/wifi5_r7.ifa_result.json",
+ "args": {
+  "result": "<home>/SilkRoute/kicad_mcp/tests/fixtures/openems_2775/wifi5_r7.ifa_result.json",
+  "out": "/tmp/scratch",
+  "fmin": 4500000000.0,
+  "fmax": 6200000000.0,
+  "npts": 11,
+  "resolution": 0.2,
+  "copper_size_mm": 0.5,
+  "margin_mm": null,
+  "amr_steps": 0,
+  "threads": 4,
+  "solver": null
+ },
+ "tand": 0.02,
+ "emerge": {
+  "f_s11_min_hz": 5193600000.0,
+  "s11_min_db": -9.877146062548212,
+  "z_at_min": [
+   88.78029386157034,
+   23.066890782102032
+  ],
+  "band_10db_hz": null,
+  "series_crossings": [],
+  "margin_mm": 14.4,
+  "n_tets": 11906,
+  "points": [
+   [
+    4500000000.0,
+    -4.876146306269069
+   ],
+   [
+    4670000000.0,
+    -6.068170739981882
+   ],
+   [
+    4840000000.0,
+    -7.5953347293645646
+   ],
+   [
+    5010000000.0,
+    -9.132518321247824
+   ],
+   [
+    5180000000.0,
+    -9.873156616788103
+   ],
+   [
+    5350000000.0,
+    -9.452321026355442
+   ],
+   [
+    5520000000.0,
+    -8.60544882315282
+   ],
+   [
+    5690000000.0,
+    -7.948580464894559
+   ],
+   [
+    5860000000.0,
+    -7.583689443931707
+   ],
+   [
+    6030000000.0,
+    -7.362651043112626
+   ],
+   [
+    6200000000.0,
+    -7.0627433191057705
+   ]
+  ],
+  "wall_mesh_s": 1.4,
+  "wall_amr_s": 0.0,
+  "wall_sweep_s": 30.0,
+  "wall_total_s": 32.0
+ },
+ "openems": {
+  "f_res_hz": 5214000000.0,
+  "s11_min_db": -8.97,
+  "r_at_res_ohm": 102.09,
+  "x_at_res_ohm": 15.871,
+  "bw_10db_hz": 0.0,
+  "band_10db_hz": null,
+  "cells": 1646892,
+  "f_s11_min_hz": 5214000000.0,
+  "series_crossings": []
+ },
+ "s11_db_rms_diff_vs_openems": 0.5481247038652706,
+ "s11_min_freq_diff_pct": -0.39125431530494525
+}

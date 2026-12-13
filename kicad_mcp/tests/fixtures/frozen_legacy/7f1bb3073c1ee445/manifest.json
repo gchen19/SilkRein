@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "adjacent_subsystems_share_nets",
+ "spec": "datasets/dense_corpus/adjacent_subsystems_share_nets.spec.json",
+ "spec_sha256": "55f5893a09667b6fe7cd66bf6f65d7414350696cc04c8d9b08f3ac0a3672e8d0"
+}

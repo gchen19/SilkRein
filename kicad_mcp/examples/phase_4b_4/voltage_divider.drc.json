@@ -1,0 +1,199 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-04-20T22:48:16",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.1",
+    "schematic_parity": [],
+    "source": "voltage_divider.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [VOUT] of R2 on F.Cu",
+                    "pos": {
+                        "x": 99.175,
+                        "y": 50.0
+                    },
+                    "uuid": "fc2afa64-7c8f-5608-b580-bda282b26026"
+                },
+                {
+                    "description": "Pad 2 [VOUT] of R1 on F.Cu",
+                    "pos": {
+                        "x": 100.825,
+                        "y": 50.0
+                    },
+                    "uuid": "7ef2c4c9-c075-536d-9912-8def18a15045"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Items shorting two nets (nets VIN and VOUT)",
+            "items": [
+                {
+                    "description": "Pad 1 [VIN] of R1 on F.Cu",
+                    "pos": {
+                        "x": 99.175,
+                        "y": 50.0
+                    },
+                    "uuid": "e6e62621-258c-5a3c-986d-0669796fa79b"
+                },
+                {
+                    "description": "Pad 1 [VOUT] of R2 on F.Cu",
+                    "pos": {
+                        "x": 99.175,
+                        "y": 50.0
+                    },
+                    "uuid": "fc2afa64-7c8f-5608-b580-bda282b26026"
+                }
+            ],
+            "severity": "error",
+            "type": "shorting_items"
+        },
+        {
+            "description": "Items shorting two nets (nets GND and VOUT)",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] of R2 on F.Cu",
+                    "pos": {
+                        "x": 100.825,
+                        "y": 50.0
+                    },
+                    "uuid": "52a90c26-cf9c-50aa-a0a3-5f70a978cbfe"
+                },
+                {
+                    "description": "Pad 2 [VOUT] of R1 on F.Cu",
+                    "pos": {
+                        "x": 100.825,
+                        "y": 50.0
+                    },
+                    "uuid": "7ef2c4c9-c075-536d-9912-8def18a15045"
+                }
+            ],
+            "severity": "error",
+            "type": "shorting_items"
+        },
+        {
+            "description": "Board has malformed outline (no edges found on Edge.Cuts layer)",
+            "items": [
+                {
+                    "description": "PCB",
+                    "pos": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "uuid": "8866f805-c7f8-435f-90a9-4320aa908d13"
+                }
+            ],
+            "severity": "error",
+            "type": "invalid_outline"
+        },
+        {
+            "description": "Front solder mask aperture bridges items with different nets",
+            "items": [
+                {
+                    "description": "Pad 1 [VIN] of R1 on F.Cu",
+                    "pos": {
+                        "x": 99.175,
+                        "y": 50.0
+                    },
+                    "uuid": "e6e62621-258c-5a3c-986d-0669796fa79b"
+                },
+                {
+                    "description": "Pad 1 [VOUT] of R2 on F.Cu",
+                    "pos": {
+                        "x": 99.175,
+                        "y": 50.0
+                    },
+                    "uuid": "fc2afa64-7c8f-5608-b580-bda282b26026"
+                }
+            ],
+            "severity": "error",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Front solder mask aperture bridges items with different nets",
+            "items": [
+                {
+                    "description": "Pad 2 [VOUT] of R1 on F.Cu",
+                    "pos": {
+                        "x": 100.825,
+                        "y": 50.0
+                    },
+                    "uuid": "7ef2c4c9-c075-536d-9912-8def18a15045"
+                },
+                {
+                    "description": "Pad 2 [GND] of R2 on F.Cu",
+                    "pos": {
+                        "x": 100.825,
+                        "y": 50.0
+                    },
+                    "uuid": "52a90c26-cf9c-50aa-a0a3-5f70a978cbfe"
+                }
+            ],
+            "severity": "error",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'kicad_mcp'",
+            "items": [
+                {
+                    "description": "Footprint R1",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 50.0
+                    },
+                    "uuid": "6cd00e16-e6a6-5611-b4e0-d4fa95010f61"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'kicad_mcp'",
+            "items": [
+                {
+                    "description": "Footprint R2",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 50.0
+                    },
+                    "uuid": "d41234b1-97cc-5e76-96e1-498c372a27b0"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        }
+    ]
+}

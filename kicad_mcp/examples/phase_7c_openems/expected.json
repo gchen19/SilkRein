@@ -1,0 +1,58 @@
+{
+  "structure": "single-ended microstrip, F.Cu trace over B.Cu ground",
+  "model": "Hammerstad-Jensen microstrip, constant eps_r, lossless",
+  "inputs": {
+    "target_z0_ohm": 50.0,
+    "eps_r": 4.4,
+    "dielectric_height_mm": 0.2,
+    "copper_thickness_mm": 0.035,
+    "trace_width_mm": 0.33,
+    "trace_length_mm": 40.0,
+    "port_reference_ohm": 50.0
+  },
+  "thickness_convention": {
+    "board_copper_thickness_mm": 0.035,
+    "z0_ohm_and_s11_floor_evaluated_at_thickness_mm": 0.035,
+    "eps_eff_delay_and_s21_phase_evaluated_at_thickness_mm": 0.0,
+    "with_board_copper_not_a_reference": {
+      "eps_eff": 3.1596,
+      "total_one_way_delay_ps": 237.169,
+      "s21_phase_deg_at_1ghz": -85.38
+    },
+    "note": "inputs.copper_thickness_mm is the copper on the board. known_answer.z0_ohm and s11_floor_at_ports carry it; known_answer.eps_eff, delay_ps_per_mm, total_one_way_delay_ps and s21_phase_deg_at_1ghz are the zero-thickness (t = 0) closed form (#3160), which is what the MSL-port sheet rig (simulate_microstrip) draws. Three board-export gates also read this file (tests/test_openems.py: test_simulate_ports_reproduces_microstrip_through_line, test_simulate_net_named_net_reproduces_through_line; tests/test_openems_sparams.py: test_microstrip_coupon_through_wrapper_matches_known_answer). Their rig draws the 35 um copper as a slab one mesh cell thick, and they are zero-thickness comparisons by decision (#3491): at 0.29 mm cells on a 0.33 mm trace the mesh cannot tell the t = 0 form from the 35 um one, so their passing is not evidence for either."
+  },
+  "known_answer": {
+    "z0_ohm": 51.843,
+    "eps_eff": 3.29,
+    "delay_ps_per_mm": 6.0503,
+    "total_one_way_delay_ps": 242.012,
+    "s11_floor_at_ports": 0.01809,
+    "s21_mag_lossless": 1.0,
+    "s21_phase_deg_formula": "-360 * f_hz * total_one_way_delay_ps * 1e-12",
+    "s21_phase_deg_at_1ghz": -87.12
+  },
+  "pass_criteria": {
+    "z0_within_pct": 5.0,
+    "eps_eff_within_pct": 5.0,
+    "note": "openEMS MSL-port Z0 vs known_answer.z0_ohm; S21 phase slope vs the delay formula. \u00b15% covers the model + mesh error."
+  },
+  "ports": {
+    "P1": {
+      "at_mm": [
+        5.0,
+        5.0
+      ],
+      "layer": "F.Cu",
+      "net": "RF"
+    },
+    "P2": {
+      "at_mm": [
+        45.0,
+        5.0
+      ],
+      "layer": "F.Cu",
+      "net": "RF"
+    },
+    "reference": "GND plane on B.Cu (vertical lumped port at each trace end)"
+  }
+}

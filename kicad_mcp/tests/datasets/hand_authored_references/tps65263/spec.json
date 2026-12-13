@@ -1,0 +1,83 @@
+{
+  "_comment": "TPS65263 triple synchronous buck PMIC (SLVSCN0C). Datasheet-faithful typical-application circuit — THREE independent buck channels share one input rail. U1 footprint = generic catalog QFN-32 (32 perimeter pads 1-32 + center exposed thermal pad = pad 33). Pin numbers per Table 6-1 (p4-5, VERIFIED against the PDF): EN3=1,SDA=2,SCL=3,AGND=4,VOUT2=5,FB2=6,COMP2=7,SS2=8,BST2=9,LX2=10,PGND2=11,PVIN2=12,PVIN3=13,PGND3=14,LX3=15,BST3=16,SS3=17,COMP3=18,FB3=19,VOUT3=20,VOUT1=21,FB1=22,COMP1=23,SS1=24,BST1=25,LX1=26,PGND1=27,PVIN1=28,VIN=29,V7V=30,EN1=31,EN2=32,PAD=33. The real RHB land pattern (5x5 mm, exposed thermal pad geometry) is a FAB FOLLOW-UP; the generic QFN-32 ring is structurally adequate for the placement scaffold. Per channel n: PVINn input cap, LXn->Ln->VOUTn output cap, BSTn 47nF cap, FBn divider (Rtop/Rbot), COMPn type-II network (Rcomp series Ccomp), SSn soft-start cap. Shared: VIN bias cap-via-V7V, V7V 10uF bypass, I2C SDA/SCL pull-ups to V7V. ENx tied to VIN (float-to-enable -> explicit enable). AGND/PGND1/2/3/EPAD merged to GND for buildability (the analog/power ground separation + single-point tie at the input bypass is gold-board intent). Recommended values from ground_truth.json (illustrative FB/COMP/SS values).",
+  "board": { "layers": 2, "fab_profile": "jlcpcb_2layer" },
+  "parts": [
+    { "ref": "U1",  "value": "TPS65263", "footprint": "QFN-32" },
+
+    { "ref": "L1",  "value": "4.7uH", "footprint": "1206" },
+    { "ref": "L2",  "value": "4.7uH", "footprint": "1206" },
+    { "ref": "L3",  "value": "4.7uH", "footprint": "1206" },
+
+    { "ref": "C1",  "value": "22uF",  "footprint": "0805" },
+    { "ref": "C2",  "value": "22uF",  "footprint": "0805" },
+    { "ref": "C3",  "value": "22uF",  "footprint": "0805" },
+
+    { "ref": "C4",  "value": "10uF",  "footprint": "0805" },
+    { "ref": "C5",  "value": "10uF",  "footprint": "0805" },
+    { "ref": "C6",  "value": "10uF",  "footprint": "0805" },
+
+    { "ref": "C7",  "value": "10uF",  "footprint": "0805" },
+
+    { "ref": "C8",  "value": "47nF",  "footprint": "0402" },
+    { "ref": "C9",  "value": "47nF",  "footprint": "0402" },
+    { "ref": "C10", "value": "47nF",  "footprint": "0402" },
+
+    { "ref": "C11", "value": "3.3nF", "footprint": "0402" },
+    { "ref": "C12", "value": "3.3nF", "footprint": "0402" },
+    { "ref": "C13", "value": "3.3nF", "footprint": "0402" },
+
+    { "ref": "C14", "value": "3.3nF", "footprint": "0402" },
+    { "ref": "C15", "value": "3.3nF", "footprint": "0402" },
+    { "ref": "C16", "value": "3.3nF", "footprint": "0402" },
+
+    { "ref": "R1",  "value": "45.3k", "footprint": "0402" },
+    { "ref": "R2",  "value": "10k",   "footprint": "0402" },
+    { "ref": "R3",  "value": "20k",   "footprint": "0402" },
+    { "ref": "R4",  "value": "10k",   "footprint": "0402" },
+    { "ref": "R5",  "value": "10k",   "footprint": "0402" },
+    { "ref": "R6",  "value": "10k",   "footprint": "0402" },
+
+    { "ref": "R7",  "value": "10k",   "footprint": "0402" },
+    { "ref": "R8",  "value": "10k",   "footprint": "0402" },
+    { "ref": "R9",  "value": "10k",   "footprint": "0402" },
+
+    { "ref": "R10", "value": "4.7k",  "footprint": "0402" },
+    { "ref": "R11", "value": "4.7k",  "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "VIN",   "nodes": [["U1","29"], ["U1","28"], ["U1","12"], ["U1","13"], ["U1","31"], ["U1","32"], ["U1","1"],
+                                  ["C4","1"], ["C5","1"], ["C6","1"]] },
+    { "name": "V7V",   "nodes": [["U1","30"], ["C7","1"], ["R10","1"], ["R11","1"]] },
+    { "name": "SDA",   "nodes": [["U1","2"], ["R10","2"]] },
+    { "name": "SCL",   "nodes": [["U1","3"], ["R11","2"]] },
+
+    { "name": "LX1",   "nodes": [["U1","26"], ["L1","1"], ["C8","1"]] },
+    { "name": "BST1",  "nodes": [["U1","25"], ["C8","2"]] },
+    { "name": "VOUT1", "nodes": [["L1","2"], ["C1","1"], ["U1","21"], ["R1","1"]] },
+    { "name": "FB1",   "nodes": [["U1","22"], ["R1","2"], ["R2","1"]] },
+    { "name": "COMP1", "nodes": [["U1","23"], ["R7","1"]] },
+    { "name": "N_COMP1", "nodes": [["R7","2"], ["C14","1"]] },
+    { "name": "SS1",   "nodes": [["U1","24"], ["C11","1"]] },
+
+    { "name": "LX2",   "nodes": [["U1","10"], ["L2","1"], ["C9","1"]] },
+    { "name": "BST2",  "nodes": [["U1","9"], ["C9","2"]] },
+    { "name": "VOUT2", "nodes": [["L2","2"], ["C2","1"], ["U1","5"], ["R3","1"]] },
+    { "name": "FB2",   "nodes": [["U1","6"], ["R3","2"], ["R4","1"]] },
+    { "name": "COMP2", "nodes": [["U1","7"], ["R8","1"]] },
+    { "name": "N_COMP2", "nodes": [["R8","2"], ["C15","1"]] },
+    { "name": "SS2",   "nodes": [["U1","8"], ["C12","1"]] },
+
+    { "name": "LX3",   "nodes": [["U1","15"], ["L3","1"], ["C10","1"]] },
+    { "name": "BST3",  "nodes": [["U1","16"], ["C10","2"]] },
+    { "name": "VOUT3", "nodes": [["L3","2"], ["C3","1"], ["U1","20"], ["R5","1"]] },
+    { "name": "FB3",   "nodes": [["U1","19"], ["R5","2"], ["R6","1"]] },
+    { "name": "COMP3", "nodes": [["U1","18"], ["R9","1"]] },
+    { "name": "N_COMP3", "nodes": [["R9","2"], ["C16","1"]] },
+    { "name": "SS3",   "nodes": [["U1","17"], ["C13","1"]] },
+
+    { "name": "GND",   "nodes": [["U1","4"], ["U1","27"], ["U1","11"], ["U1","14"], ["U1","33"],
+                                  ["C1","2"], ["C2","2"], ["C3","2"], ["C4","2"], ["C5","2"], ["C6","2"], ["C7","2"],
+                                  ["C11","2"], ["C12","2"], ["C13","2"], ["C14","2"], ["C15","2"], ["C16","2"],
+                                  ["R2","2"], ["R4","2"], ["R6","2"]] }
+  ]
+}

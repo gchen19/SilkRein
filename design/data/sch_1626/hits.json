@@ -1,0 +1,102 @@
+{
+ "corpus/led_single_source/empty": [
+  {
+   "tier": "LETHAL",
+   "kind": "unnamed_wire_over_power_glyph",
+   "location": [
+    149.86,
+    88.9
+   ],
+   "description": "wire of net STAT (drawn without a label) crosses power symbol '+3V3' glyph ink 1.27 mm from its anchor (reads as a short \u2014 foreign net, no junction)"
+  }
+ ],
+ "hand/lt8640s": [
+  {
+   "tier": "LETHAL",
+   "kind": "unnamed_wire_over_power_glyph",
+   "location": [
+    116.84,
+    48.26
+   ],
+   "description": "wire of net INTVCC (drawn without a label) crosses power symbol 'GND' glyph ink 2.54 mm from its anchor (reads as a short \u2014 foreign net, no junction)"
+  }
+ ],
+ "hand/tps546c25": [
+  {
+   "tier": "LETHAL",
+   "kind": "unnamed_wire_over_power_glyph",
+   "location": [
+    119.38,
+    115.57
+   ],
+   "description": "wire of net MSEL1 (drawn without a label) crosses power symbol 'GND' glyph ink 1.27 mm from its anchor (reads as a short \u2014 foreign net, no junction)"
+  },
+  {
+   "tier": "LETHAL",
+   "kind": "unnamed_wire_over_power_glyph",
+   "location": [
+    165.1,
+    123.19
+   ],
+   "description": "wire of net MSEL2 (drawn without a label) crosses power symbol 'GND' glyph ink 2.54 mm from its anchor (reads as a short \u2014 foreign net, no junction)"
+  },
+  {
+   "tier": "LETHAL",
+   "kind": "unnamed_wire_over_power_glyph",
+   "location": [
+    124.46,
+    58.42
+   ],
+   "description": "wire of net MSEL2 (drawn without a label) crosses power symbol 'VCC' glyph ink 2.54 mm from its anchor (reads as a short \u2014 foreign net, no junction)"
+  }
+ ],
+ "hand/tps65263": [
+  {
+   "tier": "LETHAL",
+   "kind": "unnamed_wire_over_power_glyph",
+   "location": [
+    167.64,
+    102.87
+   ],
+   "description": "wire of net BST1/SS1 (drawn without a label) crosses power symbol 'GND' glyph ink 2.54 mm from its anchor (reads as a short \u2014 foreign net, no junction)"
+  },
+  {
+   "tier": "LETHAL",
+   "kind": "unnamed_wire_over_power_glyph",
+   "location": [
+    167.64,
+    101.6
+   ],
+   "description": "wire of net SS2 (drawn without a label) crosses power symbol 'GND' glyph ink 1.27 mm from its anchor (reads as a short \u2014 foreign net, no junction)"
+  },
+  {
+   "tier": "LETHAL",
+   "kind": "unnamed_wire_over_power_glyph",
+   "location": [
+    157.48,
+    139.7
+   ],
+   "description": "wire of net COMP1 (drawn without a label) crosses power symbol 'GND' glyph ink 1.27 mm from its anchor (reads as a short \u2014 foreign net, no junction)"
+  },
+  {
+   "tier": "LETHAL",
+   "kind": "unnamed_wire_over_power_glyph",
+   "location": [
+    205.74,
+    144.78
+   ],
+   "description": "wire of net BST1/SS1 (drawn without a label) crosses power symbol 'GND' glyph ink 1.27 mm from its anchor (reads as a short \u2014 foreign net, no junction)"
+  }
+ ],
+ "hand/tps7h4012": [
+  {
+   "tier": "LETHAL",
+   "kind": "unnamed_wire_over_power_glyph",
+   "location": [
+    175.26,
+    142.24
+   ],
+   "description": "wire of net SS_TR (drawn without a label) crosses power symbol 'GND' glyph ink 1.27 mm from its anchor (reads as a short \u2014 foreign net, no junction)"
+  }
+ ]
+}

@@ -1,0 +1,178 @@
+name: Set up the pinned KiCadRoutingTools submodule
+description: >
+  Check out `references/KiCadRoutingTools` at the commit this SilkRoute commit
+  pins, provision its per-checkout runtime (.venv + grid_router.so), point
+  KICAD_ROUTING_TOOLS_DIR at it, and ASSERT that kicad_mcp's own discovery path
+  resolves that checkout and no other.
+
+  Why this exists (SR-1111): `actions/checkout` does not fetch submodules unless
+  asked, and no workflow asked. So every lane resolved
+  `~/.local/opt/KiCadRoutingTools` — the legacy standalone install, v0.15.11 —
+  instead of the pinned submodule at v0.18.2, two minors ahead. `_find_krt_dir`
+  in kicad_mcp/autorouter/routability.py prefers the submodule only when it is
+  present AND its rust core is built, and in CI it was neither, so the fallback
+  fired silently and nothing in the log said which KRT had answered.
+
+  That gap is not cosmetic. SR-1074 was a behaviour delta BETWEEN the two
+  versions: with `routability.py` reverted to e33a86f5^, v0.18.2 reproduces the
+  defect as 2 FAILED while v0.15.11 is 11 passed (green). CI structurally could
+  not see the exact class of drift it was supposed to catch.
+
+  Must run AFTER `./.github/actions/setup-env` — the assertion imports
+  kicad_mcp from `kicad_mcp/.venv`, which that composite provisions.
+
+  NOT wired into pr.yml / ci.yml / ci-macos.yml: those lanes also land on the
+  macOS runner, which has no KRT and is supposed to keep skipping (the same
+  reason KICAD_MCP_KRT_REQUIRED is nightly-only). This is for the Linux lanes
+  that are supposed to have KRT.
+
+inputs:
+  expect-version:
+    description: >
+      Optional extra hard pin (e.g. "0.18.2"). The submodule's own VERSION file
+      is ALWAYS asserted; this is a belt-and-braces check for a lane that wants
+      the version spelled out where a reader can see it. Leave empty to let a
+      deliberate submodule bump through without editing the workflow.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Check out the pinned KRT submodule
+      shell: bash
+      # Targeted, NOT `submodules: recursive` on actions/checkout: this repo
+      # also carries OLINUXINO and MLX90640-Thermal-Camera, which no test lane
+      # needs and which would be cloned on every runner for nothing.
+      #
+      # No `--depth`: the superproject pins a specific sha that is generally
+      # not a branch tip, and a shallow fetch cannot check one out.
+      #
+      # The fork is public (https://github.com/gchen19/KiCadRoutingTools-silkroute),
+      # so no credentials are needed.
+      run: |
+        set -euo pipefail
+        if ! git submodule update --init references/KiCadRoutingTools; then
+          echo "::error::could not check out references/KiCadRoutingTools. Check that https://github.com/gchen19/KiCadRoutingTools-silkroute is reachable and carries the pinned sha. See design/krt_submodule_codev_2026-06-13.md."
+          exit 1
+        fi
+        git submodule status references/KiCadRoutingTools
+        echo "pinned VERSION: $(cat references/KiCadRoutingTools/VERSION)"
+
+    - name: Ensure the Rust toolchain is on PATH (cargo fallback)
+      shell: bash
+      # Same class of problem setup-env's "Ensure user-local tools on PATH"
+      # step fixes for kicad-cli: a systemd-launched runner gets the bare
+      # session PATH, and rustup puts cargo in ~/.cargo/bin, which is NOT on
+      # it. build_router.py's source fallback is the path that actually runs
+      # here (see the next step), so without this the whole provisioning
+      # degrades to a warning and the gate reds every night for a reason that
+      # has nothing to do with KRT.
+      run: |
+        [ -d "$HOME/.cargo/bin" ] && echo "$HOME/.cargo/bin" >> "$GITHUB_PATH" || true
+        echo "cargo: $(command -v cargo || echo '<not on PATH yet — added above if present>')"
+
+    - name: Provision the KRT per-checkout runtime (.venv + grid_router.so)
+      shell: bash
+      working-directory: references/KiCadRoutingTools
+      # The submodule's runtime is deliberately NOT version-controlled (see
+      # design/krt_submodule_codev_2026-06-13.md): the venv deps and the
+      # prebuilt Rust core live in the working tree, untracked, so they are
+      # per-checkout and must be provisioned here. Both steps are idempotent
+      # and skip when already satisfied, so the steady state on a persistent
+      # self-hosted workspace costs a couple of seconds.
+      #
+      # `build_router.py` first tries to DOWNLOAD a prebuilt binary from
+      # upstream's GitHub releases (drandyhaas/KiCadRoutingTools) and falls back
+      # to a local `cargo build --release`. Measured on this box 2026-08-24: our
+      # fork's v0.18.2 has no matching upstream release asset, so the fallback
+      # is what actually runs — 34 s, and it works because the Linux runner box
+      # (which is also the dev workstation) has the Rust toolchain. If cargo
+      # ever disappears from a runner this step warns and the gate below reds;
+      # it does not silently fall back to the legacy install.
+      #
+      # Not a hard failure on its own: the assertion step below is the gate,
+      # and it produces a far better message ("resolved v0.15.11 at
+      # ~/.local/opt, not the pinned submodule") than a raw pip/curl traceback.
+      run: |
+        set -uo pipefail
+        if [ ! -x .venv/bin/python ]; then
+          echo "Creating KRT venv"
+          python3 -m venv .venv || echo "::warning::KRT venv creation failed"
+        fi
+        # SR-1615: the guard imports what KRT's startup_checks imports, not
+        # `import numpy, scipy, shapely`. A site-packages `scipy/` that has
+        # lost its __init__.py imports as an empty NAMESPACE package, passes
+        # the shallow form, and every route then dies with "Missing required
+        # Python libraries: scipy, shapely" — so the husk was never repaired.
+        # SR-2935: Pillow too — KRT's render tools (route_render.py) refuse even
+        # --help without it, and a venv made before requirements.txt listed it
+        # passed the three-import probe forever.
+        # --force-reinstall because a plain `pip install` of that husk is a
+        # no-op: pip reads the intact dist-info and says "already satisfied".
+        if [ -x .venv/bin/python ] && ! .venv/bin/python -c 'from numpy import asarray; from scipy.optimize import linear_sum_assignment; from shapely.geometry import Polygon; from PIL import Image' 2>/dev/null; then
+          echo "Installing KRT deps (numpy/scipy/shapely/Pillow)"
+          .venv/bin/python -m pip install -q --upgrade pip || true
+          .venv/bin/python -m pip install -q --force-reinstall numpy scipy shapely Pillow \
+            || echo "::warning::KRT dep install failed"
+        fi
+        # SR-1540: ask the SAME check the router asks at runtime, not "does a
+        # .so exist". The old guard globbed for `grid_router*.so` and took the
+        # fast path whenever one was present — so SR-1450's 0.22.0 bump left a
+        # stale 0.18.2 core on the persistent self-hosted workspace and every
+        # lane that INVOKES the router died with
+        # "Rust router version mismatch: installed=0.18.2, Cargo.toml=0.22.0".
+        # Import-only gates (SR-1111/SR-1517) cannot see it: the module imports
+        # fine, it is the wrong version.
+        #
+        # `check_rust_library()` reads Cargo.toml and `grid_router.__version__`
+        # and raises on a skew, so a missing core, an unimportable core and a
+        # stale core all take the rebuild branch — the safe direction. A
+        # missing `.venv/bin/python` fails the command too, and rebuilds.
+        if ! "${PWD}/.venv/bin/python" -c \
+             'import sys; sys.path.insert(0, "py_router"); import startup_checks; startup_checks.check_rust_library()' 2>/dev/null; then
+          echo "Building the KRT rust core (absent, unimportable, or version-skewed)"
+          "${PWD}/.venv/bin/python" build_router.py \
+            || python3 build_router.py \
+            || echo "::warning::build_router.py failed"
+        else
+          echo "KRT rust core present and matches Cargo.toml"
+        fi
+        ls -l rust_router/grid_router*.so 2>/dev/null || true
+
+    - name: Point kicad_mcp at the pinned submodule
+      shell: bash
+      # An EXPLICIT env var, not reliance on `_find_krt_dir`'s submodule
+      # preference. That preference USED to be conditional on the rust core
+      # being built (so a degraded build step silently fell back to the legacy
+      # install and the lane went green on the wrong KRT — precisely the bug).
+      # SR-1567 item 1 removed the fallback; the var stays as belt-and-braces. With the var set, an unbuilt
+      # submodule instead fails `available()`, which the gate below turns into
+      # a red.
+      run: |
+        set -euo pipefail
+        krt="$GITHUB_WORKSPACE/references/KiCadRoutingTools"
+        echo "KICAD_ROUTING_TOOLS_DIR=$krt" >> "$GITHUB_ENV"
+        if [ -x "$krt/.venv/bin/python" ]; then
+          echo "KICAD_ROUTING_TOOLS_PYTHON=$krt/.venv/bin/python" >> "$GITHUB_ENV"
+        fi
+        echo "KICAD_ROUTING_TOOLS_DIR=$krt"
+
+    - name: Assert the resolved KRT is the pinned one (SR-1111)
+      shell: bash
+      working-directory: kicad_mcp
+      # A real gate, not an echo. It resolves KRT through
+      # `KiCadRoutingToolsBackend` — the same discovery path the tests use —
+      # and fails the job unless the answer is the pinned submodule, at the
+      # submodule's own VERSION, and actually usable. The printed block is what
+      # makes "which KRT did that run use?" answerable from the log instead of
+      # by inference (the attribution failure SR-1071 is about for macOS).
+      run: |
+        set -euo pipefail
+        if [ -n "${{ inputs.expect-version }}" ]; then
+          .venv/bin/python ../.github/assert_krt_version.py \
+            --repo-root "$GITHUB_WORKSPACE" --expect "${{ inputs.expect-version }}"
+        else
+          .venv/bin/python ../.github/assert_krt_version.py \
+            --repo-root "$GITHUB_WORKSPACE"
+        fi

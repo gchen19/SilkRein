@@ -1,0 +1,8 @@
+{
+ "pair_01": "Pixel-identical layouts once the two halves are aligned; no difference to judge.",
+ "pair_02": "Right routes the AFE with short direct tracks. Left takes long perimeter loops on F.Cu that carve the pour into islands, and has isolated via stubs.",
+ "pair_03": "Pixel-identical schematics; no difference.",
+ "pair_04": "Left has orderly orthogonal fanout, a short paired USB route, ground stitching and labeled SWD. Right's diagonal pour-slicing traces fragment both ground planes.",
+ "pair_05": "Pixel-identical layouts; no difference.",
+ "pair_06": "Pixel-identical schematics; no difference."
+}

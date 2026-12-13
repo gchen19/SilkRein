@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "RIGHT places the USB-C, 12V input, analog, SWD and GPIO connectors on board edges and groups the buck/LDO power section away from the ADC/op-amp analog section, whereas LEFT buries the USB-C connector mid-board (unusable), jams parts with overlapping silkscreen, and routes analog, power and digital nets through one tangled diagonal web.",
+ "b1_pair_02": "Both layouts appear essentially identical in placement, routing, via count and connector positions, with no discernible difference in manufacturability or electrical quality.",
+ "b1_pair_03": "RIGHT is far more compact with decoupling caps and protection diodes clustered tight to the MCP6004/ADS1115 pins, short direct analog runs from J1 and short I2C to the HOST header, whereas LEFT sprawls across a larger board with long criss-crossing diagonals and many vias; RIGHT's only real weakness is cluttered, overlapping silkscreen.",
+ "b1_pair_04": "Both layouts appear essentially identical in placement, routing, trace widths, and connector positions, with no discernible difference in manufacturability or electrical quality.",
+ "b1_pair_05": "LEFT is far more compact with the RP2040's decoupling caps, crystal, and flash clustered tightly around U1 and traces routed in short, orderly runs; RIGHT is a much larger board with long diagonal sprawling traces fanning across the whole area, the regulator and USB connector far from the MCU, and components scattered, yielding worse decoupling returns and messy craft.",
+ "b1_pair_06": "Both layouts appear identical in placement, routing, via usage and pour; no discernible electrical or craft difference."
+}

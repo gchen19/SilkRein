@@ -1,0 +1,48 @@
+name: Run one heavy-lane job
+description: >
+  Ask .github/ci_shards.py for this job's node ids and run them under the
+  lane's markers, the known-red ledger and xvfb. Uploads the junit report.
+
+inputs:
+  lane: {required: true}
+  shard: {required: true}
+  part: {required: true}
+  dist: {default: loadfile}
+  workers: {default: auto}
+  watchdog:
+    description: per-test watchdog, seconds (KICAD_MCP_TEST_WATCHDOG_S); dumps stacks of a hung test
+    default: "3600"
+
+runs:
+  using: composite
+  steps:
+    - name: pytest ${{ inputs.lane }} / ${{ inputs.shard }} part ${{ inputs.part }}
+      shell: bash
+      working-directory: kicad_mcp
+      env:
+        TMPDIR: ${{ runner.temp }}
+        KICAD_MCP_TEST_WATCHDOG_S: ${{ inputs.watchdog }}
+        LANE: ${{ inputs.lane }}
+        SHARD: ${{ inputs.shard }}
+        PART: ${{ inputs.part }}
+        DIST: ${{ inputs.dist }}
+        WORKERS: ${{ inputs.workers }}
+      run: |
+        set -euo pipefail
+        ids="$RUNNER_TEMP/nodeids.txt"
+        .venv/bin/python ../.github/ci_shards.py select "$LANE" "$SHARD" "$PART" > "$ids"
+        echo "$(wc -l < "$ids") tests:"; cat "$ids"
+        markers=$(.venv/bin/python ../.github/ci_shards.py markers "$LANE")
+        # Known-red ledger. A crashed helper must fail the job (SR-788).
+        DESELECT=$(.venv/bin/python ../.github/ci_deselect.py)
+        xvfb-run -a .venv/bin/python -m pytest -p no:cacheprovider -m "$markers" \
+          -n "$WORKERS" --dist="$DIST" -v --durations=25 \
+          --junitxml="$RUNNER_TEMP/junit.xml" $DESELECT "@$ids"
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      if: always()
+      with:
+        name: junit-${{ inputs.lane }}-${{ inputs.shard }}-${{ inputs.part }}
+        path: ${{ runner.temp }}/junit.xml
+        if-no-files-found: ignore
+        retention-days: 30

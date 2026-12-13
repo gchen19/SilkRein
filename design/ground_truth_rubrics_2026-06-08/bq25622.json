@@ -1,0 +1,240 @@
+{
+  "part": "BQ25620/BQ25622",
+  "datasheet": "SLUSEG2D \u00a711, Fig 11-1..11-4",
+  "topology": "buck",
+  "target_stack": "4-layer (datasheet stack): F.Cu(sig) / In1.Cu = PGND plane (datasheet 'Internal Layer 2', the layer directly under Top) / In2.Cu = SW+AGND+sig (datasheet 'Inner Layer 3') / B.Cu = PGND. SYS is routed as wide TOP traces, NOT a plane flood. (Matches phase17 E1 + the EVM 'F/In1 PGND/In2/B' finding; the prior 'In2/In3' mapping was off-by-one \u2014 In3 does not exist on a 4-layer KiCad stack.)",
+  "snip": "../datasheet_layout_snips_2026-06-08/bq25622_layout-75..77.png",
+  "checks": [
+    {
+      "id": "connectivity",
+      "guideline": "(gate) board must be fully connected",
+      "category": "connectivity",
+      "assertion": "kicad-cli pcb drc -> unconnected_items == 0 AND errors == 0",
+      "oracle": "kicad-cli pcb drc",
+      "threshold": {
+        "unconnected": 0,
+        "errors": 0
+      },
+      "threshold_source": "datasheet",
+      "baseline": null,
+      "grader": "kicad-cli",
+      "gate": true
+    },
+    {
+      "id": "hot_loop_input",
+      "guideline": "\u00a711.1 pt1 + Fig 11-1: minimize forward-mode HF current loop (PMID decap CPMID1 then bulk CPMID2 closest to PMID, GND terminal shortest to GND)",
+      "category": "hot_loop",
+      "assertion": "hot_loop nets == [VBUS,PMID,PGND] (input side); CPMID1 closer than CPMID2; enclosed loop area <= baseline AND mounting inductance <= baseline",
+      "oracle": "grader.grade_recipe_compliance + compare_grades",
+      "metric_keys": [
+        "hot_loop_area_mm2",
+        "hot_loop_inductance_nh",
+        "cap_orderings_respected"
+      ],
+      "threshold": {
+        "loop_area_improved": true,
+        "inductance_improved": true,
+        "cap_orderings_respected": true
+      },
+      "threshold_source": "baseline",
+      "baseline": "recipe-disabled build of same circuit",
+      "grader": "existing",
+      "gate": true
+    },
+    {
+      "id": "under_ic_via_field",
+      "guideline": "\u00a711.1 pt2-4: cap grounds return to IC GND 'through multiple vias under the IC'; Fig 11-2 via cluster under the IC = primary return + thermal path",
+      "category": "via_stitch",
+      "assertion": ">=N vias under the IC GND/thermal pad, each landing in pad AND In2 PGND AND B.Cu PGND on the GND net (0 unconnected), and NONE drilled through a pad of another net; DC return resistance pad->In2 <= R_target; theta proxy <= target",
+      "oracle": "generate_thermal_via_field (E2) + grade DC return R (N parallel barrels -> R/N); count via courtyard parse",
+      "metric_keys": [
+        "via_field_count",
+        "dc_return_resistance_mohm",
+        "return_r_improvement_x",
+        "via_on_foreign_pad"
+      ],
+      "threshold": {
+        "via_field_count_min": 1,
+        "via_field_count_evm_observed": 16,
+        "dc_return_resistance_mohm_max": "evm_pending_gerber",
+        "gate_on": "dc_return_resistance_mohm"
+      },
+      "threshold_source": "package-limited AND short-free (evm count not reachable on this footprint; see notes for the 16 -> 3 -> 2 -> 1 trail)",
+      "evm_source": "BQ25622EVM/BMS050 SLUUCK2A Fig 4-3 In2 + Fig 4-4 Bottom (renders/bq_in2_full.png)",
+      "evm_observed": "dense via cluster at IC pad on In2 and Bottom, ~12-20 vias; primary return+thermal path",
+      "baseline": "single-via build",
+      "grader": "new",
+      "gate": true,
+      "notes": "E2 honest finding: this WQFN-HR-18 has NO central exposed thermal pad (largest GND pad 0.20 mm^2) and 18 peripheral 0.4mm-pitch pads, so the EVM's ~12-20-via cluster (which lives in a thermal pad) is physically unreachable here. COUNT FLOOR TRAIL, each step a measurement, not a preference: EVM ~12-20 -> 3 (package-limited, min via 0.6/0.3) -> 2 (#1255, the fab-legal 0.8 mm hole-to-hole pitch) -> 1 (#1324). #1324 is the important one: of the two vias the floor recorded, ONE was drilled through pad U1.1 on the BTST net -- a short kicad-cli DRC does not report, so the floor had been recording whatever DRC failed to object to. With that via correctly dropped, exactly ONE legal under-IC via remains on this package. GATE (#1353): the old 'r_field < r_single' asserted a parallel-barrel benefit that only the shorting via bought, so it is now required only where the package can honour it (>= 2 barrels). At every count the gate asserts via_on_foreign_pad == 0 -- the property #1324 showed was silently violated -- using the same rule the candidate filter applies. R_target in mOhm still needs the BMS050 Gerbers."
+    },
+    {
+      "id": "per_cap_return_vias",
+      "guideline": "\u00a711.1 pt2-4: cap grounds 'via'd down through MULTIPLE vias to an all-ground internal layer'",
+      "category": "via_stitch",
+      "assertion": "each gnd_stitch cap (PMID,VBUS,BAT,REGN,SYS) has >=k GND vias within d mm of its ground pad; sum mounting-loop inductance <= baseline",
+      "oracle": "NEW return-via counter + grader mounting inductance",
+      "metric_keys": [
+        "return_vias_per_cap",
+        "mounting_loop_inductance_nh"
+      ],
+      "threshold": {
+        "return_vias_per_cap_min": 2,
+        "return_vias_per_cap_evm_observed": "4-20 on power caps (~5x4 and ~4x4 arrays)",
+        "within_mm": 1.0,
+        "inductance_improved": true
+      },
+      "threshold_source": "datasheet",
+      "evm_source": "BQ25622EVM/BMS050 SLUUCK2A Fig 4-3/4-4 (renders/bq_in2_full.png, bq_bottom_full.png)",
+      "evm_observed": "EVM uses 4-20 vias/power-cap; the min:2 here is a conservative floor, not the EVM target",
+      "baseline": "single-via build",
+      "grader": "new+existing",
+      "gate": true
+    },
+    {
+      "id": "sw_inner_drop",
+      "guideline": "\u00a711.1 pt5 + Fig 11-3: SW terminal via'd down with multiple vias to a second internal layer (In3) with a wide trace back to SW pin; keep top SW copper small",
+      "category": "via_stitch",
+      "assertion": "F.Cu SW copper tied to In3 SW pour by >=2 vias (same net, connected); top-side SW copper area <= budget",
+      "oracle": "grader pour presence + NEW top-SW-island-area + via-tie check",
+      "metric_keys": [
+        "sw_inner_pour_present",
+        "sw_drop_vias",
+        "sw_top_area_mm2"
+      ],
+      "threshold": {
+        "sw_inner_pour_present": true,
+        "sw_drop_vias_min": 2,
+        "sw_top_area_mm2_max": "evm_pending_gerber"
+      },
+      "threshold_source": "evm",
+      "evm_source": "BQ25622EVM/BMS050 SLUUCK2A Fig 4-2 In1 + Fig 4-3 In2",
+      "evm_observed": "SW node dropped to inner copper with a via cluster; top SW kept small (area needs Gerber for mm^2)",
+      "baseline": "free-routed SW",
+      "grader": "new",
+      "gate": true
+    },
+    {
+      "id": "plane_stack",
+      "guideline": "\u00a711.1 + Fig 11-2/4: PGND on In1.Cu (datasheet 'Internal Layer 2', under Top) and B.Cu (two all-ground references); SW pour on In2.Cu (datasheet 'Inner Layer 3'). SYS is routed as wide TOP traces, NOT a plane flood.",
+      "category": "plane",
+      "assertion": "pours present: PGND on {In1.Cu,B.Cu}, SW on In2.Cu (no SYS plane)",
+      "oracle": "grader pour presence",
+      "metric_keys": [
+        "pours_present"
+      ],
+      "pour_layers": [
+        {
+          "role": "PGND",
+          "layers": [
+            "In1.Cu",
+            "B.Cu"
+          ]
+        },
+        {
+          "role": "SW",
+          "layers": [
+            "In2.Cu"
+          ]
+        }
+      ],
+      "threshold": {
+        "pours_present": true
+      },
+      "threshold_source": "datasheet",
+      "evm_source": "evm_measured_findings 'F / In1 PGND / In2 / B'; phase17 E1 (bq25622_golden.json)",
+      "baseline": null,
+      "grader": "existing",
+      "gate": true
+    },
+    {
+      "id": "plane_stitch_pgnd",
+      "guideline": "\u00a711.1 pt2-4: the two PGND planes return to the single GND pin through vias under the IC + at each cap",
+      "category": "via_stitch",
+      "assertion": "In2<->B.Cu PGND stitched: max stitch-via spacing <= p over overlapping plane area",
+      "oracle": "NEW stitch-density measurement",
+      "metric_keys": [
+        "pgnd_stitch_max_spacing_mm",
+        "pgnd_stitch_density"
+      ],
+      "threshold": {
+        "pgnd_stitch_max_spacing_mm_max": "evm_pending_gerber",
+        "pgnd_stitch_pattern_evm_observed": "uniform stitch field across In2/B + perimeter ring"
+      },
+      "threshold_source": "evm",
+      "evm_source": "BQ25622EVM/BMS050 SLUUCK2A Fig 4-3/4-4 (renders/bq_in2_full.png)",
+      "evm_observed": "constant-pitch background via grid over the whole plane + perimeter ring; planes stitched everywhere, not only at caps",
+      "baseline": null,
+      "grader": "new",
+      "gate": false
+    },
+    {
+      "id": "btst_backside",
+      "guideline": "\u00a711.1 pt6 + Fig 11-4: BTST cap on the opposite side from the IC, vias to BTST + SW",
+      "category": "placement",
+      "assertion": "BTST cap placed on B.Cu (side=opposite)",
+      "oracle": "grader placement read",
+      "metric_keys": [
+        "btst_on_back"
+      ],
+      "threshold": {
+        "btst_on_back": true
+      },
+      "threshold_source": "datasheet",
+      "baseline": null,
+      "grader": "existing",
+      "gate": true
+    },
+    {
+      "id": "i2c_away_from_sw",
+      "guideline": "\u00a711.1 pt8: route I2C SDA/SCL away from SW node",
+      "category": "keepout",
+      "assertion": "SW<->{SDA,SCL} min same-layer clearance >= spacing; routed",
+      "oracle": "route_grader keepout/clearance",
+      "metric_keys": [
+        "sw_victim_clearance_mm"
+      ],
+      "threshold": {
+        "clearance_ok": true
+      },
+      "threshold_source": "baseline",
+      "baseline": "unconstrained autoroute",
+      "grader": "existing",
+      "gate": true
+    },
+    {
+      "id": "ref_continuity",
+      "guideline": "\u00a711.1: all-ground internal layer = continuous return under switching nets",
+      "category": "continuity",
+      "assertion": "reference-plane continuity under hot-loop + SW nets > baseline",
+      "oracle": "route_grader.grade_route_compliance",
+      "metric_keys": [
+        "mean_continuity",
+        "worst_continuity"
+      ],
+      "threshold": {
+        "continuity_improved": true
+      },
+      "threshold_source": "baseline",
+      "baseline": "unconstrained autoroute",
+      "grader": "existing",
+      "gate": true
+    },
+    {
+      "id": "layer_count",
+      "guideline": "datasheet layout is 4-layer (not 6)",
+      "category": "stack",
+      "assertion": "board copper layer count == 4",
+      "oracle": "pcb layer parse",
+      "metric_keys": [
+        "layer_count"
+      ],
+      "threshold": {
+        "layer_count": 4
+      },
+      "threshold_source": "datasheet",
+      "baseline": null,
+      "grader": "new",
+      "gate": true
+    }
+  ]
+}

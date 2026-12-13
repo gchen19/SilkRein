@@ -1,0 +1,189 @@
+{
+ "roles": {
+  "C704": "filter",
+  "C705": "filter",
+  "C706": "filter",
+  "C707": "filter",
+  "C708": "filter",
+  "C709": "filter",
+  "C710": "filter",
+  "C711": "filter",
+  "C712": "filter"
+ },
+ "draw": [
+  {
+   "place": "U702",
+   "relative_to": "sheet",
+   "side": "left",
+   "rotation": 0
+  },
+  {
+   "place": "J701",
+   "relative_to": "U702",
+   "side": "right",
+   "gap_mm": 88.9,
+   "align": "pin:U702.6=J701.2",
+   "rotation": 0,
+   "mirror": "y"
+  },
+  {
+   "place": "R704",
+   "relative_to": "U702",
+   "side": "below",
+   "gap_mm": 7.62,
+   "align": "pin:U702.7=R704.1",
+   "rotation": 0
+  },
+  {
+   "place": "U703",
+   "relative_to": "J701",
+   "side": "left",
+   "gap_mm": 12.7,
+   "align": "pin:J701.M1=U703.3",
+   "rotation": 90
+  },
+  {
+   "place": "TP701",
+   "relative_to": "J701",
+   "side": "left",
+   "gap_mm": 12.7
+  },
+  {
+   "place": "C712",
+   "relative_to": "U703",
+   "side": "left",
+   "gap_mm": 7.62
+  },
+  {
+   "anchor": "U702.3",
+   "override": true,
+   "captions": true,
+   "chain": [
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "shunt_down": "C706"
+    },
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "shunt_down": "C705"
+    },
+    {
+     "gap_mm": 7.62
+    },
+    {
+     "shunt_down": "C704"
+    }
+   ]
+  },
+  {
+   "anchor": "U702.1",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 30.48
+    },
+    {
+     "shunt_up": "R705"
+    },
+    {
+     "shunt_down": "R706"
+    },
+    {
+     "gap_mm": 10.16
+    },
+    {
+     "shunt_up": "C707"
+    }
+   ]
+  },
+  {
+   "anchor": "U702.7",
+   "override": true,
+   "chain": [
+    {
+     "gap_mm": 2.54
+    },
+    {
+     "label": true
+    }
+   ]
+  },
+  {
+   "anchor": "U702.6",
+   "override": true,
+   "chain": [
+    {
+     "series": "L701",
+     "gap_mm": 20.32
+    },
+    {
+     "gap_mm": 10.16
+    },
+    {
+     "shunt_down": "C708"
+    },
+    {
+     "gap_mm": 10.16
+    },
+    {
+     "shunt_down": "C709"
+    },
+    {
+     "gap_mm": 10.16
+    },
+    {
+     "shunt_down": "C710"
+    },
+    {
+     "gap_mm": 10.16
+    },
+    {
+     "shunt_down": "C711"
+    }
+   ],
+   "captions": true
+  },
+  {
+   "anchor": "J701.10",
+   "override": true,
+   "chain": [
+    {
+     "series": "R707",
+     "gap_mm": 6.35
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "D702",
+        "gap_mm": 7.62
+       },
+       {
+        "label": true
+       }
+      ],
+      [
+       {
+        "to": "TP701.1"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "anchor": "J701.68",
+   "override": true,
+   "chain": [
+    {
+     "to": "U703.3",
+     "corner": "hv"
+    }
+   ]
+  }
+ ]
+}

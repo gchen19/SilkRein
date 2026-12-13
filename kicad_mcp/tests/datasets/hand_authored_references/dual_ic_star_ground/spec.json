@@ -1,0 +1,32 @@
+{
+  "_comment": "P2 — centralized / star-ground return (the comb_centralized_gnd work + the deferred AGND/PGND split, on a 2-IC topology distinct from the single-IC decap fixtures it was tuned on). U1 (analog) and U2 (digital) each have a decoupler; all four GND returns (U1, U2, Cu1, Cu2) plus the inter-IC signal converge on ONE star node. Gold draws a single centralized GND meeting point (one glyph at the star), NOT four scattered per-pin GND glyphs, and the analog/digital returns approach the star from their own sides so the eye reads a deliberate single-point ground. A SIG net (U1->U2) gives a real inter-cluster connection so the two ICs form one system around the shared return. Pin map: U1/U2 1=VCC, 2=GND, 3=SIG. Purpose: exercise centralized-GND comb on two ICs + a shared star, the precursor topology for an eventual AGND/PGND split fixture.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "ANALOG_FE",
+      "symbol": "Connector_Generic:Conn_01x03", "footprint": "SOT-23-3",
+      "subsystem": "analog", "sheet": "main",
+      "at_mm": [95.0, 92.0],
+      "purpose": "Analog front-end. Pin 1=VCC, 2=GND, 3=SIG (output to U2)." },
+    { "ref": "Cu1", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "analog", "sheet": "main",
+      "at_mm": [83.0, 90.0],
+      "purpose": "Analog VCC decoupler. Its GND return goes to the star." },
+
+    { "ref": "U2", "value": "DIGITAL_IC",
+      "symbol": "Connector_Generic:Conn_01x03", "footprint": "SOT-23-3",
+      "subsystem": "digital", "sheet": "main",
+      "at_mm": [135.0, 92.0],
+      "purpose": "Digital IC. Pin 1=VCC, 2=GND, 3=SIG (input from U1)." },
+    { "ref": "Cu2", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "digital", "sheet": "main",
+      "at_mm": [147.0, 90.0],
+      "purpose": "Digital VCC decoupler. Its GND return goes to the star." }
+  ],
+  "nets": [
+    { "name": "VCC", "nodes": [["U1", "1"], ["Cu1", "1"], ["U2", "1"], ["Cu2", "1"]] },
+    { "name": "SIG", "nodes": [["U1", "3"], ["U2", "3"]], "driver": "U1/3" },
+    { "name": "GND", "nodes": [["U1", "2"], ["Cu1", "2"], ["U2", "2"], ["Cu2", "2"]] }
+  ]
+}

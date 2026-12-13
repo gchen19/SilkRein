@@ -1,0 +1,3 @@
+{
+ "b2_pair_01": "In RIGHT the pin 1 wire runs out to the ANT label, so the label clearly belongs to pin 1. In LEFT the wire stops short and ANT floats at pin 2's height, so it could be read as attached to pin 2."
+}

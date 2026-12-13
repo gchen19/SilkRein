@@ -1,0 +1,63 @@
+{
+  "_comment": "Inverting SUMMING amplifier / adder (research note opamp_circuits.md Rank 4 -- the N>=2 generalization of the inverting amp). U1 is a REAL dual op-amp (Amplifier_Operational:LM358, multi-unit + derived). Gate A = unit 1 (pin 1=OUT, 2=-IN, 3=+IN); the shared V+/V- supply lives on unit 3 (pin 8=V+, 4=V-). Summing signature: THREE input resistors Rin1/Rin2/Rin3 each from a distinct signal net (V1/V2/V3) into -IN (the virtual ground), one Rf from OUT back to -IN (the feedback bridge), and +IN tied to GND (the reference). The -IN net NINV = {Rin1, Rin2, Rin3, U1.-IN, Rf} -- 4 non-U members (>=3 = one Rf + N>=2 inputs), which is what keeps this complementary to opamp_inverting (it requires EXACTLY 2 non-U members). Vout = -Rf*(V1/Rin1 + V2/Rin2 + V3/Rin3). DUAL-RAIL supply: V+ AND V- each have a bypass cap (Cvp/Cvn) and each gets a PWR_FLAG. The opamp_summing Primitive keeps KiCad's default gate orientation (+IN-up/-IN-down), DRAWS the feedback Rf as a wire on a run below the body (owned via handled_nets), and STACKS the input resistors as a vertical fan-in column on the left feeding a shared -IN bus. Pins resolved by ROLE (name/type), never number. GND / V+ / V- are NEVER claimed (left to the power-symbol router).",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LM358",
+      "symbol": "Amplifier_Operational:LM358", "footprint": "SOIC-8",
+      "subsystem": "summer", "sheet": "main",
+      "at_mm": [110.0, 90.0],
+      "purpose": "Op-amp wired as an inverting summing amplifier. Gate A (unit 1): pin 1=OUT, 2=-IN, 3=+IN. Supply (unit 3): pin 8=V+, 4=V-. -IN is the virtual ground summing node; +IN is grounded; OUT exits right." },
+
+    { "ref": "Rin1", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "summer", "sheet": "main",
+      "at_mm": [92.0, 87.0],
+      "rotation_deg": 90.0,
+      "purpose": "Input resistor 1: V1 -> -IN (pin 2 of U1). Top row of the fan-in column." },
+
+    { "ref": "Rin2", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "summer", "sheet": "main",
+      "at_mm": [92.0, 94.0],
+      "rotation_deg": 90.0,
+      "purpose": "Input resistor 2: V2 -> -IN (pin 2 of U1). Middle row of the fan-in column." },
+
+    { "ref": "Rin3", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "summer", "sheet": "main",
+      "at_mm": [92.0, 101.0],
+      "rotation_deg": 90.0,
+      "purpose": "Input resistor 3: V3 -> -IN (pin 2 of U1). Bottom row of the fan-in column." },
+
+    { "ref": "Rf", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "summer", "sheet": "main",
+      "at_mm": [110.0, 76.0],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback resistor: OUT (pin 1) -> -IN (pin 2). Sets the summing gain. THE TEST: drawn as a wire on a run below the body, owned in handled_nets, never label-routed." },
+
+    { "ref": "Cvp", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "summer", "sheet": "main",
+      "at_mm": [124.0, 96.0],
+      "role": "decoupling",
+      "purpose": "V+ supply bypass cap (pin 8)." },
+
+    { "ref": "Cvn", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "summer", "sheet": "main",
+      "at_mm": [124.0, 84.0],
+      "role": "decoupling",
+      "purpose": "V- supply bypass cap (pin 4). DUAL-RAIL: V- is its own negative rail, so it gets a decap + PWR_FLAG." }
+  ],
+  "nets": [
+    { "name": "V1",   "nodes": [["Rin1", "1"]] },
+    { "name": "V2",   "nodes": [["Rin2", "1"]] },
+    { "name": "V3",   "nodes": [["Rin3", "1"]] },
+    { "name": "NINV", "nodes": [["Rin1", "2"], ["Rin2", "2"], ["Rin3", "2"], ["U1", "2"], ["Rf", "1"]] },
+    { "name": "OUT",  "nodes": [["U1", "1"], ["Rf", "2"]] },
+    { "name": "GND",  "nodes": [["U1", "3"], ["Cvp", "2"], ["Cvn", "2"]] },
+    { "name": "V+",   "nodes": [["U1", "8"], ["Cvp", "1"]] },
+    { "name": "V-",   "nodes": [["U1", "4"], ["Cvn", "1"]] }
+  ]
+}

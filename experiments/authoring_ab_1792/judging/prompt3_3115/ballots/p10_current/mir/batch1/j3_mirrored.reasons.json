@@ -1,0 +1,3 @@
+{
+ "b1_pair_01": "Both appear fully routed with similar 4-layer stackups and edge connectors, but LEFT is noticeably more compact with shorter tracks between the USB/regulators and the RP2040, whereas RIGHT spreads parts over a larger board with long diagonal bottom-layer runs and more scattered vias."
+}

@@ -1,0 +1,276 @@
+{
+  "part_number": "STM32L412K8U",
+  "package_family": "WLCSP-36",
+  "pin_count": 36,
+  "body_mm": {
+    "width": 2.612,
+    "length": 2.612,
+    "height": 0.525
+  },
+  "pitch_mm": "TODO",
+  "pads": null,
+  "exposed_pad": null,
+  "ball_grid": {
+    "rows": "A-F",
+    "cols": "1-6",
+    "pitch_mm": 0.4,
+    "ball_diameter_mm": 0.25,
+    "depopulated_balls": []
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "2",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "3",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "4",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "5",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "6",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "7",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "8",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "9",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "10",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "11",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "12",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "13",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "14",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "15",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "16",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "17",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "18",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "19",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "20",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "21",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "22",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "23",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "24",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "25",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "26",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "27",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "28",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "29",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "30",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "31",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "32",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "33",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "34",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "35",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "36",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    }
+  ],
+  "source_citations": [],
+  "notes": ""
+}

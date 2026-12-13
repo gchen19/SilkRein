@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>~/SilkRoute/experiments/arm_e_1814/runs/test/one_air_max_root_blk6/build_v4a/one_air_max_root_blk6.kicad_sch</source>
+    <date>2026-10-05T10:04:21</date>
+    <tool>Eeschema 10.0.0</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title/>
+        <company/>
+        <rev/>
+        <date/>
+        <source>one_air_max_root_blk6.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="C8">
+      <value>10nF</value>
+      <footprint>easyeda2kicad:C0402</footprint>
+      <fields>
+        <field name="Role">filter</field>
+        <field name="Subsystem">watchdog_timer</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CC0402KRX7R6BB103" description=""/>
+      <property name="Role" value="filter"/>
+      <property name="Subsystem" value="watchdog_timer"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_v4a/one_air_max_root_blk6.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>dddf7991-b1ea-5013-83d9-77fd2053ad81</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C9">
+      <value>0.1uF</value>
+      <footprint>easyeda2kicad:C0402</footprint>
+      <fields>
+        <field name="Role">filter</field>
+        <field name="Subsystem">watchdog_timer</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CC0402KRX7R6BB104" description=""/>
+      <property name="Role" value="filter"/>
+      <property name="Subsystem" value="watchdog_timer"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_v4a/one_air_max_root_blk6.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d53c069c-184e-5fe2-9c36-ae5d0d279bfa</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C67">
+      <value>500pF</value>
+      <footprint>easyeda2kicad:C0603</footprint>
+      <fields>
+        <field name="Role">filter</field>
+        <field name="Subsystem">watchdog_timer</field>
+        <field name="Footprint">easyeda2kicad:C0603</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="0603B501K500NT" description=""/>
+      <property name="Role" value="filter"/>
+      <property name="Subsystem" value="watchdog_timer"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_v4a/one_air_max_root_blk6.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>cdf7cecf-af07-54e5-ba8b-29fcb882cc2a</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C70">
+      <value>0.1uF</value>
+      <footprint>easyeda2kicad:C0402</footprint>
+      <fields>
+        <field name="Role">filter</field>
+        <field name="Subsystem">watchdog_timer</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CC0402KRX7R6BB104" description=""/>
+      <property name="Role" value="filter"/>
+      <property name="Subsystem" value="watchdog_timer"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_v4a/one_air_max_root_blk6.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>674c1ed1-8c5d-50a6-ba44-ac700ccd381d</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R5">
+      <value>10K</value>
+      <footprint>easyeda2kicad:R0402</footprint>
+      <fields>
+        <field name="Subsystem">watchdog_timer</field>
+        <field name="Footprint">easyeda2kicad:R0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="RC0402FR-0710KL" description=""/>
+      <property name="Subsystem" value="watchdog_timer"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_v4a/one_air_max_root_blk6.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>9832678d-2244-5b6b-bc32-0de5aad5e9ec</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R6">
+      <value>100K</value>
+      <footprint>easyeda2kicad:R0402</footprint>
+      <fields>
+        <field name="Subsystem">watchdog_timer</field>
+        <field name="Footprint">easyeda2kicad:R0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="RC0402FR-07100KL" description=""/>
+      <property name="Subsystem" value="watchdog_timer"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_v4a/one_air_max_root_blk6.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>f4ee6da9-21bc-57d4-a19f-b8e89a8c8ec9</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R7">
+      <value>51K</value>
+      <footprint>easyeda2kicad:R0402</footprint>
+      <fields>
+        <field name="Subsystem">watchdog_timer</field>
+        <field name="Footprint">easyeda2kicad:R0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="RC0402FR-0751KL" description=""/>
+      <property name="Subsystem" value="watchdog_timer"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_v4a/one_air_max_root_blk6.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a6cf5eca-7e7c-5c1c-8501-996f700ff371</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="SW1">
+      <value>TS-1096-A1B2-D2</value>
+      <footprint>easyeda2kicad:KEY-TH_TS-1096-A1B2-D2</footprint>
+      <fields>
+        <field name="Subsystem">watchdog_timer</field>
+        <field name="Footprint">easyeda2kicad:KEY-TH_TS-1096-A1B2-D2</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="TS-1096-A1B2-D2" description=""/>
+      <property name="Subsystem" value="watchdog_timer"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_v4a/one_air_max_root_blk6.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>208d1f63-0f57-5597-901b-1766c4e50bb3</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="3"/>
+            <pin num="2"/>
+            <pin num="4"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="TP9">
+      <value>T_PG</value>
+      <footprint>TestPoint:TestPoint_Pad_D1.5mm</footprint>
+      <fields>
+        <field name="Subsystem">watchdog_timer</field>
+        <field name="Footprint">TestPoint:TestPoint_Pad_D1.5mm</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector" part="TestPoint" description="test point"/>
+      <property name="Subsystem" value="watchdog_timer"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_v4a/one_air_max_root_blk6.kicad_sch"/>
+      <property name="ki_keywords" value="test point tp"/>
+      <property name="ki_fp_filters" value="Pin* Test*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>804719cb-237b-5316-b468-ce231a661b99</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U3">
+      <value>TPL5010DDCR</value>
+      <footprint>easyeda2kicad:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR</footprint>
+      <fields>
+        <field name="Subsystem">watchdog_timer</field>
+        <field name="Footprint">easyeda2kicad:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="TPL5010DDCR" description=""/>
+      <property name="Subsystem" value="watchdog_timer"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build_v4a/one_air_max_root_blk6.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>7cd95b37-9f51-5147-bd41-153206de7721</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="3"/>
+            <pin num="2"/>
+            <pin num="6"/>
+            <pin num="5"/>
+            <pin num="4"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="Connector" part="TestPoint">
+      <description>test point</description>
+      <footprints>
+        <fp>Pin*</fp>
+        <fp>Test*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">TP</field>
+        <field name="Value">TestPoint</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">test point</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="0603B501K500NT">
+      <docs>https://lcsc.com/product-detail/Multilayer-Ceramic-Capacitors-MLCC-SMD-SMT_500pF-501-10-50V_C1624.html</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">0603B501K500NT</field>
+        <field name="Footprint">easyeda2kicad:C0603</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Multilayer-Ceramic-Capacitors-MLCC-SMD-SMT_500pF-501-10-50V_C1624.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C1624</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="input"/>
+        <pin num="2" name="2" type="input"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="CC0402KRX7R6BB103">
+      <docs>https://lcsc.com/product-detail/presales_YAGEO-CC0402KRX7R6BB103_C541371.html</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CC0402KRX7R6BB103</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/presales_YAGEO-CC0402KRX7R6BB103_C541371.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C541371</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="CC0402KRX7R6BB104">
+      <docs>https://lcsc.com/product-detail/Others_YAGEO-CC0402KRX7R6BB104_C309458.html</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CC0402KRX7R6BB104</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Others_YAGEO-CC0402KRX7R6BB104_C309458.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C309458</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="RC0402FR-07100KL">
+      <docs>https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_100KR-1003-1_C60491.html</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">RC0402FR-07100KL</field>
+        <field name="Footprint">easyeda2kicad:R0402</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_100KR-1003-1_C60491.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C60491</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="input"/>
+        <pin num="2" name="2" type="input"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="RC0402FR-0710KL">
+      <docs>https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_10KR-1002-1_C60490.html</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">RC0402FR-0710KL</field>
+        <field name="Footprint">easyeda2kicad:R0402</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_10KR-1002-1_C60490.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C60490</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="input"/>
+        <pin num="2" name="2" type="input"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="RC0402FR-0751KL">
+      <docs>https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_51KR-5102-1_C107229.html</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">RC0402FR-0751KL</field>
+        <field name="Footprint">easyeda2kicad:R0402</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_51KR-5102-1_C107229.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C107229</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="input"/>
+        <pin num="2" name="2" type="input"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="TPL5010DDCR">
+      <docs>https://lcsc.com/product-detail/Timer_Texas-Instruments-Texas-Instruments-TPL5010DDCR_C473912.html</docs>
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">TPL5010DDCR</field>
+        <field name="Footprint">easyeda2kicad:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Timer_Texas-Instruments-Texas-Instruments-TPL5010DDCR_C473912.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C473912</field>
+      </fields>
+      <pins>
+        <pin num="1" name="VDD" type="unspecified"/>
+        <pin num="2" name="GND" type="unspecified"/>
+        <pin num="3" name="DELAY/M_RST" type="unspecified"/>
+        <pin num="4" name="DONE" type="unspecified"/>
+        <pin num="5" name="WAKE" type="unspecified"/>
+        <pin num="6" name="RSTn" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="TS-1096-A1B2-D2">
+      <docs>https://lcsc.com/product-detail/Tactile-Switches_Yuandi-TS-1096-A1B2-D2_C492993.html</docs>
+      <fields>
+        <field name="Reference">SW</field>
+        <field name="Value">TS-1096-A1B2-D2</field>
+        <field name="Footprint">easyeda2kicad:KEY-TH_TS-1096-A1B2-D2</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Tactile-Switches_Yuandi-TS-1096-A1B2-D2_C492993.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C492993</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+        <pin num="3" name="3" type="unspecified"/>
+        <pin num="4" name="4" type="unspecified"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries>
+    <library logical="Connector">
+      <uri>${KICAD10_SYMBOL_DIR}/Connector.kicad_symdir</uri>
+    </library>
+  </libraries>
+  <nets>
+    <net code="1" name="+3V3" class="Default">
+      <node ref="C70" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="C9" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="R5" pin="2" pinfunction="2_2" pintype="input"/>
+      <node ref="R6" pin="1" pinfunction="1_1" pintype="input"/>
+      <node ref="U3" pin="1" pinfunction="VDD_1" pintype="unspecified"/>
+    </net>
+    <net code="2" name="/WD_RST" class="Default">
+      <node ref="U3" pin="4" pinfunction="DONE_4" pintype="unspecified"/>
+    </net>
+    <net code="3" name="GND" class="Default">
+      <node ref="C67" pin="1" pinfunction="1_1" pintype="input"/>
+      <node ref="C70" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="C8" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="C9" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="R7" pin="1" pinfunction="1_1" pintype="input"/>
+      <node ref="SW1" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="U3" pin="2" pinfunction="GND_2" pintype="unspecified"/>
+    </net>
+    <net code="4" name="Net-(C8-Pad2)" class="Default">
+      <node ref="C8" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="R5" pin="1" pinfunction="1_1" pintype="input"/>
+      <node ref="SW1" pin="1" pinfunction="1_1" pintype="unspecified"/>
+    </net>
+    <net code="5" name="Net-(U3-DELAY/M_RST)" class="Default">
+      <node ref="R7" pin="2" pinfunction="2_2" pintype="input"/>
+      <node ref="U3" pin="3" pinfunction="DELAY/M_RST_3" pintype="unspecified"/>
+    </net>
+    <net code="6" name="Net-(U3-RSTn)" class="Default">
+      <node ref="C67" pin="2" pinfunction="2_2" pintype="input"/>
+      <node ref="R6" pin="2" pinfunction="2_2" pintype="input"/>
+      <node ref="TP9" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="U3" pin="6" pinfunction="RSTn_6" pintype="unspecified"/>
+    </net>
+    <net code="7" name="unconnected-(SW1-Pad3)" class="Default">
+      <node ref="SW1" pin="3" pinfunction="3_3" pintype="unspecified+no_connect"/>
+    </net>
+    <net code="8" name="unconnected-(SW1-Pad4)" class="Default">
+      <node ref="SW1" pin="4" pinfunction="4_4" pintype="unspecified+no_connect"/>
+    </net>
+    <net code="9" name="unconnected-(U3-WAKE-Pad5)" class="Default">
+      <node ref="U3" pin="5" pinfunction="WAKE_5" pintype="unspecified+no_connect"/>
+    </net>
+  </nets>
+</export>

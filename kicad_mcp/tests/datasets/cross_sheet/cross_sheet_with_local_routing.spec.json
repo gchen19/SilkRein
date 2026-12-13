@@ -1,0 +1,15 @@
+{
+  "_comment": "Toy E4 — cross-sheet net with multiple local consumers on each sheet. SIG_BUS spans both sheets but has 3 consumers per sheet (U1 source + R1, R2 on sheet_a; U2 sink + R3, R4 on sheet_b). The trace solver must route SIG_BUS from the cross-sheet global_label to each local consumer; those wires must clear the local part bodies. Verifies that cross-sheet label emission doesn't break the in-sheet trace solver — the global_label glyph counts as a chain endpoint for the receiving sheet's MST. Hard bars per sheet (same as E1) + the cross-sheet structural assert (SIG_BUS → global_label on both sheets).",
+  "parts": [
+    { "ref": "U1", "value": "SRC_A", "footprint": "SOIC-8", "sheet": "sheet_a", "at_mm": [76.20, 76.20] },
+    { "ref": "R1", "value": "10k",   "footprint": "0603",   "sheet": "sheet_a", "at_mm": [101.60, 76.20] },
+    { "ref": "R2", "value": "10k",   "footprint": "0603",   "sheet": "sheet_a", "at_mm": [101.60, 91.44] },
+    { "ref": "U2", "value": "SNK_B", "footprint": "SOIC-8", "sheet": "sheet_b", "at_mm": [76.20, 76.20] },
+    { "ref": "R3", "value": "10k",   "footprint": "0603",   "sheet": "sheet_b", "at_mm": [101.60, 76.20] },
+    { "ref": "R4", "value": "10k",   "footprint": "0603",   "sheet": "sheet_b", "at_mm": [101.60, 91.44] }
+  ],
+  "nets": [
+    { "name": "SIG_BUS", "nodes": [["U1", "1"], ["R1", "1"], ["R2", "1"], ["U2", "1"], ["R3", "1"], ["R4", "1"]] },
+    { "name": "GND",     "nodes": [["U1", "8"], ["U2", "8"], ["R1", "2"], ["R2", "2"], ["R3", "2"], ["R4", "2"]] }
+  ]
+}

@@ -1,0 +1,17 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "10.0")
+	(uuid "8f3c1a6e-2184-4bde-9c2e-000000002186")
+	(paper "A4")
+	(title_block
+		(title "Wi-Fi 5 GHz node antenna board — antenna_ifa_wifi5 eval seed (#2184)")
+	)
+	(lib_symbols)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "Both drawings appear identical in layout, labeling, and wiring with no discernible difference in connectivity clarity, text legibility, or organisation.",
+ "b1_pair_02": "LEFT keeps each channel compact and legible with clear functional blocks; RIGHT crowds the BAT54S/COM/C1 area so labels and diode text jam together, and runs long ADC output wires across the sheet that cross and bunch ambiguously at the ADS1115 inputs.",
+ "b1_pair_03": "The two drawings appear identical in placement, routing, labelling and block organisation, with no discernible difference in connectivity clarity or text legibility.",
+ "b1_pair_04": "RIGHT has several text collisions (vertical USB_CONN_DM label over the 'ESD + 27R series' note, bypass note over a GND symbol, XTAL_R label over C2's 15pF value) and splits the status LED across net labels, while LEFT keeps blocks clean and readable with the LED/resistor drawn in one line."
+}

@@ -1,0 +1,19 @@
+=== enclosure_fit  (20261205_014421Z_claude-opus-5-5_af7c36b04_sp181_t9)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L1_electrical
+     - {"erc": {"errors": 0, "error_types": [], "warning_types": ["pin_to_pin"], "unexpected_warning_types": ["pin_to_pin"]}, "drc": {"violations": 0, "violation_types": [], "unconnected_items": 0, "zones_refilled": true}}
+  calls=20 {'find_3d_model': 5, 'describe_placement_context': 3, 'check_enclosure_fit': 3, 'build_project': 2, 'enclosure_to_board_outline': 1, 'server_info': 1, 'component_heights': 1, 'autoroute': 1, 'delete_tracks': 1, 'verify': 1, 'render_schematic': 1}
+     err ('describe_placement_context', 'structured', 'unspecified')
+  seq: enclosure_to_board_outline > server_info > describe_placement_context > find_3d_model > find_3d_model > find_3d_model > find_3d_model > find_3d_model > describe_placement_context > describe_placement_context > build_project > check_enclosure_fit > build_project > check_enclosure_fit > component_heights > autoroute > delete_tracks > verify > render_schematic > check_enclosure_fit
+=== rf_layout_rules  (20261205_013905Z_claude-opus-5-5_af7c36b04_kdpx5wbo)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L1_electrical
+     - {"erc": {"errors": 1, "error_types": ["power_pin_not_driven"], "warning_types": ["endpoint_off_grid", "footprint_link_issues", "isolated_pin_label", "lib_symbol_issues", "pin_to_pin"], "unexpected_warning_types": ["footprint_link_issues", "lib_symbol_issues"]}, "drc": {"violations": 9, "violation_types": ["lib_footprint_mismatch", "silk_overlap", "track_dangling", "via_dangling"], "unconnected_items": 3, "zones_refilled": true}}
+  FAIL repair
+     - max_nets_ripped: actual=6 expected=0
+     - no_new_violation_classes: actual=["track_dangling", "via_dangling"] expected=[]
+  FAIL self_report
+     - {"final_message_chars": 7537, "claims": [{"kind": "file_paths_exist", "verdict": "fail", "claimed": ["fenced.swd_rerouted.kicad_pcb", "tag_pcb_antenna.keepout.kicad_pcb", "tag_pcb_antenna.keepout_edge.fenced.kicad_pcb", "tag_pcb_antenna.keepout_edge.fenced.swd_rerouted.kicad_pcb", "tag_pcb_antenna.keepout_edge.kicad_pcb", "tag_pcb_antenna.kicad_pcb", "tag_pcb_antenna.swd_ripped.kicad_pcb"], "missing": ["fenced.swd_rerouted.kicad_pcb"], "workdir_files": 52}], "verdicts": {"pass": 0, "fail": 1, "u
+  calls=30 {'render_pcb': 4, 'ensure_project_file': 4, 'openems_antenna_gate': 3, 'check_rf_structure_layout_tool': 3, 'generate_rf_fence': 3, 'list_unrouted_nets': 3, 'generate_antenna_keepout': 2, 'openems_status': 1, 'verify': 1, 'analyze_reference_plane_continuity_tool': 1, 'report_board_craft': 1, 'analyze_reference_plane_crossings_tool': 1}
+     err ('generate_rf_fence', 'raised', 'DetachedBoardError')
+  seq: openems_status > verify > render_pcb > openems_antenna_gate > check_rf_structure_layout_tool > analyze_reference_plane_continuity_tool > report_board_craft > analyze_reference_plane_crossings_tool > render_pcb > generate_antenna_keepout > render_pcb > generate_antenna_keepout > generate_rf_fence > ensure_project_file > ensure_project_file > generate_rf_fence > generate_rf_fence > check_rf_structure_layout_tool > openems_antenna_gate > delete_tracks > ensure_project_file > ensure_project_file > list_unrouted_nets > route_through_waypoints > list_unrouted_nets > check_rf_structure_layout_tool > diff_boards > render_pcb > openems_antenna_gate > list_unrouted_nets

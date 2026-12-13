@@ -1,0 +1,22 @@
+fixture,tier,kind,area_mm2,description
+instrumentation_amp,hard,label_over_annotation,0.3538,a wire is drawn THROUGH annotation '[Value] 10k' (strikes through 100% of its glyphs; 0.35 mm²)
+lm2662,hard,label_over_annotation,0.4468,a wire is drawn THROUGH annotation '[Value] 10uF' (strikes through 100% of its glyphs; 0.45 mm²)
+opamp_difference,hard,label_over_annotation,0.3538,a wire is drawn THROUGH annotation '[Value] 10k' (strikes through 100% of its glyphs; 0.35 mm²)
+tps546c25,hard,label_over_annotation,0.3538,a wire is drawn THROUGH annotation '[Value] 1uF' (strikes through 100% of its glyphs; 0.35 mm²)
+bjt_current_mirror,soft,wire_crosses_annotation_band,0.1588,"a wire crosses annotation '[Value] MMBT3904' at right angles (98% of the glyph band, one character column; 0.16 mm²)"
+bq25622,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 10uF' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+bq25622,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 10k' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+bq25622_charger,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 10K' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+bus_with_third_consumer,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 100nF' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+diff_pair_mirror,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 100nF' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+flasher_astable,soft,wire_crosses_annotation_band,0.1588,"a wire crosses annotation '[Value] MMBT3904' at right angles (100% of the glyph band, one character column; 0.16 mm²)"
+four_sided_chip,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 100nF' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+lt3045,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 100k' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+mcu_dec_bank,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 100nF' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+opamp_noninverting,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 100nF' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+push_pull_output,soft,wire_crosses_annotation_band,0.1588,"a wire crosses annotation '[Value] 2N3904' at right angles (100% of the glyph band, one character column; 0.16 mm²)"
+push_pull_output,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 2N3906' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+rc_snubber,soft,wire_crosses_annotation_band,0.1563,"a wire crosses annotation '[Value] 2N7002' at right angles (100% of the glyph band, one character column; 0.16 mm²)"
+signal_bus_crossing,soft,wire_crosses_annotation_band,0.1697,"a wire crosses annotation '[Value] 100nF' at right angles (100% of the glyph band, one character column; 0.17 mm²)"
+source_follower,soft,wire_crosses_annotation_band,0.1563,"a wire crosses annotation '[Value] BSS138' at right angles (100% of the glyph band, one character column; 0.16 mm²)"
+timer_555_pwm,soft,wire_crosses_annotation_band,0.1309,"a wire crosses annotation '[Value] NE555' at right angles (91% of the glyph band, one character column; 0.13 mm²)"

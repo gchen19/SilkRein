@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "The two layouts appear essentially identical in placement, routing on all four layers, and via usage; no meaningful difference is discernible.",
+ "b1_pair_02": "The two layouts are essentially identical in placement, routing on all four layers, via count and silkscreen; no meaningful functional or quality difference is visible.",
+ "b1_pair_03": "Both layouts appear identical in placement, routing on all four copper layers, and via usage; no discernible difference in functionality, electrical quality, or craft.",
+ "b1_pair_04": "The two layouts are otherwise identical, but RIGHT pushes several signal traces onto the inner plane layers (visible as olive/thin lines in In1/In2 and the front view), slicing the ground/power planes near the MCU and ADC, while LEFT keeps the planes solid and routes everything on the outer layers.",
+ "b1_pair_05": "Both layouts appear identical in placement, routing on all four copper layers, and via usage; no discernible functional or quality difference.",
+ "b1_pair_06": "Both sides show the same placement, identical routing on F.Cu, both inner layers and B.Cu, with no discernible difference in connectivity or craft.",
+ "b1_pair_07": "The two layouts are otherwise identical, but LEFT's In1.Cu inner layer is empty (pour unfilled, only via annuli), leaving any nets relying on that plane unconnected and wasting a layer, whereas RIGHT has a solid filled inner plane giving a proper ground return under the dense MCU and analog routing.",
+ "b1_pair_08": "The layouts are otherwise identical, but LEFT's In1.Cu ground plane has a stray horizontal slot cut into it near the MCU/crystal region, splitting the return path; RIGHT's inner plane is intact.",
+ "b1_pair_09": "Both sides appear to be the same layout with identical placement, routing on all four copper layers, and via patterns; no discernible difference.",
+ "b1_pair_10": "The two layouts appear identical in placement, routing on every copper layer, and via usage; no discernible difference in function, electrical quality, or craft.",
+ "b1_pair_11": "The two layouts appear identical in placement, routing on all four copper layers, and via usage; no meaningful difference is visible.",
+ "b1_pair_12": "Both sides appear identical in placement, routing on all four copper layers, and silkscreen; no discernible difference in function, electrical layout, or craft.",
+ "b1_pair_13": "The layouts are otherwise identical, but LEFT keeps the 12 MHz crystal and its 15pF load caps tight against the MCU, whereas RIGHT moves the crystal further down the board with longer oscillator traces."
+}

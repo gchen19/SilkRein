@@ -1,0 +1,4 @@
+{
+ "b1_pair_19": "Both drawings show the same J1 connector, the same ANT label on pin 2 and an equivalent short wire on pin 1, so neither communicates the circuit better.",
+ "b1_pair_21": "The two drawings are nearly identical. RIGHT links the crystal and its resistor/capacitor with an extra XTAL_R net label, where LEFT draws a short direct wire, so LEFT's crystal circuit is a little clearer."
+}

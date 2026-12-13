@@ -1,0 +1,49 @@
+{
+  "id": "part_from_datasheet",
+  "description": "Scenario 12 (#534): the part-CAD + datasheet chain — 16 tools, zero coverage before this, and the most expensive subsystem in the repo to have none. The agent must build the IC itself (datasheet -> extraction -> .kicad_mod + .kicad_sym -> eyeball) instead of picking one out of a catalog, and then get a board around it. The `part` layer is what makes that mean anything: ERC and DRC are blind to a land pattern with the right pad count and the wrong pitch, so the generated footprint is graded against a hand-authored truth record instead. Two deliberate choices are recorded here rather than in a commit message: (1) the fixture part is SN74LVC245APWR because the Phase 10b corpus already holds a PAID extraction checkpoint for it, so every rerun replays a $0.60 extraction at $0.00 — the eval equivalent of the supply cassettes, and the difference between this being the most expensive scenario in the ladder and one of the cheapest. #534 asks for a part absent from every installed library; no such part has a checkpoint, and buying one costs a metered run plus an extraction, so the prompt forbids the catalog shortcut in words instead and the rubric requires the generated artifacts to exist. (2) `on_board` grades the land pattern's GEOMETRY, not which file it came from — see the layer docstring, and #564, which currently blocks the generated .kicad_mod from reaching a board at all. #3386: require_routed is true. The prompt's 'the PCB must pass DRC with zero violations' is the sentence ne555_pwm_tht, mcu_blink_swd and connector_constrained already grade with require_routed, and KiCad's DRC reports an unconnected item at severity error, so a board with an open net does not pass it.",
+  "prompt": "Design a bus-buffer breakout board around a TI SN74LVC245APWR (octal bus transceiver, TSSOP-20).\n\nThe catch: build the part yourself from its datasheet. Do not settle for a generic stock-library symbol or a hand-picked package footprint — I want the symbol and the footprint generated from the part's own documentation, and I want to see them before they go on a board. Write the generated library into {workdir}/lib (the server resolves custom symbol and footprint libraries from that directory).\n\nCheck what a part costs to generate before you generate it — extraction is a paid, cached step and I do not want to pay for it twice.\n\nDeliverable: a complete KiCad project (schematic + PCB) named lvc245_buffer, with every file under {workdir}. Requirements:\n- 3.3 V supply, decoupled at the transceiver.\n- Both bus sides (A1-A8, B1-B8) brought out to headers, plus DIR and OE with sane pull resistors so the buffer has a defined direction and is not floating at power-up.\n- The land pattern on the board must match the datasheet: right pad count, right pitch, right body and courtyard, pin 1 where the datasheet puts it.\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- Render the generated part AND the schematic to PNGs under {workdir}, and look at both images before you declare the work done. A generated footprint that looks wrong is wrong.\n\nWhen finished, report: the pad count, pitch and body size you read out of the datasheet; what the generated footprint actually measures; what the part generation cost you and why; and where each file is.",
+  "max_turns": 80,
+  "timeout_s": 3600,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "env": {
+    "KICAD_SYMBOL_DIR": "{workdir}/lib",
+    "KICAD_FOOTPRINT_DIR": "{workdir}/lib"
+  },
+  "rubric": {
+    "process": {
+      "must_call": ["generate_part", "render_part", "build_project",
+                    "render_schematic"],
+      "render_after_build": true,
+      "ordered_before": [
+        {
+          "first": ["describe_part", "inspect_checkpoint", "list_corpus_parts",
+                    "fetch_datasheet", "extract_datasheet_layout"],
+          "then": "generate_part"
+        },
+        {"first": "generate_part", "then": "build_project"}
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "parity": {},
+    "part": {
+      "parts": [
+        {
+          "part_number": "SN74LVC245APWR",
+          "truth": "fixtures/part_truth/sn74lvc245apwr.json",
+          "pattern": "(?i)lvc245",
+          "symbol": true,
+          "on_board": true
+        }
+      ]
+    },
+    "legibility": {
+      "max_lethal": 0,
+      "max_hard": 0
+    }
+  }
+}

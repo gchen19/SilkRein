@@ -1,0 +1,8 @@
+{
+  "combo": {
+    "decap_anchor": true,
+    "port_labels": true,
+    "power_avoid_wires": true,
+    "power_glyph_avoid_pierce": true
+  }
+}

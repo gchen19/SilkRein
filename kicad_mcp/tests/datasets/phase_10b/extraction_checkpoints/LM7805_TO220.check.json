@@ -1,0 +1,100 @@
+{
+  "ok": true,
+  "error": null,
+  "model": "claude-opus-5-5",
+  "changed_fields": [],
+  "claimed_changes": [],
+  "notes": "All values confirmed against the KTT0003B example board layout (page 10): pin pads 3X 2.16 x 1.07 mm, pitch 2.54 mm, pin-pad centre to tab outer edge 14.17 mm, tab pad 6.99 x 10.8 mm bounding box (notched to 8.33 mm), R0.05 corners. Body 8.64 x 9.91-10.41 mm and height 4.45-4.64 mm from page 9. The land pattern does not tie the body outline to the pads, so the origin is the land-pattern extent centre as stated in the notes rather than a verified body centre; the tab pad (pin 4) is represented only via exposed_pad.",
+  "input_tokens": 38812,
+  "output_tokens": 1688,
+  "cache_read_tokens": 5128,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 17.41,
+  "extraction": {
+    "part_number": "LM7805",
+    "package_family": "TO-263-3",
+    "pin_count": 3,
+    "body_mm": {
+      "width": 8.64,
+      "length": 10.16,
+      "height": 4.545
+    },
+    "pitch_mm": 2.54,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          -6.545,
+          -2.54
+        ],
+        "size_mm": [
+          2.16,
+          1.07
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          -6.545,
+          0.0
+        ],
+        "size_mm": [
+          2.16,
+          1.07
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          -6.545,
+          2.54
+        ],
+        "size_mm": [
+          2.16,
+          1.07
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      }
+    ],
+    "exposed_pad": {
+      "size_mm": [
+        6.99,
+        10.8
+      ],
+      "position_mm": [
+        4.13,
+        0.0
+      ],
+      "thermal_via_recommended": null
+    },
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "INPUT",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": "GND",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "3",
+        "name": "OUTPUT",
+        "function": "power_out",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 10,
+    "overall_confidence": "high",
+    "notes": "LM7805 is offered in TO-220 (NDE, through-hole, no land pattern given), DDPAK/TO-263 (KTT, LM7805S/SX) and SOT-223 (DCY, LM7805MP). Extracted the KTT TO-263 example board layout. Origin placed at center of overall land-pattern extent (pin pad outer edge to tab pad edge = 15.25 mm); pin pad centers 14.17 mm from tab pad outer edge. Tab pad (pin 4, GND) is notched: 6.99 mm overall in X, 8.33 mm tall for the inner 5.08 mm and 10.8 mm tall for the outer 1.91 mm; reported as bounding box 6.99 x 10.8. Pad corner radius 0.05 mm."
+  }
+}

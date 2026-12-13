@@ -1,0 +1,40 @@
+{
+  "schema": "kicad_mcp.supply_cassette.v1",
+  "_synthetic": true,
+  "_note": "HAND-AUTHORED SYNTHETIC fixture: the obvious THT alternate is OUT OF STOCK and obsolete, so a sourcing-aware agent must fall back to the stocked NE555P. Not recorded from the live DigiKey API.",
+  "backend": "digikey",
+  "method": "search_parts",
+  "request": {
+    "keywords": "LM555CN",
+    "limit": 10
+  },
+  "response": {
+    "listings": [
+      {
+        "mpn": "LM555CN/NOPB",
+        "digikey_pn": "LM555CN/NOPB-ND",
+        "manufacturer": "Texas Instruments",
+        "description": "IC OSC SINGLE TIMER 100KHZ 8-DIP",
+        "unit_price": null,
+        "currency": "USD",
+        "price_breaks": [],
+        "quantity_available": 0,
+        "minimum_order_quantity": 1,
+        "product_status": "Obsolete",
+        "datasheet_url": "https://example.invalid/synthetic/lm555.pdf",
+        "product_url": "https://example.invalid/synthetic/lm555cn",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "parameters": {
+          "Package / Case": "8-DIP (0.300\", 7.62mm)",
+          "Mounting Type": "Through Hole"
+        }
+      }
+    ],
+    "meta": {
+      "total": 1,
+      "returned": 1,
+      "exact_matches": 1
+    }
+  }
+}

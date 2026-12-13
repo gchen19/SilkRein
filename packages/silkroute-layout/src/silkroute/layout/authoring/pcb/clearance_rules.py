@@ -1,0 +1,113 @@
+"""SR-2031 — the copper clearance KiCad DRC will hold two pads to.
+
+The placer's legality verdict (:mod:`outline_fit`) judged pad contact only —
+two pads touching or sharing copper (SR-2009) — because that needs no rules. Two
+pads of different nets that are APART but closer than the board's clearance
+rule are a KiCad ``clearance`` error too (measured: two pad-only ``"0603"``
+parts with pads of two nets 0.1 mm apart, ``clearance 0.1500 mm; actual
+0.1000 mm`` x 2), and judging that needs the rule: the board's per-net-class
+``clearance`` from the project's ``net_settings``.
+
+What KiCad does with them, and what is done here:
+
+* a net's class is the first ``netclass_patterns`` entry that matches it
+  (literal name or ``fnmatch`` wildcard — the emitter writes literal names),
+  else ``Default``; a pad in no net is ``Default`` too;
+* two items of two nets (or of none) must be ``max(clearance of the one's
+  class, of the other's)`` apart — and at least the board's
+  ``design_settings.rules.min_clearance`` (KiCad's default for that is 0);
+* with no ``net_settings`` at all KiCad's own ``Default`` is 0.2 mm.
+
+Not modelled: custom ``.kicad_dru`` rules (isolation / crosstalk spacing), and a
+pad's or footprint's local clearance override — the emitter writes neither on a
+catalog pad.
+"""
+from __future__ import annotations
+
+import fnmatch
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# KiCad's built-in ``Default`` net class clearance — what DRC uses when the
+# project declares no net classes (or there is no project file).
+KICAD_DEFAULT_CLEARANCE_MM = 0.2
+
+
+@dataclass(frozen=True)
+class ClearanceRules:
+    """``classes`` maps a net-class name to its clearance (mm); ``patterns`` is
+    ``((net pattern, class name), ...)`` in file order; ``min_clearance`` the
+    board-wide floor. ``source`` says where the numbers came from:
+    ``"project"`` (a ``.kicad_pro`` on disk), ``"build"`` (the net settings the
+    build is about to write) or ``"kicad_default"``."""
+    classes: dict = field(default_factory=lambda: {"Default": KICAD_DEFAULT_CLEARANCE_MM})
+    patterns: tuple = ()
+    min_clearance: float = 0.0
+    source: str = "kicad_default"
+
+    def for_net(self, net: str | None) -> float:
+        """The clearance of ``net``'s class (``None`` — a pad in no net — is
+        ``Default``)."""
+        if net is not None:
+            for pattern, cname in self.patterns:
+                if cname in self.classes and (
+                        pattern == net or fnmatch.fnmatchcase(net, pattern)):
+                    return self.classes[cname]
+        return self.classes.get("Default", KICAD_DEFAULT_CLEARANCE_MM)
+
+    def between(self, net_a: str | None, net_b: str | None) -> float:
+        """What two copper items of ``net_a`` / ``net_b`` (different nets, or
+        either in none) must be apart."""
+        return max(self.for_net(net_a), self.for_net(net_b), self.min_clearance)
+
+    def to_dict(self) -> dict:
+        return {"source": self.source, "min_clearance_mm": self.min_clearance,
+                "classes": dict(self.classes),
+                "patterns": [list(p) for p in self.patterns]}
+
+
+def from_net_settings(net_settings: dict | None, design_rules: dict | None = None,
+                      *, source: str) -> ClearanceRules:
+    """Rules from a ``.kicad_pro``'s ``net_settings`` block and its
+    ``board.design_settings.rules`` (either may be ``None``)."""
+    classes = {"Default": KICAD_DEFAULT_CLEARANCE_MM}
+    ns = net_settings or {}
+    for cls in ns.get("classes") or []:
+        name = cls.get("name")
+        if name and cls.get("clearance") is not None:
+            classes[name] = float(cls["clearance"])
+    patterns = [(str(p["pattern"]), str(p["netclass"]))
+                for p in ns.get("netclass_patterns") or []
+                if p.get("pattern") and p.get("netclass")]
+    min_clr = float((design_rules or {}).get("min_clearance") or 0.0)
+    return ClearanceRules(classes=classes, patterns=tuple(patterns),
+                          min_clearance=min_clr,
+                          source=source if net_settings or design_rules else "kicad_default")
+
+
+def from_project(pro_path: Path | str) -> ClearanceRules | None:
+    """Rules from the ``.kicad_pro`` at ``pro_path``; ``None`` when it is
+    missing or not JSON."""
+    try:
+        data = json.loads(Path(pro_path).read_text())
+    except (OSError, ValueError):
+        return None
+    rules = ((data.get("board") or {}).get("design_settings") or {}).get("rules")
+    return from_net_settings(data.get("net_settings"), rules, source="project")
+
+
+def for_board(pcb_path: Path | str, circuit=None, *, will_emit_project: bool = True
+              ) -> ClearanceRules:
+    """The rules ``kicad-cli pcb drc`` will hold the board at ``pcb_path`` to:
+    its same-stem ``.kicad_pro`` when there is one; otherwise — the board is
+    being built and its project is not written yet — the net settings
+    ``build_pcb`` writes for ``circuit`` (when ``will_emit_project``); else
+    KiCad's defaults."""
+    got = from_project(Path(pcb_path).with_suffix(".kicad_pro"))
+    if got is not None:
+        return got
+    if will_emit_project and circuit is not None and getattr(circuit, "board", None) is not None:
+        from ..net_settings import _board_net_settings
+        return from_net_settings(_board_net_settings(circuit), source="build")
+    return ClearanceRules()

@@ -1,0 +1,62 @@
+{
+  "structure": "edge-coupled microstrip differential pair, F.Cu over B.Cu ground",
+  "model": "Hammerstad-Jensen microstrip x 2-D boundary-element odd-mode ratio, constant eps_r, lossless",
+  "inputs": {
+    "eps_r": 4.4,
+    "dielectric_height_mm": 0.2,
+    "copper_thickness_mm": 0.035,
+    "trace_width_mm": 0.2,
+    "trace_gap_edge_to_edge_mm": 0.2,
+    "trace_length_mm": 40.0,
+    "port_reference_ohm": 50.0
+  },
+  "known_answer": {
+    "z0_single_ohm": 66.281,
+    "zdiff_ohm": 108.908,
+    "eps_eff": 3.1678,
+    "delay_ps_per_mm": 5.9369,
+    "total_one_way_delay_ps": 237.476,
+    "zdiff_formula": "2*Z0*(Z_odd/Z_single), ratio from analysis.line_models.microstrip_pair_ratio"
+  },
+  "port_convention": {
+    "P1": {
+      "line": "A (DP)",
+      "end": "near (x0)",
+      "at_mm": [
+        5.0,
+        3.8
+      ]
+    },
+    "P2": {
+      "line": "B (DN)",
+      "end": "near (x0)",
+      "at_mm": [
+        5.0,
+        4.2
+      ]
+    },
+    "P3": {
+      "line": "A (DP)",
+      "end": "far  (x1)",
+      "at_mm": [
+        45.0,
+        3.8
+      ]
+    },
+    "P4": {
+      "line": "B (DN)",
+      "end": "far  (x1)",
+      "at_mm": [
+        45.0,
+        4.2
+      ]
+    },
+    "mixed_mode_ordering": "port 1=P1, port 2=P2, port 3=P3, port 4=P4; diff ports d1=P1-P2, d2=P3-P4; common ports c1=(P1+P2)/2, c2=(P3+P4)/2"
+  },
+  "invariants": {
+    "reciprocity": "|Sij| \u2248 |Sji| (dB), max diff < 1 dB",
+    "passivity": "|Sij| \u2264 1 everywhere (no gain)",
+    "mode_conversion": "Sdc/Scd < \u221220 dB for a symmetric pair",
+    "through_path": "|Sdd21| \u2248 0 dB for a matched lossless diff line"
+  }
+}

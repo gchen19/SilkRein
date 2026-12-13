@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "LEFT has long diagonal wires sweeping across the sheet and over parts, overlapping labels, and analog parts scattered far from their op-amps. RIGHT groups the power, MCU and analog sections into clear blocks with short wires and labels sitting next to their parts.",
+ "b1_pair_02": "The two drawings look identical in layout, labelling and wiring. Both share the same flaws, such as labels overlapping around the diodes and the resistors near the ADC, so there is no meaningful difference to judge.",
+ "b1_pair_03": "LEFT has many text collisions (BAT54S values over diode pins, 100nF over R2, 4.7k on C10, net labels over C1 and R4) and scattered pull-ups tied only by labels. RIGHT wires J1 to each amplifier channel and the ADS1115 to the HOST connector and its pull-ups, giving clearer flow with only minor overlaps.",
+ "b1_pair_04": "The two drawings look essentially identical in layout, labels and wiring. Both share the same crowded areas: overlapping USB/ESD labels, stacked GPIO labels and cramped decoupling-capacitor text. Neither shows a meaningful advantage in connectivity, legibility or flow.",
+ "b1_pair_05": "LEFT is the clearer drawing. Its GPIO labels are neatly aligned to the headers, and the USB, regulator, flash and crystal blocks are each kept together. RIGHT has GPIO labels stacked and overlapping beside U1, cramped and overlapping text at U4, R4/R5 and J4, and the regulator and LED moved far from the parts they connect to.",
+ "b1_pair_06": "The two drawings are almost identical. In RIGHT, the USB_CONN_DP labels at the USBLC6 ESD chip run together into one unreadable string, while LEFT keeps them separate and legible."
+}

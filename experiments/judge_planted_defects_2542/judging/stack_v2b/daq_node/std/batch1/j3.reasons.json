@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Both layouts appear to be the same placement and routing on all four copper layers with no discernible functional or quality difference.",
+ "b1_pair_02": "Both sides show the same placement, same four-layer stackup with ground/power inner planes, and essentially identical routing on every layer; no meaningful difference in function, decoupling, or craft is visible.",
+ "b1_pair_03": "Layouts are nearly identical, but RIGHT's bottom-right region (near J4/SWD and ANALOG_IN) shows traces chopped into dashed segments with chains of unnecessary vias, whereas LEFT routes the same nets as clean continuous tracks.",
+ "b1_pair_04": "Nearly identical layouts, but RIGHT keeps the In1 ground plane cleaner with fewer signal tracks cut through it (e.g. the RUN/SW2 and left-edge tracks LEFT routes on In1 are moved to signal layers), giving a more solid ground return at essentially the same routing quality.",
+ "b1_pair_05": "Both layouts appear essentially identical in placement, routing, layer usage and via count across all panels, with no discernible functional or quality difference.",
+ "b1_pair_06": "Both boards share identical placement, 4-layer stackup, pour and essentially the same routing; no meaningful difference in function, decoupling, or craft is visible.",
+ "b1_pair_07": "The two layouts are otherwise identical, but RIGHT's In1.Cu has no copper fill at all (only via/pad outlines), so the plane that LEFT provides on that layer (GND or power return for the many decoupling/supply vias) is missing on RIGHT, leaving those nets effectively unrouted; LEFT has both inner planes filled and a solid return path.",
+ "b1_pair_08": "The two layouts are essentially identical except RIGHT has a slot/gap cut in the In1.Cu ground plane right under the MCU area, breaking the solid ground return under the dense signal fan-out, while LEFT keeps the plane continuous.",
+ "b1_pair_09": "Both layouts are the same 4-layer board with identical placement, pours and essentially identical routing on every layer; no meaningful difference in function, decoupling, or craft is visible.",
+ "b1_pair_10": "Both layouts show identical placement, stackup and routing with no discernible difference in connectivity, decoupling, or track quality.",
+ "b1_pair_11": "The two layouts appear essentially identical in placement, routing on all four copper layers, and via usage; no meaningful electrical or craft difference is visible.",
+ "b1_pair_12": "Both layouts share identical placement and essentially the same routing on all four layers (same stackup, same vias, same track topology); only negligible local routing jitter differs, so neither has a meaningful electrical or craft advantage.",
+ "b1_pair_13": "Both layouts are otherwise the same, but RIGHT moves the 12 MHz crystal and its 15 pF caps up tight against the MCU instead of leaving them stranded in the bottom-left corner by SW2 with long tracks, which is the main electrical-quality difference."
+}

@@ -1,0 +1,8 @@
+tag_pcb_antenna.keepout no-refill {'lib_footprint_mismatch': 1, 'silk_overlap': 4} unconnected 1
+tag_pcb_antenna.keepout refill {'lib_footprint_mismatch': 1, 'silk_overlap': 4} unconnected 1
+tag_pcb_antenna.keepout_edge no-refill {'lib_footprint_mismatch': 1, 'silk_overlap': 4} unconnected 1
+tag_pcb_antenna.keepout_edge refill {'lib_footprint_mismatch': 1, 'silk_overlap': 4} unconnected 1
+tag_pcb_antenna.keepout_edge.fenced no-refill {'lib_footprint_mismatch': 1, 'silk_overlap': 4} unconnected 1
+tag_pcb_antenna.keepout_edge.fenced refill {'lib_footprint_mismatch': 1, 'silk_overlap': 4} unconnected 1
+tag_pcb_antenna.keepout_edge.fenced.swd_rerouted no-refill {'via_dangling': 2, 'track_dangling': 2, 'lib_footprint_mismatch': 1, 'silk_overlap': 4} unconnected 3
+tag_pcb_antenna.keepout_edge.fenced.swd_rerouted refill {'via_dangling': 2, 'track_dangling': 2, 'lib_footprint_mismatch': 1, 'silk_overlap': 4} unconnected 3

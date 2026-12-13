@@ -1,0 +1,8 @@
+{
+ "model_id": "claude-fable-5-1",
+ "start_time": "2026-11-02T17:52:13-08:00",
+ "end_time": "2026-11-02T19:41:02-08:00",
+ "interruptions": [
+  "one output-token-limit resume mid-planning (no work lost)"
+ ]
+}

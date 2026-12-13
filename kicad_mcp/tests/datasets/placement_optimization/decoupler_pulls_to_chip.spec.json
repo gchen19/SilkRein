@@ -1,0 +1,10 @@
+{
+  "_comment": "Toy D3 — one SOIC-8 chip + one 0603 'decoupler-like' cap, joined by a single signal net (not VCC/GND on purpose: this fixture isolates the placement metric from power-symbol behaviour). Initial spec places the cap far to the right of the chip's pin 1 (Manhattan distance ≈ 70 mm). The optimizer should drag the cap leftward to land within a couple grids of U1.pin1, slashing the wire length. Expected: total wire mm with use_trace_optimizer=True is < 90% of baseline, optimized cap-to-U1 Manhattan distance < 20 mm, ERC clean.",
+  "parts": [
+    { "ref": "U1", "value": "SRC",  "footprint": "SOIC-8", "at_mm": [60.96, 81.28] },
+    { "ref": "C1", "value": "100n", "footprint": "0603",   "at_mm": [137.16, 81.28] }
+  ],
+  "nets": [
+    { "name": "SIG_DEC", "nodes": [["U1", "1"], ["C1", "1"]] }
+  ]
+}

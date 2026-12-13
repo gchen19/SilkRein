@@ -1,0 +1,47 @@
+{
+  "_comment": "Op-amp integrator (research note opamp_circuits.md Rank 7). U1 is a REAL dual op-amp (Amplifier_Operational:LM358, multi-unit + derived: extends LM2904). Gate A = unit 1 (pin 1=OUT, 2=-IN, 3=+IN); the shared V+/V- supply lives on unit 3 (pin 8=V+, 4=V-). Integrator signature: Rin from the signal net V_IN to -IN (virtual ground), feedback CAPACITOR Cf from OUT back to -IN (the discriminator vs the inverting amp, whose feedback is a resistor), and +IN tied to GND (the reference). The -IN net NINV is exactly {Rin, U1.-IN, Cf}. Vout = -1/(Rin*Cf)*integral(Vin). This fixture is DUAL-RAIL: V+ on a positive rail with bypass cap Cvp, V- on a dedicated NEGATIVE rail (non-ground) with its own bypass cap Cvn -- so the golden exercises the dual-rail PWR_FLAG path (a PWR_FLAG lands on BOTH V+ and V-). The opamp_integrator Primitive keeps KiCad's default gate orientation (+IN-up/-IN-down) and DRAWS the feedback Cf as a wire (NOT a label) on a run below the body back to -IN -- the W1 wire-vs-label win, owned via handled_nets. Pins resolved by ROLE (name/type), never number. GND / V+ / V- are NEVER claimed (left to the power-symbol router).",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LM358",
+      "symbol": "Amplifier_Operational:LM358", "footprint": "SOIC-8",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 90.0],
+      "purpose": "Op-amp wired as an integrator. Gate A (unit 1): pin 1=OUT, 2=-IN, 3=+IN. Supply (unit 3): pin 8=V+, 4=V-. -IN is the virtual ground; +IN is grounded; OUT exits right." },
+
+    { "ref": "Rin", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [94.0, 87.0],
+      "rotation_deg": 90.0,
+      "purpose": "Input resistor: V_IN -> -IN (pin 2 of U1). Sets the integration time constant Rin*Cf." },
+
+    { "ref": "Cf", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [110.0, 76.0],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback CAPACITOR: OUT (pin 1) -> -IN (pin 2). Drawn as a wire on a run below the body, owned in handled_nets. A C (not R) in the feedback slot is the discriminator vs opamp_inverting." },
+
+    { "ref": "Cvp", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [124.0, 96.0],
+      "role": "decoupling",
+      "purpose": "V+ supply bypass cap (pin 8)." },
+
+    { "ref": "Cvn", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [124.0, 84.0],
+      "role": "decoupling",
+      "purpose": "V- supply bypass cap (pin 4). Present because this is a DUAL-rail supply." }
+  ],
+  "nets": [
+    { "name": "V_IN", "nodes": [["Rin", "1"]] },
+    { "name": "NINV", "nodes": [["Rin", "2"], ["U1", "2"], ["Cf", "1"]] },
+    { "name": "OUT",  "nodes": [["U1", "1"], ["Cf", "2"]] },
+    { "name": "GND",  "nodes": [["U1", "3"], ["Cvp", "2"], ["Cvn", "2"]] },
+    { "name": "V+",   "nodes": [["U1", "8"], ["Cvp", "1"]] },
+    { "name": "V-",  "nodes": [["U1", "4"], ["Cvn", "1"]] }
+  ]
+}

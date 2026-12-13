@@ -1,0 +1,24 @@
+head vs old: head wins 3, ties 13, old wins 2 (of 18 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (4): panel false preferences 0; per judge j1 0
+- b1_pair_01 rp2040_min__usb_power_p2 head vs old: panel TIE [j1=TT] — The two drawings are identical in layout, connectivity and label placement, so neither communicates the circuit better.
+- b1_pair_02 rp2040_min__usb_power_p1 head vs old: panel TIE [j1=TT] — The two drawings look identical: same placement, wiring and label positions, including the same overlaps (CC1 over R2, the hierarchical labe
+- b1_pair_03 cs_mixed__sheet_a head vs old: panel TIE [j1=TT] — Both drawings are identical, including the same green wire running down through the SIG_AB label to pin 2, so neither communicates the circu
+- b1_pair_04 cs_two_sheet__sheet_a old vs head: panel TIE [j1=TT] — The two drawings look identical, with the same placement, wiring and labels. Both share the same flaw: the vertical wire runs through the SI
+- b1_pair_05 cs_power_rail__sheet_bb old vs head: panel TIE [j1=RT] — The two drawings are nearly identical. RIGHT places the +3V3 label above its arrow in the conventional position. In LEFT the label sits besi
+- b1_pair_06 rp2040_min__flash_debug_p1 old vs head: panel old [j1=LL] — In RIGHT, the QSPI_SS wire from pin 1 runs vertically through the stack of QSPI_SCLK–SD3 labels, which suggests false connections and obscur
+- b1_pair_07 rp2040_min__mcu_p1 head vs old: panel head [j1=LL] — The two drawings are nearly identical, but LEFT puts each +3V3 name directly above its arrow. In RIGHT the names sit beside the arrows, and 
+- b1_pair_08 cs_mixed__sheet_b old vs head: panel TIE [j1=TT] — The two drawings are identical. Both route the pin-2 wire up through the SIG_AB label body, so they share the same connectivity flaw and nei
+- b1_pair_09 cs_mixed__sheet_a CONTROL: panel TIE [j1=TT]
+- b1_pair_10 cs_local_routing__sheet_a old vs head: panel TIE [j1=TT] — The two drawings look identical: same placement, same wiring and the same label positions. Both share the same flaws, a wire running past R1
+- b1_pair_11 cs_local_routing__sheet_b old vs head: panel TIE [j1=TT] — The two drawings look identical: same placement, wiring and labels. The wire runs over SIG_BUS and past R3 the same way in both, so neither 
+- b1_pair_12 rp2040_min__flash_debug_p3 CONTROL: panel TIE [j1=TT]
+- b1_pair_13 cs_power_rail__sheet_bb CONTROL: panel TIE [j1=TT]
+- b1_pair_14 rp2040_min__usb_power_p3 head vs old: panel TIE [j1=TT] — The two drawings are effectively identical: the same placement, wiring and labels, with no meaningful difference in connectivity, legibility
+- b1_pair_15 rp2040_min__flash_debug_p2 head vs old: panel TIE [j1=TT] — The two drawings look the same: identical placement, wiring and label positions, including the same flaws. In both, the 10k value overlaps t
+- b1_pair_16 cs_power_rail__sheet_aa old vs head: panel head [j1=RR] — The two drawings are nearly identical, but in RIGHT the +3V3 label sits clear above its arrow, whereas in LEFT it crowds against the junctio
+- b1_pair_17 cs_two_sheet__sheet_b head vs old: panel TIE [j1=TT] — The two drawings are essentially identical: the same layout and the same flaw, a vertical wire running through the SIG label near its tip. N
+- b1_pair_18 rp2040_min__mcu_p2 old vs head: panel TIE [j1=TT] — The two drawings look identical: the same XTAL_R label overlapping R1, the same loose label placement, and the same wire routing. Neither on
+- b1_pair_19 rp2040_min__gpio_headers old vs head: panel head [j1=RR] — LEFT stacks every GPIO label directly on top of the connector bodies and pin numbers, leaving the text unreadable and the connections unclea
+- b1_pair_20 rp2040_min__flash_debug_p3 head vs old: panel TIE [j1=TT] — Both drawings are effectively identical: the same 3-pin connector, the same labels, ground symbol and text placement, with no meaningful dif
+- b1_pair_21 cs_power_rail__sheet_cc head vs old: panel old [j1=RR] — The drawings are nearly identical. In LEFT the +3V3 text sits against its own arrow tip, a minor flaw, while RIGHT's label is clear beside t
+- b1_pair_22 cs_two_sheet__sheet_b CONTROL: panel TIE [j1=TT]

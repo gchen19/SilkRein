@@ -1,0 +1,110 @@
+{
+ "ecc83": {
+  "naive": {
+   "legacy": {
+    "verdict": "refused_multi_unit",
+    "refs": [
+     "U1"
+    ]
+   },
+   "sch_gd": {
+    "verdict": "expanded_to_per_unit",
+    "refs": [
+     "U1"
+    ]
+   }
+  },
+  "per_unit": {
+   "legacy": {
+    "verdict": "built",
+    "lex": [
+     5,
+     12,
+     8,
+     19
+    ],
+    "partitions_extra": 0,
+    "partitions_matched": 9,
+    "partitions_total": 9,
+    "erc_error_count": 0,
+    "erc_kinds": {},
+    "note_1547": "2026-09-12 #1547: re-priced, not rebuilt — POWER_SYMBOL×LABEL is now priced (a rail glyph drawn on a foreign net's label text is LETHAL power_glyph_on_label). The identical emit diagnosed with the pre-#1547 scorer reads [4,12,8,18]; the delta is +1 LETHAL, +1 COSMETIC graze. Crops eyeballed: GND apex on the Net-(P1-PM) label @(122,149). HARD 18 -> 12 is pre-existing on the control tree, same as pic_programmer's legacy cell."
+   },
+   "sch_gd": {
+    "verdict": "built",
+    "lex": [
+     0,
+     0,
+     10,
+     6
+    ],
+    "partitions_extra": 0,
+    "partitions_matched": 9,
+    "partitions_total": 9,
+    "erc_error_count": 0,
+    "erc_kinds": {},
+    "note_3140": "2026-12-02 #3140: re-priced, not rebuilt \u2014 the reporter-only split_wire_crossing kind (split_crossing.py, eyeball lens only) adds +2 SOFT: two different-net wire crossings where one wire is drawn as two segments meeting AT the crossing point, @(185.42,74.93) and @(218.44,85.09). Both checked against kicad-cli: a junction dot at either point merges two nets. Emit byte-identical with the reporter on and off (sha 574e79d1407c both arms); the identical sheet diagnosed with the reporter off reads [0,0,8,6] here ([0,1,8,6] before the canary's #2761 wire_along_own_pin exemption).",
+    "note_1870": "2026-10-03 #1870: re-priced, not rebuilt — the caption ruler (detect_wire_through_caption, #1289) joined the EYEBALL/diagnose lens, honest since #1802 (f279e022). The IDENTICAL emit reads [0,0,5,6] on origin/main @d053bdbe (measured, not assumed) and [0,0,6,5] here: +1 SOFT, -1 cosmetic graze. The finding is a wire crossing '[Value] ECC83' at right angles (100% of the glyph band, one character column; 0.1697 mm²) @(165.1,96.52) — the perpendicular class, which #1870 split into its own kind `wire_crosses_annotation_band` (SOFT; `label_over_annotation` now means the strike-through only). The TIER is unchanged by the split, so this cell is the same before and after it — re-measured to confirm, not assumed. Emit byte-identical (test_golden_harness 103 passed).",
+    "note_1605": "2026-10-04 #1605: re-priced, not rebuilt — the reporter-only wire_detour kind (wire_detour.py, eyeball lens only) adds +1 SOFT: a two-terminal run drawn 83.8 mm where the shortest route around the bodies is 53.3 mm (1.57x, +30.5 mm) @(148.59,88.9). Emit unchanged.",
+    "note_2036": "2026-10-09 #2036: re-priced, not rebuilt — the reporter-only wire_across_label_flag kind (wire_across_flag.py, eyeball lens only) adds +1 SOFT: the 'Net-(U1A-G)' global label one_global_label promoted at (53.34,76.2) is drawn across R3's vertical wire, which strikes through its 'G' @(66.04,76.2) (0.254 mm² shared, a sub_threshold_graze before). Crop eyeballed. Emit byte-identical with the reporter on and off (sha 3e017205da2d both arms). The identical sheet diagnosed with the reporter off reads [0,0,7,6]: cosmetic 5 -> 6 had already moved on the base and the first-three-tiers ratchet never surfaced it."
+   }
+  }
+ },
+ "pic_programmer": {
+  "naive": {
+   "legacy": {
+    "verdict": "refused_multi_unit",
+    "refs": [
+     "U2"
+    ]
+   },
+   "sch_gd": {
+    "verdict": "expanded_to_per_unit",
+    "refs": [
+     "U2"
+    ]
+   }
+  },
+  "per_unit": {
+   "legacy": {
+    "verdict": "built",
+    "lex": [
+     29,
+     108,
+     116,
+     111
+    ],
+    "partitions_extra": 0,
+    "partitions_matched": 34,
+    "partitions_total": 34,
+    "erc_error_count": 0,
+    "erc_kinds": {},
+    "note_1547": "2026-09-12 #1547: re-priced, not rebuilt — POWER_SYMBOL×LABEL is now priced (a rail glyph drawn on a foreign net's label text is LETHAL power_glyph_on_label). The identical emit diagnosed with the pre-#1547 scorer reads [24,108,111,110]; the delta is +5 LETHAL, +4 SOFT inter_net_label_overlap (touches), +1 SOFT power_glyph_on_own_net_label. Crops eyeballed: GND apexes on CLOCK-RB6 @(206,215) and pic_sockets_VCC_PIC @(183,86); VCC arrows drawn through Net-(D1-K) @(188,186), Net-(D8-A) @(218,132) and Net-(D11-K) @(116,142). HARD 123 -> 108 and COSMETIC 95 -> 110 are NOT this change: the control tree (origin/main 57c152db) diagnoses the same emit at [24,108,111,110] — the recorded cell was stale-high and the <= ratchet never showed it; recorded at the measured value."
+   },
+   "sch_gd": {
+    "verdict": "built",
+    "note_1534": "2026-09-08 #1534/#1535/#1536: re-priced, not rebuilt — the identical sheet reads [0,3,37,41] with detect_ink_overlaps=False; the +2 HARD are label text printed over part bodies (pic_sockets_VCC_PIC 1.55 mm² on a C, Net-(Q1-B) 6.71 mm² on an R) the pad-strip structural demotion hid, +1 SOFT is a same-net label overlap the cosmetic kind hid",
+    "lex": [
+     3,
+     11,
+     24,
+     35
+    ],
+    "partitions_extra": 0,
+    "partitions_matched": 34,
+    "partitions_total": 34,
+    "erc_error_count": 0,
+    "erc_kinds": {},
+    "levers": {
+     "interior_pin_labels": true
+    },
+    "note_1547": "2026-09-12 #1547: re-priced, not rebuilt — POWER_SYMBOL×LABEL is now priced (a rail glyph drawn on a foreign net's label text is LETHAL power_glyph_on_label). The identical emit diagnosed with the pre-#1547 scorer reads [0,5,38,38]; the delta is +3 LETHAL. Crops eyeballed: two GND triangles with their apexes on the Net-(U4-Vc) label @(311-315,402) and a GND glyph drawn over the tail of Net-(D11-A) @(526,285).",
+    "note_1870": "2026-10-03 #1870: re-priced, not rebuilt. Two separate movements, measured apart. (1) The recorded cell was STALE-HIGH: origin/main @d053bdbe diagnoses the identical emit at [3,4,20,41], not [3,5,38,38] — HARD 5->4 and SOFT 38->20 had already fallen on main and the <= ratchet never surfaced it (same shape as the legacy cells' note_1547). (2) The caption ruler's adoption in the EYEBALL lens then adds +1 SOFT, -1 cosmetic: a wire crossing '[Value] 62K' at right angles (100% of the glyph band, one character column; 0.1697 mm²) @(320.04,317.5) — the perpendicular class, split into `wire_crosses_annotation_band` by #1870. Tier unchanged by the split; re-measured post-split at [3,4,21,40] to confirm. Recorded at the measured value so the ratchet carries main's improvement instead of 17 SOFTs of slack.",
+    "note_1605": "2026-10-04 #1605: re-priced, not rebuilt — reporter-only wire_detour adds +1 SOFT: a two-terminal run drawn 92.7 mm vs 57.1 mm around the bodies (1.62x, +35.6 mm) @(328.3,318.8). Emit unchanged.",
+    "note_1797": "2026-10-05 #1797: REBUILT \u2014 single_sheet_global_labels now defaults to 'one'. 21 nets each get ONE global label (11 more were already bare via power glyphs, 0 added); the layout is otherwise the unpromoted one. Same box, same day: False diagnoses [3,4,21,40], 'one' [3,4,22,39] \u2014 +1 SOFT, -1 cosmetic, from one net (Net-(Q1-B), listed under one_global_label.costly: every one of its labels costs the wider glyph something). What it buys: the 21 nets are named on the sheet as on the board. Merged with #1605's reporter-only +1 SOFT and re-measured on the merged tree: [3,4,23,39]. For scale, #1277's every-label promotion measured (0,9,38)->(0,25,50) on this demo.",
+    "note_2165": "2026-10-20 #2165: re-priced, not rebuilt \u2014 the reporter-only annotation_crowds_foreign_part kind (caption_crowding.py, eyeball lens only) adds +1 SOFT: R13's Value '470' stacked one line (1.19 mm) under R6's Reference, column-aligned, while R6's own '10K' sits below it \u2014 the crop reads 'R6 / 470 / 10K' @(477.5,143.4). Crop eyeballed (renders/schematic/2026-10-20/2165_demo_pic_programmer/). Emit byte-identical with the reporter on and off (sha d3898793 both arms); the reporter-off arm diagnoses [3,4,23,35] \u2014 COSMETIC 39 -> 35 had already moved on the base and the first-three-tiers ratchet never surfaced it; recorded at the measured value.",
+    "note_2177": "2026-10-22 #2177: re-priced, not rebuilt \u2014 the reporter-only label_struck_by_own_wire kind (label_struck_by_own_wire.py, eyeball lens only, HARD) adds +7 HARD: seven labels whose text is drawn along their own wire or pin line \u2014 Net-(Q2-B) @(401.32,298.45), Net-(U4-Vc) @(306.07,400.05), VPP_ON (along its pin line) @(518.16,96.52), Net-(C5-Pad1) @(303.53,339.09), the Net-(Q1-B) global label @(309.88,472.44) and label @(325.12,514.35), PC-DATA-IN @(497.84,93.98); every one confirmed against the kicad-cli SVG ink (a straight stroke inside the glyph band along \u2265 0.5 mm and \u2265 25 % of the text). Emit byte-identical with the reporter on and off (uuid-normalised sha d4f470cc31b9 both arms, so one_global_label's eyeball-lens choice did not move); the reporter-off arm diagnoses [3,4,24,35]. Clearing them is #2209."
+   }
+  }
+ }
+}

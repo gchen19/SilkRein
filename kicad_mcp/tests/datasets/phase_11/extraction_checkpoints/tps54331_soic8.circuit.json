@@ -1,0 +1,407 @@
+{
+  "spec": {
+    "part_number": "TPS54331",
+    "topology": "buck_nonsync",
+    "primary_part": "U1",
+    "application_variant": "3.3V/3A from 7-28V",
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "TPS54331",
+        "role": "regulator",
+        "value": "TPS54331D"
+      },
+      {
+        "ref": "C1",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "4.7uF"
+      },
+      {
+        "ref": "C2",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "4.7uF"
+      },
+      {
+        "ref": "C3",
+        "type": "capacitor",
+        "role": "input_hf_filter",
+        "value": "0.01uF"
+      },
+      {
+        "ref": "C4",
+        "type": "capacitor",
+        "role": "bootstrap",
+        "value": "0.1uF"
+      },
+      {
+        "ref": "C5",
+        "type": "capacitor",
+        "role": "slow_start",
+        "value": "0.01uF"
+      },
+      {
+        "ref": "C6",
+        "type": "capacitor",
+        "role": "compensation",
+        "value": "1000pF"
+      },
+      {
+        "ref": "C7",
+        "type": "capacitor",
+        "role": "compensation_hf",
+        "value": "47pF"
+      },
+      {
+        "ref": "C8",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "47uF"
+      },
+      {
+        "ref": "C9",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "47uF"
+      },
+      {
+        "ref": "L1",
+        "type": "inductor",
+        "role": "buck_inductor",
+        "value": "6.8uH"
+      },
+      {
+        "ref": "D1",
+        "type": "diode",
+        "role": "catch_diode",
+        "value": "B340A"
+      },
+      {
+        "ref": "R1",
+        "type": "resistor",
+        "role": "uvlo_top",
+        "value": "332k"
+      },
+      {
+        "ref": "R2",
+        "type": "resistor",
+        "role": "uvlo_bottom",
+        "value": "68.1k"
+      },
+      {
+        "ref": "R3",
+        "type": "resistor",
+        "role": "compensation",
+        "value": "29.4k"
+      },
+      {
+        "ref": "R4",
+        "type": "resistor",
+        "role": "loop_break_jumper",
+        "value": "0"
+      },
+      {
+        "ref": "R5",
+        "type": "resistor",
+        "role": "feedback_top",
+        "value": "10.2k"
+      },
+      {
+        "ref": "R6",
+        "type": "resistor",
+        "role": "feedback_bottom",
+        "value": "3.24k"
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "VIN"
+          ],
+          [
+            "C1",
+            "1"
+          ],
+          [
+            "C2",
+            "1"
+          ],
+          [
+            "C3",
+            "1"
+          ],
+          [
+            "R1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "GND"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ],
+          [
+            "C3",
+            "2"
+          ],
+          [
+            "R2",
+            "2"
+          ],
+          [
+            "C5",
+            "2"
+          ],
+          [
+            "C6",
+            "2"
+          ],
+          [
+            "C7",
+            "2"
+          ],
+          [
+            "C8",
+            "2"
+          ],
+          [
+            "C9",
+            "2"
+          ],
+          [
+            "R6",
+            "2"
+          ],
+          [
+            "D1",
+            "A"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "EN",
+        "nodes": [
+          [
+            "U1",
+            "EN"
+          ],
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "R2",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "BOOT",
+        "nodes": [
+          [
+            "U1",
+            "BOOT"
+          ],
+          [
+            "C4",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "PH",
+        "nodes": [
+          [
+            "U1",
+            "PH"
+          ],
+          [
+            "C4",
+            "2"
+          ],
+          [
+            "L1",
+            "1"
+          ],
+          [
+            "D1",
+            "K"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT",
+        "nodes": [
+          [
+            "L1",
+            "2"
+          ],
+          [
+            "C8",
+            "1"
+          ],
+          [
+            "C9",
+            "1"
+          ],
+          [
+            "R4",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "N_FB_TOP",
+        "nodes": [
+          [
+            "R4",
+            "2"
+          ],
+          [
+            "R5",
+            "1"
+          ]
+        ],
+        "confidence": "low"
+      },
+      {
+        "name": "VSENSE",
+        "nodes": [
+          [
+            "U1",
+            "VSENSE"
+          ],
+          [
+            "R5",
+            "2"
+          ],
+          [
+            "R6",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SS",
+        "nodes": [
+          [
+            "U1",
+            "SS"
+          ],
+          [
+            "C5",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "COMP",
+        "nodes": [
+          [
+            "U1",
+            "COMP"
+          ],
+          [
+            "R3",
+            "1"
+          ],
+          [
+            "C7",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "N_COMP_MID",
+        "nodes": [
+          [
+            "R3",
+            "2"
+          ],
+          [
+            "C6",
+            "1"
+          ]
+        ],
+        "confidence": "low"
+      }
+    ],
+    "recommended_values": {
+      "U1": "TPS54331D",
+      "C1": "4.7uF",
+      "C2": "4.7uF",
+      "C3": "0.01uF",
+      "C4": "0.1uF",
+      "C5": "0.01uF",
+      "C6": "1000pF",
+      "C7": "47pF",
+      "C8": "47uF",
+      "C9": "47uF",
+      "L1": "6.8uH",
+      "D1": "B340A",
+      "R1": "332k",
+      "R2": "68.1k",
+      "R3": "29.4k",
+      "R4": "0",
+      "R5": "10.2k",
+      "R6": "3.24k"
+    },
+    "design_dependent_values": [
+      "C7",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6"
+    ],
+    "io_ports": [
+      "VIN",
+      "VOUT",
+      "GND"
+    ],
+    "source_pages": [
+      1,
+      2,
+      3
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "Extracted Figure 8-1 (3.3 V / 3 A from 7\u201328 V Vin). R4 is a 0-\u03a9 loop-break jumper placed in series between VOUT and the top of the feedback divider (R5/R6). R5/R6/R3 and compensation caps are design-dependent values for this 3.3-V example. Compensation drawn as standard Type-II: R3+C6 series from COMP to GND with C7 in parallel from COMP to GND (inferred for unlabeled internal node)."
+  },
+  "meta": {
+    "input_tokens": 8274,
+    "output_tokens": 4453,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 52.96037917700596,
+    "sliced_pages": [
+      1,
+      14,
+      15
+    ]
+  }
+}

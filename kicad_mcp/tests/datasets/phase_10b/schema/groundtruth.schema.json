@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "phase_10b/groundtruth.schema.json",
+  "title": "Phase 10b ground-truth dimensions + pin classifications",
+  "description": "Expected output of a perfect datasheet extractor. Dimensions are in millimeters. Every dimension + classification must cite its source (page + figure) so disagreements can be audited against the PDF.",
+  "type": "object",
+  "required": [
+    "part_number",
+    "package_family",
+    "pin_count",
+    "pins"
+  ],
+  "properties": {
+    "part_number": {"type": "string"},
+    "package_family": {"type": "string"},
+    "pin_count": {"type": "integer", "minimum": 1},
+
+    "body_mm": {
+      "type": ["object", "null"],
+      "description": "Package body outline. Length is the longer axis for rectangular packages.",
+      "required": ["width", "length"],
+      "properties": {
+        "width":  {"type": "number"},
+        "length": {"type": "number"},
+        "height": {"type": ["number", "null"], "description": "Z-axis. Optional; useful for 3D."}
+      }
+    },
+
+    "pitch_mm": {
+      "type": ["number", "null"],
+      "description": "For axial pin arrangements (SOIC, QFN, DIP). BGAs use ball_grid.pitch_mm instead."
+    },
+
+    "pads": {
+      "type": ["array", "null"],
+      "description": "Every pad / land on the part. For BGA prefer ball_grid, but pads[] is still valid if you want to enumerate.",
+      "items": {
+        "type": "object",
+        "required": ["number", "position_mm", "size_mm", "shape"],
+        "properties": {
+          "number":       {"type": "string", "description": "Pad / pin number. String to accept alphanumeric (A1..P16 for BGA)."},
+          "position_mm":  {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+          "size_mm":      {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+          "shape":        {"type": "string", "enum": ["rect", "roundrect", "oval", "circle", "custom"]},
+          "drill_mm":     {"type": ["number", "null"], "description": "For through-hole pads."},
+          "layers":       {"type": "array", "items": {"type": "string"}, "description": "E.g. ['F.Cu','F.Mask','F.Paste'] or ['*.Cu','*.Mask'] for THT."}
+        }
+      }
+    },
+
+    "exposed_pad": {
+      "type": ["object", "null"],
+      "description": "Present for QFN-EP, DFN-EP, power TO-220, etc. Null for packages without a heat slug.",
+      "required": ["size_mm", "position_mm"],
+      "properties": {
+        "size_mm":     {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "thermal_via_recommended": {"type": ["boolean", "null"]}
+      }
+    },
+
+    "ball_grid": {
+      "type": ["object", "null"],
+      "description": "BGA / WLCSP specific. Null for non-BGA packages.",
+      "required": ["rows", "cols", "pitch_mm", "ball_diameter_mm"],
+      "properties": {
+        "rows":                {"type": "string", "description": "E.g. 'A-P' (skip I, O by JEDEC) or 'A-H' for small grids."},
+        "cols":                {"type": "string", "description": "E.g. '1-16'."},
+        "pitch_mm":            {"type": "number"},
+        "ball_diameter_mm":    {"type": "number"},
+        "depopulated_balls":   {"type": "array", "items": {"type": "string"}, "description": "Positions that exist in the grid but have no ball (e.g. ['A1','A16','P1','P16'])."}
+      }
+    },
+
+    "courtyard_mm": {
+      "type": ["object", "null"],
+      "description": "Recommended keep-out envelope. Optional — most datasheets don't spec courtyard directly; IPC-7351 density-B is typical.",
+      "properties": {
+        "width":  {"type": "number"},
+        "length": {"type": "number"}
+      }
+    },
+
+    "pins": {
+      "type": "array",
+      "description": "One entry per pin. pin_count MUST match pins.length.",
+      "items": {
+        "type": "object",
+        "required": ["number", "name", "function"],
+        "properties": {
+          "number":   {"type": "string", "description": "Matches pads[].number / ball_grid position."},
+          "name":     {"type": "string", "description": "As printed in the datasheet pin table."},
+          "function": {
+            "type": "string",
+            "enum": [
+              "power_in", "power_out", "ground",
+              "digital_io", "digital_in", "digital_out",
+              "analog_io", "analog_in", "analog_out",
+              "bidirectional",
+              "clock_in", "clock_out",
+              "reset", "enable",
+              "nc", "test",
+              "unclassified"
+            ]
+          },
+          "evidence": {
+            "type": "string",
+            "description": "Literal datasheet quote or figure reference supporting the classification. Required even for 'unclassified' — in that case, describe why you refused to classify (e.g. 'datasheet pin table lists only pin numbers, no function column')."
+          },
+          "confidence": {
+            "type": "string",
+            "enum": ["high", "medium", "low"],
+            "description": "Ground-truth confidence. Low = this is the best label you could give but a reasonable human could disagree."
+          },
+          "power_rail_hint": {
+            "type": ["string", "null"],
+            "description": "For power_in/power_out/ground pins, the rail name (VDD_CORE, VDD_IO, GND_ANALOG, ...). Informs Phase 12's multi-domain analysis."
+          }
+        }
+      }
+    },
+
+    "source_citations": {
+      "type": "array",
+      "description": "Per-dimension page/figure. Cross-checks with meta.json citations.",
+      "items": {
+        "type": "object",
+        "required": ["dim", "page"],
+        "properties": {
+          "dim":    {"type": "string"},
+          "page":   {"type": "integer"},
+          "figure": {"type": "string"}
+        }
+      }
+    },
+
+    "notes": {
+      "type": "string",
+      "description": "Anything the scorer should know when evaluating extractor output for this part."
+    }
+  }
+}

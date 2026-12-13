@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "Both layouts have identical placement, stackup, pours and essentially the same routing on every layer with no visible unrouted, shorted or quality differences.",
+ "b1_pair_02": "Both layouts share identical placement and essentially the same routing on all four copper layers (same vias, same B.Cu bus paths, same decoupling/crystal positions); differences are only minuscule track-path variations with no electrical or manufacturability impact.",
+ "b1_pair_03": "The two layouts are essentially identical in placement, routing on all four copper layers, via usage and pours; no meaningful electrical or craft difference is visible.",
+ "b1_pair_04": "Both route completely on 4 layers with solid inner planes, but LEFT has a tidier, more grouped placement (power at one corner, analog at the other, MCU caps on top right at the pins) with shorter, more direct tracks, whereas RIGHT scatters long diagonal top and bottom traces across the whole board (including a thick corner-to-corner B.Cu power run) and relies on back-side caps under the MCU via stitching, giving a messier, less compact result.",
+ "b1_pair_05": "The two layouts are essentially identical in placement and routing on all layers; the only differences are trivial reroutes of a couple of bottom-layer signal traces of similar length, with no meaningful change in manufacturability, decoupling, or craft.",
+ "b1_pair_06": "LEFT is compact with solid inner ground/power planes giving a real return path and short decoupling, whereas RIGHT wastes a 4-layer stack with empty inner layers (no ground plane at all), spreads parts over a much larger board, places the 100nF decoupling cluster and crystal well away from the MCU, and routes long orthogonal-jog tracks to the headers."
+}

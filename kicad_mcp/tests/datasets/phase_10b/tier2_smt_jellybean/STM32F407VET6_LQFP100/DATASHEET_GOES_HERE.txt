@@ -1,0 +1,1 @@
+Drop STM32F407VET6_LQFP100's manufacturer datasheet PDF in this directory as 'datasheet.pdf'. Then delete this placeholder.

@@ -1,0 +1,39 @@
+{
+  "_comment": "AMS1117-3.3 LDO passthrough board (#834): the 2026-08-03 hand-built A/B reference (authored OUTSIDE SilkRoute, gen at <home>/kicad_handmade/ldo_3v3). J1 in -> C1 input bulk -> U1 LDO -> C2 output cap -> R1+D1 power LED -> J2 out. hand_wired.kicad_sch is the hand-built sheet: ONE part row on y=88.9 reading left->right, one aligned GND row below — the flow + regularity target. Every non-ground net carries a driver so R13 part-level flow constraints fire; GND is deliberately undriven per the R12/R13 convention.",
+  "parts": [
+    { "ref": "J1", "value": "VIN_HDR",
+      "symbol": "Connector_Generic:Conn_01x02", "footprint": "PinHeader_1x02",
+      "subsystem": "reg", "sheet": "main",
+      "purpose": "Input header. Pin 1 = VIN, pin 2 = GND. Source port — leftmost." },
+    { "ref": "C1", "value": "10uF",
+      "symbol": "Device:C", "footprint": "0805",
+      "subsystem": "reg", "sheet": "main",
+      "purpose": "Input bulk cap on VIN." },
+    { "ref": "U1", "value": "AMS1117-3.3",
+      "symbol": "Regulator_Linear:AMS1117-3.3", "footprint": "SOT-223",
+      "subsystem": "reg", "sheet": "main",
+      "purpose": "1 A fixed 3.3 V LDO. Pin 1=GND, 2=VO, 3=VI." },
+    { "ref": "C2", "value": "22uF",
+      "symbol": "Device:C", "footprint": "0805",
+      "subsystem": "reg", "sheet": "main",
+      "purpose": "Output cap — >=22uF required for loop stability." },
+    { "ref": "R1", "value": "1k",
+      "symbol": "Device:R", "footprint": "0805",
+      "subsystem": "reg", "sheet": "main",
+      "purpose": "LED series resistor from 3V3." },
+    { "ref": "D1", "value": "GRN",
+      "symbol": "Device:LED", "footprint": "0805",
+      "subsystem": "reg", "sheet": "main",
+      "purpose": "Power-good LED to GND." },
+    { "ref": "J2", "value": "VOUT_HDR",
+      "symbol": "Connector_Generic:Conn_01x02", "footprint": "PinHeader_1x02",
+      "subsystem": "reg", "sheet": "main",
+      "purpose": "Output header. Pin 1 = 3V3, pin 2 = GND. Sink port — rightmost." }
+  ],
+  "nets": [
+    { "name": "VIN", "nodes": [["J1", "1"], ["C1", "1"], ["U1", "3"]], "driver": "J1/1" },
+    { "name": "+3V3", "nodes": [["U1", "2"], ["C2", "1"], ["R1", "1"], ["J2", "1"]], "driver": "U1/2" },
+    { "name": "LED_A", "nodes": [["R1", "2"], ["D1", "2"]], "driver": "R1/2" },
+    { "name": "GND", "nodes": [["J1", "2"], ["C1", "2"], ["U1", "1"], ["C2", "2"], ["D1", "1"], ["J2", "2"]] }
+  ]
+}

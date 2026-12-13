@@ -1,0 +1,48 @@
+{
+  "_comment": "E SECOND POSITIVE — different mirror axis (Scope E). A differential signal pair: driver U1 sources INP/INN, each through a series-R (R1/R2), into receiver U2. Like signal_bus this is a genuine point-to-point coupled pair (no third consumer) so E1 fires — BUT it is a 2-net differential pair on TOP/BOTTOM pins rather than a 4-bit column, so the natural gold mirror is across the HORIZONTAL axis (stack U1 above U2, P over N) to keep the pair symmetric, exercising E2's half[] recompute on the opposite axis from signal_bus. Pin map: U1 pin 3=INP(out), pin 4=INN(out); U2 pin 3=INP(in), pin 4=INN(in). Gold: U1 and U2 adjacent and mirrored so INP/INN face directly, R1/R2 in the gap, no exposed net labels. Purpose: prove the coupled-system call generalizes past a parallel bus and the mirror works on both axes.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LVDS_DRV",
+      "symbol": "Connector_Generic:Conn_01x04", "footprint": "SOIC-8",
+      "subsystem": "driver", "sheet": "main",
+      "at_mm": [100.0, 88.0],
+      "purpose": "Differential driver. Pin 1=VCC, 2=GND, 3=INP (output +), 4=INN (output -)." },
+
+    { "ref": "Cdrv", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "driver", "sheet": "main",
+      "at_mm": [88.0, 86.0],
+      "purpose": "Driver VCC decoupler." },
+
+    { "ref": "U2", "value": "LVDS_RCV",
+      "symbol": "Connector_Generic:Conn_01x04", "footprint": "SOIC-8",
+      "subsystem": "receiver", "sheet": "main",
+      "at_mm": [150.0, 88.0],
+      "purpose": "Differential receiver. Pin 1=VCC, 2=GND, 3=INP (input +), 4=INN (input -)." },
+
+    { "ref": "Crcv", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "receiver", "sheet": "main",
+      "at_mm": [162.0, 86.0],
+      "purpose": "Receiver VCC decoupler." },
+
+    { "ref": "R1", "value": "49R9",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "receiver", "sheet": "main",
+      "at_mm": [128.0, 86.0], "rotation_deg": 0.0,
+      "purpose": "Series element on INP (P leg)." },
+    { "ref": "R2", "value": "49R9",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "receiver", "sheet": "main",
+      "at_mm": [128.0, 92.0], "rotation_deg": 0.0,
+      "purpose": "Series element on INN (N leg). R1/R2 must stay a symmetric pair in the gap." }
+  ],
+  "nets": [
+    { "name": "INP", "nodes": [["U1", "3"], ["R1", "1"]], "driver": "U1/3" },
+    { "name": "INN", "nodes": [["U1", "4"], ["R2", "1"]], "driver": "U1/4" },
+    { "name": "INP_T", "nodes": [["R1", "2"], ["U2", "3"]] },
+    { "name": "INN_T", "nodes": [["R2", "2"], ["U2", "4"]] },
+    { "name": "VCC", "nodes": [["U1", "1"], ["U2", "1"], ["Cdrv", "1"], ["Crcv", "1"]] },
+    { "name": "GND", "nodes": [["U1", "2"], ["U2", "2"], ["Cdrv", "2"], ["Crcv", "2"]] }
+  ]
+}

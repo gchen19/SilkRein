@@ -1,0 +1,1045 @@
+{
+  "boards": {
+    "adjacent_pin_companions": {
+      "arms": {
+        "stacked": {
+          "considerations": {
+            "mean": 0.7768,
+            "n_applicable": 2,
+            "n_rules": 2,
+            "placement_mean": 0.7768,
+            "verdict": "ok"
+          },
+          "hpwl": 17.625,
+          "known_ok": false,
+          "lex": [
+            0,
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      "isolates": "companions on adjacent fine-pitch pins must not stack",
+      "krt": {
+        "available": true,
+        "failed": [],
+        "placement_bound": [],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 0,
+          "nets_routed": 7,
+          "pads_connected": 24,
+          "pads_total": 24,
+          "placement_bound_nets": 0
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "considerations": {
+          "mean": 0.7768,
+          "n_applicable": 2,
+          "n_rules": 2,
+          "placement_mean": 0.7768,
+          "verdict": "ok"
+        },
+        "hpwl": 16.302,
+        "known": {
+          "pad_short": false,
+          "placement_mean": 0.7768,
+          "verdict": "ok"
+        },
+        "known_ok": true,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": true
+      },
+      "tag": "T10",
+      "tier": "A"
+    },
+    "boxed_pad": {
+      "fr": {
+        "floor": 1,
+        "jar": "2.5.0",
+        "n": 3,
+        "samples": [
+          {
+            "drc_errors": 0,
+            "floor": 1,
+            "ok": true,
+            "reason": null,
+            "secs": 11.2,
+            "stage": null,
+            "track_mm": 23.78,
+            "unconnected": 1,
+            "vias": 4
+          },
+          {
+            "drc_errors": 0,
+            "floor": 1,
+            "ok": true,
+            "reason": null,
+            "secs": 8.6,
+            "stage": null,
+            "track_mm": 23.78,
+            "unconnected": 1,
+            "vias": 4
+          },
+          {
+            "drc_errors": 0,
+            "floor": 1,
+            "ok": true,
+            "reason": null,
+            "secs": 8.8,
+            "stage": null,
+            "track_mm": 23.78,
+            "unconnected": 1,
+            "vias": 4
+          }
+        ],
+        "secs_max": 11.2,
+        "track_mm": 23.78,
+        "vias": 4
+      },
+      "isolates": "placement_bound vs congestion classification",
+      "krt": {
+        "available": true,
+        "failed": [
+          "BOXED"
+        ],
+        "placement_bound": [
+          "BOXED"
+        ],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 1,
+          "nets_routed": 3,
+          "pads_connected": 0,
+          "pads_total": 0,
+          "placement_bound_nets": 1
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "hpwl": 39.45,
+        "known": {
+          "note": "routing toy - judged by FR/KRT"
+        },
+        "known_ok": true,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": false
+      },
+      "tag": "T8",
+      "tier": "A"
+    },
+    "buck_fb_isolation": {
+      "arms": {
+        "fb_on_sw": {
+          "considerations": {
+            "mean": 0.9066,
+            "n_applicable": 4,
+            "n_rules": 4,
+            "placement_mean": 0.9066,
+            "verdict": "violated"
+          },
+          "hpwl": 36.523,
+          "known_ok": false,
+          "lex": [
+            0,
+            4,
+            0,
+            0
+          ]
+        }
+      },
+      "fr": {
+        "floor": 0,
+        "jar": "2.5.0",
+        "n": 3,
+        "samples": [
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 8.2,
+            "stage": null,
+            "track_mm": 68.54,
+            "unconnected": 0,
+            "vias": 2
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 9.2,
+            "stage": null,
+            "track_mm": 68.54,
+            "unconnected": 0,
+            "vias": 2
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 7.5,
+            "stage": null,
+            "track_mm": 68.54,
+            "unconnected": 0,
+            "vias": 2
+          }
+        ],
+        "secs_max": 9.2,
+        "track_mm": 68.54,
+        "vias": 2
+      },
+      "isolates": "FB\u2194SW isolation AND FB routability",
+      "krt": {
+        "available": true,
+        "failed": [],
+        "placement_bound": [],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 0,
+          "nets_routed": 7,
+          "pads_connected": 12,
+          "pads_total": 12,
+          "placement_bound_nets": 0
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "considerations": {
+          "mean": 0.9435,
+          "n_applicable": 4,
+          "n_rules": 4,
+          "placement_mean": 0.9435,
+          "verdict": "ok"
+        },
+        "hpwl": 42.717,
+        "known": {
+          "isolation": {
+            "applicable": true,
+            "detail": "min FB\u2194SW pad clearance 4.31mm",
+            "margin": 1.0,
+            "measured": 4.31,
+            "rule": 4,
+            "satisfied": true,
+            "threshold": 1.5,
+            "tier": "placement",
+            "type": "isolation"
+          },
+          "placement_mean": 0.9435,
+          "verdict": "ok"
+        },
+        "known_ok": true,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": true
+      },
+      "tag": "T3",
+      "tier": "A"
+    },
+    "buck_hot_loop": {
+      "arms": {
+        "cin_far": {
+          "considerations": {
+            "mean": 0.6922,
+            "n_applicable": 3,
+            "n_rules": 3,
+            "placement_mean": 0.6922,
+            "verdict": "violated"
+          },
+          "hpwl": 43.495,
+          "known_ok": false,
+          "lex": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fr": {
+        "floor": 0,
+        "jar": "2.2.4",
+        "n": 3,
+        "samples": [
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.7,
+            "stage": null,
+            "track_mm": 40.27,
+            "unconnected": 0,
+            "vias": 0
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.8,
+            "stage": null,
+            "track_mm": 40.27,
+            "unconnected": 0,
+            "vias": 0
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.8,
+            "stage": null,
+            "track_mm": 40.27,
+            "unconnected": 0,
+            "vias": 0
+          }
+        ],
+        "secs_max": 12.8,
+        "track_mm": 40.27,
+        "vias": 0
+      },
+      "isolates": "loop_min mounting inductance vs analytic L_max",
+      "krt": {
+        "available": true,
+        "failed": [],
+        "placement_bound": [],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 0,
+          "nets_routed": 5,
+          "pads_connected": 6,
+          "pads_total": 6,
+          "placement_bound_nets": 0
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "considerations": {
+          "mean": 0.9314,
+          "n_applicable": 3,
+          "n_rules": 3,
+          "placement_mean": 0.9314,
+          "verdict": "ok"
+        },
+        "hpwl": 31.995,
+        "known": {
+          "loop_min": [
+            {
+              "applicable": true,
+              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "margin": 1.0,
+              "measured": 0.44,
+              "rule": 1,
+              "satisfied": true,
+              "threshold": 15.0,
+              "tier": "placement",
+              "type": "loop_min"
+            }
+          ],
+          "placement_mean": 0.9314,
+          "verdict": "ok"
+        },
+        "known_ok": true,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": true
+      },
+      "tag": "T2",
+      "tier": "A"
+    },
+    "chain_pack": {
+      "arms": {
+        "r6_stretched": {
+          "hpwl": 56.52,
+          "known_ok": false,
+          "lex": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fr": {
+        "floor": 0,
+        "jar": "2.5.0",
+        "n": 3,
+        "samples": [
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 9.5,
+            "stage": null,
+            "track_mm": 53.04,
+            "unconnected": 0,
+            "vias": 4
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 7.7,
+            "stage": null,
+            "track_mm": 53.91,
+            "unconnected": 0,
+            "vias": 4
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 7.6,
+            "stage": null,
+            "track_mm": 53.91,
+            "unconnected": 0,
+            "vias": 4
+          }
+        ],
+        "secs_max": 9.5,
+        "track_mm": 53.91,
+        "vias": 4
+      },
+      "isolates": "packing order vs wirelength on a chain",
+      "krt": {
+        "available": true,
+        "failed": [],
+        "placement_bound": [],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 0,
+          "nets_routed": 5,
+          "pads_connected": 0,
+          "pads_total": 0,
+          "placement_bound_nets": 0
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "hpwl": 54.58,
+        "known": {
+          "chain_hpwl": 54.58,
+          "projection": [
+            0.0,
+            12.23,
+            8.51,
+            12.51,
+            4.49,
+            16.03
+          ]
+        },
+        "known_ok": false,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": true
+      },
+      "tag": "T6",
+      "tier": "A"
+    },
+    "crossing_2l": {
+      "fr": {
+        "floor": 0,
+        "jar": "2.2.4",
+        "n": 3,
+        "samples": [
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.8,
+            "stage": null,
+            "track_mm": 46.27,
+            "unconnected": 0,
+            "vias": 2
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.7,
+            "stage": null,
+            "track_mm": 46.27,
+            "unconnected": 0,
+            "vias": 2
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.7,
+            "stage": null,
+            "track_mm": 46.27,
+            "unconnected": 0,
+            "vias": 2
+          }
+        ],
+        "secs_max": 12.8,
+        "track_mm": 46.27,
+        "vias": 2
+      },
+      "isolates": "minimal via count on 2 unavoidable crossings",
+      "krt": {
+        "available": true,
+        "failed": [],
+        "placement_bound": [],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 0,
+          "nets_routed": 2,
+          "pads_connected": 0,
+          "pads_total": 0,
+          "placement_bound_nets": 0
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "hpwl": 60.1,
+        "known": {
+          "note": "routing toy - judged by FR/KRT"
+        },
+        "known_ok": true,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": false
+      },
+      "tag": "T7",
+      "tier": "A"
+    },
+    "decap_ladder": {
+      "arms": {
+        "c1_far": {
+          "considerations": {
+            "mean": 0.6121,
+            "n_applicable": 3,
+            "n_rules": 3,
+            "placement_mean": 0.6121,
+            "verdict": "violated"
+          },
+          "hpwl": 16.82,
+          "known_ok": false,
+          "lex": [
+            0,
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      "fr": {
+        "floor": 0,
+        "jar": "2.2.4",
+        "n": 3,
+        "samples": [
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.9,
+            "stage": null,
+            "track_mm": 28.92,
+            "unconnected": 0,
+            "vias": 0
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.7,
+            "stage": null,
+            "track_mm": 28.92,
+            "unconnected": 0,
+            "vias": 0
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.7,
+            "stage": null,
+            "track_mm": 28.92,
+            "unconnected": 0,
+            "vias": 0
+          }
+        ],
+        "secs_max": 12.9,
+        "track_mm": 28.92,
+        "vias": 0
+      },
+      "isolates": "decouple proximity vs budget; floor_limited",
+      "krt": {
+        "available": true,
+        "failed": [],
+        "placement_bound": [],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 0,
+          "nets_routed": 4,
+          "pads_connected": 5,
+          "pads_total": 5,
+          "placement_bound_nets": 0
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "considerations": {
+          "mean": 0.7798,
+          "n_applicable": 3,
+          "n_rules": 3,
+          "placement_mean": 0.7798,
+          "verdict": "ok"
+        },
+        "hpwl": 10.695,
+        "known": {
+          "en_rule": {
+            "applicable": true,
+            "detail": "C3 power leg 2.48mm (slack 0.75); GND leg 4.36mm vs pin_sep 1.27 [pwr 1.00/gnd 0.39]; 1 cap(s) on EN; \u03a3L\u224844.74nH",
+            "margin": 0.6926,
+            "measured": 0.75,
+            "rule": 3,
+            "satisfied": true,
+            "threshold": 0.75,
+            "tier": "placement",
+            "type": "decouple"
+          },
+          "placement_mean": 0.7798,
+          "verdict": "ok"
+        },
+        "known_ok": true,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": true
+      },
+      "tag": "T1",
+      "tier": "A"
+    },
+    "rail_ladder_1": {
+      "fr": {
+        "floor": 0,
+        "jar": "2.2.4",
+        "n": 3,
+        "samples": [
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.5,
+            "stage": null,
+            "track_mm": 40.27,
+            "unconnected": 0,
+            "vias": 0
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.4,
+            "stage": null,
+            "track_mm": 40.27,
+            "unconnected": 0,
+            "vias": 0
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.2,
+            "stage": null,
+            "track_mm": 40.27,
+            "unconnected": 0,
+            "vias": 0
+          }
+        ],
+        "secs_max": 12.5,
+        "track_mm": 40.27,
+        "vias": 0
+      },
+      "isolates": "multi-rail residual x1",
+      "krt": {
+        "available": true,
+        "failed": [],
+        "placement_bound": [],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 0,
+          "nets_routed": 5,
+          "pads_connected": 6,
+          "pads_total": 6,
+          "placement_bound_nets": 0
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "considerations": {
+          "mean": 0.9314,
+          "n_applicable": 3,
+          "n_rules": 3,
+          "placement_mean": 0.9314,
+          "verdict": "ok"
+        },
+        "hpwl": 31.995,
+        "known": {
+          "loop_min": [
+            {
+              "applicable": true,
+              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "margin": 1.0,
+              "measured": 0.44,
+              "rule": 1,
+              "satisfied": true,
+              "threshold": 15.0,
+              "tier": "placement",
+              "type": "loop_min"
+            }
+          ],
+          "placement_mean": 0.9314,
+          "verdict": "ok"
+        },
+        "known_ok": true,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": true
+      },
+      "tag": "T9",
+      "tier": "A"
+    },
+    "rail_ladder_2": {
+      "fr": {
+        "floor": 0,
+        "jar": "2.2.4",
+        "n": 3,
+        "samples": [
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.7,
+            "stage": null,
+            "track_mm": 79.28,
+            "unconnected": 0,
+            "vias": 0
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.6,
+            "stage": null,
+            "track_mm": 79.28,
+            "unconnected": 0,
+            "vias": 0
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 12.9,
+            "stage": null,
+            "track_mm": 79.28,
+            "unconnected": 0,
+            "vias": 0
+          }
+        ],
+        "secs_max": 12.9,
+        "track_mm": 79.28,
+        "vias": 0
+      },
+      "isolates": "multi-rail residual x2",
+      "krt": {
+        "available": true,
+        "failed": [],
+        "placement_bound": [],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 0,
+          "nets_routed": 10,
+          "pads_connected": 12,
+          "pads_total": 12,
+          "placement_bound_nets": 0
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "considerations": {
+          "mean": 0.9314,
+          "n_applicable": 3,
+          "n_rules": 3,
+          "placement_mean": 0.9314,
+          "verdict": "ok"
+        },
+        "hpwl": 63.14,
+        "known": {
+          "loop_min": [
+            {
+              "applicable": true,
+              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "margin": 1.0,
+              "measured": 0.44,
+              "rule": 1,
+              "satisfied": true,
+              "threshold": 15.0,
+              "tier": "placement",
+              "type": "loop_min"
+            }
+          ],
+          "placement_mean": 0.9314,
+          "verdict": "ok"
+        },
+        "known_ok": true,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": true
+      },
+      "tag": "T9",
+      "tier": "A"
+    },
+    "rail_ladder_4": {
+      "fr": {
+        "floor": 0,
+        "jar": "2.5.0",
+        "n": 3,
+        "samples": [
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 9.8,
+            "stage": null,
+            "track_mm": 165.76,
+            "unconnected": 0,
+            "vias": 6
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 9.8,
+            "stage": null,
+            "track_mm": 165.76,
+            "unconnected": 0,
+            "vias": 6
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 10.3,
+            "stage": null,
+            "track_mm": 165.76,
+            "unconnected": 0,
+            "vias": 6
+          }
+        ],
+        "secs_max": 10.3,
+        "track_mm": 165.76,
+        "vias": 6
+      },
+      "isolates": "multi-rail residual x4",
+      "krt": {
+        "available": true,
+        "failed": [],
+        "placement_bound": [],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 0,
+          "nets_routed": 20,
+          "pads_connected": 24,
+          "pads_total": 24,
+          "placement_bound_nets": 0
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "considerations": {
+          "mean": 0.9314,
+          "n_applicable": 3,
+          "n_rules": 3,
+          "placement_mean": 0.9314,
+          "verdict": "ok"
+        },
+        "hpwl": 127.13,
+        "known": {
+          "loop_min": [
+            {
+              "applicable": true,
+              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "margin": 1.0,
+              "measured": 0.44,
+              "rule": 1,
+              "satisfied": true,
+              "threshold": 15.0,
+              "tier": "placement",
+              "type": "loop_min"
+            }
+          ],
+          "placement_mean": 0.9314,
+          "verdict": "ok"
+        },
+        "known_ok": true,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": true
+      },
+      "tag": "T9",
+      "tier": "B"
+    },
+    "which_edge": {
+      "arms": {
+        "ic_flipped": {
+          "hpwl": 36.208,
+          "known_ok": false,
+          "lex": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "fr": {
+        "floor": 0,
+        "jar": "2.5.0",
+        "n": 3,
+        "samples": [
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 8.2,
+            "stage": null,
+            "track_mm": 88.17,
+            "unconnected": 0,
+            "vias": 1
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 8.2,
+            "stage": null,
+            "track_mm": 88.17,
+            "unconnected": 0,
+            "vias": 1
+          },
+          {
+            "drc_errors": 0,
+            "floor": 0,
+            "ok": true,
+            "reason": null,
+            "secs": 7.5,
+            "stage": null,
+            "track_mm": 88.17,
+            "unconnected": 0,
+            "vias": 1
+          }
+        ],
+        "secs_max": 8.2,
+        "track_mm": 88.17,
+        "vias": 1
+      },
+      "isolates": "IC edge assignment from circuit flow",
+      "krt": {
+        "available": true,
+        "failed": [],
+        "placement_bound": [],
+        "summary": {
+          "congestion_nets": 0,
+          "nets_failed": 0,
+          "nets_routed": 3,
+          "pads_connected": 12,
+          "pads_total": 12,
+          "placement_bound_nets": 0
+        }
+      },
+      "rev": "90e8dc55",
+      "route_free": {
+        "hpwl": 30.808,
+        "known": {
+          "vin_to_j1": 15.044,
+          "vin_to_j2": 18.93,
+          "vout_to_j1": 19.843,
+          "vout_to_j2": 14.203
+        },
+        "known_ok": true,
+        "lex": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "placed": true
+      },
+      "tag": "T4",
+      "tier": "A"
+    }
+  },
+  "note": "Never-regress ledger for PCB placement/routing (#1045). One row per board x arm: route-free metrics (hard tiers, HPWL, datasheet-rule compliance, the toy's known answer) and, when measured, FR xN (floor = unconnected + DRC errors; the WORST sample is the floor) and the KRT placement_bound probe. Written only by scripts/pcb_bench.py --write; the commit carrying a changed row is the bless. tests/test_pcb_toys.py ratchets against it.",
+  "schema": 1
+}

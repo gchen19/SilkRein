@@ -1,0 +1,50 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "ferrite_bead_pi",
+  "modality": "schematic",
+  "left": "base",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "usb_front_end_micro",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "ferrite_bead_pi",
+  "modality": "schematic",
+  "left": "base",
+  "right": "base",
+  "control": true
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "mcu_quad_decoupling",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "mcu_quad_decoupling",
+  "modality": "schematic",
+  "left": "base",
+  "right": "base",
+  "control": true
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "usb_front_end_micro",
+  "modality": "schematic",
+  "left": "head",
+  "right": "base",
+  "control": false
+ }
+}

@@ -1,0 +1,18 @@
+{
+  "generated_at": "2026-04-22T15:57:06",
+  "project": "solar_charger",
+  "floor_seconds": 2.0,
+  "multiplier": 3.0,
+  "tools": {
+    "build_enable_tree": 0.0003,
+    "build_power_tree": 0.4385,
+    "check_floating_control_pins": 0.0001,
+    "check_voltage_mismatch": 0.0,
+    "derive_layout_rules": 0.0001,
+    "describe_project": 0.4542,
+    "diff_boards": 0.539,
+    "enhanced_erc_report": 0.0003,
+    "netgraph_annotate": 0.4362,
+    "verify": 3.6358
+  }
+}

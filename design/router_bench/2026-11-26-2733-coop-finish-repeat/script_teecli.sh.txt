@@ -1,0 +1,20 @@
+#!/bin/sh
+# #2733: stands in as the "real" kicad-cli behind the #2692 shim. Runs kicad-cli, then keeps
+# a copy of every `pcb drc ... -o OUT` raw report and of the board it graded (the shim's
+# staged, --save-board refilled copy) in $TEE2733_DIR, numbered in call order.
+REAL=~/.local/bin/kicad-cli
+"$REAL" "$@"; rc=$?
+if [ "$1" = pcb ] && [ "$2" = drc ] && [ -n "$TEE2733_DIR" ]; then
+  out=""; prev=""; board=""
+  for a in "$@"; do
+    if [ "$prev" = "-o" ] || [ "$prev" = "--output" ]; then out="$a"; fi
+    case "$a" in *.kicad_pcb) board="$a";; esac
+    prev="$a"
+  done
+  n=$(ls "$TEE2733_DIR" 2>/dev/null | grep -c '\.raw\.json$')
+  tag=$(printf '%03d' "$n")
+  [ -f "$out" ] && cp "$out" "$TEE2733_DIR/$tag.raw.json"
+  [ -f "$board" ] && cp "$board" "$TEE2733_DIR/$tag.graded.kicad_pcb"
+  echo "$*" > "$TEE2733_DIR/$tag.argv"
+fi
+exit $rc

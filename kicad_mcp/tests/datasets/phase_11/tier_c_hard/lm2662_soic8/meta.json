@@ -1,0 +1,18 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": null,
+  "part_number": "LM2662",
+  "manufacturer": "Texas Instruments",
+  "package_family": "SOIC-8",
+  "pin_count": 8,
+  "topology": "charge_pump",
+  "edge_case_tags": [
+    "charge_pump",
+    "no_inductor",
+    "flying_cap"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "No inductor -> guards against topology hallucination; flying cap + reservoir cap.",
+  "tier": "hard"
+}

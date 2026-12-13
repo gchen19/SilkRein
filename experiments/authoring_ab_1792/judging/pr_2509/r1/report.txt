@@ -1,0 +1,10 @@
+head vs base: head wins 0, ties 2, base wins 1 (of 3 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (3): panel false preferences 0; per judge j1 0
+- b1_pair_01 ferrite_bead_pi base vs head: panel base [j1=LL] — In RIGHT the power flag joins the +3V3 point from the left, creating an undotted four-way crossing that reads as ambiguous. LEFT keeps clean
+- b1_pair_02 usb_front_end_micro CONTROL: panel TIE [j1=TT]
+- b1_pair_03 ferrite_bead_pi CONTROL: panel TIE [j1=TT]
+- b1_pair_04 mcu_quad_decoupling head vs base: panel TIE [j1=TT] — The two drawings are essentially identical. The only difference is where the power flag beside the C4 VDD symbol sits: at the wire end on th
+- b1_pair_05 mcu_quad_decoupling CONTROL: panel TIE [j1=TT]
+- b1_pair_06 usb_front_end_micro head vs base: panel TIE [j1=TT] — The two drawings are essentially identical. The only change is where the power flag sits by +3V3: at the wire end on the left, below the arr
+
+[exited with code 0]

@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "mcu_with_12_decouplers",
+ "spec": "datasets/dense_corpus/mcu_with_12_decouplers.spec.json",
+ "spec_sha256": "3f2fce55b5434b0184c8ac0d393b9d0fdbb0b3ff878bd19f6b65c42758ec1a97"
+}

@@ -1,0 +1,148 @@
+{
+  "board": {
+    "layers": 2,
+    "fab_profile": "jlcpcb_2layer"
+  },
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "MAX38641AELT+",
+      "footprint": "SOT-23-6",
+      "symbol": "Connector_Generic:Conn_01x06"
+    },
+    {
+      "ref": "C1",
+      "value": "22uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C2",
+      "value": "22uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C3",
+      "value": "22uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "L1",
+      "value": "2.2uH",
+      "footprint": "1206"
+    },
+    {
+      "ref": "R1",
+      "value": "768k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R2",
+      "value": "768k",
+      "footprint": "0402"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "R2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "SW",
+      "nodes": [
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "L1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "R1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "RSEL",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VOUT",
+      "nodes": [
+        [
+          "U1",
+          "5"
+        ],
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "C3",
+          "1"
+        ],
+        [
+          "L1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "EN",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    }
+  ]
+}

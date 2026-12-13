@@ -1,0 +1,13 @@
+#!/bin/bash
+# usage: runarm.sh tag jar json [coop]  — waits for a free FR slot, logs pgrep output
+D=/tmp/scratch
+cd ~/SilkRoute/kicad_mcp
+export FREEROUTING_JAVA=~/.local/opt/jdk25/bin/java PYTHONPATH=$PWD
+while true; do
+  o=$(pgrep -af 'java.*[f]reerouting')
+  echo "[$(date -u +%FT%T)] pre-$1 pgrep: '${o}' load=$(cut -d' ' -f1 /proc/loadavg)" >> $D/pgrep.log
+  [ -z "$o" ] && break
+  sleep 60
+done
+.venv/bin/python $D/arm.py "$@" > $D/arm_$1.out 2>&1
+echo "[$(date -u +%FT%T)] $1 rc=$?" >> $D/done.log

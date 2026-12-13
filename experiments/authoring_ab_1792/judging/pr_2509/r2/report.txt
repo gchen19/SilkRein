@@ -1,0 +1,8 @@
+head vs base: head wins 0, ties 3, base wins 0 (of 3 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (3): panel false preferences 0; per judge j1 0
+- b1_pair_01 mcu_quad_decoupling base vs head: panel TIE [j1=LT] — The drawings are identical except for the power flag on the C4 VDD net. In LEFT it hangs cleanly below the VDD arrow; in RIGHT it is turned 
+- b1_pair_02 usb_front_end_micro CONTROL: panel TIE [j1=TT]
+- b1_pair_03 mcu_quad_decoupling CONTROL: panel TIE [j1=TT]
+- b1_pair_04 usb_front_end_c head vs base: panel TIE [j1=TR] — The two drawings are essentially identical. The only change is where the PWR_FLAG sits on the +3V3 net, and both placements read clearly as 
+- b1_pair_05 usb_front_end_c CONTROL: panel TIE [j1=TT]
+- b1_pair_06 usb_front_end_micro head vs base: panel TIE [j1=TT] — The two drawings are identical except for where the power flag sits by +3V3 (left of the wire on LEFT, below it on RIGHT); both placements a

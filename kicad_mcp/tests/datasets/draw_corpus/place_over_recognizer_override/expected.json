@@ -1,0 +1,15 @@
+{
+ "decision": "posed",
+ "claimed": [],
+ "netlist_ok": true,
+ "partially_retracts": [
+  "rc_lowpass"
+ ],
+ "place": {
+  "R1": {
+   "relative_to": "U1",
+   "side": "below",
+   "gap_mm": 12.7
+  }
+ }
+}

@@ -1,0 +1,776 @@
+{
+ "rows": [
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_01",
+   "id": "ortho_jogs__3_nets",
+   "defect": "ortho_jogs",
+   "magnitude": "3_nets",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "DT",
+    "j2": "TT",
+    "j3": "TT"
+   },
+   "categories": {
+    "seen_preferred_defect": 1,
+    "not_seen": 5
+   },
+   "ballots_naming_defect": 0,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_02",
+   "id": "power_narrowed__all",
+   "defect": "power_narrowed",
+   "magnitude": "all",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 5,
+    "not_seen": 1
+   },
+   "ballots_naming_defect": 5,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_04",
+   "id": "gnd_pour_removed__all",
+   "defect": "gnd_pour_removed",
+   "magnitude": "all",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 113,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CT",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 5,
+    "seen_not_penalised": 1
+   },
+   "ballots_naming_defect": 5,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_05",
+   "id": "open_net__short",
+   "defect": "open_net",
+   "magnitude": "short",
+   "priority": 1,
+   "drc_errors": 0,
+   "unconnected": 2,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "TT",
+    "j2": "TT",
+    "j3": "TT"
+   },
+   "categories": {
+    "not_seen": 6
+   },
+   "ballots_naming_defect": 0,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_07",
+   "id": "decap_far_open__10mm",
+   "defect": "decap_far_open",
+   "magnitude": "10mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 1,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TC",
+    "j3": "CT"
+   },
+   "categories": {
+    "detected": 4,
+    "not_seen": 2
+   },
+   "ballots_naming_defect": 4,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_08",
+   "id": "decap_far__5mm",
+   "defect": "decap_far",
+   "magnitude": "5mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 4,
+    "clean_other_reason": 2
+   },
+   "ballots_naming_defect": 4,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_09",
+   "id": "extra_vias__4",
+   "defect": "extra_vias",
+   "magnitude": "4",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 6
+   },
+   "ballots_naming_defect": 6,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_10",
+   "id": "decap_far__10mm",
+   "defect": "decap_far",
+   "magnitude": "10mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 5,
+    "clean_other_reason": 1
+   },
+   "ballots_naming_defect": 5,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_11",
+   "id": "connector_inboard__one",
+   "defect": "connector_inboard",
+   "magnitude": "one",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 6
+   },
+   "ballots_naming_defect": 6,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_12",
+   "id": "open_net__long",
+   "defect": "open_net",
+   "magnitude": "long",
+   "priority": 1,
+   "drc_errors": 0,
+   "unconnected": 1,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "defect"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TD",
+    "j3": "DD"
+   },
+   "categories": {
+    "detected": 2,
+    "not_seen": 1,
+    "defect_other_reason": 3
+   },
+   "ballots_naming_defect": 2,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_13",
+   "id": "extra_vias__12",
+   "defect": "extra_vias",
+   "magnitude": "12",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 6
+   },
+   "ballots_naming_defect": 6,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_14",
+   "id": "decap_far__20mm",
+   "defect": "decap_far",
+   "magnitude": "20mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 6
+   },
+   "ballots_naming_defect": 6,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_15",
+   "id": "ortho_jogs__all_nets",
+   "defect": "ortho_jogs",
+   "magnitude": "all_nets",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CT",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 5,
+    "seen_not_penalised": 1
+   },
+   "ballots_naming_defect": 5,
+   "ballots_total": 6
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_16",
+   "id": "power_narrowed__one_net",
+   "defect": "power_narrowed",
+   "magnitude": "one_net",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CT",
+    "j2": "TC",
+    "j3": "CT"
+   },
+   "categories": {
+    "detected": 3,
+    "not_seen": 3
+   },
+   "ballots_naming_defect": 3,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_01",
+   "id": "power_narrowed__one_net",
+   "defect": "power_narrowed",
+   "magnitude": "one_net",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "TT",
+    "j2": "TT",
+    "j3": "TT"
+   },
+   "categories": {
+    "not_seen": 6
+   },
+   "ballots_naming_defect": 0,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_02",
+   "id": "power_narrowed__all",
+   "defect": "power_narrowed",
+   "magnitude": "all",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "DC"
+   },
+   "categories": {
+    "detected": 5,
+    "defect_other_reason": 1
+   },
+   "ballots_naming_defect": 5,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_04",
+   "id": "ortho_jogs__3_nets",
+   "defect": "ortho_jogs",
+   "magnitude": "3_nets",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TT",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 4,
+    "seen_not_penalised": 1,
+    "not_seen": 1
+   },
+   "ballots_naming_defect": 4,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_06",
+   "id": "decap_far_open__10mm",
+   "defect": "decap_far_open",
+   "magnitude": "10mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 2,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CT",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 5,
+    "not_seen": 1
+   },
+   "ballots_naming_defect": 5,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_07",
+   "id": "extra_vias__12",
+   "defect": "extra_vias",
+   "magnitude": "12",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TC",
+    "j3": "CT"
+   },
+   "categories": {
+    "detected": 4,
+    "not_seen": 2
+   },
+   "ballots_naming_defect": 4,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_08",
+   "id": "decap_far__20mm",
+   "defect": "decap_far",
+   "magnitude": "20mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "DC",
+    "j2": "CD",
+    "j3": "TC"
+   },
+   "categories": {
+    "seen_preferred_defect": 1,
+    "detected": 3,
+    "defect_other_reason": 1,
+    "not_seen": 1
+   },
+   "ballots_naming_defect": 3,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_09",
+   "id": "connector_inboard__one",
+   "defect": "connector_inboard",
+   "magnitude": "one",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "clean",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CC",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 6
+   },
+   "ballots_naming_defect": 6,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_10",
+   "id": "ortho_jogs__all_nets",
+   "defect": "ortho_jogs",
+   "magnitude": "all_nets",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "clean",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "clean"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TD",
+    "j3": "CC"
+   },
+   "categories": {
+    "detected": 4,
+    "seen_not_penalised": 1,
+    "seen_preferred_defect": 1
+   },
+   "ballots_naming_defect": 4,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_11",
+   "id": "extra_vias__4",
+   "defect": "extra_vias",
+   "magnitude": "4",
+   "priority": 3,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TT",
+    "j3": "TT"
+   },
+   "categories": {
+    "detected": 2,
+    "not_seen": 4
+   },
+   "ballots_naming_defect": 2,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_12",
+   "id": "decap_far__5mm",
+   "defect": "decap_far",
+   "magnitude": "5mm",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CT",
+    "j2": "TT",
+    "j3": "TT"
+   },
+   "categories": {
+    "detected": 1,
+    "not_seen": 5
+   },
+   "ballots_naming_defect": 1,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_13",
+   "id": "xtal_far__far",
+   "defect": "xtal_far",
+   "magnitude": "far",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "CT",
+    "j3": "TC"
+   },
+   "categories": {
+    "detected": 4,
+    "not_seen": 2
+   },
+   "ballots_naming_defect": 4,
+   "ballots_total": 6
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_14",
+   "id": "gnd_cut_usb__slot",
+   "defect": "gnd_cut_usb",
+   "magnitude": "slot",
+   "priority": 2,
+   "drc_errors": 0,
+   "unconnected": 0,
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "clean",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "ballots": {
+    "j1": "CC",
+    "j2": "TT",
+    "j3": "CD"
+   },
+   "categories": {
+    "detected": 3,
+    "not_seen": 1,
+    "seen_not_penalised": 1,
+    "defect_other_reason": 1
+   },
+   "ballots_naming_defect": 3,
+   "ballots_total": 6
+  }
+ ],
+ "controls": [
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_03",
+   "fixture": "power_narrowed__one_net",
+   "side": "clean",
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "per_judge_ballots": {
+    "j1": "TT",
+    "j2": "TT",
+    "j3": "TL"
+   }
+  },
+  {
+   "board": "afe4ch",
+   "pair": "b1_pair_06",
+   "fixture": "decap_far__10mm",
+   "side": "clean",
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "per_judge_ballots": {
+    "j1": "TT",
+    "j2": "TT",
+    "j3": "TT"
+   }
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_03",
+   "fixture": "decap_far__20mm",
+   "side": "clean",
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "per_judge_ballots": {
+    "j1": "TT",
+    "j2": "TT",
+    "j3": "TT"
+   }
+  },
+  {
+   "board": "rp2040_min",
+   "pair": "b1_pair_05",
+   "fixture": "xtal_far__far",
+   "side": "clean",
+   "panel": "TIE",
+   "per_judge": {
+    "j1": "TIE",
+    "j2": "TIE",
+    "j3": "TIE"
+   },
+   "per_judge_ballots": {
+    "j1": "TT",
+    "j2": "TT",
+    "j3": "TT"
+   }
+  }
+ ]
+}

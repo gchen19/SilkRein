@@ -1,0 +1,674 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>~/SilkRoute/experiments/arm_e_1814/runs/test/jetson_agx_thor_baseboard_usb_hub_blk0/build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch</source>
+    <date>2026-09-29T13:03:16</date>
+    <tool>Eeschema 10.0.0</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title/>
+        <company/>
+        <rev/>
+        <date/>
+        <source>jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="C47">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>aa995fa5-4acd-5f61-a0b9-5d3f791cf33d</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C85">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>765e91d1-e0c9-55a4-8822-adbb3c0c5fd9</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C86">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>fa5d6cc4-f401-5f6b-98fb-a39f21dd4a67</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C87">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>27d5ccef-3f23-5128-85b4-a21e0dd07b60</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C88">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>6723e799-dc87-557b-8fd4-f9d78653755f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C89">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>701d81ab-390e-565e-ae62-c8bc9120449c</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C90">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>4e62dcbd-97a3-5dad-977d-84e3953f8eac</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C91">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>c84f36a8-bcd3-504b-8742-c519c10e4230</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C92">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d87b2fd1-cca7-5de9-b8e5-2f69d849436e</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C94">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>ccd39e16-b8ff-55a0-b7ae-a0e47ccb5819</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C95">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>dd637976-6a08-5bb5-ab7f-1ccfe2593e23</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C96">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>cc0de8d3-95ab-5683-b9a0-3c1a4a9a66e3</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C97">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>238f66e3-2073-57ed-918e-459bc17cd767</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C98">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>6b594acb-941d-5bcd-ba00-159d7e851bcd</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C99">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>86ced129-6890-5405-99be-cb719f2ca992</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C100">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>bf50b573-069e-5553-a54e-744fa4e8e5b6</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C253">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a670c032-7c84-5c20-9b9d-104ca54b2771</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C254">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>2e4696cc-ed3e-5a5f-8f92-b38a00c7cfbd</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C255">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a22d8bf5-1ca1-55a9-88c2-2e9dd603be6f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C256">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8571eb4b-9d0d-52f8-928c-7cf9182a87db</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C311">
+      <value>C_22u_16V_0603</value>
+      <footprint>antmicro-footprints:C_0603_1608Metric_EIA</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0603_1608Metric_EIA</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0603" part="C_22u_16V_0603" description="SMD Multilayer Ceramic Capacitor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0603, SMT, CAPACITOR, PASSIVE, CERAMIC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>897de7eb-7a0b-5a75-bfe4-5f619c521f0d</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C312">
+      <value>C_22u_16V_0603</value>
+      <footprint>antmicro-footprints:C_0603_1608Metric_EIA</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0603_1608Metric_EIA</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0603" part="C_22u_16V_0603" description="SMD Multilayer Ceramic Capacitor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0603, SMT, CAPACITOR, PASSIVE, CERAMIC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>7d6bd2a0-ff64-51fd-827f-3add7fec36ae</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C358">
+      <value>C_100n_0402</value>
+      <footprint>antmicro-footprints:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="antmicroCapacitors0402" part="C_100n_0402" description="SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch"/>
+      <property name="ki_keywords" value="0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1e1dff6d-2805-5a5f-a295-4a228925e022</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="antmicroCapacitors0402" part="C_100n_0402">
+      <description>SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series</description>
+      <docs>https://www.murata.com/products/productdetail?partno=GRM155R61H104KE14%23</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C_100n_0402</field>
+        <field name="Footprint">antmicro-footprints:C_0402_1005Metric</field>
+        <field name="Datasheet">https://www.murata.com/products/productdetail?partno=GRM155R61H104KE14%23</field>
+        <field name="Description">SMD Multilayer Ceramic Capacitor, 0.1 µF, 50 V, 0402 [1005 Metric], ± 10%, X5R, GRM Series</field>
+        <field name="MPN">GRM155R61H104KE14D</field>
+        <field name="Manufacturer">Murata</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">100n</field>
+        <field name="Voltage">50V</field>
+        <field name="Dielectric">X5R</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="antmicroCapacitors0603" part="C_22u_16V_0603">
+      <description>SMD Multilayer Ceramic Capacitor</description>
+      <docs>https://product.samsungsem.com/mlcc/CL10A226MO7JZN.do</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C_22u_16V_0603</field>
+        <field name="Footprint">antmicro-footprints:C_0603_1608Metric_EIA</field>
+        <field name="Datasheet">https://product.samsungsem.com/mlcc/CL10A226MO7JZN.do</field>
+        <field name="Description">SMD Multilayer Ceramic Capacitor</field>
+        <field name="MPN">CL10A226MO7JZNC</field>
+        <field name="Manufacturer">Samsung Electro-Mechanics</field>
+        <field name="License">Apache-2.0</field>
+        <field name="Author">Antmicro</field>
+        <field name="Val">22u</field>
+        <field name="Voltage">16V</field>
+        <field name="Dielectric"/>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries/>
+  <nets>
+    <net code="1" name="+3V3" class="Default">
+      <node ref="C312" pin="2" pintype="passive"/>
+      <node ref="C47" pin="2" pintype="passive"/>
+      <node ref="C85" pin="2" pintype="passive"/>
+      <node ref="C87" pin="2" pintype="passive"/>
+      <node ref="C89" pin="2" pintype="passive"/>
+      <node ref="C91" pin="2" pintype="passive"/>
+      <node ref="C94" pin="2" pintype="passive"/>
+      <node ref="C96" pin="2" pintype="passive"/>
+      <node ref="C98" pin="2" pintype="passive"/>
+    </net>
+    <net code="2" name="/+1V15" class="Default">
+      <node ref="C100" pin="2" pintype="passive"/>
+      <node ref="C311" pin="2" pintype="passive"/>
+      <node ref="C358" pin="2" pintype="passive"/>
+      <node ref="C86" pin="2" pintype="passive"/>
+      <node ref="C88" pin="2" pintype="passive"/>
+      <node ref="C90" pin="2" pintype="passive"/>
+      <node ref="C92" pin="2" pintype="passive"/>
+      <node ref="C95" pin="2" pintype="passive"/>
+      <node ref="C97" pin="2" pintype="passive"/>
+      <node ref="C99" pin="2" pintype="passive"/>
+    </net>
+    <net code="3" name="/USBSS2.RX+" class="Default">
+      <node ref="C253" pin="1" pintype="passive"/>
+    </net>
+    <net code="4" name="/USBSS2.RX-" class="Default">
+      <node ref="C255" pin="1" pintype="passive"/>
+    </net>
+    <net code="5" name="/USBSS2.TX+" class="Default">
+      <node ref="C254" pin="1" pintype="passive"/>
+    </net>
+    <net code="6" name="/USBSS2.TX-" class="Default">
+      <node ref="C256" pin="1" pintype="passive"/>
+    </net>
+    <net code="7" name="/USBSS_RX_N" class="Default">
+      <node ref="C256" pin="2" pintype="passive"/>
+    </net>
+    <net code="8" name="/USBSS_RX_P" class="Default">
+      <node ref="C254" pin="2" pintype="passive"/>
+    </net>
+    <net code="9" name="/USBSS_TX_N" class="Default">
+      <node ref="C255" pin="2" pintype="passive"/>
+    </net>
+    <net code="10" name="/USBSS_TX_P" class="Default">
+      <node ref="C253" pin="2" pintype="passive"/>
+    </net>
+    <net code="11" name="GND" class="Default">
+      <node ref="C100" pin="1" pintype="passive"/>
+      <node ref="C311" pin="1" pintype="passive"/>
+      <node ref="C312" pin="1" pintype="passive"/>
+      <node ref="C358" pin="1" pintype="passive"/>
+      <node ref="C47" pin="1" pintype="passive"/>
+      <node ref="C85" pin="1" pintype="passive"/>
+      <node ref="C86" pin="1" pintype="passive"/>
+      <node ref="C87" pin="1" pintype="passive"/>
+      <node ref="C88" pin="1" pintype="passive"/>
+      <node ref="C89" pin="1" pintype="passive"/>
+      <node ref="C90" pin="1" pintype="passive"/>
+      <node ref="C91" pin="1" pintype="passive"/>
+      <node ref="C92" pin="1" pintype="passive"/>
+      <node ref="C94" pin="1" pintype="passive"/>
+      <node ref="C95" pin="1" pintype="passive"/>
+      <node ref="C96" pin="1" pintype="passive"/>
+      <node ref="C97" pin="1" pintype="passive"/>
+      <node ref="C98" pin="1" pintype="passive"/>
+      <node ref="C99" pin="1" pintype="passive"/>
+    </net>
+  </nets>
+</export>

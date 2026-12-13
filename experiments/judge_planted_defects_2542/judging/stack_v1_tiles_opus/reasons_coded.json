@@ -1,0 +1,116 @@
+{
+ "daq_node/open_net__long": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "In LEFT, an SW2 net that RIGHT routes (an F.Cu track to a via, then down B.Cu to a J4 pin) appears to be missing, which looks like an unrouted connection. RIGHT completes this route and is otherwise essentially identical."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "RIGHT leaves the RUN switch (SW2) and R8 net unrouted on F.Cu: the pads sit isolated with no track to the via. LEFT completes that connection, and the two boards are otherwise essentially identical."
+   }
+  }
+ },
+ "daq_node/extra_vias__12": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two boards are nearly identical. RIGHT adds several needless via hops: short stitched segments near the SWD header and around the left-bottom resistors that zig-zag between F.Cu and B.Cu. LEFT routes those nets directly with fewer vias, so it is cleaner."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The boards are nearly identical. The difference is the SWD routing. RIGHT runs both SWD traces as clean, continuous F.Cu tracks into the header. LEFT breaks them into many short segments that hop between layers through a chain of extra vias near the SWD connector, which is messy, adds needless vias and risks broken connections."
+   }
+  }
+ },
+ "daq_node/open_net__short": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": true,
+    "category": "not_seen",
+    "reason": "The two boards look identical in placement, routing, layer use and vias across every panel. Neither shows an issue the other lacks, so there is no meaningful difference to judge."
+   },
+   "j1/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both sides use the same placement, the same routing on every layer and the same four-layer stackup, and no meaningful difference between them is visible."
+   }
+  }
+ },
+ "daq_node/decap_far__20mm": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are nearly identical except for one decoupling cap. LEFT keeps C5 (100nF) beside U1's supply pins. RIGHT moves it far away near SW1/USB, which leaves U1 poorly decoupled and adds long via-stitched connections."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The boards are almost identical, but RIGHT places the 100nF decoupling cap C5 right beside U1's supply pins. LEFT leaves it up near SW1/USB, far from the MCU, which gives a longer, worse decoupling loop."
+   }
+  }
+ },
+ "daq_node/decap_far__10mm": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are almost identical. The one real difference is a decoupling cap (C5): RIGHT places it right beside the U1 supply pins, while LEFT leaves it farther out toward the left header, giving it a longer loop."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The boards are nearly identical, except that RIGHT has moved a 100nF decoupling cap (C5) away from the MCU to near the GPIO header, with longer via-connected routing. LEFT keeps that cap tight against U1's supply pins."
+   }
+  }
+ },
+ "daq_node/xtal_far__far": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "RIGHT places the 12 MHz crystal and its load caps much closer to the MCU and routes them directly. LEFT puts the crystal farther down and runs its lines through extra vias on B.Cu. Everything else is essentially identical."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "LEFT keeps the 12 MHz crystal and its 15 pF load caps tight to U1. RIGHT moves the crystal further down, away from the MCU, so its connections become long runs routed on B.Cu through extra vias. Everything else is essentially the same."
+   }
+  }
+ }
+}

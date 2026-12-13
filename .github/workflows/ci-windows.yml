@@ -1,0 +1,77 @@
+name: CI (Windows)
+
+# The same smoke surfaces on a GitHub-hosted Windows runner, with KiCad from
+# Chocolatey. The venv is built from KiCad's bundled CPython, so the tests run
+# against the interpreter a Windows user of KiCad actually has. Runs on every
+# pull request once the repository is public; on a private repository only by
+# hand.
+#
+# Never add a `self-hosted` runner here: on a public repo any fork's pull
+# request can run code on it.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      PYTHONUTF8: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: kicad_mcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install KiCad (Chocolatey)
+        run: |
+          choco install kicad -y --no-progress
+          $cli = Get-ChildItem 'C:\Program Files\KiCad\*\bin\kicad-cli.exe' | Sort-Object FullName | Select-Object -Last 1
+          if (-not $cli) { throw "kicad-cli.exe not found under Program Files\KiCad" }
+          $cli.Directory.FullName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          & $cli.FullName version
+      - name: Python venv from KiCad's bundled CPython
+        run: |
+          $kpy = Join-Path (Split-Path (Get-Command kicad-cli.exe).Source) 'python.exe'
+          if (-not (Test-Path $kpy)) { throw "KiCad's bundled python.exe not found at $kpy" }
+          & $kpy -m venv .venv
+          if ($LASTEXITCODE) { throw 'venv failed' }
+          .venv\Scripts\python.exe -m pip install -q --upgrade pip
+          .venv\Scripts\python.exe -m pip install -q -e ".[dev,extract,lcsc,gerber]" pypdf pytest-xdist
+          if ($LASTEXITCODE) { throw 'pip install failed' }
+          .venv\Scripts\python.exe -c "import pytest, xdist, kicad_mcp"
+      - name: Collection sanity (import/syntax gate)
+        run: |
+          $out = .venv\Scripts\python.exe -m pytest --co -q -p no:cacheprovider 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            $out | Select-Object -Last 60 | ForEach-Object { Write-Host $_ }
+            exit 1
+          }
+      - name: Core smoke suite
+        run: |
+          $env:TMPDIR = $env:RUNNER_TEMP
+          # The hosted runner starts this shell with an invalid stdin handle;
+          # a test's subprocess.run without stdin= inherits it and dies with
+          # WinError 6 duplicating it. Piping $null gives pytest a real pipe.
+          $null | .venv\Scripts\python.exe -m pytest -p no:cacheprovider -q `
+            tests/test_cli_resolution.py `
+            tests/test_symbol_lib_extends.py `
+            tests/test_symbol_banking.py `
+            tests/test_authoring.py `
+            tests/test_render_part.py `
+            tests/test_symbol_erc_roundtrip.py

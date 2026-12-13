@@ -1,0 +1,142 @@
+"""Make the project file a detached board needs before DRC will grade it (SR-2410).
+
+``kicad-cli pcb drc`` reads a board's design rules from the same-stem
+``.kicad_pro`` (and ``.kicad_dru``) beside it, and with none falls back to
+KiCad's built-in defaults. Since SR-2410 every DRC surface REFUSES such a board
+(:class:`kicad_mcp.drc.DetachedBoardError`) instead of grading it against rules
+nobody chose. This module is the way out the refusal names:
+:func:`ensure_project_file` writes the project beside the board, from one of
+
+* ``rules_from`` — the board / ``.kicad_pro`` / project directory the copy came
+  from: its ``.kicad_pro`` and ``.kicad_dru`` are copied in (never overwriting);
+* ``fab_profile`` — a ``list_fab_profiles`` key: a ``.kicad_pro`` generated the
+  way ``build_project`` writes one for a board on that fab — the fab's floors as
+  ``design_settings.rules`` and its default track / clearance / via as the
+  ``Default`` net class — and, on a fab whose via-hole floor sits below the
+  board-wide hole rule (the JLC profiles, SR-2987), the via-only
+  ``via_hole_clearance`` rule ``build_project`` puts in the ``.kicad_dru``
+  (:mod:`.authoring.via_hole_rule`). A ``.kicad_dru`` already there keeps every
+  rule it has; ours is appended only when no rule of that name exists;
+* neither — the same, for the generic default profile (``generic_2layer``).
+
+and reports exactly what it wrote. An existing project is never overwritten.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from silkroute.core.drc import (
+    PathLike,
+    RulesSource,
+    board_project,
+    rules_in_board,
+    stage_design_rules,
+)
+
+_COPPER_LAYER_RE = re.compile(r'\(\s*\d+\s+"((?:F|B|In\d+)\.Cu)"')
+
+
+def _copper_layer_count(pcb: Path) -> int | None:
+    try:
+        head = pcb.read_text(errors="replace")[:20000]
+    except OSError:
+        return None
+    n = len(set(_COPPER_LAYER_RE.findall(head)))
+    return n or None
+
+
+def _generated_pro(pcb: Path, fab_profile: str | None) -> dict:
+    """The ``build_pro`` arguments for ``pcb`` on ``fab_profile``."""
+    from silkroute.core.authoring.board_spec_fabs import get_fab_profile
+    from silkroute.core.authoring.board_spec_rules import board_design_rules, hdi_design_rules
+    from silkroute.layout.authoring.net_settings import _board_net_settings
+    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
+
+    profile = get_fab_profile(fab_profile)          # ValueError on an unknown key
+    board: dict = {"fab_profile": profile.key}
+    layers = _copper_layer_count(pcb)
+    if layers and layers in profile.supported_layers:
+        board["layers"] = layers
+    circuit = parse_spec({"parts": [], "nets": [], "board": board})
+    rules = board_design_rules(circuit.board)
+    rules.update(hdi_design_rules(circuit.board) or {})
+    return {"net_settings": _board_net_settings(circuit), "design_rules": rules,
+            "profile": profile.key, "layers": board.get("layers"),
+            "board": circuit.board}
+
+
+def _precheck(pcb: Path, rules_from, fab_profile, out: dict) -> dict | None:
+    """The answer when nothing needs writing (or nothing may be), else ``None``."""
+    if not pcb.is_file():
+        return {**out, "ok": False, "error": "no_board", "reason": f"{pcb} does not exist"}
+    if rules_from is not None and fab_profile is not None:
+        return {**out, "ok": False, "error": "conflicting_sources",
+                "reason": "pass rules_from OR fab_profile, not both"}
+    existing = board_project(pcb)
+    if existing is not None:
+        return {**out, "ok": True, "project": str(existing), "source": "existing"}
+    if rules_from is None and fab_profile is None and rules_in_board(pcb):
+        return {**out, "ok": True, "source": "rules_in_board",
+                "note": "a KiCad 5 board carries its rules in the board file"}
+    return None
+
+
+def _copy_from(pcb: Path, rules_from: RulesSource, out: dict) -> dict:
+    written = stage_design_rules(pcb, rules_from=rules_from)
+    project = board_project(pcb)
+    if project is None:
+        for path in written:            # a lone .kicad_dru is no project
+            path.unlink(missing_ok=True)
+        return {**out, "ok": False, "error": "rules_from_has_no_project",
+                "reason": f"no .kicad_pro found at {rules_from}"}
+    return {**out, "ok": True, "project": str(project), "source": "rules_from",
+            "written": [str(p) for p in written]}
+
+
+def ensure_project_file(
+    pcb: PathLike,
+    *,
+    rules_from: RulesSource | None = None,
+    fab_profile: str | None = None,
+) -> dict:
+    """Write the ``.kicad_pro`` (+ ``.kicad_dru``) ``pcb`` needs for DRC.
+
+    Returns ``{ok, pcb, project, source, written}`` — ``written`` lists every
+    file this call created (empty when the project was already there). ``source``
+    is ``"existing"``, ``"rules_from"``, ``"fab_profile"`` or ``"rules_in_board"``
+    (a KiCad 5 board, whose rules live in the board file; nothing is written).
+    ``ok`` is False, with ``error`` and ``reason``, when ``rules_from`` supplies
+    no project, the board does not exist, or ``fab_profile`` is unknown.
+    ``rules_from`` and ``fab_profile`` are exclusive.
+
+    A ``fab_profile`` result also carries ``via_hole_rule``: ``None`` when the
+    fab has no via-only floor (generic, PCBWay), else ``{clearance_mm, dru,
+    action}`` with ``action`` ``"created"`` (the ``.kicad_dru`` is then in
+    ``written``), ``"appended"`` (to the user's own ``.kicad_dru``, whose rules
+    are untouched) or ``"kept_existing"`` (a rule of that name was there already).
+    """
+    pcb = Path(pcb)
+    out = {"pcb": str(pcb), "project": None, "source": None, "written": []}
+    done = _precheck(pcb, rules_from, fab_profile, out)
+    if done is not None:
+        return done
+    if rules_from is not None:
+        return _copy_from(pcb, rules_from, out)
+
+    from silkroute.core.authoring.project_writer import _BARE_BOARD_SHEET_UUID, build_pro
+    try:
+        gen = _generated_pro(pcb, fab_profile)
+    except ValueError as exc:
+        return {**out, "ok": False, "error": "unknown_fab_profile", "reason": str(exc)}
+    project = pcb.with_suffix(".kicad_pro")
+    build_pro(project, sheet_uuid=_BARE_BOARD_SHEET_UUID, project_name=pcb.stem,
+              net_settings=gen["net_settings"], design_rules=gen["design_rules"])
+    from silkroute.core.authoring.via_hole_rule import merge_via_hole_rule
+    via = merge_via_hole_rule(pcb.with_suffix(".kicad_dru"), gen["board"])
+    written = [str(project)]
+    if via is not None and via["action"] == "created":
+        written.append(via["dru"])
+    return {**out, "ok": True, "project": str(project), "source": "fab_profile",
+            "fab_profile": gen["profile"], "layers": gen["layers"],
+            "written": written, "via_hole_rule": via}

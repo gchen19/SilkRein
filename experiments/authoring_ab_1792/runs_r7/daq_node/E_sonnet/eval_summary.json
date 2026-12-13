@@ -1,0 +1,134 @@
+{
+ "arm_dir": "<home>/tmp/judge_r7/arms/daq_node/E7_sonnet",
+ "erc": {
+  "error:pin_not_connected": 1,
+  "warning:isolated_pin_label": 1,
+  "warning:label_multiple_wires": 18
+ },
+ "erc_errors": 1,
+ "sheets": 1,
+ "netlist_exact": false,
+ "netlist_missing": [
+  [
+   [
+    "C31",
+    "1"
+   ],
+   [
+    "R33",
+    "2"
+   ],
+   [
+    "U7",
+    "4"
+   ]
+  ],
+  [
+   [
+    "C33",
+    "1"
+   ],
+   [
+    "R37",
+    "2"
+   ],
+   [
+    "U7",
+    "5"
+   ]
+  ]
+ ],
+ "netlist_extra": [
+  [
+   [
+    "R37",
+    "2"
+   ],
+   [
+    "U7",
+    "5"
+   ]
+  ],
+  [
+   [
+    "C31",
+    "1"
+   ],
+   [
+    "U7",
+    "4"
+   ]
+  ]
+ ],
+ "footprint_mismatch": [],
+ "refs": 89,
+ "score_lex_nospec": [
+  102,
+  174,
+  358,
+  160
+ ],
+ "score_kinds": {
+  "lethal:power_glyph_on_body": 3,
+  "lethal:wire_through_body": 91,
+  "lethal:inter_net_wire_overlap": 2,
+  "lethal:inter_net_wire_crossing": 6,
+  "hard:label_over_annotation": 144,
+  "hard:annotation_over_foreign_body": 1,
+  "hard:label_on_connector_strip": 1,
+  "hard:label_over_pin_text": 2,
+  "hard:label_inside_body": 3,
+  "hard:body_overlap": 1,
+  "hard:body_over_foreign_pin": 4,
+  "hard:power_symbol_inside_body": 2,
+  "hard:label_over_label": 2,
+  "hard:excessive_wire_overlap": 14
+ },
+ "sch_pages": [
+  "<home>/tmp/judge_r7/arms/daq_node/E7_sonnet/_eval/sch_p1.png"
+ ],
+ "sch_stats": {
+  "wire": 247,
+  "label": 73,
+  "global_label": 78,
+  "hierarchical_label": 0,
+  "junction": 0,
+  "no_connect": 6,
+  "power_symbols": 112
+ },
+ "drc": {
+  "error:annular_width": 145,
+  "error:clearance": 226,
+  "error:courtyards_overlap": 7,
+  "error:drill_out_of_range": 15,
+  "error:hole_clearance": 44,
+  "error:hole_to_hole": 14,
+  "error:track_width": 199,
+  "error:via_diameter": 145,
+  "warning:silk_overlap": 50,
+  "warning:track_dangling": 1,
+  "warning:via_dangling": 10
+ },
+ "drc_errors": 795,
+ "unconnected": 3,
+ "parity_items": 3,
+ "parity_kinds": {
+  "net_conflict": 3
+ },
+ "board_mm": [
+  110.0,
+  95.0
+ ],
+ "board_area_mm2": 10450.0,
+ "track_mm": 2929.0,
+ "segments": 1807,
+ "vias": 145,
+ "zones": 2,
+ "pcb_render": "<home>/tmp/judge_r7/arms/daq_node/E7_sonnet/_eval/pcb.png",
+ "pcb_render_pour_alpha": 0.35,
+ "pcb_track_visibility": {
+  "visible_px": 111623,
+  "reference_px": 114456,
+  "fraction": 0.975
+ }
+}

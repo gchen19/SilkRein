@@ -1,0 +1,59 @@
+{
+  "_status": "DRAFT 2026-06-16 — provenance captured from datasheet TEXT (§11 Layout Guidelines, p18) + verified Pin Functions table (p3); recipe transcribed; NO gold board / test yet. For review. See design/datasheet_corpus_expansion_2026-06-16.md (gap #4).",
+  "_comment": "LM2662 — CMOS switched-capacitor charge-pump voltage converter, 8-pin SOIC (D), default application = VOLTAGE INVERTER (VOUT = -V+). TI SNVS002E (rev Oct 2014). Corpus gap #4: the first INDUCTOR-LESS hot loop. The high-di/dt path is the flying-capacitor switch path (CAP+/CAP-) and the output reservoir cap — NOT a SW inductor commutation node, because there is no SW node and no inductor at all. Description p1: the part 'uses two low cost capacitors to provide 200 mA of output current WITHOUT the cost, size, and EMI related to INDUCTOR based converters.' This is the corpus's gate-B NEGATIVE EDGE: a fast switching loop IS present, but there is NO SW commutation node / no inductor, so the loop-via gate's gate-B proxy ('inductor / SW companion, or hot_loop naming SW/PGND') must NOT fire here. See _notes.",
+  "name": "LM2662 charge-pump voltage inverter (no inductor)",
+  "tight_decaps": true,
+  "part_match": { "value_regex": "LM266[23]" },
+  "_provenance": {
+    "datasheet_pdf": "tests/datasets/hand_authored_references/lm2662/datasheet.pdf (= tests/datasets/phase_11/tier_c_hard/lm2662_soic8/datasheet.pdf), TI SNVS002E — Jan 1999, rev Oct 2014",
+    "pinout": "p3 §5 Pin Functions (VOLTAGE INVERTER column, LM2662), VERIFIED against the table — NOT seed prose: FC=1 ('Frequency control for internal oscillator: FC=open → fOSC=20 kHz; FC=V+ → fOSC=150 kHz'); CAP+=2 ('Connect this pin to the positive terminal of charge-pump capacitor'); GND=3 ('Power supply ground input'); CAP-=4 ('Connect this pin to the negative terminal of charge-pump capacitor'); OUT=5 ('Negative voltage output'); LV=6 ('Low-voltage operation input. Tie LV to GND when input voltage is less than 3.5 V'); OSC=7 ('Oscillator control input. OSC is connected to an internal 15-pF capacitor'); V+=8 ('Power supply positive voltage input').",
+    "topology": "p1 §3 Description: 'The LM2662/LM2663 CMOS charge-pump voltage converter inverts a positive voltage in the range of 1.5 V to 5.5 V to the corresponding negative voltage. The LM2662/LM2663 uses two low cost capacitors to provide 200 mA of output current without the cost, size, and EMI related to inductor based converters.' — NO inductor, NO Schottky; flying cap C1 + reservoir/output cap C2 only.",
+    "package": "p1 Device Information: SOIC (8), body size 4.90 mm x 3.91 mm (D package, NO exposed pad). Land pattern p27 (D0008A): 6X 1.27mm pitch, 8X 1.55x0.6 pads — standard SOIC-8, no centre land.",
+    "flying_cap_C1": "p18 §11.1 Layout Guidelines, verbatim: 'Place C1 on the top layer (same layer as the LM2662/2663) and as close to the device as possible. Connect the flying capacitor through short, wide traces to both the CAP+ and CAP- pins.' — THIS IS THE HOT LOOP: the flying cap switches at fOSC carrying large di/dt switch currents, so it must hug CAP+/CAP- with short wide traces. Companion C1 uses between:CAP+/CAP- + a wide_net.",
+    "input_cap_CIN": "p18 §11.1, verbatim: 'Place CIN on the top layer (same layer as the LM2662/2663) and as close to the device as possible. Connecting the input capacitor through short, wide traces to both the V+ and GND pins reduces the inductive voltage spikes that occur during switching which can corrupt the V+ line.'",
+    "output_cap_COUT": "p18 §11.1, verbatim: 'Place COUT on the top layer (same layer as the LM2662/2663) and as close as possible to the OUT and GND pin. The returns for both CIN and COUT should come together at one point, as close to the GND pin as possible. Connecting COUT through short, wide traces reduce the series inductance on the OUT and GND pins that can corrupt the VOUT and GND lines and cause excessive noise in the device and surrounding circuitry.' — single-point GND return drives gnd_stitch + the GND pour.",
+    "layout_intro": "p18 §11.1, verbatim: 'The high switching frequency and large switching currents of the LM2662/LM2663 make the choice of layout important.' — confirms a fast/large-current loop EXISTS (gate-B's di/dt premise) even though there is no inductor / SW node.",
+    "lv_osc_fc_ties": "p3 §5: LV (pin 6) tied to GND (required for V+ < 3.5 V, safe across the full 1.5-5.5 V range); FC (pin 1) tied to V+ for 150 kHz (smaller caps); OSC (pin 7) left OPEN (uses the internal 15-pF cap). No external components on OSC/FC/LV in the basic inverter app — pin-tie notes, not companions.",
+    "figure_only_fields": "NONE asserted from figure alone. The §11.2 'Layout Example' figure (p18) and the §11 figure (switch-array block p18) are NOT used to add any field the text does not state — every layout field above quotes the §11.1 prose. Per design/strategic_via_stamping_scoping_2026-06-16.md §0.5 (avoid figure-generalization)."
+  },
+  "pin_map": {
+    "V+": "8",
+    "OUT": "5",
+    "GND": "3",
+    "CAP+": "2",
+    "CAP-": "4",
+    "FC": "1",
+    "OSC": "7",
+    "LV": "6"
+  },
+  "companions": [
+    { "net_role": "CAP+", "role": "decouple", "between": "CAP-", "side": "near", "max_dist_mm": 1.0, "side_hint": "W" },
+    { "net_role": "V+",   "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "OUT",  "role": "output",   "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "S" }
+  ],
+  "hot_loop": ["CAP+", "CAP-"],
+  "wide_nets": [
+    { "net_role": "CAP+", "inner_layer": false, "width_mm": 0.5 },
+    { "net_role": "CAP-", "inner_layer": false, "width_mm": 0.5 },
+    { "net_role": "OUT",  "inner_layer": false, "width_mm": 0.4 }
+  ],
+  "pours": [
+    { "net_role": "GND", "layers": ["B.Cu"] }
+  ],
+  "_notes": [
+    "GATE-B NEGATIVE EDGE (the whole reason this part is in the corpus): a high-di/dt HOT LOOP IS present (the flying-cap switch path CAP+/CAP- + the output reservoir cap, switching at fOSC with 'large switching currents' — p18 §11.1), BUT there is NO SW commutation node and NO inductor. So the loop-via gate's GATE-B structural proxy — 'an inductor/SW companion, or a hot_loop naming SW/PGND' (strategic_via_stamping_scoping_2026-06-16.md §1, §3) — must NOT fire on this recipe. hot_loop names CAP+/CAP- (NOT SW/PGND); there is NO companion with role:'inductor'. Both halves of the proxy are deliberately false: this is the test that the proxy does not over-fire merely because a fast loop exists. wants_loop_via_field must be FALSE here (and gate A also fails — GND pours only on B.Cu, no inner plane).",
+    "NO INDUCTOR / NO DIODE: a switched-capacitor charge pump. There is no SW node, no boot cap, no catch diode. An extractor or a placer must NOT invent an inductor or a Schottky here (anti-hallucination case; meta tags no_inductor/flying_cap).",
+    "FLYING CAP = THE HOT LOOP: C1 across CAP+ (pin 2) and CAP- (pin 4) is the switch-array flying capacitor — it carries the largest di/dt. Modeled as a companion with between:CAP+/CAP- so it straddles both pins (short pin-to-pin loop), plus wide_nets on CAP+/CAP-. This is what 'hot loop without a SW commutation node' looks like.",
+    "NEGATIVE OUTPUT RAIL: in the inverter application OUT (pin 5) is the NEGATIVE voltage output (VOUT = -V+), NOT a switch node and NOT a positive rail. The output reservoir cap C2 sits OUT->GND. (The doubler application would put OUT/V+ roles differently — this recipe is the inverter only.)",
+    "NO EXPOSED PAD: the D (SOIC-8) package has no centre thermal land (footprint catalog 'SOIC-8' → Conn_01x08, 8 numeric pins). So the THERMAL-via gate (gate C exposed-pad × gate D dissipation) also does NOT fire — this part is neither a loop-via nor a thermal-via case. Its GND ties via the ordinary gnd_stitch returns to the single B.Cu plane, with CIN/COUT returns joined at one point near the GND pin (p18 §11.1).",
+    "2-LAYER: GND pours on B.Cu only (gate A — inner ground plane — fails), consistent with a small charge-pump board. Spec nets use IC pin NUMBERS (default Conn_01x08 symbol): V+=8, OUT=5, GND=3, CAP+=2, CAP-=4, FC=1(tied V+), OSC=7(open), LV=6(tied GND)."
+  ],
+  "_layout_considerations_note": "The §11.1 layout guidelines made machine-scorable (score_layout_considerations). The hot loop is the FLYING-CAP switch path CAP+/CAP- (no SW node, no ground leg) — loop_min grades C1's between-pins BRIDGE SPAN vs the bare pin-to-pin floor (GND pin 3 sits between CAP+/CAP-, so the floor admits the cap's own body span). node_min is ABSENT (no switching node — a charge pump). plane (B.Cu single-point GND) is copper-tier (N/A on the placement-only gold). Validated: the hand gold scores placement_mean≈1.0.",
+  "layout_considerations": [
+    { "rule": 1, "type": "loop_min",   "nets": ["CAP+", "CAP-"], "cite": "§11.1 — flying cap C1 close, short wide traces to CAP+/CAP- (the switch loop, no inductor)" },
+    { "rule": 2, "type": "decouple",   "net_role": "V+", "role": "decouple", "max_dist_mm": 1.0, "cite": "§11.1 — CIN close to V+/GND, short wide traces (reduce switching spikes on V+)" },
+    { "rule": 3, "type": "decouple",   "net_role": "OUT", "role": "output", "max_dist_mm": 1.0, "cite": "§11.1 — COUT close to OUT/GND, single-point GND return at the GND pin" },
+    { "rule": 4, "type": "path_short", "nets": ["OUT", "V+"], "cite": "§11.1 — short wide traces on OUT and V+ (reduce series inductance/noise)" },
+    { "rule": 5, "type": "plane",      "net": "GND", "cite": "§11.1 — single-point GND, CIN/COUT returns joined at the GND pin (B.Cu plane)" }
+  ]
+}

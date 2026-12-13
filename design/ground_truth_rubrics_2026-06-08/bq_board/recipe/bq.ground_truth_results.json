@@ -1,0 +1,179 @@
+{
+  "part": "BQ25620/BQ25622",
+  "board": "bq_board/recipe/bq.kicad_pcb",
+  "summary": {
+    "FAIL": 3,
+    "PASS": 4,
+    "TODO": 1,
+    "REQUIRES_PIPELINE": 1,
+    "PARTIAL": 2
+  },
+  "rows": [
+    {
+      "id": "connectivity",
+      "category": "connectivity",
+      "gate": true,
+      "status": "FAIL",
+      "measured": {
+        "unconnected": 23,
+        "errors": 0
+      },
+      "detail": "",
+      "oracle": "kicad-cli pcb drc"
+    },
+    {
+      "id": "hot_loop_input",
+      "category": "hot_loop",
+      "gate": true,
+      "status": "PASS",
+      "measured": {
+        "hot_loop_inductance_nh": 3.31,
+        "baseline_nh": 12.34,
+        "inductance_improved": true,
+        "reduction_pct": 73.2
+      },
+      "detail": "beats unconstrained baseline on \u03a3 mounting-loop L",
+      "oracle": "grader.grade_recipe_compliance + compare_grades"
+    },
+    {
+      "id": "under_ic_via_field",
+      "category": "via_stitch",
+      "gate": true,
+      "status": "FAIL",
+      "measured": {
+        "ic": "U1",
+        "ground_net": "GND",
+        "method": "GND vias in IC courtyard",
+        "via_field_count": 0,
+        "count_min": 1,
+        "evm_observed": 16,
+        "exposed_pad": "none (largest GND pad 0.20 mm^2)"
+      },
+      "detail": "gate target is DC return R (pending Gerber); count is the diagnostic",
+      "oracle": "generate_thermal_via_field (E2) + grade DC return R (N parallel barrels -> R/N); count via courtyard parse"
+    },
+    {
+      "id": "per_cap_return_vias",
+      "category": "via_stitch",
+      "gate": true,
+      "status": "FAIL",
+      "measured": {
+        "ground_net": "GND",
+        "vias_per_cap": {
+          "C1": 2,
+          "C2": 2,
+          "C3": 1,
+          "C4": 1,
+          "C5": 1,
+          "C6": 2,
+          "C7": 2
+        },
+        "worst": 1,
+        "min_required": 2
+      },
+      "detail": "",
+      "oracle": "NEW return-via counter + grader mounting inductance"
+    },
+    {
+      "id": "sw_inner_drop",
+      "category": "via_stitch",
+      "gate": true,
+      "status": "TODO",
+      "measured": null,
+      "detail": "new oracle not yet implemented: grader pour presence + NEW top-SW-island-area + via-tie check",
+      "oracle": "grader pour presence + NEW top-SW-island-area + via-tie check"
+    },
+    {
+      "id": "plane_stack",
+      "category": "plane",
+      "gate": true,
+      "status": "PASS",
+      "measured": {
+        "missing": [],
+        "zones": [
+          {
+            "net": "GND",
+            "layer": "In1.Cu"
+          },
+          {
+            "net": "GND",
+            "layer": "B.Cu"
+          },
+          {
+            "net": "SW",
+            "layer": "In2.Cu"
+          },
+          {
+            "net": "SW",
+            "layer": "F.Cu"
+          },
+          {
+            "net": "SW",
+            "layer": "F.Cu"
+          }
+        ]
+      },
+      "detail": "",
+      "oracle": "grader pour presence"
+    },
+    {
+      "id": "plane_stitch_pgnd",
+      "category": "via_stitch",
+      "gate": false,
+      "status": "PASS",
+      "measured": {
+        "ground_net": "GND",
+        "stitch_via_count": 14,
+        "layer_spanning": 14,
+        "count_min": 1,
+        "evm_observed": null
+      },
+      "detail": "max-spacing(mm) pending Gerber",
+      "oracle": "NEW stitch-density measurement"
+    },
+    {
+      "id": "btst_backside",
+      "category": "placement",
+      "gate": true,
+      "status": "REQUIRES_PIPELINE",
+      "measured": null,
+      "detail": "call grader placement read with a BoundRecipe + circuit",
+      "oracle": "grader placement read"
+    },
+    {
+      "id": "i2c_away_from_sw",
+      "category": "keepout",
+      "gate": true,
+      "status": "PARTIAL",
+      "measured": null,
+      "detail": "no routed aggressor/victim tracks (unrouted board)",
+      "oracle": "route_grader keepout/clearance"
+    },
+    {
+      "id": "ref_continuity",
+      "category": "continuity",
+      "gate": true,
+      "status": "PARTIAL",
+      "measured": null,
+      "detail": "reference-plane continuity needs a ROUTED board (this one is unrouted)",
+      "oracle": "route_grader.grade_route_compliance"
+    },
+    {
+      "id": "layer_count",
+      "category": "stack",
+      "gate": true,
+      "status": "PASS",
+      "measured": {
+        "layer_count": 4,
+        "layers": [
+          "B.Cu",
+          "F.Cu",
+          "In1.Cu",
+          "In2.Cu"
+        ]
+      },
+      "detail": "",
+      "oracle": "pcb layer parse"
+    }
+  ]
+}

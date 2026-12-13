@@ -1,0 +1,1016 @@
+{
+ "_comment": "RS-485 sensor node: ATmega328P (TQFP-32) + MAX485E; 12 V in (Schottky) -> NCP1117-5.0 -> MCP1700-3.3; AVCC via ferrite bead; 16 MHz crystal; 2x3 ISP header; 6-pin sensor header (3V3/I2C/INT/GND/5V); 5-pin analog header with two RC-filtered inputs; 4-way terminal (12V/GND/A/B) with termination, bias and TVS; reset button; three LEDs. 2-layer. #2004.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer",
+  "size_mm": [
+   70,
+   46
+  ],
+  "origin_mm": [
+   0,
+   0
+  ]
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "ATmega328P-A",
+   "symbol": "MCU_Microchip_ATmega:ATmega328P-A",
+   "footprint": "Package_QFP:TQFP-32_7x7mm_P0.8mm",
+   "subsystem": "MCU"
+  },
+  {
+   "ref": "U2",
+   "value": "MAX485E",
+   "symbol": "Interface_UART:MAX485E",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "U3",
+   "value": "NCP1117-5.0",
+   "symbol": "Regulator_Linear:NCP1117-5.0_SOT223",
+   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+   "subsystem": "Power 12V > 5V > 3V3"
+  },
+  {
+   "ref": "U4",
+   "value": "MCP1700-3302E",
+   "symbol": "Regulator_Linear:MCP1700x-330xxTT",
+   "footprint": "Package_TO_SOT_SMD:SOT-23",
+   "subsystem": "Power 12V > 5V > 3V3"
+  },
+  {
+   "ref": "Y1",
+   "value": "16MHz",
+   "symbol": "Device:Crystal",
+   "footprint": "Crystal:Crystal_SMD_5032-2Pin_5.0x3.2mm",
+   "subsystem": "Clock, reset, ISP"
+  },
+  {
+   "ref": "L1",
+   "value": "600R@100MHz",
+   "symbol": "Device:FerriteBead",
+   "footprint": "Inductor_SMD:L_0805_2012Metric",
+   "subsystem": "MCU"
+  },
+  {
+   "ref": "J1",
+   "value": "PWR_RS485",
+   "symbol": "Connector_Generic:Conn_01x04",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MPT-0,5-4-2.54_1x04_P2.54mm_Horizontal",
+   "role": "connector",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "J2",
+   "value": "ISP",
+   "symbol": "Connector_Generic:Conn_02x03_Odd_Even",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical",
+   "role": "connector",
+   "subsystem": "Clock, reset, ISP"
+  },
+  {
+   "ref": "J3",
+   "value": "SENSOR",
+   "symbol": "Connector_Generic:Conn_01x06",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",
+   "role": "connector",
+   "subsystem": "Sensor + analog headers"
+  },
+  {
+   "ref": "J4",
+   "value": "ANALOG",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector",
+   "subsystem": "Sensor + analog headers"
+  },
+  {
+   "ref": "SW1",
+   "value": "RESET",
+   "symbol": "Switch:SW_Push",
+   "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+   "subsystem": "Clock, reset, ISP"
+  },
+  {
+   "ref": "D1",
+   "value": "SS14",
+   "symbol": "Device:D_Schottky",
+   "footprint": "Diode_SMD:D_SMA",
+   "subsystem": "Power 12V > 5V > 3V3"
+  },
+  {
+   "ref": "D2",
+   "value": "SMF12A",
+   "symbol": "Device:D_TVS",
+   "footprint": "Diode_SMD:D_SOD-323",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "D3",
+   "value": "SMF12A",
+   "symbol": "Device:D_TVS",
+   "footprint": "Diode_SMD:D_SOD-323",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "D4",
+   "value": "PWR",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "subsystem": "Power 12V > 5V > 3V3"
+  },
+  {
+   "ref": "D5",
+   "value": "STAT",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "subsystem": "MCU"
+  },
+  {
+   "ref": "D6",
+   "value": "TX",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "R1",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "Clock, reset, ISP"
+  },
+  {
+   "ref": "R2",
+   "value": "4.7k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "Sensor + analog headers"
+  },
+  {
+   "ref": "R3",
+   "value": "4.7k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "Sensor + analog headers"
+  },
+  {
+   "ref": "R4",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "Sensor + analog headers"
+  },
+  {
+   "ref": "R5",
+   "value": "120",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "R6",
+   "value": "680",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "R7",
+   "value": "680",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "R8",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "Power 12V > 5V > 3V3"
+  },
+  {
+   "ref": "R9",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "MCU"
+  },
+  {
+   "ref": "R10",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "R11",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "R12",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "Sensor + analog headers"
+  },
+  {
+   "ref": "R13",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "Sensor + analog headers"
+  },
+  {
+   "ref": "R14",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "C1",
+   "value": "22pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "Clock, reset, ISP"
+  },
+  {
+   "ref": "C2",
+   "value": "22pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "Clock, reset, ISP"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "MCU"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "MCU"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "MCU"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "MCU"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "RS-485"
+  },
+  {
+   "ref": "C8",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "subsystem": "Power 12V > 5V > 3V3"
+  },
+  {
+   "ref": "C9",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "subsystem": "Power 12V > 5V > 3V3"
+  },
+  {
+   "ref": "C10",
+   "value": "1uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "Power 12V > 5V > 3V3"
+  },
+  {
+   "ref": "C11",
+   "value": "1uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "Power 12V > 5V > 3V3"
+  },
+  {
+   "ref": "C12",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "Clock, reset, ISP"
+  },
+  {
+   "ref": "C13",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "Sensor + analog headers"
+  },
+  {
+   "ref": "C14",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "Sensor + analog headers"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+12V",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "VIN",
+   "nodes": [
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "U3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "U3",
+     "2"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "R6",
+     "1"
+    ],
+    [
+     "R14",
+     "1"
+    ],
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "J3",
+     "6"
+    ],
+    [
+     "J4",
+     "1"
+    ],
+    [
+     "U4",
+     "3"
+    ],
+    [
+     "C10",
+     "1"
+    ],
+    [
+     "R8",
+     "1"
+    ],
+    [
+     "D6",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U4",
+     "2"
+    ],
+    [
+     "C11",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "J3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AVCC",
+   "nodes": [
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "C5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AREF",
+   "nodes": [
+    [
+     "U1",
+     "20"
+    ],
+    [
+     "C6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "U3",
+     "1"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "U1",
+     "21"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "U2",
+     "5"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "R7",
+     "2"
+    ],
+    [
+     "R11",
+     "2"
+    ],
+    [
+     "J2",
+     "6"
+    ],
+    [
+     "J3",
+     "5"
+    ],
+    [
+     "J4",
+     "5"
+    ],
+    [
+     "U4",
+     "1"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "C11",
+     "2"
+    ],
+    [
+     "D4",
+     "1"
+    ],
+    [
+     "D5",
+     "1"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C12",
+     "2"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "D2",
+     "2"
+    ],
+    [
+     "D3",
+     "2"
+    ],
+    [
+     "C13",
+     "2"
+    ],
+    [
+     "C14",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "XTAL1",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XTAL2",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RESET",
+   "nodes": [
+    [
+     "U1",
+     "29"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "C12",
+     "1"
+    ],
+    [
+     "SW1",
+     "1"
+    ],
+    [
+     "J2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "MOSI",
+   "nodes": [
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "MISO",
+   "nodes": [
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SCK",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SDA",
+   "nodes": [
+    [
+     "U1",
+     "27"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SCL",
+   "nodes": [
+    [
+     "U1",
+     "28"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SENS_INT",
+   "nodes": [
+    [
+     "U1",
+     "32"
+    ],
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "J3",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "RXD",
+   "nodes": [
+    [
+     "U1",
+     "30"
+    ],
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "R14",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "TXD",
+   "nodes": [
+    [
+     "U1",
+     "31"
+    ],
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "R10",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "TX_LED",
+   "nodes": [
+    [
+     "R10",
+     "2"
+    ],
+    [
+     "D6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RS485_DE",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "R11",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RS485_A",
+   "nodes": [
+    [
+     "U2",
+     "6"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "D2",
+     "1"
+    ],
+    [
+     "J1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "RS485_B",
+   "nodes": [
+    [
+     "U2",
+     "7"
+    ],
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "R7",
+     "1"
+    ],
+    [
+     "D3",
+     "1"
+    ],
+    [
+     "J1",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "STAT",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "R9",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "STAT_LED",
+   "nodes": [
+    [
+     "R9",
+     "2"
+    ],
+    [
+     "D5",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "PWR_LED",
+   "nodes": [
+    [
+     "R8",
+     "2"
+    ],
+    [
+     "D4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "AIN0",
+   "nodes": [
+    [
+     "J4",
+     "2"
+    ],
+    [
+     "R12",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AIN0_F",
+   "nodes": [
+    [
+     "R12",
+     "2"
+    ],
+    [
+     "C13",
+     "1"
+    ],
+    [
+     "U1",
+     "23"
+    ]
+   ]
+  },
+  {
+   "name": "AIN1",
+   "nodes": [
+    [
+     "J4",
+     "3"
+    ],
+    [
+     "R13",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AIN1_F",
+   "nodes": [
+    [
+     "R13",
+     "2"
+    ],
+    [
+     "C14",
+     "1"
+    ],
+    [
+     "U1",
+     "24"
+    ]
+   ]
+  },
+  {
+   "name": "AIN2",
+   "nodes": [
+    [
+     "J4",
+     "4"
+    ],
+    [
+     "U1",
+     "25"
+    ]
+   ]
+  }
+ ]
+}

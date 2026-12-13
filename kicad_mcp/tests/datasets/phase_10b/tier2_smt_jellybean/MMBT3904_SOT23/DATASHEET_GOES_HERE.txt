@@ -1,0 +1,1 @@
+Drop MMBT3904_SOT23's manufacturer datasheet PDF in this directory as 'datasheet.pdf'. Then delete this placeholder.

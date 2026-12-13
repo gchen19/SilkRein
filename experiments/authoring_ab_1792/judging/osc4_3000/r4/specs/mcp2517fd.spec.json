@@ -1,0 +1,481 @@
+{
+ "_comment": "MCP2517FD SPI CAN-FD controller + MCP2562 transceiver: 40 MHz crystal with a 100R series R on OSC2, next to ~INT; split termination.",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "MCP2517FD-H/SL",
+   "symbol": "Interface_CAN_LIN:MCP2517FD-xSL",
+   "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"
+  },
+  {
+   "ref": "U2",
+   "value": "MCP2562-E/SN",
+   "symbol": "Interface_CAN_LIN:MCP2562-E-SN",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+  },
+  {
+   "ref": "Y1",
+   "value": "40MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "R1",
+   "value": "100",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C1",
+   "value": "8pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C2",
+   "value": "8pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.14"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U2.3"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U2.5"
+  },
+  {
+   "ref": "C6",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R3",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R4",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R5",
+   "value": "60.4",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R6",
+   "value": "60.4",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "C7",
+   "value": "4.7nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "J1",
+   "value": "SPI",
+   "symbol": "Connector_Generic:Conn_01x08",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J2",
+   "value": "CAN",
+   "symbol": "Connector_Generic:Conn_01x03",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J3",
+   "value": "PWR",
+   "symbol": "Connector_Generic:Conn_01x03",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "U2",
+     "5"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "J1",
+     "8"
+    ],
+    [
+     "J2",
+     "3"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "OSC1",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OSC2",
+   "nodes": [
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "TXCAN",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "U2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RXCAN",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "INT",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "J1",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "INT1",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "J1",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "STBY",
+   "nodes": [
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "R4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SCK",
+   "nodes": [
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "J1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SDI",
+   "nodes": [
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "J1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SDO",
+   "nodes": [
+    [
+     "U1",
+     "12"
+    ],
+    [
+     "J1",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "CS",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "J1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "J3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CANL",
+   "nodes": [
+    [
+     "U2",
+     "6"
+    ],
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "CANH",
+   "nodes": [
+    [
+     "U2",
+     "7"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XTAL_R",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CAN_MID",
+   "nodes": [
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "R6",
+     "1"
+    ],
+    [
+     "C7",
+     "1"
+    ]
+   ]
+  }
+ ]
+}

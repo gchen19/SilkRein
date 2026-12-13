@@ -1,0 +1,8 @@
+{
+ "b5_pair_89": "Neither drawing has misleading connectivity, so legibility decides. RIGHT moves the SW label clear of its pin wire and puts C2's 22uF value cleanly beside the part, where LEFT has it running into the lead. Both still overlap RSEL/VOUT labels with pin wires, and RIGHT's EN label brushes the ground wire, so the edge is slight.",
+ "b5_pair_90": "The two drawings are otherwise identical, but in RIGHT the VIN label sits on top of the horizontal wire, which hurts its legibility. In LEFT the VIN label sits cleanly beside the wire end.",
+ "b5_pair_91": "The only difference is the receiver's VCC label. In LEFT its own arrow and wire run through the text, a minor flaw; in RIGHT the label sits cleanly beside the arrow.",
+ "b5_pair_92": "The two drawings are the same except for where C2's '1uF' value sits. In RIGHT the value touches C2's own ground wire, which is a minor flaw, while in LEFT it sits clear of the wire and still close to C2, so LEFT reads slightly cleaner.",
+ "b5_pair_93": "RIGHT has more illegible text than LEFT. Its DISCH label is jammed onto U1's pin-7 number and DISCH pin name, and the C1 value 15nF sits on C1's lower wire. LEFT keeps these labels clearer and closer to where they belong.",
+ "b5_pair_94": "LEFT puts each VDD label cleanly above its arrow and keeps the PWR_FLAG separate. In RIGHT the VDD labels sit off to the side of their arrows, and near C4 the PWR_FLAG is drawn on top of the VDD arrow, making that spot cluttered and ambiguous."
+}

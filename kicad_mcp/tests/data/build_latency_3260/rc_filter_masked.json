@@ -1,0 +1,94 @@
+{
+ "scenario": "rc_filter_masked",
+ "eval_wall_s": 3.3,
+ "kwargs": {
+  "project_name": "rc_filter",
+  "place_board": true
+ },
+ "spec": {
+  "parts": [
+   {
+    "ref": "J1",
+    "value": "Conn_01x02",
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "symbol": "Connector_Generic:Conn_01x02",
+    "role": "connector"
+   },
+   {
+    "ref": "R1",
+    "value": "1k",
+    "footprint": "0805",
+    "symbol": "Device:R"
+   },
+   {
+    "ref": "C1",
+    "value": "33nF",
+    "footprint": "0805",
+    "symbol": "Device:C"
+   },
+   {
+    "ref": "J2",
+    "value": "Conn_01x02",
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "symbol": "Connector_Generic:Conn_01x02",
+    "role": "connector"
+   }
+  ],
+  "nets": [
+   {
+    "name": "IN",
+    "nodes": [
+     [
+      "J1",
+      "1"
+     ],
+     [
+      "R1",
+      "1"
+     ]
+    ]
+   },
+   {
+    "name": "OUT",
+    "nodes": [
+     [
+      "R1",
+      "2"
+     ],
+     [
+      "C1",
+      "1"
+     ],
+     [
+      "J2",
+      "1"
+     ]
+    ]
+   },
+   {
+    "name": "GND",
+    "nodes": [
+     [
+      "J1",
+      "2"
+     ],
+     [
+      "C1",
+      "2"
+     ],
+     [
+      "J2",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "board": {
+   "layers": 2,
+   "size_mm": [
+    30,
+    20
+   ]
+  }
+ }
+}

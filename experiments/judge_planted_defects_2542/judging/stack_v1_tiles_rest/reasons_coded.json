@@ -1,0 +1,378 @@
+{
+ "daq_node/decap_far__5mm": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": false,
+    "category": "detected",
+    "reason": "The two layouts are nearly identical. On RIGHT, the decoupling cap on U1's left side sits closer to the IC supply pins, giving a shorter loop. Routing and planes are otherwise essentially the same."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are nearly identical. The one visible difference is the decoupling cap on U1's left side: LEFT places it squarely beside the supply pins, while RIGHT appears to move it slightly away at an odd angle, which is marginally worse for decoupling and tidiness."
+   },
+   "j2/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look identical: same placement, same routing on F.Cu and B.Cu, same inner planes and vias. The only visible difference is a small horizontal offset of the whole drawing in the frame, which does not affect the board."
+   },
+   "j2/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look identical: same part placement, same routing on F.Cu and B.Cu, and the same inner-layer planes and via patterns. The only difference is a small horizontal offset of the whole drawing, so neither side is better."
+   },
+   "j3/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts appear identical in placement, routing on all four copper layers, via count and pours; no discernible difference in function, electrical quality or craft."
+   },
+   "j3/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts have identical placement, identical top/inner/bottom copper routing, pours and via patterns; no discernible electrical or craft difference between them."
+   }
+  }
+ },
+ "daq_node/extra_vias__4": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are essentially identical. The only difference is the RUN/R8 net: LEFT hops between top and bottom copper through four extra vias in a short stitched chain, while RIGHT routes it as one clean top-layer track. RIGHT has fewer unnecessary vias."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are essentially identical, except that RIGHT routes the trace near R8 (10k) through four extra vias, hopping between F.Cu and B.Cu. LEFT runs the same connection directly on F.Cu, so it is cleaner with fewer unnecessary vias."
+   },
+   "j2/m": {
+    "vote": "TIE",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "seen_not_penalised",
+    "reason": "The two boards are nearly identical in placement, routing and layer structure. The only visible difference is in the R8/SW2 RUN pull-down area. RIGHT has a few extra small vias and a short B.Cu jumper, with a short F.Cu stub that adds a couple of vias. LEFT routes it more directly. This is too minor to separate them on function or manufacturability."
+   },
+   "j2/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look identical: same part placement, the same top and bottom tracks, the same vias and the same inner-layer planes. The only difference is a small horizontal offset of the whole board within the panel, so neither is better."
+   },
+   "j3/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts appear identical in placement, routing, via count and pour geometry on every layer; no discernible difference to rank."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are otherwise identical, but RIGHT inserts four needless vias and short bottom-layer hops into the straight RUN/R8 track near SW2 (visible as the extra o\u2014o stubs on F.Cu/B.Cu and the added via row on the inner layers), whereas LEFT routes it as a single direct top-layer trace."
+   }
+  }
+ },
+ "daq_node/power_narrowed__one_net": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two boards are otherwise identical in placement and routing, but RIGHT runs its power nets as wide traces: the regulator output to the headers via the bottom layer, the D3/L1 supply paths and the J3-to-J4 power line. LEFT carries these on thin signal-width tracks."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and routing are essentially identical. LEFT uses wide tracks on the power paths: the D3/regulator feeds, the buck output, the AMS1117 3.3 V run down to J4 on B.Cu, and the long rail along the bottom on F.Cu. RIGHT routes these same nets with thin signal-width tracks."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The placement and routing are nearly identical on both sides. The difference is the power paths. LEFT carries the 3.3V feed on a wide B.Cu trace and a thick F.Cu trace that runs to the header, so the supply is low-resistance. RIGHT drops these to thin, signal-width tracks, which is weaker for power delivery. LEFT is better on the power-path priority."
+   },
+   "j2/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and routing are nearly identical, but RIGHT widens the power tracks: the 12V/buck path, the USB to 3.3V rail and the long supply run down to the J4 header are thick, where LEFT uses hairline traces for the same nets. The supply traces are laid out comparably otherwise, so RIGHT's wider power paths give lower resistance and are the better layout."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Layouts are otherwise identical, but RIGHT widens the main power distribution tracks (the long F.Cu rail across the bottom and the B.Cu 3.3V feed down to the header) without introducing any clearance problems, giving a lower-impedance supply path."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and routing are otherwise identical, but LEFT uses wide tracks for the power distribution paths (3.3V rail from the regulator down to the header, GPIO_A supply run, buck/USB power links) whereas RIGHT routes those same supply nets as thin signal-width tracks, giving LEFT better power-path width and lower drop with no other penalty."
+   }
+  }
+ },
+ "daq_node/connector_inboard__one": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are the same apart from J5, the VIN_12V connector. RIGHT puts J5 on the top board edge with a clean track to the input cap. LEFT has J5 sitting inside the board and an odd spiked track running to a dead-end point, which looks like a routing error."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Both boards are otherwise identical. LEFT keeps the VIN_12V connector J5 on the top board edge with a direct feed to the regulator. RIGHT moves J5 inward, off the edge and crowded near U3/C20, and feeds it with an odd acute-angle spike track."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The boards are essentially identical except for the J5 12V input connector. On LEFT it sits near the top edge with a short, clean track down to the regulator input cap. On RIGHT it is moved inward, off the edge, and its track runs up to a spike, doubles back at a very sharp acute angle, and then continues to the cap. That is a worse power-input route and a poor connector position."
+   },
+   "j2/o": {
+    "vote": "defect",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "seen_preferred_defect",
+    "reason": "The two boards are nearly identical except for the J5 12V input header. On LEFT, J5 sits next to the buck regulator U5, so the 12V path is short and direct. On RIGHT, J5 is pushed up to the top board edge and its 12V track is longer and thinner, running around to the regulator. LEFT is slightly tidier."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are otherwise identical, but RIGHT relocates the 12V input connector J5 to the top board edge with a short direct feed to the input cap, whereas LEFT buries J5 mid-board next to the regulators with an odd triangular copper spike reaching to the edge."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Layouts are identical except J5 (VIN_12V): LEFT keeps it on the top board edge with a direct feed to the regulator input cap, while RIGHT has moved it inboard and left a pointless triangular detour trace running up to the old edge location and back, making the power input longer and the connector no longer edge-accessible."
+   }
+  }
+ },
+ "daq_node/ortho_jogs__3_nets": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and routing are essentially identical on both sides. RIGHT is slightly better on craft: its D3\u2013U3 power path, its wide 3.3 V bottom trace and its long ground track to J3 bend at 45\u00b0. LEFT routes the same tracks with orthogonal jogs."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Both layouts are electrically identical in placement and layer use. LEFT routes the 3.3V bottom-layer trace to J4, the D3/SS34 power path and the J3 trace with 45\u00b0 bends. RIGHT uses orthogonal right-angle jogs for the same tracks, so LEFT has the cleaner, more direct routing."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two boards are nearly identical in placement and routing. The difference is the 3.3V feed from the AMS1117 area down to the J4 header: LEFT runs a direct diagonal wide track on B.Cu, while RIGHT runs it down and then makes an orthogonal jog before reaching the pin. The diagonal path is shorter and more direct with fewer 90\u00b0 bends. In the D3/U3 area, LEFT's wide power track also loops with a smoother 45\u00b0 route, and RIGHT's is more rectangular."
+   },
+   "j2/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The placement and routing are nearly identical on both sides. The differences are in the power tracks. On RIGHT, the 3.3V feed from the regulator wraps around C3 with a smooth curved/45\u00b0 wide track, and the thick bottom-copper power run ends in a clean 45\u00b0 diagonal into the header pin. LEFT uses orthogonal jogs for both: a boxy 90\u00b0 detour on F.Cu and a right-angle step on B.Cu. RIGHT therefore has slightly better power-path craft."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Essentially the same layout, but RIGHT replaces several orthogonal jogs with 45\u00b0 bends (the 12V input trace looping around D3/U3 on F.Cu, and the wide power trace corners on B.Cu), giving cleaner routing with no electrical downside."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are otherwise identical, but LEFT routes the thick bottom-layer power track to the J4 header with a clean 45\u00b0 diagonal, whereas RIGHT replaces it with orthogonal jogs (a 90\u00b0 horizontal step near the header and small right-angle steps at the regulator and USB ends), a minor craft regression."
+   }
+  }
+ },
+ "daq_node/ortho_jogs__all_nets": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two boards share the same placement and stackup and both look complete, so the difference is in routing craft. RIGHT routes with 45\u00b0 diagonals in many places where LEFT uses orthogonal jogs: the D3/AMS1117 power path, the bottom-layer signal tracks to the headers, and the analog/ANALOG_IN connections. This gives RIGHT shorter, cleaner tracks."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Both boards have identical placement and stackup. LEFT routes with 45\u00b0 bends and direct diagonals, including the 3.3V trunk to the header. RIGHT reroutes many of the same nets as orthogonal L-shaped jogs and longer detours, such as the 3.3V trunk, the ADS1115 and ANALOG_IN lines, and the SWD lines. That gives RIGHT longer, less tidy tracks with no electrical gain."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Same placement on both sides; the difference is routing. LEFT uses 45\u00b0 diagonals for the long power and signal runs, and its 3.3V bottom-copper trunk drops straight down and ends in a short diagonal. RIGHT routes the same nets with orthogonal jogs and long right-angle detours, such as the bottom-copper power trunk with its horizontal step and the long detours on the right-hand and bottom edges. That makes RIGHT less direct and less tidy, so LEFT is better on craft."
+   },
+   "j2/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The placement is identical on both sides, so the difference is in routing. RIGHT uses more 45\u00b0 bends and diagonals, for example the diagonal 5V/D3 power track, the diagonal SWD and GPIO runs, and the angled bottom-layer links. LEFT has more orthogonal jogs, such as the right-angled loop near D3 and the boxy bottom-layer routes. RIGHT's power tracks are also smoother and its bottom-layer 5V feed has a 45\u00b0 corner. Neither side shows shorts or unrouted nets, but RIGHT looks slightly better crafted."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Identical placement and connectivity, but RIGHT re-routes the same tracks with 45\u00b0 bends and direct diagonals (power bus on B.Cu, header fan-out, ADS1115 and ANALOG_IN links) instead of LEFT's orthogonal jogs, giving shorter, cleaner routing with no new defects."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and connectivity are essentially identical, but LEFT routes with clean 45\u00b0 bends and direct diagonals while RIGHT uses orthogonal right-angle jogs and longer detours (e.g. B.Cu tracks to J3/J6, ADS1115 area, thick power trace, F.Cu routes to J4), so LEFT is the better-crafted board."
+   }
+  }
+ },
+ "daq_node/decap_far_open__10mm": {
+  "panel": "TIE",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The boards are nearly identical except for decoupling cap C5. On LEFT it sits right next to U1's supply pins. On RIGHT it has been moved away to an isolated spot whose pads appear unconnected, leaving a dangling stub near the MCU. That is poorer decoupling and looks unrouted."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two layouts are nearly identical. The one difference: RIGHT places a small decoupling cap right beside U1's left-side pins, while LEFT has it sitting off to the left, away from the IC. Tighter decoupling makes RIGHT the better layout."
+   },
+   "j2/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "The two layouts look identical: same part placement, same routing on all four copper layers, and the same vias and pours. The only difference is a small horizontal offset of the drawing within the frame, so neither side is better."
+   },
+   "j2/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two boards are almost identical in routing, vias, power paths and connector placement. The one visible difference is the 100nF cap C5 beside the MCU. On LEFT it sits right at U1's pins, while on RIGHT it is placed further out on the left with a longer connection. That gives LEFT slightly better decoupling."
+   },
+   "j3/o": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts appear identical in placement, routing on all four copper layers, via count and pours; no discernible difference."
+   },
+   "j3/m": {
+    "vote": "TIE",
+    "names_defect": false,
+    "keyword_rule": false,
+    "category": "not_seen",
+    "reason": "Both layouts appear identical in placement, routing on all four copper layers, via count and silkscreen; no discernible difference in function, electrical quality or craft."
+   }
+  }
+ },
+ "daq_node/power_narrowed__all": {
+  "panel": "clean",
+  "ballots": {
+   "j1/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The two boards are nearly identical in placement and routing. RIGHT is better on power paths: it uses wider tracks for the USB VBUS, the regulator rails (the 3.3V feed down to J4 on B.Cu and the 5V/VSYS run on F.Cu) and the converter output. LEFT runs these same nets as thin signal-width tracks."
+   },
+   "j1/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and routing are essentially identical on both sides. LEFT uses wide tracks for the power paths: the 3.3V run from the AMS1117 to the header on B.Cu, the long supply track on F.Cu, and VBUS near the USB connector. RIGHT routes these same nets as thin signal-width traces."
+   },
+   "j2/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "The placement is essentially identical on both sides, and the difference is in the power tracks. LEFT carries the 12V/5V and 3.3V power paths with wide tracks: a thick 3.3V trunk on B.Cu, and a thick ground/power trace along the bottom of F.Cu to the header. RIGHT draws those same runs as thin tracks, so its power paths are weaker. The signal routing is otherwise the same."
+   },
+   "j2/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Both boards have the same placement and the same signal routing. RIGHT widens the power paths: the USB/VBUS, D3 and regulator tracks, the 3.3V feed down to the MCU area, and a heavy trace toward the header, with wider B.Cu tracks for the long vertical power run. LEFT carries the same nets on thin traces, so RIGHT has the better power delivery and the same manufacturability."
+   },
+   "j3/o": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Both layouts are otherwise identical (same placement, routing, vias and planes), but RIGHT widens the power paths \u2014 USB VBUS from J1 to D3, the buck/LDO output traces around U5/L1/U3, and the long 3.3V/supply runs to the J4 header on F.Cu and B.Cu \u2014 without introducing clearance problems, giving lower drop and better current capacity."
+   },
+   "j3/m": {
+    "vote": "clean",
+    "names_defect": true,
+    "keyword_rule": true,
+    "category": "detected",
+    "reason": "Placement and routing are otherwise identical, but LEFT uses properly widened tracks for the power paths (USB VBUS to D3, 12V input/regulator feed, and the long 3.3V distribution run on B.Cu to the header), whereas RIGHT routes all of these as thin signal-width tracks."
+   }
+  }
+ }
+}

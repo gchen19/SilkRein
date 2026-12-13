@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "The two layouts look essentially identical in placement, routing, vias and silkscreen. Neither side shows a meaningful electrical or manufacturability difference.",
+ "b1_pair_02": "LEFT places the RP2040 decoupling caps right at the IC supply pins and keeps the crystal tight to the MCU. RIGHT has cleaner 45\u00b0 routing, but its decoupling caps sit in a row some distance from U1, which weighs more under electrical layout quality.",
+ "b1_pair_03": "RIGHT is the more compact, orderly layout. Its connectors sit on the board edges, routing is shorter with some 45\u00b0 bends, and the regulator and ADC sit close to the signal chain. LEFT spreads parts over a mostly empty board with long orthogonal loops and inset connectors. RIGHT's main drawback is crowded, overlapping silkscreen.",
+ "b1_pair_04": "The two layouts look identical in placement, routing, via count and silkscreen, and no meaningful difference in function, electrical quality or craft is visible."
+}

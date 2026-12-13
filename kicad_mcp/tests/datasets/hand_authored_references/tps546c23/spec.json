@@ -1,0 +1,455 @@
+{
+  "_comment": "TPS546C23 (TI) 40-pin PMBus synchronous-buck converter (35 A), LQFN-40. Minimal datasheet-faithful typical-application circuit wired so every recipe net_role names a real IC net (binds with zero unresolved roles). Pin functions p3-4, design procedure p79-81, Layout Guidelines + labelled Figure 52 placement diagram p87-88. Stock catalog parts only.",
+  "_status": "DRAFT 2026-06-19 \u2014 held-out P1 datasheet-extraction fixture (agent-as-VLM blind read of tps546c23.pdf; design/datasheet_recipe_extraction_heldout_2026-06-19.md). Stand-alone (ISHARE/VSHARE float). Promoted from tests/tps546c23_build.spec() to a first-class corpus spec.",
+  "board": {
+    "layers": 4,
+    "fab_profile": "jlcpcb_4layer"
+  },
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "TPS546C23",
+      "footprint": "LQFN-40_RVF",
+      "symbol": "Connector_Generic:Conn_01x41"
+    },
+    {
+      "ref": "C1",
+      "value": "10uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "C2",
+      "value": "10uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "C3",
+      "value": "10uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "C4",
+      "value": "10uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "L1",
+      "value": "300nH",
+      "footprint": "1206"
+    },
+    {
+      "ref": "C5",
+      "value": "0.1uF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "C6",
+      "value": "10uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "C7",
+      "value": "10uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "C8",
+      "value": "10uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "R1",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R3",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R4",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R5",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R6",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R7",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R8",
+      "value": "10k",
+      "footprint": "0402"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN",
+      "nodes": [
+        [
+          "U1",
+          "21"
+        ],
+        [
+          "U1",
+          "22"
+        ],
+        [
+          "U1",
+          "23"
+        ],
+        [
+          "U1",
+          "24"
+        ],
+        [
+          "U1",
+          "25"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "R6",
+          "2"
+        ],
+        [
+          "R7",
+          "2"
+        ],
+        [
+          "R8",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "SW",
+      "nodes": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "U1",
+          "9"
+        ],
+        [
+          "U1",
+          "10"
+        ],
+        [
+          "U1",
+          "11"
+        ],
+        [
+          "U1",
+          "12"
+        ],
+        [
+          "L1",
+          "1"
+        ],
+        [
+          "C5",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "VOUT",
+      "nodes": [
+        [
+          "U1",
+          "33"
+        ],
+        [
+          "U1",
+          "34"
+        ],
+        [
+          "C3",
+          "1"
+        ],
+        [
+          "C4",
+          "1"
+        ],
+        [
+          "L1",
+          "2"
+        ],
+        [
+          "R1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "BOOT",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "C5",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "AVIN",
+      "nodes": [
+        [
+          "U1",
+          "29"
+        ],
+        [
+          "C8",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "BP6",
+      "nodes": [
+        [
+          "U1",
+          "28"
+        ],
+        [
+          "C6",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "BP3",
+      "nodes": [
+        [
+          "U1",
+          "27"
+        ],
+        [
+          "C7",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "FB",
+      "nodes": [
+        [
+          "U1",
+          "36"
+        ],
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "COMP",
+      "nodes": [
+        [
+          "U1",
+          "37"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "RT",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "R3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "ADDR0",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "R4",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "ADDR1",
+      "nodes": [
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "R5",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "PMB_CLK",
+      "nodes": [
+        [
+          "U1",
+          "5"
+        ],
+        [
+          "R6",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "PMB_DATA",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "R7",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SMB_ALERT",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "R8",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "13"
+        ],
+        [
+          "U1",
+          "14"
+        ],
+        [
+          "U1",
+          "15"
+        ],
+        [
+          "U1",
+          "16"
+        ],
+        [
+          "U1",
+          "17"
+        ],
+        [
+          "U1",
+          "18"
+        ],
+        [
+          "U1",
+          "19"
+        ],
+        [
+          "U1",
+          "20"
+        ],
+        [
+          "U1",
+          "26"
+        ],
+        [
+          "U1",
+          "38"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "C4",
+          "2"
+        ],
+        [
+          "C6",
+          "2"
+        ],
+        [
+          "C7",
+          "2"
+        ],
+        [
+          "C8",
+          "2"
+        ],
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "R3",
+          "2"
+        ],
+        [
+          "R4",
+          "2"
+        ],
+        [
+          "R5",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1177 @@
+{
+ "ok": false,
+ "engine": null,
+ "schematic": false,
+ "isolation_ok": true,
+ "isolation": {
+  "checked": false,
+  "ok": true,
+  "strict": true,
+  "standard": "iec60601-1",
+  "topology": {
+   "checked": false,
+   "ok": true,
+   "reason": "no isolation domains declared in the spec"
+  },
+  "derived": null,
+  "emitted": {
+   "verified": false,
+   "reason": "no isolation domains declared in the spec"
+  }
+ },
+ "out_dir": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r6/daq_node/E_sonnet/tb",
+ "sheet_uuid": "f4d63e41-10de-5e66-a1f2-0a089f76901e",
+ "files": {
+  "pro": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r6/daq_node/E_sonnet/tb/daq_node.kicad_pro",
+  "sch": null,
+  "pcb": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r6/daq_node/E_sonnet/tb/daq_node.kicad_pcb",
+  "lock": null,
+  "dru": null
+ },
+ "part_count": 93,
+ "net_count": 81,
+ "layout_recipes": {},
+ "silk_pin_labels": 0,
+ "auto_split": {
+  "applied": false,
+  "skipped_reason": "auto_split=False",
+  "split_report": {},
+  "warnings": []
+ },
+ "netlist_partition": {
+  "checked": false,
+  "reason": "schematic=False \u2014 no schematic was emitted, so there was no netlist to compare with the spec",
+  "names_checked": false,
+  "names_reason": "no schematic beside the board"
+ },
+ "warnings": [
+  "pin/pad mismatch on U3: Regulator_Linear:AMS1117-3.3 has 3 pins but footprint Package_TO_SOT_SMD:SOT-223-3_TabPin2 has 4 pads (more pads than pins)",
+  "pin/pad mismatch on J1: Connector:USB_C_Receptacle_USB2.0_16P has 17 pins but footprint Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal has 20 pads (more pads than pins)",
+  "pin/pad mismatch on SW1: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads than pins)",
+  "pin/pad mismatch on SW2: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads than pins)",
+  "pin/pad mismatch on U5: Regulator_Switching:LMR33630ADDA has 9 pins but footprint Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias has 18 pads (more pads than pins)",
+  "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen room)",
+  "PLACEMENT IS NOT LEGAL \u2014 13 pair(s) of LOCKED parts collide (4 with shorted pads: U6/R39, U6/R44, R33/R45, R37/R41; 9 with courtyards overlapping: SW2/R34, SW2/C32, SW2/D5, C22/R21, U6/R35, R33/C37, C31/R45, R37/C35, C33/R41). Both parts of each pair are pinned by the constraints, so the placer cannot separate them \u2014 move one. KiCad DRC reports 13 of them (courtyards_overlap / shorting_items / clearance). The other 17 locked_overlap note(s) in placement.board_score are the placer's 0.25 mm spacing margins touching.",
+  "PLACEMENT IS NOT LEGAL \u2014 3 LOCKED part(s) have copper off the requested outline: J4 at (95, 8): 18 pad(s) off the board, 5.85 mm past the right edge; R38 at (90, 47): 1 pad(s) off the board, 1.23 mm past the right edge; R42 at (90, 31): 1 pad(s) off the board, 1.23 mm past the right edge. Each is pinned by the constraints, so the placer cannot move it back onto the board \u2014 move the anchor, or enlarge board.size_mm. The same parts are in outline_fit; KiCad DRC has no footprint-outside-the-board check (a pad at the edge shows only as copper_edge_clearance, a part wholly outside as nothing at all).",
+  "PLACEMENT DOES NOT FIT THE REQUESTED OUTLINE (90 x 80 mm): 20 pad(s) of 3 part(s) are OFF THE BOARD \u2014 J4 at (95, 8): 18 pad(s), 5.85 mm past the right edge; R38 at (90, 47): 1 pad(s), 1.23 mm past the right edge; R42 at (90, 31): 1 pad(s), 1.23 mm past the right edge. Edge.Cuts was emitted at the requested size, so that copper has no board under it and this board is not usable as emitted. KiCad DRC has no footprint-outside-the-board check and will NOT report it. Enlarge board.size_mm, drop it to let the outline follow the parts, or position the named parts yourself (pcb_at_mm / a .constraints.json edge anchor).",
+  "net class 'DiffPair_USB' was below the fab floor (fab profile jlcpcb_4layer) and was clamped: via_drill 0.2 -> 0.3 mm (min via drill / through hole); via_diameter 0.45 -> 0.56 mm (min annular ring)",
+  "multi-unit: U6 (Amplifier_Operational:MCP6004) was listed once but its nets wire units [1, 2, 3, 4, 5] \u2014 expanded to one entry per unit (#1862). In 'draw', 'U6.<pin>' means the unit that owns the pin; a unit's body is 'U6#u1', 'U6#u2', 'U6#u3', 'U6#u4', 'U6#u5'."
+ ],
+ "netclass_fab_clamps": [
+  {
+   "netclass": "DiffPair_USB",
+   "field": "via_drill",
+   "requested": 0.2,
+   "floor": 0.3,
+   "clamped_to": 0.3,
+   "clamped": true,
+   "rule": "min via drill / through hole",
+   "source": "fab profile jlcpcb_4layer"
+  },
+  {
+   "netclass": "DiffPair_USB",
+   "field": "via_diameter",
+   "requested": 0.45,
+   "floor": 0.56,
+   "clamped_to": 0.56,
+   "clamped": true,
+   "rule": "min annular ring",
+   "source": "fab profile jlcpcb_4layer"
+  }
+ ],
+ "placement": {
+  "clusters": {},
+  "cluster_order": [],
+  "connectors": [],
+  "decouplers_snapped": [],
+  "decouples_inferred": {},
+  "orphans_pulled_to_ic": [],
+  "relative_anchors_placed": [],
+  "relative_anchors": {},
+  "locked_anchors": {
+   "C1": [
+    45.5,
+    46.8
+   ],
+   "C10": [
+    36.5,
+    14.5
+   ],
+   "C11": [
+    51.8,
+    26.6
+   ],
+   "C12": [
+    52.5,
+    39.4
+   ],
+   "C13": [
+    48.5,
+    39.4
+   ],
+   "C14": [
+    44.3,
+    39.2
+   ],
+   "C15": [
+    41.3,
+    39.2
+   ],
+   "C16": [
+    56.0,
+    39.2
+   ],
+   "C17": [
+    59.0,
+    39.2
+   ],
+   "C2": [
+    54.5,
+    46.8
+   ],
+   "C20": [
+    12.5,
+    66.5
+   ],
+   "C21": [
+    12.5,
+    71.0
+   ],
+   "C22": [
+    27.0,
+    65.5
+   ],
+   "C23": [
+    15.5,
+    75.5
+   ],
+   "C24": [
+    38.0,
+    66.5
+   ],
+   "C25": [
+    38.0,
+    71.5
+   ],
+   "C3": [
+    45.0,
+    62.5
+   ],
+   "C30": [
+    66.0,
+    28.5
+   ],
+   "C31": [
+    79.0,
+    32.5
+   ],
+   "C32": [
+    66.0,
+    44.5
+   ],
+   "C33": [
+    79.0,
+    48.5
+   ],
+   "C34": [
+    86.0,
+    44.5
+   ],
+   "C35": [
+    73.0,
+    48.5
+   ],
+   "C36": [
+    86.0,
+    28.5
+   ],
+   "C37": [
+    73.0,
+    32.5
+   ],
+   "C4": [
+    52.0,
+    68.5
+   ],
+   "C40": [
+    80.0,
+    12.5
+   ],
+   "C41": [
+    74.0,
+    17.0
+   ],
+   "C5": [
+    44.3,
+    26.8
+   ],
+   "C6": [
+    41.3,
+    26.8
+   ],
+   "C7": [
+    56.0,
+    26.8
+   ],
+   "C8": [
+    59.0,
+    26.8
+   ],
+   "C9": [
+    51.5,
+    16.8
+   ],
+   "D1": [
+    22.0,
+    59.0
+   ],
+   "D2": [
+    28.0,
+    59.0
+   ],
+   "D3": [
+    42.0,
+    76.0
+   ],
+   "D4": [
+    66.5,
+    34.5
+   ],
+   "D5": [
+    66.5,
+    50.5
+   ],
+   "D6": [
+    85.5,
+    50.5
+   ],
+   "D7": [
+    85.5,
+    34.5
+   ],
+   "J1": [
+    62.0,
+    75.5
+   ],
+   "J2": [
+    36.0,
+    45.0
+   ],
+   "J3": [
+    5.0,
+    6.0
+   ],
+   "J4": [
+    95.0,
+    8.0
+   ],
+   "J5": [
+    6.5,
+    64.0
+   ],
+   "J6": [
+    66.0,
+    58.0
+   ],
+   "L1": [
+    31.5,
+    70.5
+   ],
+   "R1": [
+    50.0,
+    49.6
+   ],
+   "R10": [
+    28.0,
+    55.0
+   ],
+   "R2": [
+    69.0,
+    66.0
+   ],
+   "R20": [
+    22.0,
+    63.5
+   ],
+   "R21": [
+    25.0,
+    63.5
+   ],
+   "R22": [
+    18.0,
+    63.5
+   ],
+   "R3": [
+    72.0,
+    66.0
+   ],
+   "R30": [
+    62.0,
+    31.0
+   ],
+   "R31": [
+    72.0,
+    28.0
+   ],
+   "R32": [
+    72.0,
+    35.5
+   ],
+   "R33": [
+    75.0,
+    32.5
+   ],
+   "R34": [
+    62.0,
+    47.0
+   ],
+   "R35": [
+    72.0,
+    44.0
+   ],
+   "R36": [
+    72.0,
+    51.5
+   ],
+   "R37": [
+    75.0,
+    48.5
+   ],
+   "R38": [
+    90.0,
+    47.0
+   ],
+   "R39": [
+    80.0,
+    44.0
+   ],
+   "R4": [
+    56.0,
+    57.5
+   ],
+   "R40": [
+    80.0,
+    51.5
+   ],
+   "R41": [
+    77.0,
+    48.5
+   ],
+   "R42": [
+    90.0,
+    31.0
+   ],
+   "R43": [
+    80.0,
+    28.0
+   ],
+   "R44": [
+    80.0,
+    35.5
+   ],
+   "R45": [
+    77.0,
+    32.5
+   ],
+   "R5": [
+    59.0,
+    57.5
+   ],
+   "R50": [
+    85.5,
+    12.5
+   ],
+   "R51": [
+    88.5,
+    22.0
+   ],
+   "R52": [
+    85.5,
+    22.0
+   ],
+   "R6": [
+    30.0,
+    14.0
+   ],
+   "R7": [
+    33.5,
+    18.5
+   ],
+   "R8": [
+    60.0,
+    44.5
+   ],
+   "R9": [
+    22.0,
+    55.0
+   ],
+   "SW1": [
+    22.0,
+    12.0
+   ],
+   "SW2": [
+    66.0,
+    47.0
+   ],
+   "U1": [
+    50.0,
+    33.0
+   ],
+   "U2": [
+    44.0,
+    19.5
+   ],
+   "U3": [
+    46.5,
+    68.5
+   ],
+   "U4": [
+    62.0,
+    65.5
+   ],
+   "U5": [
+    21.0,
+    69.0
+   ],
+   "U6": [
+    77.0,
+    40.0
+   ],
+   "U7": [
+    80.0,
+    17.0
+   ],
+   "Y1": [
+    50.0,
+    45.5
+   ]
+  },
+  "soft_anchors": {},
+  "regions": {},
+  "routing_channel_mm": 0.25,
+  "global_place": {
+   "enabled": false
+  },
+  "refine": {
+   "enabled": false
+  },
+  "outline_bbox": [
+   0.0,
+   0.0,
+   90.0,
+   80.0
+  ],
+  "pad_short_notes": [
+   "pinned pad-overlaps (review): U6/R39, U6/R44, R33/R45, R37/R41"
+  ],
+  "cluster_clearance_notes": [],
+  "between_pins_notes": [],
+  "board_score": {
+   "summary": {
+    "constraint_violations": 33,
+    "courtyard_overlaps": 0,
+    "off_board_parts": 0,
+    "keepout_violations": 5,
+    "total": 38,
+    "hpwl": 2126.8928
+   },
+   "lex_tuple": [
+    33,
+    0,
+    0,
+    5
+   ],
+   "violations": {
+    "constraint_violations": [
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U3",
+       "C4"
+      ],
+      "detail": "locked parts U3/C4 spacing envelopes overlap 1.698 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.6985,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "SW2",
+       "R34"
+      ],
+      "detail": "locked parts SW2/R34 spacing envelopes overlap 4.583 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 4.5828,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "SW2",
+       "R35"
+      ],
+      "detail": "locked parts SW2/R35 spacing envelopes overlap 0.358 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.3584,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "SW2",
+       "C32"
+      ],
+      "detail": "locked parts SW2/C32 spacing envelopes overlap 5.085 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 5.0853,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "SW2",
+       "D5"
+      ],
+      "detail": "locked parts SW2/D5 spacing envelopes overlap 7.717 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 7.7175,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R8",
+       "R34"
+      ],
+      "detail": "locked parts R8/R34 spacing envelopes overlap 0.198 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.1976,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C5",
+       "C6"
+      ],
+      "detail": "locked parts C5/C6 spacing envelopes overlap 1.025 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.0251,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C7",
+       "C8"
+      ],
+      "detail": "locked parts C7/C8 spacing envelopes overlap 1.025 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.0251,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C12",
+       "C16"
+      ],
+      "detail": "locked parts C12/C16 spacing envelopes overlap 0.018 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.0181,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C14",
+       "C15"
+      ],
+      "detail": "locked parts C14/C15 spacing envelopes overlap 1.025 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.0251,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C16",
+       "C17"
+      ],
+      "detail": "locked parts C16/C17 spacing envelopes overlap 1.025 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.0251,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U5",
+       "R20"
+      ],
+      "detail": "locked parts U5/R20 spacing envelopes overlap 1.920 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.9195,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U5",
+       "R21"
+      ],
+      "detail": "locked parts U5/R21 spacing envelopes overlap 0.984 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.9836,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U5",
+       "R22"
+      ],
+      "detail": "locked parts U5/R22 spacing envelopes overlap 1.920 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.9195,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "D3",
+       "C25"
+      ],
+      "detail": "locked parts D3/C25 spacing envelopes overlap 0.120 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.12,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C22",
+       "R21"
+      ],
+      "detail": "locked parts C22/R21 spacing envelopes overlap 0.578 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.5776,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C24",
+       "C25"
+      ],
+      "detail": "locked parts C24/C25 spacing envelopes overlap 0.428 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.4275,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U6",
+       "R35"
+      ],
+      "detail": "locked parts U6/R35 spacing envelopes overlap 1.358 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.3578,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U6",
+       "R39"
+      ],
+      "detail": "locked parts U6/R39 spacing envelopes overlap 5.078 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 5.0778,
+      "kicad": "pads_short"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "U6",
+       "R44"
+      ],
+      "detail": "locked parts U6/R44 spacing envelopes overlap 4.178 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 4.1778,
+      "kicad": "pads_short"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R32",
+       "C37"
+      ],
+      "detail": "locked parts R32/C37 spacing envelopes overlap 0.515 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.5151,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R33",
+       "R45"
+      ],
+      "detail": "locked parts R33/R45 spacing envelopes overlap 3.035 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 3.0351,
+      "kicad": "pads_short"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R33",
+       "C37"
+      ],
+      "detail": "locked parts R33/C37 spacing envelopes overlap 1.528 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.5276,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C31",
+       "R44"
+      ],
+      "detail": "locked parts C31/R44 spacing envelopes overlap 0.515 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.5151,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C31",
+       "R45"
+      ],
+      "detail": "locked parts C31/R45 spacing envelopes overlap 1.528 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.5276,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R36",
+       "C35"
+      ],
+      "detail": "locked parts R36/C35 spacing envelopes overlap 0.515 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.5151,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R37",
+       "R41"
+      ],
+      "detail": "locked parts R37/R41 spacing envelopes overlap 3.035 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 3.0351,
+      "kicad": "pads_short"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "R37",
+       "C35"
+      ],
+      "detail": "locked parts R37/C35 spacing envelopes overlap 1.528 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.5276,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C33",
+       "R40"
+      ],
+      "detail": "locked parts C33/R40 spacing envelopes overlap 0.515 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 0.5151,
+      "kicad": "spacing_only"
+     },
+     {
+      "kind": "locked_overlap",
+      "refs": [
+       "C33",
+       "R41"
+      ],
+      "detail": "locked parts C33/R41 spacing envelopes overlap 1.528 mm\u00b2 \u2014 both pinned, cannot separate",
+      "value": 1.5276,
+      "kicad": "courtyards_overlap"
+     },
+     {
+      "kind": "locked_off_board",
+      "refs": [
+       "J4"
+      ],
+      "detail": "locked part J4 spacing envelope (92.95,4.42)-(97.05,53.23) escapes outline (0.00,0.00)-(90.00,80.00)",
+      "value": 0.0,
+      "finding": "pad_off_board"
+     },
+     {
+      "kind": "locked_off_board",
+      "refs": [
+       "R38"
+      ],
+      "detail": "locked part R38 spacing envelope (88.25,45.99)-(91.75,48.01) escapes outline (0.00,0.00)-(90.00,80.00)",
+      "value": 0.0,
+      "finding": "pad_off_board"
+     },
+     {
+      "kind": "locked_off_board",
+      "refs": [
+       "R42"
+      ],
+      "detail": "locked part R42 spacing envelope (88.25,30.00)-(91.75,32.01) escapes outline (0.00,0.00)-(90.00,80.00)",
+      "value": 0.0,
+      "finding": "pad_off_board"
+     }
+    ],
+    "courtyard_overlaps": [],
+    "off_board_parts": [],
+    "keepout_violations": [
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J2"
+      ],
+      "detail": "J2 (connector) courtyard (33.95,41.42)-(38.05,52.12) not within 1.00 mm of any board edge",
+      "value": 0.0
+     },
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J3"
+      ],
+      "detail": "J3 (connector) courtyard (2.96,2.42)-(7.04,56.30) not within 1.00 mm of any board edge",
+      "value": 0.0
+     },
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J4"
+      ],
+      "detail": "J4 (connector) courtyard (92.95,4.42)-(97.05,53.23) not within 1.00 mm of any board edge",
+      "value": 0.0
+     },
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J5"
+      ],
+      "detail": "J5 (connector) courtyard (4.46,60.42)-(8.54,68.59) not within 1.00 mm of any board edge",
+      "value": 0.0
+     },
+     {
+      "kind": "connector_off_edge",
+      "refs": [
+       "J6"
+      ],
+      "detail": "J6 (connector) courtyard (62.42,55.95)-(78.20,60.05) not within 1.00 mm of any board edge",
+      "value": 0.0
+     }
+    ]
+   }
+  },
+  "hpwl": {
+   "before": null,
+   "after": 2126.893
+  },
+  "legal": false,
+  "courtyard_overlaps": 13,
+  "off_board_parts": 3,
+  "locked_overlaps": {
+   "total": 30,
+   "collisions": 13,
+   "spacing_only": 17,
+   "unjudged": 0
+  },
+  "movable_overlaps": {
+   "total": 0,
+   "collisions": 0,
+   "spacing_only": 0,
+   "unjudged": 0
+  },
+  "locked_collisions": [
+   {
+    "refs": [
+     "SW2",
+     "R34"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "SW2",
+     "C32"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "SW2",
+     "D5"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "C22",
+     "R21"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "U6",
+     "R35"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "U6",
+     "R39"
+    ],
+    "kind": "pads_short",
+    "pads": [
+     [
+      "8",
+      "2"
+     ]
+    ]
+   },
+   {
+    "refs": [
+     "U6",
+     "R44"
+    ],
+    "kind": "pads_short",
+    "pads": [
+     [
+      "14",
+      "1"
+     ]
+    ]
+   },
+   {
+    "refs": [
+     "R33",
+     "R45"
+    ],
+    "kind": "pads_short",
+    "pads": [
+     [
+      "2",
+      "1"
+     ]
+    ]
+   },
+   {
+    "refs": [
+     "R33",
+     "C37"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "C31",
+     "R45"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "R37",
+     "R41"
+    ],
+    "kind": "pads_short",
+    "pads": [
+     [
+      "2",
+      "1"
+     ]
+    ]
+   },
+   {
+    "refs": [
+     "R37",
+     "C35"
+    ],
+    "kind": "courtyards_overlap"
+   },
+   {
+    "refs": [
+     "C33",
+     "R41"
+    ],
+    "kind": "courtyards_overlap"
+   }
+  ],
+  "locked_off_board": {
+   "total": 3,
+   "pads_off_board": 3,
+   "pads_over_edge": 0,
+   "courtyard_only": 0
+  },
+  "locked_off_board_parts": [
+   {
+    "ref": "J4",
+    "at_mm": [
+     95.0,
+     8.0
+    ],
+    "finding": "pad_off_board",
+    "pads_off_board": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18"
+    ],
+    "pads_over_edge": [],
+    "sides": {
+     "right": 5.85
+    }
+   },
+   {
+    "ref": "R38",
+    "at_mm": [
+     90.0,
+     47.0
+    ],
+    "finding": "pad_off_board",
+    "pads_off_board": [
+     "2"
+    ],
+    "pads_over_edge": [],
+    "sides": {
+     "right": 1.225
+    }
+   },
+   {
+    "ref": "R42",
+    "at_mm": [
+     90.0,
+     31.0
+    ],
+    "finding": "pad_off_board",
+    "pads_off_board": [
+     "2"
+    ],
+    "pads_over_edge": [],
+    "sides": {
+     "right": 1.225
+    }
+   }
+  ]
+ },
+ "outline_fit": {
+  "checked": true,
+  "ok": false,
+  "severity": "error",
+  "outline_mm": [
+   0.0,
+   0.0,
+   90.0,
+   80.0
+  ],
+  "pads_off_board": 20,
+  "pads_over_edge": 0,
+  "refs_pads_off_board": [
+   "J4",
+   "R38",
+   "R42"
+  ],
+  "refs_pads_over_edge": [],
+  "refs_courtyard_over_edge": [],
+  "parts": [
+   {
+    "ref": "J4",
+    "at_mm": [
+     95.0,
+     8.0
+    ],
+    "rotation_deg": 0.0,
+    "finding": "pad_off_board",
+    "pads_off_board": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18"
+    ],
+    "pads_over_edge": [],
+    "pad_overhang_mm": 5.85,
+    "courtyard_overhang_mm": 7.045,
+    "sides": {
+     "right": 5.85
+    }
+   },
+   {
+    "ref": "R38",
+    "at_mm": [
+     90.0,
+     47.0
+    ],
+    "rotation_deg": 0.0,
+    "finding": "pad_off_board",
+    "pads_off_board": [
+     "2"
+    ],
+    "pads_over_edge": [],
+    "pad_overhang_mm": 1.225,
+    "courtyard_overhang_mm": 1.755,
+    "sides": {
+     "right": 1.225
+    }
+   },
+   {
+    "ref": "R42",
+    "at_mm": [
+     90.0,
+     31.0
+    ],
+    "rotation_deg": 0.0,
+    "finding": "pad_off_board",
+    "pads_off_board": [
+     "2"
+    ],
+    "pads_over_edge": [],
+    "pad_overhang_mm": 1.225,
+    "courtyard_overhang_mm": 1.755,
+    "sides": {
+     "right": 1.225
+    }
+   }
+  ]
+ },
+ "outline_ok": false,
+ "reason": "placement does not fit the requested 90 x 80 mm outline: 20 pad(s) off the board (J4, R38, R42) \u2014 the files were written; see outline_fit and warnings",
+ "schematic_sync": {
+  "synced": true,
+  "source": "spec",
+  "fields_added": 6,
+  "pads_named": 6
+ },
+ "build_s": 2.19,
+ "pipeline_runs": 0,
+ "build_work": {
+  "place_reruns": 0,
+  "declash_reruns": 0,
+  "legibility_refine_runs": 0,
+  "legibility_refine_scores": 0,
+  "legibility_refine_budget_hits": 0
+ }
+}

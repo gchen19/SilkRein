@@ -1,0 +1,38 @@
+{
+  "_comment": "Density-targeted Suite A fixture from the solar_charger comeback findings (design/phase_4_solar_charger_comeback_findings.md). 16 SOIC-8 chips in a 4×4 grid with row-bus, column-bus, and diagonal signals so the trace solver has to route MANY nets through the chip array simultaneously. Each chip's pin layout (Conn_01x08, all pins on LEFT side) forces every row/column net to find space between adjacent chips. Diagonal signals (pin3 connecting U1-U6-U11-U16 and U4-U7-U10-U13) traverse the grid such that any direct path crosses ≥1 intervening chip's body — the trace solver must detour around them. Reproduces the cross-net interference solar_charger's mcu_touch_display hit (68 wire×body crossings in the rebuild vs 0 in the source). Initial expectation: this fixture FAILS Suite A's body × wire == 0 bar; xfail with the density gap as the rationale until a future fix lands.",
+  "parts": [
+    { "ref": "U1",  "value": "GRID00", "footprint": "SOIC-8", "at_mm": [60.96, 50.80] },
+    { "ref": "U2",  "value": "GRID01", "footprint": "SOIC-8", "at_mm": [96.52, 50.80] },
+    { "ref": "U3",  "value": "GRID02", "footprint": "SOIC-8", "at_mm": [132.08, 50.80] },
+    { "ref": "U4",  "value": "GRID03", "footprint": "SOIC-8", "at_mm": [167.64, 50.80] },
+
+    { "ref": "U5",  "value": "GRID10", "footprint": "SOIC-8", "at_mm": [60.96, 96.52] },
+    { "ref": "U6",  "value": "GRID11", "footprint": "SOIC-8", "at_mm": [96.52, 96.52] },
+    { "ref": "U7",  "value": "GRID12", "footprint": "SOIC-8", "at_mm": [132.08, 96.52] },
+    { "ref": "U8",  "value": "GRID13", "footprint": "SOIC-8", "at_mm": [167.64, 96.52] },
+
+    { "ref": "U9",  "value": "GRID20", "footprint": "SOIC-8", "at_mm": [60.96, 142.24] },
+    { "ref": "U10", "value": "GRID21", "footprint": "SOIC-8", "at_mm": [96.52, 142.24] },
+    { "ref": "U11", "value": "GRID22", "footprint": "SOIC-8", "at_mm": [132.08, 142.24] },
+    { "ref": "U12", "value": "GRID23", "footprint": "SOIC-8", "at_mm": [167.64, 142.24] },
+
+    { "ref": "U13", "value": "GRID30", "footprint": "SOIC-8", "at_mm": [60.96, 187.96] },
+    { "ref": "U14", "value": "GRID31", "footprint": "SOIC-8", "at_mm": [96.52, 187.96] },
+    { "ref": "U15", "value": "GRID32", "footprint": "SOIC-8", "at_mm": [132.08, 187.96] },
+    { "ref": "U16", "value": "GRID33", "footprint": "SOIC-8", "at_mm": [167.64, 187.96] }
+  ],
+  "nets": [
+    { "name": "ROW_0", "nodes": [["U1",  "1"], ["U2",  "1"], ["U3",  "1"], ["U4",  "1"]] },
+    { "name": "ROW_1", "nodes": [["U5",  "1"], ["U6",  "1"], ["U7",  "1"], ["U8",  "1"]] },
+    { "name": "ROW_2", "nodes": [["U9",  "1"], ["U10", "1"], ["U11", "1"], ["U12", "1"]] },
+    { "name": "ROW_3", "nodes": [["U13", "1"], ["U14", "1"], ["U15", "1"], ["U16", "1"]] },
+
+    { "name": "COL_0", "nodes": [["U1",  "5"], ["U5",  "5"], ["U9",  "5"], ["U13", "5"]] },
+    { "name": "COL_1", "nodes": [["U2",  "5"], ["U6",  "5"], ["U10", "5"], ["U14", "5"]] },
+    { "name": "COL_2", "nodes": [["U3",  "5"], ["U7",  "5"], ["U11", "5"], ["U15", "5"]] },
+    { "name": "COL_3", "nodes": [["U4",  "5"], ["U8",  "5"], ["U12", "5"], ["U16", "5"]] },
+
+    { "name": "DIAG_MAIN", "nodes": [["U1", "3"], ["U6",  "3"], ["U11", "3"], ["U16", "3"]] },
+    { "name": "DIAG_ANTI", "nodes": [["U4", "3"], ["U7",  "3"], ["U10", "3"], ["U13", "3"]] }
+  ]
+}

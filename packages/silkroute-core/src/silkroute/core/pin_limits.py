@@ -1,0 +1,346 @@
+"""SR-3177 — per-pin voltage limits read from a datasheet, as a cached file.
+
+The pin-voltage tolerance check (:mod:`kicad_mcp.analysis.pin_voltage`) knows
+a pin's limit from a caller override, a short curated table, or — for every
+other part — the rail it sits on plus 10 %. That last guess passes a
+3.6 V-max pin on a 5 V net. This module is the file format that carries the
+datasheet's own numbers to the check: the Absolute Maximum Ratings and
+Recommended Operating Conditions tables, one entry per pin, written once per
+MPN by :mod:`kicad_mcp.extraction.pin_limit_extractor` (one billed call) and
+readable and correctable by hand afterwards.
+
+It lives in core because both sides use it: the extractor (parts) writes it
+and the overlay (analysis) reads it, and neither may import the other. It is
+stdlib-only and makes no network call.
+
+The file, ``kicad_mcp.pin_limits/1``::
+
+    {"format": "kicad_mcp.pin_limits/1",
+     "mpn": "TPS61235P",                 # the cache key
+     "aliases": ["TPS61235PRWLR"],        # other names it answers to
+     "origin": "datasheet extraction (LLM)", "reviewed": false,
+     "detail": "...", "notes": ["..."],
+     "pins": [
+       {"name": "VIN", "numbers": ["1"],
+        "abs_max": {"min": -0.3, "max": 6.0},
+        "recommended": {"min": 2.3, "max": 5.5},
+        "pages": [4]},
+       {"name": "EN",
+        "abs_max": {"min": -0.3, "max": {"ref": "VIN", "offset": 0.3, "cap": 6.0}}},
+       {"name": "BOOT",
+        "pin_to_pin": [{"from": "SW", "min": -0.3, "max": 6.0}]}]}
+
+A bound is ``null``, a number of volts measured from ground, or a limit
+relative to a supply pin of the same part: ``{"ref", "offset", "cap"}`` is
+``V(ref) + offset``, and for an upper bound no more than ``cap`` (``"VDD +
+0.3 V, 4.0 V max"``). A rating measured between two pins (``BOOT to SW``) is
+kept under ``pin_to_pin`` for the reader and never used as a ground-referenced
+limit.
+"""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+__all__ = [
+    "FILE_SUFFIX", "LIMITS_FORMAT", "PinLimitError", "PinLimitTable",
+    "cache_path", "is_ground_name", "limits_json", "load_cache_dir",
+    "load_limits_json", "match_table", "name_tokens", "normalize_mpn",
+    "resolve_bound", "save_limits", "table_from_rows",
+]
+
+LIMITS_FORMAT = "kicad_mcp.pin_limits/1"
+FILE_SUFFIX = ".pin_limits.json"
+# shortest cache key a longer orderable MPN may extend (``TPS61235P`` →
+# ``TPS61235PRWLR``); a shorter key would make ``LM35`` answer for ``LM358``
+_MIN_PREFIX = 6
+_GROUND = re.compile(r"^(A|D|P|S|E)?(GND|VSS|GROUND)\w*$|^0V$|^EP$|^PAD$|^THERMAL\w*$")
+TABLES = ("abs_max", "recommended")
+
+
+class PinLimitError(ValueError):
+    """A pin-limit file this module cannot use, with the reason."""
+
+
+@dataclass
+class PinLimitTable:
+    """One part's per-pin voltage limits and where they came from.
+
+    ``pins`` entries are ``{name, numbers, abs_max, recommended, pin_to_pin,
+    pages}`` with every key but ``name`` optional; see the module docstring
+    for the bound forms."""
+
+    mpn: str
+    pins: list[dict]
+    aliases: list[str] = field(default_factory=list)
+    origin: str = "user table"
+    detail: str = ""
+    reviewed: bool = True
+    notes: list[str] = field(default_factory=list)
+    file: str | None = None
+
+
+# --------------------------------------------------------------------------
+# names
+# --------------------------------------------------------------------------
+
+def normalize_mpn(mpn: str | None) -> str:
+    """``'tps61235p-q1 '`` → ``'TPS61235PQ1'``: case and punctuation dropped."""
+    return re.sub(r"[^A-Z0-9]", "", (mpn or "").upper())
+
+
+def name_tokens(name: str | None) -> frozenset[str]:
+    """The names a pin answers to: ``'EN/UVLO'`` → ``{'EN/UVLO', 'EN', 'UVLO'}``,
+    ``'~{RESET}'`` → ``{'RESET'}``. Upper-cased, overbar markup dropped."""
+    up = (name or "").upper().replace("~{", "").replace("}", "").replace("~", "").strip()
+    if not up:
+        return frozenset()
+    parts = {p for p in re.split(r"[/,\s]+", up) if p}
+    return frozenset(parts | {up})
+
+
+def is_ground_name(name: str | None) -> bool:
+    """True for a ground reference: ``GND``, ``AGND``, ``VSS``, ``PGND2``, ``EP``."""
+    return bool(name) and any(_GROUND.match(t) for t in name_tokens(name))
+
+
+# --------------------------------------------------------------------------
+# bounds
+# --------------------------------------------------------------------------
+
+def _check_bound(raw: Any, where: str) -> float | dict | None:
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        msg = f"{where}: a bound is a number, null or {{ref, offset}}, not {raw!r}"
+        raise PinLimitError(msg)
+    if isinstance(raw, (int, float)):
+        return float(raw)
+    if isinstance(raw, dict) and isinstance(raw.get("ref"), str) and raw["ref"].strip():
+        try:
+            offset = float(raw.get("offset") or 0.0)
+            cap = None if raw.get("cap") is None else float(raw["cap"])
+        except (TypeError, ValueError) as e:
+            msg = f"{where}: offset and cap must be numbers: {raw!r}"
+            raise PinLimitError(msg) from e
+        return {"ref": raw["ref"].strip(), "offset": offset, "cap": cap}
+    msg = f"{where}: a bound is a number, null or {{ref, offset}}, not {raw!r}"
+    raise PinLimitError(msg)
+
+
+def resolve_bound(bound: float | dict | None, ref_voltage: float | None, *,
+                  upper: bool = True) -> float | None:
+    """A bound in volts, or ``None`` when it is absent or relative to a supply
+    whose voltage is unknown. ``cap`` limits an upper bound from above and a
+    lower bound from below."""
+    if bound is None or isinstance(bound, (int, float)):
+        return None if bound is None else float(bound)
+    if ref_voltage is None:
+        return None
+    value = ref_voltage + float(bound.get("offset") or 0.0)
+    cap = bound.get("cap")
+    if cap is not None:
+        value = min(value, cap) if upper else max(value, cap)
+    return round(value, 4)
+
+
+# --------------------------------------------------------------------------
+# the file
+# --------------------------------------------------------------------------
+
+def _check_pin(p: Any, where: str) -> dict:
+    if not isinstance(p, dict) or not str(p.get("name") or "").strip():
+        msg = f"{where}: a pin entry needs a name: {p!r}"
+        raise PinLimitError(msg)
+    out: dict = {"name": str(p["name"]).strip()}
+    nums = p.get("numbers")
+    if nums:
+        out["numbers"] = [str(n) for n in nums]
+    for table in TABLES:
+        window = p.get(table)
+        if window is None:
+            continue
+        if not isinstance(window, dict):
+            msg = f"{where} {out['name']}: {table} must be {{min, max}}: {window!r}"
+            raise PinLimitError(msg)
+        out[table] = {k: _check_bound(window.get(k), f"{where} {out['name']}.{table}.{k}")
+                      for k in ("min", "max")}
+    p2p = [{"from": str(r.get("from")),
+            "min": _check_bound(r.get("min"), f"{where} {out['name']}.pin_to_pin"),
+            "max": _check_bound(r.get("max"), f"{where} {out['name']}.pin_to_pin")}
+           for r in p.get("pin_to_pin") or [] if isinstance(r, dict) and r.get("from")]
+    if p2p:
+        out["pin_to_pin"] = p2p
+    if p.get("pages"):
+        out["pages"] = sorted({int(x) for x in p["pages"]})
+    return out
+
+
+def limits_json(table: PinLimitTable) -> str:
+    """Serialise a table — the form an extraction is cached in, and one a user
+    can write or correct by hand."""
+    return json.dumps({
+        "format": LIMITS_FORMAT, "mpn": table.mpn, "aliases": table.aliases,
+        "origin": table.origin, "reviewed": table.reviewed, "detail": table.detail,
+        "notes": table.notes, "pins": table.pins}, indent=2) + "\n"
+
+
+def load_limits_json(path: Path | str) -> PinLimitTable:
+    """Read and check one ``kicad_mcp.pin_limits/1`` file; :class:`PinLimitError`
+    names what is wrong. A file with no ``reviewed`` key is a person's own
+    table and counts as reviewed."""
+    name = Path(path).name
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        msg = f"{name} is not readable JSON: {e}"
+        raise PinLimitError(msg) from e
+    if not isinstance(data, dict) or data.get("format") != LIMITS_FORMAT:
+        msg = (f'{name}: expected "format": "{LIMITS_FORMAT}" with "mpn" and '
+               f'"pins": [{{"name", "abs_max": {{"min", "max"}}, ...}}]')
+        raise PinLimitError(msg)
+    mpn = str(data.get("mpn") or "").strip()
+    if not normalize_mpn(mpn):
+        msg = f"{name}: the table names no mpn"
+        raise PinLimitError(msg)
+    pins = [_check_pin(p, name) for p in data.get("pins") or []]
+    if not pins:
+        msg = f"{name}: the table lists no pins"
+        raise PinLimitError(msg)
+    return PinLimitTable(
+        mpn=mpn, pins=pins,
+        aliases=[str(a) for a in data.get("aliases") or [] if normalize_mpn(str(a))],
+        origin=str(data.get("origin") or "user table"),
+        detail=str(data.get("detail") or ""),
+        reviewed=data.get("reviewed", True) is not False,
+        notes=[str(n) for n in data.get("notes") or []], file=str(path))
+
+
+def cache_path(cache_dir: Path | str, mpn: str) -> Path:
+    """Where ``mpn``'s table lives under ``cache_dir``."""
+    key = normalize_mpn(mpn)
+    if not key:
+        msg = f"cannot name a cache file for MPN {mpn!r}"
+        raise PinLimitError(msg)
+    return Path(cache_dir) / f"{key}{FILE_SUFFIX}"
+
+
+def save_limits(table: PinLimitTable, cache_dir: Path | str) -> Path:
+    """Write ``table`` to its cache file; returns the path."""
+    path = cache_path(cache_dir, table.mpn)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(limits_json(table), encoding="utf-8")
+    return path
+
+
+def load_cache_dir(cache_dir: Path | str) -> tuple[dict[str, PinLimitTable], list[str]]:
+    """Every usable table under ``cache_dir`` keyed by normalised MPN, and one
+    line per file that could not be used. A missing directory is empty."""
+    d = Path(cache_dir)
+    tables: dict[str, PinLimitTable] = {}
+    problems: list[str] = []
+    if not d.is_dir():
+        return tables, problems
+    for f in sorted(d.glob(f"*{FILE_SUFFIX}")):
+        try:
+            t = load_limits_json(f)
+        except PinLimitError as e:
+            problems.append(str(e))
+            continue
+        tables[normalize_mpn(t.mpn)] = t
+    return tables, problems
+
+
+def match_table(candidates: list[str], tables: dict[str, PinLimitTable]
+                ) -> tuple[PinLimitTable, str] | None:
+    """The table for a part known by ``candidates`` (its MPN field, value, …),
+    and how it matched: ``'exact'`` on the MPN or an alias, else ``'prefix'``
+    when a key of at least six characters starts the candidate (a base part
+    number cached for an orderable one). The longest prefix wins."""
+    names = [n for n in (normalize_mpn(c) for c in candidates) if n]
+    if not names:
+        return None
+    index: dict[str, PinLimitTable] = {}
+    for key, t in tables.items():
+        for k in [key, normalize_mpn(t.mpn), *(normalize_mpn(a) for a in t.aliases)]:
+            if k:
+                index.setdefault(k, t)
+    for n in names:
+        if n in index:
+            return index[n], "exact"
+    best = max(((k, t) for k, t in index.items() if len(k) >= _MIN_PREFIX
+                and any(n.startswith(k) for n in names)),
+               key=lambda kt: len(kt[0]), default=None)
+    return (best[1], "prefix") if best else None
+
+
+# --------------------------------------------------------------------------
+# rows → table
+# --------------------------------------------------------------------------
+
+def _tighter(a: float | dict | None, b: float | dict | None, upper: bool):
+    """Of two bounds for one pin, the tighter when both are numbers; a number
+    beats a relative bound only when it is the one already held."""
+    if a is None:
+        return b
+    if b is None or not isinstance(a, float) or not isinstance(b, float):
+        return a
+    return min(a, b) if upper else max(a, b)
+
+
+def table_from_rows(rows: list[dict], *, mpn: str, aliases: list[str] | None = None,
+                    origin: str = "datasheet extraction (LLM)", detail: str = "",
+                    notes: list[str] | None = None) -> PinLimitTable:
+    """Expand an extraction's table rows into one entry per pin.
+
+    ``rows`` are ``{table, parameter, pins: [{name, number}], min, max,
+    measured_from, page}`` with ``table`` ``'absolute_maximum'`` or
+    ``'recommended_operating'`` and each bound ``{volts, relative_to,
+    cap_volts}`` or ``None``. A row naming several pins (``EN, PG``) applies
+    to each; a pin named by two rows of one table keeps the tighter numbers,
+    with a note. A row measured between two pins goes to ``pin_to_pin``. The
+    result is unreviewed."""
+    notes = list(notes or [])
+    pins: dict[str, dict] = {}
+    for row in rows:
+        which = "abs_max" if row.get("table") == "absolute_maximum" else "recommended"
+        lo, hi = _row_bound(row.get("min")), _row_bound(row.get("max"))
+        if lo is None and hi is None:
+            continue
+        ref_from = str(row.get("measured_from") or "GND").strip()
+        for p in row.get("pins") or []:
+            name = str(p.get("name") or "").strip()
+            if not name:
+                continue
+            entry = pins.setdefault(name.upper(), {"name": name})
+            if p.get("number") and str(p["number"]) not in entry.setdefault("numbers", []):
+                entry["numbers"].append(str(p["number"]))
+            if row.get("page"):
+                entry["pages"] = sorted({*entry.get("pages", []), int(row["page"])})
+            if not is_ground_name(ref_from):
+                if which == "abs_max":
+                    entry.setdefault("pin_to_pin", []).append(
+                        {"from": ref_from, "min": lo, "max": hi})
+                continue
+            window = entry.setdefault(which, {"min": None, "max": None})
+            if window["min"] is not None or window["max"] is not None:
+                notes.append(f"{name}: two {which} rows; the tighter numbers are kept "
+                             f"({row.get('parameter') or 'unnamed row'})")
+            window["min"] = _tighter(window["min"], lo, upper=False)
+            window["max"] = _tighter(window["max"], hi, upper=True)
+    out = [_check_pin(e, mpn) for e in pins.values()]
+    return PinLimitTable(mpn=mpn, pins=out, aliases=list(aliases or []), origin=origin,
+                         detail=detail, reviewed=False, notes=notes)
+
+
+def _row_bound(b: dict | None) -> float | dict | None:
+    if not b:
+        return None
+    volts, rel, cap = b.get("volts"), b.get("relative_to"), b.get("cap_volts")
+    if rel and str(rel).strip() and not is_ground_name(str(rel)):
+        return {"ref": str(rel).strip(), "offset": float(volts or 0.0),
+                "cap": None if cap is None else float(cap)}
+    return None if volts is None else float(volts)

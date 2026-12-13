@@ -1,0 +1,11 @@
+import json,sys,collections,re
+def per(p):
+    c=collections.Counter()
+    for v in json.load(open(p)).get("unconnected_items",[]):
+        ns=set(re.findall(r"\[([^\]]+)\]"," ".join(i.get("description","") for i in v["items"])))
+        for n in ns: c[n.split("/")[-1]]+=1
+    return c
+a,b=per(sys.argv[1]),per(sys.argv[2])
+print("A total",sum(a.values()),"B total",sum(b.values()))
+for n in sorted(set(a)|set(b)):
+    if a[n]!=b[n]: print(f"{n:30s} A={a[n]} B={b[n]}")

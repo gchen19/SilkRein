@@ -1,0 +1,101 @@
+{"fixture": "adp5052", "synth_refs": ["U1"], "combo": {}, "ctl": {"s": 47.1, "lex": [0, 1, 7, 31], "erc": 0, "wire_mm": 501.6, "segs": 68, "x": 0, "dup": 0}, "synth": {"s": 38.4, "lex": [7, 4, 37, 36], "erc": 0, "wire_mm": 694.7, "segs": 91, "x": 3, "dup": 0}}
+{"fixture": "ams1117", "synth_refs": ["U1"], "combo": {"connector_ic_compact": true, "port_labels": true}, "ctl": {"s": 0.2, "lex": [0, 0, 0, 4], "erc": 0, "wire_mm": 38.1, "segs": 6, "x": 0, "dup": 0}, "synth": {"s": 0.2, "lex": [0, 0, 3, 3], "erc": 0, "wire_mm": 35.6, "segs": 9, "x": 0, "dup": 0}}
+{"fixture": "back_to_back_fet", "synth_refs": []}
+{"fixture": "bias_string", "synth_refs": ["U1"], "combo": {"pin_anchor": true}, "ctl": {"s": 0.1, "lex": [0, 1, 0, 1], "erc": 0, "wire_mm": 83.8, "segs": 15, "x": 0, "dup": 0}, "synth": {"s": 0.1, "lex": [0, 2, 2, 2], "erc": 0, "wire_mm": 115.6, "segs": 11, "x": 0, "dup": 0}}
+{"fixture": "bjt_current_mirror", "synth_refs": []}
+{"fixture": "boot_strap_button", "synth_refs": []}
+{"fixture": "boot_strap_pulldown", "synth_refs": []}
+{"fixture": "boot_strap_pullup", "synth_refs": []}
+{"fixture": "bq25622", "synth_refs": []}
+{"fixture": "bq25622_charger", "synth_refs": []}
+{"fixture": "bus_with_third_consumer", "synth_refs": ["U1", "U2"], "combo": {"connection_aware_orient": true, "label_outward_justify": true, "pin_anchor": true, "port_labels": true}, "ctl": {"s": 3.2, "lex": [0, 0, 0, 4], "erc": 0, "wire_mm": 166.4, "segs": 29, "x": 0, "dup": 0}, "synth": {"s": 3.2, "lex": [0, 0, 12, 11], "erc": 0, "wire_mm": 158.7, "segs": 26, "x": 0, "dup": 0}}
+{"fixture": "common_source_amp", "synth_refs": []}
+{"fixture": "compensation_network", "synth_refs": ["U1"], "combo": {"port_labels": true}, "ctl": {"s": 0.2, "lex": [0, 0, 0, 1], "erc": 0, "wire_mm": 151.1, "segs": 15, "x": 0, "dup": 0}, "synth": {"s": 0.3, "lex": [2, 1, 6, 7], "erc": 0, "wire_mm": 101.6, "segs": 13, "x": 0, "dup": 1}}
+{"fixture": "crystal_damping_r", "synth_refs": ["U1"], "combo": {}, "ctl": {"s": 0.3, "lex": [0, 0, 0, 1], "erc": 0, "wire_mm": 48.3, "segs": 13, "x": 0, "dup": 0}, "synth": {"s": 0.2, "lex": [0, 0, 3, 2], "erc": 0, "wire_mm": 81.3, "segs": 12, "x": 0, "dup": 0}}
+{"fixture": "crystal_load_caps", "synth_refs": ["U1"], "combo": {"power_avoid_wires": true}, "ctl": {"s": 0.6, "lex": [0, 0, 0, 1], "erc": 0, "wire_mm": 69.8, "segs": 16, "x": 0, "dup": 0}, "synth": {"s": 1.0, "lex": [1, 0, 4, 8], "erc": 0, "wire_mm": 133.3, "segs": 20, "x": 1, "dup": 0}}
+{"fixture": "crystal_lse_32k", "synth_refs": []}
+{"fixture": "crystal_rotated", "synth_refs": ["U1"], "combo": {}, "ctl": {"s": 0.5, "lex": [0, 0, 0, 6], "erc": 0, "wire_mm": 108.0, "segs": 21, "x": 0, "dup": 0}, "synth": {"s": 0.4, "lex": [1, 0, 5, 3], "erc": 0, "wire_mm": 113.0, "segs": 17, "x": 1, "dup": 0}}
+{"fixture": "current_source", "synth_refs": []}
+{"fixture": "debug_header_bdm26", "synth_refs": []}
+{"fixture": "debug_header_cortex10", "synth_refs": []}
+{"fixture": "debug_header_updi3", "synth_refs": []}
+{"fixture": "diff_pair_mirror", "synth_refs": ["U1", "U2"], "combo": {"coupled_mirror": true}, "ctl": {"s": 0.8, "lex": [0, 0, 0, 6], "erc": 0, "wire_mm": 195.6, "segs": 17, "x": 0, "dup": 0}, "synth": {"s": 0.3, "lex": [0, 0, 8, 7], "erc": 0, "wire_mm": 241.3, "segs": 22, "x": 0, "dup": 0}}
+{"fixture": "dual_ic_star_ground", "synth_refs": ["U1", "U2"], "combo": {"align_decaps": true}, "ctl": {"s": 0.5, "lex": [0, 0, 0, 0], "erc": 0, "wire_mm": 71.1, "segs": 16, "x": 0, "dup": 0}, "synth": {"s": 0.4, "lex": [0, 0, 6, 0], "erc": 0, "wire_mm": 77.5, "segs": 12, "x": 0, "dup": 0}}
+{"fixture": "dual_ldo_power_tree", "synth_refs": ["U1", "U2"], "combo": {"align_decaps": true, "cap_caption_decrowd": true, "decap_anchor": true}, "ctl": {"s": 2.1, "lex": [0, 2, 0, 7], "erc": 0, "wire_mm": 72.4, "segs": 21, "x": 0, "dup": 0}, "synth": {"s": 1.0, "lex": [0, 0, 7, 7], "erc": 0, "wire_mm": 76.2, "segs": 21, "x": 0, "dup": 0}}
+{"fixture": "ferrite_bead_pi", "synth_refs": ["U1"], "combo": {}, "ctl": {"s": 0.1, "lex": [0, 0, 0, 6], "erc": 0, "wire_mm": 57.1, "segs": 8, "x": 0, "dup": 0}, "synth": {"s": 0.1, "lex": [0, 2, 2, 3], "erc": 0, "wire_mm": 87.6, "segs": 15, "x": 0, "dup": 0}}
+{"fixture": "flasher_astable", "synth_refs": []}
+{"fixture": "four_sided_chip", "synth_refs": []}
+{"fixture": "hysteresis_comparator", "synth_refs": []}
+{"fixture": "i2c_bidir_ports", "synth_refs": ["U1"], "combo": {"port_labels": true, "power_glyph_avoid_pierce": true}, "ctl": {"s": 2.2, "lex": [0, 0, 0, 6], "erc": 0, "wire_mm": 115.6, "segs": 16, "x": 0, "dup": 0}, "synth": {"s": 2.3, "lex": [0, 2, 5, 2], "erc": 0, "wire_mm": 68.6, "segs": 14, "x": 0, "dup": 0}}
+{"fixture": "i2c_pullup_pair", "synth_refs": []}
+{"fixture": "indicator_not_anchored", "synth_refs": ["U1"], "combo": {"decap_anchor": true, "port_labels": true, "power_avoid_wires": true, "power_glyph_avoid_pierce": true}, "ctl": {"s": 1.5, "lex": [0, 0, 0, 2], "erc": 0, "wire_mm": 111.8, "segs": 17, "x": 0, "dup": 0}, "synth": {"s": 1.7, "lex": [0, 1, 5, 5], "erc": 0, "wire_mm": 69.9, "segs": 12, "x": 0, "dup": 0}}
+{"fixture": "instrumentation_amp", "synth_refs": []}
+{"fixture": "lc_output_filter", "synth_refs": ["U1"], "combo": {}, "ctl": {"s": 0.1, "lex": [0, 0, 0, 3], "erc": 0, "wire_mm": 26.7, "segs": 4, "x": 0, "dup": 0}, "synth": {"s": 0.1, "lex": [0, 0, 3, 2], "erc": 0, "wire_mm": 31.7, "segs": 5, "x": 0, "dup": 0}}
+{"fixture": "ldo_3v3_board", "synth_refs": []}
+{"fixture": "led_bank4", "synth_refs": []}
+{"fixture": "led_single_sink", "synth_refs": []}
+{"fixture": "led_single_source", "synth_refs": []}
+{"fixture": "level_shifter", "synth_refs": []}
+{"fixture": "lm2662", "synth_refs": ["U1"], "combo": {"comb_planner": true, "port_labels": true}, "ctl": {"s": 0.6, "lex": [0, 2, 1, 4], "erc": 0, "wire_mm": 182.9, "segs": 16, "x": 0, "dup": 0}, "synth": {"s": 0.3, "lex": [0, 2, 8, 5], "erc": 0, "wire_mm": 142.2, "segs": 14, "x": 0, "dup": 0}}
+{"fixture": "lmr33630", "synth_refs": ["U1"], "combo": {"connection_aware_orient": true, "pin_anchor": true}, "ctl": {"s": 18.6, "lex": [1, 4, 1, 7], "erc": 0, "wire_mm": 199.4, "segs": 29, "x": 0, "dup": 0}, "synth": {"s": 32.5, "lex": [0, 2, 8, 11], "erc": 0, "wire_mm": 170.2, "segs": 23, "x": 0, "dup": 0}}
+{"fixture": "lt3045", "synth_refs": ["U1"], "combo": {"port_labels": true}, "ctl": {"s": 1.6, "lex": [1, 1, 4, 14], "erc": 0, "wire_mm": 171.5, "segs": 26, "x": 0, "dup": 0}, "synth": {"s": 2.5, "lex": [1, 0, 17, 10], "erc": 0, "wire_mm": 318.8, "segs": 26, "x": 0, "dup": 0}}
+{"fixture": "lt8640", "synth_refs": ["U1"], "combo": {"decap_anchor": true, "lane_arbiter": true, "pin_anchor": true, "port_labels": true}, "ctl": {"s": 3.7, "lex": [1, 1, 1, 9], "erc": 0, "wire_mm": 101.6, "segs": 23, "x": 0, "dup": 0}, "synth": {"s": 5.7, "lex": [0, 0, 25, 11], "erc": 0, "wire_mm": 96.5, "segs": 36, "x": 0, "dup": 0}}
+{"fixture": "lt8640s", "synth_refs": ["U1"], "combo": {"pin_anchor": true, "port_labels": true}, "ctl": {"s": 4.4, "lex": [1, 0, 3, 16], "erc": 0, "wire_mm": 172.7, "segs": 38, "x": 1, "dup": 0}, "synth": {"s": 5.0, "lex": [0, 1, 29, 11], "erc": 0, "wire_mm": 94.0, "segs": 30, "x": 0, "dup": 0}}
+{"fixture": "ltm4644", "synth_refs": []}
+{"fixture": "max38641", "synth_refs": ["U1"], "combo": {"derake_body_ride": true, "joint_power_annotation": true, "port_labels": true}, "ctl": {"s": 1.4, "lex": [0, 0, 2, 9], "erc": 0, "wire_mm": 82.5, "segs": 17, "x": 0, "dup": 0}, "synth": {"s": 0.6, "lex": [1, 3, 7, 9], "erc": 0, "wire_mm": 81.3, "segs": 14, "x": 0, "dup": 0}}
+{"fixture": "mcu_dec_bank", "synth_refs": []}
+{"fixture": "mcu_decoupling_congestion", "synth_refs": ["U1"], "combo": {"derake_body_ride": true, "port_labels": true}, "ctl": {"s": 15.3, "lex": [0, 0, 12, 18], "erc": 0, "wire_mm": 143.5, "segs": 44, "x": 0, "dup": 0}, "synth": {"s": 28.3, "lex": [2, 2, 26, 14], "erc": 0, "wire_mm": 323.9, "segs": 51, "x": 0, "dup": 0}}
+{"fixture": "mcu_quad_decoupling", "synth_refs": ["U1"], "combo": {"comb_planner": true, "port_labels": true}, "ctl": {"s": 0.5, "lex": [0, 0, 0, 1], "erc": 0, "wire_mm": 408.9, "segs": 36, "x": 0, "dup": 0}, "synth": {"s": 0.8, "lex": [1, 3, 17, 16], "erc": 0, "wire_mm": 214.6, "segs": 28, "x": 0, "dup": 0}}
+{"fixture": "mcu_reset_button", "synth_refs": []}
+{"fixture": "mcu_reset_cap_only", "synth_refs": []}
+{"fixture": "mcu_reset_pullup", "synth_refs": []}
+{"fixture": "mcu_reset_supervisor", "synth_refs": []}
+{"fixture": "mcu_vcap", "synth_refs": []}
+{"fixture": "mosfet_gate_drive", "synth_refs": ["U1", "Q1"], "combo": {"port_labels": true}, "ctl": {"s": 0.7, "lex": [0, 1, 1, 2], "erc": 0, "wire_mm": 190.5, "segs": 26, "x": 0, "dup": 0}, "synth": {"s": 0.5, "lex": [0, 2, 8, 6], "erc": 0, "wire_mm": 135.9, "segs": 21, "x": 0, "dup": 0}}
+{"fixture": "mosfet_high_side_switch", "synth_refs": []}
+{"fixture": "mosfet_low_side_switch", "synth_refs": []}
+{"fixture": "opamp_buffer", "synth_refs": []}
+{"fixture": "opamp_difference", "synth_refs": []}
+{"fixture": "opamp_differentiator", "synth_refs": []}
+{"fixture": "opamp_integrator", "synth_refs": []}
+{"fixture": "opamp_inverter", "synth_refs": ["U1"], "combo": {"port_labels": true}, "ctl": {"s": 0.3, "lex": [0, 0, 0, 2], "erc": 0, "wire_mm": 137.2, "segs": 18, "x": 0, "dup": 0}, "synth": {"s": 0.3, "lex": [0, 0, 6, 3], "erc": 0, "wire_mm": 132.1, "segs": 18, "x": 0, "dup": 0}}
+{"fixture": "opamp_inverting", "synth_refs": []}
+{"fixture": "opamp_noninverting", "synth_refs": []}
+{"fixture": "opamp_sallen_key", "synth_refs": []}
+{"fixture": "opamp_summing", "synth_refs": []}
+{"fixture": "pi_filter", "synth_refs": ["U1"], "combo": {}, "ctl": {"s": 0.1, "lex": [0, 0, 0, 5], "erc": 0, "wire_mm": 34.3, "segs": 8, "x": 0, "dup": 0}, "synth": {"s": 0.1, "lex": [0, 0, 2, 2], "erc": 0, "wire_mm": 44.4, "segs": 8, "x": 0, "dup": 0}}
+{"fixture": "por_rc", "synth_refs": ["U1"], "combo": {}, "ctl": {"s": 0.1, "lex": [0, 0, 0, 3], "erc": 0, "wire_mm": 50.8, "segs": 6, "x": 0, "dup": 0}, "synth": {"s": 0.1, "lex": [0, 0, 2, 5], "erc": 0, "wire_mm": 45.7, "segs": 8, "x": 0, "dup": 0}}
+{"fixture": "push_pull_output", "synth_refs": []}
+{"fixture": "qspi_flash_bootsel", "synth_refs": []}
+{"fixture": "qspi_flash_quad", "synth_refs": []}
+{"fixture": "rc_highpass", "synth_refs": ["U1"], "combo": {}, "ctl": {"s": 0.1, "lex": [0, 0, 0, 1], "erc": 0, "wire_mm": 50.8, "segs": 6, "x": 0, "dup": 0}, "synth": {"s": 0.1, "lex": [0, 0, 2, 1], "erc": 0, "wire_mm": 49.5, "segs": 6, "x": 0, "dup": 0}}
+{"fixture": "rc_lowpass", "synth_refs": ["U1"], "combo": {}, "ctl": {"s": 0.1, "lex": [0, 0, 0, 2], "erc": 0, "wire_mm": 26.7, "segs": 4, "x": 0, "dup": 0}, "synth": {"s": 0.1, "lex": [0, 0, 2, 2], "erc": 0, "wire_mm": 31.8, "segs": 5, "x": 0, "dup": 0}}
+{"fixture": "rc_snubber", "synth_refs": []}
+{"fixture": "regulator_with_fb_and_indicator", "synth_refs": ["U1"], "combo": {"lane_arbiter": true, "pin_anchor": true}, "ctl": {"s": 0.4, "lex": [1, 1, 4, 2], "erc": 0, "wire_mm": 200.7, "segs": 18, "x": 0, "dup": 0}, "synth": {"s": 1.4, "lex": [2, 3, 11, 12], "erc": 0, "wire_mm": 195.6, "segs": 29, "x": 0, "dup": 0}}
+{"fixture": "same_net_doubled_wire", "synth_refs": ["U1"], "combo": {"decap_power_hop": true, "port_labels": true, "power_avoid_wires": true}, "ctl": {"s": 0.5, "lex": [0, 0, 1, 4], "erc": 0, "wire_mm": 134.6, "segs": 17, "x": 0, "dup": 0}, "synth": {"s": 0.4, "lex": [0, 0, 6, 3], "erc": 0, "wire_mm": 86.4, "segs": 16, "x": 0, "dup": 0}}
+{"fixture": "series_vref", "synth_refs": []}
+{"fixture": "signal_bus_crossing", "synth_refs": ["U1", "U2"], "combo": {"connection_aware_orient": true, "coupled_mirror": true, "pin_anchor": true}, "ctl": {"s": 1.3, "lex": [0, 0, 0, 6], "erc": 0, "wire_mm": 340.4, "segs": 30, "x": 0, "dup": 0}, "synth": {"s": 2.5, "lex": [0, 3, 11, 5], "erc": 2, "wire_mm": 181.6, "segs": 21, "x": 0, "dup": 0}}
+{"fixture": "signal_chain_3block", "synth_refs": ["U1", "U2", "U3"], "combo": {"align_decaps": true, "decap_power_hop": true}, "ctl": {"s": 0.7, "lex": [0, 2, 0, 3], "erc": 0, "wire_mm": 99.1, "segs": 23, "x": 0, "dup": 0}, "synth": {"s": 0.8, "lex": [0, 2, 9, 4], "erc": 0, "wire_mm": 104.1, "segs": 20, "x": 0, "dup": 0}}
+{"fixture": "source_follower", "synth_refs": []}
+{"fixture": "t_filter", "synth_refs": ["U1"], "combo": {"port_labels": true}, "ctl": {"s": 0.1, "lex": [0, 0, 0, 2], "erc": 0, "wire_mm": 26.7, "segs": 8, "x": 0, "dup": 0}, "synth": {"s": 0.1, "lex": [0, 0, 2, 1], "erc": 0, "wire_mm": 29.2, "segs": 8, "x": 0, "dup": 0}}
+{"fixture": "timer_555_pwm", "synth_refs": []}
+{"fixture": "tl431_shunt_ref", "synth_refs": []}
+{"fixture": "tlv70033", "synth_refs": ["U1"], "combo": {"connection_aware_orient": true, "connector_ic_compact": true, "port_labels": true}, "ctl": {"s": 2.8, "lex": [0, 0, 0, 2], "erc": 0, "wire_mm": 72.4, "segs": 11, "x": 0, "dup": 0}, "synth": {"s": 0.7, "lex": [2, 1, 8, 5], "erc": 0, "wire_mm": 115.6, "segs": 11, "x": 0, "dup": 0}}
+{"fixture": "tps25810", "synth_refs": []}
+{"fixture": "tps546c23", "synth_refs": ["U1"], "combo": {"cap_caption_decrowd": true, "derake_body_ride": true, "label_eclipse_slides": true, "port_labels": true}, "ctl": {"s": 16.8, "lex": [2, 1, 5, 30], "erc": 0, "wire_mm": 227.3, "segs": 48, "x": 0, "dup": 0}, "synth": {"s": 12.0, "lex": [2, 2, 53, 18], "erc": 0, "wire_mm": 602.0, "segs": 67, "x": 0, "dup": 0}}
+{"fixture": "tps546c25", "synth_refs": ["U1"], "combo": {"decap_anchor": true, "label_eclipse_slides": true}, "ctl": {"s": 17.0, "lex": [0, 4, 13, 14], "erc": 0, "wire_mm": 389.9, "segs": 63, "x": 0, "dup": 0}, "synth": {"s": 9.9, "lex": [4, 0, 60, 29], "erc": 0, "wire_mm": 582.9, "segs": 75, "x": 2, "dup": 0}}
+{"fixture": "tps56a37", "synth_refs": []}
+{"fixture": "tps59124", "synth_refs": ["U1", "Q1", "Q2", "Q3", "Q4"], "combo": {"derake_body_ride": true, "port_labels": true}, "ctl": {"s": 15.4, "lex": [0, 2, 16, 39], "erc": 0, "wire_mm": 325.1, "segs": 59, "x": 0, "dup": 0}, "synth": {"s": 16.8, "lex": [10, 14, 55, 38], "erc": 0, "wire_mm": 767.1, "segs": 66, "x": 4, "dup": 0}}
+{"fixture": "tps61088", "synth_refs": ["U1"], "combo": {"decap_anchor": true, "derake_body_ride": true, "port_labels": true}, "ctl": {"s": 6.9, "lex": [0, 0, 4, 11], "erc": 0, "wire_mm": 260.3, "segs": 45, "x": 0, "dup": 0}, "synth": {"s": 5.2, "lex": [1, 4, 26, 15], "erc": 0, "wire_mm": 162.6, "segs": 33, "x": 0, "dup": 0}}
+{"fixture": "tps61235", "synth_refs": []}
+{"fixture": "tps65263", "synth_refs": ["U1"], "combo": {}, "ctl": {"s": 45.1, "lex": [0, 2, 13, 20], "erc": 0, "wire_mm": 166.4, "segs": 45, "x": 0, "dup": 0}, "synth": {"s": 17.5, "lex": [4, 5, 43, 38], "erc": 0, "wire_mm": 504.2, "segs": 86, "x": 4, "dup": 0}}
+{"fixture": "tps7h4012", "synth_refs": ["U1"], "combo": {"connection_aware_orient": true, "fb_divider": true, "pin_anchor": true, "port_labels": true}, "ctl": {"s": 389.8, "lex": [0, 1, 6, 15], "erc": 0, "wire_mm": 147.3, "segs": 44, "x": 0, "dup": 0}, "synth": {"s": 29.4, "lex": [1, 3, 50, 12], "erc": 0, "wire_mm": 222.3, "segs": 55, "x": 0, "dup": 0}}
+{"fixture": "transimpedance_amp", "synth_refs": []}
+{"fixture": "usb_front_end_c", "synth_refs": []}
+{"fixture": "usb_front_end_micro", "synth_refs": []}
+{"fixture": "vdda_0r_filter", "synth_refs": []}
+{"fixture": "vdda_bead_filter", "synth_refs": []}
+{"fixture": "vref_caps", "synth_refs": []}
+{"fixture": "wheatstone_bridge", "synth_refs": []}
+{"fixture": "wheatstone_bridge_rail", "synth_refs": []}
+{"fixture": "window_comparator", "synth_refs": []}

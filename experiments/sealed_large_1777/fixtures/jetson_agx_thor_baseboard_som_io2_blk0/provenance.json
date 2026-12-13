@@ -1,0 +1,26 @@
+{
+ "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+ "sheet_file": "kicad_demos/jetson-agx-thor-baseboard/som_io2.kicad_sch",
+ "sheet_name": "/SoM_IO2/",
+ "instance_path": "/656db8bb-c788-4c93-9592-ce18fa1a48a2/",
+ "carve": "blk0",
+ "refs": [
+  "C11",
+  "C199",
+  "R1",
+  "R11",
+  "R190",
+  "R191",
+  "R193",
+  "R2",
+  "R3",
+  "R4",
+  "R5",
+  "R8",
+  "Y1",
+  "Y5"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "0b01fcce67d72cc09fa7c21de07b4a51ef6ff78d50e4e0a1e4384429df0f14c7"
+}

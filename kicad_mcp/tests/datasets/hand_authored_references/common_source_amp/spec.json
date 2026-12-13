@@ -1,0 +1,56 @@
+{
+  "_comment": "Common-source (common-emitter) single-transistor voltage-gain stage (research note design/greenfield/motif_library/research/bjt_mosfet_stages.md motif #5). N-MOSFET Q1 drawn VERTICAL: drain UP through the load resistor Rd to the +5V rail, source DOWN through the degeneration resistor Rs to GND. The OUTPUT is taken at the DRAIN node (through coupling cap Cout to OUT) — this is the defining separator from the source/emitter FOLLOWER (which outputs at the source). The gate is biased by the divider Rb1 (+5V->GATE) / Rb2 (GATE->GND) and the input is AC-coupled in through Cin (IN->GATE). The presence of BOTH Rd-to-rail AND Rs-to-GND (degeneration) AND a gate bias divider AND in/out coupling caps is the strong CE-amp signature: a SWITCH ties the source DIRECTLY to GND (no Rs) and has no bias divider; a CURRENT SOURCE has the degeneration R but NO coupling caps. Real symbols (NOT Conn_01x03 stand-ins): Device:Q_NMOS with LETTER pads G/S/D — the emitter resolves terminals by NET ROLE (drain<-Rd->rail+Cout->OUT, source<-Rs->GND, gate<-divider+Cin), never by pad string (research note section 0.2). GND and +5V are left to the power-symbol router (never claimed in handled_nets, per decoupler.py); only the internal signal nets GATE/DRAIN/SRC are wired here.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "Q1", "value": "2N7002",
+      "symbol": "Device:Q_NMOS", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [120.0, 100.0],
+      "purpose": "Common-source N-MOSFET gain stage. Terminals by net role: drain->Rd->+5V (output node), source->Rs->GND (degeneration), gate<-bias divider+Cin. Pads are letters G/S/D." },
+
+    { "ref": "Rd", "value": "4k7",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [120.0, 86.0], "rotation_deg": 0.0,
+      "purpose": "Drain load resistor: +5V -> Rd -> Q1 drain. Output is developed across it at the drain node." },
+
+    { "ref": "Rs", "value": "470",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [120.0, 114.0], "rotation_deg": 0.0,
+      "purpose": "Source degeneration resistor: Q1 source -> Rs -> GND. Sets gain/stability; the amp-vs-switch separator (a switch ties source directly to GND)." },
+
+    { "ref": "Rb1", "value": "100k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [104.0, 90.0], "rotation_deg": 0.0,
+      "purpose": "Bias divider top: +5V -> Rb1 -> Q1 gate." },
+
+    { "ref": "Rb2", "value": "33k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [104.0, 110.0], "rotation_deg": 0.0,
+      "purpose": "Bias divider bottom: Q1 gate -> Rb2 -> GND." },
+
+    { "ref": "Cin", "value": "100n",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [94.0, 100.0], "rotation_deg": 90.0,
+      "purpose": "Input AC coupling cap: IN -> Cin -> Q1 gate. Its presence distinguishes the amplifier from a fixed-bias current source." },
+
+    { "ref": "Cout", "value": "100n",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "amp", "sheet": "main",
+      "at_mm": [130.0, 100.0], "rotation_deg": 90.0,
+      "purpose": "Output AC coupling cap: Q1 drain -> Cout -> OUT. Output taken at the DRAIN (the amp-vs-follower separator)." }
+  ],
+  "nets": [
+    { "name": "IN",    "nodes": [["Cin", "1"]], "driver": "Cin/1" },
+    { "name": "GATE",  "nodes": [["Cin", "2"], ["Q1", "G"], ["Rb1", "2"], ["Rb2", "1"]] },
+    { "name": "DRAIN", "nodes": [["Q1", "D"], ["Rd", "2"], ["Cout", "1"]] },
+    { "name": "OUT",   "nodes": [["Cout", "2"]], "driver": "Cout/2" },
+    { "name": "SRC",   "nodes": [["Q1", "S"], ["Rs", "1"]] },
+    { "name": "+5V",   "nodes": [["Rd", "1"], ["Rb1", "1"]] },
+    { "name": "GND",   "nodes": [["Rs", "2"], ["Rb2", "2"]] }
+  ]
+}

@@ -1,0 +1,79 @@
+"""#2478: the orchestrator's whole-residual cooperative finish (krt_finish_residual +
+judge_finish) on ONE saved Freerouting solar board, repeatable. Records the KRT argv,
+its full stdout, the diagnosis plan, the raw finish and the judged verdict.
+usage (from <tree>/kicad_mcp, PYTHONPATH=$PWD): batch.py <fr_board> <pre_dir> <outdir>"""
+import hashlib, json, os, re, shutil, sys, time
+from pathlib import Path
+from kicad_mcp.autorouter import krt_run as _kr
+from kicad_mcp.autorouter.cooperative import krt_finish_residual, poured_plane_nets
+from kicad_mcp.autorouter import finish_adoption as fa
+from kicad_mcp.autorouter import plane_layers as pl
+from kicad_mcp.cli import KiCadCli
+
+fr_in, pre_dir, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+out.mkdir(parents=True, exist_ok=True)
+pre = out / "pre.kicad_pcb"
+for ext in (".kicad_pcb", ".kicad_pro", ".kicad_prl"):
+    shutil.copy(pre_dir / f"pre{ext}", out / f"pre{ext}")
+b = out / "fr.kicad_pcb"; shutil.copy(fr_in, b); shutil.copy(pre.with_suffix(".kicad_pro"), b.with_suffix(".kicad_pro"))
+calls = []
+_orig = _kr.run_streamed
+def _rec(cmd, **kw):
+    t0 = time.time()
+    r = _orig(cmd, **kw)
+    i = len(calls)
+    (out / f"krt_call{i}.stdout").write_text(r.stdout or "")
+    calls.append({"cmd": [str(c) for c in cmd], "secs": round(time.time() - t0, 1),
+                  "timed_out": r.timed_out, "rc": r.returncode,
+                  "env_hashseed": os.environ.get("PYTHONHASHSEED")})
+    return r
+_kr.run_streamed = _rec
+import kicad_mcp.autorouter.routability_backend as _rb
+_rb._krt_run.run_streamed = _rec
+cli = KiCadCli()
+def grade(board):
+    probe = out / (board.stem + ".coopcount.kicad_pcb"); shutil.copy(board, probe)
+    cli.refill_zones(probe, rules_from=pre)
+    return cli.drc(probe, schematic_parity=False, rules_from=pre).report or {}
+def copper_sha(p):
+    t = Path(p).read_text()
+    blocks = [re.sub(r'\(uuid "[^"]*"\)', "", t[s:e]) for s, e in fa._copper_spans(t)]
+    blocks = [re.sub(r"\s+", " ", x) for x in blocks]
+    return hashlib.sha256("\n".join(sorted(blocks)).encode()).hexdigest()[:16], len(blocks)
+def stats(p):
+    t = Path(p).read_text()
+    vias = len(re.findall(r"\n\s*\(via\b", t))
+    mm = 0.0
+    for m in re.finditer(r"\(segment\s+\(start ([-\d.]+) ([-\d.]+)\)\s+\(end ([-\d.]+) ([-\d.]+)\)", t):
+        x1, y1, x2, y2 = map(float, m.groups()); mm += ((x2-x1)**2 + (y2-y1)**2) ** .5
+    rep = pl.plane_layer_report(pl.detect_plane_layers(pre), pre, p, allow_routing=False)
+    return {"vias": vias, "track_mm": round(mm, 2),
+            "plane_signal": rep.get("signal_segments_by_plane_layer"),
+            "plane_added": rep.get("segments_added")}
+t0 = time.time()
+fr_rep = grade(b)
+planes = poured_plane_nets(b)
+rn = (["*"] + [f"!{n}" for n in planes]) if planes else None
+fin = krt_finish_residual(b, out_pcb=out / "fin.kicad_pcb", route_nets=rn, sidecar_src=pre, cli=cli,
+                          timeout_s=float(os.environ.get("BATCH_TIMEOUT", "1800")))
+t_batch = round(time.time() - t0, 1)
+if hasattr(fa, "judge_finish_off_planes"):   # #2478 head: the plane-guarded judge
+    adopt, judged = fa.judge_finish_off_planes(b, Path(fin["pcb_out"]), fr_report=fr_rep, grade=grade,
+                                               workdir=out, plane_info=pl.detect_plane_layers(pre))
+else:
+    adopt, judged = fa.judge_finish(b, Path(fin["pcb_out"]), fr_report=fr_rep, grade=grade, workdir=out)
+shipped = adopt if adopt is not None else b
+row = {"hashseed": os.environ.get("PYTHONHASHSEED"), "secs_batch": t_batch,
+       "secs_total": round(time.time() - t0, 1), "route_nets": rn,
+       "finish_nets": fin.get("classification", {}).get("finish"),
+       "needs_placement": fin.get("needs_placement"), "diagnosis": (fin.get("classification") or {}).get("diagnosis"), "closed": fin.get("closed"),
+       "adopted": adopt is not None, "fin_copper": copper_sha(out / "fin.kicad_pcb"),
+       "fin_stats": stats(out / "fin.kicad_pcb"), "shipped_copper": copper_sha(shipped),
+       "shipped_stats": stats(shipped), "plane_layers_fin": fin.get("plane_layers"),
+       "shipped_errors_by_type": fa.errors_by_type(grade(shipped)) if adopt is None else judged.get("finished_drc_errors_by_type"),
+       "shipped_unconnected": judged.get("finished_unrouted") if adopt is not None else fa.unconnected(fr_rep),
+       **{k: v for k, v in judged.items()}, "krt_calls": calls}
+(out / "row.json").write_text(json.dumps(row, indent=1, default=str))
+print(json.dumps({k: row[k] for k in ("hashseed", "secs_batch", "adopted", "finish_unrouted",
+      "finish_drc_errors_added_by_type", "finished_unrouted", "errors_added_by_type",
+      "fin_copper", "fin_stats", "shipped_stats", "needs_placement")}, default=str))

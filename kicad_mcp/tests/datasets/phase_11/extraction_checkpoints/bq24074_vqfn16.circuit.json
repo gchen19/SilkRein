@@ -1,0 +1,384 @@
+{
+  "spec": {
+    "part_number": "BQ24074",
+    "topology": "charger_powerpath",
+    "primary_part": "U1",
+    "application_variant": "BQ24074 host-controlled charger (Figure 10-1 adapted with ITERM resistor)",
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "BQ24074",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "C1",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "1uF"
+      },
+      {
+        "ref": "C2",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "4.7uF"
+      },
+      {
+        "ref": "C3",
+        "type": "capacitor",
+        "role": "battery_bulk",
+        "value": "4.7uF"
+      },
+      {
+        "ref": "R1",
+        "type": "resistor",
+        "role": "timer_program",
+        "value": "46.4k"
+      },
+      {
+        "ref": "R2",
+        "type": "resistor",
+        "role": "input_current_limit_program",
+        "value": "1.18k"
+      },
+      {
+        "ref": "R3",
+        "type": "resistor",
+        "role": "fastcharge_current_program",
+        "value": "1.13k"
+      },
+      {
+        "ref": "R4",
+        "type": "resistor",
+        "role": "pgood_led_bias",
+        "value": "1.5k"
+      },
+      {
+        "ref": "R5",
+        "type": "resistor",
+        "role": "chg_led_bias",
+        "value": "1.5k"
+      },
+      {
+        "ref": "R6",
+        "type": "resistor",
+        "role": "termination_current_program",
+        "value": "4.12k"
+      },
+      {
+        "ref": "D1",
+        "type": "led",
+        "role": "pgood_indicator",
+        "value": null
+      },
+      {
+        "ref": "D2",
+        "type": "led",
+        "role": "chg_indicator",
+        "value": null
+      },
+      {
+        "ref": "RT1",
+        "type": "thermistor",
+        "role": "battery_temp_sense",
+        "value": "10k NTC (103AT-2)"
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "IN"
+          ],
+          [
+            "C1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "VSS"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ],
+          [
+            "C3",
+            "2"
+          ],
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "R2",
+            "2"
+          ],
+          [
+            "R3",
+            "2"
+          ],
+          [
+            "R6",
+            "2"
+          ],
+          [
+            "RT1",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SYSTEM",
+        "nodes": [
+          [
+            "U1",
+            "OUT"
+          ],
+          [
+            "C2",
+            "1"
+          ],
+          [
+            "R4",
+            "1"
+          ],
+          [
+            "R5",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "BAT",
+        "nodes": [
+          [
+            "U1",
+            "BAT"
+          ],
+          [
+            "C3",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "TS",
+        "nodes": [
+          [
+            "U1",
+            "TS"
+          ],
+          [
+            "RT1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "PGOOD",
+        "nodes": [
+          [
+            "U1",
+            "PGOOD"
+          ],
+          [
+            "D1",
+            "K"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "CHG",
+        "nodes": [
+          [
+            "U1",
+            "CHG"
+          ],
+          [
+            "D2",
+            "K"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "N_PGOOD_LED",
+        "nodes": [
+          [
+            "R4",
+            "2"
+          ],
+          [
+            "D1",
+            "A"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "N_CHG_LED",
+        "nodes": [
+          [
+            "R5",
+            "2"
+          ],
+          [
+            "D2",
+            "A"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "TMR",
+        "nodes": [
+          [
+            "U1",
+            "TMR"
+          ],
+          [
+            "R1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "ILIM",
+        "nodes": [
+          [
+            "U1",
+            "ILIM"
+          ],
+          [
+            "R2",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "ISET",
+        "nodes": [
+          [
+            "U1",
+            "ISET"
+          ],
+          [
+            "R3",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "ITERM",
+        "nodes": [
+          [
+            "U1",
+            "ITERM"
+          ],
+          [
+            "R6",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "CE",
+        "nodes": [
+          [
+            "U1",
+            "CE"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "EN1",
+        "nodes": [
+          [
+            "U1",
+            "EN1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "EN2",
+        "nodes": [
+          [
+            "U1",
+            "EN2"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "C1": "1uF",
+      "C2": "4.7uF",
+      "C3": "4.7uF",
+      "R1": "46.4k",
+      "R2": "1.18k",
+      "R3": "1.13k",
+      "R4": "1.5k",
+      "R5": "1.5k",
+      "R6": "4.12k",
+      "RT1": "10k NTC (103AT-2)"
+    },
+    "design_dependent_values": [
+      "R1",
+      "R2",
+      "R3",
+      "R6"
+    ],
+    "io_ports": [
+      "VIN",
+      "GND",
+      "SYSTEM",
+      "BAT",
+      "CE",
+      "EN1",
+      "EN2"
+    ],
+    "source_pages": [
+      1,
+      2,
+      3
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "BQ24074 is not shown in its own figure; the datasheet shows Figure 10-1 for BQ24072/73 (with TD pin) and a page-1 thumbnail for BQ24075/79 (with SYSOFF pin). For BQ24074, pin 15 is ITERM (not TD/SYSOFF) \u2014 R6=4.12k is added per section 10.2.2.2.3 to program ITERM=110mA. CE/EN1/EN2 are host-controlled inputs left as IO ports (host selects USB100/USB500/adapter mode). Battery PACK+ ties to BAT net, PACK- to GND via the NTC thermistor pack connector (TS sense). Resistor values R1/R2/R3/R6 are design-dependent (program charge/input/termination currents and safety timer)."
+  },
+  "meta": {
+    "input_tokens": 8237,
+    "output_tokens": 4704,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 55.62197275017388,
+    "sliced_pages": [
+      1,
+      33,
+      34
+    ]
+  }
+}

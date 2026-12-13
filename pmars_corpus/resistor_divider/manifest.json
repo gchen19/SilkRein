@@ -1,0 +1,54 @@
+{
+  "id": "resistor_divider",
+  "name": "Resistor divider",
+  "role": "passive",
+  "source": "silkroute",
+  "version": "1.0.0",
+  "description": "Two-resistor voltage divider; output tap at the mid-point.",
+  "netlist": {
+    "boxes": [
+      {
+        "box_id": "R1",
+        "left_pin_count": 1,
+        "right_pin_count": 1,
+        "width_grid": 2,
+        "height_grid": 1
+      },
+      {
+        "box_id": "R2",
+        "left_pin_count": 1,
+        "right_pin_count": 1,
+        "width_grid": 2,
+        "height_grid": 1
+      }
+    ],
+    "connections": [
+      {
+        "connected_ports": [
+          {"box_id": "R1", "pin_number": "1"},
+          {"net_id": "VIN"}
+        ]
+      },
+      {
+        "connected_ports": [
+          {"box_id": "R1", "pin_number": "2"},
+          {"box_id": "R2", "pin_number": "1"},
+          {"net_id": "VOUT"}
+        ]
+      },
+      {
+        "connected_ports": [
+          {"box_id": "R2", "pin_number": "2"},
+          {"net_id": "GND"}
+        ]
+      }
+    ]
+  },
+  "layout": {
+    "grid_pitch_mm": 2.54,
+    "box_positions": {
+      "R1": [0, 0],
+      "R2": [0, 2]
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "rp2040_min__fable",
+  "modality": "pcb",
+  "left": "E5",
+  "right": "E5",
+  "control": true
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "afe4ch__sonnet",
+  "modality": "pcb",
+  "left": "E5",
+  "right": "A",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "rp2040_min__sonnet",
+  "modality": "pcb",
+  "left": "A",
+  "right": "E5",
+  "control": false
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "rp2040_min__fable",
+  "modality": "pcb",
+  "left": "A",
+  "right": "E5",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "afe4ch__fable",
+  "modality": "pcb",
+  "left": "A",
+  "right": "E5",
+  "control": false
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "daq_node__sonnet",
+  "modality": "pcb",
+  "left": "E5",
+  "right": "A",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "afe4ch__opus",
+  "modality": "pcb",
+  "left": "A",
+  "right": "E5",
+  "control": false
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "afe4ch__fable",
+  "modality": "pcb",
+  "left": "A",
+  "right": "A",
+  "control": true
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "rp2040_min__sonnet",
+  "modality": "pcb",
+  "left": "A",
+  "right": "A",
+  "control": true
+ },
+ "b1_pair_10": {
+  "batch": 1,
+  "fixture": "daq_node__sonnet",
+  "modality": "pcb",
+  "left": "A",
+  "right": "A",
+  "control": true
+ },
+ "b1_pair_11": {
+  "batch": 1,
+  "fixture": "daq_node__opus",
+  "modality": "pcb",
+  "left": "E5",
+  "right": "A",
+  "control": false
+ },
+ "b1_pair_12": {
+  "batch": 1,
+  "fixture": "rp2040_min__opus",
+  "modality": "pcb",
+  "left": "E5",
+  "right": "A",
+  "control": false
+ },
+ "b1_pair_13": {
+  "batch": 1,
+  "fixture": "daq_node__fable",
+  "modality": "pcb",
+  "left": "E5",
+  "right": "A",
+  "control": false
+ }
+}

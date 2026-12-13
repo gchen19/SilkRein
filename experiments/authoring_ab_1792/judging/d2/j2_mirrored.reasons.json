@@ -1,0 +1,8 @@
+{
+ "pair_01": "Both sides are the same layout pixel for pixel (placement, F.Cu/B.Cu routing, pours); no difference to judge.",
+ "pair_02": "Left routes compactly and directly with few vias; right snakes long F.Cu detours around the board perimeter and leaves short via stubs that look dangling or unfinished.",
+ "pair_03": "Both schematics are the same (the aligned pixel diff shows only the LEFT/RIGHT caption differs).",
+ "pair_04": "Right has orderly orthogonal fanout, decoupling caps ringed tight around the RP2040 with the crystal close by, GND stitching and a solid B.Cu return; left is a tangle of irregular diagonal pours and crossing tracks that break up the ground plane.",
+ "pair_05": "Both sides are the same layout pixel for pixel; no difference to judge.",
+ "pair_06": "Both schematics are the same (the aligned pixel diff shows only the LEFT/RIGHT caption differs)."
+}

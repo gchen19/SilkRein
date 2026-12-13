@@ -1,0 +1,130 @@
+"""SR-2288 — the DRC / completeness record a fab bundle carries.
+
+``export_fab_package`` used to hash every file it wrote and say nothing about
+the board those files came from: a bundle exported from a board with open nets
+came back ``ok: true`` with no warning, indistinguishable from a finished one.
+This module runs KiCad's own DRC on the board being exported — the same
+``kicad-cli pcb drc --schematic-parity --refill-zones`` an agent would run by
+hand, under the board's own rules, zones refilled in memory (the gerber export
+refills at plot time too, ``--check-zones``) and the board file never saved —
+and turns the report into one record for the manifest and the result.
+
+The verdict is KiCad's DRC, never a router's own summary.
+
+``verdict`` is ``"pass"`` only when DRC ran and found zero error-severity
+violations, zero unconnected items and zero error-severity schematic-parity
+items. Parity *warnings* (``net_conflict``, ``footprint_symbol_mismatch``) are
+counted but do not fail the verdict: every routed fixture in the repo carries
+some, and they say nothing about whether the copper is complete.
+
+Default policy is to WARN (the bundle ships, ``ok`` unchanged); ``strict=True``
+turns the same findings into errors, so ``ok`` is ``False`` — the same
+warn-by-default / refuse-on-request split the antenna gate (SR-767) uses.
+"""
+from __future__ import annotations
+
+import re
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from silkroute.core.cli import KiCadCli
+from silkroute.core.unrun_check import check_error_warnings, unrun
+
+DRC_COMMAND = "kicad-cli pcb drc --severity-all --schematic-parity --refill-zones"
+
+_NET_RE = re.compile(r"\[([^\]]+)\]")
+
+
+def _unconnected_nets(groups: list[dict]) -> list[str]:
+    """The net names an ``unconnected_items`` list names — ``"Pad 1 [VOUT] of
+    R2"`` → ``VOUT`` — sorted, de-duplicated. A group with no bracketed name
+    contributes ``"<unnamed>"``."""
+    nets: set[str] = set()
+    for g in groups:
+        name = None
+        for item in g.get("items") or []:
+            m = _NET_RE.search(str(item.get("description", "")))
+            if m:
+                name = m.group(1)
+                break
+        nets.add(name or "<unnamed>")
+    return sorted(nets)
+
+
+def summarize_drc_report(report: dict) -> dict[str, Any]:
+    """Counts + verdict from a ``kicad-cli pcb drc --format json`` report. Pure."""
+    violations = report.get("violations") or []
+    unconnected = report.get("unconnected_items") or []
+    parity = report.get("schematic_parity") or []
+    errors = [v for v in violations if v.get("severity") == "error"]
+    parity_errors = [v for v in parity if v.get("severity") == "error"]
+    rec = {
+        "checked": True,
+        "error_count": len(errors),
+        "warning_count": sum(1 for v in violations
+                             if v.get("severity") == "warning"),
+        "errors_by_type": dict(sorted(Counter(
+            str(v.get("type", "?")) for v in errors).items())),
+        "unconnected_count": len(unconnected),
+        "unconnected_nets": _unconnected_nets(unconnected),
+        "parity_count": len(parity),
+        "parity_error_count": len(parity_errors),
+        "parity_by_type": dict(sorted(Counter(
+            str(v.get("type", "?")) for v in parity).items())),
+    }
+    rec["complete"] = rec["unconnected_count"] == 0
+    rec["verdict"] = ("pass" if rec["complete"] and not errors
+                      and not parity_errors else "fail")
+    return rec
+
+
+def findings(rec: dict) -> list[str]:
+    """One message per reason the verdict is not ``pass``."""
+    if not rec.get("checked"):
+        msg = (f"DRC: the board could not be checked ({rec.get('reason')}) — "
+               "this bundle carries no completeness verdict")
+        return [msg, *check_error_warnings(rec, "DRC")]
+    out = []
+    if rec["unconnected_count"]:
+        nets = rec["unconnected_nets"]
+        shown = ", ".join(nets[:12]) + (f", … (+{len(nets) - 12})"
+                                        if len(nets) > 12 else "")
+        out.append(
+            f"DRC: board has {rec['unconnected_count']} unconnected item(s) on "
+            f"{len(nets)} net(s) [{shown}] — this bundle is from an UNFINISHED "
+            "board; finish routing (list_unrouted_nets) before ordering")
+    if rec["error_count"]:
+        out.append(f"DRC: {rec['error_count']} error(s) "
+                   f"{rec['errors_by_type']} — see drc.json")
+    if rec["parity_error_count"]:
+        out.append(f"DRC: {rec['parity_error_count']} schematic-parity "
+                   f"error(s) {rec['parity_by_type']} — see drc.json")
+    return out
+
+
+def board_drc_record(cli: KiCadCli, pcb: Path, sch: Path | None,
+                     report_path: Path) -> dict[str, Any]:
+    """Run DRC on ``pcb`` (writing the JSON report to ``report_path``) and
+    summarize it. Never raises: a DRC that cannot run comes back
+    ``{"checked": False, "verdict": "unchecked", "reason": …}``."""
+    from silkroute.core.drc import DRC_COULD_NOT_RUN, run_drc
+
+    parity = bool(sch and Path(sch).is_file())
+    base = {"command": DRC_COMMAND if parity
+            else DRC_COMMAND.replace(" --schematic-parity", ""),
+            "parity_checked": parity}
+    try:
+        res = run_drc(pcb, cli=cli, report_path=report_path, severity="all",
+                      schematic_parity=parity, rules_from=pcb,
+                      refill_zones=True)
+    except Exception as exc:  # reported in the record, never swallowed
+        return unrun(exc, expected=DRC_COULD_NOT_RUN, what="fab-package DRC",
+                     limit=None, **base, verdict="unchecked")
+    report = getattr(res, "report", None)
+    if not isinstance(report, dict):
+        stderr = (getattr(res, "stderr", "") or "").strip()[:300]
+        return {**base, "checked": False, "verdict": "unchecked",
+                "reason": f"kicad-cli pcb drc rc={res.returncode}, no report"
+                          + (f": {stderr}" if stderr else "")}
+    return {**base, **summarize_drc_report(report)}

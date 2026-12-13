@@ -1,0 +1,90 @@
+{
+  "ok": true,
+  "error": null,
+  "model": "claude-opus-5-5",
+  "changed_fields": [],
+  "claimed_changes": [],
+  "notes": "All values confirmed against the page 12 SOT-23 land pattern recommendation: 2.20 mm row spacing gives x = \u00b11.10; 1.90 mm pin 1\u20132 spacing gives y = \u00b10.95; pads are 1.40 mm long, with pins 1/2 1.00 mm wide and pin 3 0.95 mm wide. Body is 2.92 x 1.30 mm with height (0.93) ref (1.20 max). The pin row orientation follows the dual-row convention, which is also KiCad's SOT-23 convention: pins 1/2 at -X and pin 3 at +X. Pad corner shape (roundrect) is not specified by the datasheet.",
+  "input_tokens": 29027,
+  "output_tokens": 1583,
+  "cache_read_tokens": 5128,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 13.53,
+  "extraction": {
+    "part_number": "MMBT3904",
+    "package_family": "SOT-23",
+    "pin_count": 3,
+    "body_mm": {
+      "width": 1.3,
+      "length": 2.92,
+      "height": 0.93
+    },
+    "pitch_mm": 0.95,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          -1.1,
+          -0.95
+        ],
+        "size_mm": [
+          1.4,
+          1.0
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          -1.1,
+          0.95
+        ],
+        "size_mm": [
+          1.4,
+          1.0
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          1.1,
+          0.0
+        ],
+        "size_mm": [
+          1.4,
+          0.95
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      }
+    ],
+    "exposed_pad": null,
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "B",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "2",
+        "name": "E",
+        "function": "analog_io",
+        "confidence": "low"
+      },
+      {
+        "number": "3",
+        "name": "C",
+        "function": "analog_io",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 12,
+    "overall_confidence": "high",
+    "notes": "Land pattern from SOT-23 recommendation (MA03DREV12): row spacing 2.20 mm center-to-center, pins 1-2 spaced 1.90 mm, pad 1.40 mm long; pins 1/2 pads 1.00 mm wide, pin 3 pad 0.95 mm wide. Rotated into KiCad frame (pins 1,2 on -X, pin 3 on +X). Pin-to-name mapping (1=B, 2=E, 3=C) inferred from the package illustration and standard SOT-23 BJT pinout; datasheet illustration labels C on the single-lead side but does not number B/E explicitly. Body height given as (0.93) reference, 1.20 max."
+  }
+}

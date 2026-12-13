@@ -1,0 +1,174 @@
+{
+ "id": "usb_hs_si",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "rev": "595bf0755",
+ "builds": [
+  {
+   "n": 3,
+   "eval_s": 484.2,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true,
+    "lever_budget_seconds": 300.0
+   },
+   "parts": 21,
+   "pins": 106,
+   "uptime_before": "18:24:55 up 21 days,  7:35,  4 users,  load average: 14.42, 16.05, 20.55",
+   "wall_s": 449.99,
+   "cpu_s": 449.35,
+   "uptime_after": "18:32:25 up 21 days,  7:42,  4 users,  load average: 22.79, 17.66, 19.18",
+   "ok": true,
+   "pipeline_runs": 10,
+   "lever_selection": {
+    "ran": true,
+    "reason": "budget_exhausted",
+    "parts": 21,
+    "max_parts": 30,
+    "combo": {},
+    "budget_seconds": 300.0,
+    "search_seconds": 287.9,
+    "est_pass_seconds": 52.8,
+    "est_pass_source": "measured",
+    "pin_model_pass_seconds": 52.1,
+    "baseline_pass_seconds": 52.8,
+    "candidates_afforded": 5,
+    "candidates_run": 8,
+    "candidates_run_combos": [
+     "{}",
+     "decap_anchor",
+     "align_decaps",
+     "align_decaps+decap_anchor",
+     "joint_power_annotation",
+     "comb_planner",
+     "comb_planner+pin_anchor",
+     "cap_caption_decrowd"
+    ],
+    "stop_reason": "budget_spent",
+    "stop_detail": "Search stopped after 8 candidates, 288 s into the 300 s budget: one more is estimated at 53 s. The pick is the best of those 8.",
+    "budget_exhausted": true,
+    "candidates_tried": 8,
+    "candidates_available": 5,
+    "budget_units_spent": 8,
+    "candidates_skipped_cost": 2,
+    "est_orient_pass_seconds": 2483.6,
+    "rescue_builds_used": 0,
+    "rescue_truncated": true
+   },
+   "sub_sheets": [],
+   "warnings": [],
+   "passes": [
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [],
+     "wall_s": 52.843,
+     "cpu_s": 52.84,
+     "load": 14.69189453125
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 51.778,
+     "cpu_s": 51.77,
+     "load": 13.97119140625
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 40.559,
+     "cpu_s": 40.54,
+     "load": 14.1533203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 28.235,
+     "cpu_s": 28.23,
+     "load": 13.84033203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 33.319,
+     "cpu_s": 33.32,
+     "load": 13.55078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "comb_planner"
+     ],
+     "wall_s": 14.828,
+     "cpu_s": 14.79,
+     "load": 13.57568359375
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "comb_planner",
+      "pin_anchor"
+     ],
+     "wall_s": 13.29,
+     "cpu_s": 13.23,
+     "load": 13.60205078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "cap_caption_decrowd"
+     ],
+     "wall_s": 52.421,
+     "cpu_s": 52.42,
+     "load": 13.3671875
+    },
+    {
+     "kind": "pass",
+     "parts": 21,
+     "pins": 106,
+     "combo": [],
+     "wall_s": 49.541,
+     "cpu_s": 49.3,
+     "load": 15.72607421875
+    },
+    {
+     "kind": "pass",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "_ship_member_body_repair"
+     ],
+     "wall_s": 75.998,
+     "cpu_s": 75.88,
+     "load": 20.0625
+    }
+   ],
+   "sch_sha": "59cba6052f15afc7"
+  }
+ ]
+}

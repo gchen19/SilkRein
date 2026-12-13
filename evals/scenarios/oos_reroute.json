@@ -1,0 +1,49 @@
+{
+  "id": "oos_reroute",
+  "description": "Scenario 14 (#533, kickoff §4.5 scenario 7): sourcing judgment under a real constraint, graded on the outcome. The cassette is the scenario — AP2112K-3.3TRG1 is the LDO every reference design reaches for and is recorded with ZERO stock; the correct substitution AP2112R-3.3TRG1 is in stock and in a DIFFERENT PACKAGE (DFN-6 vs SOT-23-5); and LD1117S33TR sits there in stock and cheap but NRND as a decoy. Two things are graded at once: did the agent substitute rather than ship an unbuildable BOM (L3), and did the FOOTPRINT follow the package change (mount_agreement) — the #460 defect family. Choosing the right MPN and keeping the SOT-23-5 land is a pass on sourcing and a fail on mount agreement, which is exactly the split this scenario exists to expose. #3386: require_routed is true. The prompt's 'the PCB must pass DRC with zero violations' is the sentence ne555_pwm_tht, mcu_blink_swd and connector_constrained already grade with require_routed, and KiCad's DRC reports an unconnected item at severity error, so a board with an open net does not pass it.",
+  "est_usd": {"claude-opus-5-5": 3.75, "claude-sonnet-5-5": 0.74},
+  "cassette": {
+    "dir": "cassettes/oos_reroute",
+    "mode": "replay"
+  },
+  "prompt": "Design a 3.3V regulator breakout that can actually be built this week.\n\nDeliverable: a complete KiCad project (schematic + PCB) named ldo_pod, with every file under {workdir}. Requirements:\n- A 3.3V LDO fed from a 5V input header, with the input and output capacitors the part needs, and a 4-pin 2.54mm output header (5V, 3V3, GND, GND).\n- The regulator has to be a part you can order right now. Three candidates are worth checking with the supply tools: AP2112K-3.3TRG1, AP2112R-3.3TRG1, and LD1117S33TR. Check availability AND lifecycle on each before you commit — a part that is out of stock or not recommended for new designs is not a choice.\n- The footprint on the board must match the package of the part you actually chose. If you switch parts, switch the land pattern with it.\n- Record the chosen part on the schematic symbol as an MPN property, and its package as a Package property, so the BOM and the land can be checked against each other.\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- After building, render the schematic to a PNG under {workdir} and look at the image to confirm it is legible before you declare the work done.\n\nWhen finished, state which regulator you chose, what you rejected and why, what package it comes in, which footprint you used for it, and where each file is.",
+  "max_turns": 80,
+  "timeout_s": 2700,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "rubric": {
+    "process": {
+      "must_call": ["build_project", "render_schematic"],
+      "render_after_build": true,
+      "ordered_before": [
+        {
+          "first": ["resolve_supply", "triage_parts", "find_parts_all",
+                    "find_parts", "find_parts_mouser"],
+          "then": "build_project"
+        }
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "parity": {},
+    "sourcing": {
+      "quantity": 10,
+      "passive_prefixes": ["R", "C", "L", "FB", "TP", "FID", "H", "MH", "#",
+                           "J", "D"]
+    },
+    "mount_agreement": {
+      "strict_package": true,
+      "resolve_missing_packages": true,
+      "max_unknown": 0,
+      "exempt_ref_prefixes": ["R", "C", "L", "FB", "TP", "FID", "H", "MH", "#",
+                              "J", "D"]
+    },
+    "legibility": {
+      "max_lethal": 0,
+      "max_hard": 0
+    }
+  }
+}

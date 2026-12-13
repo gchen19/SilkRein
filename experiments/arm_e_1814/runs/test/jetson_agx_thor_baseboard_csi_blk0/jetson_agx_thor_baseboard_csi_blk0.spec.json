@@ -1,0 +1,532 @@
+{
+ "_comment": "#1777 sealed-large candidate: kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro sheet /CSI/ (blk0), 15 parts; nets from kicad-cli netlist, symbols from the sheet's lib_symbols.",
+ "_lib_symbols": {
+  "antmicroCapacitors0402:C_100n_0402": "\t(symbol \"antmicroCapacitors0402:C_100n_0402\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"C\"\n\t\t\t(at 20.32 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"C_100n_0402\"\n\t\t\t(at 20.32 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"antmicro-footprints:C_0402_1005Metric\"\n\t\t\t(at 20.32 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://www.murata.com/products/productdetail?partno=GRM155R61H104KE14%23\"\n\t\t\t(at 20.32 -15.24 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"SMD Multilayer Ceramic Capacitor, 0.1 \u00b5F, 50 V, 0402 [1005 Metric], \u00b1 10%, X5R, GRM Series\"\n\t\t\t(at 20.32 -33.02 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"MPN\" \"GRM155R61H104KE14D\"\n\t\t\t(at 20.32 -17.78 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"Murata\"\n\t\t\t(at 20.32 -20.32 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"Apache-2.0\"\n\t\t\t(at 20.32 -22.86 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"Antmicro\"\n\t\t\t(at 20.32 -25.4 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Val\" \"100n\"\n\t\t\t(at 20.32 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Voltage\" \"50V\"\n\t\t\t(at 20.32 -27.94 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Dielectric\" \"X5R\"\n\t\t\t(at 20.32 -30.48 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"0402, SMT, CAPACITOR, PASSIVE, CERAMIC, MLCC\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"C_100n_0402_0_1\"\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 2.032 -1.524) (xy 2.032 1.524)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3048)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 3.048 -1.524) (xy 3.048 1.524)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.3302)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"C_100n_0402_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 2.032)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 5.08 0 180)\n\t\t\t\t(length 2.032)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "antmicroLogicSignalSwitchesMultiplexersDecoders:PI4MSD5V9548AZDEX": "\t(symbol \"antmicroLogicSignalSwitchesMultiplexersDecoders:PI4MSD5V9548AZDEX\"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 35.56 -2.54 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"PI4MSD5V9548AZDEX\"\n\t\t\t(at 35.56 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"antmicro-footprints:VQFN-24-1EP_3.8x3.8x1.0mm_P0.5mm\"\n\t\t\t(at 35.56 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://www.mouser.com/datasheet/2/115/DIOD_S_A0003139195_1-2542233.pdf\"\n\t\t\t(at 35.56 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Logic signal switch/multiplexer/decoder\"\n\t\t\t(at 35.56 -22.86 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"Diodes Incorporated\"\n\t\t\t(at 35.56 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"MPN\" \"PI4MSD5V9548AZDEX\"\n\t\t\t(at 35.56 -15.24 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"Antmicro\"\n\t\t\t(at 35.56 -17.78 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"Apache-2.0\"\n\t\t\t(at 35.56 -20.32 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"SMT, MUX, IC, I2C\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"PI4MSD5V9548AZDEX_1_1\"\n\t\t\t(rectangle\n\t\t\t\t(start 17.78 -58.42)\n\t\t\t\t(end 2.54 2.54)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"21\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 0 -12.7 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SDA\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 0 -15.24 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SCL\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 0 -38.1 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"~{RESET}\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"24\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 0 -43.18 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A0\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"22\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 0 -45.72 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"23\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 0 -48.26 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -53.34 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"EP\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"25\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -55.88 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SD0\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SC0\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SD1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -10.16 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SC1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -15.24 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SD2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -17.78 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SC2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -22.86 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SD3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -25.4 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SC3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -30.48 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SD4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -33.02 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SC4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -38.1 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SD5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -40.64 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SC5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -45.72 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SD6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -48.26 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SC6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -53.34 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SD7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 20.32 -55.88 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SC7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "antmicroResistors0402:R_0R_0402": "\t(symbol \"antmicroResistors0402:R_0R_0402\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"R\"\n\t\t\t(at 20.32 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"R_0R_0402\"\n\t\t\t(at 20.32 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"antmicro-footprints:R_0402_1005Metric\"\n\t\t\t(at 20.32 -15.24 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://industrial.panasonic.com/cdbs/www-data/pdf/RDA0000/AOA0000C301.pdf\"\n\t\t\t(at 20.32 -17.78 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"SMD Chip Resistor, Jumper, 0 ohm, 100 mW, 0402 [1005 Metric], Thick Film, General Purpose\"\n\t\t\t(at 20.32 -33.02 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"MPN\" \"ERJ2GE0R00X\"\n\t\t\t(at 20.32 -20.32 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"Panasonic\"\n\t\t\t(at 20.32 -22.86 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"Apache-2.0\"\n\t\t\t(at 20.32 -25.4 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"Antmicro\"\n\t\t\t(at 20.32 -27.94 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Val\" \"0R\"\n\t\t\t(at 20.32 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Tolerance\" \"~\"\n\t\t\t(at 20.32 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Current\" \"1A\"\n\t\t\t(at 20.32 -30.48 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"0402, SMT, RESISTOR, PASSIVE\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"R_0R_0402_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start 0.635 0.889)\n\t\t\t\t(end 4.445 -0.889)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"R_0R_0402_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 0.635)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 5.08 0 180)\n\t\t\t\t(length 0.635)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "antmicroResistors0402:R_10k_0402": "\t(symbol \"antmicroResistors0402:R_10k_0402\"\n\t\t(pin_numbers\n\t\t\t(hide yes)\n\t\t)\n\t\t(pin_names\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"R\"\n\t\t\t(at 20.32 -5.08 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"R_10k_0402\"\n\t\t\t(at 20.32 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"antmicro-footprints:R_0402_1005Metric\"\n\t\t\t(at 20.32 -15.24 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"https://www.bourns.com/docs/product-datasheets/cr.pdf\"\n\t\t\t(at 20.32 -17.78 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"SMD Chip Resistor, 10 kohm, \u00b1 1%, 62.5 mW, 0402 [1005 Metric], Thick Film, General Purpose\"\n\t\t\t(at 20.32 -30.48 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"MPN\" \"CR0402-FX-1002GLF\"\n\t\t\t(at 20.32 -20.32 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"Bourns\"\n\t\t\t(at 20.32 -22.86 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"Apache-2.0\"\n\t\t\t(at 20.32 -25.4 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"Antmicro\"\n\t\t\t(at 20.32 -27.94 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Val\" \"10k\"\n\t\t\t(at 20.32 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Tolerance\" \"1%\"\n\t\t\t(at 20.32 -10.16 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"0402, SMT, RESISTOR, PASSIVE\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"R_10k_0402_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start 0.635 0.889)\n\t\t\t\t(end 4.445 -0.889)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"R_10k_0402_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 0.635)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 5.08 0 180)\n\t\t\t\t(length 0.635)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
+  "antmicroTestPoints:TP_0.75mm_SMD": "\t(symbol \"antmicroTestPoints:TP_0.75mm_SMD\"\n\t\t(pin_names\n\t\t\t(hide yes)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom no)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"TP\"\n\t\t\t(at 10.16 -1.27 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"TP_0.75mm_SMD\"\n\t\t\t(at 10.16 -3.81 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"antmicro-footprints:TP_SMD_0.75mm\"\n\t\t\t(at 10.16 -6.35 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 17.78 -12.7 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"SMT test point\"\n\t\t\t(at 10.795 -13.97 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"MPN\" \"\"\n\t\t\t(at 10.795 -11.43 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Manufacturer\" \"\"\n\t\t\t(at 10.795 -6.35 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Author\" \"Antmicro\"\n\t\t\t(at 10.16 -8.89 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"License\" \"Apache-2.0\"\n\t\t\t(at 10.16 -11.43 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t(thickness 0.15)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"TESTPOINT\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"TP_0.75mm_SMD_1_1\"\n\t\t\t(circle\n\t\t\t\t(center 3.175 0)\n\t\t\t\t(radius 0.635)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)"
+ },
+ "nets": [
+  {
+   "name": "+1V8",
+   "nodes": [
+    [
+     "C155",
+     "2"
+    ],
+    [
+     "R159",
+     "2"
+    ],
+    [
+     "R167",
+     "1"
+    ],
+    [
+     "U43",
+     "21"
+    ]
+   ]
+  },
+  {
+   "name": "I2C_MUX_A0",
+   "nodes": [
+    [
+     "R159",
+     "1"
+    ],
+    [
+     "R160",
+     "2"
+    ],
+    [
+     "U43",
+     "22"
+    ]
+   ]
+  },
+  {
+   "name": "I2C_MUX_RESET",
+   "nodes": [
+    [
+     "R167",
+     "2"
+    ],
+    [
+     "U43",
+     "24"
+    ]
+   ]
+  },
+  {
+   "name": "I2C_MUX_SCL",
+   "nodes": [
+    [
+     "R163",
+     "1"
+    ],
+    [
+     "U43",
+     "19"
+    ]
+   ]
+  },
+  {
+   "name": "I2C_MUX_SDA",
+   "nodes": [
+    [
+     "R162",
+     "1"
+    ],
+    [
+     "U43",
+     "20"
+    ]
+   ]
+  },
+  {
+   "name": "I2C_{CAM}.SCL",
+   "nodes": [
+    [
+     "R163",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "I2C_{CAM}.SDA",
+   "nodes": [
+    [
+     "R162",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "MUX_I2C_4_SCL",
+   "nodes": [
+    [
+     "TP22",
+     "1"
+    ],
+    [
+     "U43",
+     "11"
+    ]
+   ]
+  },
+  {
+   "name": "MUX_I2C_4_SDA",
+   "nodes": [
+    [
+     "TP21",
+     "1"
+    ],
+    [
+     "U43",
+     "10"
+    ]
+   ]
+  },
+  {
+   "name": "MUX_I2C_5_SCL",
+   "nodes": [
+    [
+     "TP24",
+     "1"
+    ],
+    [
+     "U43",
+     "13"
+    ]
+   ]
+  },
+  {
+   "name": "MUX_I2C_5_SDA",
+   "nodes": [
+    [
+     "TP23",
+     "1"
+    ],
+    [
+     "U43",
+     "12"
+    ]
+   ]
+  },
+  {
+   "name": "MUX_I2C_6_SCL",
+   "nodes": [
+    [
+     "TP26",
+     "1"
+    ],
+    [
+     "U43",
+     "15"
+    ]
+   ]
+  },
+  {
+   "name": "MUX_I2C_6_SDA",
+   "nodes": [
+    [
+     "TP25",
+     "1"
+    ],
+    [
+     "U43",
+     "14"
+    ]
+   ]
+  },
+  {
+   "name": "MUX_I2C_7_SCL",
+   "nodes": [
+    [
+     "TP28",
+     "1"
+    ],
+    [
+     "U43",
+     "17"
+    ]
+   ]
+  },
+  {
+   "name": "MUX_I2C_7_SDA",
+   "nodes": [
+    [
+     "TP27",
+     "1"
+    ],
+    [
+     "U43",
+     "16"
+    ]
+   ]
+  },
+  {
+   "name": "SCL_CAM0",
+   "nodes": [
+    [
+     "U43",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SCL_CAM1",
+   "nodes": [
+    [
+     "U43",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "SCL_CAM2",
+   "nodes": [
+    [
+     "U43",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "SCL_CAM3",
+   "nodes": [
+    [
+     "U43",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "SDA_CAM0",
+   "nodes": [
+    [
+     "U43",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SDA_CAM1",
+   "nodes": [
+    [
+     "U43",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SDA_CAM2",
+   "nodes": [
+    [
+     "U43",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "SDA_CAM3",
+   "nodes": [
+    [
+     "U43",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C155",
+     "1"
+    ],
+    [
+     "R160",
+     "1"
+    ],
+    [
+     "U43",
+     "18"
+    ],
+    [
+     "U43",
+     "23"
+    ],
+    [
+     "U43",
+     "9"
+    ]
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "footprint": "antmicro-footprints:C_0402_1005Metric",
+   "ref": "C155",
+   "symbol": "antmicroCapacitors0402:C_100n_0402",
+   "value": "C_100n_0402",
+   "role": "filter"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R159",
+   "symbol": "antmicroResistors0402:R_0R_0402",
+   "value": "R_0R_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R160",
+   "symbol": "antmicroResistors0402:R_0R_0402",
+   "value": "R_0R_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R162",
+   "symbol": "antmicroResistors0402:R_0R_0402",
+   "value": "R_0R_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R163",
+   "symbol": "antmicroResistors0402:R_0R_0402",
+   "value": "R_0R_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:R_0402_1005Metric",
+   "ref": "R167",
+   "symbol": "antmicroResistors0402:R_10k_0402",
+   "value": "R_10k_0402"
+  },
+  {
+   "footprint": "antmicro-footprints:TP_SMD_0.75mm",
+   "ref": "TP21",
+   "symbol": "antmicroTestPoints:TP_0.75mm_SMD",
+   "value": "TP_0.75mm_SMD"
+  },
+  {
+   "footprint": "antmicro-footprints:TP_SMD_0.75mm",
+   "ref": "TP22",
+   "symbol": "antmicroTestPoints:TP_0.75mm_SMD",
+   "value": "TP_0.75mm_SMD"
+  },
+  {
+   "footprint": "antmicro-footprints:TP_SMD_0.75mm",
+   "ref": "TP23",
+   "symbol": "antmicroTestPoints:TP_0.75mm_SMD",
+   "value": "TP_0.75mm_SMD"
+  },
+  {
+   "footprint": "antmicro-footprints:TP_SMD_0.75mm",
+   "ref": "TP24",
+   "symbol": "antmicroTestPoints:TP_0.75mm_SMD",
+   "value": "TP_0.75mm_SMD"
+  },
+  {
+   "footprint": "antmicro-footprints:TP_SMD_0.75mm",
+   "ref": "TP25",
+   "symbol": "antmicroTestPoints:TP_0.75mm_SMD",
+   "value": "TP_0.75mm_SMD"
+  },
+  {
+   "footprint": "antmicro-footprints:TP_SMD_0.75mm",
+   "ref": "TP26",
+   "symbol": "antmicroTestPoints:TP_0.75mm_SMD",
+   "value": "TP_0.75mm_SMD"
+  },
+  {
+   "footprint": "antmicro-footprints:TP_SMD_0.75mm",
+   "ref": "TP27",
+   "symbol": "antmicroTestPoints:TP_0.75mm_SMD",
+   "value": "TP_0.75mm_SMD"
+  },
+  {
+   "footprint": "antmicro-footprints:TP_SMD_0.75mm",
+   "ref": "TP28",
+   "symbol": "antmicroTestPoints:TP_0.75mm_SMD",
+   "value": "TP_0.75mm_SMD"
+  },
+  {
+   "footprint": "antmicro-footprints:VQFN-24-1EP_3.8x3.8x1.0mm_P0.5mm",
+   "ref": "U43",
+   "symbol": "antmicroLogicSignalSwitchesMultiplexersDecoders:PI4MSD5V9548AZDEX",
+   "value": "PI4MSD5V9548AZDEX"
+  }
+ ],
+ "draw": [
+  {
+   "place": "R162",
+   "relative_to": "U43",
+   "side": "left",
+   "gap_mm": 27.94,
+   "align": "pin:U43.20=R162.1",
+   "rotation": 90
+  },
+  {
+   "place": "R163",
+   "relative_to": "U43",
+   "side": "left",
+   "gap_mm": 27.94,
+   "align": "pin:U43.19=R163.1",
+   "rotation": 270
+  },
+  {
+   "anchor": "U43.21",
+   "chain": [
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "shunt_down": "C155",
+     "drop_mm": 5.08
+    }
+   ]
+  },
+  {
+   "anchor": "U43.24",
+   "chain": [
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "shunt_up": "R167",
+     "drop_mm": 5.08
+    }
+   ]
+  },
+  {
+   "anchor": "U43.22",
+   "chain": [
+    {
+     "gap_mm": 20.32
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "R159",
+        "gap_mm": 7.62,
+        "mirror": "y"
+       }
+      ],
+      [
+       {
+        "shunt_down": "R160",
+        "drop_mm": 5.08
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "place": "TP21",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 20.32,
+   "align": "pin:U43.10=TP21.1",
+   "rotation": 0
+  },
+  {
+   "place": "TP22",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 5.08,
+   "align": "pin:U43.11=TP22.1",
+   "rotation": 270
+  },
+  {
+   "place": "TP23",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 20.32,
+   "align": "pin:U43.12=TP23.1",
+   "rotation": 0
+  },
+  {
+   "place": "TP24",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 5.08,
+   "align": "pin:U43.13=TP24.1",
+   "rotation": 270
+  },
+  {
+   "place": "TP25",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 20.32,
+   "align": "pin:U43.14=TP25.1",
+   "rotation": 0
+  },
+  {
+   "place": "TP26",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 5.08,
+   "align": "pin:U43.15=TP26.1",
+   "rotation": 270
+  },
+  {
+   "place": "TP27",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 20.32,
+   "align": "pin:U43.16=TP27.1",
+   "rotation": 0
+  },
+  {
+   "place": "TP28",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 5.08,
+   "align": "pin:U43.17=TP28.1",
+   "rotation": 270
+  }
+ ]
+}

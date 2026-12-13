@@ -1,0 +1,18 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": null,
+  "part_number": "LM317",
+  "manufacturer": "Texas Instruments",
+  "package_family": "TO-220",
+  "pin_count": 3,
+  "topology": "ldo_adjustable",
+  "edge_case_tags": [
+    "adjustable_divider",
+    "through_hole",
+    "optional_protection_diodes"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Classic THT adjustable; R1/R2 divider sets Vout; optional protection diodes. Tests name->number + adjustable divider.",
+  "tier": "switchers"
+}

@@ -1,0 +1,16 @@
+{
+  "_comment": "Toy A5 — Three SOIC-8 subsystems flanking the canvas. Each cluster has its own decoupler placed to the LEFT of its chip, with enough lateral clearance (10.16 mm = 4 grids cap-to-pin) that the chip's GND power_symbol body (lateral ±1.3 mm at +2.54 mm offset from pin) doesn't encroach on the cap body. ONE cross-cluster signal connects U1 (left) to U3 (right), skipping U2 (middle). Failure mode: trace solver emits a horizontal SIG_LR wire from U1.pin1 to U3.pin1 that runs THROUGH U2's body — geometric shortest path, but visually a short. Correct: drop SIG_LR to per-pin global_labels at U1 and U3 (cross-cluster nets are the canonical label case) OR route via a vertical detour above/below U2.",
+  "parts": [
+    { "ref": "U1", "value": "LEFT",   "footprint": "SOIC-8", "at_mm": [55.88,  76.20] },
+    { "ref": "U2", "value": "MIDDLE", "footprint": "SOIC-8", "at_mm": [106.68, 76.20] },
+    { "ref": "U3", "value": "RIGHT",  "footprint": "SOIC-8", "at_mm": [157.48, 76.20] },
+    { "ref": "C1", "value": "100n",   "footprint": "0603",   "at_mm": [25.40,  76.20] },
+    { "ref": "C2", "value": "100n",   "footprint": "0603",   "at_mm": [76.20,  76.20] },
+    { "ref": "C3", "value": "100n",   "footprint": "0603",   "at_mm": [127.00, 76.20] }
+  ],
+  "nets": [
+    { "name": "+3V3",   "nodes": [["U1", "8"], ["U2", "8"], ["U3", "8"], ["C1", "1"], ["C2", "1"], ["C3", "1"]] },
+    { "name": "GND",    "nodes": [["U1", "4"], ["U2", "4"], ["U3", "4"], ["C1", "2"], ["C2", "2"], ["C3", "2"]] },
+    { "name": "SIG_LR", "nodes": [["U1", "1"], ["U3", "1"]] }
+  ]
+}

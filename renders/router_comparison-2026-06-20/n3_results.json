@@ -1,0 +1,16 @@
+{
+  "_doc": "N1+N2 net-class cooperative route, validated on N3 (escape-bound kit_n3 with REAL fine rules) + bq25622 control. Honest loop: route -> refill -> check_connected + kicad-cli DRC. See design/n1_n2_netclass_route_2026-06-20.md.",
+  "bq25622_control_escape_insensitive": {
+    "FR_only":   {"check_connected_routed": 5, "check_connected_unrouted": 6, "drc_violations": 1},
+    "cooperative_FR_first": {"check_connected_routed": 1, "check_connected_unrouted": 9, "drc_violations": 1, "note": "KRT finish hurt it (pre-existing cooperative behavior)"},
+    "netclass": {"stage": "no_fp_routed_fell_back", "gate": {"fp_nets": 3, "fp_routed": 0, "used_fanout": false}, "note": "N2 gate correctly fell back -> identical to cooperative, no harm"}
+  },
+  "kit_n3_escape_bound_real_fine_rules": {
+    "_note": "kit-dev + realistic 4-layer fine rules (0.15/0.15, 0.45/0.2 via). 101 fine-pitch nets.",
+    "FR_only":   {"connectivity_issues": 2, "drc_violations": 347, "completes": true, "verdict": "BEST"},
+    "netclass_KRT_fp_plus_FR_bulk": {"gate": {"fp_total": 101, "fp_routed_with_fanout": 100, "fp_routed_without": 95, "used_fanout": true}, "stage3": "FR bulk TIMED OUT at 901s around 2107 locked KRT items", "completes": false},
+    "fanout_then_KRT_whole_board": {"connectivity_issues": 16, "drc_violations": 1054, "time_s": 49, "completes": true, "verdict": "fast but dirty"}
+  },
+  "conclusion": "FR-only wins on the escape-bound board WITH real rules (2 connectivity issues / 347 DRC) vs KRT-whole (16 / 1054) and the net-class split (FR bulk times out). The K1 fanout win was KRT-relative (fanout helps KRT's own routing 89->35) but KRT even boosted is dirtier + worse-connected than FR. Strategy doc premise HOLDS at fine rules: FR is the better full-board router. Keep FR for production; hold KRT to fine-pitch-escape + diagnosis (K1) until its DRC quality (K4/K5) closes. N2 gate works but must also gate on 'beats FR-only', which here it does not.",
+  "build_status": "N1+N2 built, gated, regression-clean (41 non-FR autorouter tests). Net-class split is a correct tool but NOT a completion win on this evidence."
+}

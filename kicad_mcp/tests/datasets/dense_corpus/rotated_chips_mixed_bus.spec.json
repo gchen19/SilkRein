@@ -1,0 +1,39 @@
+{
+  "_comment": "Dense D5 — three chips sharing a 4-wire bus, with U2 rotated 90°. U1 (SOIC-8) and U3 (SOIC-8) sit horizontally with bus pins along their right and left edges respectively. U2 (SOIC-8) sits vertically between them at rotation 90° — its bus pins emerge from the top and bottom of its body rather than the left and right. 11 parts (3 chips + 8 termination resistors). Tests the rotated-pin-direction handling and how labels resolve to pin axes when pin tips point in non-cardinal directions. Expected: 0 LETHAL, low HARD, moderate SOFT from bus crowding around the rotated pin axes.",
+  "parts": [
+    { "ref": "U1", "value": "BUS_A", "footprint": "SOIC-8", "subsystem": "bus",
+      "at_mm": [50.8, 88.9], "rotation_deg": 0 },
+    { "ref": "U2", "value": "BUS_MID", "footprint": "SOIC-8", "subsystem": "bus",
+      "at_mm": [127.0, 88.9], "rotation_deg": 90 },
+    { "ref": "U3", "value": "BUS_C", "footprint": "SOIC-8", "subsystem": "bus",
+      "at_mm": [203.2, 88.9], "rotation_deg": 0 },
+
+    { "ref": "R1", "value": "100", "footprint": "0603", "subsystem": "bus",
+      "at_mm": [78.74, 76.2] },
+    { "ref": "R2", "value": "100", "footprint": "0603", "subsystem": "bus",
+      "at_mm": [78.74, 81.28] },
+    { "ref": "R3", "value": "100", "footprint": "0603", "subsystem": "bus",
+      "at_mm": [78.74, 86.36] },
+    { "ref": "R4", "value": "100", "footprint": "0603", "subsystem": "bus",
+      "at_mm": [78.74, 91.44] },
+
+    { "ref": "R5", "value": "100", "footprint": "0603", "subsystem": "bus",
+      "at_mm": [175.26, 76.2] },
+    { "ref": "R6", "value": "100", "footprint": "0603", "subsystem": "bus",
+      "at_mm": [175.26, 81.28] },
+    { "ref": "R7", "value": "100", "footprint": "0603", "subsystem": "bus",
+      "at_mm": [175.26, 86.36] },
+    { "ref": "R8", "value": "100", "footprint": "0603", "subsystem": "bus",
+      "at_mm": [175.26, 91.44] }
+  ],
+  "nets": [
+    { "name": "BUS0", "nodes": [["U1", "5"], ["R1", "1"], ["U2", "1"], ["U3", "1"], ["R5", "1"]] },
+    { "name": "BUS1", "nodes": [["U1", "6"], ["R2", "1"], ["U2", "2"], ["U3", "2"], ["R6", "1"]] },
+    { "name": "BUS2", "nodes": [["U1", "7"], ["R3", "1"], ["U2", "3"], ["U3", "3"], ["R7", "1"]] },
+    { "name": "BUS3", "nodes": [["U1", "8"], ["R4", "1"], ["U2", "4"], ["U3", "4"], ["R8", "1"]] },
+    { "name": "+3V3", "nodes": [["U1", "1"], ["U2", "5"], ["U3", "5"],
+                                 ["R1", "2"], ["R2", "2"], ["R3", "2"], ["R4", "2"],
+                                 ["R5", "2"], ["R6", "2"], ["R7", "2"], ["R8", "2"]] },
+    { "name": "GND",  "nodes": [["U1", "4"], ["U2", "8"], ["U3", "8"]] }
+  ]
+}

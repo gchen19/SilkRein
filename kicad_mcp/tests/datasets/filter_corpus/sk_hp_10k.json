@@ -1,0 +1,160 @@
+{
+  "circuit_spec": {
+    "nets": [
+      {
+        "name": "VCC",
+        "nodes": [
+          [
+            "U1",
+            "8"
+          ]
+        ]
+      },
+      {
+        "name": "VEE",
+        "nodes": [
+          [
+            "U1",
+            "4"
+          ]
+        ]
+      },
+      {
+        "name": "IN",
+        "nodes": [
+          [
+            "C1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "A1",
+        "nodes": [
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "1"
+          ],
+          [
+            "R1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "B1",
+        "nodes": [
+          [
+            "C2",
+            "2"
+          ],
+          [
+            "R2",
+            "1"
+          ],
+          [
+            "U1",
+            "3"
+          ]
+        ]
+      },
+      {
+        "name": "OUT",
+        "nodes": [
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "U1",
+            "2"
+          ],
+          [
+            "U1",
+            "1"
+          ]
+        ]
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "R2",
+            "2"
+          ]
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "at_mm": [
+          100.0,
+          60.0
+        ],
+        "footprint": "SOIC-8",
+        "ref": "U1",
+        "spice": {
+          "device": "SUBCKT",
+          "library": "kicad_builtin",
+          "name": "kicad_builtin_opamp",
+          "pins": "3=in+ 2=in- 8=vcc 4=vee 1=out"
+        },
+        "symbol": "Connector_Generic:Conn_01x08",
+        "value": "OPAMP"
+      },
+      {
+        "at_mm": [
+          114.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "C1",
+        "symbol": "Device:C",
+        "value": "1.6n"
+      },
+      {
+        "at_mm": [
+          122.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "C2",
+        "symbol": "Device:C",
+        "value": "1.6n"
+      },
+      {
+        "at_mm": [
+          130.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "R1",
+        "symbol": "Device:R",
+        "value": "6.98k"
+      },
+      {
+        "at_mm": [
+          138.0,
+          60.0
+        ],
+        "footprint": "0603",
+        "ref": "R2",
+        "symbol": "Device:R",
+        "value": "14k"
+      }
+    ]
+  },
+  "meets_spec": true,
+  "name": "sk_hp_10k",
+  "request": {
+    "cutoff_hz": 10000.0,
+    "family": "butterworth",
+    "kind": "highpass",
+    "order": 2,
+    "topology": "sallen_key"
+  }
+}

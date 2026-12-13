@@ -1,0 +1,5 @@
+E 11.8 parity True 3 3 0 {}
+engaged_nondecoupler 24 decoupler 0
+fell_back_to_generic []
+recognizers_tried 48
+recognizers_fired 2

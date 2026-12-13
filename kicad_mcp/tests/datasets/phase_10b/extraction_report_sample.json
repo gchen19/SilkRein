@@ -1,0 +1,1252 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-04-24T02:25:05Z",
+  "finished_at": "2026-04-24T02:25:05Z",
+  "wall_seconds": 0.26,
+  "model": "claude-opus-4-7 (mocked fixture response)",
+  "corpus_root": "<home>/SilkRoute/kicad_mcp/tests/datasets/phase_10b",
+  "total_parts": 5,
+  "pass_rate": null,
+  "counts": {
+    "PASS": 0,
+    "FAIL": 0,
+    "NO_GROUNDTRUTH_PARTIAL": 5,
+    "NO_GROUNDTRUTH": 0,
+    "EXTRACT_FAILED": 0
+  },
+  "token_usage": {
+    "input": 10000,
+    "output": 2500,
+    "cache_read": 6000,
+    "cache_creation": 1500
+  },
+  "parts": [
+    {
+      "slug": "2N3904_TO92",
+      "tier": "through_hole",
+      "part_number": "2N3904",
+      "package_family": "TO-92",
+      "pin_count": 3,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": false,
+      "score_total": null,
+      "score_passed": null,
+      "geometric_pass_rate": null,
+      "pin_score_fraction": null,
+      "pin_count_match": null,
+      "has_negative_pins": null,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 2000,
+      "output_tokens": 500,
+      "cache_read_tokens": 0,
+      "cache_creation_tokens": 1500,
+      "wall_seconds": 0.0004069589776918292,
+      "extraction_json": {
+        "part_number": "2N3904",
+        "package_family": "TO-92",
+        "pin_count": 3,
+        "body_mm": {
+          "width": 4.52,
+          "length": 5.2,
+          "height": 5.33
+        },
+        "pitch_mm": 1.27,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -1.27,
+              0.0
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              0.0,
+              0.0
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              1.27,
+              0.0
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "E",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "B",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "C",
+            "function": "analog_io",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 5,
+        "overall_confidence": "high",
+        "notes": null
+      }
+    },
+    {
+      "slug": "NE555_DIP8",
+      "tier": "through_hole",
+      "part_number": "NE555N",
+      "package_family": "DIP-8",
+      "pin_count": 8,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": false,
+      "score_total": null,
+      "score_passed": null,
+      "geometric_pass_rate": null,
+      "pin_score_fraction": null,
+      "pin_count_match": null,
+      "has_negative_pins": null,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 2000,
+      "output_tokens": 500,
+      "cache_read_tokens": 1500,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 0.0030382080003619194,
+      "extraction_json": {
+        "part_number": "NE555",
+        "package_family": "DIP-8",
+        "pin_count": 8,
+        "body_mm": {
+          "width": 7.62,
+          "length": 9.81,
+          "height": 3.3
+        },
+        "pitch_mm": 2.54,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -3.81,
+              -3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -3.81,
+              -1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -3.81,
+              1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "4",
+            "position_mm": [
+              -3.81,
+              3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "5",
+            "position_mm": [
+              3.81,
+              3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "6",
+            "position_mm": [
+              3.81,
+              1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "7",
+            "position_mm": [
+              3.81,
+              -1.27
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "8",
+            "position_mm": [
+              3.81,
+              -3.81
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "GND",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "TRIG",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "OUT",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "4",
+            "name": "RESET",
+            "function": "reset",
+            "confidence": "high"
+          },
+          {
+            "number": "5",
+            "name": "CTRL",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "6",
+            "name": "THRES",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "7",
+            "name": "DISCH",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "8",
+            "name": "VCC",
+            "function": "power_in",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 1,
+        "overall_confidence": "high",
+        "notes": null
+      }
+    },
+    {
+      "slug": "SN7400_DIP14",
+      "tier": "through_hole",
+      "part_number": "SN7400N",
+      "package_family": "DIP-14",
+      "pin_count": 14,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": false,
+      "score_total": null,
+      "score_passed": null,
+      "geometric_pass_rate": null,
+      "pin_score_fraction": null,
+      "pin_count_match": null,
+      "has_negative_pins": null,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 2000,
+      "output_tokens": 500,
+      "cache_read_tokens": 1500,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 0.002390500041656196,
+      "extraction_json": {
+        "part_number": "SN7400",
+        "package_family": "DIP-14",
+        "pin_count": 14,
+        "body_mm": {
+          "width": 6.35,
+          "length": 19.3,
+          "height": 3.3
+        },
+        "pitch_mm": 2.54,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -3.81,
+              -7.62
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -3.81,
+              -5.08
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -3.81,
+              -2.54
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "4",
+            "position_mm": [
+              -3.81,
+              0.0
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "5",
+            "position_mm": [
+              -3.81,
+              2.54
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "6",
+            "position_mm": [
+              -3.81,
+              5.079999999999999
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "7",
+            "position_mm": [
+              -3.81,
+              7.62
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "8",
+            "position_mm": [
+              3.81,
+              7.62
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "9",
+            "position_mm": [
+              3.81,
+              5.079999999999999
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "10",
+            "position_mm": [
+              3.81,
+              2.54
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "11",
+            "position_mm": [
+              3.81,
+              0.0
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "12",
+            "position_mm": [
+              3.81,
+              -2.54
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "13",
+            "position_mm": [
+              3.81,
+              -5.08
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          },
+          {
+            "number": "14",
+            "position_mm": [
+              3.81,
+              -7.62
+            ],
+            "size_mm": [
+              1.6,
+              1.6
+            ],
+            "shape": "circle",
+            "drill_mm": 0.8
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "1A",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "1B",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "1Y",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "4",
+            "name": "2A",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "5",
+            "name": "2B",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "6",
+            "name": "2Y",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "7",
+            "name": "GND",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "8",
+            "name": "3Y",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "9",
+            "name": "3A",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "10",
+            "name": "3B",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "11",
+            "name": "4Y",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "12",
+            "name": "4A",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "13",
+            "name": "4B",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "14",
+            "name": "VCC",
+            "function": "power_in",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 2,
+        "overall_confidence": "high",
+        "notes": null
+      }
+    },
+    {
+      "slug": "LM358_SOIC8",
+      "tier": "smt_jellybean",
+      "part_number": "LM358",
+      "package_family": "SOIC-8",
+      "pin_count": 8,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": false,
+      "score_total": null,
+      "score_passed": null,
+      "geometric_pass_rate": null,
+      "pin_score_fraction": null,
+      "pin_count_match": null,
+      "has_negative_pins": null,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 2000,
+      "output_tokens": 500,
+      "cache_read_tokens": 1500,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 0.0056232919450849295,
+      "extraction_json": {
+        "part_number": "LM358",
+        "package_family": "SOIC-8",
+        "pin_count": 8,
+        "body_mm": {
+          "width": 3.9,
+          "length": 4.9,
+          "height": 1.75
+        },
+        "pitch_mm": 1.27,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -2.7,
+              -1.905
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -2.7,
+              -0.635
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -2.7,
+              0.635
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "4",
+            "position_mm": [
+              -2.7,
+              1.905
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "5",
+            "position_mm": [
+              2.7,
+              1.905
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "6",
+            "position_mm": [
+              2.7,
+              0.635
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "7",
+            "position_mm": [
+              2.7,
+              -0.635
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "8",
+            "position_mm": [
+              2.7,
+              -1.905
+            ],
+            "size_mm": [
+              1.55,
+              0.6
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "OUTA",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "INA-",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "INA+",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "4",
+            "name": "VCC-",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "5",
+            "name": "INB+",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "6",
+            "name": "INB-",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "7",
+            "name": "OUTB",
+            "function": "analog_io",
+            "confidence": "high"
+          },
+          {
+            "number": "8",
+            "name": "VCC+",
+            "function": "power_in",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 3,
+        "overall_confidence": "high",
+        "notes": null
+      }
+    },
+    {
+      "slug": "SN74LVC245_TSSOP20",
+      "tier": "smt_jellybean",
+      "part_number": "SN74LVC245APWR",
+      "package_family": "TSSOP-20",
+      "pin_count": 20,
+      "extraction_ok": true,
+      "extraction_error": null,
+      "has_groundtruth": true,
+      "groundtruth_complete": false,
+      "score_total": null,
+      "score_passed": null,
+      "geometric_pass_rate": null,
+      "pin_score_fraction": null,
+      "pin_count_match": null,
+      "has_negative_pins": null,
+      "geometric_failures": 0,
+      "pin_failures": 0,
+      "input_tokens": 2000,
+      "output_tokens": 500,
+      "cache_read_tokens": 1500,
+      "cache_creation_tokens": 0,
+      "wall_seconds": 0.0024114580592140555,
+      "extraction_json": {
+        "part_number": "SN74LVC245A",
+        "package_family": "TSSOP-20",
+        "pin_count": 20,
+        "body_mm": {
+          "width": 4.4,
+          "length": 6.5,
+          "height": 1.2
+        },
+        "pitch_mm": 0.65,
+        "pads": [
+          {
+            "number": "1",
+            "position_mm": [
+              -2.85,
+              -2.925
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "2",
+            "position_mm": [
+              -2.85,
+              -2.275
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "3",
+            "position_mm": [
+              -2.85,
+              -1.6249999999999998
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "4",
+            "position_mm": [
+              -2.85,
+              -0.9749999999999996
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "5",
+            "position_mm": [
+              -2.85,
+              -0.32499999999999973
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "6",
+            "position_mm": [
+              -2.85,
+              0.3250000000000002
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "7",
+            "position_mm": [
+              -2.85,
+              0.9750000000000005
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "8",
+            "position_mm": [
+              -2.85,
+              1.625
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "9",
+            "position_mm": [
+              -2.85,
+              2.2750000000000004
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "10",
+            "position_mm": [
+              -2.85,
+              2.9250000000000007
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "11",
+            "position_mm": [
+              2.85,
+              2.9250000000000007
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "12",
+            "position_mm": [
+              2.85,
+              2.2750000000000004
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "13",
+            "position_mm": [
+              2.85,
+              1.625
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "14",
+            "position_mm": [
+              2.85,
+              0.9750000000000005
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "15",
+            "position_mm": [
+              2.85,
+              0.3250000000000002
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "16",
+            "position_mm": [
+              2.85,
+              -0.32499999999999973
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "17",
+            "position_mm": [
+              2.85,
+              -0.9749999999999996
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "18",
+            "position_mm": [
+              2.85,
+              -1.6249999999999998
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "19",
+            "position_mm": [
+              2.85,
+              -2.275
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          },
+          {
+            "number": "20",
+            "position_mm": [
+              2.85,
+              -2.925
+            ],
+            "size_mm": [
+              1.5,
+              0.4
+            ],
+            "shape": "roundrect",
+            "drill_mm": null
+          }
+        ],
+        "exposed_pad": null,
+        "ball_grid": null,
+        "pins": [
+          {
+            "number": "1",
+            "name": "DIR",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "2",
+            "name": "A1",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "3",
+            "name": "A2",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "4",
+            "name": "A3",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "5",
+            "name": "A4",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "6",
+            "name": "A5",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "7",
+            "name": "A6",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "8",
+            "name": "A7",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "9",
+            "name": "A8",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "10",
+            "name": "GND",
+            "function": "ground",
+            "confidence": "high"
+          },
+          {
+            "number": "11",
+            "name": "B7",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "12",
+            "name": "B6",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "13",
+            "name": "B5",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "14",
+            "name": "B4",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "15",
+            "name": "B3",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "16",
+            "name": "B2",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "17",
+            "name": "B1",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "18",
+            "name": "B0",
+            "function": "digital_io",
+            "confidence": "high"
+          },
+          {
+            "number": "19",
+            "name": "OE",
+            "function": "enable",
+            "confidence": "high"
+          },
+          {
+            "number": "20",
+            "name": "VCC",
+            "function": "power_in",
+            "confidence": "high"
+          }
+        ],
+        "source_page": 4,
+        "overall_confidence": "high",
+        "notes": null
+      }
+    }
+  ]
+}

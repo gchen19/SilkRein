@@ -1,0 +1,13 @@
+{
+  "_comment": "#2959 — a power pin between two flagged pins. Each sheet holds one 1x3 header whose pin 2 is GND and whose pins 1 and 3 carry a cross-sheet net (SWCLK, SWDIO), so both neighbours of the GND pin are drawn as global_label flags, 2.54 mm above and below its row. The reduction of rp2040_min's one-part SWD page (flash_debug_p3, J2 alone): every power-glyph spot in the placer's tiers (stub <= 10.16 mm, +-5.08 mm lateral) is on a flag, and glyph_off_label, sizing the flags as plain text, took the 7.62 mm spot as clear — GND triangle on the SWDIO flag, PWR_FLAG on the SWCLK flag (LETHAL power_glyph_on_label x2 on debug, x1 on mcu). Hard bar: 0 LETHAL / 0 HARD on both sheets in both lenses.",
+  "board": { "layers": 2 },
+  "parts": [
+    { "ref": "J2", "value": "SWD", "symbol": "Connector_Generic:Conn_01x03", "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical", "role": "connector", "sheet": "debug" },
+    { "ref": "J1", "value": "MCU", "symbol": "Connector_Generic:Conn_01x03", "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical", "role": "connector", "sheet": "mcu" }
+  ],
+  "nets": [
+    { "name": "GND",   "nodes": [["J2", "2"], ["J1", "2"]] },
+    { "name": "SWCLK", "nodes": [["J2", "1"], ["J1", "1"]] },
+    { "name": "SWDIO", "nodes": [["J2", "3"], ["J1", "3"]] }
+  ]
+}

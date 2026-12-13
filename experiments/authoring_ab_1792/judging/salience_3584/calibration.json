@@ -1,0 +1,2202 @@
+[
+ {
+  "set": "a3432",
+  "id": "p01",
+  "pair": "p2310_bias_string",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.0156,
+  "changed_ink": 968,
+  "regions": 5,
+  "largest": 472,
+  "ink": 62033,
+  "changed_frac": 0.0156,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p02",
+  "pair": "p2310_bus_with_third_consumer",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.00731,
+  "changed_ink": 164,
+  "regions": 2,
+  "largest": 91,
+  "ink": 22446,
+  "changed_frac": 0.00731,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p03",
+  "pair": "p2310_tps546c25",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.0012,
+  "changed_ink": 40,
+  "regions": 1,
+  "largest": 37,
+  "ink": 33223,
+  "changed_frac": 0.0012,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p04",
+  "pair": "p2310_boot_strap_button",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.02701,
+  "changed_ink": 2408,
+  "regions": 11,
+  "largest": 569,
+  "ink": 89151,
+  "changed_frac": 0.02701,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p05",
+  "pair": "p2387_bus_with_third_consumer",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.00403,
+  "changed_ink": 90,
+  "regions": 2,
+  "largest": 43,
+  "ink": 22320,
+  "changed_frac": 0.00403,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p06",
+  "pair": "p2310_mcu_decoupling_congestion",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.02738,
+  "changed_ink": 711,
+  "regions": 21,
+  "largest": 42,
+  "ink": 25966,
+  "changed_frac": 0.02738,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p07",
+  "pair": "p2310_debug_header_updi3",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.02407,
+  "changed_ink": 1427,
+  "regions": 9,
+  "largest": 603,
+  "ink": 59280,
+  "changed_frac": 0.02407,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p08",
+  "pair": "p2387_i2c_bidir_ports",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01439,
+  "changed_ink": 1071,
+  "regions": 3,
+  "largest": 881,
+  "ink": 74429,
+  "changed_frac": 0.01439,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p09",
+  "pair": "ctl_p2310_hysteresis_comparator_base",
+  "control": true,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 87972,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p10",
+  "pair": "p2310_push_pull_output",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01302,
+  "changed_ink": 808,
+  "regions": 4,
+  "largest": 484,
+  "ink": 62071,
+  "changed_frac": 0.01302,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p11",
+  "pair": "p2387_ldo_3v3_board",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.01139,
+  "changed_ink": 675,
+  "regions": 2,
+  "largest": 569,
+  "ink": 59237,
+  "changed_frac": 0.01139,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p12",
+  "pair": "p2387_flasher_astable",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.00508,
+  "changed_ink": 184,
+  "regions": 3,
+  "largest": 82,
+  "ink": 36226,
+  "changed_frac": 0.00508,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p13",
+  "pair": "p2387_mcu_decoupling_congestion",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.00775,
+  "changed_ink": 188,
+  "regions": 6,
+  "largest": 46,
+  "ink": 24255,
+  "changed_frac": 0.00775,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p14",
+  "pair": "p2387_ferrite_bead_pi",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.02067,
+  "changed_ink": 1776,
+  "regions": 3,
+  "largest": 1422,
+  "ink": 85917,
+  "changed_frac": 0.02067,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p15",
+  "pair": "p2310_hysteresis_comparator",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.03419,
+  "changed_ink": 3081,
+  "regions": 15,
+  "largest": 511,
+  "ink": 90118,
+  "changed_frac": 0.03419,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p16",
+  "pair": "ctl_p2387_ldo_3v3_board_head",
+  "control": true,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 58709,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p17",
+  "pair": "p2310_signal_chain_3block",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01693,
+  "changed_ink": 521,
+  "regions": 4,
+  "largest": 127,
+  "ink": 30772,
+  "changed_frac": 0.01693,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p18",
+  "pair": "p2310_usb_front_end_c",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.00354,
+  "changed_ink": 201,
+  "regions": 2,
+  "largest": 188,
+  "ink": 56844,
+  "changed_frac": 0.00354,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p19",
+  "pair": "p2310_mosfet_high_side_switch",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.02619,
+  "changed_ink": 1240,
+  "regions": 8,
+  "largest": 494,
+  "ink": 47355,
+  "changed_frac": 0.02619,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p20",
+  "pair": "p2387_diff_pair_mirror",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.00548,
+  "changed_ink": 173,
+  "regions": 3,
+  "largest": 74,
+  "ink": 31572,
+  "changed_frac": 0.00548,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p21",
+  "pair": "p2310_signal_bus_crossing",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.0101,
+  "changed_ink": 430,
+  "regions": 5,
+  "largest": 172,
+  "ink": 42583,
+  "changed_frac": 0.0101,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p22",
+  "pair": "p2310_led_single_sink",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.02308,
+  "changed_ink": 1807,
+  "regions": 8,
+  "largest": 734,
+  "ink": 78287,
+  "changed_frac": 0.02308,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p23",
+  "pair": "p2310_diff_pair_mirror",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01345,
+  "changed_ink": 429,
+  "regions": 5,
+  "largest": 209,
+  "ink": 31888,
+  "changed_frac": 0.01345,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p24",
+  "pair": "ctl_p2310_mcu_vcap_base",
+  "control": true,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 53353,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p25",
+  "pair": "p2387_qspi_flash_quad",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.00756,
+  "changed_ink": 638,
+  "regions": 2,
+  "largest": 540,
+  "ink": 84410,
+  "changed_frac": 0.00756,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p26",
+  "pair": "p2310_mcu_dec_bank",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.00853,
+  "changed_ink": 579,
+  "regions": 3,
+  "largest": 462,
+  "ink": 67869,
+  "changed_frac": 0.00853,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p27",
+  "pair": "p2387_debug_header_updi3",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01405,
+  "changed_ink": 824,
+  "regions": 2,
+  "largest": 709,
+  "ink": 58664,
+  "changed_frac": 0.01405,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p28",
+  "pair": "p2310_debug_header_cortex10",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01349,
+  "changed_ink": 928,
+  "regions": 9,
+  "largest": 282,
+  "ink": 68768,
+  "changed_frac": 0.01349,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p29",
+  "pair": "p2310_crystal_rotated",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01067,
+  "changed_ink": 1148,
+  "regions": 5,
+  "largest": 559,
+  "ink": 107606,
+  "changed_frac": 0.01067,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p30",
+  "pair": "ctl_p2387_flasher_astable_head",
+  "control": true,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 36056,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p31",
+  "pair": "p2310_wheatstone_bridge_rail",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01529,
+  "changed_ink": 847,
+  "regions": 4,
+  "largest": 664,
+  "ink": 55388,
+  "changed_frac": 0.01529,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p32",
+  "pair": "p2310_i2c_pullup_pair",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.03518,
+  "changed_ink": 1771,
+  "regions": 10,
+  "largest": 439,
+  "ink": 50347,
+  "changed_frac": 0.03518,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p33",
+  "pair": "p2387_bq25622_charger",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.00562,
+  "changed_ink": 276,
+  "regions": 2,
+  "largest": 227,
+  "ink": 49097,
+  "changed_frac": 0.00562,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p34",
+  "pair": "p2310_bjt_current_mirror",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.021,
+  "changed_ink": 1641,
+  "regions": 8,
+  "largest": 479,
+  "ink": 78156,
+  "changed_frac": 0.021,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p35",
+  "pair": "p2310_lm2662",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.02024,
+  "changed_ink": 468,
+  "regions": 9,
+  "largest": 108,
+  "ink": 23120,
+  "changed_frac": 0.02024,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p36",
+  "pair": "p2387_debug_header_bdm26",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01041,
+  "changed_ink": 588,
+  "regions": 3,
+  "largest": 274,
+  "ink": 56460,
+  "changed_frac": 0.01041,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p37",
+  "pair": "p2310_mcu_vcap",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01112,
+  "changed_ink": 599,
+  "regions": 4,
+  "largest": 471,
+  "ink": 53865,
+  "changed_frac": 0.01112,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p38",
+  "pair": "p2310_crystal_lse_32k",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.0114,
+  "changed_ink": 969,
+  "regions": 4,
+  "largest": 595,
+  "ink": 84974,
+  "changed_frac": 0.0114,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p39",
+  "pair": "p2310_flasher_astable",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.02643,
+  "changed_ink": 985,
+  "regions": 11,
+  "largest": 185,
+  "ink": 37265,
+  "changed_frac": 0.02643,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3432",
+  "id": "p40",
+  "pair": "p2310_window_comparator",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "",
+  "score": 0.01271,
+  "changed_ink": 556,
+  "regions": 4,
+  "largest": 256,
+  "ink": 43752,
+  "changed_frac": 0.01271,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p01",
+  "pair": "r2_atmega32u4",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal XTAL is connected to the chip - wires show intent that tracelengths should be small and direct and crystal connections by wire are standard convention",
+  "score": 0.25568,
+  "changed_ink": 17397,
+  "regions": 29,
+  "largest": 10270,
+  "ink": 68042,
+  "changed_frac": 0.25568,
+  "registration": {
+   "scale": 0.9224,
+   "dy": 54,
+   "dx": -24
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p02",
+  "pair": "r3_stm32f072",
+  "control": false,
+  "human": "head",
+  "judge": "TIE",
+  "reason": "crystal clock is wired connection -",
+  "score": 0.46355,
+  "changed_ink": 24072,
+  "regions": 135,
+  "largest": 4759,
+  "ink": 51930,
+  "changed_frac": 0.46355,
+  "registration": {
+   "scale": 0.597,
+   "dy": 47,
+   "dx": -13
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p03",
+  "pair": "r2_usb2514b",
+  "control": false,
+  "human": "head",
+  "judge": "base",
+  "reason": "crystal oscillator attached and more wire usage instead of net labels as a last resort. Both should have a fanout to reduce clutter and make the text legible with less overlap",
+  "score": 0.28659,
+  "changed_ink": 19292,
+  "regions": 67,
+  "largest": 7553,
+  "ink": 67316,
+  "changed_frac": 0.28659,
+  "registration": {
+   "scale": 0.9843,
+   "dy": 0,
+   "dx": 56
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p04",
+  "pair": "r3_rp2350b",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal oscillator connection is wired.",
+  "score": 0.23099,
+  "changed_ink": 10973,
+  "regions": 42,
+  "largest": 2076,
+  "ink": 47505,
+  "changed_frac": 0.23099,
+  "registration": {
+   "scale": 0.7589,
+   "dy": 57,
+   "dx": -77
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p05",
+  "pair": "r2_mcp2515",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal oscillator wired connection.",
+  "score": 0.15063,
+  "changed_ink": 3338,
+  "regions": 18,
+  "largest": 956,
+  "ink": 22160,
+  "changed_frac": 0.15063,
+  "registration": {
+   "scale": 0.7041,
+   "dy": 1,
+   "dx": 414
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p06",
+  "pair": "r3_pic18f45k50",
+  "control": false,
+  "human": "head",
+  "judge": "base",
+  "reason": "wired crystal connection",
+  "score": 0.49684,
+  "changed_ink": 37292,
+  "regions": 68,
+  "largest": 10002,
+  "ink": 75058,
+  "changed_frac": 0.49684,
+  "registration": {
+   "scale": 0.7533,
+   "dy": -234,
+   "dx": -44
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p07",
+  "pair": "r4_tusb2036",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.22779,
+  "changed_ink": 8030,
+  "regions": 31,
+  "largest": 4172,
+  "ink": 35252,
+  "changed_frac": 0.22779,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p08",
+  "pair": "r2_lan8720a",
+  "control": false,
+  "human": "head",
+  "judge": "TIE",
+  "reason": "crystal connection",
+  "score": 0.58169,
+  "changed_ink": 24826,
+  "regions": 79,
+  "largest": 8310,
+  "ink": 42679,
+  "changed_frac": 0.58169,
+  "registration": {
+   "scale": 0.6467,
+   "dy": -179,
+   "dx": -127
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p09",
+  "pair": "r4_cy7c68013a",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.23873,
+  "changed_ink": 9738,
+  "regions": 42,
+  "largest": 1830,
+  "ink": 40790,
+  "changed_frac": 0.23873,
+  "registration": {
+   "scale": 0.8884,
+   "dy": 20,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p10",
+  "pair": "r2_lpc1768",
+  "control": false,
+  "human": "head",
+  "judge": "TIE",
+  "reason": "crystal connection",
+  "score": 0.31893,
+  "changed_ink": 33043,
+  "regions": 54,
+  "largest": 14872,
+  "ink": 103606,
+  "changed_frac": 0.31893,
+  "registration": {
+   "scale": 1.0117,
+   "dy": 6,
+   "dx": 37
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p11",
+  "pair": "r2_rp2350a",
+  "control": false,
+  "human": "head",
+  "judge": "base",
+  "reason": "crystal connection",
+  "score": 0.60237,
+  "changed_ink": 39216,
+  "regions": 67,
+  "largest": 29219,
+  "ink": 65103,
+  "changed_frac": 0.60237,
+  "registration": {
+   "scale": 0.6581,
+   "dy": 64,
+   "dx": -95
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p12",
+  "pair": "r3_ksz8081",
+  "control": false,
+  "human": "head",
+  "judge": "base",
+  "reason": "crystal connection",
+  "score": 0.67625,
+  "changed_ink": 39693,
+  "regions": 104,
+  "largest": 20877,
+  "ink": 58696,
+  "changed_frac": 0.67625,
+  "registration": {
+   "scale": 0.8222,
+   "dy": 81,
+   "dx": 486
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p13",
+  "pair": "r3_sc16is752",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.43353,
+  "changed_ink": 13872,
+  "regions": 31,
+  "largest": 8224,
+  "ink": 31998,
+  "changed_frac": 0.43353,
+  "registration": {
+   "scale": 0.6549,
+   "dy": 17,
+   "dx": -1
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p14",
+  "pair": "ctl_r2_lpc1768_base",
+  "control": true,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 71470,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p15",
+  "pair": "r2_nrf52832",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.3208,
+  "changed_ink": 15474,
+  "regions": 33,
+  "largest": 5585,
+  "ink": 48235,
+  "changed_frac": 0.3208,
+  "registration": {
+   "scale": 0.8079,
+   "dy": 53,
+   "dx": 1
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p16",
+  "pair": "r2_usb3300",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.59371,
+  "changed_ink": 36582,
+  "regions": 84,
+  "largest": 6374,
+  "ink": 61616,
+  "changed_frac": 0.59371,
+  "registration": {
+   "scale": 0.8019,
+   "dy": 200,
+   "dx": 268
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p17",
+  "pair": "r2_atmega328p",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.21829,
+  "changed_ink": 13822,
+  "regions": 27,
+  "largest": 5031,
+  "ink": 63319,
+  "changed_frac": 0.21829,
+  "registration": {
+   "scale": 0.9528,
+   "dy": -1,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p18",
+  "pair": "ctl_r3_ch32v305_head",
+  "control": true,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 47247,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p19",
+  "pair": "r2_w5500",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.4266,
+  "changed_ink": 30477,
+  "regions": 54,
+  "largest": 12764,
+  "ink": 71441,
+  "changed_frac": 0.4266,
+  "registration": {
+   "scale": 0.7533,
+   "dy": -89,
+   "dx": -54
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p20",
+  "pair": "r3_cc2500",
+  "control": false,
+  "human": "head",
+  "judge": "TIE",
+  "reason": "crystal connection",
+  "score": 0.71588,
+  "changed_ink": 60222,
+  "regions": 69,
+  "largest": 38262,
+  "ink": 84123,
+  "changed_frac": 0.71588,
+  "registration": {
+   "scale": 0.8242,
+   "dy": 240,
+   "dx": -53
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p21",
+  "pair": "r2_ch340g",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.49086,
+  "changed_ink": 37042,
+  "regions": 44,
+  "largest": 25150,
+  "ink": 75463,
+  "changed_frac": 0.49086,
+  "registration": {
+   "scale": 0.7959,
+   "dy": -172,
+   "dx": 288
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p22",
+  "pair": "r4_atmega1284p",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.40549,
+  "changed_ink": 33088,
+  "regions": 59,
+  "largest": 13752,
+  "ink": 81601,
+  "changed_frac": 0.40549,
+  "registration": {
+   "scale": 0.9247,
+   "dy": -15,
+   "dx": -5
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p23",
+  "pair": "r3_ch32v305",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.28119,
+  "changed_ink": 15185,
+  "regions": 30,
+  "largest": 6051,
+  "ink": 54003,
+  "changed_frac": 0.28119,
+  "registration": {
+   "scale": 0.884,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p24",
+  "pair": "r4_nrf52810",
+  "control": false,
+  "human": "TIE",
+  "judge": "head",
+  "reason": "crystal connection better on B,but antenna connection logic better on A",
+  "score": 0.35968,
+  "changed_ink": 26652,
+  "regions": 63,
+  "largest": 4545,
+  "ink": 74100,
+  "changed_frac": 0.35968,
+  "registration": {
+   "scale": 0.8579,
+   "dy": -1,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p25",
+  "pair": "r3_fe1_1s",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.19882,
+  "changed_ink": 11404,
+  "regions": 29,
+  "largest": 4349,
+  "ink": 57357,
+  "changed_frac": 0.19882,
+  "registration": {
+   "scale": 0.7384,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p26",
+  "pair": "r4_atsamd21e",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.31645,
+  "changed_ink": 14641,
+  "regions": 32,
+  "largest": 6247,
+  "ink": 46267,
+  "changed_frac": 0.31645,
+  "registration": {
+   "scale": 0.8367,
+   "dy": 26,
+   "dx": 2
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p27",
+  "pair": "r4_dp83825i",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.18058,
+  "changed_ink": 12387,
+  "regions": 11,
+  "largest": 7237,
+  "ink": 68597,
+  "changed_frac": 0.18058,
+  "registration": {
+   "scale": 0.9794,
+   "dy": -1,
+   "dx": -1
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p28",
+  "pair": "r4_stm32g431",
+  "control": false,
+  "human": "head",
+  "judge": "TIE",
+  "reason": "crystal connection",
+  "score": 0.42512,
+  "changed_ink": 22077,
+  "regions": 80,
+  "largest": 6007,
+  "ink": 51931,
+  "changed_frac": 0.42512,
+  "registration": {
+   "scale": 0.6355,
+   "dy": -36,
+   "dx": 44
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p29",
+  "pair": "r3_enc28j60",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.60711,
+  "changed_ink": 52627,
+  "regions": 55,
+  "largest": 27053,
+  "ink": 86684,
+  "changed_frac": 0.60711,
+  "registration": {
+   "scale": 0.8514,
+   "dy": 109,
+   "dx": -12
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p30",
+  "pair": "r3_lpc11u24",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.12657,
+  "changed_ink": 5073,
+  "regions": 25,
+  "largest": 2839,
+  "ink": 40080,
+  "changed_frac": 0.12657,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p31",
+  "pair": "r4_sx1276",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.54505,
+  "changed_ink": 32690,
+  "regions": 61,
+  "largest": 13493,
+  "ink": 59976,
+  "changed_frac": 0.54505,
+  "registration": {
+   "scale": 0.7552,
+   "dy": -95,
+   "dx": -155
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p32",
+  "pair": "r4_esp32c3",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.2924,
+  "changed_ink": 19334,
+  "regions": 48,
+  "largest": 3178,
+  "ink": 66122,
+  "changed_frac": 0.2924,
+  "registration": {
+   "scale": 0.8579,
+   "dy": 0,
+   "dx": 33
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p33",
+  "pair": "ctl_r2_lan8720a_head",
+  "control": true,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 55867,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p34",
+  "pair": "r4_mcp2517fd",
+  "control": false,
+  "human": "head",
+  "judge": "base",
+  "reason": "crystal connection",
+  "score": 0.41109,
+  "changed_ink": 15212,
+  "regions": 36,
+  "largest": 4563,
+  "ink": 37004,
+  "changed_frac": 0.41109,
+  "registration": {
+   "scale": 0.9818,
+   "dy": 0,
+   "dx": 26
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p35",
+  "pair": "r3_mcp25625",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection better on A,",
+  "score": 0.55413,
+  "changed_ink": 31376,
+  "regions": 47,
+  "largest": 11104,
+  "ink": 56622,
+  "changed_frac": 0.55413,
+  "registration": {
+   "scale": 0.9892,
+   "dy": -7,
+   "dx": 14
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p36",
+  "pair": "r3_ft4232h",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.16314,
+  "changed_ink": 10560,
+  "regions": 39,
+  "largest": 2816,
+  "ink": 64731,
+  "changed_frac": 0.16314,
+  "registration": {
+   "scale": 0.8059,
+   "dy": 0,
+   "dx": -2
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p37",
+  "pair": "r4_max14830",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.30249,
+  "changed_ink": 17147,
+  "regions": 43,
+  "largest": 11981,
+  "ink": 56687,
+  "changed_frac": 0.30249,
+  "registration": {
+   "scale": 0.7514,
+   "dy": -24,
+   "dx": -50
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p38",
+  "pair": "r3_pcm2902",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.24143,
+  "changed_ink": 10415,
+  "regions": 38,
+  "largest": 4156,
+  "ink": 43138,
+  "changed_frac": 0.24143,
+  "registration": {
+   "scale": 0.9504,
+   "dy": 1,
+   "dx": 44
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p39",
+  "pair": "r3_dp83848",
+  "control": false,
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection",
+  "score": 0.24677,
+  "changed_ink": 16554,
+  "regions": 57,
+  "largest": 2892,
+  "ink": 67083,
+  "changed_frac": 0.24677,
+  "registration": {
+   "scale": 0.9457,
+   "dy": 1,
+   "dx": 0
+  }
+ },
+ {
+  "set": "a3281",
+  "id": "p40",
+  "pair": "ctl_r3_rp2350b_base",
+  "control": true,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 33288,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d01",
+  "pair": "r6_lm2662",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "both are equally bad - wires to C3 overlay the capacitor, VIN label has a wire cross. and ground connection power flag is awkwardly placed",
+  "score": 0.05036,
+  "changed_ink": 1397,
+  "regions": 5,
+  "largest": 410,
+  "ink": 27739,
+  "changed_frac": 0.05036,
+  "registration": {
+   "scale": 1.0348,
+   "dy": 0,
+   "dx": -47
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d02",
+  "pair": "r6_series_vref",
+  "control": false,
+  "human": "TIE",
+  "judge": "r6",
+  "reason": "barely any different visually",
+  "score": 0.01885,
+  "changed_ink": 1544,
+  "regions": 6,
+  "largest": 331,
+  "ink": 81911,
+  "changed_frac": 0.01885,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d03",
+  "pair": "m1_por_rc",
+  "control": false,
+  "human": "m1",
+  "judge": "now",
+  "reason": "C1 label placement is close and therefore better",
+  "score": 0.03589,
+  "changed_ink": 2952,
+  "regions": 10,
+  "largest": 371,
+  "ink": 82243,
+  "changed_frac": 0.03589,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d04",
+  "pair": "m1_tps25810",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "C1 and C2 wiring is awful on both images, and the placement of R2 also is awkwardly placed for both.",
+  "score": 0.14481,
+  "changed_ink": 9205,
+  "regions": 3,
+  "largest": 5580,
+  "ink": 63565,
+  "changed_frac": 0.14481,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d05",
+  "pair": "r6_bus_with_third_consumer",
+  "control": false,
+  "human": "now",
+  "judge": "r6",
+  "reason": "labels are placed a bit better, VCC label is away from U1 component. However, R4 label and value for both are terrible.",
+  "score": 0.01972,
+  "changed_ink": 444,
+  "regions": 4,
+  "largest": 124,
+  "ink": 22520,
+  "changed_frac": 0.01972,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d06",
+  "pair": "r6_flasher_astable",
+  "control": false,
+  "human": "r6",
+  "judge": "r6",
+  "reason": "label placement relatively the same - but VCC label is not overlapping",
+  "score": 0.03523,
+  "changed_ink": 1301,
+  "regions": 7,
+  "largest": 254,
+  "ink": 36931,
+  "changed_frac": 0.03523,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d07",
+  "pair": "m1_opamp_integrator",
+  "control": false,
+  "human": "now",
+  "judge": "now",
+  "reason": "V- label is not overlapped at all",
+  "score": 0.00738,
+  "changed_ink": 398,
+  "regions": 4,
+  "largest": 165,
+  "ink": 53940,
+  "changed_frac": 0.00738,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d08",
+  "pair": "r6_mosfet_gate_drive",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "both have similar problems - GPIO label is too close to the wire. +12V label is not being overlapped, so on top or on the side should be the same.",
+  "score": 0.01625,
+  "changed_ink": 731,
+  "regions": 5,
+  "largest": 280,
+  "ink": 44987,
+  "changed_frac": 0.01625,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d09",
+  "pair": "r6_lmr33630",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "both are awful. C2 and C1 overlapping too many bodies is a problem, and usage of net labels instead of wires complicates matters.",
+  "score": 0.01208,
+  "changed_ink": 860,
+  "regions": 8,
+  "largest": 302,
+  "ink": 71197,
+  "changed_frac": 0.01208,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d10",
+  "pair": "m1_qspi_flash_bootsel",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "aesthetically the same, having +3V3 label on left or top does not matter so long as there is no body overlap",
+  "score": 0.01337,
+  "changed_ink": 569,
+  "regions": 4,
+  "largest": 249,
+  "ink": 42549,
+  "changed_frac": 0.01337,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d11",
+  "pair": "m1_vdda_0r_filter",
+  "control": false,
+  "human": "TIE",
+  "judge": "m1",
+  "reason": "+3V3 label on left or top does not matter so long as there is no body overlap",
+  "score": 0.01952,
+  "changed_ink": 1390,
+  "regions": 4,
+  "largest": 575,
+  "ink": 71216,
+  "changed_frac": 0.01952,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d12",
+  "pair": "r6_adp5052",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "both are equally awful because they use too many netlabels and don't use wires to express intent. There are too many overlaps.",
+  "score": 0.00232,
+  "changed_ink": 152,
+  "regions": 1,
+  "largest": 152,
+  "ink": 65467,
+  "changed_frac": 0.00232,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d13",
+  "pair": "m1_indicator_not_anchored",
+  "control": true,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "both are equally awful because DOUT, and the +3V3 labels overlap. And the LED motif is not being used.",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 69145,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d14",
+  "pair": "m1_mcu_quad_decoupling",
+  "control": false,
+  "human": "TIE",
+  "judge": "now",
+  "reason": "similar motif structure, though it is to say that the R2 placement for BOOT0 and wiring for that is awkwardly placed for both.",
+  "score": 0.03911,
+  "changed_ink": 1891,
+  "regions": 9,
+  "largest": 259,
+  "ink": 48351,
+  "changed_frac": 0.03911,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d15",
+  "pair": "m1_t_filter",
+  "control": false,
+  "human": "m1",
+  "judge": "now",
+  "reason": "both are extremely awful, but the right has the 10nF closer to the capacitor. The labels and values should be closer to the component.",
+  "score": 0.03308,
+  "changed_ink": 2508,
+  "regions": 8,
+  "largest": 408,
+  "ink": 75805,
+  "changed_frac": 0.03308,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d16",
+  "pair": "r6_qspi_flash_bootsel",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "+3V3 label on left or top does not matter so long as there is no body overlap",
+  "score": 0.01337,
+  "changed_ink": 569,
+  "regions": 4,
+  "largest": 249,
+  "ink": 42549,
+  "changed_frac": 0.01337,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d17",
+  "pair": "m1_ferrite_bead_pi",
+  "control": false,
+  "human": "now",
+  "judge": "TIE",
+  "reason": "the probe is not overlapping +3V3, BUT C1 and C2 label and value placement for both components are awkward",
+  "score": 0.04162,
+  "changed_ink": 3602,
+  "regions": 8,
+  "largest": 1165,
+  "ink": 86546,
+  "changed_frac": 0.04162,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d18",
+  "pair": "m1_opamp_sallen_key",
+  "control": false,
+  "human": "now",
+  "judge": "TIE",
+  "reason": "a bit more spacing on V_In and V- is not overlapping two wires",
+  "score": 0.15501,
+  "changed_ink": 11372,
+  "regions": 15,
+  "largest": 6760,
+  "ink": 73364,
+  "changed_frac": 0.15501,
+  "registration": {
+   "scale": 0.9745,
+   "dy": -1,
+   "dx": 36
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d19",
+  "pair": "m1_usb_front_end_micro",
+  "control": true,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "both are bad, USB_DP_CONN and USB_DM_CONN labels should not be used but a direct wire for both.",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 47155,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d20",
+  "pair": "m1_vdda_bead_filter",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "both are acceptable, +3V3 label on left or top does not matter so long as there is no body overlap",
+  "score": 0.0194,
+  "changed_ink": 1390,
+  "regions": 4,
+  "largest": 575,
+  "ink": 71634,
+  "changed_frac": 0.0194,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d21",
+  "pair": "m1_opamp_inverter",
+  "control": false,
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": "both are equally problematic. The OUT label is too tight, and the wire to Rf should have been spaced better to ensure OUT label is not overlapping anything.",
+  "score": 0.01567,
+  "changed_ink": 966,
+  "regions": 6,
+  "largest": 266,
+  "ink": 61639,
+  "changed_frac": 0.01567,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "drift",
+  "id": "d22",
+  "pair": "m1_tps7h4012",
+  "control": false,
+  "human": "m1",
+  "judge": "TIE",
+  "reason": "both are extremely awful, but the right at least attempts to space R3 in such a way there there is no overlap with another boundary.",
+  "score": 0.20854,
+  "changed_ink": 7229,
+  "regions": 33,
+  "largest": 2856,
+  "ink": 34665,
+  "changed_frac": 0.20854,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "r4",
+  "id": "b1_pair_03",
+  "pair": "b1_pair_03",
+  "control": false,
+  "human": "RIGHT",
+  "judge": null,
+  "reason": "",
+  "score": 0.65556,
+  "changed_ink": 38750,
+  "regions": 105,
+  "largest": 3053,
+  "ink": 59110,
+  "changed_frac": 0.65556,
+  "registration": {
+   "scale": 0.9552,
+   "dy": -28,
+   "dx": -11
+  }
+ },
+ {
+  "set": "r4",
+  "id": "b1_pair_14",
+  "pair": "b1_pair_14",
+  "control": false,
+  "human": "LEFT",
+  "judge": null,
+  "reason": "",
+  "score": 0.87387,
+  "changed_ink": 54361,
+  "regions": 117,
+  "largest": 29410,
+  "ink": 62207,
+  "changed_frac": 0.87387,
+  "registration": {
+   "scale": 0.8409,
+   "dy": -19,
+   "dx": 197
+  }
+ },
+ {
+  "set": "r4",
+  "id": "b1_pair_17",
+  "pair": "b1_pair_17",
+  "control": false,
+  "human": "LEFT",
+  "judge": null,
+  "reason": "",
+  "score": 0.82611,
+  "changed_ink": 37233,
+  "regions": 112,
+  "largest": 5417,
+  "ink": 45070,
+  "changed_frac": 0.82611,
+  "registration": {
+   "scale": 0.6403,
+   "dy": -11,
+   "dx": 123
+  }
+ },
+ {
+  "set": "r4",
+  "id": "b1_pair_19",
+  "pair": "b1_pair_19",
+  "control": true,
+  "human": "TIE",
+  "judge": null,
+  "reason": "",
+  "score": 0.0,
+  "changed_ink": 0,
+  "regions": 0,
+  "largest": 0,
+  "ink": 157308,
+  "changed_frac": 0.0,
+  "registration": {
+   "scale": 1.0,
+   "dy": 0,
+   "dx": 0
+  }
+ },
+ {
+  "set": "r4",
+  "id": "b1_pair_22",
+  "pair": "b1_pair_22",
+  "control": false,
+  "human": "TIE",
+  "judge": null,
+  "reason": "",
+  "score": 0.83241,
+  "changed_ink": 44022,
+  "regions": 105,
+  "largest": 14222,
+  "ink": 52885,
+  "changed_frac": 0.83241,
+  "registration": {
+   "scale": 0.8367,
+   "dy": 245,
+   "dx": 81
+  }
+ },
+ {
+  "set": "r4",
+  "id": "b2_pair_04",
+  "pair": "b2_pair_04",
+  "control": false,
+  "human": "TIE",
+  "judge": null,
+  "reason": "",
+  "score": 0.60692,
+  "changed_ink": 56303,
+  "regions": 153,
+  "largest": 18781,
+  "ink": 92769,
+  "changed_frac": 0.60692,
+  "registration": {
+   "scale": 0.8951,
+   "dy": 119,
+   "dx": -294
+  }
+ },
+ {
+  "set": "r4",
+  "id": "b2_pair_06",
+  "pair": "b2_pair_06",
+  "control": false,
+  "human": "TIE",
+  "judge": null,
+  "reason": "",
+  "score": 1.0,
+  "changed_ink": 46308,
+  "regions": 38,
+  "largest": 42573,
+  "ink": 46308,
+  "changed_frac": 1.0,
+  "registration": {
+   "scale": 0.5911,
+   "dy": -829,
+   "dx": -829
+  }
+ },
+ {
+  "set": "r4",
+  "id": "b2_pair_09",
+  "pair": "b2_pair_09",
+  "control": false,
+  "human": "TIE",
+  "judge": null,
+  "reason": "",
+  "score": 0.79024,
+  "changed_ink": 155372,
+  "regions": 94,
+  "largest": 52646,
+  "ink": 196613,
+  "changed_frac": 0.79024,
+  "registration": {
+   "scale": 1.1903,
+   "dy": 211,
+   "dx": 179
+  }
+ }
+]

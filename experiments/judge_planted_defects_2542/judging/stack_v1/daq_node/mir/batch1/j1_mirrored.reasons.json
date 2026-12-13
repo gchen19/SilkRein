@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Both layouts are essentially identical in placement, routing, layer usage and pours. Any differences are too minor to affect function, manufacturability, electrical quality or craft.",
+ "b1_pair_02": "The boards are nearly identical. RIGHT appears to be missing one F.Cu link between the SW2 pads, which LEFT routes, so RIGHT may have an unrouted connection; this matters less if the switch ties those pins internally.",
+ "b1_pair_03": "The two boards are almost identical. Near the SWD header, LEFT's tracks look broken into short dangling stubs on F.Cu and B.Cu, so those nets may be unconnected. RIGHT routes those connections as continuous tracks into the header.",
+ "b1_pair_04": "RIGHT shows thin ratsnest-style lines in the front view and on In1.Cu, which indicate unrouted connections, and its F.Cu is missing some segments. LEFT appears fully routed.",
+ "b1_pair_05": "Both sides show the same placement, routing and layer usage, with no meaningful difference in connectivity, decoupling, power paths or craft.",
+ "b1_pair_06": "The two layouts appear essentially identical in placement, routing and layer usage on every panel, with no meaningful difference visible in function, electrical quality or craft.",
+ "b1_pair_07": "The two layouts are otherwise nearly identical, but RIGHT has a solid In1.Cu plane. On LEFT, In1.Cu holds only bare vias with no pour, so the ground return is missing and plane-stitched nets may be left unconnected.",
+ "b1_pair_08": "The two layouts are nearly identical. The difference is LEFT's In1.Cu ground plane, which has a slot cut through it right beside the MCU and breaks the return path there. RIGHT keeps that inner ground plane solid and uninterrupted.",
+ "b1_pair_09": "Placement, routing, layer usage and ground planes look essentially identical on both sides, with no meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_10": "Both sides show the same 4-layer layout, with matching placement, routing and power/ground planes. No meaningful difference is visible in manufacturability, electrical quality or craft.",
+ "b1_pair_11": "Both sides show essentially identical placement, routing, layer stackup and ground planes, with no meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_12": "Across every panel the two layouts look the same: identical placement, routing, layer stackup, vias and connector positions, with no visible functional or quality difference.",
+ "b1_pair_13": "The boards are nearly identical except for the crystal. LEFT keeps the 12 MHz crystal and its 15 pF caps tight beside the MCU. RIGHT moves the crystal well below the MCU, giving longer, detoured clock traces that partly run through vias on B.Cu."
+}

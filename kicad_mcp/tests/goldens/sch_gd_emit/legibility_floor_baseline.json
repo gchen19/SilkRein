@@ -1,0 +1,150 @@
+{
+ "adp5052": {
+  "counts": {
+   "divider_as_floaters": 4
+  },
+  "total": 4
+ },
+ "ams1117": {
+  "counts": {},
+  "total": 0
+ },
+ "bq25622_charger": {
+  "counts": {},
+  "total": 0
+ },
+ "bus_with_third_consumer": {
+  "counts": {},
+  "total": 0
+ },
+ "crystal_load_caps": {
+  "counts": {},
+  "total": 0
+ },
+ "crystal_rotated": {
+  "counts": {},
+  "total": 0
+ },
+ "diff_pair_mirror": {
+  "counts": {},
+  "total": 0
+ },
+ "dual_ic_star_ground": {
+  "counts": {},
+  "total": 0
+ },
+ "dual_ldo_power_tree": {
+  "counts": {},
+  "total": 0
+ },
+ "four_sided_chip": {
+  "counts": {},
+  "total": 0
+ },
+ "i2c_bidir_ports": {
+  "counts": {},
+  "total": 0
+ },
+ "indicator_not_anchored": {
+  "counts": {},
+  "total": 0
+ },
+ "lm2662": {
+  "counts": {},
+  "note_1870": "2026-10-03 #1870 BLESSED RISE (+1 label_over_annotation). Cause: the caption ruler (detect_wire_through_caption, #1289) joined the EYEBALL lens, and legibility_measure scores through corpus_render.diagnose \u2014 so the floor reads this kind for the first time. NOT a geometry regression: the emit is byte-identical (test_golden_harness 103 passed) and origin/main @d053bdbe re-measures 33/33 floor entries UNCHANGED, so the rise is the ruler, not the drawing. Pre-existing ink the old ruler could not see; #1781 owns driving it to zero. Only the two real STRIKE-THROUGHS are blessed: #1870 split the benign perpendicular case into its own kind (wire_crosses_annotation_band), which is in neither LEGIBILITY_KINDS nor RESCUE_KINDS, so the 4 readable grazes that rose before the split (bq25622_charger, crystal_rotated, lt3045, signal_bus_crossing) do not enter this floor at all. Render: kicad_mcp/renders/schematic/2026-10-03/1870-floor-bless/. The finding: a wire is drawn THROUGH '[Value] 10uF' (strikes through 100% of its glyphs; 0.4468 mm2) @(116.53,119.38). Eyeballed on a 4x crop: C2's GND wire runs horizontally through the middle of the text \u2014 a clean strike-through, a real defect.",
+  "note_1977": "2026-10-08 #1977 RATCHET DOWN (-1 label_over_annotation): the Value placer now asks the caption ruler's strike-through predicate (ship frame), so C2's '10uF' moves below C2 off the GND wire. The #1870-blessed strike-through above is gone. Render: kicad_mcp/renders/schematic/2026-10-07/1977_value_strike_through/.",
+  "total": 0
+ },
+ "lmr33630": {
+  "counts": {},
+  "total": 0
+ },
+ "lt3045": {
+  "counts": {},
+  "total": 0
+ },
+ "lt8640": {
+  "counts": {},
+  "total": 0
+ },
+ "lt8640s": {
+  "counts": {},
+  "total": 0
+ },
+ "max38641": {
+  "counts": {},
+  "total": 0
+ },
+ "mcu_decoupling_congestion": {
+  "counts": {},
+  "total": 0
+ },
+ "mcu_quad_decoupling": {
+  "counts": {},
+  "total": 0
+ },
+ "mosfet_gate_drive": {
+  "counts": {},
+  "total": 0
+ },
+ "opamp_inverter": {
+  "counts": {},
+  "total": 0
+ },
+ "regulator_with_fb_and_indicator": {
+  "counts": {},
+  "total": 0
+ },
+ "same_net_doubled_wire": {
+  "counts": {},
+  "total": 0
+ },
+ "signal_bus_crossing": {
+  "counts": {},
+  "total": 0
+ },
+ "signal_chain_3block": {
+  "counts": {},
+  "total": 0
+ },
+ "tlv70033": {
+  "counts": {},
+  "total": 0
+ },
+ "tps546c23": {
+  "counts": {},
+  "total": 0
+ },
+ "tps546c25": {
+  "counts": {
+   "divider_as_floaters": 1
+  },
+  "note_1870": "2026-10-03 #1870 BLESSED RISE (+1 label_over_annotation). Cause: the caption ruler (detect_wire_through_caption, #1289) joined the EYEBALL lens, and legibility_measure scores through corpus_render.diagnose \u2014 so the floor reads this kind for the first time. NOT a geometry regression: the emit is byte-identical (test_golden_harness 103 passed) and origin/main @d053bdbe re-measures 33/33 floor entries UNCHANGED, so the rise is the ruler, not the drawing. Pre-existing ink the old ruler could not see; #1781 owns driving it to zero. Only the two real STRIKE-THROUGHS are blessed: #1870 split the benign perpendicular case into its own kind (wire_crosses_annotation_band), which is in neither LEGIBILITY_KINDS nor RESCUE_KINDS, so the 4 readable grazes that rose before the split (bq25622_charger, crystal_rotated, lt3045, signal_bus_crossing) do not enter this floor at all. Render: kicad_mcp/renders/schematic/2026-10-03/1870-floor-bless/. The finding: a wire is drawn THROUGH '[Value] 1uF' (strikes through 100% of its glyphs; 0.3538 mm2) @(162.86,77.47). Eyeballed on a 4x crop: C11's wire runs horizontally through the middle of the text \u2014 a clean strike-through, a real defect.",
+  "note_1977": "2026-10-08 #1977 RATCHET DOWN (-1 label_over_annotation): C11's '1uF' is no longer parked on the pin wire; it moves below C10/C11, nearest C11. The #1870-blessed strike-through above is gone. Render: kicad_mcp/renders/schematic/2026-10-07/1977_value_strike_through/.",
+  "total": 1
+ },
+ "tps59124": {
+  "counts": {
+   "divider_as_floaters": 2
+  },
+  "total": 2
+ },
+ "tps61088": {
+  "counts": {
+   "divider_as_floaters": 1
+  },
+  "total": 1
+ },
+ "tps65263": {
+  "counts": {
+   "divider_as_floaters": 3
+  },
+  "total": 3
+ },
+ "tps7h4012": {
+  "counts": {},
+  "note_2845": "2026-11-24 #2845 ACCEPTED RISE (+1 divider_as_floaters, SOFT 0 -> 1), accepted by the user on 2026-11-24. Cause: the legibility refine's power-stub keep-out moved the fixture's pick from {align_decaps, decap_anchor, fb_divider} to {connection_aware_orient, pin_anchor}; fb_divider no longer ships here, so R1/R2 are drawn as floaters. The trade: production lex (0, 1, 3, 11) -> (0, 0, 3, 13), HARD power_symbol_inside_body 1 -> 0; ink lens (0, 4, 4, 11) -> (0, 1, 4, 13). power_symbol_inside_body is not one of this floor's kinds, so the floor sees only the SOFT. Blind judge (Opus, both orders) preferred the new sheet in both orders.",
+  "note_3138": "2026-12-02 #3138 RATCHETED BACK TO 0. The #599 rescue adds fb_divider again: the motif's lane arrangement (layer2_templates/fb_lane.py) seats the pin column's two-pin parts in line on their own rows and stands the column past them, so the posed sheet no longer draws R4's Value across R4 and the #2574 guard passes the rung. Shipped combo {connection_aware_orient, fb_divider, pin_anchor}; the rise note_2845 records is undone.",
+  "total": 0
+ }
+}

@@ -1,0 +1,12 @@
+{
+  "_comment": "Toy B3 — Two SOIC-8 chips placed close enough that the smart-label-policy fallback emits a label coord that lands inside one chip's body. Tests the dangling-label rescue path: an anchor with no wire bonded AND currently overlapping a hard body should be free-shifted in cardinals until clear. With single-pin nets per pin, every label is naturally per-pin-anchored, but the bodies' proximity exercises the in-body detection + rescue.",
+  "parts": [
+    { "ref": "U1", "value": "DRV_A", "footprint": "SOIC-8", "at_mm": [76.20, 76.20] },
+    { "ref": "U2", "value": "DRV_B", "footprint": "SOIC-8", "at_mm": [101.60, 76.20] }
+  ],
+  "nets": [
+    { "name": "OUT_A", "nodes": [["U1", "8"]] },
+    { "name": "OUT_B", "nodes": [["U2", "1"]] },
+    { "name": "SENSE", "nodes": [["U1", "1"], ["U2", "8"]] }
+  ]
+}

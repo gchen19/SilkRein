@@ -1,0 +1,21 @@
+{
+ "project": "kicad_demos/vme-wren/vme-wren.kicad_pro",
+ "sheet_file": "kicad_demos/vme-wren/power-supply-1.kicad_sch",
+ "sheet_name": "/power-supply-1/",
+ "instance_path": "/ed490bcd-3e04-49ea-8bdb-4b24505cc7b9/",
+ "carve": "blk0",
+ "refs": [
+  "C1",
+  "C169",
+  "C171",
+  "C2",
+  "C270",
+  "C275",
+  "D10",
+  "IC29",
+  "R253"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "8ba157a9d7c27eb7a4aaff7734920754df76891446c0f7220e360f216db4351c"
+}

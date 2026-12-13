@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gchen19/SilkRoute-public/kicad_mcp/traceability/schema/requirements_trace-1.1.schema.json",
+  "title": "kicad_mcp requirements trace",
+  "description": "Version 1.1 adds evidence.design_inputs (#2644); a 1.0 file is a valid 1.1 file. One canonical trace file: requirement -> check -> evidence (#2591). Requirements carry stable ids; a check is one MCP tool run with the parameters it was run with; its evidence is the verdict read out of that tool's result, the key numbers read out of the same result, and the files that back it, each with a SHA-256 (the path / size_bytes / sha256 / category row of export_fab_package's manifest.json). CSV, HTML and ReqIF are exports of this file and are never read back.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "title", "created_at", "updated_at", "requirements", "checks"],
+  "properties": {
+    "schema": {"const": "kicad_mcp.requirements_trace"},
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "title": {"type": "string", "minLength": 1},
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "path": {"type": "string"}
+      }
+    },
+    "created_at": {"$ref": "#/$defs/timestamp"},
+    "updated_at": {"$ref": "#/$defs/timestamp"},
+    "generator": {"$ref": "#/$defs/tool_version"},
+    "requirements": {"type": "array", "items": {"$ref": "#/$defs/requirement"}},
+    "checks": {"type": "array", "items": {"$ref": "#/$defs/check"}}
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "description": "UTC, ISO 8601, seconds resolution (the manifest.json generated_at form).",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "requirement_id": {
+      "type": "string",
+      "description": "Stable for the life of the trace: never renumbered, never reused. A requirement that no longer applies is retired, not deleted.",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+    },
+    "check_id": {"type": "string", "pattern": "^CHK-[0-9]{4,}$"},
+    "scalar": {"type": ["string", "number", "boolean", "null"]},
+    "requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "verification_method", "status", "revision", "text_sha256"],
+      "properties": {
+        "id": {"$ref": "#/$defs/requirement_id"},
+        "text": {"type": "string", "minLength": 1},
+        "rationale": {"type": "string"},
+        "source": {
+          "type": "string",
+          "description": "Where the requirement came from: a standard clause, a customer document, or the synthesize_design intake key it was mapped from."
+        },
+        "parent": {"$ref": "#/$defs/requirement_id"},
+        "kind": {
+          "type": "string",
+          "description": "Optional free-form class (impedance, isolation, esd, ...). Used only to SUGGEST a check for an uncovered requirement.",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "verification_method": {"enum": ["test", "analysis", "inspection", "demonstration"]},
+        "parameters": {
+          "type": "object",
+          "description": "Machine-readable form of the requirement where one exists (e.g. the bode_mask a synthesize_design intake carried)."
+        },
+        "status": {"enum": ["active", "retired"]},
+        "revision": {
+          "type": "integer", "minimum": 1,
+          "description": "Bumped when text, parameters or verification_method change. Evidence recorded against an older revision is reported stale."
+        },
+        "text_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of the canonical JSON of [text, parameters, verification_method]."
+        },
+        "created_at": {"$ref": "#/$defs/timestamp"},
+        "updated_at": {"$ref": "#/$defs/timestamp"}
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "description": "One evidence file. Same row as a manifest.json 'files' entry; 'path' is relative to the trace file's directory when the file lives under it, absolute otherwise.",
+      "additionalProperties": false,
+      "required": ["path", "size_bytes", "sha256", "category"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "size_bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "category": {
+          "type": "string",
+          "description": "tool_result = the tool's result dict as saved by the trace tool; fab_manifest = an export_fab_package manifest.json, whose own 'files' list is re-verified by the report; file = anything else."
+        },
+        "manifest_files": {
+          "type": "integer", "minimum": 0,
+          "description": "fab_manifest only: how many files the manifest listed when it was recorded."
+        }
+      }
+    },
+    "tool_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["package", "version"],
+      "properties": {
+        "package": {"type": "string"},
+        "version": {"type": "string"},
+        "git_sha": {"type": ["string", "null"]},
+        "dirty": {"type": ["boolean", "null"]},
+        "kicad_cli": {"type": ["string", "null"]}
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "value", "outcome"],
+      "properties": {
+        "field": {
+          "type": "string", "minLength": 1,
+          "description": "Dotted path into the tool's result that was read (list index as a number; a final 'len()' takes a length)."
+        },
+        "value": {"$ref": "#/$defs/scalar", "description": "What that field held. Never supplied by the caller."},
+        "pass_when": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op"],
+          "properties": {
+            "op": {"enum": ["eq", "ne", "lt", "le", "gt", "ge", "in", "truthy", "falsy"]},
+            "value": {}
+          }
+        },
+        "outcome": {
+          "enum": ["pass", "fail", "inconclusive"],
+          "description": "pass_when applied to value. Without pass_when only a boolean decides; anything else is inconclusive."
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "key_numbers", "result_sha256", "artifacts", "tool_version", "recorded_at"],
+      "properties": {
+        "verdict": {"$ref": "#/$defs/verdict"},
+        "key_numbers": {
+          "type": "object",
+          "description": "Result path -> the scalar found there.",
+          "additionalProperties": {"$ref": "#/$defs/scalar"}
+        },
+        "result_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of the canonical JSON (sorted keys, compact separators, UTF-8) of the tool result the caller passed."
+        },
+        "artifacts": {"type": "array", "items": {"$ref": "#/$defs/artifact"}},
+        "tool_version": {"$ref": "#/$defs/tool_version"},
+        "recorded_at": {"$ref": "#/$defs/timestamp"},
+        "design_inputs": {"$ref": "#/$defs/design_inputs"}
+      }
+    },
+    "design_inputs": {
+      "type": "object",
+      "description": "1.1 (#2644): the design files as they were when the check was recorded. The report re-hashes them (and re-lists each root) and calls the evidence stale with reason design_changed when the design moved on.",
+      "additionalProperties": false,
+      "required": ["source", "roots", "files"],
+      "properties": {
+        "source": {"enum": ["design_files", "parameters", "trace project"]},
+        "roots": {
+          "type": "array",
+          "description": "Project directories whose *.kicad_sch / *.kicad_pcb were taken (a sheet added later is a change).",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "files": {"type": "array", "items": {"$ref": "#/$defs/artifact"}}
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "requirement_ids", "requirement_revisions", "tool", "parameters", "evidence"],
+      "properties": {
+        "id": {"$ref": "#/$defs/check_id"},
+        "requirement_ids": {
+          "type": "array", "uniqueItems": true,
+          "description": "Empty = a check tied to no requirement; the report lists it.",
+          "items": {"$ref": "#/$defs/requirement_id"}
+        },
+        "requirement_revisions": {
+          "type": "object",
+          "description": "Requirement id -> the revision the check was recorded against.",
+          "additionalProperties": {"type": "integer", "minimum": 1}
+        },
+        "tool": {"type": "string", "minLength": 1, "description": "MCP tool name."},
+        "tool_registered": {
+          "type": "boolean",
+          "description": "Whether the recording server had a tool of that name."
+        },
+        "parameters": {"type": "object", "description": "The arguments the tool was run with."},
+        "note": {"type": "string"},
+        "evidence": {"$ref": "#/$defs/evidence"}
+      }
+    }
+  }
+}

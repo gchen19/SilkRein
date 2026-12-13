@@ -1,0 +1,95 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "f70f3590-9ff9-55af-b669-7455f495483c")
+	(paper "A3")
+	(lib_symbols)
+	(sheet
+		(at 25.0000 25.0000)
+		(size 38.1000 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "d7a8f854-5b5d-584d-91ca-5491178805c6")
+		(property "Sheetname" "sheet_aa"
+			(at 25.0000 24.2884 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "sheet_aa.kicad_sch"
+			(at 25.0000 50.6166 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/f70f3590-9ff9-55af-b669-7455f495483c"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.0000 55.4800)
+		(size 38.1000 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "93193973-7bea-58d7-961d-fcad40b28168")
+		(property "Sheetname" "sheet_bb"
+			(at 25.0000 54.7684 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "sheet_bb.kicad_sch"
+			(at 25.0000 81.0966 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/f70f3590-9ff9-55af-b669-7455f495483c"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.0000 85.9600)
+		(size 38.1000 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "9ea9306b-f1e9-5b9a-a61f-5e422f106a02")
+		(property "Sheetname" "sheet_cc"
+			(at 25.0000 85.2484 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "sheet_cc.kicad_sch"
+			(at 25.0000 111.5766 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/f70f3590-9ff9-55af-b669-7455f495483c"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

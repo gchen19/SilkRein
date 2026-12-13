@@ -1,0 +1,141 @@
+{
+ "rp2040_min": {
+  "ok": true,
+  "s": 3435.7,
+  "sub_sheets": [
+   "flash_debug_p1",
+   "flash_debug_p2",
+   "gpio_headers",
+   "mcu_p1",
+   "mcu_p2",
+   "usb_power_p1",
+   "usb_power_p2"
+  ],
+  "netlist_ok": true,
+  "np_checked": true,
+  "merged": [],
+  "split": [],
+  "renamed": [],
+  "warnings": [
+   "pin/pad mismatch on U3: Regulator_Linear:AMS1117-3.3 has 3 pins but footprint Package_TO_SOT_SMD:SOT-223-3_TabPin2 has 4",
+   "pin/pad mismatch on J1: Connector:USB_C_Receptacle_USB2.0_16P has 17 pins but footprint Connector_USB:USB_C_Receptacle_G",
+   "pin/pad mismatch on SW1: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads ",
+   "pin/pad mismatch on SW2: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads ",
+   "40 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U1, U2, U3",
+   "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact "
+  ],
+  "auto_split": {
+   "applied": true,
+   "skipped_reason": null,
+   "split_report": {
+    "mcu": [
+     "mcu_p1",
+     "mcu_p2"
+    ],
+    "flash_debug": [
+     "flash_debug_p1",
+     "flash_debug_p2"
+    ],
+    "usb_power": [
+     "usb_power_p1",
+     "usb_power_p2"
+    ],
+    "gpio_headers": [
+     "gpio_headers"
+    ]
+   },
+   "pages": [
+    {
+     "sheet": "mcu_p1",
+     "from": "mcu",
+     "part_count": 13,
+     "refs": [
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16",
+      "C5",
+      "C6",
+      "C7",
+      "C8",
+      "C9",
+      "U1"
+     ]
+    },
+    {
+     "sheet": "mcu_p2",
+     "from": "mcu",
+     "part_count": 4,
+     "refs": [
+      "C1",
+      "C2",
+      "R1",
+      "Y1"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p1",
+     "from": "flash_debug",
+     "part_count": 5,
+     "refs": [
+      "C17",
+      "R6",
+      "R7",
+      "SW1",
+      "U2"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p2",
+     "from": "flash_debug",
+     "part_count": 5,
+     "refs": [
+      "D1",
+      "J2",
+      "R8",
+      "R9",
+      "SW2"
+     ]
+    },
+    {
+     "sheet": "usb_power_p1",
+     "from": "usb_power",
+     "part_count": 6,
+     "refs": [
+      "J1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "U4"
+     ]
+    },
+    {
+     "sheet": "usb_power_p2",
+     "from": "usb_power",
+     "part_count": 5,
+     "refs": [
+      "C3",
+      "C4",
+      "D2",
+      "R10",
+      "U3"
+     ]
+    },
+    {
+     "sheet": "gpio_headers",
+     "from": "gpio_headers",
+     "part_count": 2,
+     "refs": [
+      "J3",
+      "J4"
+     ]
+    }
+   ],
+   "warnings": []
+  }
+ }
+}

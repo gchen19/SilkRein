@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "two_ics_one_passive",
+ "spec": "datasets/trace_vs_body/two_ics_one_passive.spec.json",
+ "spec_sha256": "5ee1cdba36137b41f77749d52538c12421e7aa7c8f388562f69dd039e9ba433a"
+}

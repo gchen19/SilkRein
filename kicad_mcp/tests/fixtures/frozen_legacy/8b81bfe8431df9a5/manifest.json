@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "decoupler_chain",
+ "spec": "datasets/trace_vs_body/decoupler_chain.spec.json",
+ "spec_sha256": "fc96c1b6d979ab670f2c7eb92350a10a71f4ce5a6e102a78cc1188f8328108c4"
+}

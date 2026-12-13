@@ -1,0 +1,7 @@
+{
+  "combo": {
+    "connection_aware_orient": true,
+    "coupled_mirror": true,
+    "pin_anchor": true
+  }
+}

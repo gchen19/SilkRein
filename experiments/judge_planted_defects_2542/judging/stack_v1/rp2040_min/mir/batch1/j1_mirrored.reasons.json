@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "Both sides show the same placement, routing, vias and ground pour, with no visible difference in manufacturability, electrical quality or craft.",
+ "b1_pair_02": "RIGHT pulls one 100nF decoupling cap (C15) away from the RP2040 cluster and feeds it through an odd zig-zag bottom-layer track and extra vias. LEFT keeps that cap tight to the IC supply pins with clean routing.",
+ "b1_pair_03": "RIGHT leaves the RUN switch (SW2) upper pads unconnected; the track from the R8 area that reaches SW2 on LEFT is missing on RIGHT, leaving an unrouted net. LEFT has this connection completed.",
+ "b1_pair_04": "Both sides show the same placement, routing and copper on F.Cu and B.Cu, with no visible differences in function, layout quality or craft.",
+ "b1_pair_05": "The two layouts look essentially identical in placement, routing and pours, with no visible difference in manufacturability, electrical quality or craft.",
+ "b1_pair_06": "The two layouts are essentially identical in placement, routing and layers, with no meaningful difference that would make either the better board.",
+ "b1_pair_07": "Both sides show essentially the same placement and routing on F.Cu and B.Cu, with no discernible difference in connectivity, decoupling, crystal placement or craft.",
+ "b1_pair_08": "The routing is otherwise identical, but LEFT has a bottom ground pour that ties together the ground vias and pads. On RIGHT those same vias sit isolated with no copper to them, so ground looks unconnected and the return path is poor."
+}

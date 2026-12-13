@@ -1,0 +1,19 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": null,
+  "part_number": "TPS54331",
+  "manufacturer": "Texas Instruments",
+  "package_family": "SOIC-8",
+  "pin_count": 8,
+  "topology": "buck_nonsync",
+  "edge_case_tags": [
+    "external_comp",
+    "boot_cap",
+    "feedback_divider",
+    "soft_start_cap"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Value-rich: external R-C-C comp, BOOT cap, SS cap, EN divider, FB divider. Primary stress test for recommended_values.",
+  "tier": "switchers"
+}

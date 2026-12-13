@@ -1,0 +1,19 @@
+{
+  "_comment": "Toy B1 — Four resistors at four part rotations (0°/90°/180°/270°), each with two single-pin nets. Tests that label outward direction resolves correctly for every rotation (label text extends AWAY from body, not into it).",
+  "parts": [
+    { "ref": "R1", "value": "10k", "footprint": "0603", "at_mm": [60.96, 60.96], "rotation_deg":   0 },
+    { "ref": "R2", "value": "10k", "footprint": "0603", "at_mm": [120.65, 60.96], "rotation_deg":  90 },
+    { "ref": "R3", "value": "10k", "footprint": "0603", "at_mm": [60.96, 100.33], "rotation_deg": 180 },
+    { "ref": "R4", "value": "10k", "footprint": "0603", "at_mm": [120.65, 100.33], "rotation_deg": 270 }
+  ],
+  "nets": [
+    { "name": "VIN_A",  "nodes": [["R1", "1"]] },
+    { "name": "VOUT_A", "nodes": [["R1", "2"]] },
+    { "name": "VIN_B",  "nodes": [["R2", "1"]] },
+    { "name": "VOUT_B", "nodes": [["R2", "2"]] },
+    { "name": "VIN_C",  "nodes": [["R3", "1"]] },
+    { "name": "VOUT_C", "nodes": [["R3", "2"]] },
+    { "name": "VIN_D",  "nodes": [["R4", "1"]] },
+    { "name": "VOUT_D", "nodes": [["R4", "2"]] }
+  ]
+}

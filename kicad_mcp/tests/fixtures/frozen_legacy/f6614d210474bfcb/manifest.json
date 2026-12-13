@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "F4_cross_cluster_signal",
+ "spec": "datasets/wire_length_min/F4_cross_cluster_signal.spec.json",
+ "spec_sha256": "cab87cb68ebb23bd9c9064251c527019978c3705c8cb1601cdfdd45c379fecd9"
+}

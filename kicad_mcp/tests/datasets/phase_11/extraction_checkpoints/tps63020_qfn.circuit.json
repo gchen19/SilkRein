@@ -1,0 +1,239 @@
+{
+  "spec": {
+    "part_number": "TPS63020",
+    "topology": "buck_boost",
+    "primary_part": "U1",
+    "application_variant": "Adjustable 3.3V output (Figure 7)",
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "TPS63020",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "L1",
+        "type": "inductor",
+        "role": "buck_boost_inductor",
+        "value": "1.5uH"
+      },
+      {
+        "ref": "C1",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "2x10uF"
+      },
+      {
+        "ref": "C2",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "3x22uF"
+      },
+      {
+        "ref": "C3",
+        "type": "capacitor",
+        "role": "vina_bypass",
+        "value": "100nF"
+      },
+      {
+        "ref": "R1",
+        "type": "resistor",
+        "role": "feedback_top",
+        "value": "1M"
+      },
+      {
+        "ref": "R2",
+        "type": "resistor",
+        "role": "feedback_bottom",
+        "value": "180k"
+      },
+      {
+        "ref": "R3",
+        "type": "resistor",
+        "role": "pg_pullup",
+        "value": "1M"
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "VIN"
+          ],
+          [
+            "U1",
+            "VINA"
+          ],
+          [
+            "U1",
+            "EN"
+          ],
+          [
+            "U1",
+            "PS/SYNC"
+          ],
+          [
+            "C1",
+            "1"
+          ],
+          [
+            "C3",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SW1",
+        "nodes": [
+          [
+            "U1",
+            "L1"
+          ],
+          [
+            "L1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SW2",
+        "nodes": [
+          [
+            "U1",
+            "L2"
+          ],
+          [
+            "L1",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT",
+        "nodes": [
+          [
+            "U1",
+            "VOUT"
+          ],
+          [
+            "C2",
+            "1"
+          ],
+          [
+            "R1",
+            "1"
+          ],
+          [
+            "R3",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "FB",
+        "nodes": [
+          [
+            "U1",
+            "FB"
+          ],
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "R2",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "PG",
+        "nodes": [
+          [
+            "U1",
+            "PG"
+          ],
+          [
+            "R3",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "GND"
+          ],
+          [
+            "U1",
+            "PGND"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ],
+          [
+            "C3",
+            "2"
+          ],
+          [
+            "R2",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "L1": "1.5uH",
+      "C1": "2x10uF",
+      "C2": "3x22uF",
+      "C3": "100nF",
+      "R1": "1M",
+      "R2": "180k",
+      "R3": "1M"
+    },
+    "design_dependent_values": [
+      "R1",
+      "R2"
+    ],
+    "io_ports": [
+      "VIN",
+      "VOUT",
+      "GND",
+      "PG"
+    ],
+    "source_pages": [
+      1,
+      2
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "VINA, EN, and PS/SYNC are shown tied together on the figure and connected to the VIN rail; C3 (100nF) bypasses this node to GND. R1/R2 set VOUT=3.3V via the feedback divider and are design-dependent. For the fixed-output TPS63021 variant the FB pin would tie directly to VOUT (no divider)."
+  },
+  "meta": {
+    "input_tokens": 8290,
+    "output_tokens": 2037,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 24.846246018074453,
+    "sliced_pages": [
+      1,
+      13,
+      14
+    ]
+  }
+}

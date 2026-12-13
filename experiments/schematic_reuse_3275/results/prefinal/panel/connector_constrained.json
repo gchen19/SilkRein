@@ -1,0 +1,186 @@
+{
+ "id": "connector_constrained",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "builds": [
+  {
+   "n": 0,
+   "kwargs": {
+    "project_name": "usb_uart",
+    "place_board": false,
+    "generate_pours": true
+   },
+   "eval_s": 108.0,
+   "eval_passes": 17,
+   "steps": [
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 17,
+     "cpu_s": 103.5,
+     "files": 2,
+     "step": "chain",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 2,
+     "cpu_s": 13.9,
+     "files": 2,
+     "step": "chain",
+     "dir": "ref"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "pinned",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 1,
+     "cpu_s": 11.3,
+     "files": 2,
+     "step": "repeat",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 2,
+     "cpu_s": 14.3,
+     "files": 2,
+     "step": "repeat",
+     "dir": "ref"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "pinned",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 1,
+     "cpu_s": 10.6,
+     "files": 2,
+     "step": "repeat, file entries dropped",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "kept",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 0,
+     "cpu_s": 0.8,
+     "files": 2,
+     "step": "repeat again",
+     "dir": "auto"
+    }
+   ],
+   "chain_matches_main": true,
+   "chain_matches_search": true,
+   "repeat_matches_search": true,
+   "pinned_matches_search": true,
+   "kept_matches_search": true,
+   "load": 17.8
+  },
+  {
+   "n": 1,
+   "kwargs": {
+    "project_name": "usb_uart",
+    "place_board": false,
+    "generate_pours": true
+   },
+   "eval_s": 371.1,
+   "eval_passes": 56,
+   "steps": [
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 56,
+     "cpu_s": 451.7,
+     "files": 2,
+     "step": "chain",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 7,
+     "cpu_s": 84.2,
+     "files": 2,
+     "step": "chain",
+     "dir": "ref"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "pinned",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 6,
+     "cpu_s": 73.4,
+     "files": 2,
+     "step": "repeat",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "searched",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 7,
+     "cpu_s": 74.4,
+     "files": 2,
+     "step": "repeat",
+     "dir": "ref"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "pinned",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 6,
+     "cpu_s": 68.2,
+     "files": 2,
+     "step": "repeat, file entries dropped",
+     "dir": "auto"
+    },
+    {
+     "ok": true,
+     "error": null,
+     "how": "kept",
+     "sheets": null,
+     "reused_1231": null,
+     "passes": 0,
+     "cpu_s": 1.4,
+     "files": 2,
+     "step": "repeat again",
+     "dir": "auto"
+    }
+   ],
+   "chain_matches_main": true,
+   "chain_matches_search": true,
+   "repeat_matches_search": true,
+   "pinned_matches_search": true,
+   "kept_matches_search": true,
+   "load": 36.7
+  }
+ ]
+}

@@ -1,0 +1,265 @@
+{
+  "_comment": "LED INDICATOR BANK (#390 \u2014 'the bank case is the point'): four identical GPIO -> R -> LED -> GND chains sharing the GND rail and one driver. The Primitive draws these as an evenly-pitched row of identical vertical chains (R above LED, triangle down) \u2014 the repetition alignment IS the aesthetic requirement. Acceptance: even pitch + shared rail, not just lex.",
+  "_lib_symbols": {
+    "MCULED_SYM:MCULED": "\t(symbol \"MCULED_SYM:MCULED\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"MCULED\"\n\t\t\t(at 0 -12.7 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"MCULED_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 10.16)\n\t\t\t\t(end 7.62 -10.16)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"MCULED_1_1\"\n\t\t\t(pin input line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PB3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PA1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 12.7 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VDD\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -12.7 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)"
+  },
+  "parts": [
+    {
+      "ref": "R1",
+      "value": "470R",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "indicators",
+      "sheet": "main",
+      "at_mm": [
+        110.0,
+        96.0
+      ],
+      "purpose": "LED current limit (220R..1k)."
+    },
+    {
+      "ref": "R2",
+      "value": "470R",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "indicators",
+      "sheet": "main",
+      "at_mm": [
+        114.0,
+        96.0
+      ],
+      "purpose": "LED current limit (220R..1k)."
+    },
+    {
+      "ref": "R3",
+      "value": "470R",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "indicators",
+      "sheet": "main",
+      "at_mm": [
+        118.0,
+        96.0
+      ],
+      "purpose": "LED current limit (220R..1k)."
+    },
+    {
+      "ref": "R4",
+      "value": "470R",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "indicators",
+      "sheet": "main",
+      "at_mm": [
+        122.0,
+        96.0
+      ],
+      "purpose": "LED current limit (220R..1k)."
+    },
+    {
+      "ref": "D1",
+      "value": "GREEN",
+      "symbol": "Device:LED",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "subsystem": "indicators",
+      "sheet": "main",
+      "at_mm": [
+        110.0,
+        104.0
+      ],
+      "purpose": "Status LED; triangle points down (current down the page)."
+    },
+    {
+      "ref": "D2",
+      "value": "GREEN",
+      "symbol": "Device:LED",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "subsystem": "indicators",
+      "sheet": "main",
+      "at_mm": [
+        114.0,
+        104.0
+      ],
+      "purpose": "Status LED; triangle points down (current down the page)."
+    },
+    {
+      "ref": "D3",
+      "value": "GREEN",
+      "symbol": "Device:LED",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "subsystem": "indicators",
+      "sheet": "main",
+      "at_mm": [
+        118.0,
+        104.0
+      ],
+      "purpose": "Status LED; triangle points down (current down the page)."
+    },
+    {
+      "ref": "D4",
+      "value": "GREEN",
+      "symbol": "Device:LED",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "subsystem": "indicators",
+      "sheet": "main",
+      "at_mm": [
+        122.0,
+        104.0
+      ],
+      "purpose": "Status LED; triangle points down (current down the page)."
+    },
+    {
+      "ref": "U1",
+      "value": "MCULED",
+      "symbol": "MCULED_SYM:MCULED",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "indicators",
+      "sheet": "main",
+      "at_mm": [
+        132.0,
+        90.0
+      ],
+      "purpose": "Driver; PB0..PB3 (pins 1-4) source the bank."
+    }
+  ],
+  "nets": [
+    {
+      "name": "+3V3",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "S0",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "S1",
+      "nodes": [
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "S2",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "R3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "S3",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "R4",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "A0",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "D1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "A1",
+      "nodes": [
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "D2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "A2",
+      "nodes": [
+        [
+          "R3",
+          "2"
+        ],
+        [
+          "D3",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "A3",
+      "nodes": [
+        [
+          "R4",
+          "2"
+        ],
+        [
+          "D4",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "D1",
+          "1"
+        ],
+        [
+          "D2",
+          "1"
+        ],
+        [
+          "D3",
+          "1"
+        ],
+        [
+          "D4",
+          "1"
+        ],
+        [
+          "U1",
+          "8"
+        ]
+      ]
+    }
+  ]
+}

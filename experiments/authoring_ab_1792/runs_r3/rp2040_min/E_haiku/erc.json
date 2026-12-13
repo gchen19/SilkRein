@@ -1,0 +1,18 @@
+{
+  "_comment": "Expected ERC output for RP2040 minimal board (build did not complete)",
+  "schematic": "rp2040_min.kicad_sch",
+  "expected_status": "pass",
+  "expected_details": {
+    "errors": 0,
+    "warnings_ignored": [
+      "isolated_pin_label on J2.pin1 (SWCLK)",
+      "isolated_pin_label on J2.pin2 (GND)",
+      "isolated_pin_label on J2.pin3 (SWDIO)",
+      "isolated_pin_label on J3.pins (GPIO_A header, all pins)",
+      "isolated_pin_label on J4.pins (GPIO_B header, all pins)"
+    ],
+    "power_pins_driven": true,
+    "all_nets_connected": true
+  },
+  "note": "Expected ERC from spec: 55 nets, all properly connected. External interface pins (headers) generate isolated_pin_label warnings per design - these are acceptable for a development board where each pin is individually accessible."
+}

@@ -1,0 +1,16 @@
+{
+ "kind": "multi",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "mixed_local_and_global",
+ "spec": "datasets/cross_sheet/mixed_local_and_global.spec.json",
+ "spec_sha256": "d142680a9be03f77f1b716de8a6aab3f7eed30ba95a21626088d045146f3c856"
+}

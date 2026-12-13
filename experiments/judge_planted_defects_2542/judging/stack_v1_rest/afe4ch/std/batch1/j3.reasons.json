@@ -1,0 +1,18 @@
+{
+ "b1_pair_01": "Both sides are the same layout: identical placement, identical top/bottom routing (including the long loop tracks and the thick +5V run), with no discernible difference in routing, decoupling or craft.",
+ "b1_pair_02": "Placement and routing are essentially identical, but RIGHT uses noticeably wider traces on the regulator/+5V power path (U2\u2013U3 top trace and the B.Cu supply run to the HOST header), giving a better power distribution with no other trade-off.",
+ "b1_pair_03": "The two layouts are essentially identical in placement, routing, via count and pours, with only negligible differences in a couple of trace jog positions that do not change function or quality.",
+ "b1_pair_04": "Placement and signal routing are identical, but LEFT has no ground pour so the GND net (connector GND pins, cap return vias, stitching via grid) is left unconnected, whereas RIGHT's pours on both layers complete the ground return.",
+ "b1_pair_05": "The two layouts are essentially identical in placement, top/bottom routing, via count and silkscreen; no meaningful electrical or craft difference is visible.",
+ "b1_pair_06": "Both layouts appear identical in placement, routing on F.Cu and B.Cu, via count and pour; no discernible difference.",
+ "b1_pair_07": "Layouts are otherwise identical, but LEFT keeps the ADS1115 decoupling cap C10 right next to U2's supply pin, whereas RIGHT relocates C10 far below U2 with a long trace, degrading decoupling.",
+ "b1_pair_08": "Layouts are otherwise identical, but LEFT keeps the ADS1115 decoupling cap C10 right beside U2 with a direct +5V return, whereas RIGHT moves C10 away and adds an extra via and diagonal bottom-side jog to reach it.",
+ "b1_pair_09": "Same placement and routing except the bottom-left analog input trace: LEFT uses needless via hops with short B.Cu stubs near J1, while RIGHT routes it as one direct top-layer trace with fewer vias.",
+ "b1_pair_10": "LEFT keeps the ADS1115 decoupling cap C10 right at U2's supply pins, whereas RIGHT relocates C10 far below the IC and reaches it with a long diagonal bottom-layer trace and extra vias, degrading decoupling; otherwise the layouts are identical.",
+ "b1_pair_11": "RIGHT has moved the ANALOG_IN connector inboard, leaving dangling stub tracks running to the board edge on F.Cu and B.Cu and taking the connector off the edge; LEFT keeps J1 on the edge with clean routing and is otherwise identical.",
+ "b1_pair_12": "Layouts are otherwise identical, but RIGHT reroutes one J1 analog input through two vias and a long detour across the top of the board (F.Cu + B.Cu), adding length and vias to a sensitive net that LEFT routes directly and short on the top layer.",
+ "b1_pair_13": "Layouts are otherwise identical, but LEFT routes the long bottom-edge net by hopping through a chain of ~8 unnecessary via pairs on B.Cu, whereas RIGHT keeps it as one continuous top-copper trace with no extra vias.",
+ "b1_pair_14": "LEFT strands decoupling cap C10 in the far bottom-right corner with a long diagonal bottom-layer trace back to the IC, while RIGHT keeps it near the ICs with an otherwise identical, cleaner layout.",
+ "b1_pair_15": "The two layouts are nearly identical (same placement, same via count, same B.Cu routing); LEFT is marginally cleaner, with the J1 analog-input/ground traces using fewer orthogonal stair-step jogs than RIGHT's lower-left route.",
+ "b1_pair_16": "Essentially the same placement and routing, but RIGHT uses noticeably wider tracks on the regulator output / op-amp supply path between U2, U1 and U3, giving a better power distribution; otherwise identical."
+}

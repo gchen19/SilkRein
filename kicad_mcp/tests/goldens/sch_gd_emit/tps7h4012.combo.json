@@ -1,0 +1,7 @@
+{
+  "combo": {
+    "connection_aware_orient": true,
+    "fb_divider": true,
+    "pin_anchor": true
+  }
+}

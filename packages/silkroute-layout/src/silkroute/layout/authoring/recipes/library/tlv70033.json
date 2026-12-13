@@ -1,0 +1,50 @@
+{
+  "_status": "DRAFT 2026-06-16 (footprint corrected 2026-06-24) — provenance captured from datasheet (TLV700 family, SLVSA00E Rev E); recipe transcribed. Package = SC-70-5 (TI DCK = SOT-353), the variant on solar_charger — footprint SOT-353_SC-70-5, NOT the SOT-23-5 (DDC) variant first transcribed. Same logical pinout (the DCK and DDC columns of the Pin Functions table share IN1/GND2/EN3/NC4/OUT5), so pin_map is unchanged; only the body/land pattern differs (0.65 mm pitch SC-70 vs 0.95 mm SOT-23). For review. See design/datasheet_corpus_expansion_2026-06-16.md.",
+  "_comment": "TLV70033 (TLV700-family 3.3V fixed variant) — 200-mA, low-IQ LDO in SOT-23-5 (DDC). The SECOND LDO in the corpus, at the TINY / LOW-POWER / handheld end (vs AMS1117's 1-A SOT-223 with a heat-dissipating tab). Like all LDOs it has NO switching commutation loop, so the loop-via gate stays OFF (no 'hot_loop'). Its layout intent is dominated by INPUT/OUTPUT CAP-STABILITY proximity (the 1-uF caps are part of the regulator's frequency compensation, p13) — NOT a high-di/dt loop. THERMAL is MARGINAL here: SOT-23-5 has NO exposed thermal pad (gate C OFF), max dissipation is small (Vin<=5.5V, Iout<=200mA), and the datasheet's only thermal-via remark is a soft 'plated through-holes ... also improves heatsink effectiveness' (p16) plus the NC-pin 'can be tied to ground to improve thermal dissipation' (p4) — soft/optional, NOT a tab-to-plane heat-sink mandate like AMS1117. So this part contrasts AMS1117: same LDO class, but thermal gate is MARGINAL/OFF instead of firing. Provenance: TLV700 datasheet, Pin Functions table (p4) + Layout Guidelines (p15, sec 10.1) + Power Dissipation (p16, sec 10.4) + Input/Output Capacitor Requirements (p13, sec 8.2.2.1).",
+  "name": "TLV70033 LDO linear regulator (TLV700 family)",
+  "part_match": { "value_regex": "TLV700?33" },
+  "_provenance": {
+    "datasheet_pdf": "tests/datasets/hand_authored_references/tlv70033/datasheet.pdf (= tests/datasets/phase_11/tier_a_canonical/tlv70033_sot23/datasheet.pdf), TLV700 series, SLVSA00E Rev E",
+    "pinout": "p4 'Pin Functions' table, DDC [SOT] 5-PIN column (Top View): IN=1 (input; 'A small, 1-uF ceramic capacitor is recommended from this pin to ground to assure stability'), GND=2 (ground), EN=3 (enable; 'Driving EN over 0.9 V turns on the regulator'), NC=4 ('No connection. This pin can be tied to ground to improve thermal dissipation.'), OUT=5 (output; 'A small, 1-uF ceramic capacitor is needed from this pin to ground to assure stability'). Seed pinmap VERIFIED against the table.",
+    "cap_proximity": "p15 sec 10.1 Layout Guidelines: 'Input and output capacitors should be placed as close to the device pins as possible.' — the dominant placement rule (cap-stability), drives the tight max_dist_mm on both caps.",
+    "output_cap_stability": "p4 Pin Functions (OUT) + p13 sec 8.2.2.1: 'A small, 1-uF ceramic capacitor is needed from this pin to ground to assure stability' / 'stable with an effective capacitance of 0.1 uF or larger at the output'. The Cout is part of the device's frequency compensation, so its proximity is stability-critical (not mere decoupling). TI recommends 1-uF X5R/X7R ceramic.",
+    "input_cap": "p13-14 sec 8.2.2.1: 'an input capacitor is not required for stability, [but] it is good analog design practice to connect a 0.1-uF to 1-uF, low ESR capacitor across the IN pin and GND ... improves transient response, noise rejection, and ripple rejection.' (Plus p4 Pin Functions IN: '1-uF ceramic ... to assure stability'.) Cin close to IN+GND.",
+    "ground_connection": "p15 sec 10.1: 'the ground connection for the output capacitor should be connected directly to the GND pin of the device.' — drives Cout gnd_stitch / direct-to-GND-pin return.",
+    "separate_ground_planes_FIGURE_NOT_ASSERTED": "p15 sec 10.1: 'TI recommends designing the printed-circuit-boards with separate ground planes for VIN and VOUT, with the ground plane connected only at the GND pin of the device.' — NOT asserted as a recipe field: this is an AC-performance (PSRR/noise) split-ground refinement shown in Fig 24/25, and the figure (p15) renders as an image with no extractable land geometry. The corpus single-GND scaffold and a star-point at the GND pin (the 'connected only at the GND pin' rule) are captured in _notes instead of a 'split'/'slot' PourSpec, which would over-claim a two-plane geometry the text describes only qualitatively for a tiny 2-layer board.",
+    "thermal_MARGINAL": "p16 sec 10.4 Power Dissipation: 'The PCB area around the device that is free of other components moves the heat from the device to the ambient air ... The addition of plated through-holes to heat-dissipating layers also improves heatsink effectiveness.' + p4 Pin Functions (NC): 'This pin can be tied to ground to improve thermal dissipation.' Thermal metrics p5: RthJA(DDC)=235.9 C/W. These are SOFT/OPTIONAL — NO exposed thermal pad on SOT-23-5, so the THERMAL-VIA gate (gate C exposed-pad x gate D dissipation) is MARGINAL/OFF, unlike AMS1117 (1.2 W through a VOUT tab). No 'local_power_pours'/thermal field asserted."
+  },
+  "pin_map": {
+    "IN": "1",
+    "GND": "2",
+    "EN": "3",
+    "NC": "4",
+    "OUT": "5"
+  },
+  "companions": [
+    { "net_role": "IN",  "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "OUT", "role": "output",   "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "EN",  "role": "pullup",   "side": "near", "max_dist_mm": 2.0, "side_hint": "N" }
+  ],
+  "wide_nets": [
+    { "net_role": "IN",  "inner_layer": false, "width_mm": 0.4 },
+    { "net_role": "OUT", "inner_layer": false, "width_mm": 0.4 }
+  ],
+  "pours": [
+    { "net_role": "GND", "layers": ["B.Cu"] }
+  ],
+  "_notes": {
+    "NC_pin_handling": "Pin 4 is N/C — 'No connection. This pin can be tied to ground to improve thermal dissipation.' (p4). TRAP: it is NOT a functional net. In the scaffold spec NC (pin 4) is tied to GND (the datasheet's recommended option, which also gives the SOT-23-5 a small extra copper anchor) — but it carries no signal and the recipe does NOT add a companion for it. A spec that leaves NC floating is equally valid per the datasheet. Either way, do not route NC as a power/signal net.",
+    "cap_stability_dominates": "Unlike a switcher, the layout-critical concern is NOT a hot loop but CAP STABILITY: both the 1-uF input and 1-uF output ceramics are part of keeping the regulator stable (the OUT cap is its frequency compensation, p13). 'Input and output capacitors should be placed as close to the device pins as possible' (p15) — hence the tight 1.0 mm max_dist on both caps and the 'output cap GND directly to the GND pin' return (p15).",
+    "thermal_marginal": "MARGINAL (contrast AMS1117). SOT-23-5 (DDC) has NO exposed thermal pad → the thermal-via field's gate C (exposed pad) is OFF; max dissipation is small (Vin<=5.5 V, Iout<=200 mA, PD=(Vin-Vout)*Iout) and RthJA=235.9 C/W relies on free board area, not a tab. The datasheet's thermal advice is soft: 'plated through-holes ... improves heatsink effectiveness' (p16) and the optional NC->GND tie (p4). No thermal-via field / local_power_pour is asserted; capture as a marginal note. This is precisely the loop-OFF, thermal-MARGINAL corner that broadens dissipation coverage beyond AMS1117's loop-OFF, thermal-ON tab.",
+    "no_hot_loop": "No 'hot_loop': an LDO has NO switching commutation node. The loop-reduction under-IC via field (gate B = commutation loop) is correctly N/A here, same as AMS1117 — this absence is intentional.",
+    "separate_ground_planes": "p15 recommends separate VIN/VOUT ground planes joined only at the GND pin for AC performance (PSRR/noise). NOT realized as a 'split'/'slot' PourSpec — the figure has no extractable geometry and a two-plane split over-claims for a tiny 2-layer handheld board. The single B.Cu GND pour + the 'Cout GND directly to the GND pin' star-point (gnd_stitch) approximate the intent; a precision split-ground variant is a follow-up.",
+    "EN_companion": "EN (pin 3) is an active enable — 'Driving EN over 0.9 V turns on the regulator' (p4/p6). The typical-app circuit ties EN to IN (always-on); a pull-up resistor to IN is the common board realization. Captured as a 'pullup' companion (R, max_dist 2.0). A spec may instead hard-tie EN to the IN net (no resistor); then the EN companion simply doesn't bind (no R on the EN net) and the bind is still clean for the rest."
+  },
+  "layout_considerations": [
+    { "type": "decouple", "net_role": "IN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "OUT", "role": "output", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "path_short", "nets": ["IN", "OUT"], "derived": "wide_nets" },
+    { "type": "plane", "net": "GND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

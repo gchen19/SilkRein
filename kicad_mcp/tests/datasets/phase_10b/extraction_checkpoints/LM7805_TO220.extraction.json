@@ -1,0 +1,98 @@
+{
+  "ok": true,
+  "pdf_path": "<home>/SilkRoute/kicad_mcp/tests/datasets/phase_10b/tier1_through_hole/LM7805_TO220/datasheet.pdf",
+  "error": null,
+  "input_tokens": 37918,
+  "output_tokens": 1949,
+  "cache_read_tokens": 5237,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 20.42,
+  "model": "claude-opus-5-5",
+  "extraction": {
+    "part_number": "LM7805",
+    "package_family": "TO-263-3",
+    "pin_count": 3,
+    "body_mm": {
+      "width": 8.64,
+      "length": 10.16,
+      "height": 4.545
+    },
+    "pitch_mm": 2.54,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          -6.545,
+          -2.54
+        ],
+        "size_mm": [
+          2.16,
+          1.07
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          -6.545,
+          0.0
+        ],
+        "size_mm": [
+          2.16,
+          1.07
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          -6.545,
+          2.54
+        ],
+        "size_mm": [
+          2.16,
+          1.07
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      }
+    ],
+    "exposed_pad": {
+      "size_mm": [
+        6.99,
+        10.8
+      ],
+      "position_mm": [
+        4.13,
+        0.0
+      ],
+      "thermal_via_recommended": null
+    },
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "INPUT",
+        "function": "power_in",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": "GND",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "3",
+        "name": "OUTPUT",
+        "function": "power_out",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 10,
+    "overall_confidence": "high",
+    "notes": "LM7805 is offered in TO-220 (NDE, through-hole, no land pattern given), DDPAK/TO-263 (KTT, LM7805S/SX) and SOT-223 (DCY, LM7805MP). Extracted the KTT TO-263 example board layout. Origin placed at center of overall land-pattern extent (pin pad outer edge to tab pad edge = 15.25 mm); pin pad centers 14.17 mm from tab pad outer edge. Tab pad (pin 4, GND) is notched: 6.99 mm overall in X, 8.33 mm tall for the inner 5.08 mm and 10.8 mm tall for the outer 1.91 mm; reported as bounding box 6.99 x 10.8. Pad corner radius 0.05 mm."
+  }
+}

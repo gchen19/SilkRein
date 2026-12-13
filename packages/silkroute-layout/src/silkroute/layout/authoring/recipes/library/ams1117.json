@@ -1,0 +1,41 @@
+{
+  "_status": "DRAFT 2026-06-16 — provenance captured from datasheet; recipe transcribed; NO gold board / test fixture / footprint yet. For review. See design/datasheet_corpus_expansion_2026-06-16.md.",
+  "_comment": "AMS1117(-3.3) — 1-A LDO linear regulator, SOT-223 with a heat-dissipating tab (pin 2 / VOUT). Added as the LDO problem example: a NON-switching power component. It ISOLATES the thermal-via intent from the loop-via intent — an LDO has NO switching commutation loop (so the loop-reduction under-IC field is correctly EXCLUDED), but DOES dissipate real power (up to 1.2 W) through its tab, so the tab→copper-area + thermal vias ARE warranted (THERMAL). This is the part that proves the gating must split loop-via from thermal-via. Provenance: AMS1117 datasheet, Pin Connections §1 (p1) + Applications/Thermal §§ (p4-p5).",
+  "name": "AMS1117 LDO linear regulator",
+  "tight_decaps": true,
+  "part_match": { "value_regex": "AMS1117" },
+  "_provenance": {
+    "datasheet_pdf": "tests/datasets/hand_authored_references/ams1117/datasheet.pdf (= tests/datasets/phase_11/tier_a_canonical/ams1117_33_sot223/datasheet.pdf), AMS1117 series",
+    "pinout": "p1 'PIN CONNECTIONS / 3 PIN FIXED': 1=Ground (Adjust on adj. version), 2=Output (also the TAB), 3=Input. SOT-223 tab is electrically pin 2 (VOUT).",
+    "output_cap": "p4: '22 uF solid tantalum on the output will ensure stability' — 'an output capacitor as part of the device frequency compensation' → Cout close to VOUT, stability-critical (NOT just decoupling)",
+    "input_cap": "general LDO practice + p4 stability discussion: input cap close to VIN",
+    "thermal_tab": "p5: 'The heat dissipation capability of the PC board and its copper traces is used as a heat sink for the device. The thermal resistance from the junction to the tab for the AMS1117 is 15 C/W.' + p2: 'With package soldering to copper area over backside ground plane or internal power plane, theta-JA can vary' — the VOUT tab → large copper area is the THERMAL path (no switching loop exists)",
+    "dissipation": "p3 Note 2: 'maximum power dissipation of 1.2 W for SOT-223' — real heat, so the thermal copper/vias matter (vs a low-power LDO)"
+  },
+  "pin_map": {
+    "VIN": "3",
+    "VOUT": "2",
+    "GND": "1"
+  },
+  "companions": [
+    { "net_role": "VIN",  "role": "decouple", "side": "near", "max_dist_mm": 1.5, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "VOUT", "role": "output",   "side": "near", "max_dist_mm": 1.5, "gnd_stitch": true, "side_hint": "E" }
+  ],
+  "wide_nets": [
+    { "net_role": "VIN",  "inner_layer": false, "width_mm": 0.5 },
+    { "net_role": "VOUT", "inner_layer": false, "width_mm": 0.5 }
+  ],
+  "pours": [
+    { "net_role": "GND", "layers": ["B.Cu"] }
+  ],
+  "_no_hot_loop_note": "No 'hot_loop': an LDO has NO switching commutation loop. The loop-minimization archetype is N/A — and so is the loop-reduction under-IC via field (gate B = commutation-loop FAILS). This absence is INTENTIONAL and is the point of the fixture: the gating must NOT fire the loop field here.",
+  "_thermal_note": "PROPOSED (corpus expansion §thermal-gate): VOUT is the SOT-223 TAB and the part dissipates up to 1.2 W → the THERMAL-via intent fires (exposed tab × dissipation), independent of the loop gate. The tab sinks into a VOUT copper area (local_power_pour) over the B.Cu GND/heat-sink plane. There is NO inner plane and NO commutation loop, so the LOOP-via gate stays OFF — exactly the loop-vs-thermal separation. See design/strategic_via_stamping_scoping_2026-06-16.md §1b.",
+  "local_power_pours": ["VOUT"],
+  "_layout_considerations_note": "The LDO layout rules made machine-scorable (score_layout_considerations). An LDO has NO switching commutation loop and NO switching node — so loop_min and node_min are intentionally ABSENT (the point of the LDO fixture: the taxonomy covers a non-switcher). decouple = input + output (the output cap is stability-critical, p4). path_short = the VIN/VOUT thermal-tab power paths. plane (B.Cu heat-sink) is copper-tier (N/A on the placement-only gold). Validated: the hand gold scores placement_mean≈0.999.",
+  "layout_considerations": [
+    { "rule": 1, "type": "decouple",   "net_role": "VIN", "role": "decouple", "max_dist_mm": 1.5, "cite": "LDO practice / p4 stability — input cap close to VIN" },
+    { "rule": 2, "type": "decouple",   "net_role": "VOUT", "role": "output", "max_dist_mm": 1.5, "cite": "p4 — 22µF output cap is part of the frequency compensation, close to VOUT" },
+    { "rule": 3, "type": "path_short", "nets": ["VIN", "VOUT"], "cite": "p5 — wide VOUT-tab copper as the heat-sink/conduction path, short input/output paths" },
+    { "rule": 4, "type": "plane",      "net": "GND", "cite": "p2/p5 — backside ground/heat-sink plane (theta-JA)" }
+  ]
+}

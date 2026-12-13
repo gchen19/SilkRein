@@ -1,0 +1,632 @@
+{
+  "ok": true,
+  "error": null,
+  "model": "claude-opus-5-5",
+  "changed_fields": [],
+  "claimed_changes": [],
+  "notes": "Body 14 x 14 mm confirmed against the cover page (page 1: 'LQFP100 (14 x 14 mm)'). Body height, pitch_mm (0.5) and all pad geometry could not be verified: the supplied pages (cover, contents, revision history, legal notice) contain no LQFP100 mechanical data table or recommended footprint. The 0.5 mm pitch is not contradicted by anything printed, so it was left as-is but remains unverified. The pads list is empty, so no copper can be generated from this extraction; the LQFP100 package information section of DS8626 (section 7) is needed to fill it in.",
+  "input_tokens": 48345,
+  "output_tokens": 3595,
+  "cache_read_tokens": 5128,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 27.11,
+  "extraction": {
+    "part_number": "STM32F407VET6",
+    "package_family": "LQFP-100",
+    "pin_count": 100,
+    "body_mm": {
+      "width": 14.0,
+      "length": 14.0,
+      "height": null
+    },
+    "pitch_mm": 0.5,
+    "pads": [],
+    "exposed_pad": null,
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "3",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "4",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "5",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "6",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "7",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "8",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "9",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "10",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "11",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "12",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "13",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "14",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "15",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "16",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "17",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "18",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "19",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "20",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "21",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "22",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "23",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "24",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "25",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "26",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "27",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "28",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "29",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "30",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "31",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "32",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "33",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "34",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "35",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "36",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "37",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "38",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "39",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "40",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "41",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "42",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "43",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "44",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "45",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "46",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "47",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "48",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "49",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "50",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "51",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "52",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "53",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "54",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "55",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "56",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "57",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "58",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "59",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "60",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "61",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "62",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "63",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "64",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "65",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "66",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "67",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "68",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "69",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "70",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "71",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "72",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "73",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "74",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "75",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "76",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "77",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "78",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "79",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "80",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "81",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "82",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "83",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "84",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "85",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "86",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "87",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "88",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "89",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "90",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "91",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "92",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "93",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "94",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "95",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "96",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "97",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "98",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "99",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "100",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 1,
+    "overall_confidence": "low",
+    "notes": "The provided PDF excerpt contains only the cover, table of contents, and revision history pages; the pinout/pin definition tables (section 4) and the LQFP100 package outline / recommended footprint (section 7) are not included. STM32F407VET6 is the LQFP100 variant ('V' = 100 pins); the body size of 14 x 14 mm is taken from the cover page. The 0.5 mm pitch is the standard JEDEC value for a 14 x 14 mm LQFP100 and is not printed in the supplied pages. Pad geometry was therefore omitted rather than guessed. All pins are left unclassified because the pin description table is absent from the supplied pages. Obtain the full DS8626 section 7 (LQFP100 recommended footprint) to populate the pads."
+  }
+}

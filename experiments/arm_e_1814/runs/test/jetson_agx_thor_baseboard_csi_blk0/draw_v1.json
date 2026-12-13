@@ -1,0 +1,16 @@
+{"roles": {"C155": "filter"},
+ "draw": [
+  {"anchor": "U43.20", "chain": [{"series": "R162", "gap_mm": 7.62}, {"label": true}]},
+  {"anchor": "U43.19", "chain": [{"series": "R163", "gap_mm": 7.62}, {"label": true}]},
+  {"anchor": "U43.21", "chain": [{"gap_mm": 5.08}, {"shunt_down": "C155"}]},
+  {"anchor": "U43.24", "chain": [{"gap_mm": 7.62}, {"shunt_up": "R167"}]},
+  {"anchor": "U43.22", "chain": [{"gap_mm": 15.24}, {"branch": [[{"shunt_up": "R159"}], [{"shunt_down": "R160"}]]}]},
+  {"place": "TP21", "relative_to": "U43", "side": "right", "gap_mm": 12.7, "align": "pin:U43.10=TP21.1"},
+  {"place": "TP22", "relative_to": "U43", "side": "right", "gap_mm": 12.7, "align": "pin:U43.11=TP22.1"},
+  {"place": "TP23", "relative_to": "U43", "side": "right", "gap_mm": 12.7, "align": "pin:U43.12=TP23.1"},
+  {"place": "TP24", "relative_to": "U43", "side": "right", "gap_mm": 12.7, "align": "pin:U43.13=TP24.1"},
+  {"place": "TP25", "relative_to": "U43", "side": "right", "gap_mm": 12.7, "align": "pin:U43.14=TP25.1"},
+  {"place": "TP26", "relative_to": "U43", "side": "right", "gap_mm": 12.7, "align": "pin:U43.15=TP26.1"},
+  {"place": "TP27", "relative_to": "U43", "side": "right", "gap_mm": 12.7, "align": "pin:U43.16=TP27.1"},
+  {"place": "TP28", "relative_to": "U43", "side": "right", "gap_mm": 12.7, "align": "pin:U43.17=TP28.1"}
+ ]}

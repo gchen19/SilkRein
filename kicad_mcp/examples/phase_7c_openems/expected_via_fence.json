@@ -1,0 +1,92 @@
+{
+  "structure": "grounded plane-pair cavity with a \u03bb/10 perimeter GND via fence",
+  "model": "open-edge (magnetic wall) baseline modes + edge fence that shifts/damps them toward electric-wall behaviour",
+  "inputs": {
+    "eps_r": 4.4,
+    "dielectric_height_mm": 0.2,
+    "copper_thickness_mm": 0.035,
+    "plate_lx_mm": 50.0,
+    "plate_ly_mm": 30.0,
+    "plate_area_mm2": 1500.0,
+    "fence_net": "GND",
+    "port_reference_ohm": 50.0
+  },
+  "fence": {
+    "pitch_mm": 4.0,
+    "inset_mm": 1.0,
+    "via_size_mm": 0.6,
+    "via_drill_mm": 0.3,
+    "via_count": 38,
+    "f_ref_hz": 3000000000.0,
+    "lambda_g_at_f_ref_mm": 47.6401,
+    "pitch_over_lambda": 0.084,
+    "design_rule": "pitch \u2264 \u03bb_g/10 at f_ref for the ring to act as a wall"
+  },
+  "baseline_open_cavity": {
+    "cavity_modes": [
+      {
+        "m": 1,
+        "n": 0,
+        "f_hz": 1429204466.2049022,
+        "f_ghz": 1.4292
+      },
+      {
+        "m": 0,
+        "n": 1,
+        "f_hz": 2382007443.674837,
+        "f_ghz": 2.382
+      },
+      {
+        "m": 1,
+        "n": 1,
+        "f_hz": 2777874163.4462805,
+        "f_ghz": 2.7779
+      },
+      {
+        "m": 2,
+        "n": 0,
+        "f_hz": 2858408932.4098043,
+        "f_ghz": 2.8584
+      },
+      {
+        "m": 2,
+        "n": 1,
+        "f_hz": 3720814572.993727,
+        "f_ghz": 3.7208
+      },
+      {
+        "m": 0,
+        "n": 2,
+        "f_hz": 4764014887.349674,
+        "f_ghz": 4.764
+      },
+      {
+        "m": 1,
+        "n": 2,
+        "f_hz": 4973777563.694357,
+        "f_ghz": 4.9738
+      },
+      {
+        "m": 2,
+        "n": 2,
+        "f_hz": 5555748326.892561,
+        "f_ghz": 5.5557
+      }
+    ],
+    "mode_formula": "f_mn = (c / (2*sqrt(eps_r))) * hypot(m/Lx, n/Ly)",
+    "note": "the UNFENCED open-edge modes \u2014 the FDTD fenced result is graded against these (shift up + Q reduction), not a new closed form"
+  },
+  "fdtd_port": {
+    "at_mm": [
+      8.333333333333334,
+      5.0
+    ],
+    "signal_layer": "F.Cu",
+    "ref_layer": "B.Cu",
+    "kind": "single vertical lumped port between the plates"
+  },
+  "pass_criteria": {
+    "study_status": "not yet run \u2014 see #91 / verdict doc",
+    "note": "PRIMARY: the fenced FDTD |Z_in(f)| edge-mode peaks shift upward and/or lose Q (broaden) vs baseline_open_cavity \u2014 the fence suppresses the edge modes; validates the \u03bb/10 design rule. Compare fenced-vs-baseline, no closed-form fenced answer. Requires a quiet box (see operational notes)."
+  }
+}

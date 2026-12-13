@@ -1,0 +1,121 @@
+{
+  "_comment": "WHEATSTONE BRIDGE, SIGNAL-EXCITED (#349's exact reproduction spec). Four 1k arms in a closed 4-cycle over four nets: excitation pair EXC+/EXC- and output taps BR+/BR-, i.e. two parallel voltage dividers between the excitation rails. J3 breaks all four out to a header, so every bridge net carries a foreign pin the motif must carry by LABEL, not by a wire to wherever the solver put J3. This is the variant #349 measured falling entirely to the generic Layer-1 fallback with a LETHAL wire_on_body, and the only variant the motif poses (the rail-excited twin is already clean via the lane_arbiter lever - see wheatstone_bridge_rail).",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "Rw1",
+      "value": "1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bridge",
+      "sheet": "main",
+      "purpose": "upper arm, left leg (excitation+ -> BR+)."
+    },
+    {
+      "ref": "Rw2",
+      "value": "1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bridge",
+      "sheet": "main",
+      "purpose": "lower arm, left leg (BR+ -> excitation-)."
+    },
+    {
+      "ref": "Rw3",
+      "value": "1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bridge",
+      "sheet": "main",
+      "purpose": "upper arm, right leg (excitation+ -> BR-)."
+    },
+    {
+      "ref": "Rw4",
+      "value": "1k",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "bridge",
+      "sheet": "main",
+      "purpose": "lower arm, right leg (BR- -> excitation-)."
+    },
+    {
+      "ref": "J3",
+      "value": "BRIDGE_4",
+      "symbol": "Connector_Generic:Conn_01x04",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+      "subsystem": "bridge",
+      "sheet": "main",
+      "purpose": "bridge breakout header (EXC+/EXC-/BR+/BR-)."
+    }
+  ],
+  "nets": [
+    {
+      "name": "EXC+",
+      "nodes": [
+        [
+          "Rw1",
+          "1"
+        ],
+        [
+          "Rw3",
+          "1"
+        ],
+        [
+          "J3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "EXC-",
+      "nodes": [
+        [
+          "Rw2",
+          "2"
+        ],
+        [
+          "Rw4",
+          "2"
+        ],
+        [
+          "J3",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "BR+",
+      "nodes": [
+        [
+          "Rw1",
+          "2"
+        ],
+        [
+          "Rw2",
+          "1"
+        ],
+        [
+          "J3",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "BR-",
+      "nodes": [
+        [
+          "Rw3",
+          "2"
+        ],
+        [
+          "Rw4",
+          "1"
+        ],
+        [
+          "J3",
+          "4"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+ "ok": true,
+ "pcb": "tools_2/final/rp2040_min.kicad_pcb",
+ "legal": true,
+ "errors": 0,
+ "warnings": 0,
+ "counts": {
+  "courtyard_overlaps": 0,
+  "pad_conflicts": 0,
+  "outside_outline": 0,
+  "pth_in_courtyard": 0,
+  "drc_errors": 0
+ },
+ "parts": 40,
+ "pads": 208,
+ "outline_mm": [
+  0.0,
+  0.0,
+  64.0,
+  36.0
+ ],
+ "courtyard_overlaps": [],
+ "pad_conflicts": [],
+ "outside_outline": [],
+ "outline_box": "catalog",
+ "pth_in_courtyard": [],
+ "drc": {
+  "ran": true,
+  "rules": "project",
+  "errors": 0,
+  "by_kind": {},
+  "listed_above": 0,
+  "items": []
+ },
+ "ratsnest": {
+  "crossings": 67,
+  "length_mm": 950.1,
+  "excluded_nets": [
+   "GND"
+  ],
+  "parts": 40,
+  "warn_above_crossings": 200,
+  "warning": false,
+  "ranking_signal": false
+ },
+ "unchecked": []
+}

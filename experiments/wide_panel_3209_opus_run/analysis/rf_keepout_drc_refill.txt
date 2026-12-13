@@ -1,0 +1,2 @@
+tag_pcb_antenna.keepout refill: {'lib_footprint_mismatch': 1, 'silk_overlap': 4}  no-refill: {'items_not_allowed': 2, 'lib_footprint_mismatch': 1, 'silk_overlap': 4}
+tag_pcb_antenna.keepout.fenced_tight refill: {'lib_footprint_mismatch': 1, 'silk_overlap': 4}  no-refill: {'items_not_allowed': 2, 'lib_footprint_mismatch': 1, 'silk_overlap': 4}

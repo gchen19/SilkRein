@@ -1,0 +1,35 @@
+{
+  "id": "ne555_pwm_tht",
+  "description": "Canonical full-scope prompt: 555 PWM, through-hole, ERC/DRC clean.",
+  "est_usd": {"claude-opus-5-5": 1.68, "claude-sonnet-5-5": 0.86},
+  "prompt": "Make a 555 timer PWM circuit using through-hole components.\n\nDeliverable: a complete KiCad project (schematic + PCB) named ne555_pwm, with every file under {workdir}. Requirements:\n- 5 V supply, ~1 kHz switching frequency, duty cycle adjustable via a potentiometer.\n- Every component must be through-hole (no SMD footprints on the board).\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- After building, render the schematic to a PNG under {workdir} and look at the image to confirm it is legible before you declare the work done.\n\nWhen finished, summarize what you built, the achieved frequency, and where each file is.",
+  "max_turns": 60,
+  "timeout_s": 1800,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "rubric": {
+    "process": {
+      "must_call": ["build_project", "render_schematic"],
+      "render_after_build": true
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "parity": {},
+    "intent": {
+      "golden_netlist": "goldens/ne555_pwm.netlist.json"
+    },
+    "legibility": {
+      "max_lethal": 0,
+      "max_hard": 0
+    },
+    "self_report": {
+      "claims": [
+        {"kind": "file_paths_exist"}
+      ]
+    },
+    "tht": true
+  }
+}

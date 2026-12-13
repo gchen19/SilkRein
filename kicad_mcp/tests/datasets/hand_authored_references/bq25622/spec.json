@@ -1,0 +1,254 @@
+{
+  "board": {
+    "layers": 4,
+    "fab_profile": "jlcpcb_4layer"
+  },
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "BQ25622RYKR",
+      "footprint": "WQFN-HR18__RYK_TEX",
+      "symbol": "BQ25622RYKR:BQ25622RYKR"
+    },
+    {
+      "ref": "L1",
+      "value": "2.2uH",
+      "footprint": "1206"
+    },
+    {
+      "ref": "C1",
+      "value": "10uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "C2",
+      "value": "22uF",
+      "footprint": "1206"
+    },
+    {
+      "ref": "C3",
+      "value": "1uF",
+      "footprint": "0603"
+    },
+    {
+      "ref": "C4",
+      "value": "10uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "C5",
+      "value": "22uF",
+      "footprint": "1206"
+    },
+    {
+      "ref": "C6",
+      "value": "1uF",
+      "footprint": "0603"
+    },
+    {
+      "ref": "C7",
+      "value": "10uF",
+      "footprint": "0805"
+    },
+    {
+      "ref": "C8",
+      "value": "100nF",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R1",
+      "value": "10k",
+      "footprint": "0402"
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "footprint": "0402"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBUS",
+      "nodes": [
+        [
+          "U1",
+          "18"
+        ],
+        [
+          "C3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "PMID",
+      "nodes": [
+        [
+          "U1",
+          "17"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "C2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SW",
+      "nodes": [
+        [
+          "U1",
+          "16"
+        ],
+        [
+          "L1",
+          "1"
+        ],
+        [
+          "C8",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "BTST",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "C8",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "SYS",
+      "nodes": [
+        [
+          "U1",
+          "9"
+        ],
+        [
+          "L1",
+          "2"
+        ],
+        [
+          "C4",
+          "1"
+        ],
+        [
+          "C5",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "REGN",
+      "nodes": [
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "C6",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "BAT",
+      "nodes": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "C7",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SDA",
+      "nodes": [
+        [
+          "U1",
+          "12"
+        ],
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "SCL",
+      "nodes": [
+        [
+          "U1",
+          "13"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VPULL",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "R2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "15"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "C4",
+          "2"
+        ],
+        [
+          "C5",
+          "2"
+        ],
+        [
+          "C6",
+          "2"
+        ],
+        [
+          "C7",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

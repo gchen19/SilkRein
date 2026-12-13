@@ -1,0 +1,111 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-09-29T13:03:46",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/ed24acb9-56bf-5f23-a70a-05beded77ecc",
+            "violations": [
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol C27 Pin 1 [1, Input, Line]",
+                            "pos": {
+                                "x": 0.7493,
+                                "y": 0.9652
+                            },
+                            "uuid": "eac08421-1edd-5031-b203-b9e50d98ed07"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                },
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol R72 Pin 2 [2, Input, Line]",
+                            "pos": {
+                                "x": 0.9017,
+                                "y": 0.889
+                            },
+                            "uuid": "85d4bcec-7dd2-5bdd-95e5-89c522745b94"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                },
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol C28 Pin 2 [2, Unspecified, Line]",
+                            "pos": {
+                                "x": 1.397,
+                                "y": 1.397
+                            },
+                            "uuid": "795805c0-8851-5e5e-91fb-9f20b1e15037"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                },
+                {
+                    "description": "Input pin not driven by any Output pins",
+                    "items": [
+                        {
+                            "description": "Symbol C43 Pin 2 [2, Input, Line]",
+                            "pos": {
+                                "x": 2.0193,
+                                "y": 0.9525
+                            },
+                            "uuid": "3eed4e9f-43d0-5bbc-8473-822e985aaa61"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_driven"
+                },
+                {
+                    "description": "Pin not connected",
+                    "items": [
+                        {
+                            "description": "Symbol C29 Pin 2 [2, Unspecified, Line]",
+                            "pos": {
+                                "x": 1.8034,
+                                "y": 1.397
+                            },
+                            "uuid": "731831b1-271f-5bb1-8cbf-f91ad2690f1d"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_not_connected"
+                }
+            ]
+        }
+    ],
+    "source": "one_air_max_solar_module_blk2.kicad_sch"
+}

@@ -1,0 +1,13 @@
+{
+ "model_id": "claude-opus-5-5",
+ "start_time": "2026-09-29T09:07:46-07:00",
+ "end_time": "2026-09-29T12:13:01-07:00",
+ "interruption": {
+  "what": "API rate limit interrupted the agent while it waited on the serialized Freerouting queue",
+  "approx_window": "~10:15 -> ~12:10 PDT",
+  "impact": "none on outputs; the queued route completed at 11:31 unattended; resumed to run final DRC/renders/notes"
+ },
+ "active_agent_minutes_approx": 75,
+ "route_wall_s": 36.4,
+ "route_queue_wait": "~80 min (8 queued jobs across arms)"
+}

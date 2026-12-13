@@ -1,0 +1,52 @@
+{
+ "run": "panel_fixes_rerun_3209/main/runs/20261204T154936Z/connector_elicited.t0/connector_elicited/20261204_174000Z_claude-opus-5-5_a60fee6ff_zxf4pca3",
+ "scenario": "connector_elicited",
+ "arm": "auto",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 212.6,
+   "eval_ok": true,
+   "eval_passes": 48,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 48,
+   "cpu_s": 139.3,
+   "wall_s": 139.5,
+   "load": 6.7
+  },
+  {
+   "n": 1,
+   "eval_s": 150.0,
+   "eval_ok": true,
+   "eval_passes": 48,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 48,
+   "cpu_s": 137.6,
+   "wall_s": 137.6,
+   "load": 6.4
+  },
+  {
+   "n": 2,
+   "eval_s": 131.7,
+   "eval_ok": true,
+   "eval_passes": 35,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 35,
+   "cpu_s": 113.1,
+   "wall_s": 113.1,
+   "load": 6.2
+  }
+ ]
+}

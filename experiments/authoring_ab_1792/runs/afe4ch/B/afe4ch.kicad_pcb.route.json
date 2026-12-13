@@ -1,0 +1,53 @@
+{
+ "ok": false,
+ "engine": "best",
+ "engine_chosen": null,
+ "engines": {
+  "freerouting": {
+   "m5_key": null,
+   "fab_veto": false,
+   "skipped": false,
+   "ok": false,
+   "stage": "export_dsn",
+   "reason": null,
+   "unconnected": null,
+   "drc_errors": null,
+   "drc_errors_by_type": null,
+   "vias": null,
+   "track_mm": null,
+   "route_secs": 1.6
+  },
+  "krt": {
+   "m5_key": null,
+   "fab_veto": false,
+   "skipped": false,
+   "ok": false,
+   "stage": null,
+   "reason": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/scratch'",
+   "unconnected": null,
+   "drc_errors": null,
+   "drc_errors_by_type": null,
+   "vias": null,
+   "track_mm": null,
+   "route_secs": null
+  },
+  "krt_then_fr": {
+   "m5_key": null,
+   "fab_veto": false,
+   "skipped": true,
+   "ok": false,
+   "stage": "fr_unfit_for_locked_copper",
+   "reason": "Freerouting 2.2.4 recurses forever in PolylineTrace.combine on a DSN with existing (fixed) wiring \u2014 upstream freerouting#759, fixed in 2.3.0 (freerouting#764). Point FREEROUTING_JAR at a 2.3.0+ jar for this arm.",
+   "unconnected": null,
+   "drc_errors": null,
+   "drc_errors_by_type": null,
+   "vias": null,
+   "track_mm": null,
+   "route_secs": null
+  }
+ },
+ "pcb_in": "/tmp/scratch",
+ "reason": "no engine produced a graded board: freerouting: None; krt: FileNotFoundError: [Errno 2] No such file or directory: '/tmp/scratch'; krt_then_fr: Freerouting 2.2.4 recurses forever in PolylineTrace.combine on a DSN with existing (fixed) wiring \u2014 upstream freerouting#759, fixed in 2.3.0 (freerouting#764). Point FREEROUTING_JAR at a 2.3.0+ jar for this arm.",
+ "_wall_s": 2.2,
+ "_waited_for_foreign_fr_s": 0
+}

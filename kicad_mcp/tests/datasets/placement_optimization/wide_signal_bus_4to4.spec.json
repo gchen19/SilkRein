@@ -1,0 +1,13 @@
+{
+  "_comment": "Toy D2 — two SOIC-8 chips facing each other across a 4-wire bus (U1 pins 5-8 ↔ U2 pins 1-4, paired in matched order). Initial spec places U2 ~10 mm below U1's y-coord so each bus wire emerges as an L-shape (horizontal stub from each pin, then a vertical segment, then a second horizontal stub). The optimizer should pull U2 up to y-align with U1, collapsing the bus to 4 straight parallel horizontal wires (no vertical legs). Expected: total wire mm drops ≥10% (the vertical legs disappear), ERC clean.",
+  "parts": [
+    { "ref": "U1", "value": "BUS_L", "footprint": "SOIC-8", "at_mm": [76.20, 76.20] },
+    { "ref": "U2", "value": "BUS_R", "footprint": "SOIC-8", "at_mm": [127.00, 86.36] }
+  ],
+  "nets": [
+    { "name": "BUS0", "nodes": [["U1", "8"], ["U2", "1"]] },
+    { "name": "BUS1", "nodes": [["U1", "7"], ["U2", "2"]] },
+    { "name": "BUS2", "nodes": [["U1", "6"], ["U2", "3"]] },
+    { "name": "BUS3", "nodes": [["U1", "5"], ["U2", "4"]] }
+  ]
+}

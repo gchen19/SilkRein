@@ -1,0 +1,641 @@
+{
+  "ok": true,
+  "error": null,
+  "model": "claude-opus-5-5",
+  "changed_fields": [],
+  "claimed_changes": [],
+  "notes": "All LQFP32 values confirmed against Figure 61 (PDF p.8, DS p.189) and Table 102 (PDF p.7): pad 0.50 x 1.20 mm, pitch 0.80, row centres (9.70+7.30)/4 = 4.25 mm, end pads at +/-2.8 mm (6.10 = 7x0.8 + 0.5), body D1/E1 7.00 mm, A max 1.60 mm. Pin-1 placement (top of left column, CCW) matches the Figure 60 top view. Could NOT verify the actual variant requested: STM32L412K8U is the UFQFPN32 (5x5 mm, 0.5 mm pitch, exposed pad) whose section 7.6 (DS p.184) is not in the supplied pages; this footprint is LQFP32 and must not be used for the U package without checking section 7.6.",
+  "input_tokens": 46312,
+  "output_tokens": 4097,
+  "cache_read_tokens": 5128,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 42.36,
+  "extraction": {
+    "part_number": "STM32L412K8U",
+    "package_family": "LQFP-32",
+    "pin_count": 32,
+    "body_mm": {
+      "width": 7.0,
+      "length": 7.0,
+      "height": 1.6
+    },
+    "pitch_mm": 0.8,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          -4.25,
+          -2.8
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          -4.25,
+          -2.0
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          -4.25,
+          -1.2
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "4",
+        "position_mm": [
+          -4.25,
+          -0.4
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "5",
+        "position_mm": [
+          -4.25,
+          0.4
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "6",
+        "position_mm": [
+          -4.25,
+          1.2
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "7",
+        "position_mm": [
+          -4.25,
+          2.0
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "8",
+        "position_mm": [
+          -4.25,
+          2.8
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "9",
+        "position_mm": [
+          -2.8,
+          4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "10",
+        "position_mm": [
+          -2.0,
+          4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "11",
+        "position_mm": [
+          -1.2,
+          4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "12",
+        "position_mm": [
+          -0.4,
+          4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "13",
+        "position_mm": [
+          0.4,
+          4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "14",
+        "position_mm": [
+          1.2,
+          4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "15",
+        "position_mm": [
+          2.0,
+          4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "16",
+        "position_mm": [
+          2.8,
+          4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "17",
+        "position_mm": [
+          4.25,
+          2.8
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "18",
+        "position_mm": [
+          4.25,
+          2.0
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "19",
+        "position_mm": [
+          4.25,
+          1.2
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "20",
+        "position_mm": [
+          4.25,
+          0.4
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "21",
+        "position_mm": [
+          4.25,
+          -0.4
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "22",
+        "position_mm": [
+          4.25,
+          -1.2
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "23",
+        "position_mm": [
+          4.25,
+          -2.0
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "24",
+        "position_mm": [
+          4.25,
+          -2.8
+        ],
+        "size_mm": [
+          1.2,
+          0.5
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "25",
+        "position_mm": [
+          2.8,
+          -4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "26",
+        "position_mm": [
+          2.0,
+          -4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "27",
+        "position_mm": [
+          1.2,
+          -4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "28",
+        "position_mm": [
+          0.4,
+          -4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "29",
+        "position_mm": [
+          -0.4,
+          -4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "30",
+        "position_mm": [
+          -1.2,
+          -4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "31",
+        "position_mm": [
+          -2.0,
+          -4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "32",
+        "position_mm": [
+          -2.8,
+          -4.25
+        ],
+        "size_mm": [
+          0.5,
+          1.2
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      }
+    ],
+    "exposed_pad": null,
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "3",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "4",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "5",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "6",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "7",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "8",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "9",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "10",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "11",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "12",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "13",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "14",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "15",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "16",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "17",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "18",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "19",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "20",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "21",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "22",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "23",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "24",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "25",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "26",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "27",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "28",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "29",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "30",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "31",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      },
+      {
+        "number": "32",
+        "name": null,
+        "function": "unclassified",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 8,
+    "overall_confidence": "low",
+    "notes": "PACKAGE MISMATCH WARNING: the ordering code STM32L412K8U ('U' = QFN) corresponds to UFQFPN32 (5x5 mm, 0.5 mm pitch, with exposed pad), but its package section (7.6, datasheet p.184) is not included in the provided pages. The only 32-pin land pattern available is the LQFP32 recommended footprint (Figure 61, DS p.189): pads 0.50 x 1.20 mm, 0.80 mm pitch, 9.70 mm outer / 7.30 mm inner pad span (pad row centers at +/-4.25 mm), 7x7 mm body (9x9 mm lead tip). The dimensions above are for LQFP32 and should NOT be used for the UFQFPN32 variant without verifying against section 7.6. Datasheet footprint drawing shows pin 1 at the bottom-left of the bottom row; pads were rotated into KiCad's standard orientation (pin 1 at top of left column, counter-clockwise numbering). Height given is max A=1.60 mm. Pin definition table (Table 14) not included, so all pins are unclassified."
+  }
+}

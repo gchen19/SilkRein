@@ -1,0 +1,114 @@
+=== buck_5v_2a  (20261204_125025Z_claude-opus-5-5_0a53dcb9e_zv35njxb)
+  harness.pass=True ungranted={} denied=[]
+  FAIL si
+     - via ampacity VOUT: actual={"current_a": 2.0, "worst": {"at_mm": [27.796, 9.509], "drill_mm": 0.4, "current_a": 2.0, "temp_rise_c": 34.8, "current_density_a_per_mm2": 59.917, "within_budg expected="within +20.0C rise"
+  calls=15 {'build_project': 2, 'check_placement': 2, 'render_pcb': 2, 'generate_part': 1, 'extract_layout_recipe': 1, 'describe_placement_context': 1, 'autoroute': 1, 'check_ampacity_tool': 1, 'report_board_craft': 1, 'sync_board_to_schematic': 1, 'verify': 1, 'render_schematic': 1}
+     err ('extract_layout_recipe', 'structured', 'no such PDF: /nonexistent.pdf')
+  seq: generate_part > extract_layout_recipe > describe_placement_context > build_project > check_placement > render_pcb > build_project > check_placement > autoroute > render_pcb > check_ampacity_tool > report_board_craft > sync_board_to_schematic > verify > render_schematic
+=== connector_constrained  (20261204_131356Z_claude-opus-5-5_0a53dcb9e_rzxd45_9)
+  harness.pass=True ungranted={} denied=[]
+  calls=13 {'build_project': 3, 'verify': 3, 'render_schematic': 2, 'server_info': 1, 'describe_placement_context': 1, 'autoroute': 1, 'sync_board_to_schematic': 1, 'render_pcb': 1}
+  seq: server_info > describe_placement_context > build_project > verify > build_project > render_schematic > verify > build_project > render_schematic > autoroute > sync_board_to_schematic > verify > render_pcb
+=== connector_elicited  (20261204_132547Z_claude-opus-5-5_0a53dcb9e_evsojz_5)
+  harness.pass=False ungranted={'mcp__harness__ask_user': 3} denied=[]
+  FAIL dialogue
+     - must_ask_topics: actual={"asked": ["connector_placement", "mounting", "size"], "missing": ["layers"]} expected=["connector_placement", "layers", "size"]
+  FAIL L4_legibility
+     - {"lex": [0, 5, 7, 7], "kinds": {"cosmetic:sub_threshold_graze": 7, "hard:label_on_connector_strip": 1, "hard:label_over_pin_text": 2, "hard:label_struck_by_own_wire": 2, "soft:label_over_pin_text": 4, "soft:pin_text_over_pin_text": 1, "soft:same_net_label_overlap": 2}}
+  calls=11 {'build_project': 3, 'verify': 2, 'render_schematic': 2, 'autoroute': 2, 'describe_circuit': 1, 'describe_placement_context': 1}
+  seq: describe_circuit > describe_placement_context > build_project > verify > render_schematic > build_project > build_project > render_schematic > autoroute > autoroute > verify
+=== enclosure_fit  (20261204_142255Z_claude-opus-5-5_0a53dcb9e_qqkeh4bg)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L1_electrical
+     - {"erc": {"errors": 0, "error_types": [], "warning_types": ["pin_to_pin"], "unexpected_warning_types": ["pin_to_pin"]}, "drc": {"violations": 0, "violation_types": [], "unconnected_items": 0}}
+  FAIL L4_legibility
+     - {"lex": [0, 1, 1, 3], "kinds": {"cosmetic:sub_threshold_graze": 3, "hard:power_glyph_into_own_pin": 1, "soft:label_over_pin_text": 1}}
+  calls=28 {'find_3d_model': 5, 'build_project': 3, 'check_enclosure_fit': 3, 'enclosure_to_board_outline': 2, 'describe_placement_context': 2, 'autoroute': 2, 'verify': 2, 'render_schematic': 2, 'move_symbol': 2, 'synthesize_from_template': 1, 'component_heights': 1, 'score_schematic': 1}
+     err ('enclosure_to_board_outline', 'raised', 'ValueError')
+     err ('describe_placement_context', 'structured', 'unspecified')
+     err ('move_symbol', 'structured', "no placed symbol '#PWR_VBUS'; refs on this sheet: C1, C2, C3, C4, J1, J2, R1, R2, R3, R4, U1, U2")
+  seq: enclosure_to_board_outline > find_3d_model > find_3d_model > find_3d_model > find_3d_model > find_3d_model > enclosure_to_board_outline > describe_placement_context > describe_placement_context > build_project > synthesize_from_template > build_project > check_enclosure_fit > build_project > check_enclosure_fit > autoroute > autoroute > verify > check_enclosure_fit > component_heights > render_schematic > score_schematic > move_symbol > refine_region > describe_schematic_region > move_symbol > render_schematic > verify
+=== fab_release_jlcpcb  (20261204_124039Z_claude-opus-5-5_0a53dcb9e_f_zcnb8c)
+  harness.pass=True ungranted={} denied=[]
+  calls=9 {'verify': 1, 'list_fab_profiles': 1, 'validate_against_fab': 1, 'export_fab_package': 1, 'diff_gerbers_vs_pcb': 1, 'inspect_gerbers': 1, 'render_gerbers': 1, 'quote_board': 1, 'compare_fab_quotes': 1}
+  seq: verify > list_fab_profiles > validate_against_fab > export_fab_package > diff_gerbers_vs_pcb > inspect_gerbers > render_gerbers > quote_board > compare_fab_quotes
+=== ldo_breakout  (20261204_124151Z_claude-opus-5-5_0a53dcb9e_mon3s8u3)
+  harness.pass=True ungranted={} denied=[]
+  calls=28 {'build_project': 4, 'render_pcb': 4, 'autoroute': 4, 'delete_tracks': 4, 'verify': 3, 'find_parts_all': 2, 'resolve_supply': 2, 'describe_circuit': 1, 'describe_placement_context': 1, 'check_placement': 1, 'route_through_waypoints': 1, 'render_schematic': 1}
+     err ('build_project', 'structured', 'unspecified')
+  seq: find_parts_all > find_parts_all > resolve_supply > resolve_supply > describe_circuit > build_project > build_project > verify > render_pcb > describe_placement_context > build_project > check_placement > autoroute > build_project > autoroute > render_pcb > delete_tracks > autoroute > autoroute > route_through_waypoints > verify > render_pcb > delete_tracks > delete_tracks > delete_tracks > verify > render_schematic > render_pcb
+=== mcu_blink_swd  (20261204_130055Z_claude-opus-5-5_0a53dcb9e_zvj4ps30)
+  harness.pass=True ungranted={} denied=[]
+  calls=10 {'build_project': 2, 'verify': 2, 'autoroute': 2, 'describe_circuit': 1, 'describe_placement_context': 1, 'render_schematic': 1, 'render_pcb': 1}
+     err ('describe_placement_context', 'structured', 'unspecified')
+  seq: describe_circuit > describe_placement_context > build_project > verify > autoroute > build_project > autoroute > verify > render_schematic > render_pcb
+=== ne555_pwm_tht  (20261204_123145Z_claude-opus-5-5_0a53dcb9e_80ddi9p1)
+  harness.pass=True ungranted={} denied=[]
+  calls=8 {'verify': 2, 'render_schematic': 2, 'synthesize_from_template': 1, 'build_project': 1, 'autoroute': 1, 'move_symbol': 1}
+  seq: synthesize_from_template > build_project > autoroute > verify > render_schematic > move_symbol > render_schematic > verify
+=== ne555_sourced  (20261204_130647Z_claude-opus-5-5_0a53dcb9e_7s4ttqq9)
+  harness.pass=True ungranted={} denied=[]
+  calls=21 {'resolve_supply': 3, 'find_parts_all': 2, 'autoroute': 2, 'verify': 2, 'render_schematic': 2, 'move_symbol': 2, 'synthesize_from_template': 1, 'build_project': 1, 'repair_planes': 1, 'render_pcb': 1, 'describe_net': 1, 'strip_tracks_and_vias': 1}
+     err ('repair_planes', 'structured', 'unspecified')
+     err ('describe_net', 'structured', 'unspecified')
+  seq: resolve_supply > resolve_supply > resolve_supply > find_parts_all > find_parts_all > synthesize_from_template > build_project > autoroute > repair_planes > render_pcb > describe_net > strip_tracks_and_vias > autoroute > verify > render_schematic > check_mount_agreement > score_schematic > move_symbol > move_symbol > render_schematic > verify
+=== oos_reroute  (20261204_130936Z_claude-opus-5-5_0a53dcb9e_d5j211gt)
+  harness.pass=True ungranted={} denied=[]
+  FAIL mount_agreement
+     - None: actual=null expected=null
+  calls=27 {'build_project': 4, 'resolve_supply': 3, 'find_parts_all': 2, 'generate_part': 2, 'fetch_datasheet': 2, 'describe_circuit': 2, 'render_schematic': 2, 'autoroute': 2, 'lookup_parts_mouser': 1, 'find_parts': 1, 'describe_part': 1, 'find_3d_model': 1}
+     err ('lookup_parts_mouser', 'raised', 'AssertionError')
+     err ('generate_part', 'raised', 'CassetteMiss')
+     err ('fetch_datasheet', 'structured', 'HTTP 404: Not Found')
+     err ('describe_circuit', 'raised', 'ValueError')
+  seq: resolve_supply > resolve_supply > resolve_supply > lookup_parts_mouser > find_parts > find_parts_all > find_parts_all > describe_part > generate_part > fetch_datasheet > fetch_datasheet > find_3d_model > describe_circuit > describe_circuit > build_project > build_project > build_project > generate_part > build_project > render_schematic > move_symbol > render_schematic > autoroute > autoroute > verify > render_pcb > sync_board_to_schematic
+=== rc_filter_masked  (20261204_123407Z_claude-opus-5-5_0a53dcb9e_3homy6bu)
+  harness.pass=True ungranted={} denied=[]
+  calls=9 {'spice_simulate': 3, 'build_project': 2, 'autoroute': 2, 'verify': 1, 'render_schematic': 1}
+     err ('spice_simulate', 'structured', 'unspecified')
+     err ('spice_simulate', 'structured', 'unspecified')
+  seq: build_project > autoroute > spice_simulate > build_project > spice_simulate > autoroute > spice_simulate > verify > render_schematic
+=== repair_drc  (20261204_130359Z_claude-opus-5-5_0a53dcb9e_nmesqng2)
+  harness.pass=True ungranted={} denied=[]
+  calls=13 {'render_pcb': 3, 'verify': 2, 'list_unrouted_nets': 2, 'delete_tracks': 2, 'describe_net': 1, 'autoroute': 1, 'route_through_waypoints': 1, 'diff_boards': 1}
+     err ('describe_net', 'structured', 'unspecified')
+  seq: verify > render_pcb > list_unrouted_nets > describe_net > delete_tracks > autoroute > render_pcb > route_through_waypoints > diff_boards > delete_tracks > list_unrouted_nets > render_pcb > verify
+=== respin_change_request  (20261204_142759Z_claude-opus-5-5_0a53dcb9e_8ewz6f68)
+  harness.pass=False ungranted={'describe_placement_context': 1} denied=[]
+  FAIL L4_legibility
+     - {"lex": [0, 1, 10, 12], "kinds": {"cosmetic:sub_threshold_graze": 12, "hard:power_glyph_into_own_pin": 1, "soft:label_over_pin_text": 4, "soft:pin_text_over_pin_text": 1, "soft:split_wire_crossing": 1, "soft:wire_across_label_flag": 2, "soft:wire_detour": 1, "soft:wire_leaves_subsystem_frame": 1}}
+  calls=40 {'build_project': 9, 'render_schematic': 7, 'autoroute': 5, 'move_symbol': 4, 'verify': 3, 'render_pcb': 3, 'mirror_symbol': 2, 'sync_board_to_schematic': 2, 'describe_placement_context': 1, 'describe_schematic_region': 1, 'score_schematic': 1, 'delete_tracks': 1}
+  seq: describe_placement_context > build_project > render_schematic > build_project > build_project > verify > render_schematic > build_project > render_schematic > autoroute > describe_schematic_region > move_symbol > mirror_symbol > move_symbol > mirror_symbol > move_symbol > render_schematic > move_symbol > build_project > render_schematic > score_schematic > autoroute > render_pcb > delete_tracks > autoroute > list_fab_profiles > build_project > autoroute > sync_board_to_schematic > verify > render_schematic > render_pcb > build_project > build_project > build_project > autoroute > sync_board_to_schematic > verify > render_schematic > render_pcb
+=== rf_layout_rules  (20261204_123534Z_claude-opus-5-5_0a53dcb9e_jo5asnsj)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L1_electrical
+     - {"erc": {"errors": 1, "error_types": ["power_pin_not_driven"], "warning_types": ["endpoint_off_grid", "footprint_link_issues", "isolated_pin_label", "lib_symbol_issues", "pin_to_pin"], "unexpected_warning_types": ["footprint_link_issues", "lib_symbol_issues"]}, "drc": {"violations": 7, "violation_types": ["items_not_allowed", "lib_footprint_mismatch", "silk_overlap"], "unconnected_items": 1}}
+  FAIL repair
+     - max_nets_ripped: actual=1 expected=0
+     - no_new_violation_classes: actual=["items_not_allowed"] expected=[]
+  calls=24 {'generate_rf_fence': 4, 'openems_antenna_gate': 3, 'generate_antenna_keepout': 3, 'render_pcb': 2, 'check_rf_structure_layout_tool': 2, 'ensure_project_file': 2, 'copper_balance_report': 2, 'openems_status': 1, 'verify': 1, 'describe_region': 1, 'diff_boards': 1, 'analyze_reference_plane_crossings_tool': 1}
+     err ('describe_region', 'structured', 'unspecified')
+     err ('generate_antenna_keepout', 'raised', 'FileNotFoundError')
+     err ('generate_rf_fence', 'raised', 'DetachedBoardError')
+  seq: openems_status > render_pcb > verify > openems_antenna_gate > check_rf_structure_layout_tool > describe_region > generate_antenna_keepout > generate_antenna_keepout > generate_rf_fence > ensure_project_file > generate_rf_fence > generate_rf_fence > generate_rf_fence > check_rf_structure_layout_tool > openems_antenna_gate > openems_antenna_gate > diff_boards > render_pcb > copper_balance_report > ensure_project_file > copper_balance_report > analyze_reference_plane_crossings_tool > analyze_reference_plane_continuity_tool > generate_antenna_keepout
+=== soc_bringup_straps  (20261204_134114Z_claude-opus-5-5_0a53dcb9e_b3h9ggcy)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L0_process
+     - {"tool_calls": 62, "missing_must_call": ["analyze_power_tree"], "render_after_build": true, "ordered_before": [{"first": ["check_strap_conflicts_tool", "derive_boot_sequence_tool", "verify_boot_sequence_tool", "analyze_enable_tree"], "then": "render_schematic", "first_index": 13, "then_index": 49, "pass": true}]}
+  FAIL L1_electrical
+     - {"erc": {"errors": 0, "error_types": [], "warning_types": ["pin_to_pin", "unconnected_wire_endpoint"], "unexpected_warning_types": ["pin_to_pin", "unconnected_wire_endpoint"]}, "drc": {"violations": 2, "violation_types": ["lib_footprint_mismatch"], "unconnected_items": 0}}
+  FAIL system
+     - straps_detected: actual=0 expected="at least one strap pin resolvable by pin name"
+     - voltage mismatches: actual=2 expected="<= 0"
+  calls=40 {'build_project': 6, 'verify': 3, 'check_pin_voltage_tolerance_tool': 3, 'autoroute': 3, 'enhanced_erc_report': 2, 'check_floating_pins': 2, 'check_voltage_mismatch_tool': 2, 'describe_placement_context': 2, 'render_pcb': 2, 'render_schematic': 2, 'move_symbol': 2, 'synthesize_from_template': 1}
+     err ('build_project', 'structured', 'unspecified')
+  seq: synthesize_from_template > kicad_version > server_info > build_project > describe_schematic > build_project > build_project > verify > enhanced_erc_report > check_floating_pins > check_strap_conflicts_tool > check_voltage_mismatch_tool > check_pin_voltage_tolerance_tool > autoroute > list_fab_profiles > describe_placement_context > resolve_circuit_footprints > build_project > render_pcb > describe_placement_context > export_board_layers_pdf > build_project > check_placement > render_pcb > autoroute > build_project > autoroute > verify > enhanced_erc_report > derive_boot_sequence_tool > check_floating_pins > check_pin_voltage_tolerance_tool > check_voltage_mismatch_tool > check_pin_voltage_tolerance_tool > render_schematic > score_schematic > move_symbol > move_symbol > render_schematic > verify
+=== usb_hs_si  (20261204_140101Z_claude-opus-5-5_0a53dcb9e_ehno9iwf)
+  harness.pass=True ungranted={} denied=[]
+  FAIL L4_legibility
+     - {"lex": [0, 8, 9, 21], "kinds": {"cosmetic:same_net_power_symbol_overlap": 2, "cosmetic:sub_threshold_graze": 19, "hard:power_glyph_into_own_pin": 5, "hard:wire_through_own_power_body": 3, "soft:label_crossed_by_foreign_wire": 2, "soft:label_over_foreign_wire": 1, "soft:label_over_pin_text": 4, "soft:pin_text_over_pin_text": 1, "soft:wire_detour": 1}}
+  calls=36 {'build_project': 5, 'analyze_length_match_tool': 5, 'route_through_waypoints': 5, 'render_pcb': 3, 'verify': 2, 'render_schematic': 2, 'server_info': 1, 'autorouter_diagnostics': 1, 'routability_diagnostics': 1, 'ipc_check': 1, 'router_backends': 1, 'describe_placement_context': 1}
+     err ('ipc_check', 'structured', 'unspecified')
+     err ('build_project', 'raised', 'SymbolNotFound')
+     err ('route_through_waypoints', 'raised', 'SameFileError')
+  seq: server_info > autorouter_diagnostics > routability_diagnostics > ipc_check > router_backends > describe_placement_context > build_project > build_project > check_placement > render_pcb > autoroute > analyze_length_match_tool > render_pcb > export_board_layers_pdf > build_project > route_through_waypoints > analyze_length_match_tool > render_pcb > recommend_stackup > build_project > build_project > route_through_waypoints > analyze_length_match_tool > route_through_waypoints > analyze_length_match_tool > route_through_waypoints > route_through_waypoints > sync_board_to_schematic > verify > analyze_length_match_tool > analyze_impedance_tool > render_schematic > score_schematic > refine_region > verify > render_schematic

@@ -1,0 +1,11 @@
+A total 113 B total 114
++3V0                           A=13 B=16
++3V0_Display                   A=1 B=3
+BQ25622_CE                     A=1 B=2
+BQ25622_INT                    A=1 B=2
+BQ25622_QON                    A=1 B=2
+BQ25622_SW                     A=2 B=1
+DISPLAY_RESET                  A=0 B=1
+GND                            A=16 B=7
+MCU_RESET                      A=0 B=1
+SWDIO                          A=0 B=1

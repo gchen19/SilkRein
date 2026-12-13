@@ -1,0 +1,2490 @@
+{
+  "_comment": "Extracted from tigard.kicad_pcb via pcb_to_spec (held-out generalization corpus, epic #188/#190). 92 parts, 85 named nets, 0 pinfunction pins (placement-only fidelity).",
+  "_lib_symbols": {
+    "U3_SYM:FT2232HQ_U3": "\t(symbol \"U3_SYM:FT2232HQ_U3\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 45.72 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"FT2232HQ_U3\"\n\t\t\t(at 0 -45.72 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"FT2232HQ_U3_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 44.45)\n\t\t\t\t(end 7.62 -44.45)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"FT2232HQ_U3_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 40.64 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 38.10 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 35.56 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 33.02 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 30.48 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 27.94 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 25.40 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 22.86 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 20.32 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 17.78 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 15.24 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 12.70 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 10.16 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 7.62 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 0.00 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -7.62 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -10.16 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"21\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -12.70 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"21\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"22\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -15.24 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"22\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"23\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -17.78 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"23\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"24\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -20.32 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"24\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"25\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -22.86 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"25\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"26\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -25.40 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"26\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"27\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -27.94 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"27\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"28\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -30.48 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"28\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"29\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -33.02 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"29\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"30\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -35.56 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"30\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"31\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -38.10 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"31\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"32\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -40.64 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"32\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"33\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 40.64 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"33\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"34\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 38.10 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"34\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"35\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 35.56 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"35\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"36\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 33.02 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"36\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"37\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 30.48 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"37\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"38\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 27.94 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"38\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"39\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 25.40 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"39\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"40\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 22.86 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"40\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"41\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 20.32 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"41\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"42\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 17.78 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"42\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"43\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 15.24 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"43\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"44\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 12.70 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"44\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"45\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 10.16 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"45\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"46\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"46\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"47\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"47\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"48\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"48\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"49\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 0.00 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"49\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"50\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"50\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"51\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"51\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"52\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"52\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"53\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -10.16 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"53\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"54\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -12.70 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"54\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"55\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -15.24 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"55\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"56\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -17.78 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"56\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"57\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -20.32 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"57\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"58\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -22.86 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"58\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"59\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -25.40 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"59\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"60\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -27.94 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"60\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"61\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -30.48 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"61\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"62\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -33.02 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"62\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"63\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -35.56 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"63\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"64\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -38.10 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"64\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"65\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -40.64 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"65\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"66\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)"
+  },
+  "board": {
+    "layers": 4
+  },
+  "parts": [
+    {
+      "ref": "H4",
+      "value": "MountingHole",
+      "symbol": "Connector_Generic:Conn_01x01",
+      "footprint": "MountingHole_3.2mm_M3_ISO7380"
+    },
+    {
+      "ref": "H3",
+      "value": "MountingHole",
+      "symbol": "Connector_Generic:Conn_01x01",
+      "footprint": "MountingHole_3.2mm_M3_ISO7380"
+    },
+    {
+      "ref": "H2",
+      "value": "MountingHole",
+      "symbol": "Connector_Generic:Conn_01x01",
+      "footprint": "MountingHole_3.2mm_M3_ISO7380"
+    },
+    {
+      "ref": "H1",
+      "value": "MountingHole",
+      "symbol": "Connector_Generic:Conn_01x01",
+      "footprint": "MountingHole_3.2mm_M3_ISO7380"
+    },
+    {
+      "ref": "U5",
+      "value": "SN74LVC8T245",
+      "symbol": "Connector_Generic:Conn_01x24",
+      "footprint": "TSSOP-24_4.4x7.8mm_P0.65mm"
+    },
+    {
+      "ref": "J6",
+      "value": "LA",
+      "symbol": "Connector_Generic:Conn_01x14",
+      "footprint": "PinHeader_2x07_P1.27mm_Vertical_SMD"
+    },
+    {
+      "ref": "D3",
+      "value": "GREEN",
+      "symbol": "Device:D",
+      "footprint": "LED_0603_1608Metric"
+    },
+    {
+      "ref": "C2",
+      "value": "2u2",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "C26",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "C25",
+      "value": "NF",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "J3",
+      "value": "UART",
+      "symbol": "Connector_Generic:Conn_01x09",
+      "footprint": "PinHeader_1x09_P2.54mm_Vertical"
+    },
+    {
+      "ref": "D2",
+      "value": "BLUE",
+      "symbol": "Device:D",
+      "footprint": "LED_0603_1608Metric"
+    },
+    {
+      "ref": "C12",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "SW1",
+      "value": "TARGET",
+      "symbol": "Connector_Generic:Conn_01x10",
+      "footprint": "SW_ALPS_SSSS224100_DP4T"
+    },
+    {
+      "ref": "J5",
+      "value": "CORTEX",
+      "symbol": "Connector_Generic:Conn_01x10",
+      "footprint": "PinHeader_2x05_P1.27mm_Vertical_SMD"
+    },
+    {
+      "ref": "C1",
+      "value": "2u2",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "Y1",
+      "value": "12MHz",
+      "symbol": "Connector_Generic:Conn_01x04",
+      "footprint": "Crystal_SMD_3225-4Pin_3.2x2.5mm_RoundRect"
+    },
+    {
+      "ref": "C16",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "RN2",
+      "value": "100k",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "R_Array_Convex_4x0402_RoundRect"
+    },
+    {
+      "ref": "RN4",
+      "value": "100",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "R_Array_Convex_4x0402_RoundRect"
+    },
+    {
+      "ref": "R12",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "C14",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "D1",
+      "value": "YELLOW",
+      "symbol": "Device:D",
+      "footprint": "LED_0603_1608Metric"
+    },
+    {
+      "ref": "C11",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "R16",
+      "value": "330",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "R14",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "R3",
+      "value": "1M",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "FB3",
+      "value": "600R, 0.5A",
+      "symbol": "Device:L",
+      "footprint": "L_0402_1005Metric"
+    },
+    {
+      "ref": "LOGO1",
+      "value": "Logo_Open_Hardware_Small",
+      "symbol": "Connector_Generic:Conn_01x01",
+      "footprint": "OSHW-Symbol_4.4x4mm_SilkScreen"
+    },
+    {
+      "ref": "R19",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "R5",
+      "value": "330",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "C9",
+      "value": "2u2",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "U6",
+      "value": "SN74LVC8T245",
+      "symbol": "Connector_Generic:Conn_01x24",
+      "footprint": "TSSOP-24_4.4x7.8mm_P0.65mm"
+    },
+    {
+      "ref": "R4",
+      "value": "330",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "C23",
+      "value": "30pF",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "RN1",
+      "value": "100k",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "R_Array_Convex_4x0402_RoundRect"
+    },
+    {
+      "ref": "FB2",
+      "value": "600R, 0.5A",
+      "symbol": "Device:L",
+      "footprint": "L_0402_1005Metric"
+    },
+    {
+      "ref": "SW2",
+      "value": "MODE",
+      "symbol": "Connector_Generic:Conn_01x06",
+      "footprint": "SW_CuK_JS202011CQN_DPDT_Straight"
+    },
+    {
+      "ref": "R13",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "RN5",
+      "value": "100",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "R_Array_Convex_4x0402_RoundRect"
+    },
+    {
+      "ref": "U4",
+      "value": "93LC46BT-I/OT",
+      "symbol": "Connector_Generic:Conn_01x06",
+      "footprint": "SOT-23-6_RoundRect"
+    },
+    {
+      "ref": "R20",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "C3",
+      "value": "2u2",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "R11",
+      "value": "330",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "C19",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "U1",
+      "value": "AP7365-18",
+      "symbol": "Connector_Generic:Conn_01x05",
+      "footprint": "SOT-23-5_RoundRect"
+    },
+    {
+      "ref": "RN3",
+      "value": "100",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "R_Array_Convex_4x0402_RoundRect"
+    },
+    {
+      "ref": "C18",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "R2",
+      "value": "5k1",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "C6",
+      "value": "2u2",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "C17",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "J1",
+      "value": "USB_C_Receptacle_USB2.0",
+      "symbol": "Connector_Generic:Conn_01x18",
+      "footprint": "USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+    },
+    {
+      "ref": "R1",
+      "value": "5k1",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "J4",
+      "value": "SPI",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "PinHeader_2x04_P2.54mm_Vertical"
+    },
+    {
+      "ref": "R18",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "R6",
+      "value": "12k, 1%",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "R9",
+      "value": "330",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "Q1",
+      "value": "BSH103",
+      "symbol": "Connector_Generic:Conn_01x03",
+      "footprint": "SOT-23_RoundRect"
+    },
+    {
+      "ref": "R21",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "R15",
+      "value": "2.2k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "R10",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "C20",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "C5",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "R7",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "R8",
+      "value": "330",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "U2",
+      "value": "AP7365-33",
+      "symbol": "Connector_Generic:Conn_01x05",
+      "footprint": "SOT-23-5_RoundRect"
+    },
+    {
+      "ref": "RN7",
+      "value": "100k",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "R_Array_Convex_4x0402_RoundRect"
+    },
+    {
+      "ref": "C7",
+      "value": "2u2",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "C8",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "FB1",
+      "value": "600R, 0.5A",
+      "symbol": "Device:L",
+      "footprint": "L_0402_1005Metric"
+    },
+    {
+      "ref": "C15",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "RN8",
+      "value": "100k",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "R_Array_Convex_4x0402_RoundRect"
+    },
+    {
+      "ref": "RN6",
+      "value": "100",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "R_Array_Convex_4x0402_RoundRect"
+    },
+    {
+      "ref": "R17",
+      "value": "1M",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "C13",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "D4",
+      "value": "YELLOW",
+      "symbol": "Device:D",
+      "footprint": "LED_0603_1608Metric"
+    },
+    {
+      "ref": "D5",
+      "value": "GREEN",
+      "symbol": "Device:D",
+      "footprint": "LED_0603_1608Metric"
+    },
+    {
+      "ref": "C10",
+      "value": "2u2",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "C4",
+      "value": "2u2",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "U3",
+      "value": "FT2232HQ",
+      "symbol": "U3_SYM:FT2232HQ_U3",
+      "footprint": "QFN-64-1EP_9x9mm_P0.5mm_EP4.35x4.35mm_ThermalVias"
+    },
+    {
+      "ref": "C22",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "C24",
+      "value": "30pF",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "R24",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "C21",
+      "value": "100n",
+      "symbol": "Device:C",
+      "footprint": "C_0402_1005Metric"
+    },
+    {
+      "ref": "J7",
+      "value": "I2C",
+      "symbol": "Connector_Generic:Conn_01x05",
+      "footprint": "JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
+    },
+    {
+      "ref": "TP1",
+      "value": "GND",
+      "symbol": "Connector_Generic:Conn_01x01",
+      "footprint": "TestPoint_Keystone_5000-5004_Miniature"
+    },
+    {
+      "ref": "J2",
+      "value": "JTAG",
+      "symbol": "Connector_Generic:Conn_01x09",
+      "footprint": "PinHeader_1x09_P2.54mm_Vertical"
+    },
+    {
+      "ref": "R22",
+      "value": "2k2",
+      "symbol": "Device:R",
+      "footprint": "R_0402_1005Metric"
+    },
+    {
+      "ref": "G***",
+      "value": "LOGO",
+      "symbol": "Connector_Generic:Conn_01x01",
+      "footprint": "Tigard_Logo"
+    },
+    {
+      "ref": "LOGO2",
+      "value": "Logo_SH",
+      "symbol": "Connector_Generic:Conn_01x01",
+      "footprint": "Securing_Hardware_Logo"
+    },
+    {
+      "ref": "JP1",
+      "value": "ISO",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm"
+    },
+    {
+      "ref": "JP2",
+      "value": "HACK",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
+    }
+  ],
+  "nets": [
+    {
+      "name": "+1V8",
+      "nodes": [
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "SW1",
+          "9"
+        ],
+        [
+          "U1",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "+3V3",
+      "nodes": [
+        [
+          "U5",
+          "1"
+        ],
+        [
+          "SW1",
+          "7"
+        ],
+        [
+          "C16",
+          "1"
+        ],
+        [
+          "RN2",
+          "1"
+        ],
+        [
+          "RN2",
+          "2"
+        ],
+        [
+          "RN2",
+          "3"
+        ],
+        [
+          "RN2",
+          "4"
+        ],
+        [
+          "R12",
+          "1"
+        ],
+        [
+          "C14",
+          "1"
+        ],
+        [
+          "R14",
+          "1"
+        ],
+        [
+          "R5",
+          "1"
+        ],
+        [
+          "U6",
+          "1"
+        ],
+        [
+          "R4",
+          "1"
+        ],
+        [
+          "RN1",
+          "1"
+        ],
+        [
+          "RN1",
+          "2"
+        ],
+        [
+          "RN1",
+          "3"
+        ],
+        [
+          "RN1",
+          "4"
+        ],
+        [
+          "FB2",
+          "1"
+        ],
+        [
+          "R13",
+          "1"
+        ],
+        [
+          "U4",
+          "6"
+        ],
+        [
+          "R11",
+          "2"
+        ],
+        [
+          "C19",
+          "1"
+        ],
+        [
+          "C18",
+          "1"
+        ],
+        [
+          "C17",
+          "1"
+        ],
+        [
+          "R18",
+          "1"
+        ],
+        [
+          "R9",
+          "2"
+        ],
+        [
+          "R10",
+          "1"
+        ],
+        [
+          "C20",
+          "1"
+        ],
+        [
+          "R7",
+          "1"
+        ],
+        [
+          "R8",
+          "2"
+        ],
+        [
+          "U2",
+          "5"
+        ],
+        [
+          "FB1",
+          "1"
+        ],
+        [
+          "C15",
+          "1"
+        ],
+        [
+          "C4",
+          "1"
+        ],
+        [
+          "U3",
+          "21"
+        ],
+        [
+          "U3",
+          "32"
+        ],
+        [
+          "U3",
+          "43"
+        ],
+        [
+          "U3",
+          "51"
+        ],
+        [
+          "U3",
+          "57"
+        ]
+      ]
+    },
+    {
+      "name": "+5V",
+      "nodes": [
+        [
+          "C26",
+          "1"
+        ],
+        [
+          "SW1",
+          "6"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "FB3",
+          "1"
+        ],
+        [
+          "C3",
+          "1"
+        ],
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "U2",
+          "1"
+        ],
+        [
+          "U2",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "/AD0",
+      "nodes": [
+        [
+          "U5",
+          "10"
+        ],
+        [
+          "RN2",
+          "5"
+        ],
+        [
+          "U3",
+          "17"
+        ]
+      ]
+    },
+    {
+      "name": "/AD1",
+      "nodes": [
+        [
+          "RN5",
+          "1"
+        ],
+        [
+          "U3",
+          "18"
+        ]
+      ]
+    },
+    {
+      "name": "/AD2",
+      "nodes": [
+        [
+          "U5",
+          "9"
+        ],
+        [
+          "RN2",
+          "6"
+        ],
+        [
+          "U3",
+          "19"
+        ]
+      ]
+    },
+    {
+      "name": "/AD3",
+      "nodes": [
+        [
+          "RN5",
+          "2"
+        ],
+        [
+          "U3",
+          "20"
+        ]
+      ]
+    },
+    {
+      "name": "/AD4",
+      "nodes": [
+        [
+          "U5",
+          "8"
+        ],
+        [
+          "RN2",
+          "7"
+        ],
+        [
+          "U3",
+          "22"
+        ]
+      ]
+    },
+    {
+      "name": "/AD5",
+      "nodes": [
+        [
+          "RN5",
+          "3"
+        ],
+        [
+          "U3",
+          "23"
+        ]
+      ]
+    },
+    {
+      "name": "/AD6",
+      "nodes": [
+        [
+          "RN5",
+          "4"
+        ],
+        [
+          "U3",
+          "24"
+        ]
+      ]
+    },
+    {
+      "name": "/BD0",
+      "nodes": [
+        [
+          "U5",
+          "3"
+        ],
+        [
+          "RN1",
+          "8"
+        ],
+        [
+          "U3",
+          "39"
+        ]
+      ]
+    },
+    {
+      "name": "/BD1",
+      "nodes": [
+        [
+          "U5",
+          "4"
+        ],
+        [
+          "RN1",
+          "7"
+        ],
+        [
+          "U3",
+          "40"
+        ]
+      ]
+    },
+    {
+      "name": "/BD2",
+      "nodes": [
+        [
+          "RN6",
+          "1"
+        ],
+        [
+          "U3",
+          "41"
+        ]
+      ]
+    },
+    {
+      "name": "/BD3",
+      "nodes": [
+        [
+          "U5",
+          "5"
+        ],
+        [
+          "RN1",
+          "6"
+        ],
+        [
+          "U3",
+          "42"
+        ]
+      ]
+    },
+    {
+      "name": "/BD4",
+      "nodes": [
+        [
+          "U5",
+          "6"
+        ],
+        [
+          "RN1",
+          "5"
+        ],
+        [
+          "U3",
+          "44"
+        ]
+      ]
+    },
+    {
+      "name": "/BD5",
+      "nodes": [
+        [
+          "U5",
+          "7"
+        ],
+        [
+          "RN2",
+          "8"
+        ],
+        [
+          "U3",
+          "45"
+        ],
+        [
+          "R22",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "/BD6",
+      "nodes": [
+        [
+          "RN6",
+          "2"
+        ],
+        [
+          "U3",
+          "46"
+        ]
+      ]
+    },
+    {
+      "name": "/BD7",
+      "nodes": [
+        [
+          "U3",
+          "47"
+        ],
+        [
+          "R22",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "/CIPO",
+      "nodes": [
+        [
+          "J5",
+          "6"
+        ],
+        [
+          "SW2",
+          "4"
+        ],
+        [
+          "J4",
+          "3"
+        ],
+        [
+          "J2",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "/CLK",
+      "nodes": [
+        [
+          "J6",
+          "1"
+        ],
+        [
+          "J5",
+          "4"
+        ],
+        [
+          "RN3",
+          "8"
+        ],
+        [
+          "J4",
+          "6"
+        ],
+        [
+          "J7",
+          "4"
+        ],
+        [
+          "J2",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "/COPI",
+      "nodes": [
+        [
+          "J6",
+          "2"
+        ],
+        [
+          "J5",
+          "8"
+        ],
+        [
+          "R16",
+          "2"
+        ],
+        [
+          "RN3",
+          "7"
+        ],
+        [
+          "J4",
+          "8"
+        ],
+        [
+          "J7",
+          "3"
+        ],
+        [
+          "J2",
+          "4"
+        ],
+        [
+          "JP2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "/CORTEX_PIN2",
+      "nodes": [
+        [
+          "J5",
+          "2"
+        ],
+        [
+          "SW2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "/CS",
+      "nodes": [
+        [
+          "J6",
+          "4"
+        ],
+        [
+          "SW2",
+          "1"
+        ],
+        [
+          "RN3",
+          "6"
+        ],
+        [
+          "J4",
+          "1"
+        ],
+        [
+          "J2",
+          "6"
+        ]
+      ]
+    },
+    {
+      "name": "/DI",
+      "nodes": [
+        [
+          "J6",
+          "3"
+        ],
+        [
+          "U6",
+          "17"
+        ],
+        [
+          "SW2",
+          "5"
+        ],
+        [
+          "RN8",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "/EECLK",
+      "nodes": [
+        [
+          "R14",
+          "2"
+        ],
+        [
+          "U4",
+          "4"
+        ],
+        [
+          "U3",
+          "63"
+        ]
+      ]
+    },
+    {
+      "name": "/EECS",
+      "nodes": [
+        [
+          "R12",
+          "2"
+        ],
+        [
+          "U4",
+          "5"
+        ],
+        [
+          "U3",
+          "64"
+        ]
+      ]
+    },
+    {
+      "name": "/EEDATA",
+      "nodes": [
+        [
+          "U4",
+          "3"
+        ],
+        [
+          "R15",
+          "1"
+        ],
+        [
+          "U3",
+          "62"
+        ]
+      ]
+    },
+    {
+      "name": "/ICE_CDONE",
+      "nodes": [
+        [
+          "J6",
+          "8"
+        ],
+        [
+          "J3",
+          "4"
+        ],
+        [
+          "U6",
+          "16"
+        ],
+        [
+          "U6",
+          "21"
+        ],
+        [
+          "RN7",
+          "1"
+        ],
+        [
+          "RN8",
+          "2"
+        ],
+        [
+          "J2",
+          "9"
+        ]
+      ]
+    },
+    {
+      "name": "/RXLED",
+      "nodes": [
+        [
+          "D3",
+          "1"
+        ],
+        [
+          "U3",
+          "30"
+        ]
+      ]
+    },
+    {
+      "name": "/SWDIO",
+      "nodes": [
+        [
+          "R16",
+          "1"
+        ],
+        [
+          "SW2",
+          "3"
+        ],
+        [
+          "SW2",
+          "6"
+        ],
+        [
+          "JP2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "/TXLED",
+      "nodes": [
+        [
+          "D4",
+          "1"
+        ],
+        [
+          "U3",
+          "31"
+        ]
+      ]
+    },
+    {
+      "name": "/UART_TX",
+      "nodes": [
+        [
+          "J6",
+          "7"
+        ],
+        [
+          "J3",
+          "3"
+        ],
+        [
+          "RN4",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "/USB_DN",
+      "nodes": [
+        [
+          "J1",
+          "6"
+        ],
+        [
+          "J1",
+          "14"
+        ],
+        [
+          "U3",
+          "8"
+        ]
+      ]
+    },
+    {
+      "name": "/USB_DP",
+      "nodes": [
+        [
+          "J1",
+          "5"
+        ],
+        [
+          "J1",
+          "13"
+        ],
+        [
+          "U3",
+          "9"
+        ]
+      ]
+    },
+    {
+      "name": "/VBUS",
+      "nodes": [
+        [
+          "FB3",
+          "2"
+        ],
+        [
+          "J1",
+          "3"
+        ],
+        [
+          "J1",
+          "8"
+        ],
+        [
+          "J1",
+          "11"
+        ],
+        [
+          "J1",
+          "16"
+        ]
+      ]
+    },
+    {
+      "name": "/VPHY",
+      "nodes": [
+        [
+          "C6",
+          "1"
+        ],
+        [
+          "C5",
+          "1"
+        ],
+        [
+          "FB1",
+          "2"
+        ],
+        [
+          "U3",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "/VPLL",
+      "nodes": [
+        [
+          "FB2",
+          "2"
+        ],
+        [
+          "C7",
+          "1"
+        ],
+        [
+          "C8",
+          "1"
+        ],
+        [
+          "U3",
+          "10"
+        ]
+      ]
+    },
+    {
+      "name": "/xPB4",
+      "nodes": [
+        [
+          "J6",
+          "5"
+        ],
+        [
+          "RN3",
+          "5"
+        ],
+        [
+          "J2",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "/xPB5",
+      "nodes": [
+        [
+          "J6",
+          "6"
+        ],
+        [
+          "J5",
+          "10"
+        ],
+        [
+          "RN4",
+          "8"
+        ],
+        [
+          "J2",
+          "8"
+        ]
+      ]
+    },
+    {
+      "name": "/~{ENABLE}",
+      "nodes": [
+        [
+          "U5",
+          "22"
+        ],
+        [
+          "U6",
+          "22"
+        ],
+        [
+          "R10",
+          "2"
+        ],
+        [
+          "D5",
+          "1"
+        ],
+        [
+          "U3",
+          "61"
+        ]
+      ]
+    },
+    {
+      "name": "/~{UART_CTS}",
+      "nodes": [
+        [
+          "J3",
+          "6"
+        ],
+        [
+          "U6",
+          "20"
+        ],
+        [
+          "RN7",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "/~{UART_DCD}",
+      "nodes": [
+        [
+          "J3",
+          "9"
+        ],
+        [
+          "U6",
+          "18"
+        ],
+        [
+          "RN7",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "/~{UART_DSR}",
+      "nodes": [
+        [
+          "J3",
+          "8"
+        ],
+        [
+          "U6",
+          "19"
+        ],
+        [
+          "RN7",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "/~{UART_DTR}",
+      "nodes": [
+        [
+          "J3",
+          "7"
+        ],
+        [
+          "RN4",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "/~{UART_RTS}",
+      "nodes": [
+        [
+          "J3",
+          "5"
+        ],
+        [
+          "RN4",
+          "6"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U5",
+          "11"
+        ],
+        [
+          "U5",
+          "12"
+        ],
+        [
+          "U5",
+          "13"
+        ],
+        [
+          "J6",
+          "9"
+        ],
+        [
+          "J6",
+          "10"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C26",
+          "2"
+        ],
+        [
+          "C25",
+          "1"
+        ],
+        [
+          "J3",
+          "2"
+        ],
+        [
+          "C12",
+          "2"
+        ],
+        [
+          "J5",
+          "3"
+        ],
+        [
+          "J5",
+          "5"
+        ],
+        [
+          "J5",
+          "9"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "Y1",
+          "2"
+        ],
+        [
+          "Y1",
+          "4"
+        ],
+        [
+          "C16",
+          "2"
+        ],
+        [
+          "C14",
+          "2"
+        ],
+        [
+          "D1",
+          "1"
+        ],
+        [
+          "C11",
+          "2"
+        ],
+        [
+          "R3",
+          "1"
+        ],
+        [
+          "R19",
+          "2"
+        ],
+        [
+          "C9",
+          "2"
+        ],
+        [
+          "U6",
+          "11"
+        ],
+        [
+          "U6",
+          "12"
+        ],
+        [
+          "U6",
+          "13"
+        ],
+        [
+          "C23",
+          "2"
+        ],
+        [
+          "U4",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "C19",
+          "2"
+        ],
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "C18",
+          "2"
+        ],
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "C6",
+          "2"
+        ],
+        [
+          "C17",
+          "2"
+        ],
+        [
+          "J1",
+          "2"
+        ],
+        [
+          "J1",
+          "9"
+        ],
+        [
+          "J1",
+          "10"
+        ],
+        [
+          "J1",
+          "17"
+        ],
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "J4",
+          "7"
+        ],
+        [
+          "R6",
+          "1"
+        ],
+        [
+          "Q1",
+          "2"
+        ],
+        [
+          "C20",
+          "2"
+        ],
+        [
+          "C5",
+          "2"
+        ],
+        [
+          "U2",
+          "2"
+        ],
+        [
+          "C7",
+          "2"
+        ],
+        [
+          "C8",
+          "2"
+        ],
+        [
+          "C15",
+          "2"
+        ],
+        [
+          "R17",
+          "2"
+        ],
+        [
+          "C13",
+          "2"
+        ],
+        [
+          "C10",
+          "2"
+        ],
+        [
+          "C4",
+          "2"
+        ],
+        [
+          "U3",
+          "2"
+        ],
+        [
+          "U3",
+          "6"
+        ],
+        [
+          "U3",
+          "11"
+        ],
+        [
+          "U3",
+          "12"
+        ],
+        [
+          "U3",
+          "14"
+        ],
+        [
+          "U3",
+          "16"
+        ],
+        [
+          "U3",
+          "26"
+        ],
+        [
+          "U3",
+          "36"
+        ],
+        [
+          "U3",
+          "48"
+        ],
+        [
+          "U3",
+          "52"
+        ],
+        [
+          "U3",
+          "66"
+        ],
+        [
+          "C22",
+          "2"
+        ],
+        [
+          "C24",
+          "2"
+        ],
+        [
+          "R24",
+          "1"
+        ],
+        [
+          "C21",
+          "2"
+        ],
+        [
+          "J7",
+          "1"
+        ],
+        [
+          "J7",
+          "5"
+        ],
+        [
+          "TP1",
+          "1"
+        ],
+        [
+          "J2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(C23-Pad1)",
+      "nodes": [
+        [
+          "Y1",
+          "1"
+        ],
+        [
+          "C23",
+          "1"
+        ],
+        [
+          "U3",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(C24-Pad1)",
+      "nodes": [
+        [
+          "Y1",
+          "3"
+        ],
+        [
+          "U3",
+          "4"
+        ],
+        [
+          "C24",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(C25-Pad2)",
+      "nodes": [
+        [
+          "C25",
+          "2"
+        ],
+        [
+          "R3",
+          "2"
+        ],
+        [
+          "J1",
+          "18"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(D1-Pad2)",
+      "nodes": [
+        [
+          "D1",
+          "2"
+        ],
+        [
+          "R4",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(D2-Pad1)",
+      "nodes": [
+        [
+          "D2",
+          "1"
+        ],
+        [
+          "Q1",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(D2-Pad2)",
+      "nodes": [
+        [
+          "D2",
+          "2"
+        ],
+        [
+          "R5",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(D3-Pad2)",
+      "nodes": [
+        [
+          "D3",
+          "2"
+        ],
+        [
+          "R8",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(D4-Pad2)",
+      "nodes": [
+        [
+          "R9",
+          "1"
+        ],
+        [
+          "D4",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(D5-Pad2)",
+      "nodes": [
+        [
+          "R11",
+          "1"
+        ],
+        [
+          "D5",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(J1-PadA5)",
+      "nodes": [
+        [
+          "J1",
+          "4"
+        ],
+        [
+          "R1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(J1-PadB5)",
+      "nodes": [
+        [
+          "R2",
+          "1"
+        ],
+        [
+          "J1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(J4-Pad4)",
+      "nodes": [
+        [
+          "J4",
+          "4"
+        ],
+        [
+          "R21",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(J4-Pad5)",
+      "nodes": [
+        [
+          "R20",
+          "1"
+        ],
+        [
+          "J4",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(R13-Pad2)",
+      "nodes": [
+        [
+          "R13",
+          "2"
+        ],
+        [
+          "U4",
+          "1"
+        ],
+        [
+          "R15",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(R18-Pad2)",
+      "nodes": [
+        [
+          "U5",
+          "2"
+        ],
+        [
+          "R18",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(R19-Pad1)",
+      "nodes": [
+        [
+          "R19",
+          "1"
+        ],
+        [
+          "U6",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(R6-Pad2)",
+      "nodes": [
+        [
+          "R6",
+          "2"
+        ],
+        [
+          "U3",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(R7-Pad2)",
+      "nodes": [
+        [
+          "R7",
+          "2"
+        ],
+        [
+          "U3",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN3-Pad1)",
+      "nodes": [
+        [
+          "U5",
+          "21"
+        ],
+        [
+          "RN3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN3-Pad2)",
+      "nodes": [
+        [
+          "U5",
+          "20"
+        ],
+        [
+          "RN3",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN3-Pad3)",
+      "nodes": [
+        [
+          "U5",
+          "19"
+        ],
+        [
+          "RN3",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN3-Pad4)",
+      "nodes": [
+        [
+          "U5",
+          "18"
+        ],
+        [
+          "RN3",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN4-Pad1)",
+      "nodes": [
+        [
+          "U5",
+          "17"
+        ],
+        [
+          "RN4",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN4-Pad2)",
+      "nodes": [
+        [
+          "U5",
+          "16"
+        ],
+        [
+          "RN4",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN4-Pad3)",
+      "nodes": [
+        [
+          "U5",
+          "15"
+        ],
+        [
+          "RN4",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN4-Pad4)",
+      "nodes": [
+        [
+          "U5",
+          "14"
+        ],
+        [
+          "RN4",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN5-Pad5)",
+      "nodes": [
+        [
+          "U6",
+          "6"
+        ],
+        [
+          "RN5",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN5-Pad6)",
+      "nodes": [
+        [
+          "U6",
+          "5"
+        ],
+        [
+          "RN5",
+          "6"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN5-Pad7)",
+      "nodes": [
+        [
+          "U6",
+          "4"
+        ],
+        [
+          "RN5",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN5-Pad8)",
+      "nodes": [
+        [
+          "U6",
+          "3"
+        ],
+        [
+          "RN5",
+          "8"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN6-Pad5)",
+      "nodes": [
+        [
+          "U6",
+          "10"
+        ],
+        [
+          "RN6",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN6-Pad6)",
+      "nodes": [
+        [
+          "U6",
+          "9"
+        ],
+        [
+          "RN6",
+          "6"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN6-Pad7)",
+      "nodes": [
+        [
+          "U6",
+          "8"
+        ],
+        [
+          "RN6",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN6-Pad8)",
+      "nodes": [
+        [
+          "U6",
+          "7"
+        ],
+        [
+          "RN6",
+          "8"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN8-Pad3)",
+      "nodes": [
+        [
+          "U6",
+          "15"
+        ],
+        [
+          "RN8",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(RN8-Pad4)",
+      "nodes": [
+        [
+          "U6",
+          "14"
+        ],
+        [
+          "RN8",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "VREF",
+      "nodes": [
+        [
+          "U5",
+          "23"
+        ],
+        [
+          "U5",
+          "24"
+        ],
+        [
+          "SW1",
+          "8"
+        ],
+        [
+          "U6",
+          "23"
+        ],
+        [
+          "U6",
+          "24"
+        ],
+        [
+          "Q1",
+          "1"
+        ],
+        [
+          "RN7",
+          "5"
+        ],
+        [
+          "RN7",
+          "6"
+        ],
+        [
+          "RN7",
+          "7"
+        ],
+        [
+          "RN7",
+          "8"
+        ],
+        [
+          "RN8",
+          "5"
+        ],
+        [
+          "RN8",
+          "6"
+        ],
+        [
+          "RN8",
+          "7"
+        ],
+        [
+          "RN8",
+          "8"
+        ],
+        [
+          "R17",
+          "1"
+        ],
+        [
+          "C22",
+          "1"
+        ],
+        [
+          "R24",
+          "2"
+        ],
+        [
+          "C21",
+          "1"
+        ],
+        [
+          "JP1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "VREG",
+      "nodes": [
+        [
+          "C12",
+          "1"
+        ],
+        [
+          "C11",
+          "1"
+        ],
+        [
+          "C9",
+          "1"
+        ],
+        [
+          "C13",
+          "1"
+        ],
+        [
+          "C10",
+          "1"
+        ],
+        [
+          "U3",
+          "13"
+        ],
+        [
+          "U3",
+          "38"
+        ],
+        [
+          "U3",
+          "50"
+        ],
+        [
+          "U3",
+          "65"
+        ]
+      ]
+    },
+    {
+      "name": "VTARGET",
+      "nodes": [
+        [
+          "J3",
+          "1"
+        ],
+        [
+          "SW1",
+          "10"
+        ],
+        [
+          "J5",
+          "1"
+        ],
+        [
+          "R20",
+          "2"
+        ],
+        [
+          "J4",
+          "2"
+        ],
+        [
+          "R21",
+          "1"
+        ],
+        [
+          "J7",
+          "2"
+        ],
+        [
+          "J2",
+          "1"
+        ],
+        [
+          "JP1",
+          "1"
+        ]
+      ]
+    }
+  ]
+}

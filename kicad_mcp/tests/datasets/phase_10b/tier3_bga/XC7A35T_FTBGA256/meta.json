@@ -1,0 +1,15 @@
+{
+  "part_number": "XC7A35T-1FTG256C",
+  "manufacturer": "AMD / Xilinx",
+  "year": null,
+  "package_family": "FTBGA-256",
+  "pin_count": 256,
+  "tier": "bga",
+  "edge_case_tags": [
+    "multi_power_domain"
+  ],
+  "datasheet_url_hint": null,
+  "source_citations": [],
+  "ultralibrarian_available": true,
+  "notes": "Artix-7, 1.0mm pitch, 17x17 grid with some perimeter depop = 256 active balls. Multi-bank user I/O with per-bank VCCIO rails. AMD's DS181 data sheet has no land-pattern page; UG475 has the FTG256 mechanical drawing but docs.amd.com only serves HTML. Authoritative geometry comes from UltraLibrarian via DigiKey — search for XC7A35T-1FTG256C, drop the .kicad_mod into ultralibrarian/, and run seed_pads_from_ultralibrarian()."
+}

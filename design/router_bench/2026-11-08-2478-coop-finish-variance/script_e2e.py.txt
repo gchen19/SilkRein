@@ -1,0 +1,56 @@
+"""solar_charger end-to-end autoroute(cooperative=True) as bench_one runs it, with the
+cooperative finish's INPUT captured: the routed copy + sidecars, the residual list, route_nets,
+and the finish result. usage (from <tree>/kicad_mcp, PYTHONPATH=$PWD): e2e.py <outdir> [timeout]"""
+import hashlib, json, re, shutil, sys, time
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd() / "scripts"))
+import router_bench as rb
+import kicad_mcp
+from kicad_mcp.autorouter.freerouting import FreeroutingJarBackend, freerouting_busy
+from kicad_mcp.autorouter.orchestrator import autoroute
+from kicad_mcp.autorouter import cooperative as coop
+from kicad_mcp.cli import KiCadCli
+name = "solar_charger"
+outdir = Path(sys.argv[1]).resolve(); timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 1200.0
+CACHE = next(Path.home().joinpath(".runner-cache/router_bench").glob(f"{name}-*")) / name
+work = outdir / "work"; bdir = work / name; bdir.mkdir(parents=True, exist_ok=True)
+for ext in (".kicad_pcb", ".kicad_pro", ".kicad_dru", ".kicad_prl"):
+    if (CACHE / f"pre{ext}").exists():
+        shutil.copy(CACHE / f"pre{ext}", bdir / f"pre{ext}")
+cli = KiCadCli()
+ctx = rb.build_pre(name, work, cli, reuse=True)
+cap = outdir / "finish_input"; cap.mkdir(exist_ok=True)
+orig = coop.krt_finish_residual
+def spy(routed, **kw):
+    routed = Path(routed)
+    for ext in (".kicad_pcb", ".kicad_pro", ".kicad_dru", ".kicad_prl"):
+        if routed.with_suffix(ext).exists():
+            shutil.copy(routed.with_suffix(ext), cap / f"fr{ext}")
+    r = orig(routed, **kw)
+    (cap / "finish.json").write_text(json.dumps({"route_nets": kw.get("route_nets"),
+        "residual": r.get("residual"), "classification": r.get("classification"),
+        "closed": r.get("closed"), "stage": r.get("stage")}, indent=1, default=str))
+    if r.get("pcb_out") and Path(r["pcb_out"]).exists():
+        shutil.copy(r["pcb_out"], cap / "fin.kicad_pcb")
+    return r
+coop.krt_finish_residual = spy
+busy = freerouting_busy()
+if busy:
+    sys.exit(f"refusing: another Freerouting is running:\n{busy}")
+backend = FreeroutingJarBackend()
+routed = bdir / "coop.kicad_pcb"
+t0 = time.time()
+res = autoroute(ctx["pre"], backend, options={"threads": 1, "passes": 25}, timeout_s=timeout,
+                out_pcb=routed, route_nets=ctx["route_nets"], cooperative=True)
+wall = round(time.time() - t0, 1)
+row = {"pre_sha": ctx["pre_sha"], "fr": backend.version, "wall_s": wall, "ok": res.get("ok"),
+       "unconnected_after_autoroute": res.get("unconnected_after"),
+       "drc_errors_added_by_type": res.get("drc_errors_added_by_type"),
+       "plane_layers": {k: (res.get("plane_layers") or {}).get(k) for k in ("signal_segments_by_plane_layer",)}}
+c = res.get("cooperative") or {}
+row["coop"] = {k: c.get(k) for k in ("stage", "adopted", "fr_unrouted", "finish_unrouted", "finished_unrouted",
+    "finish_drc_errors_added_by_type", "errors_added_by_type", "rejected_reason", "rolled_back_nets", "plane_layer_guard")}
+if routed.exists():
+    row["grade"] = rb.grade(routed, ctx, cli)
+(outdir / "row.json").write_text(json.dumps({"row": row, "result": res}, indent=1, default=str))
+print(json.dumps(row, default=str))

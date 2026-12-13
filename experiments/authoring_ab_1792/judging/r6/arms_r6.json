@@ -1,0 +1,35 @@
+{
+ "rp2040_min": {
+  "E6_fable": "/tmp/scratch",
+  "E5_fable": "/tmp/scratch",
+  "A_fable": "/tmp/scratch",
+  "E6_opus": "/tmp/scratch",
+  "E5_opus": "/tmp/scratch",
+  "A_opus": "/tmp/scratch",
+  "E6_sonnet": "/tmp/scratch",
+  "E5_sonnet": "/tmp/scratch",
+  "A_sonnet": "/tmp/scratch"
+ },
+ "afe4ch": {
+  "E6_fable": "/tmp/scratch",
+  "E5_fable": "/tmp/scratch",
+  "A_fable": "/tmp/scratch",
+  "E6_opus": "/tmp/scratch",
+  "E5_opus": "/tmp/scratch",
+  "A_opus": "/tmp/scratch",
+  "E6_sonnet": "/tmp/scratch",
+  "E5_sonnet": "/tmp/scratch",
+  "A_sonnet": "/tmp/scratch"
+ },
+ "daq_node": {
+  "E6_fable": "/tmp/scratch",
+  "E5_fable": "/tmp/scratch",
+  "A_fable": "/tmp/scratch",
+  "E6_opus": "/tmp/scratch",
+  "E5_opus": "/tmp/scratch",
+  "A_opus": "/tmp/scratch",
+  "E6_sonnet": "/tmp/scratch",
+  "E5_sonnet": "/tmp/scratch",
+  "A_sonnet": "/tmp/scratch"
+ }
+}

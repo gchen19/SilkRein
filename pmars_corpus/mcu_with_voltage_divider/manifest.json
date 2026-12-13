@@ -1,0 +1,64 @@
+{
+  "id": "mcu_with_voltage_divider",
+  "name": "MCU + voltage divider on ADC pin",
+  "role": "composite",
+  "source": "silkroute",
+  "version": "1.0.0",
+  "description": "An MCU connected to a 2-resistor voltage divider on its ADC input. R1 sits on the high side, R2 on the shunt. Layout: MCU left, R1 above R2 to its right.",
+  "netlist": {
+    "boxes": [
+      {
+        "box_id": "U1",
+        "left_pin_count": 2,
+        "right_pin_count": 0,
+        "width_grid": 4,
+        "height_grid": 4
+      },
+      {
+        "box_id": "R1",
+        "left_pin_count": 1,
+        "right_pin_count": 1,
+        "width_grid": 2,
+        "height_grid": 1
+      },
+      {
+        "box_id": "R2",
+        "left_pin_count": 1,
+        "right_pin_count": 1,
+        "width_grid": 2,
+        "height_grid": 1
+      }
+    ],
+    "connections": [
+      {
+        "connected_ports": [
+          {"box_id": "U1", "pin_number": "1"},
+          {"box_id": "R1", "pin_number": "1"},
+          {"net_id": "ADC_IN"}
+        ]
+      },
+      {
+        "connected_ports": [
+          {"box_id": "R1", "pin_number": "2"},
+          {"box_id": "R2", "pin_number": "1"},
+          {"net_id": "VOUT"}
+        ]
+      },
+      {
+        "connected_ports": [
+          {"box_id": "R2", "pin_number": "2"},
+          {"box_id": "U1", "pin_number": "2"},
+          {"net_id": "REF"}
+        ]
+      }
+    ]
+  },
+  "layout": {
+    "grid_pitch_mm": 2.54,
+    "box_positions": {
+      "U1": [0, 0],
+      "R1": [4, 0],
+      "R2": [4, 4]
+    }
+  }
+}

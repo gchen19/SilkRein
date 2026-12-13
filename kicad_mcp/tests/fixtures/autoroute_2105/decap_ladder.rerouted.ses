@@ -1,0 +1,169 @@
+(session "decap_ladder"
+  (base_design "decap_ladder")
+  (placement
+    (resolution um 10)
+    (component "kicad_mcp:SOIC-8_3.9x5.08mm_P1.27mm"
+      (place U1 1502875 -1069225 front 0)
+    )
+    (component "kicad_mcp:C_0805"
+      (place C2 1532875 -1024225 front 90)
+      (place C1 1477875 -1024225 front 90)
+    )
+    (component "kicad_mcp:C_0603"
+      (place C3 1442875 -1074225 front 180)
+    )
+  )
+  (was_is
+  )
+  (routes 
+    (resolution um 10)
+    (parser
+      (host_cad "KiCad's Pcbnew")
+      (host_version "10.0.0")
+    )
+    (library_out 
+      (padstack "Via[0-1]_600:300_um"
+        (shape
+          (circle F.Cu 6000 0 0)
+        )
+        (shape
+          (circle B.Cu 6000 0 0)
+        )
+        (attach off)
+      )
+      (padstack "Via[0-1]_600:300_um"
+        (shape
+          (circle F.Cu 6000 0 0)
+        )
+        (shape
+          (circle B.Cu 6000 0 0)
+        )
+        (attach off)
+      )
+      (padstack "Via[0-1]_600:300_um"
+        (shape
+          (circle F.Cu 6000 0 0)
+        )
+        (shape
+          (circle B.Cu 6000 0 0)
+        )
+        (attach off)
+      )
+      (padstack "Via[0-1]_600:300_um"
+        (shape
+          (circle F.Cu 6000 0 0)
+        )
+        (shape
+          (circle B.Cu 6000 0 0)
+        )
+        (attach off)
+      )
+    )
+    (network_out 
+      (net VIN
+        (wire
+          (path F.Cu 3000
+            1477875 -1033725
+            1475875 -1035725
+            1475875 -1050175
+          )
+        )
+      )
+      (net EN
+        (wire
+          (path F.Cu 2500
+            1451120 -1074220
+            1474520 -1074220
+            1475880 -1075580
+          )
+          (type protect)
+        )
+      )
+      (net GND
+        (wire
+          (path F.Cu 4000
+            1477875 -1014725
+            1477880 -1014720
+          )
+        )
+        (wire
+          (path F.Cu 4000
+            1517990 -1014720
+            1477880 -1014720
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 4000
+            1517990 -1084390
+            1479760 -1084390
+            1475880 -1088280
+            1448680 -1088280
+            1434620 -1074220
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 4000
+            1532880 -1014720
+            1517990 -1014720
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 4000
+            1529880 -1088280
+            1521880 -1088280
+            1517990 -1084390
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 4000
+            1517990 -1014720
+            1517990 -1084390
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 4000
+            1434620 -1074220
+            1448680 -1088280
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 4000
+            1479760 -1084390
+            1475880 -1088280
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 4000
+            1521880 -1088280
+            1517990 -1084390
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 4000
+            1448680 -1088280
+            1475880 -1088280
+          )
+          (type protect)
+        )
+      )
+      (net VOUT
+        (wire
+          (path F.Cu 3000
+            1532880 -1033720
+            1529880 -1036720
+            1529880 -1050180
+          )
+          (type protect)
+        )
+      )
+    )
+  )
+)

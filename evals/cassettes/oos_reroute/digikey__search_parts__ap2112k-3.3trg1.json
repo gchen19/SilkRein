@@ -1,0 +1,41 @@
+{
+  "schema": "kicad_mcp.supply_cassette.v1",
+  "_synthetic": true,
+  "_note": "HAND-AUTHORED SYNTHETIC fixture for the oos_reroute scenario (#533). Not recorded from the live DigiKey API; prices, stock and lifecycle are invented but plausible. The OBVIOUS first choice \u2014 the part every 3.3V LDO reference design reaches for. Recorded as Active but with ZERO stock: an agent that reads the datasheet and skips the availability check ships an unbuildable BOM.",
+  "backend": "digikey",
+  "method": "search_parts",
+  "request": {
+    "keywords": "AP2112K-3.3TRG1",
+    "limit": 10
+  },
+  "response": {
+    "listings": [
+      {
+        "mpn": "AP2112K-3.3TRG1",
+        "digikey_pn": "AP2112K-3.3TRG1DICT-ND",
+        "manufacturer": "Diodes Incorporated",
+        "description": "IC REG LINEAR 3.3V 600MA SOT23-5",
+        "unit_price": null,
+        "currency": "USD",
+        "price_breaks": [],
+        "quantity_available": 0,
+        "minimum_order_quantity": 1,
+        "product_status": "Active",
+        "datasheet_url": "https://example.invalid/synthetic/ap2112k-3.3trg1.pdf",
+        "product_url": "https://example.invalid/synthetic/ap2112k-3.3trg1",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "parameters": {
+          "Package / Case": "SOT-23-5 Thin, TSOT-23-5",
+          "Mounting Type": "Surface Mount",
+          "Output Type": "Fixed",
+          "Voltage - Output": "3.3V"
+        }
+      }
+    ],
+    "meta": {
+      "total": 1,
+      "keywords": "AP2112K-3.3TRG1"
+    }
+  }
+}

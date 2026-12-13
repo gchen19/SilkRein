@@ -1,0 +1,23 @@
+# Ralph loop — SR-320/SR-314/SR-315: library-footprint pass-through + through-hole emission + TH catalog
+
+Paste this in a fresh session on a clean `main` checkout:
+
+```
+/ralph-loop "You are fixing GitHub issues SR-320, SR-314, SR-315 in the SilkRoute repo (kicad_mcp). Work on branch feat/320-library-footprint-passthrough (create off origin/main if it doesn't exist; otherwise continue on it). Track progress in design/ralph/PROGRESS_320.md — read it FIRST every iteration, update it before you stop, keep a checklist of the milestones below with done/blocked notes.
+
+CONTEXT: read `gh issue view 320`, 314, and 315 once (note in the progress file that you did). Root constraint: PartSpec.footprint only accepts the 26-key all-SMD FOOTPRINT_CATALOG in kicad_mcp/authoring/pcb_writer.py (`cat = FOOTPRINT_CATALOG[part.footprint]`, ~line 1376); _emit_pad hardcodes `smd roundrect` on F.Cu/F.Paste/F.Mask (~line 1579); footprint_resolver.py rejects thru_hole pads (_UNSUPPORTED_PAD_TYPES). Meanwhile generate_part/generate_connector/fetch_footprint already produce correct real .kicad_mod files including through-hole. Read CLAUDE.md and LIMITATIONS.md before touching the emitter — especially the pad-rotation gotcha: pad (at px py) stays footprint-local; the OUTER footprint (at fx fy frot) carries rotation; never pre-rotate pad offsets.
+
+MILESTONES (do in order, one or two per iteration, commit after each green milestone):
+1. `_emit_pad` learns thru_hole: emit `(pad "<n>" thru_hole <shape> (at ...) (size ...) (drill <d>) (layers *.Cu *.Mask F.SilkS-as-appropriate) (net ...))` when the pad record declares pad_type=thru_hole with drill_mm; also np_thru_hole (no net). Keep SMD path byte-identical for existing catalog parts (add a regression test asserting an existing fixture board's emission is unchanged).
+2. Library pass-through: PartSpec.footprint values containing ':' are treated as a KiCad library footprint id (e.g. Package_SO:MSOP-8_3x3mm_P0.65mm, Connector_USB:USB_C_Receptacle_USB2.0_16P_..., Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical). Resolve the .kicad_mod via the same resolution path fetch_footprint uses (KiCad system fp-lib-table / footprint dirs; on macOS under /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints), parse pads/courtyard/silk/fab layers, and emit the footprint verbatim-equivalent (keeping the real lib-qualified name, pad names like A4/B4/SH, and the (model ...) 3D ref). Nets bind by pad NAME, not index.
+3. Remove thru_hole from footprint_resolver._UNSUPPORTED_PAD_TYPES so generate_part/generate_connector output (DIP-8 NE555, 2.54mm headers) flows into build_pcb. Verify: build a small board using generate_part('NE555N') DIP-8 + a 4-pin THT header; kicad-cli pcb drc must be clean of actionable errors; drill file from export must contain the component holes.
+4. TH catalog families (SR-315): add parametric catalog entries DIP-N (7.62mm row), PinHeader_1xN/2xN @2.54 THT, ScrewTerminal_1xN @5.08, Potentiometer_3386-style, axial R / radial C. Where a KiCad library footprint exists, prefer implementing these as aliases to the pass-through path instead of new hand-rolled geometry — note which approach you chose and why in the progress file.
+5. Error instead of silent substitution: if a footprint can't be resolved, build_project fails with a clear message listing what was tried (no more silent SOIC stand-ins).
+6. End-to-end proof: rebuild the 555 PWM scenario from issue SR-314 (DIP-8 555, 100k pot, 2x 1N4148, timing caps, 4-pin THT breakout header) — schematic ERC 0, board with real TH lands, autoroute, DRC 0 actionable, export_fab_package succeeds, drill count sane. Save the spec as a test fixture + pytest.
+7. Full test pass: run pytest on all touched test files plus tests/test_solar_charger_regression.py. Fix regressions.
+8. Open a PR to main via gh pr create titled 'pcb: through-hole emission + KiCad library footprint pass-through (+TH catalog)' with body 'Closes SR-320, Closes SR-314, Closes SR-315', a summary, and test evidence. Commits author as George Chen, NO Claude attribution trailers anywhere.
+
+RULES: never run scripts/sch_gd_gate_train.sh (this is PCB-side; note in the PR that no schematic-writer geometry changed — if you DID have to touch sch_writer.py, say so and flag the smoke tier). Keep each milestone's diff reviewable. If truly blocked, write the blocker in PROGRESS_320.md and output the promise with BLOCKED noted in the PR-less state.
+
+When milestone 8's PR is open and all tests are green, output <promise>EMITTER ARC COMPLETE</promise>." --completion-promise "EMITTER ARC COMPLETE" --max-iterations 25
+```

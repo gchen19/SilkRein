@@ -1,0 +1,641 @@
+{
+  "_comment": "solar_charger cluster cluster_u3 (charger_and_usb_pd) cut into a self-contained sub-spec",
+  "_lib_symbols": {
+    "BQ25622RYKR:BQ25622RYKR": "  (symbol \"BQ25622RYKR:BQ25622RYKR\" (pin_names (offset 0.254)) (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (id 0) (at 22.86 10.16 0)\n      (effects (font (size 1.524 1.524)))\n    )\n    (property \"Value\" \"BQ25622RYKR\" (id 1) (at 22.86 7.62 0)\n      (effects (font (size 1.524 1.524)))\n    )\n    (property \"Footprint\" \"WQFN-HR18__RYK_TEX\" (id 2) (at 0 0 0)\n      (effects (font (size 1.27 1.27) italic) hide)\n    )\n    (property \"Datasheet\" \"BQ25622RYKR\" (id 3) (at 0 0 0)\n      (effects (font (size 1.27 1.27) italic) hide)\n    )\n    (property \"ki_keywords\" \"BQ25622RYKR\" (id 4) (at 0 0 0)\n      (effects (font (size 1.27 1.27)) hide)\n    )\n    (property \"ki_locked\" \"\" (id 5) (at 0 0 0)\n      (effects (font (size 1.27 1.27)) hide)\n    )\n    (property \"ki_fp_filters\" \"WQFN-HR18__RYK_TEX\" (id 6) (at 0 0 0)\n      (effects (font (size 1.27 1.27)) hide)\n    )\n    (symbol \"BQ25622RYKR_0_1\"\n      (polyline\n        (pts\n          (xy 7.62 5.08)\n          (xy 7.62 -25.4)\n        )\n        (stroke (width 0.127) (type default) (color 0 0 0 0))\n        (fill (type none))\n      )\n      (polyline\n        (pts\n          (xy 7.62 -25.4)\n          (xy 38.1 -25.4)\n        )\n        (stroke (width 0.127) (type default) (color 0 0 0 0))\n        (fill (type none))\n      )\n      (polyline\n        (pts\n          (xy 38.1 -25.4)\n          (xy 38.1 5.08)\n        )\n        (stroke (width 0.127) (type default) (color 0 0 0 0))\n        (fill (type none))\n      )\n      (polyline\n        (pts\n          (xy 38.1 5.08)\n          (xy 7.62 5.08)\n        )\n        (stroke (width 0.127) (type default) (color 0 0 0 0))\n        (fill (type none))\n      )\n      (pin unspecified line (at 0 0 0) (length 7.62)\n        (name \"BTST\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 0 -2.54 0) (length 7.62)\n        (name \"REGN\" (effects (font (size 1.27 1.27))))\n        (number \"2\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 0 -5.08 0) (length 7.62)\n        (name \"PG\" (effects (font (size 1.27 1.27))))\n        (number \"3\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 0 -7.62 0) (length 7.62)\n        (name \"ILIM\" (effects (font (size 1.27 1.27))))\n        (number \"4\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 0 -10.16 0) (length 7.62)\n        (name \"TS_BIAS\" (effects (font (size 1.27 1.27))))\n        (number \"5\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 0 -12.7 0) (length 7.62)\n        (name \"TS\" (effects (font (size 1.27 1.27))))\n        (number \"6\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 0 -15.24 0) (length 7.62)\n        (name \"QON\" (effects (font (size 1.27 1.27))))\n        (number \"7\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 0 -17.78 0) (length 7.62)\n        (name \"BAT\" (effects (font (size 1.27 1.27))))\n        (number \"8\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 0 -20.32 0) (length 7.62)\n        (name \"SYS\" (effects (font (size 1.27 1.27))))\n        (number \"9\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 45.72 -20.32 180) (length 7.62)\n        (name \"STAT\" (effects (font (size 1.27 1.27))))\n        (number \"10\" (effects (font (size 1.27 1.27))))\n      )\n      (pin input line (at 45.72 -17.78 180) (length 7.62)\n        (name \"INT\" (effects (font (size 1.27 1.27))))\n        (number \"11\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 45.72 -15.24 180) (length 7.62)\n        (name \"SDA\" (effects (font (size 1.27 1.27))))\n        (number \"12\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 45.72 -12.7 180) (length 7.62)\n        (name \"SCL\" (effects (font (size 1.27 1.27))))\n        (number \"13\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 45.72 -10.16 180) (length 7.62)\n        (name \"CE\" (effects (font (size 1.27 1.27))))\n        (number \"14\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_out line (at 45.72 -7.62 180) (length 7.62)\n        (name \"GND\" (effects (font (size 1.27 1.27))))\n        (number \"15\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 45.72 -5.08 180) (length 7.62)\n        (name \"SW\" (effects (font (size 1.27 1.27))))\n        (number \"16\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 45.72 -2.54 180) (length 7.62)\n        (name \"PMID\" (effects (font (size 1.27 1.27))))\n        (number \"17\" (effects (font (size 1.27 1.27))))\n      )\n      (pin unspecified line (at 45.72 0 180) (length 7.62)\n        (name \"VBUS\" (effects (font (size 1.27 1.27))))\n        (number \"18\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n"
+  },
+  "parts": [
+    {
+      "ref": "C2",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        52.07,
+        53.34
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "10\u00b5F decoupling cap on U3's PMID voltage (paralleled with C3)."
+    },
+    {
+      "ref": "C3",
+      "value": "0.1uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        62.23,
+        53.34
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "0.1\u00b5F decoupling cap on U3's PMID voltage (paralleled with C2)."
+    },
+    {
+      "ref": "C4",
+      "value": "47nF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        143.51,
+        17.78
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "47nF charge-pump cap on U3."
+    },
+    {
+      "ref": "C5",
+      "value": "4.7uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        152.4,
+        21.59
+      ],
+      "rotation_deg": 180.0,
+      "purpose": "4.7\u00b5F decoupling cap on U3's REGN (internal regulator) voltage."
+    },
+    {
+      "ref": "C6",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        154.94,
+        52.07
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "10\u00b5F decoupling cap on +BATT pairing with U3 (charger)."
+    },
+    {
+      "ref": "C7",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        138.43,
+        55.88
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "10\u00b5F decoupling cap on +VSYS pairing with U3 (charger)."
+    },
+    {
+      "ref": "C8",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        146.05,
+        55.88
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "10\u00b5F decoupling cap on +VSYS pairing with U3 (charger)."
+    },
+    {
+      "ref": "D5",
+      "value": "Green LED",
+      "symbol": "Device:LED",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        161.29,
+        17.78
+      ],
+      "rotation_deg": 180.0,
+      "purpose": "Green power-good LED \u2014 driven by U5 power-good output."
+    },
+    {
+      "ref": "D6",
+      "value": "Yellow LED",
+      "symbol": "Device:LED",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        97.79,
+        54.61
+      ],
+      "rotation_deg": 270.0,
+      "purpose": "Yellow charge-status LED \u2014 driven by U3 charge-status output."
+    },
+    {
+      "ref": "J7",
+      "value": "DNP",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Connector_PinHeader_1.00mm:PinHeader_1x02_P1.00mm_Vertical",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        195.58,
+        50.8
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "DNP \u2014 likely an alternate / dev-only connector footprint."
+    },
+    {
+      "ref": "L1",
+      "value": "1uH",
+      "symbol": "Device:L",
+      "footprint": "Inductor_SMD:L_1008_2520Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        87.63,
+        19.05
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "1\u00b5H power inductor for one of the DCDC stages (U2 boost or U4 buck)."
+    },
+    {
+      "ref": "R1",
+      "value": "1K",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        185.42,
+        34.29
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "1k resistor \u2014 config / pull on a charger or USB-PD signal."
+    },
+    {
+      "ref": "R11",
+      "value": "100K",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        166.37,
+        41.91
+      ],
+      "rotation_deg": 180.0,
+      "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+    },
+    {
+      "ref": "R2",
+      "value": "5.23K",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        177.8,
+        39.37
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "5.23k precision resistor \u2014 sets a programmed current/voltage limit on U3 (BQ25622) per its datasheet."
+    },
+    {
+      "ref": "R29",
+      "value": "470",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        165.1,
+        24.13
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "470\u03a9 current-limit resistor for D5 (power-good LED)."
+    },
+    {
+      "ref": "R3",
+      "value": "30.1K",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        177.8,
+        49.53
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "30.1k precision resistor \u2014 sets a programmed current/voltage limit on U3 (BQ25622) per its datasheet."
+    },
+    {
+      "ref": "R30",
+      "value": "470",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        97.79,
+        46.99
+      ],
+      "rotation_deg": 180.0,
+      "purpose": "470\u03a9 current-limit resistor for D6 (charge-status LED)."
+    },
+    {
+      "ref": "R7",
+      "value": "10K",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        90.17,
+        46.99
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "10k pullup/pulldown per IC datasheet recommendation."
+    },
+    {
+      "ref": "R8",
+      "value": "100K",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        87.63,
+        30.48
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+    },
+    {
+      "ref": "R9",
+      "value": "100K",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        157.48,
+        24.13
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "100k pullup/pulldown per IC datasheet recommendation."
+    },
+    {
+      "ref": "U3",
+      "value": "BQ25622RYKR",
+      "symbol": "BQ25622RYKR:BQ25622RYKR",
+      "footprint": "BQ25622RYKR:WQFN-HR18__RYK_TEX",
+      "subsystem": "cluster_u3",
+      "sheet": "main",
+      "at_mm": [
+        143.51,
+        22.86
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "BQ25622 USB-PD charger IC with adaptive dynamic input voltage/current adjustment \u2014 input regulation pairs with solar MPPT to track the panel's optimum power point. Charges LiPo + sources Vsys."
+    }
+  ],
+  "nets": [
+    {
+      "name": "+3V0",
+      "nodes": [
+        [
+          "D5",
+          "2"
+        ],
+        [
+          "D6",
+          "2"
+        ],
+        [
+          "R11",
+          "1"
+        ],
+        [
+          "R7",
+          "2"
+        ],
+        [
+          "R9",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "+BATT",
+      "nodes": [
+        [
+          "C6",
+          "1"
+        ],
+        [
+          "U3",
+          "8"
+        ]
+      ]
+    },
+    {
+      "name": "+VSYS",
+      "nodes": [
+        [
+          "C7",
+          "1"
+        ],
+        [
+          "C8",
+          "1"
+        ],
+        [
+          "L1",
+          "1"
+        ],
+        [
+          "U3",
+          "9"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "C5",
+          "2"
+        ],
+        [
+          "C6",
+          "2"
+        ],
+        [
+          "C7",
+          "2"
+        ],
+        [
+          "C8",
+          "2"
+        ],
+        [
+          "J7",
+          "2"
+        ],
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "R3",
+          "2"
+        ],
+        [
+          "R8",
+          "2"
+        ],
+        [
+          "U3",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "BQ25622_CE",
+      "nodes": [
+        [
+          "R8",
+          "1"
+        ],
+        [
+          "U3",
+          "14"
+        ]
+      ]
+    },
+    {
+      "name": "BQ25622_PG",
+      "nodes": [
+        [
+          "R29",
+          "2"
+        ],
+        [
+          "R9",
+          "2"
+        ],
+        [
+          "U3",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "BQ25622_QON",
+      "nodes": [
+        [
+          "R11",
+          "2"
+        ],
+        [
+          "U3",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "BQ25622_STAT",
+      "nodes": [
+        [
+          "R30",
+          "2"
+        ],
+        [
+          "R7",
+          "1"
+        ],
+        [
+          "U3",
+          "10"
+        ]
+      ]
+    },
+    {
+      "name": "SW",
+      "nodes": [
+        [
+          "C4",
+          "1"
+        ],
+        [
+          "L1",
+          "2"
+        ],
+        [
+          "U3",
+          "16"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(C4-Pad2)",
+      "nodes": [
+        [
+          "C4",
+          "2"
+        ],
+        [
+          "U3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(C5-Pad1)",
+      "nodes": [
+        [
+          "C5",
+          "1"
+        ],
+        [
+          "U3",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(D5-Pad1)",
+      "nodes": [
+        [
+          "D5",
+          "1"
+        ],
+        [
+          "R29",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(D6-Pad1)",
+      "nodes": [
+        [
+          "D6",
+          "1"
+        ],
+        [
+          "R30",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(J7-Pad1)",
+      "nodes": [
+        [
+          "J7",
+          "1"
+        ],
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "R3",
+          "1"
+        ],
+        [
+          "U3",
+          "6"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(R1-Pad1)",
+      "nodes": [
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "U3",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(R2-Pad1)",
+      "nodes": [
+        [
+          "R2",
+          "1"
+        ],
+        [
+          "U3",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U3-Pad11)",
+      "nodes": [
+        [
+          "U3",
+          "11"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U3-Pad12)",
+      "nodes": [
+        [
+          "U3",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U3-Pad13)",
+      "nodes": [
+        [
+          "U3",
+          "13"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U3-Pad17)",
+      "nodes": [
+        [
+          "U3",
+          "17"
+        ],
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "C3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U3-Pad18)",
+      "nodes": [
+        [
+          "U3",
+          "18"
+        ]
+      ]
+    }
+  ]
+}

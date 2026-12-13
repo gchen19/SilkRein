@@ -1,0 +1,377 @@
+{
+ "sch": "build/video_modul_sheet.kicad_sch",
+ "seconds": 9.7,
+ "parity": true,
+ "total": 32,
+ "matched": 32,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {},
+ "layer2": {
+  "engaged": [
+   {
+    "template": "user_pose",
+    "anchor_ref": "L2",
+    "owns_refs": [
+     "L2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C54",
+    "owns_refs": [
+     "C54"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L3",
+    "owns_refs": [
+     "L3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C55",
+    "owns_refs": [
+     "C55"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R30",
+    "owns_refs": [
+     "R30"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C60",
+    "owns_refs": [
+     "C60"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C59",
+    "owns_refs": [
+     "C59"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C58",
+    "owns_refs": [
+     "C58"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "X3",
+    "owns_refs": [
+     "X3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L6",
+    "owns_refs": [
+     "L6"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "POT1",
+    "owns_refs": [
+     "POT1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "Q3",
+    "owns_refs": [
+     "Q3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "Q2",
+    "owns_refs": [
+     "Q2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "Q1",
+    "owns_refs": [
+     "Q1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R33",
+    "owns_refs": [
+     "R33"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R34",
+    "owns_refs": [
+     "R34"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R32",
+    "owns_refs": [
+     "R32"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R40",
+    "owns_refs": [
+     "R40"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R41",
+    "owns_refs": [
+     "R41"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R39",
+    "owns_refs": [
+     "R39"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "C61",
+     "R30",
+     "R31"
+    ],
+    "owns_nets": [
+     "Net-(C61-Pad1)",
+     "Net-(U20-CS)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "C44"
+    ],
+    "owns_nets": [
+     "Net-(U20-UOFF)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "R4"
+    ],
+    "owns_nets": [
+     "Net-(U20-MCTR)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "C60"
+    ],
+    "owns_nets": [
+     "Net-(U20-R)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "C59"
+    ],
+    "owns_nets": [
+     "Net-(U20-G)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "C58"
+    ],
+    "owns_nets": [
+     "Net-(U20-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "C43"
+    ],
+    "owns_nets": [
+     "Net-(U20-VOFF)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "X3"
+    ],
+    "owns_nets": [
+     "Net-(U20-OSC)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "X3",
+    "owns_refs": [
+     "CV1"
+    ],
+    "owns_nets": [
+     "Net-(CV1-Pad1)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "R10"
+    ],
+    "owns_nets": [
+     "Net-(U20-Y+SOUT)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "C48",
+     "C64",
+     "R11"
+    ],
+    "owns_nets": [
+     "Net-(U20-VREF)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "POT1",
+     "R9"
+    ],
+    "owns_nets": [
+     "Net-(POT1-Pad3)",
+     "Net-(U20-B/ADJ)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "C46",
+     "C53",
+     "L1"
+    ],
+    "owns_nets": [
+     "Net-(C46-Pad1)",
+     "Net-(U20-NOTCH)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U20",
+    "owns_refs": [
+     "C45"
+    ],
+    "owns_nets": [
+     "Net-(U20-FLT)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "Q2",
+    "owns_refs": [
+     "R17"
+    ],
+    "owns_nets": [
+     "Net-(Q2-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "Q3",
+    "owns_refs": [
+     "R18"
+    ],
+    "owns_nets": [
+     "Net-(Q3-B)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "Q1",
+    "owns_refs": [
+     "R16"
+    ],
+    "owns_nets": [
+     "Net-(Q1-B)"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [
+   "U20"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ }
+}

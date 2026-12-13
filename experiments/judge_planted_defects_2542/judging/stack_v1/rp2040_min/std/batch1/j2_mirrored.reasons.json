@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "The two layouts look identical: same part placement, same F.Cu and B.Cu routing, same vias and silkscreen, so I see no meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_02": "The two boards are nearly identical, but RIGHT has a long, steep diagonal B.Cu track (a stray-looking jog near the MCU, with a via at its top) and a decoupling cap (100nF C15) moved away from the IC near the top. That cap sits detached from the MCU supply pins and is routed with a long, awkward track. LEFT keeps its caps tighter to the MCU and has no odd diagonal.",
+ "b1_pair_03": "The layouts are nearly identical, but on RIGHT the F.Cu tracks to the SW2/RUN switch pads and the diagonal run from the top header to the R8 area are missing, leaving that net unrouted. LEFT has those connections.",
+ "b1_pair_04": "The two layouts look identical: same part placement, same F.Cu and B.Cu routing, same vias and silkscreen, so neither has a manufacturability or electrical-quality advantage.",
+ "b1_pair_05": "The two layouts appear identical: same part placement, same F.Cu and B.Cu routing, same vias and silkscreen, so neither side has an advantage.",
+ "b1_pair_06": "The two layouts look identical in placement, routing, vias and silkscreen on every panel; I found no visible difference in manufacturability or electrical quality.",
+ "b1_pair_07": "The two layouts look identical: same placement, same F.Cu and B.Cu routing, same vias and silkscreen, with only a small offset in the panel position. Neither side has a visible advantage in manufacturability, electrical quality or craft.",
+ "b1_pair_08": "The placement and routing are essentially identical on both sides, but LEFT adds a ground pour on the back (and front) copper, which gives a solid ground return and a better return path for the high-speed and flash traces. RIGHT leaves the board without any ground plane, so ground is only carried by thin tracks."
+}

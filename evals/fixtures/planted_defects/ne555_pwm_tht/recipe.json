@@ -1,0 +1,46 @@
+{
+ "project_name": "ne555_pwm",
+ "source": "evals wide panel #3220, run 20261204_123145Z_claude-opus-5-5_0a53dcb9e_80ddi9p1: the agent's tool calls 1-3 and 7, replayed",
+ "steps": [
+  [
+   "synthesize_from_template",
+   {
+    "name": "ne555_pwm",
+    "params": {
+     "vcc": 5,
+     "freq": 1000,
+     "mount": "tht"
+    }
+   }
+  ],
+  [
+   "build_project",
+   {
+    "spec": "{template_spec}",
+    "out_dir": "{dir}",
+    "project_name": "ne555_pwm",
+    "place_board": true,
+    "placement": "global"
+   }
+  ],
+  [
+   "autoroute",
+   {
+    "pcb_path": "{dir}/ne555_pwm.kicad_pcb",
+    "out_pcb": "{dir}/ne555_pwm.kicad_pcb",
+    "engine": "best",
+    "timeout_s": 300
+   }
+  ],
+  [
+   "move_symbol",
+   {
+    "sch_path": "{dir}/ne555_pwm.kicad_sch",
+    "ref": "R1",
+    "dx_mm": -5.08,
+    "dy_mm": 0,
+    "lens": "eyeball"
+   }
+  ]
+ ]
+}

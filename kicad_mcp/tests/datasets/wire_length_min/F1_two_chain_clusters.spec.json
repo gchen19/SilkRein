@@ -1,0 +1,25 @@
+{
+  "_comment": "F1 — Two independent 3-chip linear chains, one per cluster. Each cluster's optimal layout is linear in pin-connection order. Spec deliberately pre-seeds parts in scrambled order (B-A-C instead of A-B-C) so an effective optimizer must swap to reach optimum. Cross-cluster nets: none. Tests baseline within-cluster wire-length minimization with no inter-cluster interference. Expected total wire length per cluster at optimum ≈ 2 × placement_grid; scrambled baseline ≈ 3 × placement_grid.",
+  "parts": [
+    { "ref": "U1", "value": "CHIP", "footprint": "SOIC-8", "subsystem": "chain_a",
+      "at_mm": [76.20, 76.20] },
+    { "ref": "U2", "value": "CHIP", "footprint": "SOIC-8", "subsystem": "chain_a",
+      "at_mm": [50.80, 76.20] },
+    { "ref": "U3", "value": "CHIP", "footprint": "SOIC-8", "subsystem": "chain_a",
+      "at_mm": [101.60, 76.20] },
+
+    { "ref": "U4", "value": "CHIP", "footprint": "SOIC-8", "subsystem": "chain_b",
+      "at_mm": [76.20, 127.00] },
+    { "ref": "U5", "value": "CHIP", "footprint": "SOIC-8", "subsystem": "chain_b",
+      "at_mm": [50.80, 127.00] },
+    { "ref": "U6", "value": "CHIP", "footprint": "SOIC-8", "subsystem": "chain_b",
+      "at_mm": [101.60, 127.00] }
+  ],
+  "nets": [
+    { "name": "A_link_1", "nodes": [["U1", "1"], ["U2", "1"]] },
+    { "name": "A_link_2", "nodes": [["U1", "2"], ["U3", "2"]] },
+
+    { "name": "B_link_1", "nodes": [["U4", "1"], ["U5", "1"]] },
+    { "name": "B_link_2", "nodes": [["U4", "2"], ["U6", "2"]] }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "rows": [
+    {
+      "suite": "scenarios",
+      "model": "claude-sonnet-5-5",
+      "passed": 4,
+      "n": 9,
+      "cost_usd": 18.3842,
+      "partial": false,
+      "rate": 0.4444444444444444,
+      "panel": "trials=1;buck_5v_2a,connector_constrained,connector_elicited,enclosure_fit,fab_release_jlcpcb,ldo_breakout,mcu_blink_swd,ne555_pwm_tht,ne555_sourced,oos_reroute,rc_filter_masked,repair_drc,respin_change_request,rf_layout_rules,soc_bringup_straps,usb_hs_si",
+      "extra": "7 infra, ne555_pwm_tht 0/0, rc_filter_masked 0/0, rf_layout_rules 0/1, fab_release_jlcpcb 0/0, ldo_breakout 1/1, buck_5v_2a 0/1, mcu_blink_swd 1/1, repair_drc 1/1, ne555_sourced 1/1, oos_reroute 0/1, connector_constrained 0/0, connector_elicited 0/0, soc_bringup_straps 0/1, usb_hs_si 0/1, enclosure_fit 0/0, respin_change_request 0/0",
+      "status": "no_baseline"
+    }
+  ],
+  "missing": []
+}

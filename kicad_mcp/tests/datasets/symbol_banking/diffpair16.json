@@ -1,0 +1,25 @@
+{
+  "_comment": "Synthetic 16-pin part exercising differential-pair adjacency (#87): RXD_P/RXD_N and TXD_P/TXD_N must land on consecutive slots in polarity order (positive above negative) within their bank, even when other same-bank signals would otherwise sort between them.",
+  "part_number": "DIFFPAIR16",
+  "package_family": "QFN-16",
+  "footprint_catalog_key": "QFN-16",
+  "pin_count": 16,
+  "pins": [
+    {"number": "1", "name": "VDD", "function": "power_in"},
+    {"number": "2", "name": "VDDA", "function": "power_in"},
+    {"number": "3", "name": "RXD_P", "function": "digital_io"},
+    {"number": "4", "name": "RXD_N", "function": "digital_io"},
+    {"number": "5", "name": "TXD_P", "function": "digital_io"},
+    {"number": "6", "name": "TXD_N", "function": "digital_io"},
+    {"number": "7", "name": "SPARE", "function": "digital_in"},
+    {"number": "8", "name": "DIN", "function": "digital_in"},
+    {"number": "9", "name": "NRST", "function": "unclassified"},
+    {"number": "10", "name": "BOOT0", "function": "unclassified"},
+    {"number": "11", "name": "SCLK", "function": "digital_in"},
+    {"number": "12", "name": "MISO", "function": "digital_in"},
+    {"number": "13", "name": "GND", "function": "ground"},
+    {"number": "14", "name": "GND", "function": "ground"},
+    {"number": "15", "name": "GNDA", "function": "ground"},
+    {"number": "16", "name": "EP", "function": "ground"}
+  ]
+}

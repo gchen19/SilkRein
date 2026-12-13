@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "provenance": "Curated from public vendor documentation + the Zephyr board list as of 2026-07-18. Zephyr board targets and dev-kit ordering codes DRIFT across SDK/Zephyr releases -- treat every entry as a starting pointer to verify against the current SDK before committing to a design, not a guaranteed-current fact.",
+  "entries": [
+    {
+      "id": "nordic-nrf52840",
+      "vendor": "Nordic Semiconductor",
+      "silicon": "nRF52840",
+      "kind": "soc",
+      "protocols": ["BLE", "802.15.4", "Thread", "Zigbee", "Matter"],
+      "band": "2.4GHz",
+      "dev_kits": [
+        {"name": "nRF52840 DK", "order": "PCA10056"},
+        {"name": "nRF52840 Dongle", "order": "PCA10059"}
+      ],
+      "ecosystems": {"zephyr_board": "nrf52840dk/nrf52840", "vendor_sdk": "nRF Connect SDK", "rtos": ["Zephyr"]},
+      "modules": ["Raytac MDBT50Q", "u-blox ANNA-B112", "Fanstel BT840"],
+      "notes": "Flagship BLE 5 + 802.15.4 SoC; most open-CPU BLE modules embed it."
+    },
+    {
+      "id": "nordic-nrf5340",
+      "vendor": "Nordic Semiconductor",
+      "silicon": "nRF5340",
+      "kind": "soc",
+      "protocols": ["BLE", "802.15.4", "Thread", "Matter"],
+      "band": "2.4GHz",
+      "dev_kits": [{"name": "nRF5340 DK", "order": "PCA10095"}],
+      "ecosystems": {"zephyr_board": "nrf5340dk/nrf5340/cpuapp", "vendor_sdk": "nRF Connect SDK", "rtos": ["Zephyr"]},
+      "modules": ["u-blox NORA-B10", "Raytac MDBT53"],
+      "notes": "Dual Cortex-M33 (app + network core)."
+    },
+    {
+      "id": "nordic-nrf9160",
+      "vendor": "Nordic Semiconductor",
+      "silicon": "nRF9160",
+      "kind": "sip",
+      "protocols": ["LTE-M", "NB-IoT", "GNSS"],
+      "band": "cellular",
+      "dev_kits": [{"name": "nRF9160 DK", "order": "PCA10090"}, {"name": "Thingy:91", "order": "PCA20035"}],
+      "ecosystems": {"zephyr_board": "nrf9160dk/nrf9160/ns", "vendor_sdk": "nRF Connect SDK", "rtos": ["Zephyr"]},
+      "modules": [],
+      "notes": "Cellular IoT SiP with integrated modem + GNSS; the SiP is itself the module."
+    },
+    {
+      "id": "silabs-efr32mg24",
+      "vendor": "Silicon Labs",
+      "silicon": "EFR32MG24",
+      "kind": "soc",
+      "protocols": ["BLE", "802.15.4", "Thread", "Zigbee", "Matter"],
+      "band": "2.4GHz",
+      "dev_kits": [{"name": "xG24 Dev Kit", "order": "BRD2601B"}, {"name": "xG24 Explorer Kit", "order": "BRD2703A"}],
+      "ecosystems": {"zephyr_board": "xg24_dk2601b", "vendor_sdk": "Simplicity SDK (Gecko SDK)", "rtos": ["Zephyr", "Micrium OS"]},
+      "modules": ["MGM240P", "MGM240S"],
+      "notes": "xG24 family; strong Matter-over-Thread support via the Silicon Labs SDK."
+    },
+    {
+      "id": "espressif-esp32c6",
+      "vendor": "Espressif",
+      "silicon": "ESP32-C6",
+      "kind": "soc",
+      "protocols": ["Wi-Fi", "BLE", "802.15.4", "Thread", "Zigbee", "Matter"],
+      "band": "2.4GHz",
+      "dev_kits": [{"name": "ESP32-C6-DevKitC-1", "order": "ESP32-C6-DevKitC-1"}, {"name": "ESP32-C6-DevKitM-1", "order": "ESP32-C6-DevKitM-1"}],
+      "ecosystems": {"zephyr_board": "esp32c6_devkitc", "vendor_sdk": "ESP-IDF", "rtos": ["ESP-IDF (FreeRTOS)", "Zephyr"], "arduino": "arduino-esp32"},
+      "modules": ["ESP32-C6-WROOM-1", "ESP32-C6-MINI-1"],
+      "notes": "Wi-Fi 6 + BLE 5 + 802.15.4 single chip; the only common part with Wi-Fi and Thread together."
+    },
+    {
+      "id": "espressif-esp32s3",
+      "vendor": "Espressif",
+      "silicon": "ESP32-S3",
+      "kind": "soc",
+      "protocols": ["Wi-Fi", "BLE"],
+      "band": "2.4GHz",
+      "dev_kits": [{"name": "ESP32-S3-DevKitC-1", "order": "ESP32-S3-DevKitC-1"}],
+      "ecosystems": {"zephyr_board": "esp32s3_devkitc", "vendor_sdk": "ESP-IDF", "rtos": ["ESP-IDF (FreeRTOS)", "Zephyr"], "arduino": "arduino-esp32"},
+      "modules": ["ESP32-S3-WROOM-1", "ESP32-S3-MINI-1"],
+      "notes": "Wi-Fi 4 (b/g/n) + BLE 5 with AI/vector acceleration."
+    },
+    {
+      "id": "ublox-nina-b306",
+      "vendor": "u-blox",
+      "silicon": "nRF52840",
+      "kind": "module",
+      "protocols": ["BLE", "802.15.4", "Thread", "Zigbee"],
+      "band": "2.4GHz",
+      "dev_kits": [{"name": "EVK-NINA-B3", "order": "EVK-NINA-B3"}],
+      "ecosystems": {"vendor_sdk": "u-connectXpress or nRF Connect SDK (open CPU)", "rtos": ["Zephyr"]},
+      "modules": [],
+      "notes": "Pre-certified nRF52840 module; run u-blox's AT firmware or your own via nRF Connect SDK."
+    },
+    {
+      "id": "ublox-sara-r5",
+      "vendor": "u-blox",
+      "silicon": "SARA-R5",
+      "kind": "module",
+      "protocols": ["LTE-M", "NB-IoT", "GNSS"],
+      "band": "cellular",
+      "dev_kits": [{"name": "EVK-R5", "order": "EVK-R5"}],
+      "ecosystems": {"vendor_sdk": "u-blox cellular AT + LwM2M", "rtos": []},
+      "modules": [],
+      "notes": "LTE-M / NB-IoT module with integrated GNSS; AT-command host interface."
+    },
+    {
+      "id": "ublox-zed-f9p",
+      "vendor": "u-blox",
+      "silicon": "ZED-F9P",
+      "kind": "module",
+      "protocols": ["GNSS"],
+      "band": "GNSS",
+      "dev_kits": [{"name": "C099-F9P application board", "order": "C099-F9P"}],
+      "ecosystems": {"vendor_sdk": "u-blox UBX / RTK (u-center)", "rtos": []},
+      "modules": [],
+      "notes": "High-precision RTK GNSS receiver module; UBX/NMEA over UART/SPI/I2C."
+    },
+    {
+      "id": "st-stm32wb55",
+      "vendor": "STMicroelectronics",
+      "silicon": "STM32WB55",
+      "kind": "soc",
+      "protocols": ["BLE", "802.15.4", "Thread", "Zigbee"],
+      "band": "2.4GHz",
+      "dev_kits": [{"name": "P-NUCLEO-WB55", "order": "P-NUCLEO-WB55"}, {"name": "STM32WB5MM-DK", "order": "STM32WB5MM-DK"}],
+      "ecosystems": {"zephyr_board": "nucleo_wb55rg", "vendor_sdk": "STM32Cube (STM32CubeWB)", "rtos": ["Zephyr", "ThreadX"]},
+      "modules": ["STM32WB5MMG"],
+      "notes": "Dual-core (M4 + M0+ radio); wireless stacks ship as pre-built binaries in CubeWB."
+    },
+    {
+      "id": "st-stm32wle5-lora",
+      "vendor": "STMicroelectronics",
+      "silicon": "STM32WLE5",
+      "kind": "soc",
+      "protocols": ["LoRa", "LoRaWAN"],
+      "band": "sub-GHz",
+      "dev_kits": [{"name": "NUCLEO-WL55JC", "order": "NUCLEO-WL55JC1"}],
+      "ecosystems": {"zephyr_board": "nucleo_wl55jc", "vendor_sdk": "STM32Cube (STM32CubeWL)", "rtos": ["Zephyr"]},
+      "modules": ["Seeed Wio-E5 (LoRa-E5)", "RAK3172"],
+      "notes": "SoC with integrated sub-GHz LoRa radio; the Wio-E5 module wraps it pre-certified."
+    },
+    {
+      "id": "semtech-sx1262",
+      "vendor": "Semtech",
+      "silicon": "SX1262",
+      "kind": "transceiver",
+      "protocols": ["LoRa", "LoRaWAN", "FSK"],
+      "band": "sub-GHz",
+      "dev_kits": [{"name": "SX1262MB2CAS mbed shield", "order": "SX1262MB2CAS"}, {"name": "SX1262DVK1CAS", "order": "SX1262DVK1CAS"}],
+      "ecosystems": {"vendor_sdk": "LoRa Basics Modem", "rtos": ["Zephyr (LoRa driver)"]},
+      "modules": ["Ebyte E22", "RAK4200", "Seeed Wio-SX1262"],
+      "notes": "Bare LoRa transceiver; pair with any host MCU. Modules bundle it with an MCU + antenna."
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "_status": "AUTO-EXTRACTED 2026-06-21 — a datasheet->recipe extraction (recipes.recipe_extractor), NOT hand-transcribed. Item 6 follow-on (design/greenfield/kickoffs/6_datasheet_nogold_recipe.md): the remaining named no-gold candidate outside solar_charger. Blind agent-as-VLM read of kicad_mcp/tests/datasets/lt7826/lt7826.pdf (ADI LT7826 Rev 0, 2025). NO sibling recipe + NO gold board -> bind + held-out only (NO true epsilon). See tests/lt7826_build.py. Binds 0-unresolved.",
+  "_comment": "LT7826 — fully integrated 17V/8A SWITCHED-CAPACITOR 2:1 converter, configurable as a voltage divider (2:1), doubler (1:2), or inverter (1:-1); 3mm x 3mm LFCSP, fixed 500kHz. The FIRST switched-capacitor part in the corpus: unlike the inductor-based switchers, the power components are the FLYING CAPACITORS (CFLY across the SWH/SWL switch nodes) + the VHIGH/VLOW reservoir caps + bootstrap caps (BSTH->SWH, BSTL->SWL). Open-loop (no FB regulation; VLOW ~= VHIGH/2), integrated bootstrap diodes, MODE sync for interleaved parallel operation.",
+  "name": "LT7826 17V/8A switched-capacitor 2:1 converter",
+  "part_match": { "value_regex": "LT7826" },
+  "_provenance": {
+    "datasheet_pdf": "kicad_mcp/tests/datasets/lt7826/lt7826.pdf, ADI LT7826 Rev 0 (2025); eval board eval-lt7826-az available in the same dir.",
+    "pin_configuration_p7_8": "LFCSP top view: 1=RUN, 2=MODE, 3=FAULT, 4=INTVCC, 5=SGND, 6=BSTL, 7/8=PGND, 9=SWL, 10/11=VLOW, 12=SWH, 13/14=VHIGH, 15=BSTH, 16=FLV; exposed pads 17=SWH, 18=VLOW, 19=SWL. VHIGH='high-side voltage pin, connect high-side capacitors from VHIGH to PGND'; VLOW='low-side voltage pin, connect low-side capacitors from VLOW to PGND'; SWH/SWL='switching node ... terminal of flying capacitors'; BSTL/BSTH='bootstrapped supplies ... bootstrap capacitors connected from BSTL to SWL and BSTH to SWH'; FLV='floating bias ... 0.1uF-1uF from FLV to VLOW'; INTVCC='internal LDO output ... decoupled to power ground with min 1uF'; SGND='connect with PGND pins on the PCB'.",
+    "typical_applications_p1_15": "Fig 1 (2:1 divider) / Fig 13 (doubler) / Fig 14 (inverter): CFLY 10uF x10 (4.7uF x10) across SWH-SWL, CHIGH at VHIGH, CLOW at VLOW, BSTH cap 0.1uF (BSTH->SWH), BSTL cap 0.1uF (BSTL->SWL), FLV cap 0.1uF (FLV->VLOW), INTVCC cap 4.7uF to ground, FAULT 100k pull-up to INTVCC.",
+    "applications_information_p13": "'large AC currents flow through the flying capacitors and input/output capacitors. Low ESR ceramic capacitors are highly recommended ... the input capacitor's RMS current is approximately half of the load current.' Max output current 8A as a 2:1 divider.",
+    "pcb_layout_checklist_p14": "TEXT only (the datasheet prints NO placement figure; it refers to the Evaluation board design for examples): (1) exposed pad SWH/VLOW/SWL solidly connected to its pins; (2) all caps CFLY/CHIGH/CLOW close to the IC, wide traces for large load currents; (3) INTVCC bypass close to the IC, between INTVCC and the ground plane; (4) bootstrap caps close, between BSTH-SWH and BSTL-SWL; (5) wide VHIGH/VLOW/PGND traces; (6) thermal vias on the VHIGH/VLOW/PGND plane. -> figure_type='none', side_hints stripped (eval board is a fixed sibling orientation, not lifted)."
+  },
+  "pin_map": {
+    "VHIGH": "13", "VLOW": "10", "SWH": "12", "SWL": "9",
+    "BSTH": "15", "BSTL": "6", "FLV": "16", "INTVCC": "4",
+    "PGND": "7", "SGND": "5", "RUN": "1", "MODE": "2", "FAULT": "3"
+  },
+  "_pin_map_note": "LFCSP numbering. One representative pin per role (VHIGH also 14 + EP, VLOW also 11 + EP, SWH/SWL also have exposed pads 17/19; PGND also 8). SGND(5) ties to PGND. The exposed pads are internally bonded to SWH/VLOW/SWL.",
+  "companions": [
+    { "net_role": "SWH",    "role": "decouple", "max_dist_mm": 1.5 },
+    { "net_role": "VHIGH",  "role": "bulk",     "max_dist_mm": 2.0, "gnd_stitch": true },
+    { "net_role": "VLOW",   "role": "output",   "max_dist_mm": 2.0, "gnd_stitch": true },
+    { "net_role": "BSTH",   "role": "boot",     "max_dist_mm": 1.0 },
+    { "net_role": "BSTL",   "role": "boot",     "max_dist_mm": 1.0 },
+    { "net_role": "FLV",    "role": "decouple", "max_dist_mm": 1.0 },
+    { "net_role": "INTVCC", "role": "decouple", "max_dist_mm": 1.0, "gnd_stitch": true },
+    { "net_role": "FAULT",  "role": "pullup",   "max_dist_mm": 3.0 }
+  ],
+  "_companions_note": "CFLY flying cap(s) across SWH-SWL (modeled on the SWH net; bridges the switch nodes, gnd_stitch false) — the switched-cap charge-transfer element, closest to the IC. CHIGH (VHIGH->PGND) high-side reservoir + CLOW (VLOW->PGND) low-side/output reservoir carry the large AC currents. BSTH/BSTL bootstrap caps (BSTH->SWH, BSTL->SWL, gnd_stitch false). FLV bias cap (FLV->VLOW). INTVCC bypass (>=1uF to the ground plane). FAULT open-drain pull-up (100k to INTVCC). No side_hints (no placement figure).",
+  "hot_loop": ["VHIGH", "PGND"],
+  "_hot_loop_note": "The high-current charge-transfer loop: in a 2:1 divider the input/high-side current commutates through CFLY (SWH-SWL) and the VHIGH/VLOW reservoir caps each half-cycle. Named VHIGH+PGND (the high-side power loop); the flying-cap loop (SWH-SWL) carries the same AC current and is kept tight by placing CFLY closest to the IC.",
+  "wide_nets": [
+    { "net_role": "VLOW",  "current_a": 8.0 },
+    { "net_role": "VHIGH", "current_a": 4.0 }
+  ],
+  "_wide_nets_note": "VLOW carries the 8A output (2:1 divider, p13). VHIGH input current ~ half the load (~4A). Feeds the IPC-2221 conductor-width check; the SWH/SWL flying-cap nets also carry large AC current and must be wide+short.",
+  "pours": [
+    { "net_role": "PGND",  "shape": "plane" },
+    { "net_role": "VHIGH", "shape": "plane" },
+    { "net_role": "VLOW",  "shape": "plane" }
+  ],
+  "_pours_note": "Checklist 5/6: wide VHIGH/VLOW/PGND copper with thermal vias on the VHIGH/VLOW/PGND plane -> all three are poured power/ground planes (8A part).",
+  "_no_keepout_note": "No keepout / guard_ring: an open-loop switched-cap converter has no feedback divider or sensitive high-Z analog tap to shield from the switch nodes.",
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["VHIGH", "PGND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "SWH", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "decouple", "net_role": "BSTH", "role": "boot", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "BSTL", "role": "boot", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "FLV", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "INTVCC", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "path_short", "nets": ["VLOW", "VHIGH"], "derived": "wide_nets" },
+    { "type": "plane", "net": "PGND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

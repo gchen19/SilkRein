@@ -1,0 +1,8 @@
+{
+ "pair_01": "Both layouts are essentially identical in placement, routing, pours, and via usage with no discernible difference in connectivity, decoupling, crystal placement, or craft.",
+ "pair_02": "RIGHT keeps the bottom ground plane nearly solid with stitching vias and orderly orthogonal routing, while LEFT slices both pours with long diagonal traces and leaves fragmented copper islands around U1/U3, degrading the ground return for this analog front end.",
+ "pair_03": "Both drawings use essentially the same block layout, labels, and routing with no meaningful difference in connectivity clarity, text legibility, or flow.",
+ "pair_04": "RIGHT has clean orderly routing with solid ground pours on both layers, tidy GPIO fan-out, decoupling caps clustered at the RP2040, crystal tight to the MCU, and readable silkscreen; LEFT shows a chaotic diagonal pour fragmented into many islands with a tangle of traces/vias around U1 and the flash, overlapping/unreadable silkscreen, and poor ground return integrity.",
+ "pair_05": "Both sides show identical placement, identical F.Cu/B.Cu routing and silkscreen; no discernible electrical or manufacturability difference.",
+ "pair_06": "Both drawings use the same block layout, routing, labels and spacing; the only differences are a few pixels of offset in the ADC feed bus and connector stubs, with no change in connectivity clarity, text legibility or flow."
+}

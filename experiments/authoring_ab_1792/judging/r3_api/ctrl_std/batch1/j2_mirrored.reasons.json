@@ -1,0 +1,7 @@
+{
+ "b1_pair_01": "The two drawings look essentially identical in placement, wiring, long vertical wire routes and text overlaps (e.g. around U6C/ADS1115, U5, and the RP2040 decoupling caps); no meaningful difference in connectivity clarity, legibility or organisation.",
+ "b1_pair_06": "The two layouts look identical: same placement, same F.Cu routing, same B.Cu vias and ground pour, and the same silkscreen overlaps, so neither side has an advantage.",
+ "b1_pair_10": "Both layouts have the same placement, the same fan-out from U1, and the same bottom-copper ground and power routing, with no visible differences in routing, spacing, or silkscreen.",
+ "b1_pair_14": "The two drawings are essentially identical in placement, wiring, labels and flow; the only differences are tiny text-position shifts such as the R17 and U1E labels, which don't change legibility or connectivity.",
+ "b1_pair_16": "LEFT and RIGHT look identical in placement, routing on F.Cu and B.Cu, vias and silkscreen, so there is no meaningful difference in manufacturability or layout quality."
+}

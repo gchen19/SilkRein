@@ -1,0 +1,365 @@
+{
+ "rp2040_min": {
+  "A": "<scratch>/ab40/rp2040_min/A",
+  "C": "<scratch>/ab40/rp2040_min/C",
+  "D2": "<scratch>/ab40/rp2040_min/D2",
+  "E": "<scratch>/ab40r3/rp2040_min/E",
+  "A_opus": "<scratch>/ab40r3/rp2040_min/A_opus",
+  "A_sonnet": "<scratch>/ab40r3/rp2040_min/A_sonnet",
+  "A_haiku": "<scratch>/ab40r3/rp2040_min/A_haiku",
+  "E_opus": "<scratch>/ab40r3/rp2040_min/E_opus",
+  "E_sonnet": "<scratch>/ab40r3/rp2040_min/E_sonnet"
+ },
+ "afe4ch": {
+  "A": "<scratch>/ab40/afe4ch/A",
+  "C": "<scratch>/ab40/afe4ch/C",
+  "D2": "<scratch>/ab40/afe4ch/D2",
+  "E": "<scratch>/ab40r3/afe4ch/E",
+  "A_opus": "<scratch>/ab40r3/afe4ch/A_opus",
+  "A_sonnet": "<scratch>/ab40r3/afe4ch/A_sonnet",
+  "A_haiku": "<scratch>/ab40r3/afe4ch/A_haiku",
+  "E_opus": "<scratch>/ab40r3/afe4ch/E_opus",
+  "E_sonnet": "<scratch>/ab40r3/afe4ch/E_sonnet",
+  "E_haiku": "<scratch>/ab40r3/afe4ch/E_haiku/afe4ch.kicad_pro"
+ },
+ "daq_node": {
+  "A": "<scratch>/ab40r3/daq_node/A",
+  "Br": "<scratch>/ab40r3/daq_node/Br",
+  "E": "<scratch>/ab40r3/daq_node/E",
+  "D2": "<scratch>/ab40r3/daq_node/D2"
+ },
+ "_pairs": [
+  [
+   "rp2040_min",
+   "schematic",
+   "E",
+   "A"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "E",
+   "C"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "E",
+   "A"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "E",
+   "C"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "E",
+   "D2"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "A_opus",
+   "E_opus"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "A_opus",
+   "A"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "E_opus",
+   "E"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "A_opus",
+   "E_opus"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "A_opus",
+   "A"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "E_opus",
+   "E"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "A_sonnet",
+   "E_sonnet"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "A_sonnet",
+   "A"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "E_sonnet",
+   "E"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "A_sonnet",
+   "E_sonnet"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "A_sonnet",
+   "A"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "E_sonnet",
+   "E"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "A_haiku",
+   "A"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "A_haiku",
+   "A"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "E",
+   "A"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "E",
+   "C"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "E",
+   "A"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "E",
+   "C"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "E",
+   "D2"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "A_opus",
+   "E_opus"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "A_opus",
+   "A"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "E_opus",
+   "E"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "A_opus",
+   "E_opus"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "A_opus",
+   "A"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "E_opus",
+   "E"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "A_sonnet",
+   "E_sonnet"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "A_sonnet",
+   "A"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "E_sonnet",
+   "E"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "A_sonnet",
+   "E_sonnet"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "A_sonnet",
+   "A"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "E_sonnet",
+   "E"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "A_haiku",
+   "E_haiku"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "A_haiku",
+   "A"
+  ],
+  [
+   "afe4ch",
+   "schematic",
+   "E_haiku",
+   "E"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "A_haiku",
+   "E_haiku"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "A_haiku",
+   "A"
+  ],
+  [
+   "afe4ch",
+   "pcb",
+   "E_haiku",
+   "E"
+  ],
+  [
+   "daq_node",
+   "schematic",
+   "A",
+   "Br"
+  ],
+  [
+   "daq_node",
+   "schematic",
+   "A",
+   "E"
+  ],
+  [
+   "daq_node",
+   "schematic",
+   "Br",
+   "E"
+  ],
+  [
+   "daq_node",
+   "pcb",
+   "A",
+   "Br"
+  ],
+  [
+   "daq_node",
+   "pcb",
+   "A",
+   "E"
+  ],
+  [
+   "daq_node",
+   "pcb",
+   "A",
+   "D2"
+  ],
+  [
+   "daq_node",
+   "pcb",
+   "Br",
+   "E"
+  ],
+  [
+   "daq_node",
+   "pcb",
+   "Br",
+   "D2"
+  ],
+  [
+   "daq_node",
+   "pcb",
+   "E",
+   "D2"
+  ]
+ ],
+ "_forfeit": [
+  [
+   "rp2040_min",
+   "schematic",
+   "A_haiku vs E_haiku",
+   "E_haiku produced no project on rp2040_min (build timed out in-agent)"
+  ],
+  [
+   "rp2040_min",
+   "schematic",
+   "E_haiku vs E",
+   "E_haiku produced no project on rp2040_min (build timed out in-agent)"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "A_haiku vs E_haiku",
+   "E_haiku produced no project on rp2040_min (build timed out in-agent)"
+  ],
+  [
+   "rp2040_min",
+   "pcb",
+   "E_haiku vs E",
+   "E_haiku produced no project on rp2040_min (build timed out in-agent)"
+  ]
+ ]
+}

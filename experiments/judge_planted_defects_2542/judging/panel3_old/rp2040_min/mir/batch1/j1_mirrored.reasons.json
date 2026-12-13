@@ -1,0 +1,22 @@
+{
+ "b1_pair_01": "The two layouts are nearly identical, but LEFT routes one net as a zig-zag chain of vias near the bottom-centre and leaves extra fragmented stubs near SW2 and J2. RIGHT routes those connections directly with fewer vias.",
+ "b1_pair_02": "The layouts are nearly identical, but RIGHT puts the SWD header J2 on the board edge and routes to it directly. LEFT leaves J2 in the interior with long diagonal tracks running out to vias near the edge.",
+ "b1_pair_03": "The two boards share the same placement and differ only in routing. RIGHT routes with 45\u00b0 bends and fewer orthogonal jogs, and its bottom-layer tracks are cleaner. LEFT has more right-angle detours and a busier bottom layer.",
+ "b1_pair_04": "The two layouts look the same in placement, routing, ground pour and vias, and no meaningful difference shows up on any layer.",
+ "b1_pair_05": "Both layouts work and are nearly identical. Near SW2/RUN, RIGHT links the switch pads with a direct top-copper track, while LEFT detours through extra vias and short bottom-layer stubs. That gives RIGHT cleaner routing with fewer unnecessary vias.",
+ "b1_pair_06": "The two layouts look the same: placement, routing on both copper layers, vias and ground pour all match, and I found no meaningful difference.",
+ "b1_pair_07": "RIGHT leaves the 100nF cap C15 stranded away from the MCU with no traces to its pads, so it is effectively unrouted. LEFT places that decoupling cap at the RP2040 and wires it in; the rest of the two layouts is essentially identical.",
+ "b1_pair_08": "The two layouts look the same in placement, routing and ground pour on both layers, with no meaningful difference visible in function, layout quality or craft.",
+ "b1_pair_09": "Placement is essentially identical and neither side shows an unrouted, shorted or unbuildable area, so this comes down to craft. RIGHT routes the same nets with 45\u00b0 bends and more direct paths, especially around the regulator, the bottom-layer power trace and the flash connections. LEFT uses more orthogonal jogs and slightly longer detours.",
+ "b1_pair_10": "I could not find any meaningful difference: both sides show the same placement, routing, vias and layer usage, so neither layout is better electrically or in craft.",
+ "b1_pair_11": "LEFT keeps the 12MHz crystal and its 15pF load caps tight beside the RP2040. RIGHT moves the crystal far away to the lower right, routing the oscillator lines long across the board through vias, which is poor for clock integrity.",
+ "b1_pair_12": "Both layouts look identical in placement, routing, vias and pours on both layers, with no visible difference in function, electrical quality or craft.",
+ "b1_pair_13": "Both layouts look essentially identical in placement, routing, pour and via use, with no meaningful functional or quality difference visible.",
+ "b1_pair_14": "RIGHT routes nets that look unrouted on LEFT, most visibly the RUN switch (SW2) pads and an extra GPIO header connection. That makes RIGHT the more complete, workable layout; the rest of the two boards is essentially the same.",
+ "b1_pair_15": "Placement and routing are otherwise identical, but RIGHT lacks the bottom ground pour. Its stitching and ground vias are left isolated, so ground connections appear unrouted. LEFT's pour ties them together and gives a solid ground return.",
+ "b1_pair_16": "The two layouts are nearly identical. On the bottom layer, RIGHT has an extra track routed through the ground pour next to the USB/regulator area, which leaves a long void that splits the pour. LEFT keeps a more continuous ground return there.",
+ "b1_pair_17": "The two layouts are nearly identical. RIGHT routes the power net, which looks like VBUS from the header to the USB/regulator area, with noticeably wider traces on both layers. That gives it a better power path where LEFT uses thin signal-width tracks.",
+ "b1_pair_18": "RIGHT places a 100nF decoupling cap (C15) away from the flash chip in open space and reaches it with a long, off-angle diagonal bottom-layer track. LEFT avoids that awkward cap placement and the stray routing, giving a cleaner layout.",
+ "b1_pair_19": "LEFT places decoupling cap C15 well away from the RP2040 and reaches it with an odd long zig-zag bottom-layer track. RIGHT puts that cap in the cluster right at the IC supply pins, giving shorter and cleaner routing.",
+ "b1_pair_20": "The two layouts appear essentially identical in placement, routing, pours and vias, with no meaningful difference to separate them."
+}

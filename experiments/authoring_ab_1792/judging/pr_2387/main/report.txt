@@ -1,0 +1,21 @@
+head vs main: head wins 6, ties 5, main wins 0 (of 11 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (8): panel false preferences 0; per judge j1 0
+- b1_pair_01 i2c_bidir_ports head vs main: panel head [j1=LL] — The drawings are nearly identical except for the rotated +3V3 label on R3's power symbol. In RIGHT that label's top end runs up against the 
+- b1_pair_02 bus_with_third_consumer CONTROL: panel TIE [j1=TT]
+- b1_pair_03 flasher_astable main vs head: panel head [j1=RR] — The two drawings are nearly identical. On the LEFT, the rotated VCC label at J1 runs into J1's pin-1 number and the wire; on the RIGHT it si
+- b1_pair_04 ldo_3v3_board main vs head: panel TIE [j1=TT] — The two drawings are identical in placement, wiring and text positions, so neither communicates the circuit better than the other.
+- b1_pair_05 qspi_flash_quad main vs head: panel TIE [j1=TT] — The two drawings look identical, with the same layout, the same overlapping QSPI_SS labels, and the same pin-name clashes, so neither commun
+- b1_pair_06 debug_header_updi3 CONTROL: panel TIE [j1=TT]
+- b1_pair_07 mcu_decoupling_congestion main vs head: panel TIE [j1=TT] — I could find no meaningful difference between the two drawings: placement, labels and wiring match, with the same flaws in both.
+- b1_pair_08 diff_pair_mirror CONTROL: panel TIE [j1=TT]
+- b1_pair_09 diff_pair_mirror main vs head: panel TIE [j1=TR] — The two drawings look identical in layout, wiring, and text placement, so neither communicates the circuit better. They also share the same 
+- b1_pair_10 bq25622_charger head vs main: panel head [j1=LL] — The two drawings are nearly identical, but in RIGHT the C3 reference runs into the +3V3 power label ("C3+3V3"), making both hard to read; in
+- b1_pair_11 debug_header_updi3 main vs head: panel head [j1=RR] — In LEFT, the rotated +3V3 label on J1 pin 3 runs across the green ground wire from pin 2, so the label overlaps a wire of a different net. R
+- b1_pair_12 bus_with_third_consumer main vs head: panel head [j1=RR] — The two drawings are nearly identical. In LEFT, the VCC text in the mcu block runs into the no-connect marker on the adjacent pin, so it rea
+- b1_pair_13 bq25622_charger CONTROL: panel TIE [j1=TT]
+- b1_pair_14 debug_header_bdm26 head vs main: panel head [j1=LL] — The two drawings are nearly identical. In RIGHT, R1's +3V3 label sits right against R4's 10k value and reads as one run of text, which blurs
+- b1_pair_15 ferrite_bead_pi CONTROL: panel TIE [j1=TT]
+- b1_pair_16 debug_header_bdm26 CONTROL: panel TIE [j1=TT]
+- b1_pair_17 flasher_astable CONTROL: panel TIE [j1=TT]
+- b1_pair_18 mcu_decoupling_congestion CONTROL: panel TIE [j1=TT]
+- b1_pair_19 ferrite_bead_pi head vs main: panel TIE [j1=TT] — The LEFT and RIGHT drawings look identical in layout, wiring, label placement and component arrangement, so neither communicates the circuit

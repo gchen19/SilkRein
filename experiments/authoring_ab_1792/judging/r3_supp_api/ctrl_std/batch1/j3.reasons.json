@@ -1,0 +1,6 @@
+{
+ "b1_pair_04": "Both drawings are identical: a single connector J1 with pin 2 labelled ANT and pin 1 unconnected, same placement and legibility.",
+ "b1_pair_06": "Both layouts appear identical in placement, routing, pours and silkscreen across all three views, with no discernible functional or quality differences.",
+ "b1_pair_08": "The two drawings appear pixel-for-pixel identical in placement, routing, label overlaps and the long detour wires, so there is no communicative difference to reward.",
+ "b1_pair_19": "Both layouts appear identical in placement, routing, via count, and silkscreen (including the same R18/R19 label overlap and single B.Cu trace), so there is no meaningful difference."
+}

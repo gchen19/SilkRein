@@ -1,0 +1,21 @@
+{
+ "project": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_pro",
+ "sheet_file": "kicad_demos/tiny_tapeout/tinytapeout-demo.kicad_sch",
+ "sheet_name": "/",
+ "instance_path": "/",
+ "carve": "blk6",
+ "refs": [
+  "R1",
+  "R10",
+  "R11",
+  "R2",
+  "R3",
+  "R4",
+  "R5",
+  "R6",
+  "SW4"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "60d7f275bab140328023fb81e4d3a0d34610efe11eaa0d9af491c2c829df24b7"
+}

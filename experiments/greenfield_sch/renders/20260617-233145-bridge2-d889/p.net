@@ -1,0 +1,701 @@
+(export
+	(version "E")
+	(design
+		(source "~/SilkRoute/experiments/greenfield_sch/renders/20260617-233145-bridge2-d889/p.kicad_sch")
+		(date "2026-06-17T23:31:49")
+		(tool "Eeschema 10.0.0")
+		(sheet
+			(number "1")
+			(name "/")
+			(tstamps "/")
+			(title_block
+				(title)
+				(company)
+				(rev)
+				(date)
+				(source "p.kicad_sch")
+				(comment
+					(number "1")
+					(value "")
+				)
+				(comment
+					(number "2")
+					(value "")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+	)
+	(components
+		(comp
+			(ref "C2")
+			(value "100nF")
+			(fields
+				(field
+					(name "MCP_Decouples") "U1.6")
+				(field
+					(name "Purpose") "Decoupler on RIGHT side (Vcc_R = U1.pin6). Cap rotated horizontal.")
+				(field
+					(name "Subsystem") "mcu4")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "MCP_Decouples")
+				(value "U1.6")
+			)
+			(property
+				(name "Purpose")
+				(value "Decoupler on RIGHT side (Vcc_R = U1.pin6). Cap rotated horizontal.")
+			)
+			(property
+				(name "Subsystem")
+				(value "mcu4")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "p.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C3")
+			(value "100nF")
+			(fields
+				(field
+					(name "MCP_Decouples") "U1.10")
+				(field
+					(name "Purpose") "Decoupler on TOP side (Vcc_T = U1.pin10). Cap inverted.")
+				(field
+					(name "Subsystem") "mcu4")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "MCP_Decouples")
+				(value "U1.10")
+			)
+			(property
+				(name "Purpose")
+				(value "Decoupler on TOP side (Vcc_T = U1.pin10). Cap inverted.")
+			)
+			(property
+				(name "Subsystem")
+				(value "mcu4")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "p.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "ad51d1ec-1eed-5ddd-ab9f-50a73a24d2b4")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C4")
+			(value "100nF")
+			(fields
+				(field
+					(name "MCP_Decouples") "U1.15")
+				(field
+					(name "Purpose") "Decoupler on LEFT side (Vcc_L = U1.pin15). Cap rotated horizontal.")
+				(field
+					(name "Subsystem") "mcu4")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "MCP_Decouples")
+				(value "U1.15")
+			)
+			(property
+				(name "Purpose")
+				(value "Decoupler on LEFT side (Vcc_L = U1.pin15). Cap rotated horizontal.")
+			)
+			(property
+				(name "Subsystem")
+				(value "mcu4")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "p.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "cc1a306e-4973-50e1-9c06-b70b14783a57")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U1")
+			(value "QFN16")
+			(fields
+				(field
+					(name "Subsystem") "mcu4")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "QFN16_SYM")
+				(part "QFN16")
+				(description "Synthetic 16-pin QFN for autoplacer 4-sided rotation testing.")
+			)
+			(property
+				(name "Subsystem")
+				(value "mcu4")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "p.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "db9a02d1-06ed-5875-af5e-991a4975f2d8")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "13")
+						)
+						(pin
+							(num "14")
+						)
+						(pin
+							(num "15")
+						)
+						(pin
+							(num "16")
+						)
+						(pin
+							(num "12")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "11")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "10")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "9")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "8")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "5")
+						)
+					)
+				)
+			)
+		)
+	)
+	(groups)
+	(variants)
+	(libparts
+		(libpart
+			(lib "Device")
+			(part "C")
+			(description "Unpolarized capacitor")
+			(footprints
+				(fp "C_*")
+			)
+			(fields
+				(field
+					(name "Reference") "C")
+				(field
+					(name "Value") "C")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "QFN16_SYM")
+			(part "QFN16")
+			(description "Synthetic 16-pin QFN for autoplacer 4-sided rotation testing.")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "QFN16")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Synthetic 16-pin QFN for autoplacer 4-sided rotation testing.")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "IO_B1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "GND_B")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "VCC_B")
+					(type "passive")
+				)
+				(pin
+					(num "4")
+					(name "IO_B2")
+					(type "passive")
+				)
+				(pin
+					(num "5")
+					(name "IO_R1")
+					(type "passive")
+				)
+				(pin
+					(num "6")
+					(name "VCC_R")
+					(type "passive")
+				)
+				(pin
+					(num "7")
+					(name "GND_R")
+					(type "passive")
+				)
+				(pin
+					(num "8")
+					(name "IO_R2")
+					(type "passive")
+				)
+				(pin
+					(num "9")
+					(name "IO_T1")
+					(type "passive")
+				)
+				(pin
+					(num "10")
+					(name "VCC_T")
+					(type "passive")
+				)
+				(pin
+					(num "11")
+					(name "GND_T")
+					(type "passive")
+				)
+				(pin
+					(num "12")
+					(name "IO_T2")
+					(type "passive")
+				)
+				(pin
+					(num "13")
+					(name "IO_L1")
+					(type "passive")
+				)
+				(pin
+					(num "14")
+					(name "GND_L")
+					(type "passive")
+				)
+				(pin
+					(num "15")
+					(name "VCC_L")
+					(type "passive")
+				)
+				(pin
+					(num "16")
+					(name "IO_L2")
+					(type "passive")
+				)
+			)
+		)
+	)
+	(libraries
+		(library
+			(logical "Device")
+			(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_symdir")
+		)
+	)
+	(nets
+		(net
+			(code "1")
+			(name "GND")
+			(class "Default")
+			(node
+				(ref "C2")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C3")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C4")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "11")
+				(pinfunction "GND_T_11")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "14")
+				(pinfunction "GND_L_14")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "7")
+				(pinfunction "GND_R_7")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "2")
+			(name "VCC")
+			(class "Default")
+			(node
+				(ref "C2")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C3")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C4")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "10")
+				(pinfunction "VCC_T_10")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "15")
+				(pinfunction "VCC_L_15")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "6")
+				(pinfunction "VCC_R_6")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "3")
+			(name "unconnected-(U1-GND_B-Pad2)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "2")
+				(pinfunction "GND_B_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "4")
+			(name "unconnected-(U1-IO_B1-Pad1)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "1")
+				(pinfunction "IO_B1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "5")
+			(name "unconnected-(U1-IO_B2-Pad4)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "4")
+				(pinfunction "IO_B2_4")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "6")
+			(name "unconnected-(U1-IO_L1-Pad13)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "13")
+				(pinfunction "IO_L1_13")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "7")
+			(name "unconnected-(U1-IO_L2-Pad16)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "16")
+				(pinfunction "IO_L2_16")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "8")
+			(name "unconnected-(U1-IO_R1-Pad5)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "5")
+				(pinfunction "IO_R1_5")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "9")
+			(name "unconnected-(U1-IO_R2-Pad8)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "8")
+				(pinfunction "IO_R2_8")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "10")
+			(name "unconnected-(U1-IO_T1-Pad9)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "9")
+				(pinfunction "IO_T1_9")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "11")
+			(name "unconnected-(U1-IO_T2-Pad12)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "12")
+				(pinfunction "IO_T2_12")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "12")
+			(name "unconnected-(U1-VCC_B-Pad3)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "3")
+				(pinfunction "VCC_B_3")
+				(pintype "passive")
+			)
+		)
+	)
+)

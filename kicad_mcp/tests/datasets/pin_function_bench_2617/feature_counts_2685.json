@@ -1,0 +1,164 @@
+{
+ "format": "kicad_mcp.feature_counts_2685/1",
+ "source": "#2685: hand transcription of each bench datasheet's 'device features and peripheral counts' table (ST Table 2), read off the rendered page for the ordered part's column. Only kinds with a completeness rule are listed ('Yes' = 1, 'No' = 0). 'live' is what the extraction model itself read in the #2685 live bench re-run (its pins were NOT re-recorded, so the replayed numbers stay #2617's).",
+ "parts": {
+  "F407": {
+   "part": "STM32F407VET6",
+   "column": "STM32F407Vx",
+   "pdf_pages": [
+    15,
+    16
+   ],
+   "counts": {
+    "USART": 4,
+    "UART": 2,
+    "I2C": 3,
+    "SPI": 3,
+    "CAN": 2,
+    "SDIO": 1
+   },
+   "as_printed": "SPI / I2S 3/2; I2C 3; USART/UART 4/2; CAN 2; SDIO Yes"
+  },
+  "L431": {
+   "part": "STM32L431CC",
+   "column": "STM32L431Cx",
+   "pdf_pages": [
+    13,
+    14
+   ],
+   "counts": {
+    "USART": 3,
+    "LPUART": 1,
+    "I2C": 3,
+    "SPI": 3,
+    "CAN": 1,
+    "SDMMC": 0
+   },
+   "as_printed": "SPI 3; I2C 3; USART 3; LPUART 1; CAN 1; SDMMC No",
+   "live": {
+    "model": "claude-opus-4-8",
+    "usd": 0.5654,
+    "sliced_pages": [
+     13,
+     14,
+     15,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79
+    ],
+    "column": "STM32L431Cx",
+    "peripheral_counts": [
+     {
+      "kind": "USART",
+      "count": 3
+     },
+     {
+      "kind": "LPUART",
+      "count": 1
+     },
+     {
+      "kind": "I2C",
+      "count": 3
+     },
+     {
+      "kind": "SPI",
+      "count": 3
+     },
+     {
+      "kind": "CAN",
+      "count": 1
+     },
+     {
+      "kind": "SDMMC",
+      "count": 0
+     }
+    ]
+   }
+  },
+  "L412": {
+   "part": "STM32L412T8",
+   "column": "STM32L412T8",
+   "pdf_pages": [
+    13,
+    14
+   ],
+   "counts": {
+    "USART": 2,
+    "LPUART": 1,
+    "I2C": 2,
+    "SPI": 1
+   },
+   "as_printed": "SPI 1; I2C 2; USART 2; LPUART 1",
+   "live": {
+    "model": "claude-opus-4-8",
+    "usd": 0.7638,
+    "sliced_pages": [
+     13,
+     14,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "column": "STM32L412T8",
+    "peripheral_counts": [
+     {
+      "kind": "SPI",
+      "count": 1
+     },
+     {
+      "kind": "I2C",
+      "count": 2
+     },
+     {
+      "kind": "USART",
+      "count": 2
+     },
+     {
+      "kind": "LPUART",
+      "count": 1
+     }
+    ]
+   }
+  }
+ }
+}

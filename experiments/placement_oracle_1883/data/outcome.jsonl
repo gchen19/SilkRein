@@ -1,0 +1,7 @@
+{"arm": "tool_1", "engine": "best", "fr_unrouted": 44, "unconnected": 36, "drc_errors": 12, "drc_kinds": {"copper_edge_clearance": 6, "drill_out_of_range": 6}, "primary": 48, "vias": 95, "track_mm": 1306.1, "route_s": 1868.3}
+{"arm": "blind_1", "engine": "freerouting", "fr_unrouted": 11, "unconnected": 2, "drc_errors": 0, "drc_kinds": {}, "primary": 2, "vias": 68, "track_mm": 1156.1, "route_s": 481.4}
+{"arm": "blind_2", "engine": "freerouting", "fr_unrouted": 8, "unconnected": 4, "drc_errors": 8, "drc_kinds": {"annular_width": 2, "hole_clearance": 1, "copper_edge_clearance": 1, "drill_out_of_range": 4}, "primary": 12, "vias": 60, "track_mm": 1179.0, "route_s": 362.9}
+{"arm": "blind_3", "engine": "freerouting", "fr_unrouted": 4, "unconnected": 2, "drc_errors": 6, "drc_kinds": {"drill_out_of_range": 6}, "primary": 8, "vias": 55, "track_mm": 1154.4, "route_s": 235.6}
+{"arm": "oracle_1", "engine": "freerouting", "fr_unrouted": 2, "unconnected": 1, "drc_errors": 13, "drc_kinds": {"annular_width": 9, "hole_clearance": 4}, "primary": 14, "vias": 82, "track_mm": 1140.8, "route_s": 250.2}
+{"arm": "oracle_2", "engine": "freerouting", "fr_unrouted": 4, "unconnected": 1, "drc_errors": 4, "drc_kinds": {"drill_out_of_range": 4}, "primary": 5, "vias": 68, "track_mm": 1138.7, "route_s": 170.7}
+{"arm": "oracle_3", "engine": "freerouting", "fr_unrouted": 8, "unconnected": 2, "drc_errors": 1, "drc_kinds": {"annular_width": 1}, "primary": 3, "vias": 71, "track_mm": 1115.6, "route_s": 199.6}

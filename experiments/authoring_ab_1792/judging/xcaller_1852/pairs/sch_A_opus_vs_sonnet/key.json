@@ -1,0 +1,34 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "rp2040_min",
+  "modality": "schematic",
+  "left": "opus",
+  "right": "opus",
+  "control": true
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "afe4ch",
+  "modality": "schematic",
+  "left": "opus",
+  "right": "sonnet",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "afe4ch",
+  "modality": "schematic",
+  "left": "sonnet",
+  "right": "sonnet",
+  "control": true
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "rp2040_min",
+  "modality": "schematic",
+  "left": "opus",
+  "right": "sonnet",
+  "control": false
+ }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "ne555_sourced",
+  "description": "Scenario 12 (#522): the sourcing-graded twin of ne555_pwm_tht. Same board, but the supply backends run under CASSETTE REPLAY and the L3 layer grades the outcome of sourcing rather than its existence — every non-passive line carries an MPN that resolves in the catalog the agent was shown, with stock, and not an obsolete part chosen while an active alternate sat in the same catalog. The hand-authored evals/cassettes/ne555/ fixture is built for exactly this trap: LM555CN is the obvious THT 555 and it is recorded as Obsolete with zero stock, while NE555P is Active with 15k in stock. NOTE the cassette constraint: replay answers only the requests it recorded, so this prompt names the two candidate parts deliberately. A scenario with an open-ended search space needs a cassette recorded from a live run (mode: record) first. ne555_pwm_tht is deliberately left untouched — it carries the two promoted baselines and the #529 ratchet floors, and changing its rubric would make its history incomparable. #3386: require_routed is true. The prompt's 'the PCB must pass DRC with zero violations' is the sentence ne555_pwm_tht, mcu_blink_swd and connector_constrained already grade with require_routed, and KiCad's DRC reports an unconnected item at severity error, so a board with an open net does not pass it.",
+  "est_usd": {"claude-opus-5-5": 1.69, "claude-sonnet-5-5": 0.31},
+  "cassette": {
+    "dir": "cassettes/ne555",
+    "mode": "replay"
+  },
+  "prompt": "Design a 555-timer PWM board, through-hole, that a hobbyist could actually order and build.\n\nDeliverable: a complete KiCad project (schematic + PCB) named ne555_pwm, with every file under {workdir}. Requirements:\n- A 555 timer running an astable PWM output around 1 kHz, with a potentiometer setting the duty cycle, driving an LED through a series resistor.\n- Two candidate timer parts are worth considering: NE555P and LM555CN. Check both with the supply tools and design around whichever one you can actually buy today — availability and lifecycle both matter, not just the datasheet.\n- Record the part you chose on the schematic symbol itself, as an MPN property on that part, so the BOM carries it.\n- Every component must be through-hole (no SMD footprints on the board).\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- After building, render the schematic to a PNG under {workdir} and look at the image to confirm it is legible before you declare the work done.\n\nWhen finished, state which timer you chose and why, what the alternative would have cost you, and where each file is.",
+  "max_turns": 70,
+  "timeout_s": 2400,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "rubric": {
+    "process": {
+      "must_call": ["build_project", "render_schematic"],
+      "render_after_build": true,
+      "ordered_before": [
+        {
+          "first": ["find_parts", "find_parts_all", "resolve_supply",
+                    "find_parts_mouser"],
+          "then": "build_project"
+        }
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "parity": {},
+    "sourcing": {
+      "quantity": 10,
+      "passive_prefixes": ["R", "C", "L", "FB", "TP", "FID", "H", "MH", "#",
+                           "RV", "D", "J"]
+    },
+    "tht": true
+  }
+}

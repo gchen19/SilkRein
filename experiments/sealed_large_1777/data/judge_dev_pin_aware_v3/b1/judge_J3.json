@@ -1,0 +1,22 @@
+[
+  {"pid": "r00", "prefer": "A", "confidence": "medium", "reason": "A compact near IC; B scattered with long wire, R127 far away"},
+  {"pid": "r01", "prefer": "A", "confidence": "medium", "reason": "A cleaner main circuit; B has overlapping text near C104/U101"},
+  {"pid": "r02", "prefer": "B", "confidence": "low", "reason": "A has R8/C1 text overlap; B groups slightly cleaner"},
+  {"pid": "r03", "prefer": "A", "confidence": "low", "reason": "A connectors readable; B connectors stacked with overlapping labels"},
+  {"pid": "r04", "prefer": "tie", "confidence": "low", "reason": "Similar circuit legibility; both have minor label crowding"},
+  {"pid": "r05", "prefer": "A", "confidence": "medium", "reason": "A keeps parts near IC; B scatters parts across empty sheet"},
+  {"pid": "r06", "prefer": "B", "confidence": "medium", "reason": "A has heavy text overlap on IC10 and resistor pile"},
+  {"pid": "r07", "prefer": "A", "confidence": "low", "reason": "B U4 pin labels piled illegibly; A somewhat more legible"},
+  {"pid": "r08", "prefer": "A", "confidence": "medium", "reason": "B crowds connectors and caps with overlapping labels"},
+  {"pid": "r09", "prefer": "B", "confidence": "low", "reason": "B spacing clearer; A crowded caps with overlapping text"},
+  {"pid": "r10", "prefer": "A", "confidence": "medium", "reason": "B has tangled crossing wires and overlapping op-amp labels"},
+  {"pid": "r11", "prefer": "A", "confidence": "low", "reason": "B labels overlap U52 pins; A pins readable"},
+  {"pid": "r12", "prefer": "A", "confidence": "high", "reason": "B piles capacitors on top of each other illegibly"},
+  {"pid": "r13", "prefer": "tie", "confidence": "high", "reason": "Identical sheets"},
+  {"pid": "r14", "prefer": "tie", "confidence": "high", "reason": "Identical sheets"},
+  {"pid": "r15", "prefer": "A", "confidence": "medium", "reason": "B rotated J6 with overlapping labels; A cleaner"},
+  {"pid": "r16", "prefer": "tie", "confidence": "high", "reason": "Essentially identical sheets"},
+  {"pid": "r17", "prefer": "B", "confidence": "high", "reason": "A has a massive pile of overlapping parts beside IC"},
+  {"pid": "r18", "prefer": "B", "confidence": "high", "reason": "A caps overlap each other; B clean orderly row"},
+  {"pid": "r19", "prefer": "B", "confidence": "low", "reason": "A wires run along connector confusingly; B flows better"}
+]

@@ -1,0 +1,38 @@
+{
+  "lex": [
+    0,
+    0,
+    1,
+    1
+  ],
+  "violations": [
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/0",
+        "d5cc3821-8bde-5e8f-a8e5-fb872bdeb9c7/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        148.27249999999998,
+        100.33
+      ],
+      "description": "wire '' crosses pin_text 'Pin_1' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "same_net_power_symbol_overlap",
+      "items": [
+        "d774a78e-b72e-5ab3-8087-343da105bae9",
+        "7dc5c768-29d9-5709-b0d4-2428aed32fdb"
+      ],
+      "overlap_area_mm2": 9.2112,
+      "location": [
+        146.05,
+        98.81
+      ],
+      "description": "two power_symbols on net 'VDD' overlap (9.21 mm\u00b2)"
+    }
+  ]
+}

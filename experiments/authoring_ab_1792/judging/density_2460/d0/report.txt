@@ -1,0 +1,10 @@
+split vs whole: split wins 3, ties 0, whole wins 1 (of 4 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (4): panel false preferences 0; per judge j1 0
+- b1_pair_01 rp2040_min__mcu CONTROL: panel TIE [j1=TT]
+- b1_pair_02 rp2040_min__flash_debug split vs whole: panel split [j1=LL] — RIGHT is crammed, with many collisions: labels overlap U2's pins (QSPI_SCLK/SD0 text runs over the CS/CLK pin names), SWDIO overlaps J2, and
+- b1_pair_03 rp2040_flash_gpio__flash_debug split vs whole: panel split [j1=LL] — RIGHT is severely cluttered: labels overlap the U2 pins and body (QSPI_SCLK/SD0 over the pin names), R6/R8/R9 texts collide, the SWDIO label
+- b1_pair_04 rp2040_min__flash_debug CONTROL: panel TIE [j1=TT]
+- b1_pair_05 rp2040_flash_gpio__flash_debug CONTROL: panel TIE [j1=TT]
+- b1_pair_06 rp2040_min__usb_power CONTROL: panel TIE [j1=LR]
+- b1_pair_07 rp2040_min__mcu split vs whole: panel whole [j1=RR] — The MCU sheets are essentially the same, so the crystal sheet decides it. In LEFT's xtal sheet a wire runs straight through C2's '15pF' valu
+- b1_pair_08 rp2040_min__usb_power split vs whole: panel split [j1=LL] — Both drawings have net labels sitting over the CC1/CC2 wires and cluttered labels around the TVS diode. RIGHT is worse on top of that: it cr

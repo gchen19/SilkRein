@@ -1,0 +1,338 @@
+[
+ {
+  "fixture": "adp5052",
+  "pair": [
+   "[Reference] C4",
+   "[Value] 100k"
+  ],
+  "scorer_area": 3.1479,
+  "svg_ink_mm2": 0.42872,
+  "min_pen_clearance_mm": -0.1524,
+  "ink_bboxes": [
+   [
+    110.795,
+    137.679,
+    112.851,
+    139.01
+   ],
+   [
+    110.838,
+    137.739,
+    115.011,
+    139.01
+   ]
+  ]
+ },
+ {
+  "fixture": "adp5052",
+  "pair": [
+   "[Reference] L1",
+   "[Value] 100k"
+  ],
+  "scorer_area": 4.1729,
+  "svg_ink_mm2": 0.41225,
+  "min_pen_clearance_mm": -0.1524,
+  "ink_bboxes": [
+   [
+    114.536,
+    116.15,
+    116.229,
+    117.419
+   ],
+   [
+    112.108,
+    116.15,
+    116.281,
+    117.419
+   ]
+  ]
+ },
+ {
+  "fixture": "crystal_damping_r",
+  "pair": [
+   "[Value] 1k",
+   "[Value] 12MHz"
+  ],
+  "scorer_area": 2.7237,
+  "svg_ink_mm2": 0.21405,
+  "min_pen_clearance_mm": -0.1524,
+  "ink_bboxes": [
+   [
+    146.403,
+    104.513,
+    148.157,
+    105.784
+   ],
+   [
+    142.593,
+    104.26,
+    148.399,
+    105.529
+   ]
+  ]
+ },
+ {
+  "fixture": "diff_pair_mirror",
+  "pair": [
+   "driver",
+   "[Reference] Cdrv"
+  ],
+  "scorer_area": 7.8367,
+  "svg_ink_mm2": 0.0,
+  "min_pen_clearance_mm": 3.4864,
+  "ink_bboxes": [
+   [
+    103.3,
+    94.154,
+    111.205,
+    96.154
+   ],
+   [
+    114.653,
+    95.877,
+    118.403,
+    97.147
+   ]
+  ]
+ },
+ {
+  "fixture": "opamp_noninverting",
+  "pair": [
+   "amp",
+   "[Value] 100nF"
+  ],
+  "scorer_area": 9.6687,
+  "svg_ink_mm2": 0.0,
+  "min_pen_clearance_mm": 12.3677,
+  "ink_bboxes": [
+   [
+    132.054,
+    74.501,
+    137.578,
+    76.501
+   ],
+   [
+    150.213,
+    75.557,
+    155.656,
+    76.827
+   ]
+  ]
+ },
+ {
+  "fixture": "opamp_sallen_key",
+  "pair": [
+   "filter",
+   "[Value] 100nF"
+  ],
+  "scorer_area": 9.6687,
+  "svg_ink_mm2": 0.0,
+  "min_pen_clearance_mm": 46.3777,
+  "ink_bboxes": [
+   [
+    114.504,
+    77.644,
+    121.361,
+    79.644
+   ],
+   [
+    167.993,
+    79.367,
+    173.436,
+    80.637
+   ]
+  ]
+ },
+ {
+  "fixture": "opamp_summing",
+  "pair": [
+   "summer",
+   "[Value] 100nF"
+  ],
+  "scorer_area": 9.6687,
+  "svg_ink_mm2": 0.0,
+  "min_pen_clearance_mm": 14.8467,
+  "ink_bboxes": [
+   [
+    127.824,
+    77.041,
+    138.967,
+    78.374
+   ],
+   [
+    154.023,
+    78.097,
+    159.466,
+    79.367
+   ]
+  ]
+ },
+ {
+  "fixture": "tps546c23",
+  "pair": [
+   "[Value] 10uF",
+   "[Value] 10uF"
+  ],
+  "scorer_area": 1.3718,
+  "svg_ink_mm2": 0.08007,
+  "min_pen_clearance_mm": -0.1521,
+  "ink_bboxes": [
+   [
+    134.973,
+    116.102,
+    139.206,
+    117.371
+   ],
+   [
+    132.682,
+    114.879,
+    136.915,
+    116.15
+   ]
+  ]
+ },
+ {
+  "fixture": "tps546c23",
+  "pair": [
+   "[Reference] R3",
+   "[Value] 10k"
+  ],
+  "scorer_area": 1.0368,
+  "svg_ink_mm2": 0.02057,
+  "min_pen_clearance_mm": -0.1524,
+  "ink_bboxes": [
+   [
+    121.269,
+    117.419,
+    123.205,
+    118.689
+   ],
+   [
+    119.668,
+    118.689,
+    122.631,
+    119.96
+   ]
+  ]
+ },
+ {
+  "fixture": "tps59124",
+  "pair": [
+   "[Value] 100uF",
+   "[Value] 1uH"
+  ],
+  "scorer_area": 1.2737,
+  "svg_ink_mm2": 0.09182,
+  "min_pen_clearance_mm": -0.1044,
+  "ink_bboxes": [
+   [
+    115.923,
+    100.957,
+    121.366,
+    102.228
+   ],
+   [
+    115.745,
+    99.639,
+    118.89,
+    100.909
+   ]
+  ]
+ },
+ {
+  "fixture": "tps59124",
+  "pair": [
+   "[Value] 100uF",
+   "[Value] 26.7k"
+  ],
+  "scorer_area": 1.4567,
+  "svg_ink_mm2": 0.10126,
+  "min_pen_clearance_mm": -0.1524,
+  "ink_bboxes": [
+   [
+    88.293,
+    103.45,
+    93.735,
+    104.719
+   ],
+   [
+    91.123,
+    102.18,
+    95.961,
+    103.45
+   ]
+  ]
+ },
+ {
+  "fixture": "tps7h4012",
+  "pair": [
+   "[Reference] C2",
+   "[Value] 0.1uF"
+  ],
+  "scorer_area": 1.1452,
+  "svg_ink_mm2": 0.10266,
+  "min_pen_clearance_mm": -0.1522,
+  "ink_bboxes": [
+   [
+    133.655,
+    38.679,
+    135.651,
+    39.95
+   ],
+   [
+    133.703,
+    39.901,
+    138.541,
+    41.172
+   ]
+  ]
+ },
+ {
+  "fixture": "tps7h4012",
+  "pair": [
+   "[Value] 1uF",
+   "[Value] 100k"
+  ],
+  "scorer_area": 3.4186,
+  "svg_ink_mm2": 0.3646,
+  "min_pen_clearance_mm": -0.1524,
+  "ink_bboxes": [
+   [
+    145.322,
+    67.889,
+    148.345,
+    69.159
+   ],
+   [
+    142.588,
+    67.889,
+    146.761,
+    69.159
+   ]
+  ]
+ },
+ {
+  "fixture": "usb_front_end_c",
+  "pair": [
+   "usb",
+   "[Value] USBLC6-2SC6"
+  ],
+  "scorer_area": 16.9043,
+  "svg_ink_mm2": 0.0,
+  "min_pen_clearance_mm": 65.9114,
+  "ink_bboxes": [
+   [
+    96.219,
+    64.81,
+    100.6,
+    66.81
+   ],
+   [
+    166.784,
+    67.175,
+    180.028,
+    68.445
+   ]
+  ]
+ }
+]

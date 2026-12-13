@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "filename": "power_tree_3_ldos_8_consumers.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "c5835d01-149a-59b2-b0a2-4b18355e8643",
+      "Root"
+    ],
+    [
+      "767c2bc3-1fd4-5f62-a7ff-956194cc9acb",
+      "sheet_p1"
+    ],
+    [
+      "2058c026-4426-5984-857f-9b3b8322c696",
+      "sheet_p2"
+    ]
+  ],
+  "board": {
+    "design_settings": {
+      "rule_severities": {
+        "lib_footprint_issues": "ignore",
+        "silk_over_copper": "ignore"
+      }
+    }
+  },
+  "boards": [],
+  "erc": {
+    "rule_severities": {
+      "lib_symbol_issues": "ignore",
+      "footprint_link_issues": "ignore"
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "text_variables": {}
+}

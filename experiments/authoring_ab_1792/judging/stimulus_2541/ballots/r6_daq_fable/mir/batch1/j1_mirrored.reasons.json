@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "Both sides show essentially the same placement, the same F.Cu routing and the same inner planes. The only differences are minor B.Cu track variations, which give no clear electrical or manufacturing advantage to either side.",
+ "b1_pair_02": "Both sides show the same placement and routing on all four layers, with no meaningful difference in function, electrical layout or craft.",
+ "b1_pair_03": "Both boards use the same placement, the same 4-layer stackup with inner planes, and near-identical routing on every layer. Only minor B.Cu track differences show, and none of them clearly improves or worsens function, manufacturability or layout quality.",
+ "b1_pair_04": "LEFT has a cleaner, more orderly placement with readable silkscreen and its SWD and power connectors on the board edge. RIGHT is crowded around the MCU with overlapping labels, an SWD header sitting inside the board, and long diagonal bottom-layer runs, which outweighs its back-side decoupling caps.",
+ "b1_pair_05": "Both boards show the same placement, routing, via pattern and layer usage, with no visible difference in decoupling, crystal, USB, power or manufacturability that would favour either one.",
+ "b1_pair_06": "LEFT is a compact four-layer board with solid inner planes for ground and power, decoupling placed close to the ICs and short 45\u00b0 routing. RIGHT is sprawling, with long orthogonal track runs and inner layers that carry no visible ground plane, so its return path and layout craft are clearly weaker."
+}

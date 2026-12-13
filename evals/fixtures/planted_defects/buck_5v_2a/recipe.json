@@ -1,0 +1,374 @@
+{
+ "project_name": "buck_5v",
+ "source": "panel-fixes rerun #3234, run 20261204_175807Z_claude-opus-5-5_a60fee6ff_9hgmfxgn: the agent's tool calls 28, 29 and 32, replayed",
+ "steps": [
+  [
+   "build_project",
+   {
+    "spec": {
+     "board": {
+      "layers": 4,
+      "fab_profile": "jlcpcb_4layer",
+      "size_mm": [
+       40,
+       40
+      ]
+     },
+     "parts": [
+      {
+       "ref": "U1",
+       "value": "LMR33630ADDA",
+       "symbol": "Regulator_Switching:LMR33630ADDA",
+       "lib_id": "Regulator_Switching:LMR33630ADDA",
+       "footprint": "Package_SO:TI_SO-PowerPAD-8_ThermalVias",
+       "mpn": "LMR33630ADDAR",
+       "manufacturer": "Texas Instruments",
+       "at_mm": [
+        20,
+        17
+       ],
+       "rotation_deg": 0
+      },
+      {
+       "ref": "C1",
+       "value": "10uF",
+       "footprint": "1206",
+       "ratings": {
+        "voltage_v": 25,
+        "dielectric": "X7R"
+       },
+       "at_mm": [
+        13.45,
+        15.73
+       ],
+       "rotation_deg": 90
+      },
+      {
+       "ref": "C2",
+       "value": "220nF",
+       "footprint": "0603",
+       "ratings": {
+        "voltage_v": 25,
+        "dielectric": "X7R"
+       },
+       "at_mm": [
+        15.4,
+        15.73
+       ],
+       "rotation_deg": 90
+      },
+      {
+       "ref": "C3",
+       "value": "100nF",
+       "footprint": "0603",
+       "ratings": {
+        "voltage_v": 25,
+        "dielectric": "X7R"
+       },
+       "at_mm": [
+        24.6,
+        15.73
+       ],
+       "rotation_deg": 90
+      },
+      {
+       "ref": "C4",
+       "value": "1uF",
+       "footprint": "0603",
+       "ratings": {
+        "voltage_v": 16,
+        "dielectric": "X7R"
+       },
+       "at_mm": [
+        24.6,
+        18.85
+       ],
+       "rotation_deg": 270
+      },
+      {
+       "ref": "C5",
+       "value": "22uF",
+       "footprint": "1206",
+       "ratings": {
+        "voltage_v": 16,
+        "dielectric": "X7R"
+       },
+       "at_mm": [
+        33,
+        8
+       ],
+       "rotation_deg": 0
+      },
+      {
+       "ref": "C6",
+       "value": "22uF",
+       "footprint": "1206",
+       "ratings": {
+        "voltage_v": 16,
+        "dielectric": "X7R"
+       },
+       "at_mm": [
+        33,
+        11.6
+       ],
+       "rotation_deg": 0
+      },
+      {
+       "ref": "L1",
+       "value": "8.2uH",
+       "footprint": "Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm",
+       "mpn": "SRP7028A-8R2M",
+       "at_mm": [
+        25.4,
+        10.6
+       ],
+       "rotation_deg": 0
+      },
+      {
+       "ref": "R1",
+       "value": "100k",
+       "footprint": "0603",
+       "ratings": {
+        "tolerance_pct": 1,
+        "power_w": 0.1
+       },
+       "at_mm": [
+        21.2,
+        21.6
+       ],
+       "rotation_deg": 90
+      },
+      {
+       "ref": "R2",
+       "value": "24.9k",
+       "footprint": "0603",
+       "ratings": {
+        "tolerance_pct": 1,
+        "power_w": 0.1
+       },
+       "at_mm": [
+        23,
+        21.6
+       ],
+       "rotation_deg": 270
+      },
+      {
+       "ref": "J1",
+       "value": "12V_IN",
+       "role": "connector",
+       "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+       "at_mm": [
+        4,
+        34
+       ],
+       "rotation_deg": 0
+      },
+      {
+       "ref": "J2",
+       "value": "5V_OUT",
+       "role": "connector",
+       "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+       "at_mm": [
+        27,
+        34
+       ],
+       "rotation_deg": 0
+      }
+     ],
+     "nets": [
+      {
+       "name": "VIN",
+       "nodes": [
+        [
+         "J1",
+         "1"
+        ],
+        [
+         "U1",
+         "2"
+        ],
+        [
+         "U1",
+         "3"
+        ],
+        [
+         "C1",
+         "1"
+        ],
+        [
+         "C2",
+         "1"
+        ]
+       ],
+       "current_a": 2
+      },
+      {
+       "name": "BOOT",
+       "nodes": [
+        [
+         "U1",
+         "7"
+        ],
+        [
+         "C3",
+         "1"
+        ]
+       ]
+      },
+      {
+       "name": "SW",
+       "nodes": [
+        [
+         "U1",
+         "8"
+        ],
+        [
+         "C3",
+         "2"
+        ],
+        [
+         "L1",
+         "1"
+        ]
+       ],
+       "current_a": 2
+      },
+      {
+       "name": "VCC",
+       "nodes": [
+        [
+         "U1",
+         "6"
+        ],
+        [
+         "C4",
+         "1"
+        ]
+       ]
+      },
+      {
+       "name": "VOUT",
+       "nodes": [
+        [
+         "L1",
+         "2"
+        ],
+        [
+         "C5",
+         "1"
+        ],
+        [
+         "C6",
+         "1"
+        ],
+        [
+         "R1",
+         "1"
+        ],
+        [
+         "J2",
+         "1"
+        ]
+       ],
+       "current_a": 2
+      },
+      {
+       "name": "FB",
+       "nodes": [
+        [
+         "U1",
+         "5"
+        ],
+        [
+         "R1",
+         "2"
+        ],
+        [
+         "R2",
+         "1"
+        ]
+       ]
+      },
+      {
+       "name": "GND",
+       "nodes": [
+        [
+         "J1",
+         "2"
+        ],
+        [
+         "J2",
+         "2"
+        ],
+        [
+         "U1",
+         "1"
+        ],
+        [
+         "U1",
+         "9"
+        ],
+        [
+         "C1",
+         "2"
+        ],
+        [
+         "C2",
+         "2"
+        ],
+        [
+         "C4",
+         "2"
+        ],
+        [
+         "C5",
+         "2"
+        ],
+        [
+         "C6",
+         "2"
+        ],
+        [
+         "R2",
+         "2"
+        ]
+       ]
+      }
+     ]
+    },
+    "out_dir": "{dir}",
+    "project_name": "buck_5v",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": false,
+    "pour_thermal": false,
+    "generate_stitching": true,
+    "stitch_style": "targeted",
+    "preserve_edits": false
+   }
+  ],
+  [
+   "autoroute",
+   {
+    "pcb_path": "{dir}/buck_5v.kicad_pcb",
+    "out_pcb": "{dir}/routed/buck_5v.kicad_pcb",
+    "route_nets": [
+     "*",
+     "!GND"
+    ],
+    "timeout_s": 300
+   }
+  ],
+  [
+   "delete_tracks",
+   {
+    "pcb_in": "{dir}/routed/buck_5v.kicad_pcb",
+    "pcb_out": "{dir}/buck_5v.kicad_pcb",
+    "nets": [
+     "__NO_SUCH_NET__"
+    ],
+    "verify": false
+   }
+  ]
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "project": "solar_charger/solar_charger.kicad_pro",
+ "sheet_file": "solar_charger/charger_and_usb_pd.kicad_sch",
+ "sheet_name": "/charge_and_usb_pd/",
+ "instance_path": "/9ce2b94f-a83a-40b3-ac1e-ff3743ebbc50/",
+ "carve": "blk1",
+ "refs": [
+  "C11",
+  "C12",
+  "C16",
+  "C17",
+  "C18",
+  "C19",
+  "D4",
+  "R22",
+  "R23",
+  "R24",
+  "R25",
+  "R27",
+  "R6",
+  "U5"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "a43991c555c349d9ce41b8017a9ea84f028c1113717f7fc7f90fc0b8246b1a52"
+}

@@ -1,0 +1,23 @@
+{
+ "b1_pair_01": "Layouts are essentially identical except the SWD/GPIO_B routing in the bottom-right: LEFT keeps those tracks on the top layer directly, while RIGHT adds extra layer-change vias and bottom-side jogs for the same nets, so LEFT is marginally cleaner.",
+ "b1_pair_02": "The layouts are identical except for the 12V input connector J5: LEFT keeps it on the board edge with a direct feed, while RIGHT moves it inboard and leaves an acute-angle spike/stub trace reaching up to the old edge location \u2014 worse craft and a likely dangling/unnecessary trace.",
+ "b1_pair_03": "The two layouts appear essentially identical in placement, routing on both copper layers, via usage and connector positions, with no discernible difference in manufacturability or electrical quality.",
+ "b1_pair_04": "Both layouts appear identical in component placement, routing on both copper layers, via count and track widths; no discernible functional or craft difference.",
+ "b1_pair_05": "RIGHT shows several unrouted ratsnest lines (green airwires from R8/RUN area, GPIO_A header, and op-amp to ANALOG_IN) where LEFT has completed copper traces; otherwise the layouts are identical.",
+ "b1_pair_06": "Layouts are otherwise identical, but RIGHT leaves the RUN switch (SW2) pads unrouted\u2014the short traces tying SW2 to R8/the MCU present in LEFT are missing on RIGHT, so RIGHT has an open connection.",
+ "b1_pair_07": "Both layouts appear identical in placement, routing on both copper layers, and silkscreen, with no discernible electrical or craft difference.",
+ "b1_pair_08": "Both layouts appear identical in placement, routing on both copper layers, and via usage; no discernible difference in manufacturability, electrical quality or craft.",
+ "b1_pair_09": "Placement and routing are otherwise identical, but LEFT uses wide tracks for the main power/ground runs (the long red trace along the bottom-left to J4 and the blue 3.3V/VBUS vertical run from the regulator), whereas RIGHT routes those same power paths as thin signal-width traces, so LEFT has better power distribution with no other downside.",
+ "b1_pair_10": "Both layouts appear identical in placement, routing on both copper layers, and silkscreen; no discernible difference in functionality, electrical quality, or craft.",
+ "b1_pair_11": "Both layouts appear identical in placement, routing on both copper layers, and silkscreen; no discernible difference in functionality, electrical quality, or craft.",
+ "b1_pair_12": "Both are the same placement and appear fully routed, but LEFT uses cleaner 45\u00b0 diagonal routing (e.g., the wide bottom-layer power trace runs straight to the header) while RIGHT adds several orthogonal 90\u00b0 jogs on the bottom layer, slightly longer traces and less tidy craft.",
+ "b1_pair_13": "The two layouts appear identical in placement, routing on both copper layers, and silkscreen with no discernible difference.",
+ "b1_pair_14": "Layouts are essentially identical except the wide bottom-layer power trace to J4: LEFT routes it with a clean 45\u00b0 bend while RIGHT uses a longer orthogonal 90\u00b0 jog, a minor craft deficit.",
+ "b1_pair_15": "Both layouts appear identical in placement, routing on both copper layers, and via usage; no discernible difference in manufacturability, electrical quality, or craft.",
+ "b1_pair_16": "Both layouts appear identical in placement, routing, pours and connector positions on all layers, with no discernible difference in functionality, electrical quality or craft.",
+ "b1_pair_17": "The two layouts appear identical in placement, routing on both copper layers, and pours; no discernible difference in functionality, electrical quality, or craft.",
+ "b1_pair_18": "Same placement and routing, but RIGHT widens the power paths (12V input, regulator feeds, and the ground/supply runs to the bottom header) while LEFT routes them as thin signal-width tracks; no new DRC or manufacturability issues visible on RIGHT.",
+ "b1_pair_19": "The two layouts appear essentially identical in placement, F.Cu and B.Cu routing, with no discernible difference in connectivity, decoupling, or craft.",
+ "b1_pair_20": "The two layouts appear identical in placement, routing on both copper layers, and via usage; no discernible functional or craft difference.",
+ "b1_pair_21": "Layouts are otherwise identical, but RIGHT places the 12MHz crystal and its 15pF caps tight against the MCU with short top-layer traces, whereas LEFT leaves the crystal stranded near the RUN button with long bottom-layer routing and extra vias."
+}

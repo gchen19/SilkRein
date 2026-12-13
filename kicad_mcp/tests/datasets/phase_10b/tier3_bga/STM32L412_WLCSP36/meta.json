@@ -1,0 +1,17 @@
+{
+  "part_number": "STM32L412K8U",
+  "manufacturer": "STMicroelectronics",
+  "year": null,
+  "package_family": "WLCSP-36",
+  "pin_count": 36,
+  "tier": "bga",
+  "edge_case_tags": [
+    "chip_scale",
+    "fine_pitch",
+    "multi_function_pins"
+  ],
+  "datasheet_url_hint": null,
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Wafer-level chip-scale. 0.4mm pitch, 6x6 grid. Ball-bump drawing differs from classic BGA \u2014 bumps sit on die pads. Also exercises multi-function pin classification."
+}

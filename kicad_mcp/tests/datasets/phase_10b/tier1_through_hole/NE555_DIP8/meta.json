@@ -1,0 +1,17 @@
+{
+  "part_number": "NE555N",
+  "manufacturer": "Signetics (orig) / TI",
+  "year": 1972,
+  "package_family": "DIP-8",
+  "pin_count": 8,
+  "tier": "through_hole",
+  "edge_case_tags": [
+    "scanned_bitmap",
+    "imperial_units",
+    "dims_in_table"
+  ],
+  "datasheet_url_hint": "https://www.ti.com/lit/ds/symlink/ne555.pdf",
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Classic timer. Pin function spread across text, not always in a single pin table. Agent has to consolidate description prose."
+}

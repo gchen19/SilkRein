@@ -1,0 +1,339 @@
+{
+  "schema": 1,
+  "note": "Capability-group map for evals/report.py --coverage. Tracked, hand-maintained: a tool absent here shows up in the report as (ungrouped) rather than being silently dropped from the denominator. Supersedes the hand-computed first pass in design/evals_coverage_expansion_2026-07-25.md section 1.1.",
+  "profiles_note": "Tool-surface profiles for the MCP server (#2584): KICAD_MCP_TOOL_PROFILE=<name>[,<name>] registers only the union of these groups' tools; unset or `all` registers every tool. Read by kicad_mcp/kicad_mcp/tool_profiles.py. Every group must be in at least one profile, and every profile must include `introspection` (server_info reports the active profile) - kicad_mcp/tests/test_tool_profiles.py holds both.",
+  "profiles": {
+    "authoring": {
+      "label": "Spec to schematic + board: synthesize, build, verify, edit symbols, simulate",
+      "groups": ["introspection", "authoring", "verification", "refine_repair", "simulation", "digital_boot"]
+    },
+    "layout": {
+      "label": "Place, route and repair a board, live IPC edits, datasheet layout grading, mechanical fit",
+      "groups": ["introspection", "verification", "routing", "refine_repair", "interactive_ipc", "datasheet", "mech_3d"]
+    },
+    "rf": {
+      "label": "RF / SI / PI: impedance, PDN, matching, distributed elements, openEMS full-wave",
+      "groups": ["introspection", "verification", "si_pi_rf", "openems", "simulation"]
+    },
+    "analysis": {
+      "label": "Design review of an existing project: ERC/DRC, boot and power, thermal, safety, SI/PI, SPICE",
+      "groups": ["introspection", "verification", "digital_boot", "thermal", "safety", "si_pi_rf", "simulation"]
+    },
+    "sourcing": {
+      "label": "Find, price and resolve parts; generate symbols and footprints; datasheets",
+      "groups": ["introspection", "sourcing", "part_cad", "datasheet"]
+    },
+    "fab": {
+      "label": "Fab package, gerber inspection, quotes, panel, test points, safety spacing, 3D export",
+      "groups": ["introspection", "verification", "fab", "mech_3d", "safety"]
+    }
+  },
+  "groups": {
+    "authoring": {
+      "label": "Authoring",
+      "tools": [
+        "build_pcb",
+        "build_project",
+        "decide_architecture",
+        "describe_circuit",
+        "list_design_templates",
+        "place_board",
+        "synthesize_design",
+        "synthesize_filter",
+        "synthesize_from_template",
+        "synthesize_power_tree"
+      ]
+    },
+    "verification": {
+      "label": "Verify / render / export",
+      "tools": [
+        "check_pinmux",
+        "enhanced_erc_report",
+        "ensure_project_file",
+        "export",
+        "export_pin_map",
+        "record_trace_check",
+        "render_pcb",
+        "render_schematic",
+        "report_requirements_trace",
+        "trace_requirements",
+        "verify"
+      ]
+    },
+    "sourcing": {
+      "label": "Sourcing / supply",
+      "tools": [
+        "annotate_lcsc_part_numbers",
+        "download_jlc_parts_snapshot",
+        "find_antennas",
+        "find_parts",
+        "find_parts_all",
+        "find_parts_mouser",
+        "find_wireless_module",
+        "list_supply_backends",
+        "lookup_parts_mouser",
+        "price_bom_mouser",
+        "resolve_circuit_footprints",
+        "resolve_circuit_mpns",
+        "resolve_supply",
+        "suggest_dev_kit",
+        "triage_parts"
+      ]
+    },
+    "simulation": {
+      "label": "Simulation (SPICE)",
+      "tools": [
+        "spice_backend_diagnostics",
+        "spice_monte_carlo",
+        "spice_simulate",
+        "spice_sweep_parameter",
+        "spice_worst_case"
+      ]
+    },
+    "fab": {
+      "label": "Fab / cost",
+      "tools": [
+        "add_copper_thieving",
+        "audit_assembly_marks",
+        "bom_variants_supported",
+        "compare_fab_quotes",
+        "copper_balance_report",
+        "dft_coverage",
+        "diff_gerbers_vs_pcb",
+        "estimate_pcba_cost",
+        "estimate_process_cost_delta",
+        "export_board_layers_pdf",
+        "export_fab_package",
+        "generate_impedance_coupons",
+        "inspect_gerbers",
+        "list_fab_profiles",
+        "list_fab_quote_backends",
+        "list_test_profiles",
+        "panelize_board",
+        "plan_test_points",
+        "quote_board",
+        "recommend_stackup",
+        "render_gerbers",
+        "validate_against_fab"
+      ]
+    },
+    "part_cad": {
+      "label": "Part CAD generation",
+      "tools": [
+        "check_mount_agreement",
+        "describe_part",
+        "fetch_footprint",
+        "generate_connector",
+        "generate_footprint_bga",
+        "generate_footprint_dip",
+        "generate_footprint_qfn",
+        "generate_footprint_soic",
+        "generate_footprint_twopad",
+        "generate_part",
+        "generate_part_from_mouser",
+        "list_corpus_parts",
+        "list_footprint_backends",
+        "list_passive_packages",
+        "render_part",
+        "start_library_server",
+        "stop_library_server"
+      ]
+    },
+    "datasheet": {
+      "label": "Datasheet chain",
+      "tools": [
+        "extract_datasheet_layout",
+        "extract_layout_recipe",
+        "fetch_datasheet",
+        "grade_datasheet_placement",
+        "grade_layout_considerations",
+        "inspect_checkpoint",
+        "register_layout_recipe"
+      ]
+    },
+    "si_pi_rf": {
+      "label": "SI / PI / RF analysis",
+      "tools": [
+        "analyze_ac_pdn_tool",
+        "analyze_all_power_rails_tool",
+        "analyze_ibis_eye_tool",
+        "analyze_ibis_link_tool",
+        "analyze_impedance_tool",
+        "analyze_length_match_tool",
+        "analyze_pdn_tool",
+        "analyze_reference_plane_continuity_tool",
+        "analyze_reference_plane_crossings_tool",
+        "analyze_reflection_tool",
+        "apply_layout_rules_tool",
+        "check_ampacity_tool",
+        "check_rf_structure_layout_tool",
+        "check_via_ampacity_tool",
+        "derive_layout_rules_tool",
+        "describe_ibis_model",
+        "generate_antenna_keepout",
+        "generate_rf_fence",
+        "segment_currents_tool",
+        "size_digital_filter_path",
+        "synthesize_distributed_element",
+        "synthesize_matching_network"
+      ]
+    },
+    "thermal": {
+      "label": "Thermal",
+      "tools": [
+        "analyze_thermal_tool",
+        "extract_chip_thermal_data_tool",
+        "rank_thermal_via_arrays_tool"
+      ]
+    },
+    "openems": {
+      "label": "openEMS full-wave",
+      "tools": [
+        "openems_antenna_selftest",
+        "openems_antenna_setup_check",
+        "openems_check_connectivity",
+        "openems_emit_coupled_pair",
+        "openems_emit_coupled_stripline",
+        "openems_export_summary",
+        "openems_fit_crosstalk_model",
+        "openems_measure_crosstalk",
+        "openems_plan_region_mesh",
+        "openems_rf_net_sparams",
+        "openems_simulate",
+        "openems_simulate_diff_pair",
+        "openems_simulate_microstrip",
+        "openems_simulate_net",
+        "openems_status",
+        "openems_synthesize_ifa",
+        "openems_antenna_gate",
+        "openems_chip_antenna_check"
+      ]
+    },
+    "digital_boot": {
+      "label": "Digital / boot verification",
+      "tools": [
+        "analyze_enable_tree",
+        "analyze_power_tree",
+        "check_connector_protection",
+        "check_derating_tool",
+        "check_floating_pins",
+        "check_pin_voltage_tolerance_tool",
+        "check_power_cycles_tool",
+        "check_strap_conflicts_tool",
+        "check_voltage_mismatch_tool",
+        "derive_boot_sequence_tool",
+        "verify_boot_sequence_tool"
+      ]
+    },
+    "routing": {
+      "label": "Routing depth",
+      "tools": [
+        "autoroute",
+        "autorouter_diagnostics",
+        "cooperative_route",
+        "delete_tracks",
+        "diagnose_routability",
+        "fanout",
+        "list_unrouted_nets",
+        "repair_planes",
+        "routability_diagnostics",
+        "route_diff_pairs",
+        "route_length_matched",
+        "route_planes",
+        "route_through_waypoints",
+        "router_backends",
+        "stitch_planes",
+        "strip_tracks_and_vias"
+      ]
+    },
+    "refine_repair": {
+      "label": "Refine / repair",
+      "tools": [
+        "add_part",
+        "check_placement",
+        "connect_pins",
+        "describe_placement_context",
+        "describe_schematic",
+        "describe_schematic_region",
+        "diff_boards",
+        "diff_schematics",
+        "grade_layout_recipe",
+        "grade_route_layout",
+        "mirror_symbol",
+        "move_symbol",
+        "place_by_rules",
+        "place_to_match_datasheet",
+        "refine_region",
+        "remove_part",
+        "rename_net",
+        "report_bga_escape",
+        "report_board_craft",
+        "report_placement_channels",
+        "rotate_symbol",
+        "route_feedback",
+        "sync_board_to_schematic",
+        "score_schematic"
+      ]
+    },
+    "mech_3d": {
+      "label": "Mech / 3D",
+      "tools": [
+        "attach_3d_model",
+        "check_enclosure_fit",
+        "component_heights",
+        "enclosure_to_board_outline",
+        "enclosure_to_solid_spec",
+        "export_pcb_3d",
+        "find_3d_model",
+        "install_3d_library"
+      ]
+    },
+    "introspection": {
+      "label": "Server introspection",
+      "tools": [
+        "ipc_batch_status",
+        "ipc_check",
+        "kicad_version",
+        "server_info"
+      ]
+    },
+    "interactive_ipc": {
+      "label": "Interactive IPC",
+      "tools": [
+        "board_summary",
+        "describe_net",
+        "describe_region",
+        "find_footprints",
+        "ipc_add_track",
+        "ipc_add_via",
+        "ipc_begin_batch",
+        "ipc_delete_track",
+        "ipc_delete_via",
+        "ipc_end_batch",
+        "ipc_flip_footprint",
+        "ipc_list_footprints",
+        "ipc_move_footprint",
+        "ipc_reroute_net",
+        "ipc_rollback_batch",
+        "ipc_rotate_footprint",
+        "ipc_set_footprint_layer"
+      ],
+      "excluded": true,
+      "exclusion_reason": "requires a board open in KiCad's PCB Editor; the eval driver runs `claude -p` with no GUI, so these are structurally unreachable by the harness as designed (decision recorded in evals/README.md, issue #528)",
+      "exclusion_issue": 528
+    },
+    "safety": {
+      "label": "Electrical safety / isolation / reliability",
+      "tools": [
+        "check_isolation_topology_tool",
+        "derive_isolation_rules_tool",
+        "estimate_reliability",
+        "extract_isolation_ratings",
+        "fmea_skeleton",
+        "plan_isolation_layout",
+        "safety_spacing_report",
+        "select_isolation_barrier"
+      ]
+    }
+  }
+}

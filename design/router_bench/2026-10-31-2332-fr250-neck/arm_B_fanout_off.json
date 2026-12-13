@@ -1,0 +1,11 @@
+{
+ "tag": "B_fanout_off",
+ "rc": 0,
+ "wall_s": 721.6,
+ "widths": {
+  "B.Cu:2000": 87,
+  "In2.Cu:2000": 2
+ },
+ "n_wire": 89,
+ "n_via": 2
+}

@@ -1,0 +1,309 @@
+"""The copper reader draws three more items the way KiCad's gerber plot does.
+
+* **SR-3479** — a copper graphic with no fill and a stroke width of 0 is drawn with a
+  0.1 mm pen: the gerber declares ``%ADD10C,0.100000*%`` and runs it along the item.
+  KiCad's DRC sees the same pen (a 0.2 mm track whose edge is 0.2 mm from a width-0
+  ``gr_line`` is a clearance violation, "actual 0.1500 mm"), and neither a board's
+  ``(pcbplotparams (linewidth …))`` nor the project's default line widths change it.
+  So the reader draws it in both modes. A FILLED shape of width 0 has no outline.
+* **SR-3480** — an arc whose mid point is its start or its end has no three points to
+  put a circle through; KiCad's plot still draws one ``G02`` arc. Start → end parallel
+  to an axis gives the HALF circle, broken one way for a track (+π, y down) and the
+  other for a graphic (−π); otherwise the centre lies on the vertical line through
+  the repeated point (``arc_geometry.plotted_arc_circle``). Only ``as_plotted``: the
+  DRC reads such a track arc differently again (a track 0.1 mm below the half circle
+  KiCad does NOT plot is the one it flags), and an arc inside a ``gr_poly`` point
+  list is plotted as the straight run.
+* **SR-3481** — a copper polygon is simplified before it is plotted: a spike
+  (``… b, c, b …``) goes with its pen, and a point list that encloses nothing is
+  not plotted at all. Only ``as_plotted`` (KiCad's DRC flags a track by the spike), and
+  not for a pad primitive, whose spike IS plotted.
+
+``_TRUTH`` is what KiCad 10.0.0 plots for each one-item board (20 × 20 mm, the item on
+F.Cu); ``test_kicad_gerber_plot_agrees_with_the_truth_table`` re-measures every row on
+a live ``kicad-cli`` plot. Areas are closed forms where the shape has one, else the
+measured gerber area (rasterised at 0.01 mm). The arc rows that need a direction put a
+filled 20 × 10 mm "cover" over the half of the board one bulge would land in, so the
+two directions differ by 1.5π − π/4 mm².
+"""
+from __future__ import annotations
+
+import importlib.util
+import math
+import shutil
+from pathlib import Path
+
+import pytest
+from silkroute.core.arc_geometry import arc_circle, plotted_arc_circle
+
+from kicad_mcp.copper_balance import copper_balance_report
+from kicad_mcp.copper_geometry import (
+    ZERO_WIDTH_PEN_MM,
+    read_board_copper,
+    simplified_outline,
+)
+
+needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
+needs_gerbonara = pytest.mark.skipif(importlib.util.find_spec("gerbonara") is None,
+                                     reason="gerbonara not installed")
+
+_HEAD = """(kicad_pcb (version 20241229) (generator "test") (generator_version "9.0")
+  (general (thickness 1.6))
+  (paper "A4")
+  (layers
+    (0 "F.Cu" signal)
+    (2 "B.Cu" signal)
+    (25 "Edge.Cuts" user)
+  )
+  (net 0 "")
+  (net 1 "GND")
+  (gr_rect (start 100 100) (end 120 120) (stroke (width 0.1) (type default))
+    (fill no) (layer "Edge.Cuts"))
+"""
+_Z = "(stroke (width 0) (type solid))"
+_PEN05 = "(stroke (width 0.5) (type solid))"
+# 20 × 10 mm of copper over y < 110 (or x < 110): a bulge into it adds nothing
+_COVER_UP = (f'(gr_rect (start 100 100) (end 120 110) {_Z} (fill yes) (layer "F.Cu"))')
+_COVER_LEFT = (f'(gr_rect (start 100 100) (end 110 120) {_Z} (fill yes) (layer "F.Cu"))')
+
+
+def _board(tmp_path: Path, body: str, name: str = "syn") -> Path:
+    p = tmp_path / f"{name}.kicad_pcb"
+    p.write_text(_HEAD + body + "\n)\n")
+    return p
+
+
+def _fp(body: str, angle: float = 0) -> str:
+    return (f'(footprint "t:t" (layer "F.Cu") (at 110 110 {angle})\n'
+            f'  (property "Reference" "U1" (at 0 0) (layer "F.SilkS"))\n  {body}\n)')
+
+
+def _pad(prims: str, angle: float = 0) -> str:
+    return _fp('(pad "1" smd custom (at 0 0) (size 0.5 0.5) (layers "F.Cu") '
+               f'(options (clearance outline) (anchor circle)) (primitives {prims}))', angle)
+
+
+def _arc(kind: str, s: str, m: str, e: str, width: float = 1) -> str:
+    if kind == "track":
+        return f'(arc (start {s}) (mid {m}) (end {e}) (width {width}) (layer "F.Cu") (net 1))'
+    return (f'(gr_arc (start {s}) (mid {m}) (end {e}) (stroke (width {width}) (type solid)) '
+            f'(layer "F.Cu"))')
+
+
+def _poly(tag: str, pts: str, fill: str = "yes") -> str:
+    return f'({tag} (pts {pts}) {_PEN05} (fill {fill}) (layer "F.Cu"))'
+
+
+_W = ZERO_WIDTH_PEN_MM
+_PEN_DOT = math.pi * (_W / 2) ** 2
+_SQUARE_05 = 16.0 + 16.0 * 0.25 + math.pi * 0.25 ** 2     # 4 × 4 square, 0.5 mm pen
+_HALF_15_PEN2 = 4.0 * math.pi                             # half circle r 1.5, 2 mm pen
+_DOWN = 200.0 + 1.5 * math.pi                             # 1 mm pen, r 1.5, past the cover
+_UP = 200.0 + math.pi / 4                                 # into the cover: two half dots
+_SPIKE = "(xy 108 108) (xy 112 108) (xy 112 112) (xy 116 112) (xy 112 112) (xy 108 112)"
+
+
+def _diag_arc() -> float:
+    """1 mm pen on the arc KiCad plots for start (108, 108), mid = one end, end
+    (111, 112): radius 3.125 about (108, 111.125), a 106.26° sweep."""
+    r = 3.125
+    return r * 2.0 * math.asin(2.5 / r) * 1.0 + math.pi / 4
+
+
+#: case → (board body, the ``not_counted`` kind it is left out under or ``None``, the
+#: copper area KiCad's gerber plot carries, mm²).
+_TRUTH: dict[str, tuple[str, str | None, float]] = {
+    # --- SR-3479: no fill, stroke width 0 → a 0.1 mm pen --------------------------
+    "w0_gr_line": (f'(gr_line (start 108 110) (end 112 110) {_Z} (layer "F.Cu"))',
+                   None, 4 * _W + _PEN_DOT),
+    "w0_fp_line_turned_footprint":
+        (_fp(f'(fp_line (start -2 0) (end 2 0) {_Z} (layer "F.Cu"))', 30),
+         None, 4 * _W + _PEN_DOT),
+    "w0_gr_arc_half_turn":
+        (f'(gr_arc (start 108 110) (mid 110 108) (end 112 110) {_Z} (layer "F.Cu"))',
+         None, 2 * math.pi * _W + _PEN_DOT),
+    "w0_gr_rect_no_fill":
+        (f'(gr_rect (start 108 108) (end 112 112) {_Z} (fill no) (layer "F.Cu"))',
+         None, (16 + 16 * _W / 2 + _PEN_DOT) - (4 - _W) ** 2),
+    "w0_gr_circle_no_fill":
+        (f'(gr_circle (center 110 110) (end 112 110) {_Z} (fill no) (layer "F.Cu"))',
+         None, math.pi * ((2 + _W / 2) ** 2 - (2 - _W / 2) ** 2)),
+    "w0_gr_poly_no_fill":       # measured
+        ((f'(gr_poly (pts (xy 108 108) (xy 112 108) (xy 110 112)) {_Z} (fill no) '
+          f'(layer "F.Cu"))'), None, 1.276),
+    "w0_gr_curve":              # measured
+        ((f'(gr_curve (pts (xy 108 110) (xy 109 106) (xy 111 114) (xy 112 110)) {_Z} '
+          f'(layer "F.Cu"))'), None, 0.652),
+    # the line and the ⌀0.5 anchor: 0.552 in the gerber (KiCad's polygon for the
+    # anchor is inscribed), 0.556 here
+    "w0_pad_primitive_line": (_pad("(gr_line (start -2 0) (end 2 0) (width 0))", 15),
+                              None, 0.554),
+    "w0_pad_primitive_rect_no_fill":    # measured
+        (_pad("(gr_rect (start -2 -2) (end 2 2) (width 0) (fill no))"), None, 1.792),
+    # controls: a filled shape of width 0 has no outline; a 0-width track is nothing
+    "w0_gr_rect_filled":
+        (f'(gr_rect (start 108 108) (end 112 112) {_Z} (fill yes) (layer "F.Cu"))',
+         None, 16.0),
+    "w0_gr_poly_without_fill_node":
+        (f'(gr_poly (pts (xy 108 108) (xy 112 108) (xy 110 112)) {_Z} (layer "F.Cu"))',
+         None, 8.0),
+    "w0_segment": ('(segment (start 108 110) (end 112 110) (width 0) (layer "F.Cu") (net 1))',
+                   None, 0.0),
+    # a width-0 line of no length has a pen now, and is still not plotted (SR-3326)
+    "w0_gr_line_zero_length":
+        (f'(gr_line (start 110 110) (end 110 110) {_Z} (layer "F.Cu"))',
+         "copper_line_zero_length", 0.0),
+    # --- SR-3480: mid point = start or end ------------------------------------------
+    "track_arc_mid_is_start": (_arc("track", "110 110", "110 110", "113 110", 2),
+                               None, _HALF_15_PEN2),
+    "track_arc_mid_is_end": (_arc("track", "110 110", "113 110", "113 110", 2),
+                             None, _HALF_15_PEN2),
+    "gr_arc_mid_is_start": (_arc("gr", "110 110", "110 110", "113 110", 2),
+                            None, _HALF_15_PEN2),
+    # which side the half circle is on: graphic and track break the tie apart
+    "gr_arc_mid_is_start_side":
+        (_arc("gr", "110 110", "110 110", "113 110") + _COVER_UP, None, _DOWN),
+    "gr_arc_mid_is_end_side":
+        (_arc("gr", "110 110", "113 110", "113 110") + _COVER_UP, None, _DOWN),
+    "gr_arc_reversed_side":
+        (_arc("gr", "113 110", "113 110", "110 110") + _COVER_UP, None, _UP),
+    "gr_arc_vertical_side":
+        (_arc("gr", "110 110", "110 110", "110 113") + _COVER_LEFT, None, _UP),
+    "track_arc_mid_is_start_side":
+        (_arc("track", "110 110", "110 110", "113 110") + _COVER_UP, None, _UP),
+    "track_arc_reversed_side":
+        (_arc("track", "113 110", "113 110", "110 110") + _COVER_UP, None, _DOWN),
+    "track_arc_vertical_side":
+        (_arc("track", "110 110", "110 110", "110 113") + _COVER_LEFT, None, _DOWN),
+    "fp_arc_mid_is_start_side":
+        (_fp('(fp_arc (start 0 0) (mid 0 0) (end 3 0) (stroke (width 1) (type solid)) '
+             '(layer "F.Cu"))') + _COVER_UP, None, _DOWN),
+    # a turned footprint keeps its half circle (built in the footprint's frame)
+    "fp_arc_mid_is_start_turned_footprint":     # measured: the cover clips part of it
+        (_fp('(fp_arc (start 0 0) (mid 0 0) (end 3 0) (stroke (width 1) (type solid)) '
+             '(layer "F.Cu"))', 30) + _COVER_UP, None, 203.124),
+    # off an axis it is not a half circle: the centre is on x = the repeated point's
+    "gr_arc_mid_is_start_diagonal": (_arc("gr", "108 108", "108 108", "111 112"),
+                                     None, _diag_arc()),
+    "gr_arc_mid_is_end_diagonal": (_arc("gr", "108 108", "111 112", "111 112"),
+                                   None, _diag_arc()),
+    "track_arc_mid_is_end_diagonal": (_arc("track", "108 108", "111 112", "111 112"),
+                                      None, _diag_arc()),
+    # controls: 5 nm off the start is a straight run; so is such an arc in a polygon
+    "track_arc_mid_5nm_from_start":
+        (_arc("track", "110 110", "110.000005 110", "113 110", 2), None, 6.0 + math.pi),
+    "gr_poly_arc_mid_is_start":
+        (('(gr_poly (pts (xy 108 112) (arc (start 108 108) (mid 108 108) (end 112 108)) '
+          f'(xy 112 112)) {_PEN05} (fill yes) (layer "F.Cu"))'), None, _SQUARE_05),
+    # --- SR-3481: a polygon is simplified before it is plotted ---------------------
+    "gr_poly_spike": (_poly("gr_poly", _SPIKE), None, _SQUARE_05),
+    "gr_poly_spike_no_fill": (_poly("gr_poly", _SPIKE, "no"), None, _SQUARE_05 - 3.5 ** 2),
+    "fp_poly_spike_turned_footprint":
+        (_fp(_poly("fp_poly", "(xy -2 -2) (xy 2 -2) (xy 2 2) (xy 6 2) (xy 2 2) (xy -2 2)"),
+             30), None, _SQUARE_05),
+    # a → b → c → b encloses nothing without being on one line: nothing at all
+    "gr_poly_no_area_off_one_line":
+        (_poly("gr_poly", "(xy 108 108) (xy 112 108) (xy 112 112) (xy 112 108)"),
+         "copper_poly_zero_area", 0.0),
+    # controls: a spike into the fill, a repeated point, a point on a side
+    "gr_poly_inward_spike":
+        (_poly("gr_poly", "(xy 108 108) (xy 112 108) (xy 112 112) (xy 110 110) "
+                          "(xy 112 112) (xy 108 112)"), None, _SQUARE_05),
+    "gr_poly_repeated_and_side_points":
+        (_poly("gr_poly", "(xy 108 108) (xy 110 108) (xy 112 108) (xy 112 108) "
+                          "(xy 112 112) (xy 108 112)"), None, _SQUARE_05),
+    # a pad primitive is not simplified: its spike is plotted (measured)
+    "pad_primitive_poly_spike":
+        (_pad("(gr_poly (pts (xy -2 -2) (xy 2 -2) (xy 2 2) (xy 6 2) (xy 2 2) (xy -2 2)) "
+              "(width 0.5) (fill yes))"), None, 22.176),
+}
+
+
+@pytest.mark.parametrize("case", sorted(_TRUTH))
+def test_reader_follows_the_truth_table(tmp_path, case):
+    """The geometry route alone, so the table is pinned where kicad-cli is absent."""
+    body, kind, want = _TRUTH[case]
+    r = copper_balance_report(_board(tmp_path, body, case), zone_fill="stored",
+                              cross_check=False, resolution_mm=0.01)
+    assert r["ok"], r
+    assert r["layers"]["F.Cu"]["copper_mm2"] == pytest.approx(want, rel=6e-3, abs=2e-3)
+    assert r["not_counted"] == ({kind: 1} if kind else {})
+
+
+@needs_cli
+@needs_gerbonara
+@pytest.mark.filterwarnings("ignore:.*zero-size aperture:SyntaxWarning")
+@pytest.mark.parametrize("case", sorted(_TRUTH))
+def test_kicad_gerber_plot_agrees_with_the_truth_table(tmp_path, case):
+    """Every row against a live kicad-cli plot, rasterised on the report's grid.
+    Before the fix the width-0 rows read 0 against a gerber of 0.4-1.8 mm², the
+    half circles 9.14 against 12.57, and the spike 22.18 against 20.20."""
+    body, _kind, want = _TRUTH[case]
+    r = copper_balance_report(_board(tmp_path, body, case), zone_fill="stored",
+                              resolution_mm=0.01)
+    g = r["cross_check"]["gerber"]
+    assert g["checked"], g
+    f_cu = g["layers"]["F.Cu"]
+    gerber_mm2 = f_cu["gerber_copper_pct"] * 400.0 / 100.0
+    assert gerber_mm2 == pytest.approx(want, rel=6e-3, abs=4e-3), f_cu
+    report_mm2 = r["layers"]["F.Cu"]["copper_mm2"]
+    assert report_mm2 == pytest.approx(gerber_mm2, rel=6e-3, abs=5e-3), f_cu
+    assert g["agrees"], g
+
+
+# --- the rules themselves ------------------------------------------------------------
+
+def test_half_circle_tie_breaks_apart_for_track_and_graphic():
+    a, e = (110.0, 110.0), (113.0, 110.0)
+    for mid in (a, e):
+        trk = plotted_arc_circle(a, mid, e, track=True)
+        gr = plotted_arc_circle(a, mid, e)
+        assert (trk.cx, trk.cy, trk.r) == pytest.approx((111.5, 110.0, 1.5))
+        assert (gr.cx, gr.cy, gr.r) == pytest.approx((111.5, 110.0, 1.5))
+        assert trk.sweep == pytest.approx(math.pi)      # through y = 108.5
+        assert gr.sweep == pytest.approx(-math.pi)      # through y = 111.5
+    # the shared rule is untouched: no circle through two points
+    assert arc_circle(a, a, e) is None
+
+
+def test_off_axis_centre_is_on_the_repeated_points_vertical():
+    """The centres KiCad's gerber gave (I/J of the G02): (108, 111.125) for mid =
+    start, (111, 108.875) for mid = end; the sweep is the shorter way."""
+    s, e = (108.0, 108.0), (111.0, 112.0)
+    ms = plotted_arc_circle(s, s, e)
+    me = plotted_arc_circle(s, e, e, track=True)
+    assert (ms.cx, ms.cy, ms.r) == pytest.approx((108.0, 111.125, 3.125))
+    assert (me.cx, me.cy, me.r) == pytest.approx((111.0, 108.875, 3.125))
+    assert 0 < ms.sweep < math.pi and -math.pi < me.sweep < 0
+    # an ordinary arc and a whole turn read as arc_circle does
+    assert plotted_arc_circle((0, 0), (1, 1), (2, 0)) == arc_circle((0, 0), (1, 1), (2, 0))
+    assert plotted_arc_circle((2, 0), (0, 0), (2, 0)) == arc_circle((2, 0), (0, 0), (2, 0))
+
+
+def test_simplified_outline():
+    sq = [(108, 108), (112, 108), (112, 112), (108, 112)]
+    assert simplified_outline([(108, 108), (112, 108), (112, 112), (116, 112), (112, 112),
+                               (108, 112)]) == sq
+    assert simplified_outline([(110, 108), (112, 108), (112, 112), (108, 112), (108, 108)]) \
+        == [(112, 108), (112, 112), (108, 112), (108, 108)]
+    assert simplified_outline([(108, 108), (112, 108), (112, 112), (112, 108)]) == \
+        [(108, 108), (112, 108)]
+    assert len(simplified_outline([(108, 110), (112, 110), (110, 110)])) < 3
+    # 1 nm off the line is not on it (SR-3326: that polygon IS plotted)
+    assert len(simplified_outline([(108, 110), (112, 110), (110, 110.000001)])) == 3
+
+
+def test_as_drc_sees_it(tmp_path):
+    """``as_plotted=False`` mirrors KiCad's DRC: it sees the 0.1 mm pen too, and it
+    sees the spike; the degenerate arc keeps the straight reading there."""
+    body = "\n".join([
+        f'(gr_line (start 102 102) (end 106 102) {_Z} (layer "F.Cu"))',
+        _poly("gr_poly", _SPIKE),
+        _arc("track", "102 116", "102 116", "105 116", 2),
+    ])
+    bc = read_board_copper(_board(tmp_path, body), as_plotted=False)
+    shapes = bc.shapes["F.Cu"]
+    assert next(s.args[2] for s in shapes["graphics"] if s.op == "capsule") == _W
+    assert any(s.op == "capsule" and (116.0, 112.0) in s.args[:2]
+               for s in shapes["graphics"])
+    assert [s.args[:2] for s in shapes["tracks"]] == [((102.0, 116.0), (105.0, 116.0))]

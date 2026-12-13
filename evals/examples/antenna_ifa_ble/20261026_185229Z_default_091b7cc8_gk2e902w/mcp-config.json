@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "kicad": {
+      "command": "<home>/SilkRoute/kicad_mcp/.venv/bin/python",
+      "args": [
+        "<home>/SilkRoute/evals/runs/antenna_ifa_ble/20261026_185229Z_default_091b7cc8_gk2e902w/mcp_server_launcher.py"
+      ],
+      "env": {
+        "KICAD_MCP_CALL_LOG": "<home>/SilkRoute/evals/runs/antenna_ifa_ble/20261026_185229Z_default_091b7cc8_gk2e902w/calls.jsonl"
+      }
+    }
+  }
+}

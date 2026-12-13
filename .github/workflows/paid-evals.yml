@@ -1,0 +1,261 @@
+name: Paid evals (dispatch)
+
+# The evals that bill an Anthropic API key. They measure the MCP mechanics,
+# not the board code:
+#
+#   tool_selection       does each tool's description make Claude pick it?
+#                        One call per case against the real tools/list of the
+#                        case's tool profile. evals/paid/tool_selection.py.
+#   tool_selection_full  the same cases against the flat default surface (every
+#                        tool, ~125K tokens).
+#   scenarios            a fixed panel of evals/scenarios: `claude -p` drives the
+#                        kicad_mcp server to a deliverable, graded by
+#                        evals/grade.py on the files it left.
+#   summary              evals/paid/paid_report.py posts rates and the bill, and is
+#                        the only gate.
+#
+# TRIGGERS. workflow_dispatch only, by someone with write access. Never
+# pull_request: the key must never reach a fork's code. Repository secrets are
+# not passed to workflows triggered from forks, and this workflow has no
+# trigger a fork can fire.
+#
+# COST. --max-usd caps each suite. Rough list-price estimates: haiku ~$0.05
+# per profile pass and ~$0.55 for the flat surface; the scenario panel ~$1-3 a
+# run on sonnet (4 scenarios x trials).
+#
+# SECRET. ANTHROPIC_API_KEY (an API key, not a `claude setup-token` token).
+# The preflight probes it against the free models endpoint and stops before
+# any paid call when it is missing or rejected.
+
+on:
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: "Comma list of tool_selection,tool_selection_full,scenarios, or all"
+        default: all
+      model:
+        description: "Tool-selection model: haiku / sonnet / opus or a full claude-... ID"
+        default: haiku
+      scenario_model:
+        description: "Scenario-panel model"
+        default: sonnet
+      scenario_trials:
+        description: "Trials per scenario"
+        default: "1"
+      max_usd:
+        description: "Spend cap per suite, USD"
+        default: "15"
+
+concurrency:
+  group: paid-evals
+  cancel-in-progress: false   # a cancelled run has already billed what it ran
+
+permissions:
+  contents: read
+
+env:
+  SUITES: ${{ inputs.suites }}
+  EVAL_MODEL: ${{ inputs.model }}
+  SCENARIO_MODEL: ${{ inputs.scenario_model }}
+  SCENARIO_TRIALS: ${{ inputs.scenario_trials }}
+  MAX_USD: ${{ inputs.max_usd }}
+  CLAUDE_CODE_VERSION: "2.1.337"
+
+jobs:
+  preflight:
+    name: Key check + suite selection (free)
+    if: github.repository == 'gchen19/SilkRoute-public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      expect: ${{ steps.pick.outputs.expect }}
+      model_id: ${{ steps.pick.outputs.model_id }}
+      scenario_model_id: ${{ steps.pick.outputs.scenario_model_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve the models and the suites
+        id: pick
+        run: |
+          set -euo pipefail
+          resolve() { python3 -c "import sys; sys.path.insert(0, 'evals/paid'); from claude_models import resolve_model; print(resolve_model(sys.argv[1]))" "$1"; }
+          all="tool_selection,tool_selection_full,scenarios"
+          if [ "$SUITES" = "all" ]; then expect=$all; else expect=$(echo "$SUITES" | tr -d ' '); fi
+          IFS=, read -ra picked <<< "$expect"
+          for s in "${picked[@]}"; do
+            case ",$all," in *",$s,"*) ;; *) echo "::error::unknown suite '$s' (known: $all)"; exit 1 ;; esac
+          done
+          echo "model_id=$(resolve "$EVAL_MODEL")" >> "$GITHUB_OUTPUT"
+          echo "scenario_model_id=$(resolve "$SCENARIO_MODEL")" >> "$GITHUB_OUTPUT"
+          echo "expect=$expect" >> "$GITHUB_OUTPUT"
+          echo "Suites: $expect; tool selection on \`$EVAL_MODEL\`, scenarios on \`$SCENARIO_MODEL\`, cap \$$MAX_USD per suite" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the API key before any paid call
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODELS: ${{ steps.pick.outputs.model_id }} ${{ steps.pick.outputs.scenario_model_id }}
+        run: |
+          set -uo pipefail
+          if [ -z "$KEY" ]; then
+            echo "::error::Add an ANTHROPIC_API_KEY repository secret to run the paid evals. Nothing was billed."
+            exit 1
+          fi
+          case "$KEY" in
+            *[[:space:]]*) echo "::error::ANTHROPIC_API_KEY contains whitespace (a trailing newline?)."; exit 1 ;;
+            sk-ant-oat*) echo "::error::ANTHROPIC_API_KEY holds a claude setup-token token; these evals need an API key."; exit 1 ;;
+          esac
+          for m in $MODELS; do
+            # GET /v1/models/{id} is free: it proves the key works and can see the model.
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://api.anthropic.com/v1/models/$m" \
+                     -H "x-api-key: $KEY" -H "anthropic-version: 2023-06-01")
+            case "$code" in
+              200) ;;
+              401) echo "::error::Anthropic rejected ANTHROPIC_API_KEY (401): revoked or mistyped."; exit 1 ;;
+              403|404) echo "::error::The key cannot use $m (HTTP $code)."; exit 1 ;;
+              *) echo "::error::Anthropic API check returned HTTP $code."; exit 1 ;;
+            esac
+          done
+
+  tool-selection:
+    name: Tool selection
+    needs: preflight
+    if: contains(needs.preflight.outputs.expect, 'tool_selection')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: kicad_mcp
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MODEL_ID: ${{ needs.preflight.outputs.model_id }}
+      EXPECT: ${{ needs.preflight.outputs.expect }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scope TMPDIR to this job
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/hosted-env
+
+      - name: Run the selected surfaces
+        # The harness's exit code is a warning; the summary job grades the report.
+        run: |
+          set -uo pipefail
+          out="$GITHUB_WORKSPACE/paid-eval-reports"; mkdir -p "$out"
+          run() {  # suite, surface
+            case ",$EXPECT," in *",$1,"*) ;; *) return 0 ;; esac
+            echo "::group::$1"
+            .venv/bin/python ../evals/paid/tool_selection.py --model "$MODEL_ID" \
+              --surface "$2" --max-usd "$MAX_USD" --out "$out/$1.json" \
+              || echo "::warning::tool_selection.py --surface $2 exited $?"
+            echo "::endgroup::"
+          }
+          run tool_selection profile
+          run tool_selection_full full
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: paid-eval-tool-selection
+          path: paid-eval-reports/
+          if-no-files-found: warn
+          retention-days: 90
+
+  scenarios:
+    name: Scenario panel
+    needs: preflight
+    if: contains(needs.preflight.outputs.expect, 'scenarios')
+    # Needs Claude Code, kicad-cli and Freerouting: the baseline box has all three.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    defaults:
+      run:
+        working-directory: kicad_mcp
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MODEL_ID: ${{ needs.preflight.outputs.scenario_model_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scope TMPDIR and the Claude Code config to this job
+        # An empty CLAUDE_CONFIG_DIR means `claude -p` has no login of its own
+        # and bills ANTHROPIC_API_KEY, never the runner's account.
+        run: |
+          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/claude-config"
+          echo "CLAUDE_CONFIG_DIR=$RUNNER_TEMP/claude-config" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/hosted-env
+        with:
+          freerouting: "true"
+
+      - name: Install Claude Code (pinned)
+        run: |
+          npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+          claude --version
+
+      - name: Run the panel
+        run: |
+          set -uo pipefail
+          out="$GITHUB_WORKSPACE/paid-eval-reports"; mkdir -p "$out"
+          .venv/bin/python ../evals/paid/scenario_panel.py --model "$MODEL_ID" \
+            --trials "$SCENARIO_TRIALS" --max-usd "$MAX_USD" \
+            --runs-dir "$GITHUB_WORKSPACE/paid-panel" --out "$out/scenarios.json" \
+            || echo "::warning::scenario_panel.py exited $?"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: paid-eval-scenarios
+          path: paid-eval-reports/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Upload the run trees (transcripts, scorecards, boards)
+        # Not under the paid-eval-* pattern, so the summary job never merges it.
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: scenario-runs-${{ github.run_id }}
+          path: paid-panel/
+          if-no-files-found: warn
+          retention-days: 30
+
+  summary:
+    name: Pass rates, cost, and the regression gate
+    needs: [preflight, tool-selection, scenarios]
+    if: always() && needs.preflight.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: paid-eval-*
+          merge-multiple: true
+          path: paid-eval-reports/
+
+      - name: Summarise and gate
+        env:
+          EXPECT: ${{ needs.preflight.outputs.expect }}
+        run: |
+          mkdir -p paid-eval-reports
+          python3 evals/paid/paid_report.py paid-eval-reports --expect "$EXPECT" \
+            --summary "$GITHUB_STEP_SUMMARY" --out paid-eval-summary.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: paid-eval-summary
+          path: paid-eval-summary.json
+          if-no-files-found: warn
+          retention-days: 90

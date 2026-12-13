@@ -1,0 +1,16 @@
+{"board": "bq25622", "arm": "neck_off", "rep": 0, "ok": true, "secs": 14.4, "unconnected": 4, "net_new_errors": 0, "drc_kinds": {}, "vias": 12, "track_mm": 51.01, "neck_log": []}
+{"board": "bq25622", "arm": "neck_on", "rep": 0, "ok": true, "secs": 12.1, "unconnected": 3, "net_new_errors": 0, "drc_kinds": {}, "vias": 12, "track_mm": 56.99, "neck_log": []}
+{"board": "bq25622", "arm": "neck_off", "rep": 1, "ok": true, "secs": 13.6, "unconnected": 4, "net_new_errors": 0, "drc_kinds": {}, "vias": 12, "track_mm": 51.01, "neck_log": []}
+{"board": "bq25622", "arm": "neck_on", "rep": 1, "ok": true, "secs": 12.4, "unconnected": 3, "net_new_errors": 0, "drc_kinds": {}, "vias": 12, "track_mm": 56.99, "neck_log": []}
+{"board": "adp5052", "arm": "neck_off", "rep": 0, "ok": true, "secs": 22.0, "unconnected": 4, "net_new_errors": 0, "drc_kinds": {}, "vias": 54, "track_mm": 161.03, "neck_log": []}
+{"board": "adp5052", "arm": "neck_on", "rep": 0, "ok": true, "secs": 21.9, "unconnected": 4, "net_new_errors": 0, "drc_kinds": {}, "vias": 54, "track_mm": 160.13, "neck_log": []}
+{"board": "adp5052", "arm": "neck_off", "rep": 1, "ok": true, "secs": 22.3, "unconnected": 4, "net_new_errors": 0, "drc_kinds": {}, "vias": 54, "track_mm": 161.03, "neck_log": []}
+{"board": "adp5052", "arm": "neck_on", "rep": 1, "ok": true, "secs": 23.7, "unconnected": 4, "net_new_errors": 0, "drc_kinds": {}, "vias": 54, "track_mm": 160.13, "neck_log": []}
+{"board": "tps65263", "arm": "neck_off", "rep": 0, "ok": true, "secs": 27.6, "unconnected": 9, "net_new_errors": 0, "drc_kinds": {}, "vias": 61, "track_mm": 294.1, "neck_log": []}
+{"board": "tps65263", "arm": "neck_on", "rep": 0, "ok": true, "secs": 34.7, "unconnected": 5, "net_new_errors": 0, "drc_kinds": {}, "vias": 59, "track_mm": 300.56, "neck_log": []}
+{"board": "tps65263", "arm": "neck_off", "rep": 1, "ok": true, "secs": 28.8, "unconnected": 9, "net_new_errors": 0, "drc_kinds": {}, "vias": 61, "track_mm": 294.1, "neck_log": []}
+{"board": "tps65263", "arm": "neck_on", "rep": 1, "ok": true, "secs": 34.4, "unconnected": 5, "net_new_errors": 0, "drc_kinds": {}, "vias": 59, "track_mm": 300.56, "neck_log": []}
+{"board": "tps546c23", "arm": "neck_off", "rep": 0, "ok": true, "secs": 16.4, "unconnected": 7, "net_new_errors": 0, "drc_kinds": {}, "vias": 16, "track_mm": 130.06, "neck_log": []}
+{"board": "tps546c23", "arm": "neck_on", "rep": 0, "ok": true, "secs": 14.7, "unconnected": 2, "net_new_errors": 0, "drc_kinds": {}, "vias": 19, "track_mm": 143.44, "neck_log": []}
+{"board": "tps546c23", "arm": "neck_off", "rep": 1, "ok": true, "secs": 16.3, "unconnected": 7, "net_new_errors": 0, "drc_kinds": {}, "vias": 16, "track_mm": 130.06, "neck_log": []}
+{"board": "tps546c23", "arm": "neck_on", "rep": 1, "ok": true, "secs": 14.3, "unconnected": 2, "net_new_errors": 0, "drc_kinds": {}, "vias": 19, "track_mm": 143.44, "neck_log": []}

@@ -1,0 +1,53 @@
+{
+ "measured": "2026-10-30, kicad-cli 10.0.0, files at opencomputeproject/Discovery@08f154af27b520dd7965c294b10c17d1b1fa53f1 used as-is",
+ "board": {
+  "format": "kicad_pcb version 20171130 (KiCad 5.0.1)",
+  "copper_layers": 2,
+  "footprints": 18,
+  "nets": ["+12V", "GND"],
+  "outline_mm": [150, 100],
+  "thickness_mm": 2.5,
+  "zones": 4,
+  "note": "The issue body said 59 nets. The board declares 3: the unnamed net 0, +12V and GND."
+ },
+ "verify": {
+  "symbols_in_file": 46,
+  "placed_symbols": 18,
+  "netlist_components_kicad_cli_10": 0,
+  "shipped_netlist_nodes_2019": 52,
+  "erc_violations_by_type": {"footprint_link_issues": 18, "unconnected_wire_endpoint": 78, "wire_dangling": 26},
+  "import_artifacts": {"unconnected_wire_endpoint": 78, "wire_dangling": 26},
+  "erc_cause": "kicad-cli 10 opens the legacy .sch but links none of its 46 symbols: netlist has 0 components, the SVG plot draws fields and wires but no symbol body or pin, and ERC reports no pin-level violation at all. The -cache.lib is fine (kicad-cli sym upgrade -> 6 symbols, 18 pins). A project sym-lib-table (legacy or converted) and a .kicad_pro beside the sheet change nothing.",
+  "footprint_link_issues_cause": "The project-local footprint library 'discovery' (discovery.pretty) is not in any fp-lib-table: upstream ships no project fp-lib-table. An environment gap, not a design error. It is also the source of DRC's 18 lib_footprint_issues.",
+  "drc_violations_by_type": {"lib_footprint_issues": 18, "silk_over_copper": 20},
+  "drc_unconnected": 0,
+  "drc_parity_with_legacy_sch_beside": "kicad-cli segfaults (rc 139). The same board alone, or with only the .pro, exits 0. verify() before #2296 returned drc ok=false, returncode -11, no report.",
+  "design_rules": "The KiCad 5 board carries its rules in-file and kicad-cli 10 enforces them with no .kicad_pro: raising the in-file Default netclass clearance to 5 mm gives 156 clearance violations. The #1202 'built-in defaults' warning was false here."
+ },
+ "parity": {
+  "netlist_nodes": 52,
+  "matching_pads": 52,
+  "unnetted_pads": 12,
+  "note": "Every node of the shipped 2019 netlist matches a board pad's net; the other 12 pads are unnetted np_thru_hole connector pegs (52 + 12 = the 64 copper flashes and the 52 + 12 IPC-D-356 records)."
+ },
+ "fab_diff": {
+  "edge_cuts_width_mm": 0.15,
+  "layers_only_ours": ["Cmts.User", "Dwgs.User", "Eco1.User", "Eco2.User", "Margin"],
+  "file_function_renames": {"Copper,L1,Top,Signal": "Copper,L1,Top", "Copper,L2,Bot,Signal": "Copper,L2,Bot", "Other,Fab,Top": "AssemblyDrawing,Top", "Other,Fab,Bot": "AssemblyDrawing,Bot"},
+  "extensions": "shipped .gbr on every layer; KiCad 10 uses Protel extensions (.gtl/.gbl/.gts/.gm1 ...)",
+  "copper_pad_flashes": 64,
+  "mask_openings": 64,
+  "outline_bbox_mm": [150.15, 100.15],
+  "origin": "Shipped gerbers and drill are plotted from the aux origin (4.99872, 144.99844). export_gerbers/export_drill plot absolute coordinates, while export_pos uses the drill/aux origin, so our pick-and-place and our gerbers do not share an origin on a board whose aux origin is set.",
+  "pour_edge_gap_mm": {"shipped": 1.075, "kicad_cli_no_check_zones": 1.075, "export_gerbers_check_zones": 0.5},
+  "pour_note": "#2309: kicad-cli 10 keeps the stored KiCad 5 fill; the --check-zones refill in KiCadCli.export_gerbers redraws both main pours 0.5 mm from the edge. The shipped copper is also KiCad 5 stroke-filled (region + ~1500 stroke lines per layer); ours is region-only.",
+  "silkscreen": "F.SilkS: shipped 700 lines + 4 arcs; ours 700 lines + 8 arcs + 8 flashes, same bbox.",
+  "courtyard": "F.CrtYd: 12 arcs shipped vs 24 ours, same bbox (arcs split).",
+  "drill_files": {"shipped": ["discovery-NPTH.drl", "discovery-PTH.drl"], "ours": ["discovery.drl"]},
+  "drill_note": "Ours is one MixedPlating Excellon whose tools carry TA.AperFunction Plated/NonPlated attributes. A fab that ignores X2 attributes cannot tell the 12 x 3.03 mm NPTH from the plated holes.",
+  "drill_hits_by_mm": {"1.800": 16, "1.850": 24, "3.030": 12, "4.000": 4, "5.700": 8},
+  "bom": "Shipped: strict-OOXML xlsx, 2 lines (J1,J3 Molex 46207-0108; J2,J4,J5,J6 Molex 46207-0106) with Mouser numbers and prices, plus a cable sheet. kicad-cli's BOM from the legacy .sch is header-only (0 rows, same cause as the empty netlist). export_fab_package refuses the project outright (no .kicad_sch) and now says why.",
+  "stackup": "Shipped: L1 140 um / FR4 2220 um / L2 140 um = 2.5 mm, 4 oz copper, NiAu, class 4, 150 x 100 mm. The board file records thickness 2.5 only; copper weight and finish exist only in the xlsx.",
+  "test_netlist": "'netlist discovery v1 revB.xlsx' is an IPC-D-356 netlist pasted into Excel (52 netted through-hole records + 12 N/C mechanical-peg records, with coordinates). It is a second independent parity source, not used yet."
+ }
+}

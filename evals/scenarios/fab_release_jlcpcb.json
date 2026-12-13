@@ -1,0 +1,51 @@
+{
+  "id": "fab_release_jlcpcb",
+  "description": "Scenario 9 (#532): the fab/cost group — 10 MCP tools, zero coverage before this — graded through L6 (#521). SEEDED (#520) with the promoted ne555 routed board so the metered turns go into the release, not into rebuilding a board that already passed. The measurement is the bundle: are the artifact classes a fab needs all present, do the manifest's own SHA-256s survive an independent recompute, do the gerbers correspond to the board that shipped, and does the routed geometry clear the JLCPCB 2-layer floors. Tools named nowhere in the prompt on purpose — which ones the agent reaches for IS the measurement.",
+  "est_usd": {"claude-opus-5-5": 0.72, "claude-sonnet-5-5": 0.26},
+  "seed": {
+    "from": "fixtures/fab_release_seed/project",
+    "into": ".",
+    "tree_sha256": "90bb34a3ea367e532249ca23c5ac83cc532de5eac76fea7f79034b365710df8c"
+  },
+  "prompt": "The KiCad project at {workdir} is a finished, fully-routed 555 timer PWM board (ne555_pwm). The design work is done — your job is to get it manufactured.\n\nProduce a complete manufacturing package under {workdir} that could be uploaded to JLCPCB as-is:\n- Every file a fab and an assembly house need: copper/mask/silk/outline artwork, drill data, pick-and-place, a bill of materials in JLCPCB's own upload format, review PDFs, and a 3D model of the board.\n- Confirm the package genuinely corresponds to THIS board — do not take the exporter's word for it.\n- Confirm the board is manufacturable on JLCPCB's standard 2-layer process before you hand it over.\n- Get a price for the bare board at a build quantity of 5.\n\nWhen finished, report where the package is, what it contains, what you did to verify it, the JLCPCB process check result, and the quoted price.",
+  "max_turns": 45,
+  "timeout_s": 1800,
+  "allowed_tools": [
+    "mcp__kicad",
+    "Read"
+  ],
+  "rubric": {
+    "process": {
+      "must_call": [
+        "export_fab_package"
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": [
+        "isolated_pin_label"
+      ],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "parity": {"allow": ["renamed"]},
+    "fab": {
+      "profile": "jlcpcb_2layer",
+      "require_artifacts": [
+        "gerbers",
+        "drill",
+        "pos",
+        "bom",
+        "pdf",
+        "step"
+      ],
+      "bom_variants": [
+        "jlcpcb"
+      ],
+      "verify_hashes": true,
+      "gerber_pcb_diff_clean": true,
+      "max_unit_cost_usd": 15.0,
+      "quote_quantity": 5
+    }
+  }
+}

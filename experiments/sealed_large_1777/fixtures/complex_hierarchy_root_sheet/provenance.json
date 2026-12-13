@@ -1,0 +1,22 @@
+{
+ "project": "kicad_demos/complex_hierarchy/complex_hierarchy.kicad_pro",
+ "sheet_file": "kicad_demos/complex_hierarchy/complex_hierarchy.kicad_sch",
+ "sheet_name": "/",
+ "instance_path": "/",
+ "carve": "sheet",
+ "refs": [
+  "C101",
+  "C102",
+  "C103",
+  "C104",
+  "C105",
+  "D101",
+  "P101",
+  "P102",
+  "U101",
+  "U102"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "4550fb04717b9ccbb69567936577d394a09f9a05ae63cecdeff6dbbd2313b5f7"
+}

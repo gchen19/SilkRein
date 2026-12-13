@@ -1,0 +1,17 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": "https://www.olimex.com/Products/Breadboarding/BB-PWR-3608/resources/MT3608.pdf",
+  "part_number": "MT3608",
+  "manufacturer": "Aerosemi",
+  "package_family": "SOT-23-6",
+  "pin_count": 6,
+  "topology": "boost",
+  "edge_case_tags": [
+    "feedback_divider",
+    "adjustable_output"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Hobby-ubiquitous boost; feedback divider sets Vout, inductor + Schottky. Off-brand \u2014 URL via Olimex mirror (manual hint).",
+  "tier": "canonical"
+}

@@ -1,0 +1,63 @@
+{
+  "_comment": "P2 COMPOSITION — B x C x E on one IC (the interaction the docs only see accidentally on bq). A regulator U1 with THREE competing placement pressures sharing its right edge: (C) input cap bank C1/C2 on VIN + output cap bank C3/C4 on VOUT that must fan out, not pile; (B) a feedback divider Rfb1/Rfb2 tapping the FB pin — a functional motif anchored to one IC pin; (B) a power-good indicator Rpg+D1 off the PG pin — series-R+LED motif. The de-crowd (C) and the two functional fans (B) all want outboard lanes on the same side, so the lex-monotone gate is tested under genuine competition (does fanning the cap bank shove the FB divider into a wire crossing?). Pin map: U1 1=VIN, 2=GND, 3=EN, 4=FB, 5=PG, 6=VOUT. Gold: input caps left of VIN, output caps fanned right of VOUT, FB divider stacked at the FB pin, PG indicator below — all non-overlapping, no wire-on-body. Run B+C together and re-measure this fixture as one (the doc's instruction for bq).",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "LDO_ADJ",
+      "symbol": "Connector_Generic:Conn_01x06", "footprint": "SOT-23-6",
+      "subsystem": "reg", "sheet": "main",
+      "at_mm": [110.0, 95.0],
+      "purpose": "Adjustable regulator. Pin 1=VIN, 2=GND, 3=EN, 4=FB, 5=PG, 6=VOUT." },
+
+    { "ref": "C1", "value": "10uF",
+      "symbol": "Device:C", "footprint": "0805",
+      "subsystem": "reg", "sheet": "main",
+      "at_mm": [92.0, 92.0],
+      "purpose": "VIN input bulk cap. Input bank (C1/C2) fans left of VIN." },
+    { "ref": "C2", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "reg", "sheet": "main",
+      "at_mm": [92.0, 100.0],
+      "purpose": "VIN input bypass. Input bank cap 2." },
+
+    { "ref": "C3", "value": "22uF",
+      "symbol": "Device:C", "footprint": "0805",
+      "subsystem": "reg", "sheet": "main",
+      "at_mm": [130.0, 90.0],
+      "purpose": "VOUT output bulk cap. Output bank (C3/C4) must FAN OUT right of VOUT (Scope C)." },
+    { "ref": "C4", "value": "100nF",
+      "symbol": "Device:C", "footprint": "0402",
+      "subsystem": "reg", "sheet": "main",
+      "at_mm": [130.0, 98.0],
+      "purpose": "VOUT output bypass. Output bank cap 2 — piles on C3 without the fan-out pass." },
+
+    { "ref": "Rfb1", "value": "100k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "reg", "sheet": "main",
+      "at_mm": [124.0, 104.0], "rotation_deg": 90.0,
+      "purpose": "Feedback top divider: VOUT -> FB. Functional motif anchored to FB pin (Scope B)." },
+    { "ref": "Rfb2", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "reg", "sheet": "main",
+      "at_mm": [124.0, 112.0], "rotation_deg": 90.0,
+      "purpose": "Feedback bottom divider: FB -> GND. Stacks with Rfb1 at the FB pin." },
+
+    { "ref": "Rpg", "value": "10k",
+      "symbol": "Device:R", "footprint": "0402",
+      "subsystem": "reg", "sheet": "main",
+      "at_mm": [138.0, 104.0], "rotation_deg": 90.0,
+      "purpose": "Power-good indicator series-R: PG -> D1. Anchor of the PG indicator motif (Scope B)." },
+    { "ref": "D1", "value": "PGOOD",
+      "symbol": "Device:LED", "footprint": "0603",
+      "subsystem": "reg", "sheet": "main",
+      "at_mm": [138.0, 112.0],
+      "purpose": "Power-good LED: Rpg -> D1 -> GND. The series-R+LED indicator competing for the right edge." }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["U1", "1"], ["C1", "1"], ["C2", "1"], ["U1", "3"]] },
+    { "name": "GND",  "nodes": [["U1", "2"], ["C1", "2"], ["C2", "2"], ["C3", "2"], ["C4", "2"], ["Rfb2", "2"], ["D1", "2"]] },
+    { "name": "VOUT", "nodes": [["U1", "6"], ["C3", "1"], ["C4", "1"], ["Rfb1", "1"]], "driver": "U1/6" },
+    { "name": "FB",   "nodes": [["U1", "4"], ["Rfb1", "2"], ["Rfb2", "1"]] },
+    { "name": "PG",   "nodes": [["U1", "5"], ["Rpg", "1"]], "driver": "U1/5" },
+    { "name": "PGIND","nodes": [["Rpg", "2"], ["D1", "1"]] }
+  ]
+}

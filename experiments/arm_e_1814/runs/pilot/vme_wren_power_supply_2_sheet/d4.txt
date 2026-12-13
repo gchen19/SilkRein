@@ -1,0 +1,53 @@
+user_pose draw[0] posed place IC31 left of sheet at (63.50, 148.59) rot 0
+user_pose draw[9] posed place L15 right of IC31 at (114.30, 158.75) rot 0, align pin:IC31.36=L15.1
+user_pose draw[12] posed place L16 right of IC31 at (114.30, 207.01) rot 0, align pin:IC31.34=L16.1
+user_pose draw[15] posed place L17 right of IC31 at (114.30, 237.49) rot 0, align pin:IC31.9=L17.1
+user_pose draw[18] posed place L18 right of IC31 at (114.30, 267.97) rot 0, align pin:IC31.6=L18.1
+user_pose draw[1] posed anchor IC31.39; placed ['C332', 'C333', 'C334', 'C335', 'C336', 'C337', 'C338', 'C339']; adopted []; mirrored ['C332', 'C333', 'C334', 'C335', 'C336', 'C337', 'C338', 'C339']; claimed []; left to the router ['GND', 'P12V']
+user_pose draw[2] posed anchor IC31.47; placed ['C288', 'R213']; adopted []; mirrored ['C288']; claimed ['Net-(IC31-VDRV)']; left to the router ['5VREG', 'GND']
+templates decoupler retracted user pose re-posed ['C288']; decoupler dropped nets [] (nothing retained)
+user_pose draw[3] posed anchor IC31.21; placed ['C290']; adopted []; mirrored ['C290']; claimed ['Net-(IC31-1V8)']; left to the router ['GND']
+templates decoupler retracted user pose re-posed ['C290']; decoupler dropped nets [] (nothing retained)
+user_pose draw[4] posed anchor IC31.24; placed ['R214', 'R215']; adopted []; mirrored ['R215']; claimed ['Net-(IC31-FB__L)']; left to the router ['GND', 'MGT_0V85']
+user_pose draw[5] posed anchor IC31.23; placed ['C291']; adopted ['R214']; mirrored ['C291']; claimed ['MGT_0V85']; left to the router ['GND']
+templates decoupler retracted user pose re-posed ['C291']; decoupler dropped nets [] (nothing retained)
+user_pose draw[6] posed anchor IC31.20; placed ['C347']; adopted []; mirrored []; claimed ['P3V3']; left to the router ['GND']
+templates decoupler retracted user pose re-posed ['C347']; decoupler dropped nets [] (nothing retained)
+user_pose draw[7] posed anchor IC31.55; placed ['C292', 'R216']; adopted []; mirrored []; claimed ['Net-(IC31-ADDR_PROT)']; left to the router ['GND']
+user_pose draw[8] posed anchor IC31.54; placed ['C295', 'R217']; adopted []; mirrored []; claimed ['Net-(IC31-MTP)']; left to the router ['GND']
+user_pose draw[10] posed anchor L15.1; placed ['C120']; adopted ['IC31']; mirrored []; claimed ['Net-(C120-Pad1)']; left to the router ['Net-(IC31-BOOT_A)']
+user_pose draw[11] posed anchor L15.2; placed ['C160', 'C161', 'C231']; adopted ['IC31']; mirrored ['C160', 'C161', 'C231']; claimed ['MGT_1V2']; left to the router ['GND']
+user_pose draw[13] posed anchor L16.1; placed ['C298']; adopted ['IC31']; mirrored []; claimed ['Net-(C298-Pad1)']; left to the router ['Net-(IC31-BOOT_B)']
+user_pose draw[14] posed anchor L16.2; placed ['C309', 'C310', 'C311']; adopted []; mirrored ['C309', 'C310', 'C311']; claimed []; left to the router ['GND', 'MGT_1V8']
+user_pose draw[16] posed anchor L17.1; placed ['C299']; adopted ['IC31']; mirrored []; claimed ['Net-(C299-Pad1)']; left to the router ['Net-(IC31-BOOT_C)']
+user_pose draw[17] posed anchor L17.2; placed ['C312', 'C313', 'C314']; adopted ['IC31']; mirrored ['C312', 'C313', 'C314']; claimed ['P1V2']; left to the router ['GND']
+user_pose draw[19] posed anchor L18.1; placed ['C300']; adopted ['IC31']; mirrored []; claimed ['Net-(C300-Pad1)']; left to the router ['Net-(IC31-BOOT_D)']
+user_pose draw[20] posed anchor L18.2; placed ['C315', 'C316', 'C317']; adopted ['IC31']; mirrored ['C315', 'C316', 'C317']; claimed ['MGT_0V9']; left to the router ['GND']
+user_pose IC31 stretched placing IC31 leaves net Net-(IC31-MTP) spanning 151.0 mm to C295 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net MGT_0V9 spanning 145.9 mm to C317 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net Net-(IC31-ADDR_PROT) spanning 136.1 mm to C292 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net Net-(C300-Pad1) spanning 129.7 mm to L18 — it ships as labels across the sheet, not a readable wire
+user_pose L18 stretched placing L18 leaves net MGT_0V9 spanning 129.7 mm to IC31 — it ships as labels across the sheet, not a readable wire
+user_pose L18 stretched placing L18 leaves net Net-(C300-Pad1) spanning 129.7 mm to IC31 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net Net-(IC31-BOOT_D) spanning 127.8 mm to C300 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net P1V2 spanning 122.2 mm to C314 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net P3V3 spanning 122.0 mm to C347 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net Net-(C299-Pad1) spanning 102.4 mm to L17 — it ships as labels across the sheet, not a readable wire
+user_pose L17 stretched placing L17 leaves net Net-(C299-Pad1) spanning 102.4 mm to IC31 — it ships as labels across the sheet, not a readable wire
+user_pose L17 stretched placing L17 leaves net P1V2 spanning 102.4 mm to IC31 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net MGT_1V8 spanning 102.2 mm to C311 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net Net-(IC31-BOOT_C) spanning 100.0 mm to C299 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net P12V spanning 88.9 mm to C338 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net MGT_1V2 spanning 84.4 mm to C231 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net Net-(C298-Pad1) spanning 77.4 mm to L16 — it ships as labels across the sheet, not a readable wire
+user_pose L16 stretched placing L16 leaves net MGT_1V8 spanning 77.4 mm to IC31 — it ships as labels across the sheet, not a readable wire
+user_pose L16 stretched placing L16 leaves net Net-(C298-Pad1) spanning 77.4 mm to IC31 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net Net-(IC31-BOOT_B) spanning 74.2 mm to C298 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net MGT_0V85 spanning 73.1 mm to R214 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net Net-(IC31-FB__L) spanning 73.1 mm to R214 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net 5VREG spanning 52.4 mm to R213 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net Net-(IC31-VDRV) spanning 52.4 mm to R213 — it ships as labels across the sheet, not a readable wire
+user_pose IC31 stretched placing IC31 leaves net Net-(C120-Pad1) spanning 51.8 mm to L15 — it ships as labels across the sheet, not a readable wire
+user_pose L15 stretched placing L15 leaves net MGT_1V2 spanning 51.8 mm to IC31 — it ships as labels across the sheet, not a readable wire
+user_pose L15 stretched placing L15 leaves net Net-(C120-Pad1) spanning 51.8 mm to IC31 — it ships as labels across the sheet, not a readable wire
+net_render: {'5VREG': 'label', 'GND': 'power', 'I2C.SCL': 'label', 'I2C.SDA': 'label', 'MGT_0V85': 'template', 'MGT_0V9': 'template', 'MGT_1V2': 'template', 'MGT_1V8': 'label', 'Net-(C120-Pad1)': 'template', 'Net-(C298-Pad1)': 'template', 'Net-(C299-Pad1)': 'template', 'Net-(C300-Pad1)': 'template', 'Net-(IC31-1V8)': 'template', 'Net-(IC31-ADDR_PROT)': 'template', 'Net-(IC31-BOOT_A)': 'wire', 'Net-(IC31-BOOT_B)': 'wire', 'Net-(IC31-BOOT_C)': 'wire', 'Net-(IC31-BOOT_D)': 'wire', 'Net-(IC31-FB__L)': 'wire', 'Net-(IC31-MTP)': 'template', 'Net-(IC31-VDRV)': 'template', 'P12V': 'label', 'P1V2': 'template', 'P1V8AUX_PG': 'label', 'P3V3': 'template'}

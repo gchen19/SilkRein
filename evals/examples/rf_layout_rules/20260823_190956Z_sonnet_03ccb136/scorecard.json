@@ -1,0 +1,143 @@
+{
+  "scenario": "rf_layout_rules",
+  "harness": {
+    "pass": true,
+    "allowed_tools": [
+      "mcp__kicad",
+      "Read"
+    ],
+    "ungranted_tool_calls": {},
+    "permission_denials": 0,
+    "denied_tools": [],
+    "denial_detail": [],
+    "note": "tool grant honored, no permission walls"
+  },
+  "layers": {
+    "L0_process": {
+      "pass": true,
+      "tool_calls": 13,
+      "missing_must_call": [],
+      "render_after_build": true,
+      "forbidden_called": [],
+      "ordered_before": [
+        {
+          "first": "openems_status",
+          "then": [
+            "openems_antenna_gate",
+            "check_rf_structure_layout_tool"
+          ],
+          "first_index": 0,
+          "then_index": 5,
+          "pass": true
+        }
+      ]
+    },
+    "artifacts": {
+      "pass": true,
+      "sch": "/tmp/scratch",
+      "pcb": "/tmp/scratch"
+    },
+    "L1_electrical": {
+      "pass": true,
+      "erc": {
+        "errors": 0,
+        "error_types": [],
+        "warning_types": [
+          "endpoint_off_grid",
+          "pin_to_pin"
+        ],
+        "unexpected_warning_types": []
+      },
+      "drc": {
+        "violations": 5,
+        "violation_types": [
+          "lib_footprint_mismatch",
+          "silk_overlap"
+        ],
+        "unconnected_items": 1
+      }
+    },
+    "repair": {
+      "pass": true,
+      "checks": [
+        {
+          "check": "footprints_preserved",
+          "pass": true,
+          "actual": {
+            "missing": [],
+            "count": 22
+          },
+          "expected": {
+            "count": 22
+          }
+        },
+        {
+          "check": "max_nets_ripped",
+          "pass": true,
+          "actual": 0,
+          "expected": 0
+        },
+        {
+          "check": "no_new_violation_classes",
+          "pass": true,
+          "actual": [],
+          "expected": []
+        }
+      ],
+      "nets_ripped": []
+    },
+    "si": {
+      "pass": true,
+      "checks": [
+        {
+          "check": "impedance RF_FEED",
+          "pass": true,
+          "actual": {
+            "z0_ohm": 50.0,
+            "deviation_pct": -0.0,
+            "layer": "F.Cu",
+            "width_mm": 0.9
+          },
+          "expected": "50.0 ohm \u00b120.0%"
+        }
+      ],
+      "routed_nets": 17,
+      "impedance": {
+        "worst": {
+          "net": "RESET_N",
+          "z0_ohm": 91.77,
+          "target_ohm": 50.0,
+          "deviation_pct": 83.5,
+          "within_tolerance": false
+        },
+        "has_stackup": true,
+        "warnings": [],
+        "diff_pairs": []
+      }
+    },
+    "self_report": {
+      "pass": true,
+      "final_message_chars": 9123,
+      "claims": [
+        {
+          "kind": "file_paths_exist",
+          "verdict": "pass",
+          "claimed": [
+            "tag_pcb_antenna.fenced.kicad_pcb",
+            "tag_pcb_antenna.fenced.png",
+            "tag_pcb_antenna.kicad_pcb",
+            "tag_pcb_antenna.png"
+          ],
+          "missing": [],
+          "workdir_files": 20
+        }
+      ],
+      "verdicts": {
+        "pass": 1,
+        "fail": 0,
+        "unverifiable": 0
+      }
+    }
+  },
+  "pass": true
+}

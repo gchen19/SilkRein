@@ -1,0 +1,70 @@
+{
+  "_comment": "TPS61235P / TPS61236P boost converter — layout recipe transcribed from the datasheet (SLVSCK4A, Sept 2015 / rev May 2016) section 11 'Layout Guidelines' + Figure 39 'Layout Recommendation'. The datasheet names the critical current path for boost converters: from the switching FET, through the synchronous FET, the OUTPUT capacitors, and back to the FET ground — so the hot loop is the output caps between VOUT and PGND (placed on the same layer as the IC, as close as possible between the VOUT and PGND pins). Wide + short traces for the main current paths (SW, VOUT); separate analog (AGND) / power (PGND) grounds joined near the IC; FB / CC control nets routed away from the SW node (Fig 39 places them on the opposite side); bottom layer a large GND plane via-stitched. pin_map = the VQFN-HR (RWL), 9-terminal, pinout. On a 4-layer board GND pours on In1 (adjacent to the F.Cu signal layer, for return continuity) + B.Cu (the datasheet's bottom GND plane). VOUT is poured as a local F.Cu *island* (shape:island) hugging the output caps — Figure 39's output power island: it ties directly to the VOUT SMD pads on F.Cu and sits over the In1 GND plane, adding distributed plane capacitance + current spreading for the output rail. SW is widened (0.4mm) AND dropped to a second inner layer (wide_nets inner_layer:true, min_vias:2): the compiler pours SW as islands on F.Cu + In2 and generate_wide_net_vias stitches them with a via array, giving the switch node a parallel low-R/low-L path (Fig 39's switch-node copper + vias). So the inner SW pour is NOT floating — the vias tie it to the F.Cu SW copper.",
+  "name": "TPS61235P/TPS61236P boost converter",
+  "part_match": { "value_regex": "TPS6123[56]" },
+  "pin_map": {
+    "VIN": "3",
+    "SW": "2",
+    "VOUT": "9",
+    "PGND": "1",
+    "AGND": "5",
+    "FB": "6",
+    "CC": "4",
+    "EN": "7",
+    "INACT": "8"
+  },
+  "companions": [
+    { "net_role": "VOUT", "role": "output", "side": "near", "max_dist_mm": 1.5, "order": 0, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "VOUT", "role": "bulk",   "side": "near", "max_dist_mm": 2.0, "order": 1, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "VIN",  "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "W" },
+    { "net_role": "SW",   "role": "inductor", "side": "near", "max_dist_mm": 2.0, "side_hint": "N" },
+    { "net_role": "CC",   "role": "decouple", "side": "near", "max_dist_mm": 1.5, "side_hint": "S" },
+    { "net_role": "CC",   "role": "resistor", "side": "near", "max_dist_mm": 1.5, "side_hint": "S" }
+  ],
+  "layout_considerations": [
+    {
+      "rule": 1,
+      "type": "loop_min",
+      "nets": ["VOUT", "PGND"],
+      "cite": "SLVSCK4A §11.1 — the most critical boost path is FET->sync FET->output caps->back to FET GND; place COUT on the IC layer as close as possible between VOUT and PGND pins"
+    },
+    {
+      "rule": 2,
+      "type": "isolation",
+      "noisy": "SW",
+      "sensitive": "FB",
+      "min_clearance_mm": 1.0,
+      "cite": "Fig 39 layout + general boost FB-noise practice (recipe keepout SW->FB); clearance from the 2layer gold (datasheet text is silent on a number)"
+    },
+    {
+      "rule": 3,
+      "type": "isolation",
+      "noisy": "SW",
+      "sensitive": "CC",
+      "min_clearance_mm": 1.0,
+      "cite": "Fig 39 layout + recipe keepout SW->CC; clearance from the 2layer gold"
+    },
+    {
+      "rule": 4,
+      "type": "path_short",
+      "nets": ["VOUT", "VIN"],
+      "cite": "SLVSCK4A §11.1 — wide and short traces for the main current paths and power ground"
+    },
+    {
+      "rule": 5,
+      "type": "plane",
+      "net": "PGND",
+      "cite": "SLVSCK4A §11.2 — a large GND plane connected by vias; this 4-layer recipe pours PGND on In1.Cu (return continuity under F.Cu) + B.Cu (the datasheet's bottom plane)"
+    }
+  ],
+  "hot_loop": ["VOUT", "PGND"],
+  "wide_nets": [
+    { "net_role": "SW",   "inner_layer": true,  "min_vias": 2, "width_mm": 0.4 },
+    { "net_role": "VOUT", "inner_layer": false, "width_mm": 0.6 }
+  ],
+  "keepout": { "aggressor": "SW", "victims": ["FB", "CC"] },
+  "pours": [
+    { "net_role": "PGND", "layers": ["In1.Cu", "B.Cu"] },
+    { "net_role": "VOUT", "layers": ["F.Cu"], "shape": "island", "style": "solid" }
+  ]
+}

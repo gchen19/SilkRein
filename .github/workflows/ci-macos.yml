@@ -1,0 +1,58 @@
+name: CI (macOS)
+
+# The macOS-sensitive surfaces (kicad-cli discovery, symbol libraries, the
+# authoring emitters, rendering) on a GitHub-hosted Apple-silicon runner, with
+# KiCad from the Homebrew cask. Runs on every pull request once the repository
+# is public; on a private repository only by hand (macOS minutes bill 10x).
+#
+# Never add a `self-hosted` runner here: on a public repo any fork's pull
+# request can run code on it.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-smoke:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      SILKROUTE_NO_NICE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hosted-env
+      - name: Collection sanity (import/syntax gate)
+        working-directory: kicad_mcp
+        run: |
+          if ! out=$(.venv/bin/python -m pytest --co -q -p no:cacheprovider 2>&1); then
+            echo "$out" | tail -n 60
+            exit 1
+          fi
+      - name: Core smoke suite (macOS-sensitive surfaces)
+        working-directory: kicad_mcp
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          DESELECT=$(.venv/bin/python ../.github/ci_deselect.py)
+          .venv/bin/python -m pytest -p no:cacheprovider -q $DESELECT \
+            tests/test_cli_resolution.py \
+            tests/test_symbol_lib_extends.py \
+            tests/test_symbol_banking.py \
+            tests/test_authoring.py \
+            tests/test_render_part.py \
+            tests/test_symbol_erc_roundtrip.py \
+            tests/test_nogold_seed_tie_break.py

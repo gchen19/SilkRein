@@ -1,0 +1,33 @@
+{
+ "id": "usb_hs_si",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "rev": "8a01d3c30",
+ "builds": [
+  {
+   "n": 0,
+   "eval_s": 45.7,
+   "load_before": 12.15771484375,
+   "calib_before": 0.1512,
+   "wall_s": 49.94,
+   "cpu_s": 49.91,
+   "load_after": 9.47705078125,
+   "calib_after": 0.1559,
+   "ok": true,
+   "pipeline_runs": 1,
+   "lever_work": null
+  },
+  {
+   "n": 1,
+   "eval_s": 47.4,
+   "load_before": 9.47705078125,
+   "calib_before": 0.1448,
+   "wall_s": 51.69,
+   "cpu_s": 51.68,
+   "load_after": 8.16943359375,
+   "calib_after": 0.1452,
+   "ok": true,
+   "pipeline_runs": 1,
+   "lever_work": null
+  }
+ ]
+}

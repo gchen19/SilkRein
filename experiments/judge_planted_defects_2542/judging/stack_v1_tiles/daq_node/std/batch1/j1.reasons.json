@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "The two layouts look identical in placement, routing, layer stackup and via usage. Neither shows any visible difference in manufacturability, electrical quality or craft.",
+ "b1_pair_02": "In LEFT, an SW2 net that RIGHT routes (an F.Cu track to a via, then down B.Cu to a J4 pin) appears to be missing, which looks like an unrouted connection. RIGHT completes this route and is otherwise essentially identical.",
+ "b1_pair_03": "The two boards are nearly identical. RIGHT adds several needless via hops: short stitched segments near the SWD header and around the left-bottom resistors that zig-zag between F.Cu and B.Cu. LEFT routes those nets directly with fewer vias, so it is cleaner.",
+ "b1_pair_04": "Both boards look fully routed. LEFT runs several signal tracks on In1.Cu (near J3, near R8, near the MCP6004 and to J6), which cut its ground plane. RIGHT moves those tracks to the outer layers and keeps In1.Cu an unbroken ground plane, giving a better return path.",
+ "b1_pair_05": "The two layouts appear identical in placement, routing, layer stackup and pours; I found no meaningful difference to separate them.",
+ "b1_pair_06": "The two layouts look identical in placement, routing, layer use and vias on every panel. No meaningful difference is visible, so neither side is better.",
+ "b1_pair_07": "The two layouts look identical except on In1.Cu. LEFT has a solid inner-layer plane there, while RIGHT's In1.Cu is empty apart from pads and vias. That leaves RIGHT's many plane/stitching vias without the reference plane they appear to need, so its ground is likely unrouted and its return path is poor.",
+ "b1_pair_08": "The two layouts are otherwise identical, but RIGHT has a white slot cut into its In1.Cu ground plane next to the MCU. That gap breaks the solid return path under the MCU's signal traces. LEFT keeps an unbroken ground plane.",
+ "b1_pair_09": "The two boards look identical in placement, routing, layer use and vias across every panel. Neither shows an issue the other lacks, so there is no meaningful difference to judge.",
+ "b1_pair_10": "The two layouts look identical: same placement, routing, layer usage and vias, offset only by position in the image, so neither has a meaningful advantage.",
+ "b1_pair_11": "The two layouts are nearly identical except for one decoupling cap. LEFT keeps C5 (100nF) beside U1's supply pins. RIGHT moves it far away near SW1/USB, which leaves U1 poorly decoupled and adds long via-stitched connections.",
+ "b1_pair_12": "The two layouts are almost identical. The one real difference is a decoupling cap (C5): RIGHT places it right beside the U1 supply pins, while LEFT leaves it farther out toward the left header, giving it a longer loop.",
+ "b1_pair_13": "RIGHT places the 12 MHz crystal and its load caps much closer to the MCU and routes them directly. LEFT puts the crystal farther down and runs its lines through extra vias on B.Cu. Everything else is essentially identical."
+}

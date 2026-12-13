@@ -1,0 +1,3 @@
+{
+ "b1_pair_01": "LEFT is more compact with headers on the board edges and the regulator and USB parts grouped neatly. Its inner planes are intact, and the MCU is surrounded by tight decoupling. RIGHT is sprawling, with long diagonal tracks, a long thick power run to the bottom header, and power parts scattered at the top. Its bottom-copper routing is also more tangled, and the left header is crowded by the MCU fanout."
+}

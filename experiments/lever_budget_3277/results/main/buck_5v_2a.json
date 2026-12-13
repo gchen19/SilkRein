@@ -1,0 +1,471 @@
+{
+ "id": "buck_5v_2a",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "rev": "eb2b422b1",
+ "builds": [
+  {
+   "n": 0,
+   "eval_s": 407.5,
+   "kwargs": {
+    "project_name": "buck_5v",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "parts": 17,
+   "pins": 42,
+   "uptime_before": "18:16:54 up 21 days,  7:27,  4 users,  load average: 19.71, 19.95, 24.05",
+   "wall_s": 544.41,
+   "cpu_s": 544.2,
+   "uptime_after": "18:25:58 up 21 days,  7:36,  4 users,  load average: 14.66, 15.79, 20.15",
+   "ok": true,
+   "pipeline_runs": 93,
+   "lever_selection": {
+    "ran": true,
+    "reason": "selected",
+    "parts": 17,
+    "max_parts": 30,
+    "combo": {
+     "connection_aware_orient": true,
+     "port_labels": true,
+     "power_avoid_wires": true,
+     "interior_pin_labels": true
+    }
+   },
+   "sub_sheets": [],
+   "warnings": [],
+   "passes": [
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [],
+     "wall_s": 7.863,
+     "cpu_s": 7.85,
+     "load": 19.65185546875
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 9.182,
+     "cpu_s": 9.19,
+     "load": 19.62548828125
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 9.437,
+     "cpu_s": 9.42,
+     "load": 19.52880859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 8.672,
+     "cpu_s": 8.66,
+     "load": 19.5947265625
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 6.965,
+     "cpu_s": 6.97,
+     "load": 19.62744140625
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 48.542,
+     "cpu_s": 48.53,
+     "load": 18.1513671875
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "comb_planner"
+     ],
+     "wall_s": 5.81,
+     "cpu_s": 5.81,
+     "load": 18.05908203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "comb_planner",
+      "pin_anchor"
+     ],
+     "wall_s": 6.651,
+     "cpu_s": 6.65,
+     "load": 17.89404296875
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "pin_anchor"
+     ],
+     "wall_s": 6.496,
+     "cpu_s": 6.49,
+     "load": 17.6826171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "cap_caption_decrowd"
+     ],
+     "wall_s": 5.817,
+     "cpu_s": 5.82,
+     "load": 17.5478515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 5.881,
+     "cpu_s": 5.89,
+     "load": 17.423828125
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "port_labels",
+      "power_avoid_wires"
+     ],
+     "wall_s": 5.796,
+     "cpu_s": 5.8,
+     "load": 17.3095703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 6.714,
+     "cpu_s": 6.72,
+     "load": 17.10791015625
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "decap_anchor",
+      "pin_anchor"
+     ],
+     "wall_s": 5.194,
+     "cpu_s": 5.19,
+     "load": 17.01904296875
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "align_decaps",
+      "decap_anchor",
+      "pin_anchor"
+     ],
+     "wall_s": 5.248,
+     "cpu_s": 5.25,
+     "load": 17.01708984375
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 5.512,
+     "cpu_s": 5.51,
+     "load": 16.935546875
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 5.47,
+     "cpu_s": 5.47,
+     "load": 16.94091796875
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "comb_planner",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 6.716,
+     "cpu_s": 6.71,
+     "load": 16.87646484375
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "comb_planner",
+      "fb_divider",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 3.708,
+     "cpu_s": 3.71,
+     "load": 16.87646484375
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient",
+      "pin_anchor"
+     ],
+     "wall_s": 32.398,
+     "cpu_s": 32.39,
+     "load": 16.271484375
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "cap_caption_decrowd",
+      "connection_aware_orient"
+     ],
+     "wall_s": 42.252,
+     "cpu_s": 42.19,
+     "load": 15.62060546875
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 29.84,
+     "cpu_s": 29.84,
+     "load": 15.375
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels",
+      "power_avoid_wires"
+     ],
+     "wall_s": 21.277,
+     "cpu_s": 21.27,
+     "load": 15.08740234375
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels",
+      "power_avoid_wires"
+     ],
+     "wall_s": 32.597,
+     "cpu_s": 32.6,
+     "load": 14.72119140625
+    },
+    {
+     "kind": "candidate",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "fb_divider",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 2.542,
+     "cpu_s": 2.55,
+     "load": 14.6630859375
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [],
+     "wall_s": 5.152,
+     "cpu_s": 5.16,
+     "load": 14.6904296875
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "decap_anchor",
+      "label_outward_justify"
+     ],
+     "wall_s": 3.233,
+     "cpu_s": 3.23,
+     "load": 14.634765625
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient",
+      "decap_anchor",
+      "label_outward_justify"
+     ],
+     "wall_s": 25.033,
+     "cpu_s": 25.02,
+     "load": 14.77099609375
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "host_nudge"
+     ],
+     "wall_s": 5.424,
+     "cpu_s": 5.42,
+     "load": 14.78955078125
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 22.16,
+     "cpu_s": 22.16,
+     "load": 14.7080078125
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "label_outward_justify"
+     ],
+     "wall_s": 5.528,
+     "cpu_s": 5.53,
+     "load": 14.8115234375
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient",
+      "label_outward_justify"
+     ],
+     "wall_s": 39.719,
+     "cpu_s": 39.71,
+     "load": 14.5126953125
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient",
+      "label_outward_justify",
+      "port_labels",
+      "power_avoid_wires"
+     ],
+     "wall_s": 7.921,
+     "cpu_s": 7.92,
+     "load": 14.43310546875
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient",
+      "interior_pin_labels",
+      "port_labels",
+      "power_avoid_wires"
+     ],
+     "wall_s": 38.462,
+     "cpu_s": 38.46,
+     "load": 14.38916015625
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels",
+      "power_avoid_wires"
+     ],
+     "wall_s": 25.146,
+     "cpu_s": 25.15,
+     "load": 14.39404296875
+    },
+    {
+     "kind": "pass",
+     "parts": 17,
+     "pins": 42,
+     "combo": [
+      "connection_aware_orient",
+      "interior_pin_labels",
+      "port_labels",
+      "power_avoid_wires"
+     ],
+     "wall_s": 27.376,
+     "cpu_s": 27.37,
+     "load": 14.716796875
+    }
+   ],
+   "sch_sha": "f8bfc28deb421f2f"
+  }
+ ]
+}

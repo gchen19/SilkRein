@@ -1,0 +1,73 @@
+{
+  "_thermal_via_field": true,
+  "_thermal_lever_note": "Enabled 2026-07-01 (issue #119). The HTSSOP-44 PowerPAD (pad 45 = GND, an EXPOSED thermal pad, 3.5x8.0 mm) was isolated from the ground plane in the gallery build — 0 under-IC vias — despite _thermal_note documenting the datasheet mandate (p49: a thermal path from the exposed pad to ground via under-device vias). thermal_via_field stamps the DRC-filtered under-IC GND via field so the exposed pad ties to the GND plane (the inner-layer thermal-pad GND of the part's 3-way ground split). GND excluded from the gallery route → connectivity/thermal tie. FR routing-delta not gallery-measurable: this part has no dedicated VOUT pin (output sensed only through the divider), so the nogold route harness leaves VOUT unresolved and can't route it; the EPAD tie is verified by connectivity + DRC-clean (298 vias, 0 violations) instead.",
+  "_status": "DRAFT 2026-06-16 — provenance captured from datasheet (SNVSCU9B); recipe transcribed from the p49 §10.4.1 Layout Guidelines; NO gold board / test fixture footprint registered yet. Footprint HTSSOP-44 (DDW PowerPAD) is NOT in the catalog — registration TODO. For review.",
+  "_comment": "TPS7H4012(-SP/-SEP, 6A) / TPS7H4013 (3A) — radiation-hardened, peak-current-mode SYNCHRONOUS BUCK with integrated HS+LS FETs (also supports inverting buck-boost). Vin 4.5-14V, Vref 0.6V (Vout set by a divider into VSNS+), Iout 6A/3A, Fsw 100kHz-1MHz. The corpus's first rad-hard / space-grade part and the first part where the output is sensed ONLY through the feedback divider into VSNS+ (NO dedicated VOUT/FB pin) and where the ground is deliberately split THREE ways (analog GND / noisy topside PGND / inner-layer thermal-pad GND). Provenance: TI SNVSCU9B datasheet, Pin Configuration + Layout § (p49 §10.4.1).",
+  "name": "TPS7H4012/TPS7H4013 rad-hard synchronous buck (HTSSOP PowerPAD)",
+  "part_match": { "value_regex": "TPS7H401[23]" },
+  "_provenance": {
+    "datasheet_pdf": "tests/datasets/hand_authored_references/tps7h4012/datasheet.pdf (= tests/datasets/tps7h4012-sp.pdf), TI SNVSCU9B",
+    "part": "TPS7H4012(-SP/-SEP) 6A / TPS7H4013 3A radiation-hardened peak-current-mode synchronous buck, integrated HS+LS FETs; Vin 4.5-14V, Vref 0.6V, Fsw 100kHz-1MHz; also supports inverting buck-boost",
+    "package": "TWO packages — (a) 44-pin HTSSOP (DDW) PowerPAD, 6.1x14mm, exposed thermal pad = pad 45 (THIS recipe targets the HTSSOP); (b) 20-pin ceramic CFP (HLC) space-grade with a GND metal lid, pad 21. Power pins are heavily multiplied: SW=23-34 (12 pins), PVIN=11-15, PGND=16-22.",
+    "pinout_htssop44": "GND(analog)=1,2; EN=3; RT(Fsw)=4; VIN(control)=5; LDOCAP=6; SYNC1=8; PVIN=11-15; PGND=16-22; SW=23-34 (12 pins); PWRGD=36; RSC=39; SS_TR=40; VSNS+ (feedback)=42; COMP=43; REFCAP=44; thermal pad=45 (internally GND). NO dedicated VOUT/FB pin (output sensed only via the divider into VSNS+, 0.6V Vref); NO BOOT pin (bootstrap internal).",
+    "layout_p49_1_topside_gnd_and_thermal_vias": "p49 §10.4.1: 'TI recommends including a large topside area filled with ground. This top layer ground area is connected to the internal ground layers using vias at the input bypass capacitor, the output filter capacitor, and directly under the TPS7H401x device to provide a thermal path from the exposed thermal pad to ground.'",
+    "layout_p49_2_thermal_pad_isolation": "p49 §10.4.1: 'TI recommends that the thermal pad under the TPS7H401x is tied to GND on internal ground layers utilizing vias. The thermal pad does not need to directly connect to ground on the top layer to provide noise isolation between the thermal pad ground and the topside PGND, which can be noisy.'",
+    "layout_p49_3_input_loop": "p49 §10.4.1: 'Care is taken to minimize the loop area formed by the bypass capacitor connections, the PVIN pins, and the ground connections.' — the named hot loop here is the INPUT loop (PVIN/PGND), not the output loop.",
+    "layout_p49_4_vin_to_analog_gnd": "p49 §10.4.1: 'The VIN pin must also be bypassed to ground using a low ESR ceramic capacitor ... connect this capacitor to the quieter analog ground trace (if utilized) rather than the power ground trace of the PVIN bypass capacitor.'",
+    "layout_p49_5_sw_node": "p49 §10.4.1: 'Since the SW connection is the switching node, the output inductor is located close to the SW pins and the PCB conductor area minimized to prevent excessive capacitive coupling.'",
+    "layout_p49_6_feedback_trace": "p49 §10.4.1: 'Keeping the feedback trace away from inductor EMI and other noise sources is critical. Run the feedback trace as far from the inductor, switch (SW) node, and noisy power traces as possible.'",
+    "layout_p49_7_power_traces": "p49 §10.4.1: 'Make all of the power (high current) traces as short, direct, and thick as possible.'"
+  },
+  "pin_map": {
+    "VIN": "5",
+    "SW": "23",
+    "VOUT": "42",
+    "PVIN": "11",
+    "PGND": "16",
+    "AGND": "1",
+    "EN": "3",
+    "COMP": "43"
+  },
+  "_pin_map_note": "VOUT maps to VSNS+ (pin 42), the FEEDBACK sense pin — this part has NO dedicated VOUT/FB pin. The output voltage is sensed ONLY through the resistor divider into VSNS+ (0.6V Vref). 'VOUT' here therefore names the feedback-sense node, used by the keepout/feedback-isolation rules (quote 6), not a power output pad. SW=23 and PVIN=11 and PGND=16 are the FIRST of each multiplied group (SW=23-34, PVIN=11-15, PGND=16-22); the binder resolves the role against whatever the spec wires.",
+  "companions": [
+    { "net_role": "VIN",  "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "S" },
+    { "net_role": "PVIN", "role": "bulk",     "side": "near", "max_dist_mm": 2.0, "order": 1, "gnd_stitch": true, "side_hint": "SW" },
+    { "net_role": "PVIN", "role": "decouple", "side": "near", "max_dist_mm": 1.0, "order": 0, "gnd_stitch": true, "side_hint": "SW" },
+    { "net_role": "VOUT", "role": "output",   "side": "near", "max_dist_mm": 2.0, "order": 0, "gnd_stitch": true, "side_hint": "E" },
+    { "net_role": "SW",   "role": "inductor", "side": "near", "max_dist_mm": 2.0, "side_hint": "E" },
+    { "net_role": "VOUT", "role": "resistor", "side": "near", "max_dist_mm": 2.5, "order": 0, "side_hint": "SE" },
+    { "net_role": "COMP", "role": "resistor", "side": "near", "max_dist_mm": 1.5, "side_hint": "S" },
+    { "net_role": "RT",   "role": "resistor", "side": "near", "max_dist_mm": 1.5, "side_hint": "W" },
+    { "net_role": "SS_TR","role": "decouple", "side": "near", "max_dist_mm": 1.5, "side_hint": "W" }
+  ],
+  "_companions_note": "VIN bypass cap is decoupled to the QUIETER ANALOG ground (quote 4), NOT to the PVIN power-ground; the spec wires C_VIN's ground to AGND, not PGND. PVIN gets a bulk + a tight decoupling cap forming the input hot loop (quote 3). The output filter caps sit on the VOUT/feedback-sense node E of the device; the inductor L1 sits close to the SW pins with minimized copper area (quote 5). The FB divider (VOUT->R_top->VSNS+->R_bottom->GND) and the COMP network sit AWAY from the SW node / inductor (quote 6). RT sets Fsw; SS_TR cap on the soft-start pin.",
+  "hot_loop": ["PVIN", "PGND"],
+  "_hot_loop_note": "The datasheet names the INPUT loop as the loop to minimize (quote 3: 'the loop area formed by the bypass capacitor connections, the PVIN pins, and the ground connections'). For a synchronous buck the input bypass cap carries the chopped switch current, so PVIN/PGND is the genuine commutation hot loop here.",
+  "wide_nets": [
+    { "net_role": "SW",   "inner_layer": false, "width_mm": 0.5 },
+    { "net_role": "VOUT", "inner_layer": false, "width_mm": 0.6 }
+  ],
+  "_wide_nets_note": "SW stays on the top layer (inner_layer false) — the p49 text does NOT mandate dropping SW to an inner layer; it asks to keep SW copper SHORT and its AREA MINIMIZED (quote 5). Power traces wide/short/direct (quote 7). Both SW (12 multiplied pins) and VOUT carry high current.",
+  "keepout": { "aggressor": "SW", "victims": ["VOUT", "COMP"] },
+  "_keepout_note": "Feedback (VSNS+, mapped as VOUT) and COMP held away from the SW switching node / inductor EMI (quote 6). The aggressor is SW; the victims are the feedback-sense and compensation nodes.",
+  "pours": [
+    { "net_role": "PGND", "layers": ["B.Cu"] }
+  ],
+  "_ground_note": "THREE-WAY GROUND ISOLATION is the distinctive feature of this part (p49 §10.4.1, quotes 1+2). (a) ANALOG GND (pins 1,2) is the quiet reference — the VIN control-pin bypass cap returns HERE (quote 4). (b) Topside PGND (pins 16-22, the power-ground of the PVIN/output power loops) is explicitly allowed to be NOISY. (c) The exposed THERMAL PAD (pad 45, internally GND) is tied to GND ONLY on the INNER ground layers via an under-die via field (quote 2) and does NOT need to touch the topside PGND — that isolation is what shields the device-reference ground from the noisy topside PGND. On a real (multi-layer) gold board these are three distinct copper regions stitched only on the inner planes; on the 2-layer scaffold here the split collapses (single B.Cu plane), so the three-way isolation is documented intent for the multi-layer registration, not realized by this DRAFT.",
+  "_thermal_note": "p49 quote 1: the top ground area is connected to the INTERNAL ground layers with vias AT THE INPUT BYPASS CAP, AT THE OUTPUT FILTER CAP, and DIRECTLY UNDER the TPS7H401x — a thermal path from the exposed thermal pad (pad 45) to ground. This is a combined THERMAL + RETURN via intent (heat out of the PowerPAD AND ground return for the high-current loops), distinct from a pure under-IC loop-via. Realized on a multi-layer gold board via the under-pad via field into the inner GND plane; on the 2-layer scaffold the vias sink into the B.Cu GND plane (thermal only — no inner plane to isolate the pad ground). build_project(thermal_via_field=True) stamps the under-pad field.",
+  "_package_note": "Rad-hard / space-grade dual-package part. (a) 44-pin HTSSOP (DDW) PowerPAD, 6.1x14mm, exposed thermal pad = pad 45 (this recipe). (b) 20-pin ceramic CFP (HLC) space variant with a GND metal lid, pad 21 — a different topology not modeled here. The HTSSOP multiplies the power pins heavily: SW=23-34 (TWELVE pins), PVIN=11-15 (five), PGND=16-22 (seven). The recipe pin_map names the first pin of each group; the spec wires every member of each group onto the one net.",
+  "local_power_pours": ["VOUT", "PVIN"],
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["PVIN", "PGND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "VIN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "PVIN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "SS_TR", "role": "decouple", "max_dist_mm": 1.5, "derived": "companions" },
+    { "type": "isolation", "sensitive": "VOUT", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "COMP", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "node_min", "net": "SW", "derived": "keepout" },
+    { "type": "path_short", "nets": ["VOUT"], "derived": "wide_nets" },
+    { "type": "plane", "net": "PGND", "derived": "pours" },
+    { "type": "thermal", "pad": "EP", "derived": "_thermal_via_field" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

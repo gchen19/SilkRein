@@ -1,0 +1,61 @@
+Public IBIS sample files (#2636)
+================================
+
+These ten files are redistributed byte-for-byte from the test corpus of
+pybis2spice, https://github.com/kamratia1/pybis2spice (directory test/ibis/,
+commit 546618633b50d1bc0bdfd21e6250d835d122d59d), checked against that
+commit by SHA-256 on 2026-11-15.
+
+Each file's own [Copyright] keyword states that no copyright is claimed:
+
+  file                      [Copyright] as written      [Source]
+  bird57ex.ibs              None - public sample        "BOGUS SPICE model", a BIRD57 example
+  bushold.ibs               None - public sample        Artificial data, bus-hold example
+  cbt.ibs                   None - public sample        TI SPICE, series-switch example
+  dclamptr.ibs              None - public sample        Artificial data, dynamic clamp
+  diff_pecl_term.ibs        None - public sample        BIRD56.1 differential terminator
+  ideal_driver.ibs          None                        Mentor Graphics, [External Model] syntax sample
+  no_r_l_c_pin_columns.ibs  None - public sample        sterm.ibs with no [Pin] R/L/C columns
+                                                        (its [File Name] still says sterm.ibs)
+  sample1.ibs               Public Sample               "Company_ABC, adapted from real IBIS model"
+  sample2.ibs               Public Sample               "Company_ABC, adapted from real IBIS model"
+  sterm.ibs                 None - public sample        Artificial data, switched terminator
+
+They are syntax / feature samples of the IBIS Open Forum era (1997-2015),
+not models of parts anyone should design with — several say so in their own
+[Disclaimer]. Two (bird57ex.ibs, diff_pecl_term.ibs) also say they were not
+checked by ibischk; ibischk8 8.0.0 passes both (#2636).
+
+The compilation they were taken from is under this licence:
+
+MIT License
+
+Copyright (c) 2021 Kishan Amratia
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Not redistributed (each file's own notice forbids it or reserves all rights;
+the tests read them from KICAD_MCP_IBIS_SAMPLES when it is set):
+hct1g08.ibs (NXP: "shall not distribute ... without prior written
+permission"), sn74lvc2t45.ibs (TI: "unauthorized reproduction and/or
+distribution is strictly prohibited"), stm32g031_041_ufqfpn32.ibs (ST,
+copyright), max232.ibs (Maxim: non-transferable licence, no sublicensing),
+mux.ibs (Xilinx, copyright), pcie.ibs (SPISim: all rights reserved),
+ami_tx.ibs (ibisami: "all rights reserved"), and the two KiCad parser test
+files (GPL-3.0-or-later; not mixed into this Apache-2.0 tree).

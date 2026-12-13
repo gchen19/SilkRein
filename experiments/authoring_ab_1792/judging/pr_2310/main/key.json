@@ -1,0 +1,570 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "adp5052",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "i2c_bidir_ports",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "current_source",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "debug_header_bdm26",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "led_single_source",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "crystal_load_caps",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "four_sided_chip",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "mosfet_high_side_switch",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "common_source_amp",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_10": {
+  "batch": 1,
+  "fixture": "bias_string",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_11": {
+  "batch": 1,
+  "fixture": "source_follower",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_12": {
+  "batch": 1,
+  "fixture": "por_rc",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_13": {
+  "batch": 1,
+  "fixture": "tps546c25",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_14": {
+  "batch": 1,
+  "fixture": "bq25622_charger",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_15": {
+  "batch": 1,
+  "fixture": "vdda_0r_filter",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_16": {
+  "batch": 1,
+  "fixture": "i2c_pullup_pair",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_17": {
+  "batch": 1,
+  "fixture": "mosfet_gate_drive",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_18": {
+  "batch": 1,
+  "fixture": "timer_555_pwm",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_19": {
+  "batch": 1,
+  "fixture": "signal_chain_3block",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_20": {
+  "batch": 1,
+  "fixture": "dual_ic_star_ground",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_21": {
+  "batch": 1,
+  "fixture": "tps61088",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_22": {
+  "batch": 1,
+  "fixture": "bjt_current_mirror",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_23": {
+  "batch": 1,
+  "fixture": "diff_pair_mirror",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_24": {
+  "batch": 1,
+  "fixture": "wheatstone_bridge_rail",
+  "modality": "schematic",
+  "left": "main",
+  "right": "main",
+  "control": true
+ },
+ "b1_pair_25": {
+  "batch": 1,
+  "fixture": "ldo_3v3_board",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_26": {
+  "batch": 1,
+  "fixture": "mcu_reset_pullup",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_27": {
+  "batch": 1,
+  "fixture": "boot_strap_pullup",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_28": {
+  "batch": 1,
+  "fixture": "debug_header_updi3",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_29": {
+  "batch": 1,
+  "fixture": "debug_header_cortex10",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_30": {
+  "batch": 1,
+  "fixture": "flasher_astable",
+  "modality": "schematic",
+  "left": "main",
+  "right": "main",
+  "control": true
+ },
+ "b1_pair_31": {
+  "batch": 1,
+  "fixture": "qspi_flash_quad",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_32": {
+  "batch": 1,
+  "fixture": "lm2662",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_33": {
+  "batch": 1,
+  "fixture": "mosfet_low_side_switch",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_34": {
+  "batch": 1,
+  "fixture": "led_bank4",
+  "modality": "schematic",
+  "left": "main",
+  "right": "main",
+  "control": true
+ },
+ "b1_pair_35": {
+  "batch": 1,
+  "fixture": "mcu_dec_bank",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b1_pair_36": {
+  "batch": 1,
+  "fixture": "mcu_reset_cap_only",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_37": {
+  "batch": 1,
+  "fixture": "led_single_sink",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_38": {
+  "batch": 1,
+  "fixture": "mcu_dec_bank",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b1_pair_39": {
+  "batch": 1,
+  "fixture": "usb_front_end_c",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b1_pair_40": {
+  "batch": 1,
+  "fixture": "hysteresis_comparator",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_41": {
+  "batch": 2,
+  "fixture": "vdda_bead_filter",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_42": {
+  "batch": 2,
+  "fixture": "mcu_vcap",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b2_pair_43": {
+  "batch": 2,
+  "fixture": "mcu_quad_decoupling",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_44": {
+  "batch": 2,
+  "fixture": "mcu_reset_button",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_45": {
+  "batch": 2,
+  "fixture": "crystal_rotated",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_46": {
+  "batch": 2,
+  "fixture": "signal_bus_crossing",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_47": {
+  "batch": 2,
+  "fixture": "led_bank4",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_48": {
+  "batch": 2,
+  "fixture": "mcu_vcap",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_49": {
+  "batch": 2,
+  "fixture": "same_net_doubled_wire",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_50": {
+  "batch": 2,
+  "fixture": "timer_555_pwm",
+  "modality": "schematic",
+  "left": "main",
+  "right": "main",
+  "control": true
+ },
+ "b2_pair_51": {
+  "batch": 2,
+  "fixture": "ferrite_bead_pi",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_52": {
+  "batch": 2,
+  "fixture": "vref_caps",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_53": {
+  "batch": 2,
+  "fixture": "flasher_astable",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_54": {
+  "batch": 2,
+  "fixture": "qspi_flash_bootsel",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_55": {
+  "batch": 2,
+  "fixture": "lmr33630",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_56": {
+  "batch": 2,
+  "fixture": "crystal_lse_32k",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_57": {
+  "batch": 2,
+  "fixture": "mcu_reset_supervisor",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b2_pair_58": {
+  "batch": 2,
+  "fixture": "window_comparator",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_59": {
+  "batch": 2,
+  "fixture": "indicator_not_anchored",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_60": {
+  "batch": 2,
+  "fixture": "level_shifter",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_61": {
+  "batch": 2,
+  "fixture": "mcu_reset_button",
+  "modality": "schematic",
+  "left": "head",
+  "right": "head",
+  "control": true
+ },
+ "b2_pair_62": {
+  "batch": 2,
+  "fixture": "boot_strap_button",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_63": {
+  "batch": 2,
+  "fixture": "usb_front_end_micro",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_64": {
+  "batch": 2,
+  "fixture": "push_pull_output",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_65": {
+  "batch": 2,
+  "fixture": "tl431_shunt_ref",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_66": {
+  "batch": 2,
+  "fixture": "bus_with_third_consumer",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_67": {
+  "batch": 2,
+  "fixture": "mcu_reset_supervisor",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_68": {
+  "batch": 2,
+  "fixture": "mcu_decoupling_congestion",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_69": {
+  "batch": 2,
+  "fixture": "boot_strap_pulldown",
+  "modality": "schematic",
+  "left": "main",
+  "right": "head",
+  "control": false
+ },
+ "b2_pair_70": {
+  "batch": 2,
+  "fixture": "wheatstone_bridge_rail",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ },
+ "b2_pair_71": {
+  "batch": 2,
+  "fixture": "series_vref",
+  "modality": "schematic",
+  "left": "head",
+  "right": "main",
+  "control": false
+ }
+}

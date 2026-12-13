@@ -1,0 +1,154 @@
+{
+  "part_number": "NE555N",
+  "package_family": "DIP-8",
+  "pin_count": 8,
+  "body_mm": {
+    "width": 6.35,
+    "length": 9.59,
+    "height": 3.30
+  },
+  "pitch_mm": 2.54,
+  "pads": [
+    {
+      "number": "1",
+      "position_mm": [-3.81, -3.81],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 1.0,
+      "layers": ["*.Cu", "*.Mask"]
+    },
+    {
+      "number": "2",
+      "position_mm": [-3.81, -1.27],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 1.0,
+      "layers": ["*.Cu", "*.Mask"]
+    },
+    {
+      "number": "3",
+      "position_mm": [-3.81, 1.27],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 1.0,
+      "layers": ["*.Cu", "*.Mask"]
+    },
+    {
+      "number": "4",
+      "position_mm": [-3.81, 3.81],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 1.0,
+      "layers": ["*.Cu", "*.Mask"]
+    },
+    {
+      "number": "5",
+      "position_mm": [3.81, 3.81],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 1.0,
+      "layers": ["*.Cu", "*.Mask"]
+    },
+    {
+      "number": "6",
+      "position_mm": [3.81, 1.27],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 1.0,
+      "layers": ["*.Cu", "*.Mask"]
+    },
+    {
+      "number": "7",
+      "position_mm": [3.81, -1.27],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 1.0,
+      "layers": ["*.Cu", "*.Mask"]
+    },
+    {
+      "number": "8",
+      "position_mm": [3.81, -3.81],
+      "size_mm": [1.6, 1.6],
+      "shape": "circle",
+      "drill_mm": 1.0,
+      "layers": ["*.Cu", "*.Mask"]
+    }
+  ],
+  "exposed_pad": null,
+  "ball_grid": null,
+  "courtyard_mm": null,
+  "pins": [
+    {
+      "number": "1",
+      "name": "GND",
+      "function": "ground",
+      "evidence": "TI SLFS022K datasheet page 1 simplified schematic shows pin 1 labeled GND tied to the bottom rail.",
+      "confidence": "high",
+      "power_rail_hint": "GND"
+    },
+    {
+      "number": "2",
+      "name": "TRIG",
+      "function": "analog_io",
+      "evidence": "TI SLFS022K datasheet section 3: 'When the trigger input (TRIG) is less than the trigger level...' Comparator input, analog threshold. Labeled analog_io per the extractor's looser convention (analog_in is also acceptable per the JSON schema).",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "3",
+      "name": "OUT",
+      "function": "digital_io",
+      "evidence": "TI SLFS022K datasheet section 1 Features: 'TTL-compatible output can sink or source up to 200 mA.' Output stage is push-pull digital. Labeled digital_io per the extractor's convention.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "4",
+      "name": "RESET",
+      "function": "reset",
+      "evidence": "TI SLFS022K datasheet section 3: 'The reset input (RESET) overrides all other inputs.' Active-low reset.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "5",
+      "name": "CONT",
+      "function": "analog_io",
+      "evidence": "TI SLFS022K datasheet section 3: 'control voltage pin (CONT)' — analog input that alters the trigger/threshold levels.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "6",
+      "name": "THRES",
+      "function": "analog_io",
+      "evidence": "TI SLFS022K datasheet section 3: 'threshold input (THRES)' — comparator input.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "7",
+      "name": "DISCH",
+      "function": "analog_io",
+      "evidence": "TI SLFS022K datasheet section 3: 'a low-impedance path is provided between the discharge pin (DISCH) and the ground pin' — open-collector style sink. Labeled analog_io to match the mock fixture's convention; arguably digital_out also valid.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "8",
+      "name": "VCC",
+      "function": "power_in",
+      "evidence": "TI SLFS022K datasheet page 1 simplified schematic shows pin 8 labeled Vcc tied to the top rail.",
+      "confidence": "high",
+      "power_rail_hint": "VCC"
+    }
+  ],
+  "source_citations": [
+    {"dim": "body_mm.width",  "page": 35, "figure": "P (R-PDIP-T8) Mechanical Data"},
+    {"dim": "body_mm.length", "page": 35, "figure": "P (R-PDIP-T8) Mechanical Data"},
+    {"dim": "pitch_mm",       "page": 35, "figure": "P (R-PDIP-T8) Mechanical Data — 0.100 (2.54) boxed pitch dimension"},
+    {"dim": "pads",           "page": 28, "figure": "JG0008A EXAMPLE BOARD LAYOUT — pad dia 1.6mm, drill 1.0mm THRU (same JEDEC pattern as P PDIP-8)"},
+    {"dim": "pin_functions",  "page": 1,  "figure": "Simplified Schematic + Section 3 Description"}
+  ],
+  "notes": "PDIP-8 dimensions per JEDEC MS-001 BA. Body length 9.59mm typ from 9.02/10.16 range; width 6.35mm typ from 6.10/6.60 range; height 3.30mm typical for plastic DIP. Pad geometry (1.6mm round, 1.0mm drill) borrowed from JG0008A example board layout (page 28) since the P (R-PDIP-T8) drawing lists mechanical-only dimensions, not a recommended PCB pattern — both follow the same JEDEC lead pitch."
+}

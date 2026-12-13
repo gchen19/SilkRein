@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Both sides show the same placement and routing on every layer, with no visible difference in manufacturability, electrical layout or craft.",
+ "b1_pair_02": "The two layouts are nearly identical, but LEFT appears to leave the SW2/RUN-area connection unrouted on F.Cu near the bottom left. RIGHT has a track completing that connection.",
+ "b1_pair_03": "The two boards are nearly identical except for the SWD connector routing. LEFT runs clean continuous traces to the SWD pins. RIGHT breaks those nets into short fragmented segments that hop layers through many vias, which risks broken connections and is poorer craft.",
+ "b1_pair_04": "LEFT still shows several unrouted ratsnest connections (green airwires near the flash/header, the RUN/R5 net and the analog section), while RIGHT has those nets routed and is otherwise the same layout.",
+ "b1_pair_05": "The two layouts look the same on every panel: same placement, same routing on F.Cu and B.Cu, and the same inner planes, so neither one is better.",
+ "b1_pair_06": "The two layouts look identical on every panel: same placement, routing, inner planes and bottom copper, with no visible difference in manufacturability, electrical quality or craft.",
+ "b1_pair_07": "The two layouts are otherwise identical, but RIGHT's In1.Cu is an empty layer with only vias and no plane. LEFT has a solid In1 pour, which gives a continuous ground reference and return path under the signal layers.",
+ "b1_pair_08": "The two layouts are essentially identical, except RIGHT has a slot cut into the In1.Cu ground plane near the MCU. That gap breaks the solid ground return under signal traces, while LEFT keeps the plane intact.",
+ "b1_pair_09": "Both layouts look identical in placement, routing, and every layer, with no visible difference to separate them.",
+ "b1_pair_10": "Both sides show the same placement, routing, layer usage and pours across every panel, with no visible difference in manufacturability, electrical layout or craft.",
+ "b1_pair_11": "RIGHT moves a 100nF capacitor away from U1 to near the USB connector and ties it back through extra vias. LEFT keeps that decoupling cap right at the MCU supply pins; the rest of the two layouts is essentially identical.",
+ "b1_pair_12": "Both sides have identical placement, routing and layer usage on every panel, so neither layout has any discernible advantage.",
+ "b1_pair_13": "Both boards are otherwise nearly identical, but RIGHT places the 12 MHz crystal and its 15 pF caps right next to the MCU. LEFT puts them down by the RUN button, farther away, which means longer clock traces."
+}

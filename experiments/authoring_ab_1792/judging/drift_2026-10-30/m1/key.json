@@ -1,0 +1,754 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "signal_chain_3block",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "current_source",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "opamp_integrator",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "compensation_network",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "flasher_astable",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "tps546c23",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "por_rc",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "boot_strap_pullup",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "signal_bus_crossing",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b1_pair_10": {
+  "batch": 1,
+  "fixture": "bq25622",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b1_pair_11": {
+  "batch": 1,
+  "fixture": "ldo_3v3_board",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b1_pair_12": {
+  "batch": 1,
+  "fixture": "opamp_inverter",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b1_pair_13": {
+  "batch": 1,
+  "fixture": "window_comparator",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b1_pair_14": {
+  "batch": 1,
+  "fixture": "opamp_difference",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b1_pair_15": {
+  "batch": 1,
+  "fixture": "usb_front_end_micro",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "m1",
+  "control": true
+ },
+ "b1_pair_16": {
+  "batch": 1,
+  "fixture": "ams1117",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b1_pair_17": {
+  "batch": 1,
+  "fixture": "i2c_bidir_ports",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b1_pair_18": {
+  "batch": 1,
+  "fixture": "opamp_inverting",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b1_pair_19": {
+  "batch": 1,
+  "fixture": "por_rc",
+  "modality": "schematic",
+  "left": "now",
+  "right": "now",
+  "control": true
+ },
+ "b1_pair_20": {
+  "batch": 1,
+  "fixture": "pi_filter",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b1_pair_21": {
+  "batch": 1,
+  "fixture": "debug_header_cortex10",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b1_pair_22": {
+  "batch": 1,
+  "fixture": "transimpedance_amp",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_23": {
+  "batch": 2,
+  "fixture": "t_filter",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b2_pair_24": {
+  "batch": 2,
+  "fixture": "ferrite_bead_pi",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_25": {
+  "batch": 2,
+  "fixture": "lt8640s",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_26": {
+  "batch": 2,
+  "fixture": "instrumentation_amp",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b2_pair_27": {
+  "batch": 2,
+  "fixture": "vref_caps",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b2_pair_28": {
+  "batch": 2,
+  "fixture": "bias_string",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b2_pair_29": {
+  "batch": 2,
+  "fixture": "crystal_rotated",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_30": {
+  "batch": 2,
+  "fixture": "usb_front_end_c",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_31": {
+  "batch": 2,
+  "fixture": "mcu_reset_pullup",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_32": {
+  "batch": 2,
+  "fixture": "instrumentation_amp",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "m1",
+  "control": true
+ },
+ "b2_pair_33": {
+  "batch": 2,
+  "fixture": "mcu_dec_bank",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b2_pair_34": {
+  "batch": 2,
+  "fixture": "mosfet_gate_drive",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b2_pair_35": {
+  "batch": 2,
+  "fixture": "debug_header_updi3",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b2_pair_36": {
+  "batch": 2,
+  "fixture": "mcu_reset_button",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_37": {
+  "batch": 2,
+  "fixture": "rc_lowpass",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b2_pair_38": {
+  "batch": 2,
+  "fixture": "tps65263",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b2_pair_39": {
+  "batch": 2,
+  "fixture": "usb_front_end_micro",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_40": {
+  "batch": 2,
+  "fixture": "push_pull_output",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_41": {
+  "batch": 2,
+  "fixture": "level_shifter",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_42": {
+  "batch": 2,
+  "fixture": "mcu_reset_supervisor",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b2_pair_43": {
+  "batch": 2,
+  "fixture": "max38641",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "m1",
+  "control": true
+ },
+ "b2_pair_44": {
+  "batch": 2,
+  "fixture": "vdda_bead_filter",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_45": {
+  "batch": 3,
+  "fixture": "lmr33630",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b3_pair_46": {
+  "batch": 3,
+  "fixture": "debug_header_bdm26",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_47": {
+  "batch": 3,
+  "fixture": "bq25622_charger",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_48": {
+  "batch": 3,
+  "fixture": "series_vref",
+  "modality": "schematic",
+  "left": "now",
+  "right": "now",
+  "control": true
+ },
+ "b3_pair_49": {
+  "batch": 3,
+  "fixture": "series_vref",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b3_pair_50": {
+  "batch": 3,
+  "fixture": "led_bank4",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_51": {
+  "batch": 3,
+  "fixture": "ldo_3v3_board",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "m1",
+  "control": true
+ },
+ "b3_pair_52": {
+  "batch": 3,
+  "fixture": "same_net_doubled_wire",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_53": {
+  "batch": 3,
+  "fixture": "tps56a37",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_54": {
+  "batch": 3,
+  "fixture": "dual_ldo_power_tree",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_55": {
+  "batch": 3,
+  "fixture": "mcu_reset_cap_only",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b3_pair_56": {
+  "batch": 3,
+  "fixture": "four_sided_chip",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_57": {
+  "batch": 3,
+  "fixture": "tps61235",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_58": {
+  "batch": 3,
+  "fixture": "boot_strap_pulldown",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b3_pair_59": {
+  "batch": 3,
+  "fixture": "bus_with_third_consumer",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_60": {
+  "batch": 3,
+  "fixture": "qspi_flash_bootsel",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b3_pair_61": {
+  "batch": 3,
+  "fixture": "rc_snubber",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_62": {
+  "batch": 3,
+  "fixture": "opamp_sallen_key",
+  "modality": "schematic",
+  "left": "now",
+  "right": "now",
+  "control": true
+ },
+ "b3_pair_63": {
+  "batch": 3,
+  "fixture": "opamp_differentiator",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_64": {
+  "batch": 3,
+  "fixture": "tps59124",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_65": {
+  "batch": 3,
+  "fixture": "adp5052",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b3_pair_66": {
+  "batch": 3,
+  "fixture": "opamp_noninverting",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b4_pair_67": {
+  "batch": 4,
+  "fixture": "tps25810",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b4_pair_68": {
+  "batch": 4,
+  "fixture": "opamp_sallen_key",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b4_pair_69": {
+  "batch": 4,
+  "fixture": "lc_output_filter",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_70": {
+  "batch": 4,
+  "fixture": "lm2662",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b4_pair_71": {
+  "batch": 4,
+  "fixture": "hysteresis_comparator",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_72": {
+  "batch": 4,
+  "fixture": "indicator_not_anchored",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_73": {
+  "batch": 4,
+  "fixture": "tps546c25",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_74": {
+  "batch": 4,
+  "fixture": "tps7h4012",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_75": {
+  "batch": 4,
+  "fixture": "rc_highpass",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b4_pair_76": {
+  "batch": 4,
+  "fixture": "indicator_not_anchored",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "m1",
+  "control": true
+ },
+ "b4_pair_77": {
+  "batch": 4,
+  "fixture": "mcu_decoupling_congestion",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b4_pair_78": {
+  "batch": 4,
+  "fixture": "lt8640",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_79": {
+  "batch": 4,
+  "fixture": "dual_ic_star_ground",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_80": {
+  "batch": 4,
+  "fixture": "opamp_summing",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b4_pair_81": {
+  "batch": 4,
+  "fixture": "led_single_source",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_82": {
+  "batch": 4,
+  "fixture": "tps61088",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_83": {
+  "batch": 4,
+  "fixture": "ltm4644",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b4_pair_84": {
+  "batch": 4,
+  "fixture": "lt3045",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_85": {
+  "batch": 4,
+  "fixture": "common_source_amp",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b4_pair_86": {
+  "batch": 4,
+  "fixture": "mosfet_high_side_switch",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b4_pair_87": {
+  "batch": 4,
+  "fixture": "i2c_pullup_pair",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b4_pair_88": {
+  "batch": 4,
+  "fixture": "vdda_0r_filter",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b5_pair_89": {
+  "batch": 5,
+  "fixture": "max38641",
+  "modality": "schematic",
+  "left": "now",
+  "right": "m1",
+  "control": false
+ },
+ "b5_pair_90": {
+  "batch": 5,
+  "fixture": "back_to_back_fet",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b5_pair_91": {
+  "batch": 5,
+  "fixture": "diff_pair_mirror",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b5_pair_92": {
+  "batch": 5,
+  "fixture": "tlv70033",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b5_pair_93": {
+  "batch": 5,
+  "fixture": "timer_555_pwm",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ },
+ "b5_pair_94": {
+  "batch": 5,
+  "fixture": "mcu_quad_decoupling",
+  "modality": "schematic",
+  "left": "m1",
+  "right": "now",
+  "control": false
+ }
+}

@@ -1,0 +1,1434 @@
+{
+ "issue": 2192,
+ "board": {
+  "f0_hz": 2441750000.0,
+  "eps_r": 4.4,
+  "h_mm": 1.6,
+  "trace_width_mm": 0.6,
+  "gnd_width_mm": 35.0,
+  "gnd_len_mm": 20.0,
+  "loss_tangent": 0.02,
+  "copper_conductivity_s_per_m": 58000000.0,
+  "dielectric_model": "constant_kappa"
+ },
+ "band_hz": [
+  2400000000.0,
+  2483500000.0
+ ],
+ "bar_db": -10.0,
+ "control": {
+  "height_mm": 5.0,
+  "feed_frac": 0.25
+ },
+ "started": "2026-10-26T17:31:15Z",
+ "rows": [
+  {
+   "knob": "height_mm",
+   "value": 5.0,
+   "height_mm": 5.0,
+   "feed_frac": 0.25,
+   "wall_s": 221,
+   "ok": true,
+   "solves": 3,
+   "converged": false,
+   "stop_reason": "max_iter budget spent",
+   "arm_mm": 20.2861,
+   "f_res_hz": 2490585000.0,
+   "detuning_pct": 2.0,
+   "f_res_from": "s11_minimum",
+   "s11_at_f0_db": -10.02,
+   "s11_min_db": -10.45,
+   "z_at_f0_ohm": [
+    37.94,
+    26.33
+   ],
+   "r_at_res_ohm": 53.603,
+   "x_at_res_ohm": 32.391,
+   "bw_10db_hz": 87903000.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [
+     [
+      2440773580.6859264,
+      2483500000.0
+     ]
+    ],
+    "uncovered_spans_hz": [
+     [
+      2400000000.0,
+      2440773580.6859264
+     ]
+    ],
+    "min_db": -10.45,
+    "f_min_hz": 2480818000.0,
+    "edges_at_bar_hz": [
+     2440773580.6859264,
+     2483500000.0
+    ],
+    "bandwidth_at_bar_hz": 42726419.31407356,
+    "covered": false,
+    "covered_frac": 0.5117,
+    "worst_db": -9.06,
+    "worst_f_hz": 2402682000.0
+   },
+   "cells": 212940,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": true,
+   "scaling_law_ok": true,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 25.2861,
+    "polished": false,
+    "cell_over_length_pct": 2.373,
+    "expected_shift_pct": [
+     0.475,
+     1.186
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2502404545,
+     2520133863
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.5-1.2 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "capacitor",
+    "value": 2.4752755034491555e-12,
+    "unit": "F",
+    "x_ohm": 26.3327,
+    "note": "2.48 pF in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [
+      [
+       2400000000.0,
+       2483500000.0
+      ]
+     ],
+     "uncovered_spans_hz": [],
+     "min_db": -25.11,
+     "f_min_hz": 2480818000.0,
+     "edges_at_bar_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bandwidth_at_bar_hz": 83500000.0,
+     "covered": true,
+     "covered_frac": 1.0,
+     "worst_db": -11.28,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -17.26
+   }
+  },
+  {
+   "knob": "height_mm",
+   "value": 3.0,
+   "height_mm": 3.0,
+   "feed_frac": 0.25,
+   "wall_s": 175,
+   "ok": true,
+   "solves": 3,
+   "converged": false,
+   "stop_reason": "max_iter budget spent",
+   "arm_mm": 20.9452,
+   "f_res_hz": 2269318306.7072563,
+   "detuning_pct": -7.06,
+   "f_res_from": "im_z_series_crossing",
+   "s11_at_f0_db": -5.11,
+   "s11_min_db": -5.3,
+   "z_at_f0_ohm": [
+    20.41,
+    30.69
+   ],
+   "r_at_res_ohm": 9.637,
+   "x_at_res_ohm": -0.5106,
+   "bw_10db_hz": 0.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [],
+    "uncovered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "min_db": -5.27,
+    "f_min_hz": 2480818000.0,
+    "edges_at_bar_hz": null,
+    "bandwidth_at_bar_hz": null,
+    "covered": false,
+    "covered_frac": 0.0,
+    "worst_db": -4.84,
+    "worst_f_hz": 2402682000.0
+   },
+   "cells": 204750,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": false,
+   "scaling_law_ok": true,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 23.9452,
+    "polished": false,
+    "cell_over_length_pct": 2.506,
+    "expected_shift_pct": [
+     0.501,
+     1.253
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2280690866,
+     2297749704
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.5-1.3 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "capacitor",
+    "value": 2.1238758288559792e-12,
+    "unit": "F",
+    "x_ohm": 30.6895,
+    "note": "2.12 pF in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [],
+     "uncovered_spans_hz": [
+      [
+       2400000000.0,
+       2483500000.0
+      ]
+     ],
+     "min_db": -9.3,
+     "f_min_hz": 2480818000.0,
+     "edges_at_bar_hz": null,
+     "bandwidth_at_bar_hz": null,
+     "covered": false,
+     "covered_frac": 0.0,
+     "worst_db": -5.81,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -7.53
+   }
+  },
+  {
+   "knob": "height_mm",
+   "value": 4.0,
+   "height_mm": 4.0,
+   "feed_frac": 0.25,
+   "wall_s": 160,
+   "ok": true,
+   "solves": 3,
+   "converged": true,
+   "stop_reason": "on frequency",
+   "arm_mm": 21.0946,
+   "f_res_hz": 2471051000.0,
+   "detuning_pct": 1.2,
+   "f_res_from": "s11_minimum",
+   "s11_at_f0_db": -7.06,
+   "s11_min_db": -7.12,
+   "z_at_f0_ohm": [
+    33.59,
+    37.1
+   ],
+   "r_at_res_ohm": 41.764,
+   "x_at_res_ohm": 44.0796,
+   "bw_10db_hz": 0.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [],
+    "uncovered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "min_db": -7.12,
+    "f_min_hz": 2471051000.0,
+    "edges_at_bar_hz": null,
+    "bandwidth_at_bar_hz": null,
+    "covered": false,
+    "covered_frac": 0.0,
+    "worst_db": -6.74,
+    "worst_f_hz": 2402682000.0
+   },
+   "cells": 210210,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": false,
+   "scaling_law_ok": true,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 25.0946,
+    "polished": false,
+    "cell_over_length_pct": 2.391,
+    "expected_shift_pct": [
+     0.478,
+     1.195
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2482867332,
+     2500591830
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.5-1.2 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "capacitor",
+    "value": 1.7568728975880468e-12,
+    "unit": "F",
+    "x_ohm": 37.1004,
+    "note": "1.76 pF in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [
+      [
+       2408982157.178773,
+       2483500000.0
+      ]
+     ],
+     "uncovered_spans_hz": [
+      [
+       2400000000.0,
+       2408982157.178773
+      ]
+     ],
+     "min_db": -18.74,
+     "f_min_hz": 2480818000.0,
+     "edges_at_bar_hz": [
+      2408982157.178773,
+      2483500000.0
+     ],
+     "bandwidth_at_bar_hz": 74517842.82122707,
+     "covered": false,
+     "covered_frac": 0.8924,
+     "worst_db": -9.36,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -14.14
+   }
+  },
+  {
+   "knob": "height_mm",
+   "value": 6.0,
+   "height_mm": 6.0,
+   "feed_frac": 0.25,
+   "wall_s": 152,
+   "ok": true,
+   "solves": 3,
+   "converged": false,
+   "stop_reason": "max_iter budget spent",
+   "arm_mm": 19.2861,
+   "f_res_hz": 2490585000.0,
+   "detuning_pct": 2.0,
+   "f_res_from": "s11_minimum",
+   "s11_at_f0_db": -14.52,
+   "s11_min_db": -16.6,
+   "z_at_f0_ohm": [
+    40.36,
+    14.24
+   ],
+   "r_at_res_ohm": 53.984,
+   "x_at_res_ohm": 15.0157,
+   "bw_10db_hz": 263709000.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "uncovered_spans_hz": [],
+    "min_db": -16.48,
+    "f_min_hz": 2480818000.0,
+    "edges_at_bar_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bandwidth_at_bar_hz": 83500000.0,
+    "covered": true,
+    "covered_frac": 1.0,
+    "worst_db": -11.84,
+    "worst_f_hz": 2402682000.0
+   },
+   "cells": 218400,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": true,
+   "scaling_law_ok": true,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 25.2861,
+    "polished": false,
+    "cell_over_length_pct": 2.373,
+    "expected_shift_pct": [
+     0.475,
+     1.186
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2502404545,
+     2520133863
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.5-1.2 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "capacitor",
+    "value": 4.577102597480132e-12,
+    "unit": "F",
+    "x_ohm": 14.2406,
+    "note": "4.58 pF in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [
+      [
+       2400000000.0,
+       2483500000.0
+      ]
+     ],
+     "uncovered_spans_hz": [],
+     "min_db": -35.85,
+     "f_min_hz": 2480818000.0,
+     "edges_at_bar_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bandwidth_at_bar_hz": 83500000.0,
+     "covered": true,
+     "covered_frac": 1.0,
+     "worst_db": -12.97,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -19.43
+   }
+  },
+  {
+   "knob": "height_mm",
+   "value": 8.0,
+   "height_mm": 8.0,
+   "feed_frac": 0.25,
+   "wall_s": 121,
+   "ok": true,
+   "solves": 3,
+   "converged": true,
+   "stop_reason": "on frequency",
+   "arm_mm": 17.576,
+   "f_res_hz": 2431983000.0,
+   "detuning_pct": -0.4,
+   "f_res_from": "s11_minimum",
+   "s11_at_f0_db": -24.94,
+   "s11_min_db": -24.95,
+   "z_at_f0_ohm": [
+    48.28,
+    -5.3
+   ],
+   "r_at_res_ohm": 46.548,
+   "x_at_res_ohm": -4.236,
+   "bw_10db_hz": 273476000.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "uncovered_spans_hz": [],
+    "min_db": -24.95,
+    "f_min_hz": 2431983000.0,
+    "edges_at_bar_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bandwidth_at_bar_hz": 83500000.0,
+    "covered": true,
+    "covered_frac": 1.0,
+    "worst_db": -18.76,
+    "worst_f_hz": 2480818000.0
+   },
+   "cells": 226590,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": true,
+   "scaling_law_ok": true,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 25.576,
+    "polished": false,
+    "cell_over_length_pct": 2.346,
+    "expected_shift_pct": [
+     0.469,
+     1.173
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2443393618,
+     2460509544
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.5-1.2 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "inductor",
+    "value": 3.45568449591605e-10,
+    "unit": "H",
+    "x_ohm": -5.3017,
+    "note": "0.346 nH in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [
+      [
+       2400000000.0,
+       2483500000.0
+      ]
+     ],
+     "uncovered_spans_hz": [],
+     "min_db": -38.15,
+     "f_min_hz": 2451517000.0,
+     "edges_at_bar_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bandwidth_at_bar_hz": 83500000.0,
+     "covered": true,
+     "covered_frac": 1.0,
+     "worst_db": -19.73,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -35.12
+   }
+  },
+  {
+   "knob": "height_mm",
+   "value": 10.0,
+   "height_mm": 10.0,
+   "feed_frac": 0.25,
+   "wall_s": 62,
+   "ok": true,
+   "solves": 2,
+   "converged": true,
+   "stop_reason": "on frequency",
+   "arm_mm": 14.2325,
+   "f_res_hz": 2461284000.0,
+   "detuning_pct": 0.8,
+   "f_res_from": "s11_minimum",
+   "s11_at_f0_db": -9.65,
+   "s11_min_db": -9.73,
+   "z_at_f0_ohm": [
+    30.37,
+    -18.8
+   ],
+   "r_at_res_ohm": 31.321,
+   "x_at_res_ohm": -19.9138,
+   "bw_10db_hz": 0.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [],
+    "uncovered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "min_db": -9.73,
+    "f_min_hz": 2461284000.0,
+    "edges_at_bar_hz": null,
+    "bandwidth_at_bar_hz": null,
+    "covered": false,
+    "covered_frac": 0.0,
+    "worst_db": -9.07,
+    "worst_f_hz": 2402682000.0
+   },
+   "cells": 242730,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": false,
+   "scaling_law_ok": true,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 24.2325,
+    "polished": false,
+    "cell_over_length_pct": 2.476,
+    "expected_shift_pct": [
+     0.495,
+     1.238
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2473472345,
+     2491754864
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.5-1.2 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "inductor",
+    "value": 1.2254099564313508e-09,
+    "unit": "H",
+    "x_ohm": -18.8002,
+    "note": "1.23 nH in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [
+      [
+       2400000000.0,
+       2483500000.0
+      ]
+     ],
+     "uncovered_spans_hz": [],
+     "min_db": -13.11,
+     "f_min_hz": 2480818000.0,
+     "edges_at_bar_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bandwidth_at_bar_hz": 83500000.0,
+     "covered": true,
+     "covered_frac": 1.0,
+     "worst_db": -10.9,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -12.25
+   }
+  },
+  {
+   "knob": "feed_frac",
+   "value": 0.1,
+   "height_mm": 5.0,
+   "feed_frac": 0.1,
+   "wall_s": 215,
+   "ok": true,
+   "solves": 3,
+   "converged": true,
+   "stop_reason": "on frequency",
+   "arm_mm": 18.9452,
+   "f_res_hz": 2226876000.0,
+   "detuning_pct": -8.8,
+   "f_res_from": "s11_minimum",
+   "s11_at_f0_db": -4.39,
+   "s11_min_db": -11.39,
+   "z_at_f0_ohm": [
+    197.28,
+    29.06
+   ],
+   "r_at_res_ohm": 32.559,
+   "x_at_res_ohm": 14.3545,
+   "bw_10db_hz": 78136000.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [],
+    "uncovered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "min_db": -5.17,
+    "f_min_hz": 2402682000.0,
+    "edges_at_bar_hz": null,
+    "bandwidth_at_bar_hz": null,
+    "covered": false,
+    "covered_frac": 0.0,
+    "worst_db": -3.8,
+    "worst_f_hz": 2480818000.0
+   },
+   "cells": 226980,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": false,
+   "scaling_law_ok": false,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 23.9452,
+    "polished": false,
+    "cell_over_length_pct": 2.506,
+    "expected_shift_pct": [
+     0.501,
+     1.253
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2238035862,
+     2254775654
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.5-1.3 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "capacitor",
+    "value": 2.2427300339494267e-12,
+    "unit": "F",
+    "x_ohm": 29.0631,
+    "note": "2.24 pF in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [],
+     "uncovered_spans_hz": [
+      [
+       2400000000.0,
+       2483500000.0
+      ]
+     ],
+     "min_db": -5.99,
+     "f_min_hz": 2402682000.0,
+     "edges_at_bar_hz": null,
+     "bandwidth_at_bar_hz": null,
+     "covered": false,
+     "covered_frac": 0.0,
+     "worst_db": -3.54,
+     "worst_f_hz": 2480818000.0
+    },
+    "s11_at_f0_after_db": -4.5
+   }
+  },
+  {
+   "knob": "feed_frac",
+   "value": 0.15,
+   "height_mm": 5.0,
+   "feed_frac": 0.15,
+   "wall_s": 124,
+   "ok": true,
+   "solves": 3,
+   "converged": true,
+   "stop_reason": "on frequency",
+   "arm_mm": 17.3486,
+   "f_res_hz": 2451517000.0,
+   "detuning_pct": 0.4,
+   "f_res_from": "s11_minimum",
+   "s11_at_f0_db": -16.96,
+   "s11_min_db": -17.13,
+   "z_at_f0_ohm": [
+    43.41,
+    11.61
+   ],
+   "r_at_res_ohm": 46.028,
+   "x_at_res_ohm": 12.8896,
+   "bw_10db_hz": 224641000.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "uncovered_spans_hz": [],
+    "min_db": -17.13,
+    "f_min_hz": 2451517000.0,
+    "edges_at_bar_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bandwidth_at_bar_hz": 83500000.0,
+    "covered": true,
+    "covered_frac": 1.0,
+    "worst_db": -14.29,
+    "worst_f_hz": 2402682000.0
+   },
+   "cells": 217620,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": true,
+   "scaling_law_ok": true,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 22.3486,
+    "polished": false,
+    "cell_over_length_pct": 2.685,
+    "expected_shift_pct": [
+     0.537,
+     1.342
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2464680332,
+     2484425330
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.5-1.3 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "capacitor",
+    "value": 5.612203033353904e-12,
+    "unit": "F",
+    "x_ohm": 11.6141,
+    "note": "5.61 pF in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [
+      [
+       2400000000.0,
+       2483500000.0
+      ]
+     ],
+     "uncovered_spans_hz": [],
+     "min_db": -31.02,
+     "f_min_hz": 2461284000.0,
+     "edges_at_bar_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bandwidth_at_bar_hz": 83500000.0,
+     "covered": true,
+     "covered_frac": 1.0,
+     "worst_db": -14.24,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -23.03
+   }
+  },
+  {
+   "knob": "feed_frac",
+   "value": 0.2,
+   "height_mm": 5.0,
+   "feed_frac": 0.2,
+   "wall_s": 54,
+   "ok": true,
+   "solves": 1,
+   "converged": true,
+   "stop_reason": "on frequency",
+   "arm_mm": 18.9452,
+   "f_res_hz": 2451517000.0,
+   "detuning_pct": 0.4,
+   "f_res_from": "s11_minimum",
+   "s11_at_f0_db": -12.64,
+   "s11_min_db": -12.7,
+   "z_at_f0_ohm": [
+    43.58,
+    21.48
+   ],
+   "r_at_res_ohm": 46.573,
+   "x_at_res_ohm": 22.7248,
+   "bw_10db_hz": 175806000.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "uncovered_spans_hz": [],
+    "min_db": -12.7,
+    "f_min_hz": 2451517000.0,
+    "edges_at_bar_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bandwidth_at_bar_hz": 83500000.0,
+    "covered": true,
+    "covered_frac": 1.0,
+    "worst_db": -11.55,
+    "worst_f_hz": 2402682000.0
+   },
+   "cells": 219960,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": true,
+   "scaling_law_ok": null,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 23.9452,
+    "polished": false,
+    "cell_over_length_pct": 2.506,
+    "expected_shift_pct": [
+     0.501,
+     1.253
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2463802637,
+     2482231093
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.5-1.3 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "capacitor",
+    "value": 3.0350619647919564e-12,
+    "unit": "F",
+    "x_ohm": 21.4759,
+    "note": "3.04 pF in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [
+      [
+       2400000000.0,
+       2483500000.0
+      ]
+     ],
+     "uncovered_spans_hz": [],
+     "min_db": -31.9,
+     "f_min_hz": 2461284000.0,
+     "edges_at_bar_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bandwidth_at_bar_hz": 83500000.0,
+     "covered": true,
+     "covered_frac": 1.0,
+     "worst_db": -13.69,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -23.27
+   }
+  },
+  {
+   "knob": "feed_frac",
+   "value": 0.3,
+   "height_mm": 5.0,
+   "feed_frac": 0.3,
+   "wall_s": 103,
+   "ok": true,
+   "solves": 3,
+   "converged": true,
+   "stop_reason": "on frequency",
+   "arm_mm": 21.4355,
+   "f_res_hz": 2539420000.0,
+   "detuning_pct": 4.0,
+   "f_res_from": "s11_minimum",
+   "s11_at_f0_db": -8.7,
+   "s11_min_db": -10.19,
+   "z_at_f0_ohm": [
+    30.62,
+    24.05
+   ],
+   "r_at_res_ohm": 60.602,
+   "x_at_res_ohm": 34.1916,
+   "bw_10db_hz": 58602000.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [],
+    "uncovered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "min_db": -9.64,
+    "f_min_hz": 2480818000.0,
+    "edges_at_bar_hz": null,
+    "bandwidth_at_bar_hz": null,
+    "covered": false,
+    "covered_frac": 0.0,
+    "worst_db": -7.58,
+    "worst_f_hz": 2402682000.0
+   },
+   "cells": 212940,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": false,
+   "scaling_law_ok": false,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 26.4355,
+    "polished": false,
+    "cell_over_length_pct": 2.27,
+    "expected_shift_pct": [
+     0.454,
+     1.135
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2550947317,
+     2568238294
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.5-1.1 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "capacitor",
+    "value": 2.710722889924334e-12,
+    "unit": "F",
+    "x_ohm": 24.0455,
+    "note": "2.71 pF in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [
+      [
+       2417435351.9078794,
+       2483500000.0
+      ]
+     ],
+     "uncovered_spans_hz": [
+      [
+       2400000000.0,
+       2417435351.9078794
+      ]
+     ],
+     "min_db": -17.78,
+     "f_min_hz": 2480818000.0,
+     "edges_at_bar_hz": [
+      2417435351.9078794,
+      2483500000.0
+     ],
+     "bandwidth_at_bar_hz": 66064648.09212065,
+     "covered": false,
+     "covered_frac": 0.7912,
+     "worst_db": -8.82,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -12.38
+   }
+  },
+  {
+   "knob": "feed_frac",
+   "value": 0.35,
+   "height_mm": 5.0,
+   "feed_frac": 0.35,
+   "wall_s": 148,
+   "ok": true,
+   "solves": 3,
+   "converged": false,
+   "stop_reason": "max_iter budget spent",
+   "arm_mm": 23.5427,
+   "f_res_hz": 2519886000.0,
+   "detuning_pct": 3.2,
+   "f_res_from": "s11_minimum",
+   "s11_at_f0_db": -7.18,
+   "s11_min_db": -7.78,
+   "z_at_f0_ohm": [
+    33.03,
+    35.74
+   ],
+   "r_at_res_ohm": 60.94,
+   "x_at_res_ohm": 48.1246,
+   "bw_10db_hz": 0.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [],
+    "uncovered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "min_db": -7.61,
+    "f_min_hz": 2480818000.0,
+    "edges_at_bar_hz": null,
+    "bandwidth_at_bar_hz": null,
+    "covered": false,
+    "covered_frac": 0.0,
+    "worst_db": -6.53,
+    "worst_f_hz": 2402682000.0
+   },
+   "cells": 212940,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": false,
+   "scaling_law_ok": false,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 28.5427,
+    "polished": false,
+    "cell_over_length_pct": 2.102,
+    "expected_shift_pct": [
+     0.42,
+     1.051
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2530480174,
+     2546371434
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.4-1.1 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "capacitor",
+    "value": 1.823684914039696e-12,
+    "unit": "F",
+    "x_ohm": 35.7412,
+    "note": "1.82 pF in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [
+      [
+       2410710093.4992714,
+       2483500000.0
+      ]
+     ],
+     "uncovered_spans_hz": [
+      [
+       2400000000.0,
+       2410710093.4992714
+      ]
+     ],
+     "min_db": -20.05,
+     "f_min_hz": 2480818000.0,
+     "edges_at_bar_hz": [
+      2410710093.4992714,
+      2483500000.0
+     ],
+     "bandwidth_at_bar_hz": 72789906.5007286,
+     "covered": false,
+     "covered_frac": 0.8717,
+     "worst_db": -9.23,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -13.79
+   }
+  },
+  {
+   "knob": "feed_frac",
+   "value": 0.45,
+   "height_mm": 5.0,
+   "feed_frac": 0.45,
+   "wall_s": 94,
+   "ok": true,
+   "solves": 3,
+   "converged": true,
+   "stop_reason": "on frequency",
+   "arm_mm": 22.8063,
+   "f_res_hz": 2437745286.336416,
+   "detuning_pct": -0.16,
+   "f_res_from": "im_z_series_crossing",
+   "s11_at_f0_db": -3.15,
+   "s11_min_db": -15.9,
+   "z_at_f0_ohm": [
+    8.96,
+    0.3
+   ],
+   "r_at_res_ohm": 8.962,
+   "x_at_res_ohm": 0.2984,
+   "bw_10db_hz": 429748000.0,
+   "coverage": {
+    "band_hz": [
+     2400000000.0,
+     2483500000.0
+    ],
+    "bar_db": -10.0,
+    "declared": true,
+    "sweep_hz": [
+     1465050000.0,
+     3418450000.0
+    ],
+    "band_clipped_by_sweep": false,
+    "n_points_in_band": 9,
+    "covered_spans_hz": [],
+    "uncovered_spans_hz": [
+     [
+      2400000000.0,
+      2483500000.0
+     ]
+    ],
+    "min_db": -3.62,
+    "f_min_hz": 2480818000.0,
+    "edges_at_bar_hz": null,
+    "bandwidth_at_bar_hz": null,
+    "covered": false,
+    "covered_frac": 0.0,
+    "worst_db": -2.75,
+    "worst_f_hz": 2402682000.0
+   },
+   "cells": 210600,
+   "res_fine_mm": 0.6,
+   "engine_health": "decayed",
+   "control_passed": false,
+   "scaling_law_ok": true,
+   "mesh_bias": {
+    "res_fine_mm": 0.6,
+    "verdict_res_fine_mm": 0.3,
+    "length_mm": 27.8063,
+    "polished": false,
+    "cell_over_length_pct": 2.158,
+    "expected_shift_pct": [
+     0.432,
+     1.079
+    ],
+    "f_res_verdict_mesh_band_hz": [
+     2448265544,
+     2464045930
+    ],
+    "exceeds_tol": true,
+    "note": "measured on a 0.6 mm cell; the verdict mesh (0.3 mm) is expected to read 0.4-1.1 % higher, more than tol_pct=1 \u2014 'converged' is a coarse-rig statement; finish with polish_res_fine_mm (#2189)"
+   },
+   "series_cancel": {
+    "kind": "capacitor",
+    "value": 2.1843393850427474e-10,
+    "unit": "F",
+    "x_ohm": 0.2984,
+    "note": "218 pF in series",
+    "coverage_after": {
+     "band_hz": [
+      2400000000.0,
+      2483500000.0
+     ],
+     "bar_db": -10.0,
+     "declared": true,
+     "sweep_hz": [
+      1465050000.0,
+      3418450000.0
+     ],
+     "band_clipped_by_sweep": false,
+     "n_points_in_band": 9,
+     "covered_spans_hz": [],
+     "uncovered_spans_hz": [
+      [
+       2400000000.0,
+       2483500000.0
+      ]
+     ],
+     "min_db": -3.62,
+     "f_min_hz": 2480818000.0,
+     "edges_at_bar_hz": null,
+     "bandwidth_at_bar_hz": null,
+     "covered": false,
+     "covered_frac": 0.0,
+     "worst_db": -2.74,
+     "worst_f_hz": 2402682000.0
+    },
+    "s11_at_f0_after_db": -3.15
+   }
+  }
+ ],
+ "updated": "2026-10-26T20:21:03Z",
+ "finished": "2026-10-26T20:21:03Z"
+}

@@ -1,0 +1,259 @@
+{
+ "stage": "krt_finished",
+ "closed": [
+  "+3V0",
+  "+3V0_Display",
+  "+5V",
+  "+VDC",
+  "+VSYS",
+  "/MCU_Touch_Display_GDEY0213B74-T11/BOOT0",
+  "/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET",
+  "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_RX",
+  "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_TX",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWCLK",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWO",
+  "/charge_and_usb_pd/BQ25622_SW",
+  "BQ25622_CE",
+  "BQ25622_I2C_SCL",
+  "BQ25622_INT",
+  "BQ25622_PG",
+  "DISPLAY_DATA_CMD",
+  "DISPLAY_PWR_EN",
+  "DISPLAY_RESET",
+  "DISPLAY_SPI_CLK",
+  "DISPLAY_SPI_CS",
+  "DISPLAY_SPI_DATA",
+  "FT6336U_INT",
+  "FT6336U_RST",
+  "Net-(D4-K)",
+  "Net-(D5-K)",
+  "Net-(D6-K)",
+  "Net-(D7-K)",
+  "Net-(J1-CC1)",
+  "Net-(J1-CC2)",
+  "Net-(J1-D+-PadA6)",
+  "Net-(J1-D--PadA7)",
+  "Net-(J2-CC1)",
+  "Net-(J2-CC2)",
+  "Net-(J7-Pin_1)",
+  "Net-(R32-Pad1)",
+  "Net-(U1-PB2)",
+  "Net-(U1-PC13)",
+  "Net-(U2-EN)",
+  "Net-(U3-BTST)",
+  "Net-(U3-ILIM)",
+  "Net-(U3-PMID)",
+  "Net-(U3-REGN)",
+  "Net-(U3-TS_BIAS)",
+  "Net-(U5-REF)",
+  "Net-(U5-REF_RTN)",
+  "Net-(U6-DM1)",
+  "Net-(U6-DP1)",
+  "TPS25810_CC_POL",
+  "TPS25810_CHG_EN",
+  "TPS25810_CHG_HI_EN",
+  "TPS25810_UFP_N",
+  "TPS61235P_EN_N",
+  "TPS61235P_INACT",
+  "VBUS"
+ ],
+ "needs_placement": [],
+ "secs": 605.7,
+ "finish_unrouted": 13,
+ "finish_drc_errors_added_by_type": {
+  "hole_clearance": 18,
+  "starved_thermal": 2
+ },
+ "finished_unrouted": 51,
+ "fr_drc_errors_by_type": {
+  "starved_thermal": 14
+ },
+ "finished_drc_errors_by_type": {
+  "starved_thermal": 24
+ },
+ "errors_added_by_type": {
+  "starved_thermal": 10
+ },
+ "rolled_back_closures": [
+  {
+   "net": "+3V0",
+   "tracks": 5,
+   "vias": 1,
+   "restored": 3,
+   "errors": [
+    "hole_clearance"
+   ],
+   "at": [
+    [
+     156.0,
+     89.75
+    ]
+   ]
+  },
+  {
+   "net": "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_RX",
+   "tracks": 4,
+   "vias": 2,
+   "restored": 0,
+   "errors": [
+    "hole_clearance"
+   ],
+   "at": [
+    [
+     144.8,
+     94.725
+    ],
+    [
+     146.925,
+     96.35
+    ]
+   ]
+  },
+  {
+   "net": "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_RX",
+   "tracks": 8,
+   "vias": 2,
+   "restored": 0,
+   "errors": [
+    "hole_clearance"
+   ],
+   "at": [
+    [
+     136.5,
+     106.575
+    ],
+    [
+     138.075,
+     104.85
+    ]
+   ]
+  },
+  {
+   "net": "/MCU_Touch_Display_GDEY0213B74-T11/SWO",
+   "tracks": 8,
+   "vias": 1,
+   "restored": 0,
+   "errors": [
+    "hole_clearance"
+   ],
+   "at": [
+    [
+     148.95,
+     99.05
+    ]
+   ]
+  },
+  {
+   "net": "GND",
+   "tracks": 3,
+   "vias": 0,
+   "restored": 0,
+   "errors": [
+    "starved_thermal"
+   ],
+   "at": [
+    [
+     119.68,
+     87.18
+    ]
+   ]
+  },
+  {
+   "net": "GND",
+   "tracks": 1,
+   "vias": 1,
+   "restored": 0,
+   "errors": [
+    "hole_clearance"
+   ],
+   "at": [
+    [
+     123.35,
+     87.9
+    ]
+   ]
+  },
+  {
+   "net": "GND",
+   "tracks": 2,
+   "vias": 0,
+   "restored": 0,
+   "errors": [
+    "starved_thermal"
+   ],
+   "at": [
+    [
+     140.15,
+     93.049999
+    ]
+   ]
+  },
+  {
+   "net": "GND",
+   "tracks": 2,
+   "vias": 1,
+   "restored": 0,
+   "errors": [
+    "starved_thermal"
+   ],
+   "at": [
+    [
+     115.7,
+     103.88
+    ]
+   ]
+  },
+  {
+   "net": "TPS25810_CHG_HI_EN",
+   "tracks": 4,
+   "vias": 1,
+   "restored": 0,
+   "errors": [
+    "hole_clearance"
+   ],
+   "at": [
+    [
+     161.95,
+     101.7
+    ]
+   ]
+  },
+  {
+   "net": "TPS25810_LD_DET_N",
+   "tracks": 8,
+   "vias": 1,
+   "restored": 0,
+   "errors": [
+    "hole_clearance"
+   ],
+   "at": [
+    [
+     157.2,
+     89.8
+    ]
+   ]
+  },
+  {
+   "net": "VBUS",
+   "tracks": 2,
+   "vias": 0,
+   "restored": 0,
+   "errors": [
+    "hole_clearance"
+   ],
+   "at": [
+    [
+     161.5394,
+     91.725
+    ]
+   ]
+  }
+ ],
+ "rolled_back_nets": [
+  "GND"
+ ],
+ "rejected_reason": "finish routes more (114 -> 51 unconnected) but ADDS DRC errors {'starved_thermal': 10} against the board's own rules",
+ "adopted": false,
+ "fr_unconnected": 114
+}

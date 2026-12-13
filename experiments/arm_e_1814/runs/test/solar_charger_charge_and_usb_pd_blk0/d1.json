@@ -1,0 +1,30 @@
+{"draw": [
+ {"place": "U3", "relative_to": "J1", "side": "right", "gap_mm": 45.72, "align": "pin:J1.A4=U3.18", "mirror": "y", "override": true},
+ {"place": "U2", "relative_to": "U3", "side": "right", "gap_mm": 55.88, "align": "pin:U3.9=U2.3", "override": true},
+ {"place": "U8", "relative_to": "U2", "side": "left", "gap_mm": 15.24, "align": "pin:U2.7=U8.4", "override": true},
+ {"place": "J7", "relative_to": "U3", "side": "right", "gap_mm": 33.02, "align": "pin:U3.6=J7.1", "override": true},
+
+ {"anchor": "J1.A4", "override": true, "chain": [{"gap_mm": 25.4}, {"shunt_down": "C1"}, {"to": "U3.18"}]},
+ {"anchor": "J1.A5", "override": true, "chain": [{"gap_mm": 15.24}, {"shunt_down": "R15"}]},
+ {"anchor": "J1.B5", "override": true, "chain": [{"gap_mm": 7.62}, {"shunt_down": "R14"}]},
+
+ {"anchor": "U3.17", "override": true, "chain": [{"gap_mm": 17.78}, {"shunt_down": "C2"}, {"gap_mm": 6.35}, {"shunt_down": "C3"}]},
+ {"anchor": "U3.16", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "L1"}]},
+ {"anchor": "U3.14", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "R8"}]},
+ {"anchor": "U3.11", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "R5"}]},
+ {"anchor": "U3.10", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "R7"}]},
+
+ {"anchor": "U3.1", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "C4"}, {"label": true}]},
+ {"anchor": "U3.2", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "C5"}]},
+ {"anchor": "U3.3", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "R9"}]},
+ {"anchor": "U3.4", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "R1"}]},
+ {"anchor": "U3.5", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "R2"}, {"label": true}]},
+ {"anchor": "U3.7", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "R11"}]},
+ {"anchor": "U3.9", "override": true, "chain": [{"gap_mm": 5.08}, {"shunt_down": "C7"}, {"shunt_down": "C8"}, {"shunt_down": "C9"}, {"shunt_down": "C10"}]},
+ {"anchor": "J7.1", "override": true, "chain": [{"gap_mm": 2.54}, {"shunt_down": "R3"}, {"to": "U3.6"}]},
+
+ {"anchor": "U2.2", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "L2"}]},
+ {"anchor": "U2.9", "override": true, "chain": [{"gap_mm": 7.62}, {"shunt_down": "C13"}, {"gap_mm": 6.35}, {"shunt_down": "C14"}, {"gap_mm": 6.35}, {"shunt_down": "C15"}]},
+ {"anchor": "U2.8", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "R16"}]},
+ {"anchor": "U8.2", "override": true, "chain": [{"gap_mm": 2.54}, {"series": "R28"}]}
+]}

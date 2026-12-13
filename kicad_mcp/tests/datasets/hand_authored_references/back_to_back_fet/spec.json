@@ -1,0 +1,42 @@
+{
+  "_comment": "Back-to-back FET load switch (reverse-current / reverse-polarity protect): TWO same-channel N-MOSFETs in SERIES with their body diodes OPPOSING, sharing a COMMON SOURCE node (CSRC) in the middle, their two OUTER drains facing out to the input rail VIN (Q1) and the output/load VOUT (Q2), and their GATES TIED to one control net CTRL (biased by the Rpu VIN->CTRL / Rpd CTRL->GND divider). Current passes through BOTH FETs in series along one path; the opposing intrinsic body diodes are the whole point (one blocks forward leak when off, the other blocks reverse current) (research note design/greenfield/motif_library/research/bjt_mosfet_stages.md motif #9). DEFINING fingerprint = (a) two SAME-CHANNEL FETs whose SOURCE nets are the SAME net (common source) [or drains common] AND (b) gates tied to a common control net. SEPARATORS: vs push-pull (motif #8, OPPOSITE polarity, shared output to a load) and vs current mirror (motif #6, bases tied + diode-connect, SEPARATE current paths). Real symbols (NOT Conn_01x03): Device:Q_NMOS with LETTER pads G/S/D -- terminals by NET ROLE (sources tied=CSRC, drains outer=VIN/VOUT, gates tied=CTRL), never by pad string. GND/VIN left to the power-symbol router (never claimed in handled_nets, per decoupler.py); internal nodes CSRC/CTRL/VOUT owned+wired. Drawn as two FETs mirror-imaged, sources meeting mid-bottom, gates tied below to CTRL.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "Q1", "value": "DMN3404",
+      "symbol": "Device:Q_NMOS", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "switch", "sheet": "main",
+      "at_mm": [110.0, 100.0],
+      "purpose": "Input-side NMOS. Terminals by net role: drain->VIN (input rail), source->CSRC (common-source node shared with Q2), gate->CTRL (tied). Its body diode opposes Q2's. Pads G/S/D." },
+
+    { "ref": "Q2", "value": "DMN3404",
+      "symbol": "Device:Q_NMOS", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "switch", "sheet": "main",
+      "at_mm": [130.0, 100.0],
+      "purpose": "Output-side NMOS, mirror twin of Q1. Drain->VOUT (load), source->CSRC (common source, tied to Q1), gate->CTRL (tied). Body diode opposes Q1's -> reverse-current block." },
+
+    { "ref": "Rpu", "value": "100k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "switch", "sheet": "main",
+      "at_mm": [96.0, 92.0], "rotation_deg": 0.0,
+      "purpose": "Gate pull-up: VIN -> Rpu -> CTRL (turns the switch ON by default)." },
+
+    { "ref": "Rpd", "value": "10k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "switch", "sheet": "main",
+      "at_mm": [96.0, 112.0], "rotation_deg": 0.0,
+      "purpose": "Gate bias/pull-down: CTRL -> Rpd -> GND (sets the divider that biases the tied gates)." },
+
+    { "ref": "Rload", "value": "50",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "switch", "sheet": "main",
+      "at_mm": [144.0, 108.0], "rotation_deg": 0.0,
+      "purpose": "Output load the switched current flows through: VOUT -> Rload -> GND." }
+  ],
+  "nets": [
+    { "name": "VIN",  "nodes": [["Q1", "D"], ["Rpu", "1"]] },
+    { "name": "VOUT", "nodes": [["Q2", "D"], ["Rload", "1"]] },
+    { "name": "CSRC", "nodes": [["Q1", "S"], ["Q2", "S"]] },
+    { "name": "CTRL", "nodes": [["Q1", "G"], ["Q2", "G"], ["Rpu", "2"], ["Rpd", "1"]] },
+    { "name": "GND",  "nodes": [["Rpd", "2"], ["Rload", "2"]] }
+  ]
+}

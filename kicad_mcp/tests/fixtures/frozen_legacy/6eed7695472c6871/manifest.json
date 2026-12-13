@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "wide_bus_across_4_chips",
+ "spec": "datasets/dense_corpus/wide_bus_across_4_chips.spec.json",
+ "spec_sha256": "75db37c1049d40d83c1ded408349ef6cdb23aa0fb0ad0a8d1e7c07831b3a3514"
+}

@@ -1,0 +1,413 @@
+{
+  "ok": true,
+  "error": null,
+  "model": "claude-opus-5-5",
+  "changed_fields": [],
+  "claimed_changes": [],
+  "notes": "All values confirmed against PW0020A package outline (page 14) and example board layout (page 15): pad 1.5 x 0.45 mm, 18X 0.65 mm pitch (pin centres at \u00b12.925 mm), row centre spacing 5.8 mm (\u00b12.9 mm), R0.05 corners, body 4.3-4.5 x 6.4-6.6 mm. Height left null since only 1.2 mm max is given.",
+  "input_tokens": 38609,
+  "output_tokens": 2277,
+  "cache_read_tokens": 5128,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 17.72,
+  "extraction": {
+    "part_number": "SN74LVC245APWR",
+    "package_family": "TSSOP-20",
+    "pin_count": 20,
+    "body_mm": {
+      "width": 4.4,
+      "length": 6.5,
+      "height": null
+    },
+    "pitch_mm": 0.65,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          -2.9,
+          -2.925
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          -2.9,
+          -2.275
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          -2.9,
+          -1.625
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "4",
+        "position_mm": [
+          -2.9,
+          -0.975
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "5",
+        "position_mm": [
+          -2.9,
+          -0.325
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "6",
+        "position_mm": [
+          -2.9,
+          0.325
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "7",
+        "position_mm": [
+          -2.9,
+          0.975
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "8",
+        "position_mm": [
+          -2.9,
+          1.625
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "9",
+        "position_mm": [
+          -2.9,
+          2.275
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "10",
+        "position_mm": [
+          -2.9,
+          2.925
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "11",
+        "position_mm": [
+          2.9,
+          2.925
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "12",
+        "position_mm": [
+          2.9,
+          2.275
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "13",
+        "position_mm": [
+          2.9,
+          1.625
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "14",
+        "position_mm": [
+          2.9,
+          0.975
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "15",
+        "position_mm": [
+          2.9,
+          0.325
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "16",
+        "position_mm": [
+          2.9,
+          -0.325
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "17",
+        "position_mm": [
+          2.9,
+          -0.975
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "18",
+        "position_mm": [
+          2.9,
+          -1.625
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "19",
+        "position_mm": [
+          2.9,
+          -2.275
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      },
+      {
+        "number": "20",
+        "position_mm": [
+          2.9,
+          -2.925
+        ],
+        "size_mm": [
+          1.5,
+          0.45
+        ],
+        "shape": "roundrect",
+        "drill_mm": null
+      }
+    ],
+    "exposed_pad": null,
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "DIR",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": "A1",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "3",
+        "name": "A2",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "4",
+        "name": "A3",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "5",
+        "name": "A4",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "6",
+        "name": "A5",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "7",
+        "name": "A6",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "8",
+        "name": "A7",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "9",
+        "name": "A8",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "10",
+        "name": "GND",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "11",
+        "name": "B8",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "12",
+        "name": "B7",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "13",
+        "name": "B6",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "14",
+        "name": "B5",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "15",
+        "name": "B4",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "16",
+        "name": "B3",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "17",
+        "name": "B2",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "18",
+        "name": "B1",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "19",
+        "name": "OE",
+        "function": "enable",
+        "confidence": "high"
+      },
+      {
+        "number": "20",
+        "name": "VCC",
+        "function": "power_in",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 15,
+    "overall_confidence": "high",
+    "notes": "PW0020A TSSOP-20 land pattern: 20x pads 1.5 x 0.45 mm, 0.65 mm pitch, 5.8 mm row-to-row pad center spacing, R0.05 corners. Body 4.4 x 6.5 mm nominal (4.3-4.5 x 6.4-6.6), 1.2 mm max height. OE is active-low output enable."
+  }
+}

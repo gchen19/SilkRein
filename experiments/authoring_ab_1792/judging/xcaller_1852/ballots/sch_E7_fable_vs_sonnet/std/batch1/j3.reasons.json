@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "LEFT has rotated GPIO net labels lying across many other GPIO wires near J3 plus several overlapping USB labels (U4, R1, R4/R5), while RIGHT wires QSPI and GPIO directly with mostly readable labels and clearer block layout despite a few minor overlaps (+3V3 stack, U4 USB text).",
+ "b1_pair_02": "The two drawings appear pixel-for-pixel identical in placement, labelling, and wiring, with the same text overlaps (e.g. USB_CONN_DP/U4 area, IOVDD/+3V3) in both.",
+ "b1_pair_03": "The two drawings are essentially identical in placement, labelling and routing with no discernible difference in connectivity clarity, text legibility, or organisation.",
+ "b1_pair_04": "LEFT has extremely long diagonal wires criss-crossing the entire page between scattered op-amp/filter parts and the MCU, creating ambiguous crossings and a huge sprawl; RIGHT keeps functional blocks (USB, RP2040, op-amp channels, ADC, power) compact and locally wired.",
+ "b1_pair_05": "RIGHT has many more severe text overlaps (BAT54S over diode bodies, R2/100nF/FB1 crammed over C1, ADC labels over R4/R8 values, R18/R19/R20 pull-ups colliding with U1E) and scatters the channels across a huge sparse area; LEFT has a few cramped labels but is more compact, legible and logically grouped.",
+ "b1_pair_06": "The two drawings appear identical in placement, labeling, and wiring (same overlaps near R16/ADC labels and the misplaced 4.7k value by C10 in both), with no discernible difference in connectivity clarity or organisation."
+}

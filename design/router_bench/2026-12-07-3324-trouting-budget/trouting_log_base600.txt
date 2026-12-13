@@ -1,0 +1,18 @@
+argv: ['~/tmp/silkroute_trouting_psy8ujh4/pre.kicad_pcb', '-o', '~/tmp/silkroute_trouting_psy8ujh4/pre.trouting.kicad_pcb', '--keep-tracks', '--no-suggest', '--plane-cost', '1000', '--jobs', '4', '--tries', '4', '--max-minutes', '8']
+    0.1 reading pre.kicad_pcb
+    0.3   dumped 4 copper layers, 115 footprints, 416 pads, 109 nets, 0 tracks, 0 vias
+    3.0 board read: 1403 x 563 cells x 4 layers, 88 nets to join (1.1s)
+  484.3   setup via  6.0, plane 1000.0:  0 unrouted, 340 vias,   1768 mm  (6 rounds, 481s, out of time)
+  515.5   setup via  8.0, plane 1000.0:  0 unrouted, 333 vias,   1827 mm  (5 rounds, 512s, out of time)
+  530.4   setup via 10.0, plane 1000.0:  0 unrouted, 311 vias,   1744 mm  (6 rounds, 527s, out of time)
+  541.2   setup via 11.0, plane 1000.0:  0 unrouted, 319 vias,   1790 mm  (5 rounds, 538s, out of time)
+  541.2 best: via cost 10.0, plane cost 1000.0
+  543.7   applied 1932 tracks, 311 vias -> ~/tmp/trouting-fm4dtd_k/out.kicad_pcb
+  546.6 wrote ~/tmp/silkroute_trouting_psy8ujh4/pre.trouting.kicad_pcb  (546s)
+  546.6 
+  546.6 all connections routed
+  546.6 KiCad DRC: 0 unconnected pads (was 293)
+  546.6   new: 2 x hole_to_hole
+  546.6   new: 5 x isolated_copper
+  546.6   new: 1 x track_dangling
+  546.6 EXIT 0

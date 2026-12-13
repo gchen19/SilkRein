@@ -1,0 +1,664 @@
+{
+ "rp2040_flash_gpio": {
+  "ok": true,
+  "s": 98.1,
+  "netlist_ok": true,
+  "np_checked": true,
+  "merged": [],
+  "split": [],
+  "lever": {
+   "flash_debug_p1": "selected",
+   "flash_debug_p2": "selected",
+   "flash_debug_p3": "selected",
+   "gpio_headers": "selected"
+  },
+  "warnings": [
+   "12 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U2, J2, J3, J4, SW1, SW2, D1, R6, R7, R8, R9, C17.",
+   "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen ro",
+   "decouplers_far: 1 decoupler(s) landed more than 3 mm from the pin they decouple: C17->U2.8 3.4 mm"
+  ],
+  "auto_split": {
+   "applied": true,
+   "skipped_reason": null,
+   "split_report": {
+    "flash_debug": [
+     "flash_debug_p1",
+     "flash_debug_p2",
+     "flash_debug_p3"
+    ],
+    "gpio_headers": [
+     "gpio_headers"
+    ]
+   },
+   "pages": [
+    {
+     "sheet": "flash_debug_p1",
+     "from": "flash_debug",
+     "part_count": 5,
+     "refs": [
+      "C17",
+      "R6",
+      "R7",
+      "SW1",
+      "U2"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p2",
+     "from": "flash_debug",
+     "part_count": 4,
+     "refs": [
+      "D1",
+      "R8",
+      "R9",
+      "SW2"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p3",
+     "from": "flash_debug",
+     "part_count": 1,
+     "refs": [
+      "J2"
+     ]
+    },
+    {
+     "sheet": "gpio_headers",
+     "from": "gpio_headers",
+     "part_count": 2,
+     "refs": [
+      "J3",
+      "J4"
+     ]
+    }
+   ],
+   "warnings": [],
+   "density": {
+    "signal": "label_collisions",
+    "lens": "eyeball",
+    "threshold": 6,
+    "probe_seconds": 72.5,
+    "sheets": {
+     "flash_debug": {
+      "label_collisions": 15,
+      "kinds": {
+       "label_inside_body": 2,
+       "label_on_connector_strip": 1,
+       "label_over_annotation": 5,
+       "label_over_pin_text": 4,
+       "label_struck_by_own_wire": 1,
+       "wire_across_label_flag": 2
+      },
+      "decision": "split",
+      "planner_pages": [
+       "flash_debug_p1",
+       "flash_debug_p2",
+       "flash_debug_p3"
+      ]
+     }
+    }
+   }
+  },
+  "sheets": {
+   "flash_debug_p1": {
+    "paper": "A4",
+    "symbols": 5,
+    "production": {
+     "lex": [
+      0,
+      0,
+      7,
+      4
+     ],
+     "kinds": {
+      "soft:wire_over_pin_text": 2,
+      "soft:label_over_pin_text": 5,
+      "cosmetic:sub_threshold_graze": 3,
+      "cosmetic:same_net_power_symbol_overlap": 1
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      0,
+      3,
+      4
+     ],
+     "kinds": {
+      "soft:wire_leaves_subsystem_frame": 1,
+      "soft:wire_detour": 1,
+      "soft:label_crossed_by_foreign_wire": 1,
+      "cosmetic:sub_threshold_graze": 3,
+      "cosmetic:same_net_power_symbol_overlap": 1
+     }
+    }
+   },
+   "flash_debug_p2": {
+    "paper": "A4",
+    "symbols": 4,
+    "production": {
+     "lex": [
+      0,
+      1,
+      0,
+      1
+     ],
+     "kinds": {
+      "hard:label_over_annotation": 1,
+      "cosmetic:structural_pin_label": 1
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      2,
+      0,
+      1
+     ],
+     "kinds": {
+      "hard:label_over_annotation": 1,
+      "hard:label_struck_by_own_wire": 1,
+      "cosmetic:structural_pin_label": 1
+     }
+    }
+   },
+   "flash_debug_p3": {
+    "paper": "A4",
+    "symbols": 1,
+    "production": {
+     "lex": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": {}
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": {}
+    }
+   },
+   "gpio_headers": {
+    "paper": "A4",
+    "symbols": 2,
+    "production": {
+     "lex": [
+      0,
+      2,
+      0,
+      1
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 2,
+      "cosmetic:sub_threshold_graze": 1
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      8,
+      3,
+      1
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 2,
+      "hard:label_over_pin_text": 2,
+      "hard:wire_through_own_power_body": 2,
+      "hard:label_struck_by_own_wire": 2,
+      "soft:wire_over_pin_text": 2,
+      "soft:wire_leaves_subsystem_frame": 1,
+      "cosmetic:sub_threshold_graze": 1
+     }
+    }
+   }
+  },
+  "error": null
+ },
+ "rp2040_min": {
+  "ok": true,
+  "s": 377.8,
+  "netlist_ok": true,
+  "np_checked": true,
+  "merged": [],
+  "split": [],
+  "lever": {
+   "flash_debug_p1": "selected",
+   "flash_debug_p2": "selected",
+   "flash_debug_p3": "selected",
+   "gpio_headers": "selected",
+   "mcu": "budget_exhausted",
+   "usb_power_p1": "selected",
+   "usb_power_p2": "selected",
+   "usb_power_p3": "selected"
+  },
+  "warnings": [
+   "40 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U1, U2, U3, U4, Y1, J1, J2, J3, J4, SW1, SW2, D1, ",
+   "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen ro",
+   "decouplers_far: 15 decoupler(s) landed more than 3 mm from the pin they decouple: C4->U3.2 15.8 mm, C17->U2.8 13.1 mm, C12->U1.50 11.0 mm, C11->U1.23 10.1 mm, C",
+   "net class 'DiffPair_USB' was below the fab floor (fab profile jlcpcb_2layer) and was clamped: via_drill 0.2 -> 0.3 mm (min via drill / through hole); via_diamet",
+   "net class 'HighCurrent_Power' cannot leave J1's pads A4, A9, B4, B9 at class geometry (clearance 0.2 mm > half the 0.2 mm pad gap); route a neck-down there or t",
+   "net class 'HighCurrent_Power' cannot leave U4's pads 5 at class geometry (clearance 0.2 mm > half the 0.35 mm pad gap); route a neck-down there or tighten the c",
+   "net class 'Ground' cannot leave J1's pads A1, A12, B1, B12 at class geometry (clearance 0.15 mm > half the 0.2 mm pad gap); route a neck-down there or tighten t",
+   "net class 'Ground' cannot leave U1's pads 19 at class geometry (track 0.4 mm > pad 0.2 mm; clearance 0.15 mm > half the 0.2 mm pad gap); route a neck-down there"
+  ],
+  "auto_split": {
+   "applied": true,
+   "skipped_reason": null,
+   "split_report": {
+    "mcu": [
+     "mcu"
+    ],
+    "flash_debug": [
+     "flash_debug_p1",
+     "flash_debug_p2",
+     "flash_debug_p3"
+    ],
+    "usb_power": [
+     "usb_power_p1",
+     "usb_power_p2",
+     "usb_power_p3"
+    ],
+    "gpio_headers": [
+     "gpio_headers"
+    ]
+   },
+   "pages": [
+    {
+     "sheet": "flash_debug_p1",
+     "from": "flash_debug",
+     "part_count": 5,
+     "refs": [
+      "C17",
+      "R6",
+      "R7",
+      "SW1",
+      "U2"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p2",
+     "from": "flash_debug",
+     "part_count": 4,
+     "refs": [
+      "D1",
+      "R8",
+      "R9",
+      "SW2"
+     ]
+    },
+    {
+     "sheet": "flash_debug_p3",
+     "from": "flash_debug",
+     "part_count": 1,
+     "refs": [
+      "J2"
+     ]
+    },
+    {
+     "sheet": "usb_power_p1",
+     "from": "usb_power",
+     "part_count": 6,
+     "refs": [
+      "J1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "U4"
+     ]
+    },
+    {
+     "sheet": "usb_power_p2",
+     "from": "usb_power",
+     "part_count": 3,
+     "refs": [
+      "C3",
+      "C4",
+      "U3"
+     ]
+    },
+    {
+     "sheet": "usb_power_p3",
+     "from": "usb_power",
+     "part_count": 2,
+     "refs": [
+      "D2",
+      "R10"
+     ]
+    },
+    {
+     "sheet": "gpio_headers",
+     "from": "gpio_headers",
+     "part_count": 2,
+     "refs": [
+      "J3",
+      "J4"
+     ]
+    },
+    {
+     "sheet": "mcu",
+     "from": "mcu",
+     "part_count": 17,
+     "refs": [
+      "C1",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16",
+      "C2",
+      "C5",
+      "C6",
+      "C7",
+      "C8",
+      "C9",
+      "R1",
+      "U1",
+      "Y1"
+     ]
+    }
+   ],
+   "warnings": [],
+   "density": {
+    "signal": "label_collisions",
+    "lens": "eyeball",
+    "threshold": 6,
+    "probe_seconds": 309.0,
+    "sheets": {
+     "flash_debug": {
+      "label_collisions": 17,
+      "kinds": {
+       "label_inside_body": 3,
+       "label_on_connector_strip": 1,
+       "label_over_annotation": 5,
+       "label_over_pin_text": 4,
+       "label_struck_by_own_wire": 2,
+       "wire_across_label_flag": 2
+      },
+      "decision": "split",
+      "planner_pages": [
+       "flash_debug_p1",
+       "flash_debug_p2",
+       "flash_debug_p3"
+      ]
+     },
+     "mcu": {
+      "label_collisions": 1,
+      "kinds": {
+       "label_over_pin_text": 1
+      },
+      "decision": "kept_whole",
+      "planner_pages": [
+       "mcu_p1",
+       "mcu_p2"
+      ]
+     },
+     "usb_power": {
+      "label_collisions": 12,
+      "kinds": {
+       "label_crossed_by_foreign_wire": 9,
+       "label_over_annotation": 1,
+       "label_over_pin_text": 1,
+       "same_net_label_overlap": 1
+      },
+      "decision": "split",
+      "planner_pages": [
+       "usb_power_p1",
+       "usb_power_p2",
+       "usb_power_p3"
+      ]
+     }
+    }
+   }
+  },
+  "sheets": {
+   "flash_debug_p1": {
+    "paper": "A4",
+    "symbols": 5,
+    "production": {
+     "lex": [
+      0,
+      0,
+      8,
+      3
+     ],
+     "kinds": {
+      "soft:label_over_annotation": 1,
+      "soft:wire_over_pin_text": 2,
+      "soft:label_over_pin_text": 5,
+      "cosmetic:sub_threshold_graze": 2,
+      "cosmetic:same_net_power_symbol_overlap": 1
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      0,
+      4,
+      3
+     ],
+     "kinds": {
+      "soft:label_over_annotation": 1,
+      "soft:wire_leaves_subsystem_frame": 1,
+      "soft:wire_detour": 1,
+      "soft:wire_across_label_flag": 1,
+      "cosmetic:sub_threshold_graze": 2,
+      "cosmetic:same_net_power_symbol_overlap": 1
+     }
+    }
+   },
+   "flash_debug_p2": {
+    "paper": "A4",
+    "symbols": 4,
+    "production": {
+     "lex": [
+      0,
+      1,
+      0,
+      1
+     ],
+     "kinds": {
+      "hard:label_over_annotation": 1,
+      "cosmetic:structural_pin_label": 1
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      2,
+      0,
+      1
+     ],
+     "kinds": {
+      "hard:label_over_annotation": 1,
+      "hard:label_struck_by_own_wire": 1,
+      "cosmetic:structural_pin_label": 1
+     }
+    }
+   },
+   "flash_debug_p3": {
+    "paper": "A4",
+    "symbols": 1,
+    "production": {
+     "lex": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "kinds": {
+      "lethal:power_glyph_on_label": 1
+     }
+    },
+    "eyeball": {
+     "lex": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "kinds": {
+      "lethal:power_glyph_on_label": 1
+     }
+    }
+   },
+   "gpio_headers": {
+    "paper": "A4",
+    "symbols": 2,
+    "production": {
+     "lex": [
+      0,
+      2,
+      0,
+      2
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 2,
+      "cosmetic:sub_threshold_graze": 2
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      8,
+      4,
+      2
+     ],
+     "kinds": {
+      "hard:label_on_connector_strip": 2,
+      "hard:label_over_pin_text": 2,
+      "hard:wire_through_own_power_body": 2,
+      "hard:label_struck_by_own_wire": 2,
+      "soft:wire_over_pin_text": 2,
+      "soft:wire_leaves_subsystem_frame": 1,
+      "soft:wire_detour": 1,
+      "cosmetic:sub_threshold_graze": 2
+     }
+    }
+   },
+   "mcu": {
+    "paper": "A4",
+    "symbols": 17,
+    "production": {
+     "lex": [
+      0,
+      0,
+      51,
+      7
+     ],
+     "kinds": {
+      "soft:label_over_pin_text": 46,
+      "soft:wire_over_pin_text": 5,
+      "cosmetic:sub_threshold_graze": 7
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      2,
+      2,
+      9
+     ],
+     "kinds": {
+      "hard:label_over_pin_text": 1,
+      "hard:power_glyph_into_own_pin": 1,
+      "soft:pin_text_over_pin_text": 1,
+      "soft:wire_over_pin_text": 1,
+      "cosmetic:sub_threshold_graze": 9
+     }
+    }
+   },
+   "usb_power_p1": {
+    "paper": "A4",
+    "symbols": 6,
+    "production": {
+     "lex": [
+      0,
+      0,
+      9,
+      10
+     ],
+     "kinds": {
+      "soft:label_over_pin_text": 5,
+      "soft:wire_over_pin_text": 4,
+      "cosmetic:sub_threshold_graze": 10
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      0,
+      9,
+      10
+     ],
+     "kinds": {
+      "soft:label_crossed_by_foreign_wire": 9,
+      "cosmetic:sub_threshold_graze": 10
+     }
+    }
+   },
+   "usb_power_p2": {
+    "paper": "A4",
+    "symbols": 3,
+    "production": {
+     "lex": [
+      0,
+      0,
+      3,
+      2
+     ],
+     "kinds": {
+      "soft:wire_over_pin_text": 3,
+      "cosmetic:sub_threshold_graze": 2
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      0,
+      0,
+      2
+     ],
+     "kinds": {
+      "cosmetic:sub_threshold_graze": 2
+     }
+    }
+   },
+   "usb_power_p3": {
+    "paper": "A4",
+    "symbols": 2,
+    "production": {
+     "lex": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "kinds": {
+      "cosmetic:structural_pin_label": 1
+     }
+    },
+    "eyeball": {
+     "lex": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "kinds": {
+      "cosmetic:structural_pin_label": 1
+     }
+    }
+   }
+  },
+  "error": null
+ }
+}

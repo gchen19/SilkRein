@@ -1,0 +1,9 @@
+candidates/
+data/netlists/
+emits/
+*.log
+data/svg_cache/
+emits_*/
+data/judge_*/sheets/
+data/judge_*/b*/*.png
+emits_R/

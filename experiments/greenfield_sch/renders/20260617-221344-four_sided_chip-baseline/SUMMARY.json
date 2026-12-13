@@ -1,0 +1,46 @@
+{
+  "gold": {
+    "name": "gold",
+    "lex": [
+      0,
+      0,
+      54,
+      1
+    ],
+    "defects": {
+      "soft:wire_over_pin_text": 10,
+      "soft:pin_text_over_pin_text": 44,
+      "cosmetic:sub_threshold_graze": 1
+    },
+    "n_defects": 55,
+    "png": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-221344-four_sided_chip-baseline/gold.png",
+    "render_ok": true,
+    "sch": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-221344-four_sided_chip-baseline/gold.kicad_sch"
+  },
+  "sch_gd": {
+    "name": "sch_gd",
+    "lex": [
+      0,
+      4,
+      28,
+      7
+    ],
+    "defects": {
+      "hard:wire_through_own_power_body": 4,
+      "soft:annotation_over_annotation": 1,
+      "soft:pin_text_over_pin_text": 16,
+      "soft:wire_over_pin_text": 10,
+      "soft:inter_net_label_overlap": 1,
+      "cosmetic:sub_threshold_graze": 5,
+      "cosmetic:structural_pin_label": 1,
+      "cosmetic:same_net_power_symbol_overlap": 1
+    },
+    "n_defects": 39,
+    "png": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-221344-four_sided_chip-baseline/sch_gd.png",
+    "render_ok": true,
+    "sch": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-221344-four_sided_chip-baseline/sch_gd.kicad_sch",
+    "combo": {
+      "port_labels": true
+    }
+  }
+}

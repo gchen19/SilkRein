@@ -1,0 +1,388 @@
+diff --git a/experiments/build_latency_3447/orient_repeats.py b/experiments/build_latency_3447/orient_repeats.py
+new file mode 100644
+index 000000000..a7d497211
+--- /dev/null
++++ b/experiments/build_latency_3447/orient_repeats.py
+@@ -0,0 +1,151 @@
++"""#3447 item 5 — does the orient gate build the same thing twice?
++
++Replays a #3260 case (``../build_latency_3260/cases/<id>.json``) in one process,
++like ``replay.py``, and records every real sch_gd pipeline pass — every call of
++``glue_stages_frame._stage_prepare``, which a pass served from ``build_memo`` never
++reaches — with its identity: ``build_memo.build_key(spec, opts)``, the canonical
++spec and every resolved keyword, ``_orient_overrides`` included. Beside it, the
++stack of the callers that matter (lever selection, the rescue ladder, the ship
++rebuild, the ship guard, the orient gate) and which kind of pass it was inside the
++gate (``baseline`` / ``full`` / ``trial``).
++
++A key seen before IN THE SAME PROCESS is a repeat: the pipeline is a pure function
++of that key (``build_memo``'s contract, #1062 / #1658), so its result was already
++known. Reports per build: passes, distinct keys, repeats, and the repeats split by
++gate role and by caller.
++
++    PYTHONPATH=... python orient_repeats.py CASE --out results/repeats_<label>
++"""
++from __future__ import annotations
++
++import argparse
++import functools
++import hashlib
++import json
++import os
++import shutil
++import sys
++import tempfile
++import time
++from collections import Counter
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, os.path.join(HERE, "..", "build_latency_3260"))
++from replay import _rebind  # noqa: E402
++
++_SCH_GD = "silkroute.schematic.authoring.sch_gd"
++_CALLERS = {
++    f"{_SCH_GD}.registry_select": ("select_lever_combo_registry",),
++    f"{_SCH_GD}.registry_rescue": ("rescue_levers",),
++    f"{_SCH_GD}.selection": ("ship_build",),
++    f"{_SCH_GD}.ship_lethal_guard": ("guard_ship",),
++    f"{_SCH_GD}.glue": ("_gate_connection_aware_orient",),
++}
++
++
++class Recorder:
++    def __init__(self) -> None:
++        self.stack: list[str] = []
++        self.passes: list[dict] = []
++
++    def caller(self, name, fn):
++        @functools.wraps(fn)
++        def wrapper(*a, **k):
++            self.stack.append(name)
++            try:
++                return fn(*a, **k)
++            finally:
++                self.stack.pop()
++        return wrapper
++
++    def prepare(self, fn):
++        from silkroute.schematic.authoring.sch_gd import build_memo
++
++        @functools.wraps(fn)
++        def wrapper(opts, *a, **k):
++            spec = k.get("spec")
++            key = build_memo.build_key(spec, opts) if spec is not None else None
++            digest = (hashlib.sha256(repr(key).encode()).hexdigest()[:16]
++                      if key is not None else None)
++            in_gate = "_gate_connection_aware_orient" in self.stack
++            role = None
++            if in_gate:
++                role = "trial" if opts._orient_overrides else "baseline"
++            self.passes.append({"key": digest, "stack": [s for s in self.stack
++                                                         if s != "_gate_connection_aware_orient"],
++                                "in_gate": in_gate, "role": role,
++                                "overrides": (sorted(opts._orient_overrides)
++                                              if opts._orient_overrides else None),
++                                "t": time.perf_counter()})
++            return fn(opts, *a, **k)
++        return wrapper
++
++
++def install(rec: Recorder) -> None:
++    import importlib
++
++    from kicad_mcp.tools import authoring  # noqa: F401 — loads the graph
++    for modname, names in _CALLERS.items():
++        mod = importlib.import_module(modname)
++        for n in names:
++            orig = getattr(mod, n)
++            _rebind(orig, rec.caller(n, orig))
++    frame = importlib.import_module(f"{_SCH_GD}.glue_stages_frame")
++    orig = frame._stage_prepare
++    _rebind(orig, rec.prepare(orig))
++
++
++def summarize(passes: list[dict]) -> dict:
++    seen: set = set()
++    rep = Counter()
++    tot = Counter()
++    for p in passes:
++        kind = (p["role"] or "plain") + "@" + (p["stack"][0] if p["stack"] else "top")
++        tot[kind] += 1
++        if p["key"] is not None and p["key"] in seen:
++            rep[kind] += 1
++        seen.add(p["key"])
++    return {"passes": len(passes), "distinct": len({p["key"] for p in passes}),
++            "repeats": sum(rep.values()), "by_kind": dict(tot),
++            "repeats_by_kind": dict(rep),
++            "gate_passes": sum(p["in_gate"] for p in passes)}
++
++
++def main() -> None:
++    ap = argparse.ArgumentParser()
++    ap.add_argument("case")
++    ap.add_argument("--out", required=True)
++    a = ap.parse_args()
++    case = json.load(open(os.path.join(HERE, "..", "build_latency_3260", "cases",
++                                       f"{a.case}.json")))
++    rec = Recorder()
++    install(rec)
++    from kicad_mcp.tools import authoring
++    out = tempfile.mkdtemp(prefix=f"or3447_{a.case}_")
++    rows = []
++    all_passes: list[dict] = []
++    for b in case["builds"]:
++        rec.passes = []
++        load0 = os.getloadavg()[0]
++        t0 = time.perf_counter()
++        try:
++            res = authoring.build_project(b["spec"], out, **b["kwargs"])
++        except Exception as exc:     # noqa: BLE001
++            res = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
++        s = summarize(rec.passes)
++        # repeats against EVERY earlier build of the chain too (the server process
++        # is long-lived, so an earlier build's pass is as good as this one's)
++        earlier = {p["key"] for p in all_passes}
++        s["repeats_of_earlier_builds"] = sum(p["key"] in earlier for p in rec.passes)
++        all_passes += rec.passes
++        rows.append({"n": b["n"], "ok": res.get("ok"), "wall_s": round(time.perf_counter() - t0, 1),
++                     "load": load0, **s, "passes_detail": rec.passes})
++        print(f"{a.case} #{b['n']}: {json.dumps({k: v for k, v in s.items()})}", flush=True)
++    shutil.rmtree(out, ignore_errors=True)
++    os.makedirs(a.out, exist_ok=True)
++    with open(os.path.join(a.out, f"{a.case}.json"), "w") as fh:
++        json.dump({"id": a.case, "builds": rows}, fh, indent=1)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/kicad_mcp/tests/test_build_memo_1062.py b/kicad_mcp/tests/test_build_memo_1062.py
+index 73f286d7f..429c522a2 100644
+--- a/kicad_mcp/tests/test_build_memo_1062.py
++++ b/kicad_mcp/tests/test_build_memo_1062.py
+@@ -11,7 +11,11 @@ These tests pin the contract that makes that a pure speed-up:
+   as a rebuild;
+ * every hit is an independent copy (#896's lesson: a shared object is poisoned
+   by its first serializing consumer);
+-* trials and the gate's own dispatch are never stored; an unkeyable or unknown
++* #3447: the gate's TRIAL builds are stored and served too, so a gate run again
++  under the same keywords (the pick's gate after the sweep) builds nothing — and
++  emits and records exactly what the cold gate did, a served ``diag=None`` trial
++  carrying the private collector the rebuild would have;
++* the gate's own dispatch is never stored; an unkeyable or unknown
+   keyword set falls back to building, never raises (a raise inside the selector's
+   candidate loop reads as "candidate failed" and silently changes the pick);
+ * ``KICAD_MCP_SCH_GD_BUILD_MEMO=0`` restores the rebuild.
+@@ -69,32 +73,36 @@ def _records(diag):
+              sorted(r.features), sorted(r.margins)) for r in diag.records]
+ 
+ 
+-def test_a_warm_memo_removes_exactly_the_baseline_build(monkeypatch):
++def test_a_warm_memo_removes_every_build_of_a_repeated_gate(monkeypatch):
+     spec = load_spec(FX)
+     _, cold = _trace(monkeypatch, spec, connection_aware_orient=True)
+     assert cold[0] == (), f"the gate's first build is the baseline: {cold}"
+     assert len(cold) >= 2
+-    # The cold gate's own baseline build stored itself; the next gate run on
+-    # the same keywords is served and builds everything BUT the baseline.
+-    assert build_memo.stats()["stores"] >= 1
++    # Every build of the cold gate — baseline and trials — stored itself (#3447);
++    # the next gate run on the same keywords is served all of them.
++    assert build_memo.stats()["stores"] == len(cold)
+     _, warm = _trace(monkeypatch, spec, connection_aware_orient=True)
+-    assert warm == cold[1:], f"cold {cold} -> warm {warm}"
+-    assert build_memo.stats()["hits"] == 1
++    assert warm == [], f"cold {cold} -> warm {warm}"
++    assert build_memo.stats()["hits"] == len(cold)
+ 
+ 
+ def test_a_served_baseline_emits_and_records_like_a_rebuild():
+     spec = load_spec(FX)
+     d_cold, d_warm = Diagnostics(), Diagnostics()
+     cold = glue._run_once(spec, connection_aware_orient=True, diag=d_cold)
++    n = build_memo.stats()["stores"]
+     warm = glue._run_once(spec, connection_aware_orient=True, diag=d_warm)
+-    assert build_memo.stats()["hits"] == 1
++    assert build_memo.stats()["hits"] == n            # #3447: baseline and trials
+     assert _emit(warm) == _emit(cold)
+     assert _records(d_warm) == _records(d_cold)
+-    # The served copy itself is re-pointed at the live collector (the gate's
+-    # RETURN may be a trial built under a private diag, in both arms).
++    # The gate's RETURN may be a trial built under a private diag: served, it
++    # carries a private collector with the same records.
++    assert (warm.diag is d_warm) == (cold.diag is d_cold)
++    assert _records(warm.diag) == _records(cold.diag)
++    # The served copy itself is re-pointed at the live collector.
+     d = Diagnostics()
+     served = build_memo.baseline(spec, {}, d, glue._run_once)
+-    assert served.diag is d and build_memo.stats()["hits"] == 2
++    assert served.diag is d and build_memo.stats()["hits"] == n + 1
+ 
+ 
+ def test_a_plain_build_with_the_same_keywords_is_the_gate_s_baseline(monkeypatch):
+@@ -123,15 +131,34 @@ def test_every_hit_is_an_independent_pristine_copy():
+     assert build_memo.stats()["hits"] == 2
+ 
+ 
+-def test_trials_and_the_gate_s_own_dispatch_are_never_stored():
+-    """Only PLAIN builds enter the memo: after one cold gate run on a fixture
+-    whose proposal is rejected (baseline + full + trials), exactly ONE build —
+-    the baseline — was stored."""
++def test_trials_are_stored_and_the_gate_s_own_dispatch_is_not():
++    """#3447: after one cold gate run on a fixture whose proposal is rejected
++    (baseline + full + trials), every one of those builds was stored and nothing
++    else — the dispatching ``connection_aware_orient`` call is not a build. A
++    second run builds nothing and returns the same sheet with the same records."""
+     spec = load_spec("dual_ic_star_ground")
+-    glue._run_once(spec, connection_aware_orient=True)
++    d_cold, d_warm = Diagnostics(), Diagnostics()
++    cold = glue._run_once(spec, connection_aware_orient=True, diag=d_cold)
+     st = build_memo.stats()
+-    assert st["stores"] == 1, st
+-    assert st["hits"] == 0 and st["misses"] == 1
++    assert st["hits"] == 0 and st["misses"] == st["stores"] >= 3, st
++    warm = glue._run_once(spec, connection_aware_orient=True, diag=d_warm)
++    st2 = build_memo.stats()
++    assert st2["stores"] == st["stores"] and st2["hits"] == st["misses"], st2
++    assert _emit(warm) == _emit(cold)
++    assert _records(d_warm) == _records(d_cold)
++
++
++def test_a_served_trial_is_the_rebuilt_trial():
++    """A trial asked for with ``diag=None`` is served with a fresh private
++    collector holding the records a rebuild writes — and the same sheet."""
++    spec = load_spec(FX)
++    passthru = {"_orient_overrides": {"Cvn": 0.0}}
++    built = build_memo.baseline(spec, passthru, None, glue._run_once)
++    served = build_memo.baseline(spec, passthru, None, glue._run_once)
++    assert build_memo.stats()["hits"] == 1 and served is not built
++    assert served.diag is not None and served.diag is not built.diag
++    assert _records(served.diag) == _records(built.diag)
++    assert _emit(served) == _emit(built)
+ 
+ 
+ def test_unknown_or_unkeyable_keywords_fall_back_to_building_never_raise():
+diff --git a/packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/build_memo.py b/packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/build_memo.py
+index af2ee098a..d665b65e9 100644
+--- a/packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/build_memo.py
++++ b/packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/build_memo.py
+@@ -24,11 +24,22 @@ the served object is a copy of what the rebuild would have produced. Measured
+ 2026-11-06 on ``main`` (see the PR): a gate's baseline is one of ``2 + k + d``
+ builds (k proposed caps, d drops), 9-25 % of its wall.
+ 
+-Only PLAIN builds are stored — no ``_orient_overrides`` (a gate trial), no
+-``connection_aware_orient`` (the gate itself returns before ``_stage_result``),
+-no declash seed (a re-entry). A build context holding ``pinned_refs`` is keyed
+-like any other keyword (poses are plain data), unlike ``emit_cache`` whose keys
+-predate ``_freeze``.
++Stored: PLAIN builds and, since #3447, the gate's TRIAL builds — ``_run_once``
++under the same keywords plus a concrete ``_orient_overrides`` subset. The gate
++asks for both through :func:`baseline`. A trial is keyed like any build (the
++overrides are one more keyword), so it is served only to a gate that asks for the
++same subset under the same keywords: in one build that is the selected combo's
++gate run again after the sweep — the fresh pick build, the rescue ladder's first
++rung, the ship guard's incumbents — each of which used to rebuild the full
++proposal and every trial the sweep had already built (#3447 measured the repeats).
++Never stored: ``connection_aware_orient`` (the gate itself returns before
++``_stage_result``) and a declash seed (a re-entry). A build context holding
++``pinned_refs`` is keyed like any other keyword (poses are plain data), unlike
++``emit_cache`` whose keys predate ``_freeze``.
++
++A trial is built with ``diag=None``, so ``_run_once`` collects its records in a
++private ``Diagnostics()``; a served trial gets a fresh private collector holding
++the stored records, exactly what the rebuild would have carried.
+ 
+ Bounded: the newest ``BUILD_MEMO_MAX`` entries (a sweep stores ~10-25 plain
+ builds; a ``RunResult`` pickles to ~20-60 KB). ``KICAD_MCP_SCH_GD_BUILD_MEMO=0``
+@@ -96,9 +107,13 @@ def build_key(spec: dict, opts) -> tuple | None:
+ def is_plain(opts) -> bool:
+     """A build the gate could ask for as its baseline: no gate trial overrides,
+     not the gate's own dispatch, not a declash re-entry."""
+-    return (opts._orient_overrides is None
+-            and not opts.connection_aware_orient
+-            and opts._declash_seed is None)
++    return opts._orient_overrides is None and is_storable(opts)
++
++
++def is_storable(opts) -> bool:
++    """A build the gate could ask for — its baseline or (#3447) one of its trials:
++    not the gate's own dispatch, not a declash re-entry."""
++    return not opts.connection_aware_orient and opts._declash_seed is None
+ 
+ 
+ def store(spec: dict, opts, res, diag, mark: int) -> None:
+@@ -106,7 +121,7 @@ def store(spec: dict, opts, res, diag, mark: int) -> None:
+     ``_stage_result`` before anything can mutate it). ``mark`` is the length of
+     ``diag.records`` when the build began — what follows it is what this build
+     wrote, and what a hit replays."""
+-    if not ENABLED or not is_plain(opts):
++    if not ENABLED or not is_storable(opts):
+         return
+     try:
+         key = build_key(spec, opts)
+@@ -131,7 +146,8 @@ def store(spec: dict, opts, res, diag, mark: int) -> None:
+ 
+ def baseline(spec: dict, passthru: dict, diag, build):
+     """The orient gate's baseline: ``build(spec, **passthru, diag=diag)``, served
+-    from the memo when that exact build is already in hand."""
++    from the memo when that exact build is already in hand. #3447: the gate's
++    trials come through here too, ``_orient_overrides`` in ``passthru``."""
+     from .glue_options import _RunOptions
+     from .label_justify_guard import lever_on
+     from .spec_canon import canonicalize_spec_order
+@@ -160,10 +176,16 @@ def baseline(spec: dict, passthru: dict, diag, build):
+     _MEMO.move_to_end(key)
+     pristine, records = hit
+     res = copy.deepcopy(pristine)
+-    res.diag = diag
+-    work_bound.charge_served(res)                       # #3114: as if it had been built
+-    if diag is not None:
++    if diag is None:
++        # #3447: a trial is built with diag=None, and ``_run_once`` then records into a
++        # private collector the result keeps — a served trial gets the same.
++        from .diagnostics import Diagnostics
++        res.diag = Diagnostics()
++        res.diag.records.extend(copy.deepcopy(records))
++    else:
++        res.diag = diag
+         diag.records.extend(copy.deepcopy(records))
++    work_bound.charge_served(res)                       # #3114: as if it had been built
+     if VERIFY:
+         _verify(res, build(spec, **passthru, diag=copy.deepcopy(diag)), key)
+     return res
+diff --git a/packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/glue.py b/packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/glue.py
+index 3bd49a7af..5dff523ef 100644
+--- a/packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/glue.py
++++ b/packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/glue.py
+@@ -1061,7 +1061,11 @@ def _gate_connection_aware_orient(spec, passthru, *, diag=None):
+         return True
+ 
+     # Try the full proposal first.
+-    full = _run_once(spec, **passthru, _orient_overrides=proposal, diag=diag)
++    # #3447: the full proposal and every trial below are served from ``build_memo``
++    # when this gate already ran under these keywords (the pick's gate, re-run after
++    # the sweep by the fresh pick build, the rescue and the ship guard).
++    full = build_memo.baseline(spec, {**passthru, "_orient_overrides": proposal}, diag,
++                               _run_once)
+     full_m = _metrics(full)
+     if _accept(full_m):
+         if diag is not None:
+@@ -1096,7 +1100,8 @@ def _gate_connection_aware_orient(spec, passthru, *, diag=None):
+         if not trial:
+             tcand, tm = base, base_m
+         else:
+-            tcand = _run_once(spec, **passthru, _orient_overrides=trial, diag=None)
++            tcand = build_memo.baseline(spec, {**passthru, "_orient_overrides": trial},
++                                        None, _run_once)
+             tm = _metrics(tcand)
+         if tm is not None and (full_m is None or tm < full_m):
+             ranked.append((tm, ref, tcand))
+@@ -1109,7 +1114,8 @@ def _gate_connection_aware_orient(spec, passthru, *, diag=None):
+         if i == 0:
+             cand, cand_m = tcand, tm
+         else:
+-            cand = _run_once(spec, **passthru, _orient_overrides=keep, diag=None)
++            cand = build_memo.baseline(spec, {**passthru, "_orient_overrides": keep},
++                                       None, _run_once)
+             cand_m = _metrics(cand)
+         if _accept(cand_m):
+             if diag is not None:

@@ -1,0 +1,3951 @@
+{
+ "id": "soc_bringup_straps",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "rev": "eb2b422b1",
+ "builds": [
+  {
+   "n": 0,
+   "eval_s": 169.7,
+   "kwargs": {
+    "project_name": "soc_node",
+    "place_board": true,
+    "generate_pours": true
+   },
+   "parts": 34,
+   "pins": 112,
+   "uptime_before": "17:38:55 up 21 days,  6:49,  4 users,  load average: 24.60, 34.12, 32.34",
+   "wall_s": 325.53,
+   "cpu_s": 320.53,
+   "uptime_after": "17:44:21 up 21 days,  6:54,  4 users,  load average: 25.87, 28.82, 30.49",
+   "ok": false,
+   "pipeline_runs": 111,
+   "lever_selection": null,
+   "sub_sheets": [
+    {
+     "name": "mcu_and_power18_and_shifter_p1",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 11,
+      "max_parts": 30,
+      "combo": {
+       "align_decaps": true,
+       "label_outward_justify": true
+      }
+     }
+    },
+    {
+     "name": "mcu_and_power18_and_shifter_p2",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 8,
+      "max_parts": 30,
+      "combo": {}
+     }
+    },
+    {
+     "name": "mcu_and_power18_and_shifter_p3",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 4,
+      "max_parts": 30,
+      "combo": {
+       "port_labels": true
+      }
+     }
+    },
+    {
+     "name": "power_and_sensor_and_usb_p1",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 4,
+      "max_parts": 30,
+      "combo": {
+       "port_labels": true,
+       "label_outward_justify": true
+      }
+     }
+    },
+    {
+     "name": "power_and_sensor_and_usb_p2",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 4,
+      "max_parts": 30,
+      "combo": {
+       "connection_aware_orient": true,
+       "decap_power_hop": true,
+       "label_outward_justify": true
+      }
+     }
+    },
+    {
+     "name": "power_and_sensor_and_usb_p3",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 3,
+      "max_parts": 30,
+      "combo": {
+       "port_labels": true,
+       "power_glyph_avoid_pierce": true
+      }
+     }
+    }
+   ],
+   "warnings": [],
+   "passes": [
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [],
+     "wall_s": 4.652,
+     "cpu_s": 4.64,
+     "load": 24.234375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 3.019,
+     "cpu_s": 3.01,
+     "load": 23.89501953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 3.49,
+     "cpu_s": 3.5,
+     "load": 23.6630859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 2.544,
+     "cpu_s": 2.54,
+     "load": 23.6630859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 3.737,
+     "cpu_s": 3.73,
+     "load": 23.52978515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 4.017,
+     "cpu_s": 3.98,
+     "load": 23.3271484375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "decap_power_hop"
+     ],
+     "wall_s": 4.682,
+     "cpu_s": 4.65,
+     "load": 24.02197265625
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 5.48,
+     "cpu_s": 5.44,
+     "load": 25.3818359375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor"
+     ],
+     "wall_s": 4.192,
+     "cpu_s": 4.19,
+     "load": 24.95068359375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 4.743,
+     "cpu_s": 4.74,
+     "load": 24.55419921875
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 4.942,
+     "cpu_s": 4.93,
+     "load": 24.189453125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 13.598,
+     "cpu_s": 13.59,
+     "load": 25.30712890625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [],
+     "wall_s": 5.071,
+     "cpu_s": 5.04,
+     "load": 24.9619140625
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 3.466,
+     "cpu_s": 3.46,
+     "load": 24.564453125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 2.877,
+     "cpu_s": 2.82,
+     "load": 26.6015625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor"
+     ],
+     "wall_s": 3.397,
+     "cpu_s": 3.37,
+     "load": 26.6015625
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "decap_power_hop",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 3.758,
+     "cpu_s": 3.74,
+     "load": 26.07275390625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "host_nudge",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 4.407,
+     "cpu_s": 4.26,
+     "load": 27.4287109375
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor",
+      "port_labels",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 19.359,
+     "cpu_s": 19.29,
+     "load": 25.8076171875
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "label_outward_justify",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 3.112,
+     "cpu_s": 3.11,
+     "load": 25.34228515625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "label_eclipse_slides",
+      "label_outward_justify",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 3.012,
+     "cpu_s": 3.02,
+     "load": 26.75634765625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "interior_pin_labels",
+      "label_outward_justify",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 3.344,
+     "cpu_s": 3.33,
+     "load": 26.75634765625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "host_nudge"
+     ],
+     "wall_s": 4.109,
+     "cpu_s": 4.1,
+     "load": 26.53515625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 19.076,
+     "cpu_s": 18.93,
+     "load": 25.97314453125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "label_outward_justify"
+     ],
+     "wall_s": 5.494,
+     "cpu_s": 5.37,
+     "load": 26.7763671875
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "host_nudge",
+      "pin_anchor"
+     ],
+     "wall_s": 3.055,
+     "cpu_s": 2.95,
+     "load": 28.07568359375
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 20.176,
+     "cpu_s": 20.02,
+     "load": 27.9814453125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "label_outward_justify",
+      "pin_anchor"
+     ],
+     "wall_s": 2.779,
+     "cpu_s": 2.71,
+     "load": 27.34228515625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 5.074,
+     "cpu_s": 5.06,
+     "load": 26.75390625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "host_nudge"
+     ],
+     "wall_s": 5.695,
+     "cpu_s": 5.68,
+     "load": 26.1328125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 16.421,
+     "cpu_s": 16.38,
+     "load": 24.61376953125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "label_outward_justify"
+     ],
+     "wall_s": 3.93,
+     "cpu_s": 3.87,
+     "load": 24.32421875
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 3.9,
+     "cpu_s": 3.87,
+     "load": 24.1376953125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "host_nudge"
+     ],
+     "wall_s": 4.449,
+     "cpu_s": 4.36,
+     "load": 23.88623046875
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 15.612,
+     "cpu_s": 15.58,
+     "load": 24.6396484375
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "label_outward_justify"
+     ],
+     "wall_s": 5.378,
+     "cpu_s": 5.34,
+     "load": 24.42822265625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 5.953,
+     "cpu_s": 5.93,
+     "load": 24.3134765625
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [],
+     "wall_s": 0.78,
+     "cpu_s": 0.78,
+     "load": 24.0478515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.672,
+     "cpu_s": 0.67,
+     "load": 24.0478515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.66,
+     "cpu_s": 0.66,
+     "load": 24.0478515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.754,
+     "cpu_s": 0.75,
+     "load": 24.0478515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.78,
+     "cpu_s": 0.78,
+     "load": 23.8037109375
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.686,
+     "cpu_s": 0.69,
+     "load": 23.8037109375
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.104,
+     "cpu_s": 0.11,
+     "load": 23.8037109375
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "pin_anchor"
+     ],
+     "wall_s": 0.603,
+     "cpu_s": 0.6,
+     "load": 23.8037109375
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.123,
+     "cpu_s": 0.12,
+     "load": 23.8037109375
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.619,
+     "cpu_s": 0.61,
+     "load": 23.8037109375
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [],
+     "wall_s": 0.545,
+     "cpu_s": 0.55,
+     "load": 23.8037109375
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.714,
+     "cpu_s": 0.72,
+     "load": 23.8037109375
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [],
+     "wall_s": 0.671,
+     "cpu_s": 0.67,
+     "load": 23.6591796875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [],
+     "wall_s": 0.567,
+     "cpu_s": 0.57,
+     "load": 23.6591796875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.604,
+     "cpu_s": 0.6,
+     "load": 23.6591796875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.672,
+     "cpu_s": 0.68,
+     "load": 23.6591796875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.751,
+     "cpu_s": 0.75,
+     "load": 23.6591796875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.622,
+     "cpu_s": 0.61,
+     "load": 23.6591796875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.731,
+     "cpu_s": 0.7,
+     "load": 25.2080078125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.512,
+     "cpu_s": 0.51,
+     "load": 25.2080078125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [],
+     "wall_s": 0.554,
+     "cpu_s": 0.46,
+     "load": 25.2080078125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.299,
+     "cpu_s": 0.3,
+     "load": 25.2080078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [],
+     "wall_s": 0.596,
+     "cpu_s": 0.58,
+     "load": 25.2080078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.544,
+     "cpu_s": 0.54,
+     "load": 25.2080078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.565,
+     "cpu_s": 0.57,
+     "load": 25.03076171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.621,
+     "cpu_s": 0.62,
+     "load": 25.03076171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.721,
+     "cpu_s": 0.72,
+     "load": 25.03076171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "cap_caption_decrowd"
+     ],
+     "wall_s": 0.813,
+     "cpu_s": 0.81,
+     "load": 25.03076171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.452,
+     "cpu_s": 0.46,
+     "load": 25.03076171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels",
+      "pullup_column"
+     ],
+     "wall_s": 0.417,
+     "cpu_s": 0.41,
+     "load": 25.03076171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.093,
+     "cpu_s": 0.09,
+     "load": 25.03076171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.54,
+     "cpu_s": 0.54,
+     "load": 25.03076171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "cap_caption_decrowd",
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.138,
+     "cpu_s": 0.13,
+     "load": 25.03076171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.197,
+     "cpu_s": 0.17,
+     "load": 28.1513671875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels",
+      "pullup_column"
+     ],
+     "wall_s": 0.154,
+     "cpu_s": 0.15,
+     "load": 28.1513671875
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 1.072,
+     "cpu_s": 0.98,
+     "load": 28.1513671875
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.91,
+     "cpu_s": 0.81,
+     "load": 28.1513671875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "cap_caption_decrowd",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.633,
+     "cpu_s": 0.63,
+     "load": 28.1513671875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels",
+      "pullup_column"
+     ],
+     "wall_s": 0.484,
+     "cpu_s": 0.48,
+     "load": 28.1513671875
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.626,
+     "cpu_s": 0.61,
+     "load": 29.3408203125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [],
+     "wall_s": 0.692,
+     "cpu_s": 0.68,
+     "load": 29.3408203125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "label_outward_justify",
+      "port_labels"
+     ],
+     "wall_s": 0.646,
+     "cpu_s": 0.64,
+     "load": 29.3408203125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "label_outward_justify",
+      "port_labels"
+     ],
+     "wall_s": 0.092,
+     "cpu_s": 0.09,
+     "load": 29.3408203125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.415,
+     "cpu_s": 0.41,
+     "load": 29.3408203125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "label_outward_justify",
+      "port_labels"
+     ],
+     "wall_s": 0.437,
+     "cpu_s": 0.44,
+     "load": 29.3408203125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.535,
+     "cpu_s": 0.54,
+     "load": 29.3408203125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "label_outward_justify",
+      "port_labels"
+     ],
+     "wall_s": 0.055,
+     "cpu_s": 0.05,
+     "load": 28.5126953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [],
+     "wall_s": 1.81,
+     "cpu_s": 1.8,
+     "load": 28.8720703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 1.311,
+     "cpu_s": 1.25,
+     "load": 28.8720703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 1.278,
+     "cpu_s": 1.14,
+     "load": 29.92333984375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 1.325,
+     "cpu_s": 1.01,
+     "load": 29.92333984375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 1.227,
+     "cpu_s": 1.21,
+     "load": 29.92333984375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 1.097,
+     "cpu_s": 1.1,
+     "load": 29.92333984375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 1.849,
+     "cpu_s": 1.85,
+     "load": 29.04833984375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 1.351,
+     "cpu_s": 1.35,
+     "load": 29.04833984375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 1.914,
+     "cpu_s": 1.91,
+     "load": 29.04833984375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [],
+     "wall_s": 1.225,
+     "cpu_s": 1.22,
+     "load": 28.32373046875
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop",
+      "label_outward_justify"
+     ],
+     "wall_s": 2.797,
+     "cpu_s": 2.8,
+     "load": 28.32373046875
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 1.672,
+     "cpu_s": 1.67,
+     "load": 27.73681640625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop",
+      "label_outward_justify"
+     ],
+     "wall_s": 2.515,
+     "cpu_s": 2.5,
+     "load": 27.73681640625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 1.052,
+     "cpu_s": 1.03,
+     "load": 27.73681640625
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [],
+     "wall_s": 0.291,
+     "cpu_s": 0.3,
+     "load": 27.1171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.31,
+     "cpu_s": 0.3,
+     "load": 27.1171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.347,
+     "cpu_s": 0.35,
+     "load": 27.1171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.349,
+     "cpu_s": 0.35,
+     "load": 27.1171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.314,
+     "cpu_s": 0.32,
+     "load": 27.1171875
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.222,
+     "cpu_s": 0.22,
+     "load": 26.466796875
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.39,
+     "cpu_s": 0.38,
+     "load": 26.466796875
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [],
+     "wall_s": 0.534,
+     "cpu_s": 0.53,
+     "load": 26.466796875
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "host_nudge",
+      "port_labels"
+     ],
+     "wall_s": 0.387,
+     "cpu_s": 0.39,
+     "load": 26.466796875
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 0.971,
+     "cpu_s": 0.96,
+     "load": 26.466796875
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.262,
+     "cpu_s": 0.27,
+     "load": 26.466796875
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "host_nudge",
+      "port_labels"
+     ],
+     "wall_s": 0.272,
+     "cpu_s": 0.27,
+     "load": 26.466796875
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 1.243,
+     "cpu_s": 1.24,
+     "load": 26.466796875
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.26,
+     "cpu_s": 0.26,
+     "load": 25.86865234375
+    }
+   ],
+   "sch_sha": "f58150f0fc6c8d39"
+  },
+  {
+   "n": 1,
+   "eval_s": 244.2,
+   "kwargs": {
+    "project_name": "soc_node",
+    "place_board": true,
+    "generate_pours": true
+   },
+   "parts": 34,
+   "pins": 112,
+   "uptime_before": "17:44:21 up 21 days,  6:54,  4 users,  load average: 25.87, 28.82, 30.49",
+   "wall_s": 354.13,
+   "cpu_s": 339.38,
+   "uptime_after": "17:50:15 up 21 days,  7:00,  4 users,  load average: 31.54, 29.57, 30.27",
+   "ok": false,
+   "pipeline_runs": 111,
+   "lever_selection": null,
+   "sub_sheets": [
+    {
+     "name": "mcu_and_power18_and_shifter_p1",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 11,
+      "max_parts": 30,
+      "combo": {
+       "align_decaps": true,
+       "label_outward_justify": true
+      }
+     }
+    },
+    {
+     "name": "mcu_and_power18_and_shifter_p2",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 8,
+      "max_parts": 30,
+      "combo": {}
+     }
+    },
+    {
+     "name": "mcu_and_power18_and_shifter_p3",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 4,
+      "max_parts": 30,
+      "combo": {
+       "port_labels": true
+      }
+     }
+    },
+    {
+     "name": "power_and_sensor_and_usb_p1",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 4,
+      "max_parts": 30,
+      "combo": {
+       "port_labels": true,
+       "pin_anchor": true,
+       "label_outward_justify": true
+      }
+     }
+    },
+    {
+     "name": "power_and_sensor_and_usb_p2",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 4,
+      "max_parts": 30,
+      "combo": {
+       "connection_aware_orient": true,
+       "decap_power_hop": true,
+       "label_outward_justify": true
+      }
+     }
+    },
+    {
+     "name": "power_and_sensor_and_usb_p3",
+     "lever_selection": {
+      "ran": true,
+      "reason": "selected",
+      "parts": 3,
+      "max_parts": 30,
+      "combo": {
+       "port_labels": true,
+       "power_glyph_avoid_pierce": true
+      }
+     }
+    }
+   ],
+   "warnings": [],
+   "passes": [
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [],
+     "wall_s": 4.363,
+     "cpu_s": 4.36,
+     "load": 25.318359375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 3.372,
+     "cpu_s": 3.32,
+     "load": 26.814453125
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 4.135,
+     "cpu_s": 4.09,
+     "load": 26.1884765625
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 2.916,
+     "cpu_s": 2.76,
+     "load": 26.1884765625
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 3.553,
+     "cpu_s": 3.02,
+     "load": 27.775390625
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 4.74,
+     "cpu_s": 3.42,
+     "load": 29.55517578125
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "decap_power_hop"
+     ],
+     "wall_s": 2.724,
+     "cpu_s": 2.73,
+     "load": 29.43017578125
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 4.383,
+     "cpu_s": 3.48,
+     "load": 29.43017578125
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor"
+     ],
+     "wall_s": 3.782,
+     "cpu_s": 3.56,
+     "load": 30.83740234375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 4.207,
+     "cpu_s": 4.18,
+     "load": 30.12939453125
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 4.65,
+     "cpu_s": 4.54,
+     "load": 29.31787109375
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 13.851,
+     "cpu_s": 10.64,
+     "load": 31.47314453125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [],
+     "wall_s": 6.901,
+     "cpu_s": 6.46,
+     "load": 31.515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 4.084,
+     "cpu_s": 3.98,
+     "load": 32.1953125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 3.326,
+     "cpu_s": 3.08,
+     "load": 32.01904296875
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor"
+     ],
+     "wall_s": 4.212,
+     "cpu_s": 4.1,
+     "load": 32.73828125
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "decap_power_hop",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 3.782,
+     "cpu_s": 3.6,
+     "load": 32.73828125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "host_nudge",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 4.73,
+     "cpu_s": 4.58,
+     "load": 32.455078125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor",
+      "port_labels",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 16.67,
+     "cpu_s": 16.61,
+     "load": 32.65966796875
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "label_outward_justify",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 2.786,
+     "cpu_s": 2.77,
+     "load": 31.4052734375
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "label_eclipse_slides",
+      "label_outward_justify",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 2.994,
+     "cpu_s": 2.68,
+     "load": 31.4052734375
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "interior_pin_labels",
+      "label_outward_justify",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 2.046,
+     "cpu_s": 1.94,
+     "load": 32.013671875
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "host_nudge"
+     ],
+     "wall_s": 5.084,
+     "cpu_s": 5.08,
+     "load": 30.89111328125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 21.418,
+     "cpu_s": 21.4,
+     "load": 28.107421875
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "label_outward_justify"
+     ],
+     "wall_s": 3.998,
+     "cpu_s": 4.0,
+     "load": 27.3779296875
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "host_nudge",
+      "pin_anchor"
+     ],
+     "wall_s": 3.276,
+     "cpu_s": 3.28,
+     "load": 26.70703125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "pin_anchor",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 19.366,
+     "cpu_s": 19.31,
+     "load": 25.8671875
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "label_outward_justify",
+      "pin_anchor"
+     ],
+     "wall_s": 4.416,
+     "cpu_s": 4.41,
+     "load": 25.39697265625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 5.95,
+     "cpu_s": 5.91,
+     "load": 24.40625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "host_nudge"
+     ],
+     "wall_s": 6.321,
+     "cpu_s": 6.31,
+     "load": 24.13330078125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 20.177,
+     "cpu_s": 20.0,
+     "load": 24.11083984375
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "label_outward_justify"
+     ],
+     "wall_s": 4.759,
+     "cpu_s": 4.65,
+     "load": 25.14306640625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 6.519,
+     "cpu_s": 6.35,
+     "load": 25.65625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "host_nudge"
+     ],
+     "wall_s": 7.033,
+     "cpu_s": 6.76,
+     "load": 25.92431640625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 22.512,
+     "cpu_s": 21.47,
+     "load": 29.06298828125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "label_outward_justify"
+     ],
+     "wall_s": 6.13,
+     "cpu_s": 6.02,
+     "load": 29.13818359375
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 6.69,
+     "cpu_s": 6.43,
+     "load": 29.04296875
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [],
+     "wall_s": 0.787,
+     "cpu_s": 0.76,
+     "load": 29.04296875
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.812,
+     "cpu_s": 0.75,
+     "load": 29.19970703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.782,
+     "cpu_s": 0.76,
+     "load": 29.19970703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.772,
+     "cpu_s": 0.75,
+     "load": 29.19970703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.778,
+     "cpu_s": 0.74,
+     "load": 29.19970703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.791,
+     "cpu_s": 0.77,
+     "load": 29.19970703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.297,
+     "cpu_s": 0.29,
+     "load": 29.19970703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "pin_anchor"
+     ],
+     "wall_s": 0.772,
+     "cpu_s": 0.77,
+     "load": 29.103515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.183,
+     "cpu_s": 0.17,
+     "load": 29.103515625
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.873,
+     "cpu_s": 0.86,
+     "load": 29.103515625
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [],
+     "wall_s": 0.799,
+     "cpu_s": 0.77,
+     "load": 29.103515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.79,
+     "cpu_s": 0.78,
+     "load": 29.103515625
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [],
+     "wall_s": 0.851,
+     "cpu_s": 0.77,
+     "load": 29.103515625
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [],
+     "wall_s": 0.721,
+     "cpu_s": 0.72,
+     "load": 29.17578125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.867,
+     "cpu_s": 0.86,
+     "load": 29.17578125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.714,
+     "cpu_s": 0.71,
+     "load": 29.17578125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.713,
+     "cpu_s": 0.71,
+     "load": 29.17578125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.587,
+     "cpu_s": 0.58,
+     "load": 29.17578125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.749,
+     "cpu_s": 0.7,
+     "load": 29.17578125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.682,
+     "cpu_s": 0.68,
+     "load": 29.16162109375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [],
+     "wall_s": 0.724,
+     "cpu_s": 0.71,
+     "load": 29.16162109375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.739,
+     "cpu_s": 0.7,
+     "load": 29.16162109375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [],
+     "wall_s": 0.538,
+     "cpu_s": 0.52,
+     "load": 30.59033203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.587,
+     "cpu_s": 0.54,
+     "load": 30.59033203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.857,
+     "cpu_s": 0.83,
+     "load": 30.59033203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.68,
+     "cpu_s": 0.68,
+     "load": 30.59033203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.678,
+     "cpu_s": 0.68,
+     "load": 30.59033203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.149,
+     "cpu_s": 0.14,
+     "load": 30.59033203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "cap_caption_decrowd"
+     ],
+     "wall_s": 0.647,
+     "cpu_s": 0.65,
+     "load": 30.59033203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.698,
+     "cpu_s": 0.66,
+     "load": 30.59033203125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels",
+      "pullup_column"
+     ],
+     "wall_s": 0.634,
+     "cpu_s": 0.63,
+     "load": 30.302734375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels",
+      "power_avoid_wires"
+     ],
+     "wall_s": 0.716,
+     "cpu_s": 0.72,
+     "load": 30.302734375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.656,
+     "cpu_s": 0.65,
+     "load": 30.302734375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "cap_caption_decrowd",
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.139,
+     "cpu_s": 0.14,
+     "load": 30.302734375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.154,
+     "cpu_s": 0.15,
+     "load": 30.302734375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels",
+      "pullup_column"
+     ],
+     "wall_s": 0.15,
+     "cpu_s": 0.14,
+     "load": 30.302734375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels",
+      "power_avoid_wires"
+     ],
+     "wall_s": 0.148,
+     "cpu_s": 0.14,
+     "load": 30.302734375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.868,
+     "cpu_s": 0.78,
+     "load": 30.302734375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.716,
+     "cpu_s": 0.71,
+     "load": 30.0380859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "cap_caption_decrowd",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.708,
+     "cpu_s": 0.68,
+     "load": 30.0380859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels",
+      "pullup_column"
+     ],
+     "wall_s": 0.667,
+     "cpu_s": 0.67,
+     "load": 30.0380859375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.671,
+     "cpu_s": 0.6,
+     "load": 30.0380859375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [],
+     "wall_s": 0.709,
+     "cpu_s": 0.7,
+     "load": 30.0380859375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.072,
+     "cpu_s": 0.07,
+     "load": 30.0380859375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.796,
+     "cpu_s": 0.78,
+     "load": 29.71435546875
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "label_outward_justify",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.812,
+     "cpu_s": 0.81,
+     "load": 29.71435546875
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.796,
+     "cpu_s": 0.79,
+     "load": 29.71435546875
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "label_outward_justify",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.096,
+     "cpu_s": 0.1,
+     "load": 29.71435546875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [],
+     "wall_s": 1.261,
+     "cpu_s": 1.25,
+     "load": 30.1376953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 1.224,
+     "cpu_s": 1.21,
+     "load": 30.1376953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 1.213,
+     "cpu_s": 1.21,
+     "load": 30.1376953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 1.288,
+     "cpu_s": 1.26,
+     "load": 29.88623046875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 1.366,
+     "cpu_s": 1.35,
+     "load": 29.88623046875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 1.368,
+     "cpu_s": 1.29,
+     "load": 29.88623046875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 2.739,
+     "cpu_s": 2.55,
+     "load": 30.3759765625
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 2.323,
+     "cpu_s": 2.23,
+     "load": 30.3759765625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 2.1,
+     "cpu_s": 2.09,
+     "load": 29.9453125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [],
+     "wall_s": 1.419,
+     "cpu_s": 1.33,
+     "load": 29.9453125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop",
+      "label_outward_justify"
+     ],
+     "wall_s": 3.092,
+     "cpu_s": 3.04,
+     "load": 29.548828125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 2.27,
+     "cpu_s": 2.04,
+     "load": 29.548828125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop",
+      "label_outward_justify"
+     ],
+     "wall_s": 3.101,
+     "cpu_s": 2.76,
+     "load": 32.7880859375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 1.235,
+     "cpu_s": 1.22,
+     "load": 32.7880859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [],
+     "wall_s": 0.374,
+     "cpu_s": 0.36,
+     "load": 32.1640625
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.37,
+     "cpu_s": 0.38,
+     "load": 32.1640625
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.37,
+     "cpu_s": 0.36,
+     "load": 32.1640625
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.361,
+     "cpu_s": 0.36,
+     "load": 32.1640625
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.384,
+     "cpu_s": 0.38,
+     "load": 32.1640625
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.359,
+     "cpu_s": 0.35,
+     "load": 32.1640625
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.354,
+     "cpu_s": 0.35,
+     "load": 32.1640625
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [],
+     "wall_s": 0.373,
+     "cpu_s": 0.37,
+     "load": 32.1640625
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "host_nudge",
+      "port_labels"
+     ],
+     "wall_s": 0.405,
+     "cpu_s": 0.41,
+     "load": 32.1640625
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 1.917,
+     "cpu_s": 1.83,
+     "load": 31.59033203125
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.363,
+     "cpu_s": 0.37,
+     "load": 31.59033203125
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "host_nudge",
+      "port_labels"
+     ],
+     "wall_s": 0.447,
+     "cpu_s": 0.4,
+     "load": 31.59033203125
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 1.755,
+     "cpu_s": 1.7,
+     "load": 31.59033203125
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.262,
+     "cpu_s": 0.26,
+     "load": 31.59033203125
+    }
+   ],
+   "sch_sha": "f58150f0fc6c8d39"
+  },
+  {
+   "n": 2,
+   "eval_s": 112.0,
+   "kwargs": {
+    "project_name": "soc_node",
+    "place_board": false,
+    "generate_pours": true
+   },
+   "parts": 34,
+   "pins": 112,
+   "uptime_before": "17:50:15 up 21 days,  7:00,  4 users,  load average: 31.54, 29.57, 30.27",
+   "wall_s": 193.5,
+   "cpu_s": 188.9,
+   "uptime_after": "17:53:29 up 21 days,  7:03,  4 users,  load average: 39.01, 33.32, 31.57",
+   "ok": false,
+   "pipeline_runs": 109,
+   "lever_selection": null,
+   "sub_sheets": [],
+   "warnings": [],
+   "passes": [
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [],
+     "wall_s": 4.227,
+     "cpu_s": 4.2,
+     "load": 33.02099609375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 4.348,
+     "cpu_s": 4.31,
+     "load": 32.61865234375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 4.274,
+     "cpu_s": 4.17,
+     "load": 32.00830078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 4.066,
+     "cpu_s": 3.86,
+     "load": 33.369140625
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 3.155,
+     "cpu_s": 3.1,
+     "load": 33.369140625
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 2.991,
+     "cpu_s": 2.96,
+     "load": 32.77880859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "decap_power_hop"
+     ],
+     "wall_s": 2.901,
+     "cpu_s": 2.82,
+     "load": 32.77880859375
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [],
+     "wall_s": 2.873,
+     "cpu_s": 2.79,
+     "load": 33.7578125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "host_nudge"
+     ],
+     "wall_s": 3.093,
+     "cpu_s": 2.84,
+     "load": 34.978515625
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 23.894,
+     "cpu_s": 22.86,
+     "load": 38.0380859375
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [
+      "label_outward_justify"
+     ],
+     "wall_s": 5.326,
+     "cpu_s": 5.32,
+     "load": 35.87939453125
+    },
+    {
+     "kind": "pass",
+     "parts": 11,
+     "pins": 34,
+     "combo": [],
+     "wall_s": 3.183,
+     "cpu_s": 3.14,
+     "load": 35.87939453125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [],
+     "wall_s": 0.881,
+     "cpu_s": 0.88,
+     "load": 34.13232421875
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.952,
+     "cpu_s": 0.94,
+     "load": 34.13232421875
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.957,
+     "cpu_s": 0.95,
+     "load": 34.13232421875
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.96,
+     "cpu_s": 0.96,
+     "load": 34.13232421875
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.935,
+     "cpu_s": 0.93,
+     "load": 33.32080078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "cap_caption_decrowd"
+     ],
+     "wall_s": 1.12,
+     "cpu_s": 1.12,
+     "load": 33.32080078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 1.032,
+     "cpu_s": 1.01,
+     "load": 33.32080078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.19,
+     "cpu_s": 0.19,
+     "load": 33.32080078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.835,
+     "cpu_s": 0.83,
+     "load": 33.32080078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "cap_caption_decrowd",
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.197,
+     "cpu_s": 0.2,
+     "load": 33.32080078125
+    },
+    {
+     "kind": "candidate",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.196,
+     "cpu_s": 0.2,
+     "load": 33.32080078125
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.984,
+     "cpu_s": 0.98,
+     "load": 32.57421875
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.869,
+     "cpu_s": 0.87,
+     "load": 32.57421875
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.714,
+     "cpu_s": 0.71,
+     "load": 32.57421875
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [],
+     "wall_s": 0.819,
+     "cpu_s": 0.82,
+     "load": 32.57421875
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "label_outward_justify",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.883,
+     "cpu_s": 0.88,
+     "load": 31.80712890625
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "interior_pin_labels",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.729,
+     "cpu_s": 0.72,
+     "load": 31.80712890625
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.627,
+     "cpu_s": 0.62,
+     "load": 31.80712890625
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "label_outward_justify",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.81,
+     "cpu_s": 0.81,
+     "load": 31.80712890625
+    },
+    {
+     "kind": "pass",
+     "parts": 8,
+     "pins": 19,
+     "combo": [
+      "interior_pin_labels",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.758,
+     "cpu_s": 0.75,
+     "load": 31.80712890625
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [],
+     "wall_s": 0.646,
+     "cpu_s": 0.64,
+     "load": 31.1015625
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.602,
+     "cpu_s": 0.61,
+     "load": 31.1015625
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.636,
+     "cpu_s": 0.61,
+     "load": 31.1015625
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.634,
+     "cpu_s": 0.63,
+     "load": 31.1015625
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.611,
+     "cpu_s": 0.62,
+     "load": 31.1015625
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "decap_power_hop"
+     ],
+     "wall_s": 0.576,
+     "cpu_s": 0.58,
+     "load": 31.1015625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "decap_power_hop"
+     ],
+     "wall_s": 0.818,
+     "cpu_s": 0.82,
+     "load": 31.1015625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [],
+     "wall_s": 0.837,
+     "cpu_s": 0.83,
+     "load": 32.21484375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "decap_power_hop",
+      "label_outward_justify"
+     ],
+     "wall_s": 0.635,
+     "cpu_s": 0.63,
+     "load": 32.21484375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "decap_power_hop",
+      "interior_pin_labels"
+     ],
+     "wall_s": 0.968,
+     "cpu_s": 0.97,
+     "load": 32.21484375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "label_outward_justify"
+     ],
+     "wall_s": 0.705,
+     "cpu_s": 0.72,
+     "load": 32.21484375
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.857,
+     "cpu_s": 0.86,
+     "load": 33.15869140625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "align_decaps",
+      "label_outward_justify"
+     ],
+     "wall_s": 0.728,
+     "cpu_s": 0.73,
+     "load": 33.15869140625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.882,
+     "cpu_s": 0.88,
+     "load": 33.15869140625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 10,
+     "combo": [
+      "align_decaps",
+      "label_outward_justify"
+     ],
+     "wall_s": 0.674,
+     "cpu_s": 0.67,
+     "load": 33.15869140625
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [],
+     "wall_s": 0.593,
+     "cpu_s": 0.58,
+     "load": 33.62646484375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.814,
+     "cpu_s": 0.82,
+     "load": 33.62646484375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.992,
+     "cpu_s": 0.98,
+     "load": 33.62646484375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 1.023,
+     "cpu_s": 1.02,
+     "load": 33.255859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.95,
+     "cpu_s": 0.95,
+     "load": 33.255859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "cap_caption_decrowd"
+     ],
+     "wall_s": 0.935,
+     "cpu_s": 0.93,
+     "load": 33.255859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.917,
+     "cpu_s": 0.91,
+     "load": 33.255859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels",
+      "pullup_column"
+     ],
+     "wall_s": 0.926,
+     "cpu_s": 0.92,
+     "load": 33.255859375
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.134,
+     "cpu_s": 0.14,
+     "load": 32.4345703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.622,
+     "cpu_s": 0.62,
+     "load": 32.4345703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "cap_caption_decrowd",
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.144,
+     "cpu_s": 0.14,
+     "load": 32.4345703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.159,
+     "cpu_s": 0.15,
+     "load": 32.4345703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels",
+      "pullup_column"
+     ],
+     "wall_s": 0.15,
+     "cpu_s": 0.15,
+     "load": 32.4345703125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.935,
+     "cpu_s": 0.94,
+     "load": 32.4345703125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.863,
+     "cpu_s": 0.86,
+     "load": 32.4345703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "cap_caption_decrowd",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.612,
+     "cpu_s": 0.61,
+     "load": 32.4345703125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels",
+      "pullup_column"
+     ],
+     "wall_s": 0.774,
+     "cpu_s": 0.76,
+     "load": 32.0791015625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.586,
+     "cpu_s": 0.58,
+     "load": 32.0791015625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [],
+     "wall_s": 0.845,
+     "cpu_s": 0.83,
+     "load": 32.0791015625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.071,
+     "cpu_s": 0.07,
+     "load": 32.0791015625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.719,
+     "cpu_s": 0.67,
+     "load": 32.0791015625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 25,
+     "combo": [
+      "connection_aware_orient",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.084,
+     "cpu_s": 0.09,
+     "load": 32.0791015625
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [],
+     "wall_s": 1.294,
+     "cpu_s": 1.28,
+     "load": 31.67236328125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 1.457,
+     "cpu_s": 1.43,
+     "load": 31.67236328125
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 1.301,
+     "cpu_s": 1.29,
+     "load": 32.97998046875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 1.262,
+     "cpu_s": 1.26,
+     "load": 32.97998046875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 1.32,
+     "cpu_s": 1.33,
+     "load": 32.97998046875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 1.593,
+     "cpu_s": 1.57,
+     "load": 32.97998046875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 10.406,
+     "cpu_s": 10.3,
+     "load": 34.42138671875
+    },
+    {
+     "kind": "candidate",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 3.147,
+     "cpu_s": 3.08,
+     "load": 34.42138671875
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 3.204,
+     "cpu_s": 3.18,
+     "load": 34.22705078125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [],
+     "wall_s": 1.558,
+     "cpu_s": 1.54,
+     "load": 34.22705078125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop",
+      "label_outward_justify"
+     ],
+     "wall_s": 4.251,
+     "cpu_s": 4.14,
+     "load": 35.5703125
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 3.142,
+     "cpu_s": 3.13,
+     "load": 34.9638671875
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop",
+      "label_outward_justify"
+     ],
+     "wall_s": 3.79,
+     "cpu_s": 3.69,
+     "load": 39.291015625
+    },
+    {
+     "kind": "pass",
+     "parts": 4,
+     "pins": 17,
+     "combo": [
+      "connection_aware_orient",
+      "decap_power_hop"
+     ],
+     "wall_s": 1.492,
+     "cpu_s": 1.48,
+     "load": 39.291015625
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [],
+     "wall_s": 0.398,
+     "cpu_s": 0.4,
+     "load": 38.626953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "decap_anchor"
+     ],
+     "wall_s": 0.368,
+     "cpu_s": 0.37,
+     "load": 38.626953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "align_decaps"
+     ],
+     "wall_s": 0.584,
+     "cpu_s": 0.56,
+     "load": 38.626953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "align_decaps",
+      "decap_anchor"
+     ],
+     "wall_s": 0.416,
+     "cpu_s": 0.41,
+     "load": 38.626953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "joint_power_annotation"
+     ],
+     "wall_s": 0.387,
+     "cpu_s": 0.4,
+     "load": 38.626953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "cap_caption_decrowd"
+     ],
+     "wall_s": 0.37,
+     "cpu_s": 0.36,
+     "load": 38.626953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "port_labels"
+     ],
+     "wall_s": 0.389,
+     "cpu_s": 0.39,
+     "load": 38.626953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "connection_aware_orient"
+     ],
+     "wall_s": 0.486,
+     "cpu_s": 0.46,
+     "load": 38.626953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.384,
+     "cpu_s": 0.39,
+     "load": 38.626953125
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.454,
+     "cpu_s": 0.45,
+     "load": 38.6572265625
+    },
+    {
+     "kind": "candidate",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "cap_caption_decrowd",
+      "pin_anchor",
+      "port_labels"
+     ],
+     "wall_s": 0.381,
+     "cpu_s": 0.37,
+     "load": 38.6572265625
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.87,
+     "cpu_s": 0.88,
+     "load": 38.6572265625
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [],
+     "wall_s": 0.399,
+     "cpu_s": 0.4,
+     "load": 38.6572265625
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "connection_aware_orient",
+      "host_nudge",
+      "port_labels"
+     ],
+     "wall_s": 0.973,
+     "cpu_s": 0.98,
+     "load": 38.6572265625
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 3.674,
+     "cpu_s": 3.66,
+     "load": 38.0439453125
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.879,
+     "cpu_s": 0.87,
+     "load": 38.0439453125
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "connection_aware_orient",
+      "host_nudge",
+      "port_labels"
+     ],
+     "wall_s": 1.011,
+     "cpu_s": 0.97,
+     "load": 38.0439453125
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels",
+      "power_glyph_avoid_pierce"
+     ],
+     "wall_s": 4.245,
+     "cpu_s": 4.01,
+     "load": 37.8798828125
+    },
+    {
+     "kind": "pass",
+     "parts": 3,
+     "pins": 7,
+     "combo": [
+      "connection_aware_orient",
+      "port_labels"
+     ],
+     "wall_s": 0.529,
+     "cpu_s": 0.52,
+     "load": 37.8798828125
+    }
+   ],
+   "sch_sha": "f58150f0fc6c8d39"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "b5_pair_89": "In RIGHT the SW and EN net labels sit directly on the U1 pin lines and are struck through by them, and C2's 22uF value overlaps its own lead. LEFT keeps SW and EN clear at the pin ends and places C2's value beside the part. The RSEL/VOUT pin-label overlaps are the same in both.",
+ "b5_pair_90": "The two drawings are otherwise identical. In LEFT, the VIN label text runs along the wire leaving the top of Rpu, so the text and wire overlap. In RIGHT, the VIN label ends at the pin and stays clear of the wire, so it reads cleanly.",
+ "b5_pair_91": "The only difference is the receiver's VCC label: in LEFT it sits cleanly beside its arrow, while in RIGHT the arrow cuts through the text and crowds the Crcv reference, a minor flaw.",
+ "b5_pair_92": "The only difference is C2's '1uF' value. In LEFT it sits against C2's lower lead and ground wire. In RIGHT it is moved clear of the wire while still sitting next to C2 and its reference, so it reads more cleanly.",
+ "b5_pair_93": "In LEFT, the DISCH net label at pin 7 sits on top of the 'DISCH' pin name and crowds the VCC label, so it is illegible. RIGHT moves that label clear (it only abuts the Conn_01x04 text) and keeps C1's value off the wire; the TIMING/THRES overlap at pin 6 is the same in both.",
+ "b5_pair_94": "In LEFT the power flag on the VDD net near C4 sits on top of the VDD arrow, making that symbol cluttered and hard to read. RIGHT places the flag below the VDD arrow with the label clear above it. The rest of the two drawings is essentially identical."
+}

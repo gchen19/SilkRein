@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "The two layouts appear identical in placement, routing on all four copper layers, via count and pours; no discernible difference in function, electrical quality or craft.",
+ "b1_pair_04": "The two layouts appear identical in placement, routing, via count and pour geometry on every layer; no discernible difference to rank.",
+ "b1_pair_05": "Layouts are otherwise identical, but RIGHT widens the main power distribution tracks (the long F.Cu rail across the bottom and the B.Cu 3.3V feed down to the header) without introducing any clearance problems, giving a lower-impedance supply path.",
+ "b1_pair_06": "The two layouts are otherwise identical, but RIGHT relocates the 12V input connector J5 to the top board edge with a short direct feed to the input cap, whereas LEFT buries J5 mid-board next to the regulators with an odd triangular copper spike reaching to the edge.",
+ "b1_pair_07": "Essentially the same layout, but RIGHT replaces several orthogonal jogs with 45\u00b0 bends (the 12V input trace looping around D3/U3 on F.Cu, and the wide power trace corners on B.Cu), giving cleaner routing with no electrical downside.",
+ "b1_pair_08": "Identical placement and connectivity, but RIGHT re-routes the same tracks with 45\u00b0 bends and direct diagonals (power bus on B.Cu, header fan-out, ADS1115 and ANALOG_IN links) instead of LEFT's orthogonal jogs, giving shorter, cleaner routing with no new defects.",
+ "b1_pair_09": "Both layouts appear identical in placement, routing on all four copper layers, via count and pours; no discernible difference.",
+ "b1_pair_10": "Both layouts are otherwise identical (same placement, routing, vias and planes), but RIGHT widens the power paths \u2014 USB VBUS from J1 to D3, the buck/LDO output traces around U5/L1/U3, and the long 3.3V/supply runs to the J4 header on F.Cu and B.Cu \u2014 without introducing clearance problems, giving lower drop and better current capacity."
+}

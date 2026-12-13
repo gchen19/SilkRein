@@ -1,0 +1,73 @@
+{
+  "part_number": "MMBT3904",
+  "package_family": "SOT-23",
+  "pin_count": 3,
+  "body_mm": {
+    "width": 1.30,
+    "length": 2.92,
+    "height": 1.20
+  },
+  "pitch_mm": 0.95,
+  "pads": [
+    {
+      "number": "1",
+      "position_mm": [-1.10, -0.95],
+      "size_mm": [1.40, 0.95],
+      "shape": "rect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    },
+    {
+      "number": "2",
+      "position_mm": [-1.10, 0.95],
+      "size_mm": [1.40, 0.95],
+      "shape": "rect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    },
+    {
+      "number": "3",
+      "position_mm": [1.10, 0.0],
+      "size_mm": [1.40, 0.95],
+      "shape": "rect",
+      "drill_mm": null,
+      "layers": ["F.Cu", "F.Mask", "F.Paste"]
+    }
+  ],
+  "exposed_pad": null,
+  "ball_grid": null,
+  "courtyard_mm": null,
+  "pins": [
+    {
+      "number": "1",
+      "name": "B",
+      "function": "analog_io",
+      "evidence": "Fairchild MMBT3904 datasheet page 2 package picture: with C (the lone lead) at the top, B is the left lead of the two-lead side, which the page 12 TO-236 AB drawing numbers pin 1. #3199: was E.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "2",
+      "name": "E",
+      "function": "analog_io",
+      "evidence": "Fairchild MMBT3904 datasheet page 2 package picture: with C at the top, E is the right lead of the two-lead side, pin 2 on the page 12 TO-236 AB drawing. #3199: was B.",
+      "confidence": "high",
+      "power_rail_hint": null
+    },
+    {
+      "number": "3",
+      "name": "C",
+      "function": "analog_io",
+      "evidence": "Fairchild MMBT3904 datasheet page 1 schematic-on-package image: 'C' label aligns with top pin position (= pin 3 per mechanical drawing TO-236 AB).",
+      "confidence": "high",
+      "power_rail_hint": null
+    }
+  ],
+  "source_citations": [
+    {"dim": "body_mm.width",  "page": 12, "figure": "Mechanical drawing JEDEC TO-236 Variation AB"},
+    {"dim": "body_mm.length", "page": 12, "figure": "Mechanical drawing JEDEC TO-236 Variation AB"},
+    {"dim": "pitch_mm",       "page": 12, "figure": "Mechanical drawing JEDEC TO-236 Variation AB"},
+    {"dim": "pads",           "page": 12, "figure": "LAND PATTERN RECOMMENDATION (right side of mechanical drawing)"}
+  ],
+  "notes": "SOT-23 land pattern from Fairchild's printed recommendation: 0.95 x 1.40 mm pads, 1.90 mm pin1-pin2 center-to-center, 2.20 mm pin3-to-pin12 center-to-center. Body dims use the nominal mid-range (1.30 typ within +0.20/-0.15, 2.92 typ within ±0.20). Height uses the 1.20 MAX value as no typical is printed. Pinout 1=B, 2=E, 3=C, the usual NPN SOT-23 order, read from the page 2 package picture against the page 12 drawing (#3199 corrected an earlier 1=E, 2=B reading; names are not scored). #3199: pads are in KiCad's frame (Package_TO_SOT_SMD:SOT-23: pins 1 and 2 on -X, pin 3 on +X, so a land is 1.40 in X by 0.95 in Y), not the datasheet drawing's orientation."
+}

@@ -1,0 +1,16 @@
+{
+  "part_number": "DRV8833RTE",
+  "manufacturer": "Texas Instruments",
+  "year": null,
+  "package_family": "WQFN-16-EP",
+  "pin_count": 16,
+  "tier": "pathological",
+  "edge_case_tags": [
+    "adversarial_pin_names",
+    "exposed_pad"
+  ],
+  "datasheet_url_hint": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Seed part. AIN1/AIN2/BIN1/BIN2 look analog but are 'channel A input' / 'channel B input' \u2014 digital PWM logic-level inputs. AOUT1/AOUT2/BOUT1/BOUT2 are H-bridge switching outputs. An extractor that name-pattern-classifies 'A*' as analog fails here."
+}

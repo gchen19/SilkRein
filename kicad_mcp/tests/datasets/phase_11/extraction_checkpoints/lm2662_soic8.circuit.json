@@ -1,0 +1,145 @@
+{
+  "spec": {
+    "part_number": "LM2662",
+    "topology": "charge_pump",
+    "primary_part": "U1",
+    "application_variant": "voltage_inverter",
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "LM2662",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "C1",
+        "type": "capacitor",
+        "role": "flying_cap",
+        "value": "10uF"
+      },
+      {
+        "ref": "C2",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "10uF"
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "V+"
+          ],
+          [
+            "U1",
+            "FC"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "GND"
+          ],
+          [
+            "U1",
+            "LV"
+          ],
+          [
+            "C2",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "N_CAP_P",
+        "nodes": [
+          [
+            "U1",
+            "CAP+"
+          ],
+          [
+            "C1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "N_CAP_N",
+        "nodes": [
+          [
+            "U1",
+            "CAP-"
+          ],
+          [
+            "C1",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT",
+        "nodes": [
+          [
+            "U1",
+            "OUT"
+          ],
+          [
+            "C2",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "OSC",
+        "nodes": [
+          [
+            "U1",
+            "OSC"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "C1": "10uF",
+      "C2": "10uF"
+    },
+    "design_dependent_values": [],
+    "io_ports": [
+      "VIN",
+      "VOUT",
+      "GND"
+    ],
+    "source_pages": [
+      1,
+      2
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "Voltage Inverter configuration (Figure 17). Pin 1 is FC on LM2662 (SD on LM2663); figure shows it tied to V+/VIN. LV (pin 6) tied to GND \u2014 required for Vin<3.5V, optional above. OSC (pin 7) left open uses default ~150 kHz. C1/C2 values are not explicitly stated in the figure; 10uF is a typical recommended value from the design discussion (ceramic). No inductor or diode \u2014 this is a switched-capacitor charge pump."
+  },
+  "meta": {
+    "input_tokens": 14126,
+    "output_tokens": 1089,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 15.337027914822102,
+    "sliced_pages": [
+      1,
+      12,
+      13,
+      14,
+      16,
+      17
+    ]
+  }
+}

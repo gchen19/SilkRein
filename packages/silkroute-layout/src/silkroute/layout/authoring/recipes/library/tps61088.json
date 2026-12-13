@@ -1,0 +1,64 @@
+{
+  "_status": "DRAFT 2026-06-16 — provenance captured from datasheet; recipe transcribed; NO gold board / test fixture / footprint yet. For review. See design/datasheet_corpus_expansion_2026-06-16.md.",
+  "_comment": "TPS61088 — 10-A fully-integrated synchronous BOOST converter, 20-pin VQFN (RHL) WITH an exposed PGND thermal pad (pin 21). Added as the controlled A/B against TPS61235: SAME boost topology, but TPS61088 HAS an exposed thermal pad and its datasheet states the under-pad via intent in TEXT. This is the corpus's first exposed-pad part — it fills the thermal-via ground-truth gap. Provenance: SLVSCN0 datasheet, Pin Configuration §5 (p3) + Layout § (p23).",
+  "name": "TPS61088 boost converter (exposed-pad)",
+  "part_match": { "value_regex": "TPS61088" },
+  "_provenance": {
+    "datasheet_pdf": "tests/datasets/hand_authored_references/tps61088/datasheet.pdf (= tests/datasets/phase_11/tier_c_hard/tps61088_qfn20/datasheet.pdf), TI SLVSCN0",
+    "pinout": "p3 §5 Pin Functions: VCC=1, EN=2, FSW=3, SW=4/5/6/7, BOOT=8, VIN=9, SS=10, NC=11/12, MODE=13, VOUT=14/15/16, FB=17, COMP=18, ILIM=19, AGND=20, PGND=21 (thermal pad, low-side FET source)",
+    "sw_min": "p23: 'minimize the length and area of all traces connected to the SW pin, and always use a ground plane under the switching regulator to minimize interplane coupling'",
+    "input_cap": "p23: 'The input capacitor needs to be close to the VIN pin and GND pin in order to reduce the input supply ripple'",
+    "thermal_pad_vias": "p23: 'this is a high power density device. A thermal pad that improves the thermal capabilities of the package should be soldered to the large ground plate, using thermal vias underneath the thermal pad' — THERMAL intent (heat), distinct from BQ25622's RETURN/loop under-IC vias",
+    "output_cap": "p4: Co effective 6.8-47 uF; p3 VOUT=14/15/16",
+    "fb_divider": "p3 FB=17 'center tap of a resistor divider'; comp network on COMP=18; VCC cap >1uF (p3); BOOT 0.1uF (p3)"
+  },
+  "pin_map": {
+    "VIN": "9",
+    "SW": "4",
+    "VOUT": "14",
+    "PGND": "21",
+    "AGND": "20",
+    "FB": "17",
+    "EN": "2",
+    "BOOT": "8",
+    "COMP": "18",
+    "VCC": "1",
+    "FSW": "3",
+    "MODE": "13",
+    "ILIM": "19",
+    "SS": "10"
+  },
+  "companions": [
+    { "net_role": "VOUT", "role": "output",   "side": "near", "max_dist_mm": 1.5, "order": 0, "gnd_stitch": true, "side_hint": "N" },
+    { "net_role": "VOUT", "role": "bulk",     "side": "near", "max_dist_mm": 2.0, "order": 1, "gnd_stitch": true, "side_hint": "N" },
+    { "net_role": "VIN",  "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "SW" },
+    { "net_role": "SW",   "role": "inductor", "side": "near", "max_dist_mm": 2.0, "side_hint": "W" },
+    { "net_role": "VCC",  "role": "decouple", "side": "near", "max_dist_mm": 1.0, "gnd_stitch": true, "side_hint": "S" },
+    { "net_role": "BOOT", "role": "boot",     "side": "near", "max_dist_mm": 1.0, "side_hint": "W" },
+    { "net_role": "FB",   "role": "resistor", "side": "near", "max_dist_mm": 2.0, "order": 0, "side_hint": "SE" },
+    { "net_role": "COMP", "role": "resistor", "side": "near", "max_dist_mm": 1.5, "side_hint": "SE" }
+  ],
+  "hot_loop": ["VOUT", "PGND"],
+  "wide_nets": [
+    { "net_role": "SW",   "inner_layer": false, "width_mm": 0.4 },
+    { "net_role": "VOUT", "inner_layer": false, "width_mm": 0.6 }
+  ],
+  "keepout": { "aggressor": "SW", "victims": ["FB", "COMP"] },
+  "pours": [
+    { "net_role": "PGND", "layers": ["B.Cu"] }
+  ],
+  "_thermal_note": "PROPOSED (corpus expansion §thermal-gate): pin 21 (PGND) is an EXPOSED thermal pad on a 'high power density device' → the under-pad via field here is THERMAL (text p23), gated on (exposed pad × dissipation), sinking into the B.Cu GND plane. This is the THERMAL-via intent — distinct from the LOOP-via intent (BQ25622). On a 2-layer board the loop-via gate (needs an inner plane) is N/A, but the thermal-via gate still fires (B.Cu is a valid heat-sink plane). Realized today by build_project(thermal_via_field=True); the gating split is design/strategic_via_stamping_scoping_2026-06-16.md §1b.",
+  "local_power_pours": ["VOUT", "VIN"],
+  "layout_considerations": [
+    { "type": "loop_min", "nets": ["VOUT", "PGND"], "derived": "hot_loop" },
+    { "type": "decouple", "net_role": "VIN", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "VCC", "role": "decouple", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "decouple", "net_role": "BOOT", "role": "boot", "max_dist_mm": 1.0, "derived": "companions" },
+    { "type": "isolation", "sensitive": "FB", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "isolation", "sensitive": "COMP", "noisy": "SW", "min_clearance_mm": 1.5, "derived": "keepout" },
+    { "type": "node_min", "net": "SW", "derived": "keepout" },
+    { "type": "path_short", "nets": ["VOUT"], "derived": "wide_nets" },
+    { "type": "plane", "net": "PGND", "derived": "pours" }
+  ],
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+}

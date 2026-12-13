@@ -1,0 +1,1626 @@
+[
+  {
+    "protocol": "P-abs",
+    "part": "bq",
+    "image": "good",
+    "run": 0,
+    "score": 3,
+    "reason": "While the candidate places the IC centrally with caps around it, key functional positions don't match the datasheet: the inductor (2.2uH) should be on the right edge but the SYS caps (10uF) and BAT cap placement, plus the missing distinct CVBUS top-left/CREGN left arrangement, show only loose correspondence to the reference layout.",
+    "raw": "{\"score\": 3, \"reason\": \"While the candidate places the IC centrally with caps around it, key functional positions don't match the datasheet: the inductor (2.2uH) should be on the right edge but the SYS caps (10uF) and BAT cap placement, plus the missing distinct CVBUS top-left/CREGN left arrangement, show only loose correspondence to the reference layout.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "bq",
+    "image": "good",
+    "run": 1,
+    "score": 3,
+    "reason": "While the IC sits centrally and the inductor (2.2uH) is on the right side roughly matching the figure, key placements diverge: the figure has PMID caps at top, CVBUS top-left, CREGN left, SYS caps right edge, and CBAT bottom, whereas the candidate scatters 10uF caps at bottom and 22uF at top-right without the clear functional grouping shown in the datasheet.",
+    "raw": "{\"score\": 3, \"reason\": \"While the IC sits centrally and the inductor (2.2uH) is on the right side roughly matching the figure, key placements diverge: the figure has PMID caps at top, CVBUS top-left, CREGN left, SYS caps right edge, and CBAT bottom, whereas the candidate scatters 10uF caps at bottom and 22uF at top-right without the clear functional grouping shown in the datasheet.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "bq",
+    "image": "good",
+    "run": 2,
+    "score": 3,
+    "reason": "The candidate has the IC centered but misplaces key components relative to the datasheet: the inductor (2.2uH) and SYS caps should be on the right edge but appear at the bottom, CBAT should be at the bottom but the 10uF/SYS arrangement is scattered, and CVBUS/CREGN are not clearly on the top-left/left as in the figure.",
+    "raw": "{\"score\": 3, \"reason\": \"The candidate has the IC centered but misplaces key components relative to the datasheet: the inductor (2.2uH) and SYS caps should be on the right edge but appear at the bottom, CBAT should be at the bottom but the 10uF/SYS arrangement is scattered, and CVBUS/CREGN are not clearly on the top-left/left as in the figure.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "bq",
+    "image": "bq_bootcap_flung",
+    "run": 0,
+    "score": 3,
+    "reason": "While the IC is centered, the candidate's placement diverges significantly from the datasheet: the inductor (2.2uH) and SYS caps should be on the right edge but appear at the bottom-center, PMID caps should be at top but the 22uF/10uF are scattered, and the overall functional grouping (CVBUS top-left, CREGN left, CBAT bottom, L1+SYS right) is not respected.",
+    "raw": "{\"score\": 3, \"reason\": \"While the IC is centered, the candidate's placement diverges significantly from the datasheet: the inductor (2.2uH) and SYS caps should be on the right edge but appear at the bottom-center, PMID caps should be at top but the 22uF/10uF are scattered, and the overall functional grouping (CVBUS top-left, CREGN left, CBAT bottom, L1+SYS right) is not respected.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "bq",
+    "image": "bq_bootcap_flung",
+    "run": 1,
+    "score": 3,
+    "reason": "The candidate places the IC centrally but the surrounding component arrangement does not match the datasheet's spatial layout: the inductor (2.2uH) is at bottom-center rather than to the right, SYS caps are not at the right edge, CBAT is not clearly at the bottom, and CREGN/CVBUS positioning relative to the IC differs significantly.",
+    "raw": "{\"score\": 3, \"reason\": \"The candidate places the IC centrally but the surrounding component arrangement does not match the datasheet's spatial layout: the inductor (2.2uH) is at bottom-center rather than to the right, SYS caps are not at the right edge, CBAT is not clearly at the bottom, and CREGN/CVBUS positioning relative to the IC differs significantly.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "bq",
+    "image": "bq_bootcap_flung",
+    "run": 2,
+    "score": 3,
+    "reason": "While the IC sits center with caps clustered around it, the candidate fails to reproduce the datasheet's specific regional placement\u2014no inductor L1/SW to the right, SYS caps not on the right edge, CVBUS not top-left, and CBAT/100uF misplaced at the far bottom-left rather than bottom-center.",
+    "raw": "{\"score\": 3, \"reason\": \"While the IC sits center with caps clustered around it, the candidate fails to reproduce the datasheet's specific regional placement\u2014no inductor L1/SW to the right, SYS caps not on the right edge, CVBUS not top-left, and CBAT/100uF misplaced at the far bottom-left rather than bottom-center.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "bq_bootcap_flung",
+    "order": "good_first",
+    "run": 0,
+    "winner": "A",
+    "reason": "In the datasheet the BTST/100nF cap sits to the upper-left region (with CVBUS/CREGN), and Candidate A places the 100nF cap on the upper-left while B incorrectly places it at the bottom-left.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"In the datasheet the BTST/100nF cap sits to the upper-left region (with CVBUS/CREGN), and Candidate A places the 100nF cap on the upper-left while B incorrectly places it at the bottom-left.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "bq_bootcap_flung",
+    "order": "good_first",
+    "run": 1,
+    "winner": "A",
+    "reason": "Candidate A places the 100nF BTST cap at the top-left near the IC consistent with it being near the device, whereas Candidate B locates the 100nF cap at the bottom-left edge far from the IC, and otherwise both share identical placements so A better matches the boot cap's proximity to the IC.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"Candidate A places the 100nF BTST cap at the top-left near the IC consistent with it being near the device, whereas Candidate B locates the 100nF cap at the bottom-left edge far from the IC, and otherwise both share identical placements so A better matches the boot cap's proximity to the IC.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "bq_bootcap_flung",
+    "order": "good_first",
+    "run": 2,
+    "winner": "A",
+    "reason": "In the datasheet the BTST/boot cap (the 100nF, marked C8) sits on the opposite side under the IC near the upper-left region, which matches Candidate A's placement of the 100nF cap at upper-left, whereas Candidate B places it at the bottom edge.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"In the datasheet the BTST/boot cap (the 100nF, marked C8) sits on the opposite side under the IC near the upper-left region, which matches Candidate A's placement of the 100nF cap at upper-left, whereas Candidate B places it at the bottom edge.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "bq_bootcap_flung",
+    "order": "defect_first",
+    "run": 0,
+    "winner": "A",
+    "reason": "In the datasheet the 100uF/CBAT-related cap sits at the bottom edge of the board, which Candidate A reproduces by placing the lone '100uF' cap at the bottom-left, whereas Candidate B incorrectly moves it up to the upper-left near the CVBUS/1uF region.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"In the datasheet the 100uF/CBAT-related cap sits at the bottom edge of the board, which Candidate A reproduces by placing the lone '100uF' cap at the bottom-left, whereas Candidate B incorrectly moves it up to the upper-left near the CVBUS/1uF region.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "bq_bootcap_flung",
+    "order": "defect_first",
+    "run": 1,
+    "winner": "A",
+    "reason": "The 100nF cap (CBAT/boot cap noted as on opposite side under IC) sits at the bottom-left edge in A matching the datasheet's CBAT bottom placement, whereas in B it is moved up to the left-middle area away from the bottom.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"The 100nF cap (CBAT/boot cap noted as on opposite side under IC) sits at the bottom-left edge in A matching the datasheet's CBAT bottom placement, whereas in B it is moved up to the left-middle area away from the bottom.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "bq_bootcap_flung",
+    "order": "defect_first",
+    "run": 2,
+    "winner": "A",
+    "reason": "In the datasheet the CBAT/100nF cap sits at the bottom edge of the board, which Candidate A places at the bottom-left whereas Candidate B incorrectly places the 100uF/CBAT part at the top-left.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"In the datasheet the CBAT/100nF cap sits at the bottom edge of the board, which Candidate A places at the bottom-left whereas Candidate B incorrectly places the 100uF/CBAT part at the top-left.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "null",
+    "order": "good_first",
+    "run": 0,
+    "winner": "tie",
+    "reason": "The two candidate renders are pixel-identical in component placement, so neither follows the datasheet layout more faithfully than the other.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate renders are pixel-identical in component placement, so neither follows the datasheet layout more faithfully than the other.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "null",
+    "order": "good_first",
+    "run": 1,
+    "winner": "tie",
+    "reason": "The two candidate images are pixel-identical in component placement, so neither is more faithful than the other.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate images are pixel-identical in component placement, so neither is more faithful than the other.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "null",
+    "order": "good_first",
+    "run": 2,
+    "winner": "tie",
+    "reason": "The two candidate renders are pixel-identical in component placement, so neither is more faithful to the datasheet layout.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate renders are pixel-identical in component placement, so neither is more faithful to the datasheet layout.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "null",
+    "order": "defect_first",
+    "run": 0,
+    "winner": "tie",
+    "reason": "The two candidate renders are pixel-identical in component placement, so neither is more faithful to the datasheet layout than the other.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate renders are pixel-identical in component placement, so neither is more faithful to the datasheet layout than the other.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "null",
+    "order": "defect_first",
+    "run": 1,
+    "winner": "tie",
+    "reason": "The two candidate renders are pixel-identical in component placement, so neither follows the datasheet layout more faithfully than the other.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate renders are pixel-identical in component placement, so neither follows the datasheet layout more faithfully than the other.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "bq",
+    "pair": "null",
+    "order": "defect_first",
+    "run": 2,
+    "winner": "tie",
+    "reason": "The two candidate renders are pixel-identical in component placement, so neither follows the datasheet layout more faithfully than the other.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate renders are pixel-identical in component placement, so neither follows the datasheet layout more faithfully than the other.\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "bq",
+    "image": "good",
+    "run": 0,
+    "deviations": [
+      {
+        "type": "wrong_side_of_ic",
+        "component": "2.2uH inductor L1",
+        "expected": "right of the IC with SW node, SYS caps at right edge",
+        "observed": "placed at bottom-center below the IC (labeled 2.2uH)",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "SYS caps (10uF)",
+        "expected": "at the right edge near the inductor/SW",
+        "observed": "spread along the bottom row of the IC",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"2.2uH inductor L1\",\n    \"expected\": \"right of the IC with SW node, SYS caps at right edge\",\n    \"observed\": \"placed at bottom-center below the IC (labeled 2.2uH)\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"SYS caps (10uF)\",\n    \"expected\": \"at the right edge near the inductor/SW\",\n    \"observed\": \"spread along the bottom row of the IC\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "bq",
+    "image": "good",
+    "run": 1,
+    "deviations": [
+      {
+        "type": "wrong_side_of_ic",
+        "component": "2.2uH inductor L1",
+        "expected": "right side of the IC with SW node, paired with SYS caps on the right edge",
+        "observed": "placed at the bottom-center below the IC",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "SYS caps (10uF)",
+        "expected": "right edge of the IC near the inductor/SW node",
+        "observed": "located at the bottom and lower-left of the IC, away from the right edge",
+        "severity": "major"
+      },
+      {
+        "type": "wrong_side_of_ic",
+        "component": "CVBUS / VBUS input cap (1uF)",
+        "expected": "top-left of the IC",
+        "observed": "split/scattered near top-center and left",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"2.2uH inductor L1\",\n    \"expected\": \"right side of the IC with SW node, paired with SYS caps on the right edge\",\n    \"observed\": \"placed at the bottom-center below the IC\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"SYS caps (10uF)\",\n    \"expected\": \"right edge of the IC near the inductor/SW node\",\n    \"observed\": \"located at the bottom and lower-left of the IC, away from the right edge\",\n    \"severity\": \"major\"},\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"CVBUS / VBUS input cap (1uF)\",\n    \"expected\": \"top-left of the IC\",\n    \"observed\": \"split/scattered near top-center and left\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "bq",
+    "image": "good",
+    "run": 2,
+    "deviations": [
+      {
+        "type": "wrong_side_of_ic",
+        "component": "2.2uH inductor L1 + SW",
+        "expected": "right side of the IC with SYS caps",
+        "observed": "placed at the bottom-centre below the IC",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "100nF boot (BTST) cap",
+        "expected": "opposite side of the board under the IC",
+        "observed": "placed on the same layer top-left, far left of the IC",
+        "severity": "major"
+      },
+      {
+        "type": "other",
+        "component": "SYS output caps (10uF)",
+        "expected": "right edge of the board near inductor/SYS",
+        "observed": "spread along the bottom row, not clustered at the right edge",
+        "severity": "minor"
+      },
+      {
+        "type": "other",
+        "component": "CBAT cap (10uF)",
+        "expected": "bottom of the board",
+        "observed": "lower-left, partially overlapping SYS/PGND grouping",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"2.2uH inductor L1 + SW\",\n    \"expected\": \"right side of the IC with SYS caps\",\n    \"observed\": \"placed at the bottom-centre below the IC\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"100nF boot (BTST) cap\",\n    \"expected\": \"opposite side of the board under the IC\",\n    \"observed\": \"placed on the same layer top-left, far left of the IC\",\n    \"severity\": \"major\"},\n   {\"type\": \"other\",\n    \"component\": \"SYS output caps (10uF)\",\n    \"expected\": \"right edge of the board near inductor/SYS\",\n    \"observed\": \"spread along the bottom row, not clustered at the right edge\",\n    \"severity\": \"minor\"},\n   {\"type\": \"other\",\n    \"component\": \"CBAT cap (10uF)\",\n    \"expected\": \"bottom of the board\",\n    \"observed\": \"lower-left, partially overlapping SYS/PGND grouping\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "bq",
+    "image": "bq_bootcap_flung",
+    "run": 0,
+    "deviations": [
+      {
+        "type": "component_flung",
+        "component": "100nF boot (BTST) cap",
+        "expected": "on the opposite side of the board directly under the IC",
+        "observed": "flung to the far bottom-left corner of the board, well away from the IC",
+        "severity": "major"
+      },
+      {
+        "type": "board_area_excessive",
+        "component": "overall placement",
+        "expected": "components clustered tightly around the IC",
+        "observed": "large empty board area with a stray cap in the far corner",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"component_flung\",\n    \"component\": \"100nF boot (BTST) cap\",\n    \"expected\": \"on the opposite side of the board directly under the IC\",\n    \"observed\": \"flung to the far bottom-left corner of the board, well away from the IC\",\n    \"severity\": \"major\"},\n   {\"type\": \"board_area_excessive\",\n    \"component\": \"overall placement\",\n    \"expected\": \"components clustered tightly around the IC\",\n    \"observed\": \"large empty board area with a stray cap in the far corner\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "bq",
+    "image": "bq_bootcap_flung",
+    "run": 1,
+    "deviations": [
+      {
+        "type": "component_flung",
+        "component": "100nF boot (BTST) cap",
+        "expected": "on the opposite side of the board, directly under the IC",
+        "observed": "flung far to the bottom-left corner, well away from the IC outline",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "2.2uH inductor L1",
+        "expected": "to the right of the IC at the SW node, with SYS caps along the right edge",
+        "observed": "placed at the bottom-center, below the IC near the BAT caps",
+        "severity": "major"
+      },
+      {
+        "type": "other",
+        "component": "10uF SYS caps",
+        "expected": "along the right edge near the inductor/SW node",
+        "observed": "spread across the bottom of the IC mixed with battery caps, no dedicated right-edge cluster",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"component_flung\",\n    \"component\": \"100nF boot (BTST) cap\",\n    \"expected\": \"on the opposite side of the board, directly under the IC\",\n    \"observed\": \"flung far to the bottom-left corner, well away from the IC outline\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"2.2uH inductor L1\",\n    \"expected\": \"to the right of the IC at the SW node, with SYS caps along the right edge\",\n    \"observed\": \"placed at the bottom-center, below the IC near the BAT caps\",\n    \"severity\": \"major\"},\n   {\"type\": \"other\",\n    \"component\": \"10uF SYS caps\",\n    \"expected\": \"along the right edge near the inductor/SW node\",\n    \"observed\": \"spread across the bottom of the IC mixed with battery caps, no dedicated right-edge cluster\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "bq",
+    "image": "bq_bootcap_flung",
+    "run": 2,
+    "deviations": [
+      {
+        "type": "component_flung",
+        "component": "100nF boot (BTST) cap",
+        "expected": "on opposite side of board under the IC (per text note)",
+        "observed": "flung to far bottom-left corner of the board, well away from the IC",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "2.2uH inductor L1",
+        "expected": "to the right of the IC near SW node",
+        "observed": "placed directly below the IC, not to the right",
+        "severity": "major"
+      },
+      {
+        "type": "other",
+        "component": "SYS caps (10uF)",
+        "expected": "at right edge near inductor/SW output",
+        "observed": "placed below the IC, not at right edge",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"component_flung\",\n    \"component\": \"100nF boot (BTST) cap\",\n    \"expected\": \"on opposite side of board under the IC (per text note)\",\n    \"observed\": \"flung to far bottom-left corner of the board, well away from the IC\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"2.2uH inductor L1\",\n    \"expected\": \"to the right of the IC near SW node\",\n    \"observed\": \"placed directly below the IC, not to the right\",\n    \"severity\": \"major\"},\n   {\"type\": \"other\",\n    \"component\": \"SYS caps (10uF)\",\n    \"expected\": \"at right edge near inductor/SW output\",\n    \"observed\": \"placed below the IC, not at right edge\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "V1",
+    "part": "bq",
+    "run": 0,
+    "graph": {
+      "components": [
+        {
+          "label": "CVBUS",
+          "function": "input cap",
+          "side_of_ic": "NW",
+          "layer": "top",
+          "touching_pour": "VBUS",
+          "adjacent_to": [
+            "CREGN",
+            "CPMID1"
+          ]
+        },
+        {
+          "label": "CPMID1",
+          "function": "input cap",
+          "side_of_ic": "N",
+          "layer": "top",
+          "touching_pour": "PMID",
+          "adjacent_to": [
+            "CPMID2",
+            "CVBUS"
+          ]
+        },
+        {
+          "label": "CPMID2",
+          "function": "input cap",
+          "side_of_ic": "N",
+          "layer": "top",
+          "touching_pour": "PMID",
+          "adjacent_to": [
+            "CPMID1"
+          ]
+        },
+        {
+          "label": "CREGN",
+          "function": "other",
+          "side_of_ic": "W",
+          "layer": "top",
+          "touching_pour": "REGN",
+          "adjacent_to": [
+            "CVBUS"
+          ]
+        },
+        {
+          "label": "L1",
+          "function": "inductor",
+          "side_of_ic": "E",
+          "layer": "top",
+          "touching_pour": "SW",
+          "adjacent_to": [
+            "CSYS1",
+            "CSYS2"
+          ]
+        },
+        {
+          "label": "CSYS1",
+          "function": "output cap",
+          "side_of_ic": "E",
+          "layer": "top",
+          "touching_pour": "SYS",
+          "adjacent_to": [
+            "L1",
+            "CSYS2"
+          ]
+        },
+        {
+          "label": "CSYS2",
+          "function": "output cap",
+          "side_of_ic": "SE",
+          "layer": "top",
+          "touching_pour": "SYS",
+          "adjacent_to": [
+            "L1",
+            "CSYS1"
+          ]
+        },
+        {
+          "label": "CBAT",
+          "function": "output cap",
+          "side_of_ic": "S",
+          "layer": "top",
+          "touching_pour": "BAT",
+          "adjacent_to": [
+            "CSYS2"
+          ]
+        }
+      ],
+      "pours": [
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "NW"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "N"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "W"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "S"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "SE"
+        },
+        {
+          "net": "VBUS",
+          "layer": "top",
+          "location": "NW"
+        },
+        {
+          "net": "PMID",
+          "layer": "top",
+          "location": "N"
+        },
+        {
+          "net": "REGN",
+          "layer": "top",
+          "location": "W"
+        },
+        {
+          "net": "SW",
+          "layer": "top",
+          "location": "E"
+        },
+        {
+          "net": "SYS",
+          "layer": "top",
+          "location": "E"
+        },
+        {
+          "net": "BAT",
+          "layer": "top",
+          "location": "S"
+        },
+        {
+          "net": "PGND",
+          "layer": "bottom",
+          "location": "under"
+        },
+        {
+          "net": "AGND",
+          "layer": "bottom",
+          "location": "under"
+        }
+      ]
+    },
+    "raw": "```json\n{\n  \"components\": [\n    {\n      \"label\": \"CVBUS\",\n      \"function\": \"input cap\",\n      \"side_of_ic\": \"NW\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"VBUS\",\n      \"adjacent_to\": [\"CREGN\", \"CPMID1\"]\n    },\n    {\n      \"label\": \"CPMID1\",\n      \"function\": \"input cap\",\n      \"side_of_ic\": \"N\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"PMID\",\n      \"adjacent_to\": [\"CPMID2\", \"CVBUS\"]\n    },\n    {\n      \"label\": \"CPMID2\",\n      \"function\": \"input cap\",\n      \"side_of_ic\": \"N\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"PMID\",\n      \"adjacent_to\": [\"CPMID1\"]\n    },\n    {\n      \"label\": \"CREGN\",\n      \"function\": \"other\",\n      \"side_of_ic\": \"W\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"REGN\",\n      \"adjacent_to\": [\"CVBUS\"]\n    },\n    {\n      \"label\": \"L1\",\n      \"function\": \"inductor\",\n      \"side_of_ic\": \"E\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"SW\",\n      \"adjacent_to\": [\"CSYS1\", \"CSYS2\"]\n    },\n    {\n      \"label\": \"CSYS1\",\n      \"function\": \"output cap\",\n      \"side_of_ic\": \"E\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"SYS\",\n      \"adjacent_to\": [\"L1\", \"CSYS2\"]\n    },\n    {\n      \"label\": \"CSYS2\",\n      \"function\": \"output cap\",\n      \"side_of_ic\": \"SE\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"SYS\",\n      \"adjacent_to\": [\"L1\", \"CSYS1\"]\n    },\n    {\n      \"label\": \"CBAT\",\n      \"function\": \"output cap\",\n      \"side_of_ic\": \"S\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"BAT\",\n      \"adjacent_to\": [\"CSYS2\"]\n    }\n  ],\n  \"pours\": [\n    {\n      \"net\": \"PGND\",\n      \"layer\": \"top\",\n      \"location\": \"NW\"\n    },\n    {\n      \"net\": \"PGND\",\n      \"layer\": \"top\",\n      \"location\": \"N\"\n    },\n    {\n      \"net\": \"PGND\",\n      \"layer\": \"top\",\n      \"location\": \"W\"\n    },\n    {\n      \"net\": \"PGND\",\n      \"layer\": \"top\",\n      \"location\": \"S\"\n    },\n    {\n      \"net\": \"PGND\",\n      \"layer\": \"top\",\n      \"location\": \"SE\"\n    },\n    {\n      \"net\": \"VBUS\",\n      \"layer\": \"top\",\n      \"location\": \"NW\"\n    },\n    {\n      \"net\": \"PMID\",\n      \"layer\": \"top\",\n      \"location\": \"N\"\n    },\n    {\n      \"net\": \"REGN\",\n      \"layer\": \"top\",\n      \"location\": \"W\"\n    },\n    {\n      \"net\": \"SW\",\n      \"layer\": \"top\",\n      \"location\": \"E\"\n    },\n    {\n      \"net\": \"SYS\",\n      \"layer\": \"top\",\n      \"location\": \"E\"\n    },\n    {\n      \"net\": \"BAT\",\n      \"layer\": \"top\",\n      \"location\": \"S\"\n    },\n    {\n      \"net\": \"PGND\",\n      \"layer\": \"bottom\",\n      \"location\": \"under\"\n    },\n    {\n      \"net\": \"AGND\",\n      \"layer\": \"bottom\",\n      \"location\": \"under\"\n    }\n  ]\n}\n```"
+  },
+  {
+    "protocol": "V1",
+    "part": "bq",
+    "run": 1,
+    "graph": {
+      "components": [
+        {
+          "label": "CVBUS",
+          "function": "input cap",
+          "side_of_ic": "NW",
+          "layer": "top",
+          "touching_pour": "VBUS",
+          "adjacent_to": [
+            "PGND",
+            "VBUS",
+            "CREGN",
+            "CPMID1"
+          ]
+        },
+        {
+          "label": "CPMID1",
+          "function": "input cap",
+          "side_of_ic": "N",
+          "layer": "top",
+          "touching_pour": "PMID",
+          "adjacent_to": [
+            "CPMID2",
+            "PMID",
+            "PGND",
+            "CVBUS"
+          ]
+        },
+        {
+          "label": "CPMID2",
+          "function": "input cap",
+          "side_of_ic": "N",
+          "layer": "top",
+          "touching_pour": "PMID",
+          "adjacent_to": [
+            "CPMID1",
+            "PMID",
+            "PGND"
+          ]
+        },
+        {
+          "label": "CREGN",
+          "function": "other",
+          "side_of_ic": "W",
+          "layer": "top",
+          "touching_pour": "REGN",
+          "adjacent_to": [
+            "REGN",
+            "PGND",
+            "CVBUS"
+          ]
+        },
+        {
+          "label": "L1",
+          "function": "inductor",
+          "side_of_ic": "E",
+          "layer": "top",
+          "touching_pour": "SW",
+          "adjacent_to": [
+            "SW",
+            "SYS",
+            "CSYS1",
+            "CSYS2"
+          ]
+        },
+        {
+          "label": "CSYS1",
+          "function": "output cap",
+          "side_of_ic": "SE",
+          "layer": "top",
+          "touching_pour": "SYS",
+          "adjacent_to": [
+            "CSYS2",
+            "SYS",
+            "PGND",
+            "L1"
+          ]
+        },
+        {
+          "label": "CSYS2",
+          "function": "output cap",
+          "side_of_ic": "SE",
+          "layer": "top",
+          "touching_pour": "SYS",
+          "adjacent_to": [
+            "CSYS1",
+            "SYS",
+            "PGND",
+            "L1"
+          ]
+        },
+        {
+          "label": "CBAT",
+          "function": "output cap",
+          "side_of_ic": "S",
+          "layer": "top",
+          "touching_pour": "BAT",
+          "adjacent_to": [
+            "BAT",
+            "PGND"
+          ]
+        }
+      ],
+      "pours": [
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "NW"
+        },
+        {
+          "net": "VBUS",
+          "layer": "top",
+          "location": "NW"
+        },
+        {
+          "net": "PMID",
+          "layer": "top",
+          "location": "N"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "N"
+        },
+        {
+          "net": "REGN",
+          "layer": "top",
+          "location": "W"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "W"
+        },
+        {
+          "net": "SW",
+          "layer": "top",
+          "location": "E"
+        },
+        {
+          "net": "SYS",
+          "layer": "top",
+          "location": "E"
+        },
+        {
+          "net": "SYS",
+          "layer": "top",
+          "location": "SE"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "SE"
+        },
+        {
+          "net": "BAT",
+          "layer": "top",
+          "location": "S"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "S"
+        },
+        {
+          "net": "PGND",
+          "layer": "bottom",
+          "location": "under"
+        }
+      ]
+    },
+    "raw": "```json\n{\n  \"components\": [\n    {\n      \"label\": \"CVBUS\",\n      \"function\": \"input cap\",\n      \"side_of_ic\": \"NW\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"VBUS\",\n      \"adjacent_to\": [\"PGND\", \"VBUS\", \"CREGN\", \"CPMID1\"]\n    },\n    {\n      \"label\": \"CPMID1\",\n      \"function\": \"input cap\",\n      \"side_of_ic\": \"N\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"PMID\",\n      \"adjacent_to\": [\"CPMID2\", \"PMID\", \"PGND\", \"CVBUS\"]\n    },\n    {\n      \"label\": \"CPMID2\",\n      \"function\": \"input cap\",\n      \"side_of_ic\": \"N\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"PMID\",\n      \"adjacent_to\": [\"CPMID1\", \"PMID\", \"PGND\"]\n    },\n    {\n      \"label\": \"CREGN\",\n      \"function\": \"other\",\n      \"side_of_ic\": \"W\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"REGN\",\n      \"adjacent_to\": [\"REGN\", \"PGND\", \"CVBUS\"]\n    },\n    {\n      \"label\": \"L1\",\n      \"function\": \"inductor\",\n      \"side_of_ic\": \"E\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"SW\",\n      \"adjacent_to\": [\"SW\", \"SYS\", \"CSYS1\", \"CSYS2\"]\n    },\n    {\n      \"label\": \"CSYS1\",\n      \"function\": \"output cap\",\n      \"side_of_ic\": \"SE\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"SYS\",\n      \"adjacent_to\": [\"CSYS2\", \"SYS\", \"PGND\", \"L1\"]\n    },\n    {\n      \"label\": \"CSYS2\",\n      \"function\": \"output cap\",\n      \"side_of_ic\": \"SE\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"SYS\",\n      \"adjacent_to\": [\"CSYS1\", \"SYS\", \"PGND\", \"L1\"]\n    },\n    {\n      \"label\": \"CBAT\",\n      \"function\": \"output cap\",\n      \"side_of_ic\": \"S\",\n      \"layer\": \"top\",\n      \"touching_pour\": \"BAT\",\n      \"adjacent_to\": [\"BAT\", \"PGND\"]\n    }\n  ],\n  \"pours\": [\n    {\"net\": \"PGND\", \"layer\": \"top\", \"location\": \"NW\"},\n    {\"net\": \"VBUS\", \"layer\": \"top\", \"location\": \"NW\"},\n    {\"net\": \"PMID\", \"layer\": \"top\", \"location\": \"N\"},\n    {\"net\": \"PGND\", \"layer\": \"top\", \"location\": \"N\"},\n    {\"net\": \"REGN\", \"layer\": \"top\", \"location\": \"W\"},\n    {\"net\": \"PGND\", \"layer\": \"top\", \"location\": \"W\"},\n    {\"net\": \"SW\", \"layer\": \"top\", \"location\": \"E\"},\n    {\"net\": \"SYS\", \"layer\": \"top\", \"location\": \"E\"},\n    {\"net\": \"SYS\", \"layer\": \"top\", \"location\": \"SE\"},\n    {\"net\": \"PGND\", \"layer\": \"top\", \"location\": \"SE\"},\n    {\"net\": \"BAT\", \"layer\": \"top\", \"location\": \"S\"},\n    {\"net\": \"PGND\", \"layer\": \"top\", \"location\": \"S\"},\n    {\"net\": \"PGND\", \"layer\": \"bottom\", \"location\": \"under\"}\n  ]\n}\n```"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "t6",
+    "image": "good",
+    "run": 0,
+    "score": 2,
+    "reason": "The candidate clusters all parts centrally without the datasheet's spatial arrangement\u2014VIN caps should be left, output caps right, inductor top over SW, and FB/CC network bottom-center, but here the inductor sits at the bottom, output caps are jammed at top, and there's no left/right input/output separation.",
+    "raw": "{\"score\": 2, \"reason\": \"The candidate clusters all parts centrally without the datasheet's spatial arrangement\u2014VIN caps should be left, output caps right, inductor top over SW, and FB/CC network bottom-center, but here the inductor sits at the bottom, output caps are jammed at top, and there's no left/right input/output separation.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "t6",
+    "image": "good",
+    "run": 1,
+    "score": 2,
+    "reason": "The candidate clusters all output caps (2.2uF), the inductor (2.2uH), and the 10uF input cap on one side near the bottom of the IC, failing to follow the datasheet's clear arrangement of VIN caps left, output caps right, inductor top-centre over SW, and FB/CC/EN network bottom on AGND.",
+    "raw": "{\"score\": 2, \"reason\": \"The candidate clusters all output caps (2.2uF), the inductor (2.2uH), and the 10uF input cap on one side near the bottom of the IC, failing to follow the datasheet's clear arrangement of VIN caps left, output caps right, inductor top-centre over SW, and FB/CC/EN network bottom on AGND.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "t6",
+    "image": "good",
+    "run": 2,
+    "score": 2,
+    "reason": "The candidate clusters all components tightly in the center without following the datasheet's spatial arrangement\u2014VIN caps should be left, output caps right, inductor top-centre over SW, and the FB/CC/EN network bottom-centre, but here the inductor is at the bottom, the output caps are at the top, and there's no left/right separation of input/output capacitors.",
+    "raw": "{\"score\": 2, \"reason\": \"The candidate clusters all components tightly in the center without following the datasheet's spatial arrangement\u2014VIN caps should be left, output caps right, inductor top-centre over SW, and the FB/CC/EN network bottom-centre, but here the inductor is at the bottom, the output caps are at the top, and there's no left/right separation of input/output capacitors.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "t6",
+    "image": "t6_inductor_flung",
+    "run": 0,
+    "score": 2,
+    "reason": "The candidate places the inductor (2.2uH) at the bottom-left corner rather than top-center over the SW node, lacks the clear VIN-left/VOUT-right capacitor split, and bunches output/FB components in a cluster that does not reflect the datasheet's IC-centered functional arrangement.",
+    "raw": "{\"score\": 2, \"reason\": \"The candidate places the inductor (2.2uH) at the bottom-left corner rather than top-center over the SW node, lacks the clear VIN-left/VOUT-right capacitor split, and bunches output/FB components in a cluster that does not reflect the datasheet's IC-centered functional arrangement.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "t6",
+    "image": "t6_inductor_flung",
+    "run": 1,
+    "score": 2,
+    "reason": "The candidate placement bears little resemblance to the datasheet: the inductor (2.2uH) is at the bottom-left instead of top-center over SW, the output caps (2.2uF) cluster at top rather than right of the IC, the 10uF input cap and FB/CC network are jumbled near the center, and the VIN-left/VOUT-right/PGND-plane arrangement is not respected.",
+    "raw": "{\"score\": 2, \"reason\": \"The candidate placement bears little resemblance to the datasheet: the inductor (2.2uH) is at the bottom-left instead of top-center over SW, the output caps (2.2uF) cluster at top rather than right of the IC, the 10uF input cap and FB/CC network are jumbled near the center, and the VIN-left/VOUT-right/PGND-plane arrangement is not respected.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "t6",
+    "image": "t6_inductor_flung",
+    "run": 2,
+    "score": 2,
+    "reason": "The candidate places the inductor (2.2uH) at the bottom-left corner rather than top-center over the SW pour, the output caps (2.2uF) sit at top-center instead of right of the IC, and there's no clear VIN-left/VOUT-right separation, so the placement largely ignores the datasheet's functional arrangement.",
+    "raw": "{\"score\": 2, \"reason\": \"The candidate places the inductor (2.2uH) at the bottom-left corner rather than top-center over the SW pour, the output caps (2.2uF) sit at top-center instead of right of the IC, and there's no clear VIN-left/VOUT-right separation, so the placement largely ignores the datasheet's functional arrangement.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "t6",
+    "image": "t6_r1_flung",
+    "run": 0,
+    "score": 2,
+    "reason": "The candidate places the inductor (2.2uH) below the IC rather than top-center over the SW pour, output caps (2.2uF) are above rather than right, the input cap (10uF) is left-ish but not aligned, and the FB/CC network and PGND via arrays don't match the figure's left-VIN/right-VOUT arrangement.",
+    "raw": "{\"score\": 2, \"reason\": \"The candidate places the inductor (2.2uH) below the IC rather than top-center over the SW pour, output caps (2.2uF) are above rather than right, the input cap (10uF) is left-ish but not aligned, and the FB/CC network and PGND via arrays don't match the figure's left-VIN/right-VOUT arrangement.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "t6",
+    "image": "t6_r1_flung",
+    "run": 1,
+    "score": 2,
+    "reason": "The candidate places the inductor (2.2uH) below the IC instead of top-centre over SW, puts output caps (2.2uF) above the IC rather than to the right, input cap (10uF) left is roughly correct, but the overall arrangement of inductor, output caps, and the lone FB resistor far below does not match the datasheet's IC-centre/L-top/Cout-right/VIN-left topology.",
+    "raw": "{\"score\": 2, \"reason\": \"The candidate places the inductor (2.2uH) below the IC instead of top-centre over SW, puts output caps (2.2uF) above the IC rather than to the right, input cap (10uF) left is roughly correct, but the overall arrangement of inductor, output caps, and the lone FB resistor far below does not match the datasheet's IC-centre/L-top/Cout-right/VIN-left topology.\"}"
+  },
+  {
+    "protocol": "P-abs",
+    "part": "t6",
+    "image": "t6_r1_flung",
+    "run": 2,
+    "score": 2,
+    "reason": "The candidate ignores the datasheet's arrangement\u2014the inductor sits below the IC rather than top-centre over SW, VIN/output caps are not split left/right, and the FB/CC network isn't placed on a bottom-centre AGND island, with no PGND via arrays flanking the IC.",
+    "raw": "{\"score\": 2, \"reason\": \"The candidate ignores the datasheet's arrangement\u2014the inductor sits below the IC rather than top-centre over SW, VIN/output caps are not split left/right, and the FB/CC network isn't placed on a bottom-centre AGND island, with no PGND via arrays flanking the IC.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_inductor_flung",
+    "order": "good_first",
+    "run": 0,
+    "winner": "A",
+    "reason": "In the datasheet the inductor L sits adjacent to the IC over the SW node, and Candidate A places the 2.2uH inductor close to U1 near the output-side caps, whereas Candidate B isolates the inductor in the far bottom-left corner away from the IC, which is unfaithful.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"In the datasheet the inductor L sits adjacent to the IC over the SW node, and Candidate A places the 2.2uH inductor close to U1 near the output-side caps, whereas Candidate B isolates the inductor in the far bottom-left corner away from the IC, which is unfaithful.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_inductor_flung",
+    "order": "good_first",
+    "run": 1,
+    "winner": "A",
+    "reason": "In the datasheet the inductor L sits adjacent to the IC over the SW node near the output side, which Candidate A reflects by placing the 2.2uH inductor close to the IC, whereas Candidate B isolates it in the far bottom-left corner away from the IC and SW pour.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"In the datasheet the inductor L sits adjacent to the IC over the SW node near the output side, which Candidate A reflects by placing the 2.2uH inductor close to the IC, whereas Candidate B isolates it in the far bottom-left corner away from the IC and SW pour.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_inductor_flung",
+    "order": "good_first",
+    "run": 2,
+    "winner": "A",
+    "reason": "In the datasheet the inductor L (2.2uH) sits at top-centre over the SW node near the IC, which Candidate A reflects by placing the 2.2uH inductor adjacent to the IC, whereas Candidate B isolates it in the far bottom-left corner away from the SW pour.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"In the datasheet the inductor L (2.2uH) sits at top-centre over the SW node near the IC, which Candidate A reflects by placing the 2.2uH inductor adjacent to the IC, whereas Candidate B isolates it in the far bottom-left corner away from the SW pour.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_inductor_flung",
+    "order": "defect_first",
+    "run": 0,
+    "winner": "A",
+    "reason": "Candidate A places the 2.2uH inductor (L1) at the top-center region near the IC consistent with the datasheet's inductor-over-SW placement, whereas Candidate B incorrectly locates the inductor at the bottom-center where the FB/CC network should be.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"Candidate A places the 2.2uH inductor (L1) at the top-center region near the IC consistent with the datasheet's inductor-over-SW placement, whereas Candidate B incorrectly locates the inductor at the bottom-center where the FB/CC network should be.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_inductor_flung",
+    "order": "defect_first",
+    "run": 1,
+    "winner": "A",
+    "reason": "Candidate A places the 2.2uH inductor (L) at the bottom-left separated from the IC area, whereas in the datasheet the inductor sits prominently near the SW node top-center over the switching pour; while neither perfectly matches, A's clearer separation of the power inductor and its placement of the input 10uF cap to the left of the IC better reflects the functional layout, and B awkwardly buries the inductor mid-board overlapping the FB network.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"Candidate A places the 2.2uH inductor (L) at the bottom-left separated from the IC area, whereas in the datasheet the inductor sits prominently near the SW node top-center over the switching pour; while neither perfectly matches, A's clearer separation of the power inductor and its placement of the input 10uF cap to the left of the IC better reflects the functional layou"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_inductor_flung",
+    "order": "defect_first",
+    "run": 2,
+    "winner": "A",
+    "reason": "The 2.2uH inductor (L) should sit above/top-center of the IC over the SW node as in the datasheet, which Candidate A approximates with the inductor offset from the IC, whereas Candidate B places the inductor directly below/adjacent to the IC away from the SW-side top position.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"The 2.2uH inductor (L) should sit above/top-center of the IC over the SW node as in the datasheet, which Candidate A approximates with the inductor offset from the IC, whereas Candidate B places the inductor directly below/adjacent to the IC away from the SW-side top position.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_r1_flung",
+    "order": "good_first",
+    "run": 0,
+    "winner": "A",
+    "reason": "Candidate A places the inductor (2.2uH) directly above/centered on the IC over the SW region matching the datasheet's top-centre inductor placement, whereas Candidate B positions the inductor below the IC and adds a stray 100k resistor far at the bottom, deviating from the figure.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"Candidate A places the inductor (2.2uH) directly above/centered on the IC over the SW region matching the datasheet's top-centre inductor placement, whereas Candidate B positions the inductor below the IC and adds a stray 100k resistor far at the bottom, deviating from the figure.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_r1_flung",
+    "order": "good_first",
+    "run": 1,
+    "winner": "B",
+    "reason": "Candidate B places the 100k feedback resistor (R1) down on a separate analog/FB area below the IC, matching the datasheet's FB/CC/EN resistor network positioned bottom-centre on the AGND island, whereas Candidate A omits this separated placement.",
+    "raw": "{\"winner\": \"B\", \"reason\": \"Candidate B places the 100k feedback resistor (R1) down on a separate analog/FB area below the IC, matching the datasheet's FB/CC/EN resistor network positioned bottom-centre on the AGND island, whereas Candidate A omits this separated placement.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_r1_flung",
+    "order": "good_first",
+    "run": 2,
+    "winner": "A",
+    "reason": "Candidate A places the inductor (2.2uH) directly above/over the SW node near the IC top-center as in Figure 39, whereas Candidate B pushes the inductor below the IC and isolates the feedback resistor far at the bottom, diverging from the datasheet's top-center inductor placement.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"Candidate A places the inductor (2.2uH) directly above/over the SW node near the IC top-center as in Figure 39, whereas Candidate B pushes the inductor below the IC and isolates the feedback resistor far at the bottom, diverging from the datasheet's top-center inductor placement.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_r1_flung",
+    "order": "defect_first",
+    "run": 0,
+    "winner": "A",
+    "reason": "Candidate A places the inductor (L1 2.2uH) clearly above/top-centre near the SW region and includes the R1 100k feedback resistor positioned at the bottom on its own island, matching the datasheet's inductor-over-SW and FB-network-bottom arrangement, whereas B omits the bottom feedback resistor and clusters parts more tightly without that placement.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"Candidate A places the inductor (L1 2.2uH) clearly above/top-centre near the SW region and includes the R1 100k feedback resistor positioned at the bottom on its own island, matching the datasheet's inductor-over-SW and FB-network-bottom arrangement, whereas B omits the bottom feedback resistor and clusters parts more tightly without that placement.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_r1_flung",
+    "order": "defect_first",
+    "run": 1,
+    "winner": "A",
+    "reason": "Candidate A places the inductor (L1 2.2uH) above/over the SW area near the IC and includes the FB resistor (R1 100k) positioned away below, more closely matching the datasheet's inductor-top, FB-network-bottom arrangement, whereas B clusters everything tighter and omits the separated FB resistor placement.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"Candidate A places the inductor (L1 2.2uH) above/over the SW area near the IC and includes the FB resistor (R1 100k) positioned away below, more closely matching the datasheet's inductor-top, FB-network-bottom arrangement, whereas B clusters everything tighter and omits the separated FB resistor placement.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "t6_r1_flung",
+    "order": "defect_first",
+    "run": 2,
+    "winner": "A",
+    "reason": "Candidate A places the inductor (L1 2.2uH) above/centered over the SW area near the IC and includes the FB resistor (R1 100k) positioned lower, more closely matching the datasheet's inductor-top-centre and FB-network-bottom arrangement, whereas B omits a clearly separated FB resistor and crowds the parts together.",
+    "raw": "{\"winner\": \"A\", \"reason\": \"Candidate A places the inductor (L1 2.2uH) above/centered over the SW area near the IC and includes the FB resistor (R1 100k) positioned lower, more closely matching the datasheet's inductor-top-centre and FB-network-bottom arrangement, whereas B omits a clearly separated FB resistor and crowds the parts together.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "null",
+    "order": "good_first",
+    "run": 0,
+    "winner": "tie",
+    "reason": "The two candidate renders are pixel-identical in component placement, so neither is more faithful to the datasheet.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate renders are pixel-identical in component placement, so neither is more faithful to the datasheet.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "null",
+    "order": "good_first",
+    "run": 1,
+    "winner": "tie",
+    "reason": "The two candidate renders appear identical in component placement, so neither is more faithful to the datasheet layout.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate renders appear identical in component placement, so neither is more faithful to the datasheet layout.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "null",
+    "order": "good_first",
+    "run": 2,
+    "winner": "tie",
+    "reason": "The two candidate renders are visually identical in component placement, so neither is more faithful to the datasheet layout.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate renders are visually identical in component placement, so neither is more faithful to the datasheet layout.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "null",
+    "order": "defect_first",
+    "run": 0,
+    "winner": "tie",
+    "reason": "The two candidate renders are pixel-identical in component placement, so neither is more faithful than the other.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate renders are pixel-identical in component placement, so neither is more faithful than the other.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "null",
+    "order": "defect_first",
+    "run": 1,
+    "winner": "tie",
+    "reason": "The two candidate render images are identical in component placement, so neither is more faithful to the datasheet layout.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate render images are identical in component placement, so neither is more faithful to the datasheet layout.\"}"
+  },
+  {
+    "protocol": "P-pair",
+    "part": "t6",
+    "pair": "null",
+    "order": "defect_first",
+    "run": 2,
+    "winner": "tie",
+    "reason": "The two candidate renders are pixel-identical in component placement, so neither is more faithful than the other.",
+    "raw": "{\"winner\": \"tie\", \"reason\": \"The two candidate renders are pixel-identical in component placement, so neither is more faithful than the other.\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "t6",
+    "image": "good",
+    "run": 0,
+    "deviations": [
+      {
+        "type": "wrong_side_of_ic",
+        "component": "output caps (2.2uF bank / C2)",
+        "expected": "to the right of the IC on the VOUT side",
+        "observed": "clustered above the IC at top-centre",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "2.2uH inductor (L)",
+        "expected": "top-centre over the SW pour, above the IC",
+        "observed": "placed below the IC at bottom-centre, away from SW",
+        "severity": "major"
+      },
+      {
+        "type": "wrong_side_of_ic",
+        "component": "10uF VIN input caps (C1/C4)",
+        "expected": "to the left of the IC on the VIN side",
+        "observed": "placed at left of IC but very close/overlapping IC, not on a distinct VIN side",
+        "severity": "minor"
+      },
+      {
+        "type": "board_area_excessive",
+        "component": "overall placement",
+        "expected": "components spread across IC left/right/top per figure",
+        "observed": "all components tightly clustered in board centre leaving large empty margins",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n  {\"type\": \"wrong_side_of_ic\",\n   \"component\": \"output caps (2.2uF bank / C2)\",\n   \"expected\": \"to the right of the IC on the VOUT side\",\n   \"observed\": \"clustered above the IC at top-centre\",\n   \"severity\": \"major\"},\n  {\"type\": \"too_far_from_pin\",\n   \"component\": \"2.2uH inductor (L)\",\n   \"expected\": \"top-centre over the SW pour, above the IC\",\n   \"observed\": \"placed below the IC at bottom-centre, away from SW\",\n   \"severity\": \"major\"},\n  {\"type\": \"wrong_side_of_ic\",\n   \"component\": \"10uF VIN input caps (C1/C4)\",\n   \"expected\": \"to the left of the IC on the VIN side\",\n   \"observed\": \"placed at left of IC but very close/overlapping IC, not on a distinct VIN side\",\n   \"severity\": \"minor\"},\n  {\"type\": \"board_area_excessive\",\n   \"component\": \"overall placement\",\n   \"expected\": \"components spread across IC left/right/top per figure\",\n   \"observed\": \"all components tightly clustered in board centre leaving large empty margins\",\n   \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "t6",
+    "image": "good",
+    "run": 1,
+    "deviations": [
+      {
+        "type": "wrong_side_of_ic",
+        "component": "2.2uH inductor (L)",
+        "expected": "top-centre above the IC over the SW pour",
+        "observed": "placed below the IC at the bottom",
+        "severity": "major"
+      },
+      {
+        "type": "wrong_side_of_ic",
+        "component": "output caps bank (2.2uF/output)",
+        "expected": "to the right of the IC on the VOUT side",
+        "observed": "clustered above the IC at top-centre",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "10uF VIN input cap",
+        "expected": "left of the IC on the VIN side",
+        "observed": "placed near IC left but stacked tightly with control parts, not on a distinct VIN side",
+        "severity": "minor"
+      },
+      {
+        "type": "other",
+        "component": "all components",
+        "expected": "spread across the board with VIN left, VOUT right, L top, FB/CC network bottom",
+        "observed": "all parts crammed into the centre of the board",
+        "severity": "major"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"2.2uH inductor (L)\",\n    \"expected\": \"top-centre above the IC over the SW pour\",\n    \"observed\": \"placed below the IC at the bottom\",\n    \"severity\": \"major\"},\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"output caps bank (2.2uF/output)\",\n    \"expected\": \"to the right of the IC on the VOUT side\",\n    \"observed\": \"clustered above the IC at top-centre\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"10uF VIN input cap\",\n    \"expected\": \"left of the IC on the VIN side\",\n    \"observed\": \"placed near IC left but stacked tightly with control parts, not on a distinct VIN side\",\n    \"severity\": \"minor\"},\n   {\"type\": \"other\",\n    \"component\": \"all components\",\n    \"expected\": \"spread across the board with VIN left, VOUT right, L top, FB/CC network bottom\",\n    \"observed\": \"all parts crammed into the centre of the board\",\n    \"severity\": \"major\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "t6",
+    "image": "good",
+    "run": 2,
+    "deviations": [
+      {
+        "type": "wrong_side_of_ic",
+        "component": "2.2uH inductor L",
+        "expected": "top-centre above the IC over the SW pour",
+        "observed": "placed below the IC at the bottom",
+        "severity": "major"
+      },
+      {
+        "type": "wrong_side_of_ic",
+        "component": "output caps (2.2uF bank, C2)",
+        "expected": "right side of the IC near VOUT",
+        "observed": "clustered above the IC top-centre",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "10uF VIN input cap",
+        "expected": "left of the IC near VIN",
+        "observed": "left-adjacent but crowded against the IC body with output caps mislocated",
+        "severity": "minor"
+      },
+      {
+        "type": "component_flung",
+        "component": "100nF / FB-CC network (1000pF)",
+        "expected": "bottom-centre on the AGND island below the IC",
+        "observed": "tucked tightly left/under the IC overlapping other parts",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"2.2uH inductor L\",\n    \"expected\": \"top-centre above the IC over the SW pour\",\n    \"observed\": \"placed below the IC at the bottom\",\n    \"severity\": \"major\"},\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"output caps (2.2uF bank, C2)\",\n    \"expected\": \"right side of the IC near VOUT\",\n    \"observed\": \"clustered above the IC top-centre\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"10uF VIN input cap\",\n    \"expected\": \"left of the IC near VIN\",\n    \"observed\": \"left-adjacent but crowded against the IC body with output caps mislocated\",\n    \"severity\": \"minor\"},\n   {\"type\": \"component_flung\",\n    \"component\": \"100nF / FB-CC network (1000pF)\",\n    \"expected\": \"bottom-centre on the AGND island below the IC\",\n    \"observed\": \"tucked tightly left/under the IC overlapping other parts\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "t6",
+    "image": "t6_inductor_flung",
+    "run": 0,
+    "deviations": [
+      {
+        "type": "component_flung",
+        "component": "2.2uH inductor",
+        "expected": "top-centre over the SW pour, directly above the IC",
+        "observed": "bottom-left corner of the board, far from the IC SW pin",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "10uF output cap",
+        "expected": "right side of the IC near VOUT",
+        "observed": "placed left of the IC, near the VIN/input side",
+        "severity": "major"
+      },
+      {
+        "type": "board_area_excessive",
+        "component": "overall placement",
+        "expected": "components clustered tightly around the IC (inductor top, VIN caps left, output caps right, FB/CC network bottom-centre)",
+        "observed": "components bunched in the centre with inductor exiled to corner, large empty board area",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"component_flung\",\n    \"component\": \"2.2uH inductor\",\n    \"expected\": \"top-centre over the SW pour, directly above the IC\",\n    \"observed\": \"bottom-left corner of the board, far from the IC SW pin\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"10uF output cap\",\n    \"expected\": \"right side of the IC near VOUT\",\n    \"observed\": \"placed left of the IC, near the VIN/input side\",\n    \"severity\": \"major\"},\n   {\"type\": \"board_area_excessive\",\n    \"component\": \"overall placement\",\n    \"expected\": \"components clustered tightly around the IC (inductor top, VIN caps left, output caps right, FB/CC network bottom-centre)\",\n    \"observed\": \"components bunched in the centre with inductor exiled to corner, large empty board area\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "t6",
+    "image": "t6_inductor_flung",
+    "run": 1,
+    "deviations": [
+      {
+        "type": "component_flung",
+        "component": "2.2uH inductor",
+        "expected": "top-centre over the SW pour, directly above the IC",
+        "observed": "bottom-left corner of the board, far from the IC SW pin",
+        "severity": "major"
+      },
+      {
+        "type": "wrong_side_of_ic",
+        "component": "2.2uF output caps (C2 bank)",
+        "expected": "right of the IC near VOUT",
+        "observed": "clustered top-centre above the IC, not on the output/right side",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "10uF VIN cap",
+        "expected": "left of the IC near VIN",
+        "observed": "placed left but very close/overlapping IC, VIN-side grouping unclear",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"component_flung\",\n    \"component\": \"2.2uH inductor\",\n    \"expected\": \"top-centre over the SW pour, directly above the IC\",\n    \"observed\": \"bottom-left corner of the board, far from the IC SW pin\",\n    \"severity\": \"major\"},\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"2.2uF output caps (C2 bank)\",\n    \"expected\": \"right of the IC near VOUT\",\n    \"observed\": \"clustered top-centre above the IC, not on the output/right side\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"10uF VIN cap\",\n    \"expected\": \"left of the IC near VIN\",\n    \"observed\": \"placed left but very close/overlapping IC, VIN-side grouping unclear\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "t6",
+    "image": "t6_inductor_flung",
+    "run": 2,
+    "deviations": [
+      {
+        "type": "component_flung",
+        "component": "2.2uH inductor (L)",
+        "expected": "top-centre over the SW pour, directly above the IC",
+        "observed": "bottom-left corner of the board, far from the IC SW pin",
+        "severity": "major"
+      },
+      {
+        "type": "wrong_side_of_ic",
+        "component": "output caps (2.2uF/12uF bank, C2)",
+        "expected": "right side of the IC near VOUT/PGND",
+        "observed": "clustered above the IC top-centre",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "VIN input caps (10uF, C1/C4)",
+        "expected": "left of the IC near VIN",
+        "observed": "left-centre but tucked tight under/near the IC, no clear VIN-side placement",
+        "severity": "minor"
+      },
+      {
+        "type": "board_area_excessive",
+        "component": "overall placement",
+        "expected": "compact placement with inductor/caps hugging the IC",
+        "observed": "inductor exiled to far corner leaving large empty board areas",
+        "severity": "major"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"component_flung\",\n    \"component\": \"2.2uH inductor (L)\",\n    \"expected\": \"top-centre over the SW pour, directly above the IC\",\n    \"observed\": \"bottom-left corner of the board, far from the IC SW pin\",\n    \"severity\": \"major\"},\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"output caps (2.2uF/12uF bank, C2)\",\n    \"expected\": \"right side of the IC near VOUT/PGND\",\n    \"observed\": \"clustered above the IC top-centre\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"VIN input caps (10uF, C1/C4)\",\n    \"expected\": \"left of the IC near VIN\",\n    \"observed\": \"left-centre but tucked tight under/near the IC, no clear VIN-side placement\",\n    \"severity\": \"minor\"},\n   {\"type\": \"board_area_excessive\",\n    \"component\": \"overall placement\",\n    \"expected\": \"compact placement with inductor/caps hugging the IC\",\n    \"observed\": \"inductor exiled to far corner leaving large empty board areas\",\n    \"severity\": \"major\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "t6",
+    "image": "t6_r1_flung",
+    "run": 0,
+    "deviations": [
+      {
+        "type": "too_far_from_pin",
+        "component": "2.2uH inductor",
+        "expected": "top-centre over the SW pour, directly above the IC",
+        "observed": "placed below the IC, near board centre",
+        "severity": "major"
+      },
+      {
+        "type": "wrong_side_of_ic",
+        "component": "10uF VIN input cap",
+        "expected": "left side of the IC (VIN side)",
+        "observed": "placed left but adjacent/below, crowded near IC centre",
+        "severity": "minor"
+      },
+      {
+        "type": "component_flung",
+        "component": "100k FB resistor",
+        "expected": "bottom-centre on the AGND island, near the FB/CC network close to IC",
+        "observed": "far bottom of the board, isolated from the IC and the rest of the cluster",
+        "severity": "major"
+      },
+      {
+        "type": "board_area_excessive",
+        "component": "overall placement",
+        "expected": "compact cluster around the IC",
+        "observed": "components occupy only the upper portion with large empty lower board area and the FB resistor flung far away",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"2.2uH inductor\",\n    \"expected\": \"top-centre over the SW pour, directly above the IC\",\n    \"observed\": \"placed below the IC, near board centre\",\n    \"severity\": \"major\"},\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"10uF VIN input cap\",\n    \"expected\": \"left side of the IC (VIN side)\",\n    \"observed\": \"placed left but adjacent/below, crowded near IC centre\",\n    \"severity\": \"minor\"},\n   {\"type\": \"component_flung\",\n    \"component\": \"100k FB resistor\",\n    \"expected\": \"bottom-centre on the AGND island, near the FB/CC network close to IC\",\n    \"observed\": \"far bottom of the board, isolated from the IC and the rest of the cluster\",\n    \"severity\": \"major\"},\n   {\"type\": \"board_area_excessive\",\n    \"component\": \"overall placement\",\n    \"expected\": \"compact cluster around the IC\",\n    \"observed\": \"components occupy only the upper portion with large empty lower board area and the FB resistor flung far away\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "t6",
+    "image": "t6_r1_flung",
+    "run": 1,
+    "deviations": [
+      {
+        "type": "component_flung",
+        "component": "100k feedback resistor (R1)",
+        "expected": "part of the FB/CC/EN resistor network clustered bottom-centre near the IC on the AGND island, close to the FB pin",
+        "observed": "placed far below the IC near the bottom of the board, isolated from the rest of the network",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "2.2uH inductor (L1)",
+        "expected": "top-centre over the SW pour, directly adjacent to the SW node above the IC",
+        "observed": "placed below/beside the IC rather than top-centre over the SW pour",
+        "severity": "major"
+      },
+      {
+        "type": "board_area_excessive",
+        "component": "overall placement",
+        "expected": "components tightly clustered around the IC (caps, inductor, resistor network all close)",
+        "observed": "components packed in upper-center while large empty board area remains below; R1 flung far away",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"component_flung\",\n    \"component\": \"100k feedback resistor (R1)\",\n    \"expected\": \"part of the FB/CC/EN resistor network clustered bottom-centre near the IC on the AGND island, close to the FB pin\",\n    \"observed\": \"placed far below the IC near the bottom of the board, isolated from the rest of the network\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"2.2uH inductor (L1)\",\n    \"expected\": \"top-centre over the SW pour, directly adjacent to the SW node above the IC\",\n    \"observed\": \"placed below/beside the IC rather than top-centre over the SW pour\",\n    \"severity\": \"major\"},\n   {\"type\": \"board_area_excessive\",\n    \"component\": \"overall placement\",\n    \"expected\": \"components tightly clustered around the IC (caps, inductor, resistor network all close)\",\n    \"observed\": \"components packed in upper-center while large empty board area remains below; R1 flung far away\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "P-dev",
+    "part": "t6",
+    "image": "t6_r1_flung",
+    "run": 2,
+    "deviations": [
+      {
+        "type": "too_far_from_pin",
+        "component": "2.2uH inductor (L1)",
+        "expected": "top-centre over the SW pour, above the IC",
+        "observed": "placed below the IC, near board centre",
+        "severity": "major"
+      },
+      {
+        "type": "component_flung",
+        "component": "100k feedback resistor (R1)",
+        "expected": "in FB/CC resistor network just below/near the IC (bottom-centre)",
+        "observed": "far away at lower portion of board, well separated from IC",
+        "severity": "major"
+      },
+      {
+        "type": "wrong_side_of_ic",
+        "component": "2.2uF output capacitors",
+        "expected": "output cap bank to the right of the IC near VOUT",
+        "observed": "clustered above the IC (top-centre)",
+        "severity": "major"
+      },
+      {
+        "type": "too_far_from_pin",
+        "component": "100pF CC capacitor",
+        "expected": "in compensation network bottom-centre on AGND island near IC",
+        "observed": "placed to the left of the IC",
+        "severity": "minor"
+      }
+    ],
+    "verdict": "deviates",
+    "raw": "{\"deviations\": [\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"2.2uH inductor (L1)\",\n    \"expected\": \"top-centre over the SW pour, above the IC\",\n    \"observed\": \"placed below the IC, near board centre\",\n    \"severity\": \"major\"},\n   {\"type\": \"component_flung\",\n    \"component\": \"100k feedback resistor (R1)\",\n    \"expected\": \"in FB/CC resistor network just below/near the IC (bottom-centre)\",\n    \"observed\": \"far away at lower portion of board, well separated from IC\",\n    \"severity\": \"major\"},\n   {\"type\": \"wrong_side_of_ic\",\n    \"component\": \"2.2uF output capacitors\",\n    \"expected\": \"output cap bank to the right of the IC near VOUT\",\n    \"observed\": \"clustered above the IC (top-centre)\",\n    \"severity\": \"major\"},\n   {\"type\": \"too_far_from_pin\",\n    \"component\": \"100pF CC capacitor\",\n    \"expected\": \"in compensation network bottom-centre on AGND island near IC\",\n    \"observed\": \"placed to the left of the IC\",\n    \"severity\": \"minor\"}],\n \"verdict\": \"deviates\"}"
+  },
+  {
+    "protocol": "V1",
+    "part": "t6",
+    "run": 0,
+    "graph": {
+      "components": [
+        {
+          "label": "U1",
+          "function": "IC",
+          "side_of_ic": "under",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "L",
+            "C3",
+            "R3",
+            "R2",
+            "C5",
+            "R1",
+            "R4",
+            "C2"
+          ]
+        },
+        {
+          "label": "L",
+          "function": "inductor",
+          "side_of_ic": "N",
+          "layer": "top",
+          "touching_pour": "SW",
+          "adjacent_to": [
+            "U1",
+            "PGND"
+          ]
+        },
+        {
+          "label": "C1",
+          "function": "input cap",
+          "side_of_ic": "W",
+          "layer": "top",
+          "touching_pour": "VIN",
+          "adjacent_to": [
+            "C4",
+            "PGND"
+          ]
+        },
+        {
+          "label": "C4",
+          "function": "input cap",
+          "side_of_ic": "W",
+          "layer": "top",
+          "touching_pour": "VIN",
+          "adjacent_to": [
+            "C1",
+            "C3"
+          ]
+        },
+        {
+          "label": "C3",
+          "function": "input cap",
+          "side_of_ic": "W",
+          "layer": "top",
+          "touching_pour": "VIN",
+          "adjacent_to": [
+            "R3",
+            "C4",
+            "U1"
+          ]
+        },
+        {
+          "label": "R3",
+          "function": "feedback/comp R",
+          "side_of_ic": "W",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "C3",
+            "U1",
+            "R2"
+          ]
+        },
+        {
+          "label": "R2",
+          "function": "feedback/comp R",
+          "side_of_ic": "SW",
+          "layer": "top",
+          "touching_pour": "AGND",
+          "adjacent_to": [
+            "R3",
+            "U1",
+            "C5"
+          ]
+        },
+        {
+          "label": "C5",
+          "function": "feedback/comp R",
+          "side_of_ic": "S",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "R1",
+            "R2",
+            "U1"
+          ]
+        },
+        {
+          "label": "R1",
+          "function": "feedback/comp R",
+          "side_of_ic": "S",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "C5",
+            "U1",
+            "R4"
+          ]
+        },
+        {
+          "label": "R4",
+          "function": "pull-up",
+          "side_of_ic": "S",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "R1",
+            "U1"
+          ]
+        },
+        {
+          "label": "C2",
+          "function": "output cap",
+          "side_of_ic": "E",
+          "layer": "top",
+          "touching_pour": "VOUT",
+          "adjacent_to": [
+            "U1",
+            "PGND"
+          ]
+        }
+      ],
+      "pours": [
+        {
+          "net": "VIN",
+          "layer": "top",
+          "location": "W"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "SW"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "NE"
+        },
+        {
+          "net": "SW",
+          "layer": "top",
+          "location": "N"
+        },
+        {
+          "net": "AGND",
+          "layer": "top",
+          "location": "S"
+        },
+        {
+          "net": "VOUT",
+          "layer": "top",
+          "location": "SE"
+        },
+        {
+          "net": "GND",
+          "layer": "bottom",
+          "location": "under"
+        }
+      ]
+    },
+    "raw": "```json\n{\n  \"components\": [\n    {\"label\": \"U1\", \"function\": \"IC\", \"side_of_ic\": \"under\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"L\", \"C3\", \"R3\", \"R2\", \"C5\", \"R1\", \"R4\", \"C2\"]},\n    {\"label\": \"L\", \"function\": \"inductor\", \"side_of_ic\": \"N\", \"layer\": \"top\", \"touching_pour\": \"SW\", \"adjacent_to\": [\"U1\", \"PGND\"]},\n    {\"label\": \"C1\", \"function\": \"input cap\", \"side_of_ic\": \"W\", \"layer\": \"top\", \"touching_pour\": \"VIN\", \"adjacent_to\": [\"C4\", \"PGND\"]},\n    {\"label\": \"C4\", \"function\": \"input cap\", \"side_of_ic\": \"W\", \"layer\": \"top\", \"touching_pour\": \"VIN\", \"adjacent_to\": [\"C1\", \"C3\"]},\n    {\"label\": \"C3\", \"function\": \"input cap\", \"side_of_ic\": \"W\", \"layer\": \"top\", \"touching_pour\": \"VIN\", \"adjacent_to\": [\"R3\", \"C4\", \"U1\"]},\n    {\"label\": \"R3\", \"function\": \"feedback/comp R\", \"side_of_ic\": \"W\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"C3\", \"U1\", \"R2\"]},\n    {\"label\": \"R2\", \"function\": \"feedback/comp R\", \"side_of_ic\": \"SW\", \"layer\": \"top\", \"touching_pour\": \"AGND\", \"adjacent_to\": [\"R3\", \"U1\", \"C5\"]},\n    {\"label\": \"C5\", \"function\": \"feedback/comp R\", \"side_of_ic\": \"S\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"R1\", \"R2\", \"U1\"]},\n    {\"label\": \"R1\", \"function\": \"feedback/comp R\", \"side_of_ic\": \"S\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"C5\", \"U1\", \"R4\"]},\n    {\"label\": \"R4\", \"function\": \"pull-up\", \"side_of_ic\": \"S\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"R1\", \"U1\"]},\n    {\"label\": \"C2\", \"function\": \"output cap\", \"side_of_ic\": \"E\", \"layer\": \"top\", \"touching_pour\": \"VOUT\", \"adjacent_to\": [\"U1\", \"PGND\"]}\n  ],\n  \"pours\": [\n    {\"net\": \"VIN\", \"layer\": \"top\", \"location\": \"W\"},\n    {\"net\": \"PGND\", \"layer\": \"top\", \"location\": \"SW\"},\n    {\"net\": \"PGND\", \"layer\": \"top\", \"location\": \"NE\"},\n    {\"net\": \"SW\", \"layer\": \"top\", \"location\": \"N\"},\n    {\"net\": \"AGND\", \"layer\": \"top\", \"location\": \"S\"},\n    {\"net\": \"VOUT\", \"layer\": \"top\", \"location\": \"SE\"},\n    {\"net\": \"GND\", \"layer\": \"bottom\", \"location\": \"under\"}\n  ]\n}\n```"
+  },
+  {
+    "protocol": "V1",
+    "part": "t6",
+    "run": 1,
+    "graph": {
+      "components": [
+        {
+          "label": "U1",
+          "function": "IC",
+          "side_of_ic": "under",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "L",
+            "C3",
+            "R3",
+            "R2",
+            "C5",
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "label": "L",
+          "function": "inductor",
+          "side_of_ic": "N",
+          "layer": "top",
+          "touching_pour": "SW",
+          "adjacent_to": [
+            "U1",
+            "C2"
+          ]
+        },
+        {
+          "label": "C1",
+          "function": "input cap",
+          "side_of_ic": "W",
+          "layer": "top",
+          "touching_pour": "VIN",
+          "adjacent_to": [
+            "C4"
+          ]
+        },
+        {
+          "label": "C4",
+          "function": "input cap",
+          "side_of_ic": "W",
+          "layer": "top",
+          "touching_pour": "VIN",
+          "adjacent_to": [
+            "C1",
+            "C3"
+          ]
+        },
+        {
+          "label": "C3",
+          "function": "feedback/comp R",
+          "side_of_ic": "W",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "R3",
+            "C4"
+          ]
+        },
+        {
+          "label": "R3",
+          "function": "feedback/comp R",
+          "side_of_ic": "W",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "C3",
+            "R2"
+          ]
+        },
+        {
+          "label": "R2",
+          "function": "feedback/comp R",
+          "side_of_ic": "SW",
+          "layer": "top",
+          "touching_pour": "AGND",
+          "adjacent_to": [
+            "R3",
+            "C5"
+          ]
+        },
+        {
+          "label": "C5",
+          "function": "feedback/comp R",
+          "side_of_ic": "S",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "R1",
+            "R2"
+          ]
+        },
+        {
+          "label": "R1",
+          "function": "feedback/comp R",
+          "side_of_ic": "S",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "C5",
+            "R4"
+          ]
+        },
+        {
+          "label": "R4",
+          "function": "pull-up",
+          "side_of_ic": "S",
+          "layer": "top",
+          "touching_pour": "none",
+          "adjacent_to": [
+            "R1"
+          ]
+        },
+        {
+          "label": "C2",
+          "function": "output cap",
+          "side_of_ic": "E",
+          "layer": "top",
+          "touching_pour": "VOUT",
+          "adjacent_to": [
+            "L",
+            "U1"
+          ]
+        }
+      ],
+      "pours": [
+        {
+          "net": "VIN",
+          "layer": "top",
+          "location": "W"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "SW"
+        },
+        {
+          "net": "PGND",
+          "layer": "top",
+          "location": "NE"
+        },
+        {
+          "net": "SW",
+          "layer": "top",
+          "location": "N"
+        },
+        {
+          "net": "AGND",
+          "layer": "top",
+          "location": "S"
+        },
+        {
+          "net": "VOUT",
+          "layer": "top",
+          "location": "SE"
+        },
+        {
+          "net": "GND",
+          "layer": "bottom",
+          "location": "under"
+        }
+      ]
+    },
+    "raw": "```json\n{\n  \"components\": [\n    {\"label\": \"U1\", \"function\": \"IC\", \"side_of_ic\": \"under\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"L\", \"C3\", \"R3\", \"R2\", \"C5\", \"R1\", \"C2\"]},\n    {\"label\": \"L\", \"function\": \"inductor\", \"side_of_ic\": \"N\", \"layer\": \"top\", \"touching_pour\": \"SW\", \"adjacent_to\": [\"U1\", \"C2\"]},\n    {\"label\": \"C1\", \"function\": \"input cap\", \"side_of_ic\": \"W\", \"layer\": \"top\", \"touching_pour\": \"VIN\", \"adjacent_to\": [\"C4\"]},\n    {\"label\": \"C4\", \"function\": \"input cap\", \"side_of_ic\": \"W\", \"layer\": \"top\", \"touching_pour\": \"VIN\", \"adjacent_to\": [\"C1\", \"C3\"]},\n    {\"label\": \"C3\", \"function\": \"feedback/comp R\", \"side_of_ic\": \"W\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"R3\", \"C4\"]},\n    {\"label\": \"R3\", \"function\": \"feedback/comp R\", \"side_of_ic\": \"W\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"C3\", \"R2\"]},\n    {\"label\": \"R2\", \"function\": \"feedback/comp R\", \"side_of_ic\": \"SW\", \"layer\": \"top\", \"touching_pour\": \"AGND\", \"adjacent_to\": [\"R3\", \"C5\"]},\n    {\"label\": \"C5\", \"function\": \"feedback/comp R\", \"side_of_ic\": \"S\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"R1\", \"R2\"]},\n    {\"label\": \"R1\", \"function\": \"feedback/comp R\", \"side_of_ic\": \"S\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"C5\", \"R4\"]},\n    {\"label\": \"R4\", \"function\": \"pull-up\", \"side_of_ic\": \"S\", \"layer\": \"top\", \"touching_pour\": \"none\", \"adjacent_to\": [\"R1\"]},\n    {\"label\": \"C2\", \"function\": \"output cap\", \"side_of_ic\": \"E\", \"layer\": \"top\", \"touching_pour\": \"VOUT\", \"adjacent_to\": [\"L\", \"U1\"]}\n  ],\n  \"pours\": [\n    {\"net\": \"VIN\", \"layer\": \"top\", \"location\": \"W\"},\n    {\"net\": \"PGND\", \"layer\": \"top\", \"location\": \"SW\"},\n    {\"net\": \"PGND\", \"layer\": \"top\", \"location\": \"NE\"},\n    {\"net\": \"SW\", \"layer\": \"top\", \"location\": \"N\"},\n    {\"net\": \"AGND\", \"layer\": \"top\", \"location\": \"S\"},\n    {\"net\": \"VOUT\", \"layer\": \"top\", \"location\": \"SE\"},\n    {\"net\": \"GND\", \"layer\": \"bottom\", \"location\": \"under\"}\n  ]\n}\n```"
+  }
+]

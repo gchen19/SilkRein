@@ -1,0 +1,6 @@
+{
+ "pair_01": "Both layouts appear essentially identical in placement, routing, pours and silkscreen with no discernible functional or quality difference.",
+ "pair_03": "Identical layouts except the USB ESD diode U4: LEFT draws it horizontally with clear pin stubs and separated USB_CONN_DP/DM labels, while RIGHT rotates it into a cramped block where the VBUS label and USB_CONN_DP/DM net labels crowd onto the body and pin ends, making the connections harder to read.",
+ "pair_05": "Both layouts appear identical in placement, top/bottom routing, vias and silkscreen with no discernible differences in manufacturability, electrical quality, or craft.",
+ "pair_06": "The two drawings are essentially identical in placement, routing, labelling and block organisation, with no discernible difference in connectivity clarity or legibility."
+}

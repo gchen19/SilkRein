@@ -1,0 +1,1 @@
+{"unconnected": 5, "drc_errors": 70, "net_new_errors": 70, "net_new_floor": 75, "drc_kinds": {"hole_clearance": 41, "shorting_items": 5, "clearance": 1, "starved_thermal": 23}, "vias": 230, "track_mm": 1989.99}

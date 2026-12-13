@@ -1,0 +1,297 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "415a05fd-03b3-5eb2-8c75-6ed01c82d00c")
+	(paper "A4")
+	(lib_symbols
+	(symbol "Connector_Generic:Conn_01x01"
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x01"
+			(at 0 -2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x01, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "connector"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Connector*:*_1x??_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Conn_01x01_1_1"
+			(rectangle
+				(start -1.27 1.27)
+				(end 1.27 -1.27)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "Pin_1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	)
+	(wire
+		(pts (xy 96.5200 71.1200) (xy 96.5200 86.3600))
+		(stroke (width 0) (type default))
+		(uuid "5be10eff-172a-56b0-8c6e-48a166384b29")
+	)
+	(wire
+		(pts (xy 96.5200 86.3600) (xy 96.5200 101.6000))
+		(stroke (width 0) (type default))
+		(uuid "750ebe53-b039-5988-9daf-05f123e6eaf9")
+	)
+	(wire
+		(pts (xy 96.5200 101.6000) (xy 96.5200 105.4100))
+		(stroke (width 0) (type default))
+		(uuid "750ebe53-b039-5988-9daf-05f123e6eaf9-split-1")
+	)
+	(wire
+		(pts (xy 96.5200 55.8800) (xy 96.5200 71.1200))
+		(stroke (width 0) (type default))
+		(uuid "5ce47af6-c96d-5ce9-88bd-ce25528905a4")
+	)
+	(label "BUS_SIG"
+		(at 96.5200 105.4100 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "f499aff6-6f88-5f03-9502-6211abd889c9")
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 101.6000 55.8800 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "eca769bc-c192-57eb-a1a0-d8302407df63")
+		(property "Reference" "TP1"
+			(at 105.8700 53.3400 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "TP"
+			(at 105.8700 58.4200 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "kicad_mcp:R_0603"
+			(at 101.6000 55.8800 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "79d2a34b-0a24-539a-be26-c8804a0d5e10"))
+		(instances
+			(project ""
+				(path "/415a05fd-03b3-5eb2-8c75-6ed01c82d00c"
+					(reference "TP1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 101.6000 71.1200 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "e61ba863-55c6-56e7-a257-d0de300a81e4")
+		(property "Reference" "TP2"
+			(at 105.8700 68.5800 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "TP"
+			(at 105.8700 73.6600 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "kicad_mcp:R_0603"
+			(at 101.6000 71.1200 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "e72ef7e2-4e0f-5a01-94b4-2ef6792d612d"))
+		(instances
+			(project ""
+				(path "/415a05fd-03b3-5eb2-8c75-6ed01c82d00c"
+					(reference "TP2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 101.6000 86.3600 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "2f745831-2084-595b-8af6-bce7b57145b0")
+		(property "Reference" "TP3"
+			(at 105.8700 83.8200 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "TP"
+			(at 105.8700 88.9000 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "kicad_mcp:R_0603"
+			(at 101.6000 86.3600 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "e67f39d8-7f12-5d20-bf74-997d5fce0927"))
+		(instances
+			(project ""
+				(path "/415a05fd-03b3-5eb2-8c75-6ed01c82d00c"
+					(reference "TP3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 101.6000 101.6000 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "b6b6cf59-f3a4-5dd3-b3d0-ee43f9ee7700")
+		(property "Reference" "TP4"
+			(at 105.8700 99.0600 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "TP"
+			(at 105.8700 104.1400 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "kicad_mcp:R_0603"
+			(at 101.6000 101.6000 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "86d75ffc-5934-5589-b27c-4f57c4d4fd67"))
+		(instances
+			(project ""
+				(path "/415a05fd-03b3-5eb2-8c75-6ed01c82d00c"
+					(reference "TP4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

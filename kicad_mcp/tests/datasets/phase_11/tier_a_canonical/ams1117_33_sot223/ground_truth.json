@@ -1,0 +1,35 @@
+{
+  "part_number": "AMS1117-3.3",
+  "manufacturer": "Advanced Monolithic Systems (AMS)",
+  "package": "SOT-223",
+  "topology": "ldo_fixed",
+  "primary_part": "U1",
+  "source_pages": [1, 4],
+  "primary_part_pinmap": {
+    "GND": "1",
+    "VOUT": "2",
+    "VIN": "3"
+  },
+  "parts": [
+    {"ref": "U1", "type": "AMS1117-3.3", "role": "regulator"},
+    {"ref": "C1", "type": "capacitor", "role": "input_decoupling"},
+    {"ref": "C2", "type": "capacitor", "role": "output_decoupling"}
+  ],
+  "nets": [
+    {"name": "VIN",  "nodes": [["U1", "VIN"],  ["C1", "1"]], "confidence": "high"},
+    {"name": "VOUT", "nodes": [["U1", "VOUT"], ["C2", "1"]], "confidence": "high"},
+    {"name": "GND",  "nodes": [["U1", "GND"],  ["C1", "2"], ["C2", "2"]], "confidence": "high"}
+  ],
+  "recommended_values": {
+    "C1": "10uF",
+    "C2": "22uF"
+  },
+  "design_dependent_values": [],
+  "io_ports": ["VIN", "VOUT", "GND"],
+  "notes": "Fixed 3.3 V LDO, 3-terminal hookup. The datasheet draws ONLY the adjustable-version application circuits (Fig 1-3, p4) with an R1/R2 divider, C_ADJ, and a crowbar diode D1 — none of which apply to the fixed -3.3 part. The fixed hookup is the implied 3-terminal circuit: input cap + output cap. The 22 uF output cap is REQUIRED for loop stability (per the Stability section, p4) — not optional. Pin 1 (GND/ADJ) ties directly to GND on the fixed device. C1 (input) value is inferred from common practice; the drawn figures show an unlabeled input cap.",
+  "quirks": [
+    "no_fixed_version_figure",
+    "output_cap_required_for_stability",
+    "input_cap_value_inferred"
+  ]
+}

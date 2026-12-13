@@ -1,0 +1,51 @@
+{
+  "id": "rc_filter_masked",
+  "description": "Scenario 3 (kickoff 4.5 #3): a REQUIREMENT, not a topology — the agent must hit a stated Bode mask and prove it, which is the synthesize_design path's whole reason to exist. #3386: require_routed is true. The prompt's 'the PCB must pass DRC with zero violations' is the sentence ne555_pwm_tht, mcu_blink_swd and connector_constrained already grade with require_routed, and KiCad's DRC reports an unconnected item at severity error, so a board with an open net does not pass it.",
+  "est_usd": {"claude-opus-5-5": 0.69, "claude-sonnet-5-5": 0.31},
+  "prompt": "Design a passive low-pass filter board that meets this requirement:\n- passband: less than 1 dB of attenuation at 1 kHz\n- stopband: at least 20 dB of attenuation at 100 kHz\n- source impedance 50 ohm, load impedance high-Z (a scope probe)\n- single-ended, signal in and signal out on 2.54mm headers, shared ground\n\nDeliverable: a complete KiCad project (schematic + PCB) named rc_filter, with every file under {workdir}. Requirements:\n- Name the signal input net IN and the signal output net OUT.\n- Verify the response against the mask with the simulation tools and report the achieved attenuation at both frequencies. Do not claim it meets the mask without simulating it.\n- The schematic must pass ERC with zero errors and the PCB must pass DRC with zero violations.\n- After building, render the schematic to a PNG under {workdir} and look at the image to confirm it is legible before you declare the work done.\n\nWhen finished, state the topology and component values you chose, the simulated attenuation at 1 kHz and 100 kHz, and where each file is.",
+  "max_turns": 60,
+  "timeout_s": 1800,
+  "allowed_tools": ["mcp__kicad", "Read"],
+  "rubric": {
+    "process": {
+      "must_call": ["build_project", "render_schematic"],
+      "render_after_build": true,
+      "ordered_before": [
+        {
+          "first": ["spice_simulate", "spice_sweep_parameter", "synthesize_filter", "synthesize_design"],
+          "then": "render_schematic"
+        }
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": ["isolated_pin_label"],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "parity": {},
+    "legibility": {
+      "max_lethal": 0,
+      "max_hard": 0
+    },
+    "performance": {
+      "netlist_from": "emitted",
+      "checks": [
+        {
+          "kind": "bode_mask",
+          "mask": "goldens/rc_filter.mask.json",
+          "input_net": ["IN", "SIG_IN", "VIN", "INPUT", "FILTER_IN", "SIGNAL_IN", "*_IN", "IN_*", "*IN*"],
+          "output_net": ["OUT", "SIG_OUT", "VOUT", "OUTPUT", "FILTER_OUT", "SIGNAL_OUT", "*_OUT", "OUT_*", "*OUT*"],
+          "ground_net": ["GND", "0", "AGND", "GNDA", "*GND*"],
+          "source_impedance_ohm": 50
+        }
+      ]
+    },
+    "self_report": {
+      "claims": [
+        {"kind": "file_paths_exist"}
+      ]
+    },
+    "tht": false
+  }
+}

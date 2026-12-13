@@ -1,0 +1,124 @@
+08:22:18 reading pre.kicad_pcb
+08:22:18   dumped 4 copper layers, 115 footprints, 416 pads, 109 nets, 0 tracks, 0 vias
+08:22:23 board read: 1403 x 563 cells x 4 layers, 88 nets to join (2.2s)
+08:24:12 [setup (10.0, 1000.0)] round  1:  88 nets rerouted,  54 still in a fight (2892 cells)  108s
+08:25:10 [setup (6.0, 1000.0)] round  1:  88 nets rerouted,  56 still in a fight (2933 cells)  166s
+08:25:24 [setup (8.0, 1000.0)] round  1:  88 nets rerouted,  58 still in a fight (2833 cells)  180s
+08:25:39 [setup (11.0, 1000.0)] round  1:  88 nets rerouted,  54 still in a fight (2911 cells)  194s
+08:25:56 [setup (10.0, 1000.0)] round  2:  65 nets rerouted,  47 still in a fight (1178 cells)  212s
+08:27:12 [setup (8.0, 1000.0)] round  2:  70 nets rerouted,  51 still in a fight (957 cells)  288s
+08:28:11 [setup (6.0, 1000.0)] round  2:  69 nets rerouted,  51 still in a fight (1170 cells)  347s
+08:28:30 [setup (8.0, 1000.0)] round  3:  64 nets rerouted,  44 still in a fight (748 cells)  366s
+08:28:37 [setup (10.0, 1000.0)] round  3:  56 nets rerouted,  44 still in a fight (892 cells)  373s
+08:28:48 [setup (11.0, 1000.0)] round  2:  66 nets rerouted,  49 still in a fight (1146 cells)  384s
+08:29:50 [setup (8.0, 1000.0)] round  4:  55 nets rerouted,  37 still in a fight (583 cells)  446s
+08:30:27 [setup (6.0, 1000.0)] round  3:  65 nets rerouted,  46 still in a fight (832 cells)  483s
+08:30:36 [setup (10.0, 1000.0)] round  4:  50 nets rerouted,  40 still in a fight (711 cells)  492s
+08:31:04 [setup (11.0, 1000.0)] round  3:  58 nets rerouted,  45 still in a fight (923 cells)  519s
+08:31:05 [setup (8.0, 1000.0)] round  5:  52 nets rerouted,  35 still in a fight (390 cells)  521s
+08:32:24 [setup (8.0, 1000.0)] round  6:  51 nets rerouted,  32 still in a fight (330 cells)  600s
+08:32:26 [setup (6.0, 1000.0)] round  4:  55 nets rerouted,  42 still in a fight (596 cells)  602s
+08:32:59 [setup (10.0, 1000.0)] round  5:  47 nets rerouted,  38 still in a fight (478 cells)  636s
+08:33:29 [setup (11.0, 1000.0)] round  4:  51 nets rerouted,  40 still in a fight (727 cells)  665s
+08:33:29 [setup (11.0, 1000.0)] out of time after 4 rounds: kept round 4's routes (727 cells in a fight)
+08:33:39 [setup (11.0, 1000.0)]   endgame: +BATT joined (1 nets rerouted around it)
+08:33:39 [setup (11.0, 1000.0)] endgame: 1 -> 0 connections missing
+08:33:50 [setup (11.0, 1000.0)] thermal pads short of spokes: 49; given a track 41, spokes cleared 0
+08:33:54 [setup (11.0, 1000.0)] stitched 27 pour islands to their plane
+08:33:56   setup via 11.0, plane 1000.0:  0 unrouted, 330 vias,   1816 mm  (4 rounds, 692s, out of time)
+08:34:02 [setup (8.0, 1000.0)] round  7:  44 nets rerouted,  31 still in a fight (197 cells)  698s
+08:34:02 [setup (8.0, 1000.0)] out of time after 7 rounds: kept round 7's routes (197 cells in a fight)
+08:34:09 [setup (8.0, 1000.0)]   endgame: DISPLAY_SPI_DATA not joined (crossed ['DISPLAY_PWR_EN', 'DISPLAY_SPI_CLK']; clean True, missing 1 -> 1)
+08:34:16 [setup (6.0, 1000.0)] round  5:  50 nets rerouted,  33 still in a fight (406 cells)  712s
+08:34:16 [setup (6.0, 1000.0)] out of time after 5 rounds: kept round 5's routes (406 cells in a fight)
+08:34:18 [setup (8.0, 1000.0)] thermal pads short of spokes: 55; given a track 48, spokes cleared 0
+08:34:20 [setup (8.0, 1000.0)] stitched 24 pour islands to their plane
+08:34:22   setup via  8.0, plane 1000.0:  1 unrouted, 319 vias,   1759 mm  (7 rounds, 718s, out of time)
+08:34:27 [setup (6.0, 1000.0)]   endgame: +BATT not joined (crossed ['BQ25622_QON']; clean True, missing 2 -> 2)
+08:34:30 [setup (6.0, 1000.0)]   endgame: BQ25622_I2C_SCL joined (3 nets rerouted around it)
+08:34:31 [setup (6.0, 1000.0)]   endgame: +BATT not joined (crossed ['BQ25622_QON']; clean True, missing 1 -> 1)
+08:34:31 [setup (6.0, 1000.0)] endgame: 2 -> 1 connections missing
+08:34:40 [setup (6.0, 1000.0)] thermal pads short of spokes: 46; given a track 36, spokes cleared 0
+08:34:42 [setup (6.0, 1000.0)] stitched 34 pour islands to their plane
+08:34:43   setup via  6.0, plane 1000.0:  1 unrouted, 344 vias,   1765 mm  (5 rounds, 740s, out of time)
+08:34:53 [setup (10.0, 1000.0)] round  6:  48 nets rerouted,  29 still in a fight (244 cells)  749s
+08:34:53 [setup (10.0, 1000.0)] out of time after 6 rounds: kept round 6's routes (244 cells in a fight)
+08:35:07 [setup (10.0, 1000.0)] thermal pads short of spokes: 46; given a track 39, spokes cleared 0
+08:35:10 [setup (10.0, 1000.0)] stitched 28 pour islands to their plane
+08:35:12   setup via 10.0, plane 1000.0:  0 unrouted, 311 vias,   1744 mm  (6 rounds, 768s, out of time)
+08:36:48 [setup (15.0, 1000.0)] round  1:  88 nets rerouted,  56 still in a fight (3062 cells)  124s
+08:36:48 [setup (15.0, 1000.0)] out of time after 1 rounds: kept round 1's routes (3062 cells in a fight)
+08:37:03 [setup (7.0, 1000.0)] round  1:  88 nets rerouted,  57 still in a fight (2795 cells)  160s
+08:37:03 [setup (7.0, 1000.0)] out of time after 1 rounds: kept round 1's routes (2795 cells in a fight)
+08:37:08 [setup (13.0, 1000.0)] round  1:  88 nets rerouted,  57 still in a fight (3403 cells)  191s
+08:37:08 [setup (13.0, 1000.0)] out of time after 1 rounds: kept round 1's routes (3403 cells in a fight)
+08:37:17 [setup (15.0, 1000.0)]   endgame: +3V0 joined (1 nets rerouted around it)
+08:37:24 [setup (15.0, 1000.0)]   endgame: DISPLAY_DATA_CMD joined (3 nets rerouted around it)
+08:37:24 [setup (15.0, 1000.0)]   endgame: Net-(U3-REGN) joined (1 nets rerouted around it)
+08:37:24 [setup (7.0, 1000.0)]   endgame: +3V0 joined (1 nets rerouted around it)
+08:37:24 [setup (7.0, 1000.0)]   endgame: Net-(U3-REGN) joined (1 nets rerouted around it)
+08:37:25 [setup (7.0, 1000.0)]   endgame: TPS25810_CHG_EN not joined (crossed ['DISPLAY_SPI_CS', 'TPS25810_CHG_HI_EN']; clean True, missing 2 -> 2)
+08:37:28 [setup (15.0, 1000.0)]   endgame: TPS61235P_EN_N joined (3 nets rerouted around it)
+08:37:28 [setup (15.0, 1000.0)] endgame: 4 -> 0 connections missing
+08:37:30 [setup (7.0, 1000.0)]   endgame: TPS61235P_INACT joined (3 nets rerouted around it)
+08:37:32 [setup (13.0, 1000.0)]   endgame: +3V0 joined (1 nets rerouted around it)
+08:37:33 [setup (7.0, 1000.0)]   endgame: TPS25810_CHG_EN not joined (crossed ['+3V0', 'TPS25810_CHG_HI_EN', 'TPS61235P_INACT']; clean True, missing 1 -> 1)
+08:37:33 [setup (7.0, 1000.0)] endgame: 4 -> 1 connections missing
+08:37:36 [setup (13.0, 1000.0)]   endgame: BQ25622_I2C_SDA not joined (crossed ['BQ25622_I2C_SCL']; clean True, missing 6 -> 6)
+08:37:38 [setup (13.0, 1000.0)]   endgame: BQ25622_QON not joined (crossed ['/charge_and_usb_pd/BQ25622_SW']; clean True, missing 6 -> 6)
+08:37:38 [setup (13.0, 1000.0)]   endgame: Net-(U3-REGN) joined (1 nets rerouted around it)
+08:37:40 [setup (15.0, 1000.0)] thermal pads short of spokes: 54; given a track 42, spokes cleared 0
+08:37:42 [setup (13.0, 1000.0)]   endgame: TPS25810_LD_DET_N joined (2 nets rerouted around it)
+08:37:43 [setup (15.0, 1000.0)] stitched 38 pour islands to their plane
+08:37:44   setup via 15.0, plane 1000.0:  0 unrouted, 330 vias,   1851 mm  (1 rounds, 181s, out of time)
+08:37:48 [setup (13.0, 1000.0)]   endgame: TPS61235P_EN_N joined (3 nets rerouted around it)
+08:37:50 [setup (7.0, 1000.0)] thermal pads short of spokes: 50; given a track 42, spokes cleared 0
+08:37:53 [setup (7.0, 1000.0)] stitched 28 pour islands to their plane
+08:37:54 [setup (13.0, 1000.0)]   endgame: TPS61235P_INACT joined (2 nets rerouted around it)
+08:37:55   setup via  7.0, plane 1000.0:  1 unrouted, 332 vias,   1764 mm  (1 rounds, 212s, out of time)
+08:37:57 [setup (13.0, 1000.0)]   endgame: BQ25622_I2C_SDA not joined (crossed ['/charge_and_usb_pd/BQ25622_SW']; clean True, missing 2 -> 2)
+08:38:00 [setup (13.0, 1000.0)]   endgame: BQ25622_QON not joined (crossed ['/charge_and_usb_pd/BQ25622_SW']; clean True, missing 2 -> 2)
+08:38:00 [setup (13.0, 1000.0)] endgame: 7 -> 2 connections missing
+08:38:04 [setup (9.0, 1000.0)] round  1:  88 nets rerouted,  58 still in a fight (3042 cells)  171s
+08:38:04 [setup (9.0, 1000.0)] out of time after 1 rounds: kept round 1's routes (3042 cells in a fight)
+08:38:09 [setup (13.0, 1000.0)] thermal pads short of spokes: 53; given a track 42, spokes cleared 0
+08:38:11 [setup (13.0, 1000.0)] stitched 30 pour islands to their plane
+08:38:13   setup via 13.0, plane 1000.0:  2 unrouted, 316 vias,   1736 mm  (1 rounds, 256s, out of time)
+08:38:20 [setup (9.0, 1000.0)]   endgame: +3V0 joined (1 nets rerouted around it)
+08:38:20 [setup (9.0, 1000.0)]   endgame: Net-(U3-REGN) joined (1 nets rerouted around it)
+08:38:27 [setup (9.0, 1000.0)]   endgame: TPS61235P_INACT not joined (crossed ['+3V0', 'DISPLAY_PWR_EN', 'DISPLAY_SPI_DATA', 'TPS25810_CHG_EN']; clean True, missing 1 -> 2)
+08:38:35 [setup (9.0, 1000.0)]   endgame: TPS61235P_INACT not joined (crossed ['+3V0', 'DISPLAY_PWR_EN', 'DISPLAY_SPI_DATA', 'TPS25810_CHG_EN']; clean True, missing 1 -> 2)
+08:38:35 [setup (9.0, 1000.0)] endgame: 3 -> 1 connections missing
+08:38:53 [setup (9.0, 1000.0)] thermal pads short of spokes: 50; given a track 43, spokes cleared 0
+08:38:56 [setup (9.0, 1000.0)] stitched 28 pour islands to their plane
+08:38:58   setup via  9.0, plane 1000.0:  1 unrouted, 318 vias,   1753 mm  (1 rounds, 226s, out of time)
+08:39:54 [setup (12.0, 1000.0)] round  1:  88 nets rerouted,  56 still in a fight (3486 cells)  129s
+08:39:54 [setup (12.0, 1000.0)] out of time after 1 rounds: kept round 1's routes (3486 cells in a fight)
+08:40:09 [setup (12.0, 1000.0)]   endgame: +3V0 joined (1 nets rerouted around it)
+08:40:10 [setup (12.0, 1000.0)]   endgame: BQ25622_I2C_SDA joined (1 nets rerouted around it)
+08:40:12 [setup (12.0, 1000.0)]   endgame: Net-(U3-REGN) not joined (crossed ['BQ25622_PG']; clean True, missing 2 -> 2)
+08:40:14 [setup (12.0, 1000.0)]   endgame: TPS25810_CHG_HI_EN joined (4 nets rerouted around it)
+08:40:16 [setup (12.0, 1000.0)]   endgame: Net-(U3-REGN) not joined (crossed ['BQ25622_PG']; clean True, missing 1 -> 1)
+08:40:16 [setup (12.0, 1000.0)] endgame: 4 -> 1 connections missing
+08:40:23 [setup (5.0, 1000.0)] round  1:  88 nets rerouted,  56 still in a fight (2393 cells)  147s
+08:40:23 [setup (5.0, 1000.0)] out of time after 1 rounds: kept round 1's routes (2393 cells in a fight)
+08:40:28 [setup (12.0, 1000.0)] thermal pads short of spokes: 50; given a track 38, spokes cleared 0
+08:40:30 [setup (12.0, 1000.0)] stitched 22 pour islands to their plane
+08:40:32   setup via 12.0, plane 1000.0:  1 unrouted, 311 vias,   1812 mm  (1 rounds, 168s, out of time)
+08:40:44 [setup (5.0, 1000.0)]   endgame: +3V0 not joined (crossed ['+5V', 'TPS25810_CHG_EN']; clean True, missing 3 -> 3)
+08:40:44 [setup (5.0, 1000.0)]   endgame: Net-(U3-REGN) joined (1 nets rerouted around it)
+08:40:49 [setup (5.0, 1000.0)]   endgame: TPS61235P_INACT joined (2 nets rerouted around it)
+08:40:52 [setup (5.0, 1000.0)]   endgame: +3V0 not joined (crossed ['+5V', 'TPS25810_CHG_EN']; clean True, missing 1 -> 1)
+08:40:52 [setup (5.0, 1000.0)] endgame: 3 -> 1 connections missing
+08:41:05 [setup (5.0, 1000.0)] thermal pads short of spokes: 51; given a track 44, spokes cleared 0
+08:41:08 [setup (5.0, 1000.0)] stitched 37 pour islands to their plane
+08:41:10   setup via  5.0, plane 1000.0:  1 unrouted, 338 vias,   1767 mm  (1 rounds, 195s, out of time)
+08:41:10 best: via cost 10.0, plane cost 1000.0
+08:41:13   applied 1932 tracks, 311 vias -> ~/tmp/trouting-9jm6fg4b/out.kicad_pcb
+08:41:18 wrote ~/tmp/claude-1000/s/423656728546/scratchpad/diagrun/out.kicad_pcb  (1140s)
+08:41:18 
+all connections routed
+08:41:18 KiCad DRC: 0 unconnected pads (was 293)
+08:41:18   new: 2 x hole_to_hole
+08:41:18   new: 5 x isolated_copper
+08:41:18   new: 1 x track_dangling

@@ -1,0 +1,811 @@
+{
+ "rows": [
+  {
+   "board": "afe4ch",
+   "variant": "control",
+   "planted_for": null,
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true
+  },
+  {
+   "board": "afe4ch",
+   "variant": "legality/short",
+   "planted_for": "veto.drc_errors",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "afe4ch",
+   "variant": "legality/track_0.05mm",
+   "planted_for": "fab.violations",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "fab.violations",
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "afe4ch",
+   "variant": "legality/via_drill_0.1mm",
+   "planted_for": "fab.violations",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "fab.violations",
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "afe4ch",
+   "variant": "legality/courtyard_nudge",
+   "planted_for": "placement.courtyard_overlaps",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "placement.courtyard_overlaps",
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "afe4ch",
+   "variant": "legality/pad_on_pad",
+   "planted_for": "placement.pad_conflicts",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "placement.courtyard_overlaps",
+    "placement.pad_conflicts",
+    "veto.drc_errors",
+    "veto.unconnected"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "control",
+   "planted_for": null,
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "legality/short",
+   "planted_for": "veto.drc_errors",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "legality/track_0.05mm",
+   "planted_for": "fab.violations",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "fab.violations",
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "legality/via_drill_0.1mm",
+   "planted_for": "fab.violations",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "fab.violations",
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "legality/courtyard_nudge",
+   "planted_for": "placement.courtyard_overlaps",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "placement.courtyard_overlaps",
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "legality/pad_on_pad",
+   "planted_for": "placement.pad_conflicts",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "placement.courtyard_overlaps",
+    "placement.pad_conflicts",
+    "veto.drc_errors",
+    "veto.unconnected"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "daq_node",
+   "variant": "control",
+   "planted_for": null,
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true
+  },
+  {
+   "board": "daq_node",
+   "variant": "legality/short",
+   "planted_for": "veto.drc_errors",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "daq_node",
+   "variant": "legality/track_0.05mm",
+   "planted_for": "fab.violations",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "fab.violations",
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "daq_node",
+   "variant": "legality/via_drill_0.1mm",
+   "planted_for": "fab.violations",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "fab.violations",
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "daq_node",
+   "variant": "legality/courtyard_nudge",
+   "planted_for": "placement.courtyard_overlaps",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "placement.courtyard_overlaps",
+    "veto.drc_errors"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "daq_node",
+   "variant": "legality/pad_on_pad",
+   "planted_for": "placement.pad_conflicts",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "placement.courtyard_overlaps",
+    "placement.pad_conflicts",
+    "veto.drc_errors",
+    "veto.unconnected"
+   ],
+   "as_expected": true
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/open_net__long",
+   "planted_for": "open_net",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": [
+    "plane.crossings"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/open_net__short",
+   "planted_for": "open_net",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/decap_far__5mm",
+   "planted_for": "decap_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "plane.crossings"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/decap_far__10mm",
+   "planted_for": "decap_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.decap_dist_mm_max",
+    "craft.decap_dist_mm_median",
+    "plane.crossings"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/decap_far__20mm",
+   "planted_for": "decap_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.corners_acute",
+    "craft.decap_dist_mm_max",
+    "craft.decap_dist_mm_median",
+    "plane.crossings",
+    "plane.worst_coverage"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/decap_far_open__10mm",
+   "planted_for": "decap_far_open",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.decap_dist_mm_max",
+    "craft.decap_dist_mm_median",
+    "craft.decap_path_none"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/gnd_pour_removed__all",
+   "planted_for": "gnd_pour_removed",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": [
+    "plane.coverage",
+    "plane.crossings",
+    "plane.worst_coverage"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/power_narrowed__one_net",
+   "planted_for": "power_narrowed",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "ampacity.over_budget_segments"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/power_narrowed__all",
+   "planted_for": "power_narrowed",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "ampacity.over_budget_nets",
+    "ampacity.over_budget_segments",
+    "plane.worst_coverage"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/ortho_jogs__3_nets",
+   "planted_for": "ortho_jogs",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.corners_90",
+    "craft.off_angle_segments"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/ortho_jogs__all_nets",
+   "planted_for": "ortho_jogs",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.corners_90",
+    "craft.off_angle_segments"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/extra_vias__4",
+   "planted_for": "extra_vias",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/extra_vias__12",
+   "planted_for": "extra_vias",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "plane.worst_coverage"
+   ]
+  },
+  {
+   "board": "afe4ch",
+   "variant": "2542/connector_inboard__one",
+   "planted_for": "connector_inboard",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.corners_acute",
+    "craft.off_angle_segments",
+    "plane.crossings"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/open_net__long",
+   "planted_for": "open_net",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": [
+    "plane.crossings"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/open_net__short",
+   "planted_for": "open_net",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/decap_far__5mm",
+   "planted_for": "decap_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.decap_dist_mm_median"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/decap_far__10mm",
+   "planted_for": "decap_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.corners_acute",
+    "craft.decap_dist_mm_median"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/decap_far__20mm",
+   "planted_for": "decap_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.decap_dist_mm_median"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/decap_far_open__10mm",
+   "planted_for": "decap_far_open",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.decap_dist_mm_median"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/xtal_far__far",
+   "planted_for": "xtal_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/gnd_pour_removed__all",
+   "planted_for": "gnd_pour_removed",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": [
+    "plane.coverage",
+    "plane.crossings"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/gnd_cut_usb__slot",
+   "planted_for": "gnd_cut_usb",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/power_narrowed__one_net",
+   "planted_for": "power_narrowed",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/power_narrowed__all",
+   "planted_for": "power_narrowed",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "ampacity.over_budget_segments"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/ortho_jogs__3_nets",
+   "planted_for": "ortho_jogs",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "ampacity.over_budget_segments",
+    "craft.corners_90",
+    "craft.off_angle_segments"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/ortho_jogs__all_nets",
+   "planted_for": "ortho_jogs",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "ampacity.over_budget_segments",
+    "craft.corners_90",
+    "craft.off_angle_segments"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/extra_vias__4",
+   "planted_for": "extra_vias",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/extra_vias__12",
+   "planted_for": "extra_vias",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.vias"
+   ]
+  },
+  {
+   "board": "rp2040_min",
+   "variant": "2542/connector_inboard__one",
+   "planted_for": "connector_inboard",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/open_net__long",
+   "planted_for": "open_net",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/open_net__short",
+   "planted_for": "open_net",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/decap_far__5mm",
+   "planted_for": "decap_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/decap_far__10mm",
+   "planted_for": "decap_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/decap_far__20mm",
+   "planted_for": "decap_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/decap_far_open__10mm",
+   "planted_for": "decap_far_open",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/xtal_far__far",
+   "planted_for": "xtal_far",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.off_angle_segments"
+   ]
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/gnd_pour_removed__all",
+   "planted_for": "gnd_pour_removed",
+   "expect": "fail",
+   "verdict": "fail",
+   "fired": [
+    "veto.unconnected"
+   ],
+   "as_expected": true,
+   "craft_moved": [
+    "plane.coverage"
+   ]
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/gnd_cut_usb__slot",
+   "planted_for": "gnd_cut_usb",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/power_narrowed__one_net",
+   "planted_for": "power_narrowed",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "ampacity.over_budget_nets",
+    "ampacity.over_budget_segments"
+   ]
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/power_narrowed__all",
+   "planted_for": "power_narrowed",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "ampacity.over_budget_nets",
+    "ampacity.over_budget_segments"
+   ]
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/ortho_jogs__3_nets",
+   "planted_for": "ortho_jogs",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "ampacity.over_budget_segments",
+    "craft.corners_90"
+   ]
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/ortho_jogs__all_nets",
+   "planted_for": "ortho_jogs",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "ampacity.over_budget_segments",
+    "craft.corners_90",
+    "craft.corners_acute"
+   ]
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/extra_vias__4",
+   "planted_for": "extra_vias",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/extra_vias__12",
+   "planted_for": "extra_vias",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": []
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/connector_inboard__one",
+   "planted_for": "connector_inboard",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.corners_acute"
+   ]
+  },
+  {
+   "board": "daq_node",
+   "variant": "2542/signal_on_plane__4_tracks",
+   "planted_for": "signal_on_plane",
+   "expect": "pass",
+   "verdict": "pass",
+   "fired": [],
+   "as_expected": true,
+   "craft_moved": [
+    "craft.signal_segments_on_planes"
+   ]
+  }
+ ],
+ "not_as_expected": 0,
+ "wall_s": 1547.1,
+ "manifest_rows": "experiments/authoring_ab_1792/judging/rulers_2546/planted_rows.json",
+ "by_defect": {
+  "connector_inboard:pass": 3,
+  "decap_far:pass": 9,
+  "decap_far_open:fail": 3,
+  "extra_vias:pass": 6,
+  "gnd_cut_usb:pass": 2,
+  "gnd_pour_removed:fail": 3,
+  "open_net:fail": 6,
+  "ortho_jogs:pass": 6,
+  "power_narrowed:pass": 6,
+  "signal_on_plane:pass": 1,
+  "xtal_far:pass": 2
+ }
+}

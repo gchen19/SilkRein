@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "The two layouts look identical in placement, routing, vias and pours. No visible difference affects function, electrical quality or craft.",
+ "b1_pair_02": "Both layouts have identical placement, routing and vias, so neither is better on function, electrical quality or craft.",
+ "b1_pair_03": "The two layouts look essentially identical in placement, routing, vias and pours, with no meaningful difference in function, electrical quality or craft.",
+ "b1_pair_04": "LEFT is the cleaner layout, with fewer vias, more orderly routing and clearer spacing around the MCU. It is very sparse with long diagonal runs, but RIGHT is worse: its MCU area is congested with overlapping traces and vias, including an apparent overlap or short risk near U1, and its silkscreen overlaps badly.",
+ "b1_pair_05": "RIGHT is a compact, orderly layout with the headers, USB and SWD connectors on the board edges and the support parts clustered close to U1. LEFT spreads its parts over a large square board with long diagonal traces and wasted space. LEFT also has a stray thick bottom-layer segment cutting across the crowded area around U1.",
+ "b1_pair_06": "LEFT has more legible, spaced placement with decoupling near the ICs and a regulator section that is usable. RIGHT jams components into overlapping clusters around U1 and U2, with silkscreen and pads colliding, so manufacturability is doubtful. RIGHT also leaves its connectors and regulator off the board edge with long detours."
+}

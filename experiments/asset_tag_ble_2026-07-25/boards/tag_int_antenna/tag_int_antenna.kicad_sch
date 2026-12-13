@@ -1,0 +1,149 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "0fd2684a-e6dc-5ac5-ad27-68f9352d8737")
+	(paper "A3")
+	(lib_symbols)
+	(sheet
+		(at 25.0000 55.4800)
+		(size 40.6400 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "e24a4f22-913a-56f2-b210-534d53b90284")
+		(property "Sheetname" "buzzer"
+			(at 25.0000 54.7684 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "buzzer.kicad_sch"
+			(at 25.0000 81.0966 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/0fd2684a-e6dc-5ac5-ad27-68f9352d8737"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 116.4400 25.0000)
+		(size 39.3700 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "c467e5bf-f39d-5125-90d8-2afbf4957f4d")
+		(property "Sheetname" "debug"
+			(at 116.4400 24.2884 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "debug.kicad_sch"
+			(at 116.4400 50.6166 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/0fd2684a-e6dc-5ac5-ad27-68f9352d8737"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 71.9900 25.0000)
+		(size 38.1000 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "5ff16539-c36c-56bb-bf30-16947386f3f2")
+		(property "Sheetname" "radio_p1"
+			(at 71.9900 24.2884 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "radio_p1.kicad_sch"
+			(at 71.9900 50.6166 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/0fd2684a-e6dc-5ac5-ad27-68f9352d8737"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 71.9900 55.4800)
+		(size 39.3700 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "b1c1b8e2-d3eb-5701-b5e4-db25c316242e")
+		(property "Sheetname" "radio_p2"
+			(at 71.9900 54.7684 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "radio_p2.kicad_sch"
+			(at 71.9900 81.0966 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/0fd2684a-e6dc-5ac5-ad27-68f9352d8737"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.0000 85.9600)
+		(size 41.9100 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "b19dd489-37c4-5ba0-b33e-d02e96253104")
+		(property "Sheetname" "ui"
+			(at 25.0000 85.2484 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "ui.kicad_sch"
+			(at 25.0000 111.5766 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/0fd2684a-e6dc-5ac5-ad27-68f9352d8737"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

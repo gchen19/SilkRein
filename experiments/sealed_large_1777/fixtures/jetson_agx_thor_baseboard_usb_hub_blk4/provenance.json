@@ -1,0 +1,21 @@
+{
+ "project": "kicad_demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pro",
+ "sheet_file": "kicad_demos/jetson-agx-thor-baseboard/usb_hub.kicad_sch",
+ "sheet_name": "/USB Hub/",
+ "instance_path": "/3fd0fbfa-9a42-4c7b-8c1c-08c3e88df372/",
+ "carve": "blk4",
+ "refs": [
+  "C111",
+  "D15",
+  "R378",
+  "R379",
+  "R380",
+  "R88",
+  "R89",
+  "R90",
+  "U52"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "aafce618f7975398173438f1ce0f7f81f44ff6b5a87b6f83d027624ec5035b18"
+}

@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": true,
+  "use_trace_solver": true
+ },
+ "project_name": "crowded_three_chips_tight",
+ "spec": "datasets/placement_optimization/crowded_three_chips_tight.spec.json",
+ "spec_sha256": "3e10e8a598c276595c2f0e0f528aa9fb086e1083cea865c9531d49c2870bd6df"
+}

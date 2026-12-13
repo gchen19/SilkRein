@@ -1,0 +1,309 @@
+{
+ "row": {
+  "board": "solar_charger",
+  "side": "head",
+  "kicad_mcp": "<home>/SilkRoute/kicad_mcp/kicad_mcp/__init__.py",
+  "fr": "2.5.0",
+  "pre_sha": "cffa1e4a05541ef5",
+  "ok": true,
+  "stage": null,
+  "wall_s": 896.1,
+  "routed_sha": "c18049f5e24c8097",
+  "routed_sha_no_uuid": "ec8d8647922b3022",
+  "unconnected_after_autoroute": 14,
+  "drc_errors_added_by_type": {
+   "starved_thermal": 12
+  },
+  "coop": {
+   "stage": "krt_finished",
+   "adopted": true,
+   "fr_unrouted": 114,
+   "finished_unrouted": 14,
+   "finish_unrouted": 7,
+   "errors_added_by_type": {},
+   "finish_drc_errors_added_by_type": {
+    "annular_width": 1,
+    "hole_clearance": 12
+   },
+   "rejected_reason": null,
+   "rolled_back_nets": []
+  },
+  "grade": {
+   "unconnected": 14,
+   "drc_errors": 12,
+   "drc_kinds": {
+    "starved_thermal": 12
+   },
+   "floor": 26,
+   "unc_nets": [
+    "/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET",
+    "/MCU_Touch_Display_GDEY0213B74-T11/SWO",
+    "/charge_and_usb_pd/BQ25622_SW",
+    "BQ25622_CE",
+    "BQ25622_I2C_SCL",
+    "BQ25622_PG",
+    "BQ25622_QON",
+    "DISPLAY_SPI_CS",
+    "GND",
+    "TPS25810_CC_POL",
+    "TPS61235P_EN_N",
+    "TPS61235P_INACT"
+   ],
+   "net_new_errors": 12,
+   "net_new_floor": 26,
+   "vias": 270,
+   "track_mm": 2625.24
+  }
+ },
+ "cooperative": {
+  "stage": "krt_finished",
+  "backend": "0.22.1",
+  "fr_unrouted": 114,
+  "closed": [
+   "+3V0",
+   "+3V0_Display",
+   "+5V",
+   "+BATT",
+   "+VDC",
+   "+VSYS",
+   "/MCU_Touch_Display_GDEY0213B74-T11/BOOT0",
+   "/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET",
+   "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_RX",
+   "/MCU_Touch_Display_GDEY0213B74-T11/MCU_UART_TX",
+   "/MCU_Touch_Display_GDEY0213B74-T11/SWCLK",
+   "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO",
+   "/MCU_Touch_Display_GDEY0213B74-T11/SWO",
+   "/charge_and_usb_pd/BQ25622_SW",
+   "/charge_and_usb_pd/TPS61235P_SW",
+   "BQ25622_I2C_SCL",
+   "BQ25622_I2C_SDA",
+   "BQ25622_INT",
+   "BQ25622_PG",
+   "BQ25622_STAT",
+   "DISPLAY_DATA_CMD",
+   "DISPLAY_PWR_EN",
+   "DISPLAY_RESET",
+   "DISPLAY_SPI_CLK",
+   "DISPLAY_SPI_CS",
+   "DISPLAY_SPI_DATA",
+   "FT6336U_INT",
+   "FT6336U_RST",
+   "Net-(D4-K)",
+   "Net-(D5-K)",
+   "Net-(D6-K)",
+   "Net-(D7-K)",
+   "Net-(J1-CC1)",
+   "Net-(J1-CC2)",
+   "Net-(J1-D+-PadA6)",
+   "Net-(J1-D--PadA7)",
+   "Net-(J2-CC1)",
+   "Net-(J2-CC2)",
+   "Net-(J7-Pin_1)",
+   "Net-(R32-Pad1)",
+   "Net-(U1-PB2)",
+   "Net-(U1-PC13)",
+   "Net-(U2-EN)",
+   "Net-(U3-BTST)",
+   "Net-(U3-ILIM)",
+   "Net-(U3-PMID)",
+   "Net-(U3-REGN)",
+   "Net-(U3-TS_BIAS)",
+   "Net-(U5-REF)",
+   "Net-(U5-REF_RTN)",
+   "Net-(U6-DM1)",
+   "Net-(U6-DP1)",
+   "TPS25810_CC_POL",
+   "TPS25810_CHG_EN",
+   "TPS25810_CHG_HI_EN",
+   "TPS25810_FAULT_N",
+   "TPS25810_LD_DET_N",
+   "TPS25810_UFP_N",
+   "VBUS"
+  ],
+  "needs_placement": [
+   "BQ25622_CE"
+  ],
+  "sub_rule_rescued": [
+   "/charge_and_usb_pd/BQ25622_SW"
+  ],
+  "design_rules_rewritten": true,
+  "plane_layers": {
+   "layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "detail": {
+    "In1.Cu": {
+     "reason": "zone_coverage",
+     "nets": [
+      "GND"
+     ],
+     "coverage": 0.951
+    },
+    "In2.Cu": {
+     "reason": "declared_power",
+     "nets": [
+      "+VDC",
+      "+BATT",
+      "+VSYS",
+      "VBUS",
+      "+5V",
+      "GND",
+      "/charge_and_usb_pd/BQ25622_SW"
+     ],
+     "coverage": 1.0
+    }
+   },
+   "rule": "an inner copper layer (not F.Cu/B.Cu) is a plane layer when the board's layer table declares it 'power', or when the net-carrying zones on it (keep-outs excluded) outline >= 50% of the Edge.Cuts bounding box",
+   "allow_plane_layer_routing": false,
+   "restricted": true,
+   "segments_by_layer": {
+    "B.Cu": 1035,
+    "F.Cu": 909,
+    "In1.Cu": 3,
+    "In2.Cu": 212
+   },
+   "segments_added": {
+    "In1.Cu": 3,
+    "In2.Cu": 210
+   },
+   "signal_segments_by_plane_layer": {
+    "In1.Cu": 3,
+    "In2.Cu": 7
+   },
+   "plane_net_segments": {
+    "In1.Cu": 0,
+    "In2.Cu": 205
+   },
+   "signal_segments_on_plane_layers": 10
+  },
+  "rules_files_restored": [],
+  "adopted": true,
+  "finish_unrouted": 7,
+  "finish_drc_errors_added_by_type": {
+   "annular_width": 1,
+   "hole_clearance": 12
+  },
+  "finished_unrouted": 14,
+  "fr_drc_errors_by_type": {
+   "starved_thermal": 14
+  },
+  "finished_drc_errors_by_type": {
+   "starved_thermal": 12
+  },
+  "errors_added_by_type": {},
+  "rolled_back_closures": [
+   {
+    "net": "/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET",
+    "tracks": 3,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      155.55,
+      101.25
+     ]
+    ]
+   },
+   {
+    "net": "/MCU_Touch_Display_GDEY0213B74-T11/SWO",
+    "tracks": 20,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      119.85,
+      107.65
+     ]
+    ]
+   },
+   {
+    "net": "/charge_and_usb_pd/BQ25622_SW",
+    "tracks": 11,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      130.9,
+      90.475
+     ]
+    ]
+   },
+   {
+    "net": "BQ25622_I2C_SCL",
+    "tracks": 1,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      129.0,
+      90.0
+     ]
+    ]
+   },
+   {
+    "net": "BQ25622_PG",
+    "tracks": 1,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      124.95,
+      91.05
+     ]
+    ]
+   },
+   {
+    "net": "DISPLAY_SPI_CS",
+    "tracks": 6,
+    "vias": 2,
+    "restored": 0,
+    "errors": [
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      136.25,
+      105.45
+     ]
+    ]
+   },
+   {
+    "net": "TPS25810_CC_POL",
+    "tracks": 4,
+    "vias": 1,
+    "restored": 0,
+    "errors": [
+     "annular_width",
+     "hole_clearance"
+    ],
+    "at": [
+     [
+      158.65,
+      91.1
+     ]
+    ]
+   }
+  ],
+  "rolled_back_nets": []
+ },
+ "warnings": [
+  "signal tracks on plane layer(s) {'In1.Cu': 3, 'In2.Cu': 7} \u2014 they cut the pour, so the plane may no longer fill (#1824); allow_plane_layer_routing=False (the default) keeps the routers off plane layers",
+  "route added DRC errors {'starved_thermal': 12} \u2014 see drc_errors_added_by_type (#1229)"
+ ]
+}

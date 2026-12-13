@@ -1,0 +1,2615 @@
+(kicad_pcb
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(general
+		(thickness 1.6)
+		(legacy_teardrops no)
+	)
+	(paper "A4")
+	(layers
+		(0 "F.Cu" signal)
+		(2 "B.Cu" signal)
+		(9 "F.Adhes" user "F.Adhesive")
+		(11 "B.Adhes" user "B.Adhesive")
+		(13 "F.Paste" user)
+		(15 "B.Paste" user)
+		(5 "F.SilkS" user "F.Silkscreen")
+		(7 "B.SilkS" user "B.Silkscreen")
+		(1 "F.Mask" user)
+		(3 "B.Mask" user)
+		(17 "Dwgs.User" user "User.Drawings")
+		(19 "Cmts.User" user "User.Comments")
+		(21 "Eco1.User" user "User.Eco1")
+		(23 "Eco2.User" user "User.Eco2")
+		(25 "Edge.Cuts" user)
+		(27 "Margin" user)
+		(31 "F.CrtYd" user "F.Courtyard")
+		(29 "B.CrtYd" user "B.Courtyard")
+		(35 "F.Fab" user)
+		(33 "B.Fab" user)
+		(39 "User.1" user)
+		(41 "User.2" user)
+		(43 "User.3" user)
+		(45 "User.4" user)
+	)
+	(setup
+		(pad_to_mask_clearance 0)
+		(allow_soldermask_bridges_in_footprints no)
+		(tenting
+			(front yes)
+			(back yes)
+		)
+		(covering
+			(front no)
+			(back no)
+		)
+		(plugging
+			(front no)
+			(back no)
+		)
+		(capping no)
+		(filling no)
+		(pcbplotparams
+			(layerselection 0x00000000_00000000_55555555_5755f5ff)
+			(plot_on_all_layers_selection 0x00000000_00000000_00000000_00000000)
+			(disableapertmacros no)
+			(usegerberextensions no)
+			(usegerberattributes yes)
+			(usegerberadvancedattributes yes)
+			(creategerberjobfile yes)
+			(dashed_line_dash_ratio 12)
+			(dashed_line_gap_ratio 3)
+			(svgprecision 4)
+			(plotframeref no)
+			(mode 1)
+			(useauxorigin no)
+			(pdf_front_fp_property_popups yes)
+			(pdf_back_fp_property_popups yes)
+			(pdf_metadata yes)
+			(pdf_single_document no)
+			(dxfpolygonmode yes)
+			(dxfimperialunits yes)
+			(dxfusepcbnewfont yes)
+			(psnegative no)
+			(psa4output no)
+			(plot_black_and_white yes)
+			(sketchpadsonfab no)
+			(plotpadnumbers no)
+			(hidednponfab no)
+			(sketchdnponfab yes)
+			(crossoutdnponfab yes)
+			(subtractmaskfromsilk no)
+			(outputformat 1)
+			(mirror no)
+			(drillshape 1)
+			(scaleselection 1)
+			(outputdirectory "")
+		)
+	)
+	(footprint "KeepOut"
+		(layer "F.Cu")
+		(uuid "0a330f1e-ab5d-4c20-9dc8-3459539bbcd7")
+		(at 130 30 -90)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U5"
+			(at 0 -6 270)
+			(layer "F.SilkS")
+			(uuid "abfcafef-e263-4e66-8b05-b3eb7a5a71e0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 6 270)
+			(layer "F.Fab")
+			(uuid "0738cf66-e3b7-4ecc-b1da-8d39be1e4656")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 270)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3730ee37-4039-4752-af6c-327bf9dadf3b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 270)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b203c48b-f27b-4334-8e97-205f929b78a5")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -4.5 -5.5)
+			(end 4.5 5.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "7ec34f2a-bb9b-4508-98c4-6b487d91e848")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 -1.2) (xy 0.9 -1.2) (xy 0.9 1.5) (xy -1.4 1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "5afb6d1f-d2f4-4f54-aad2-b7c49c1eb643")
+		)
+		(point
+			(at 126.9 33.3)
+			(size 1.27)
+			(layer "F.Fab")
+			(uuid "ce6cc918-01fc-4e4b-9fc8-2967c9af61c3")
+		)
+		(point
+			(at 131 26.5)
+			(size 0.5)
+			(layer "F.Fab")
+			(uuid "29aca8c0-ceee-4aa0-9e90-f64d3b4fe50e")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 -0.6 270)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "f5d34352-6b4e-4e68-a8ef-bd467e5d12b8")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 -0.6 270)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "82d07eb3-d2b4-4348-8bb6-259c05c034ae")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 0.9 270)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "1322a176-0ada-41fd-a117-e430783bb12f")
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "40ccad6c-e6dd-48c2-a16c-3f2e27030ca7")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 135 26) (xy 135 28) (xy 133.5 28) (xy 133.5 26)
+				)
+			)
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "28ffdb39-cef2-426f-8085-cd46bd906802")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 133 31) (xy 133 34) (xy 129 34) (xy 129 32.5) (xy 131.5 32.5) (xy 131.5 31)
+				)
+			)
+		)
+		(zone
+			(layers "F.Cu" "F.CrtYd")
+			(uuid "77682269-32c7-4717-89b1-b03a1907bc30")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 128 26) (xy 128 29)
+					(arc
+						(start 126 29)
+						(mid 125.292893 28.707107)
+						(end 125 28)
+					)
+					(xy 125 26)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "F.Cu")
+		(uuid "0bdd0ef3-93ba-4260-9ce7-7600e902abc6")
+		(at 40 60 30)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U6"
+			(at 0 -6 30)
+			(layer "F.SilkS")
+			(uuid "f15cd270-57eb-4664-973d-c4747ced3b71")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 6 30)
+			(layer "F.Fab")
+			(uuid "1811ec93-e7b1-4df4-9b38-273570b8381a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 30)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9360b6f9-b63b-46ef-a804-b968d1723b44")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 30)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "1ff4618c-e6d4-4771-87f3-6e7d2c880bd4")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_poly
+			(pts
+				(xy -4.5 -5.5) (xy 4.5 -5.5) (xy 4.5 5.5) (xy -4.5 5.5)
+			)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "a703d98e-723a-4c0a-bb35-da568c952299")
+		)
+		(fp_poly
+			(pts
+				(xy -1.400001 -1.2) (xy 0.9 -1.2) (xy 0.9 1.5) (xy -1.4 1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "3e765854-b0c6-4906-86dc-c0e51eecc8cd")
+		)
+		(point
+			(at 36.468911 60.883975)
+			(size 0.5)
+			(layer "F.Fab")
+			(uuid "ac4d2085-926e-4ead-b74d-e44604cbaf2a")
+		)
+		(point
+			(at 44.407884 61.034679)
+			(size 1.27)
+			(layer "F.Fab")
+			(uuid "6af913d0-8bb0-4c4d-96ed-53f5658a115a")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 -0.6 30)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "191c6589-76e0-4a2e-a878-95acdc8aca4e")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 -0.6 30)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "eb340804-fb85-4360-a359-1a2710ea9034")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 0.9 30)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "987eccd1-948a-4579-b3bb-41bee2a78e1d")
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "00cfb5dc-f072-4772-a5a9-0b9d36126542")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 34.035898 57.669873) (xy 35.767949 56.669873) (xy 36.517949 57.968911) (xy 34.785898 58.968911)
+				)
+			)
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "5b5d54ca-91d5-44cb-98ea-d22620c4e709")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 39.366025 56.901924) (xy 41.964102 55.401924) (xy 43.964102 58.866025) (xy 42.665064 59.616025)
+					(xy 41.415064 57.450962) (xy 40.116025 58.200962)
+				)
+			)
+		)
+		(zone
+			(layers "F.Cu" "F.CrtYd")
+			(uuid "b7fe3394-bba2-4cc0-b742-2bf9996f4219")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 37.535898 63.732051) (xy 40.133975 62.232051)
+					(arc
+						(start 41.133975 63.964102)
+						(mid 41.233875 64.722921)
+						(end 40.767949 65.330127)
+					)
+					(xy 39.035898 66.330127)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "F.Cu")
+		(uuid "3f196980-91cf-4704-a88c-381bfe86c15d")
+		(at 40 30)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U2"
+			(at 0 -6 0)
+			(layer "F.SilkS")
+			(uuid "7bef69a1-02cb-4407-8522-56acdfc59b7c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 6 0)
+			(layer "F.Fab")
+			(uuid "6a16f4f3-7650-4048-ad02-2fa595704eab")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "f27dd8f0-eb27-4393-be49-fd4be5205a5f")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "914502a5-d904-480e-8e71-ea7efc8477a9")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -4.5 -5.5)
+			(end 4.5 5.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "c32590b3-36c6-474e-b997-bf4d175ba976")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 -1.2) (xy 0.9 -1.2) (xy 0.9 1.5) (xy -1.4 1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "0bcf92a5-77e6-426b-a10c-c6962221cc8d")
+		)
+		(point
+			(at 36.5 29)
+			(size 0.5)
+			(layer "F.Fab")
+			(uuid "22632e77-7024-4965-b6a3-741cc23de695")
+		)
+		(point
+			(at 43.3 33.1)
+			(size 1.27)
+			(layer "F.Fab")
+			(uuid "80b5b3b4-4fdd-42b4-901a-de3588517e2b")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 -0.6)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "b406b95d-ce3a-45cf-bd21-fff72c16d86a")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 -0.6)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "e8b424b6-a1d6-40ee-8bae-118230a6367e")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 0.9)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "96e3f607-0cc8-42b6-a9ca-f45055ac0f74")
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "0df58127-9696-4916-9573-7902133da19f")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 36 25) (xy 38 25) (xy 38 26.5) (xy 36 26.5)
+				)
+			)
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "631826eb-87a1-4e4e-a793-85f355a390cd")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 41 27) (xy 44 27) (xy 44 31) (xy 42.5 31) (xy 42.5 28.5) (xy 41 28.5)
+				)
+			)
+		)
+		(zone
+			(layers "F.Cu" "F.CrtYd")
+			(uuid "4fdc5398-b927-48f4-8a85-975e6668bab3")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 36 32) (xy 39 32)
+					(arc
+						(start 39 34)
+						(mid 38.707107 34.707107)
+						(end 38 35)
+					)
+					(xy 36 35)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "F.Cu")
+		(uuid "a906898a-9ecf-4c5d-ba04-b0e47c2d32da")
+		(at 70 60 -137.5)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U7"
+			(at 0 -6 222.5)
+			(layer "F.SilkS")
+			(uuid "30ba2550-e997-4813-8689-d13af3560782")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 6 222.5)
+			(layer "F.Fab")
+			(uuid "3af288c4-dcff-4e42-8877-c266cac9422b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 222.5)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9010bf90-4930-44a4-bae8-0a251c6e752e")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 222.5)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a79f2263-b7a0-4448-b2e9-8fc802975252")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_poly
+			(pts
+				(xy -4.5 -5.5) (xy 4.5 -5.5) (xy 4.5 5.5) (xy -4.5 5.5)
+			)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "e9b5c5fb-3613-4685-aa3b-9944df3f924a")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 -1.200001) (xy 0.9 -1.2) (xy 0.9 1.5) (xy -1.4 1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "e666d83b-f5e9-4ea0-9fef-c6298feb8921")
+		)
+		(point
+			(at 65.472655 59.943888)
+			(size 1.27)
+			(layer "F.Fab")
+			(uuid "2762c594-b62c-426f-8fb1-ef9b8c69ea05")
+		)
+		(point
+			(at 73.256061 58.372712)
+			(size 0.5)
+			(layer "F.Fab")
+			(uuid "585de085-d5ac-475a-a81c-06c07897e1b0")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 -0.6 222.5)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "011e75fe-900e-477a-83d1-95fa721bfc3d")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 -0.6 222.5)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "e140aa4f-2c9a-4513-80da-fc15bf248c11")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 0.9 222.5)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "657d3104-e63c-4152-8960-36695e820ae0")
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "bea203a3-9c3e-4baa-9a52-be6b5ef210c6")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 76.32706 60.984026) (xy 74.852506 62.335206) (xy 73.83912 61.22929) (xy 75.313675 59.87811)
+				)
+			)
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "f94079cd-220d-4cba-88a8-fedbe2a3ecae")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 71.289493 62.887422) (xy 69.077661 64.914193) (xy 66.3753 61.965083) (xy 67.481216 60.951698)
+					(xy 69.170192 62.794892) (xy 70.276108 61.781506)
+				)
+			)
+		)
+		(zone
+			(layers "F.Cu" "F.CrtYd")
+			(uuid "15ab09a6-9a75-4d88-94bc-9195901af465")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 71.597929 55.823084) (xy 69.386097 57.849855)
+					(arc
+						(start 68.034917 56.3753)
+						(mid 67.773145 55.656091)
+						(end 68.096604 54.962433)
+					)
+					(xy 69.571158 53.611252)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "F.Cu")
+		(uuid "b5a06e92-6c28-421c-8093-2eb47adc8c52")
+		(at 70 30 90)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U3"
+			(at 0 -6 90)
+			(layer "F.SilkS")
+			(uuid "127180d1-ecb4-40d7-a70a-89e086c860d1")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 6 90)
+			(layer "F.Fab")
+			(uuid "9d1c13c3-3331-42da-ab18-dd9b15fcf17a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "cdc79607-2e50-499d-a26c-08bbe446a02c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ecd2567e-fc50-4c8b-a868-e15cdc19d3b4")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -4.5 -5.5)
+			(end 4.5 5.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "55f029af-9839-464d-98a7-06e5aa2c7e3a")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 -1.2) (xy 0.9 -1.2) (xy 0.9 1.5) (xy -1.4 1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "514aff36-6a49-4760-a19b-554daed7e723")
+		)
+		(point
+			(at 69 33.5)
+			(size 0.5)
+			(layer "F.Fab")
+			(uuid "6865dfd4-fc42-4dd9-ab3b-603e7b862c4b")
+		)
+		(point
+			(at 73.1 26.7)
+			(size 1.27)
+			(layer "F.Fab")
+			(uuid "7f4c1066-3dfe-4e60-a6a1-367ee5f641c7")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 -0.6 90)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "a2773575-7cab-4396-8dd7-5b06b27ecd95")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 -0.6 90)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "0e1f8276-6c42-4474-aa26-432f42c49a2c")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 0.9 90)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "86beaa65-1541-48c6-971a-141574708f07")
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "acf4f509-69da-446f-a8d7-4110f9b53b6e")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 65 34) (xy 65 32) (xy 66.5 32) (xy 66.5 34)
+				)
+			)
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "9be95cf6-b426-4efb-ab3a-98ce622dc80d")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 67 29) (xy 67 26) (xy 71 26) (xy 71 27.5) (xy 68.5 27.5) (xy 68.5 29)
+				)
+			)
+		)
+		(zone
+			(layers "F.Cu" "F.CrtYd")
+			(uuid "9a8e71f9-3606-43c5-8a56-da5b049f3791")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 72 34) (xy 72 31)
+					(arc
+						(start 74 31)
+						(mid 74.707107 31.292893)
+						(end 75 32)
+					)
+					(xy 75 34)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "F.Cu")
+		(uuid "f135ce9e-32b7-4a2b-842e-3c0cacec6ea8")
+		(at 100 30 180)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U4"
+			(at 0 -6 180)
+			(layer "F.SilkS")
+			(uuid "3ebe2d01-cdfb-48ac-9e35-6ee88376aa64")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 6 180)
+			(layer "F.Fab")
+			(uuid "8bf77391-7e41-42ed-869a-4baee218e259")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b7959d06-64f2-4595-92db-32eb8a9b6b8a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "bfc1dec5-1cfd-41f8-bd7f-ceb1443600d6")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -4.5 -5.5)
+			(end 4.5 5.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "e8c738d1-aa2f-41ec-a299-93b994bfe9c0")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 -1.2) (xy 0.9 -1.2) (xy 0.9 1.5) (xy -1.4 1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "34058b5b-cfc0-484d-ada1-b49f28a744c4")
+		)
+		(point
+			(at 96.7 26.9)
+			(size 1.27)
+			(layer "F.Fab")
+			(uuid "407ba426-a86f-4e52-ac7b-e2e77578b5dc")
+		)
+		(point
+			(at 103.5 31)
+			(size 0.5)
+			(layer "F.Fab")
+			(uuid "d5df0008-5f97-4619-9a9c-189f4112750d")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 -0.6 180)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "870aa1c7-556c-4c4c-b302-08f9753d2d55")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 -0.6 180)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "de5bb516-deaf-44b8-8229-e08fd0ff87b5")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 0.9 180)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "959abf2a-9597-46d4-9c79-83a458b4de2b")
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "67037acc-582a-4b69-b2af-149e9235fe52")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 104 35) (xy 102 35) (xy 102 33.5) (xy 104 33.5)
+				)
+			)
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "adc9b5c8-456c-4853-847d-50649ca90c12")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 99 33) (xy 96 33) (xy 96 29) (xy 97.5 29) (xy 97.5 31.5) (xy 99 31.5)
+				)
+			)
+		)
+		(zone
+			(layers "F.Cu" "F.CrtYd")
+			(uuid "d0af2037-58de-4002-8d58-80c4e6c8f4fd")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 104 28) (xy 101 28)
+					(arc
+						(start 101 26)
+						(mid 101.292893 25.292893)
+						(end 102 25)
+					)
+					(xy 104 25)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "F.Cu")
+		(uuid "f85d55dd-4ebb-40a2-bf9d-39bd622217a7")
+		(at 0 0)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U1"
+			(at 0 -6 0)
+			(layer "F.SilkS")
+			(uuid "af58b0af-944b-473a-8934-d6253d790dd3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 6 0)
+			(layer "F.Fab")
+			(uuid "e86c3b57-ead2-44e6-a826-da8c6a110735")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ffe50eb4-51ef-4ab6-9a80-d6b5cfa73b47")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "42ea7ada-acb3-4580-855c-c545ac7b07d6")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -4.5 -5.5)
+			(end 4.5 5.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "8fed2fad-7f1b-4081-994f-151a7818d667")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 -1.2) (xy 0.9 -1.2) (xy 0.9 1.5) (xy -1.4 1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "94db3e4d-1264-4da7-a476-43ef276e5baa")
+		)
+		(point
+			(at -3.5 -1)
+			(size 0.5)
+			(layer "F.Fab")
+			(uuid "d21ea355-8de6-4a0a-92f6-23673fc271c4")
+		)
+		(point
+			(at 3.3 3.1)
+			(size 1.27)
+			(layer "F.Fab")
+			(uuid "9d953a95-4fe3-4327-a1cb-3c75be93765c")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 -0.6)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "c0dabac8-fb2f-4c0c-9ae1-97548f0b4a90")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 -0.6)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "e5a95142-a906-4d00-a179-8503ca61be60")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 0.9)
+			(size 0.6 0.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "352a867d-a3eb-450d-9910-9c0e7646ca77")
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "0d3efda9-8211-4244-85be-7a9c4a02ea1a")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy -4 -5) (xy -2 -5) (xy -2 -3.5) (xy -4 -3.5)
+				)
+			)
+		)
+		(zone
+			(layer "F.Cu")
+			(uuid "dbe3d6a8-9709-4825-b7dc-89a60974c654")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 1 -3) (xy 4 -3) (xy 4 1) (xy 2.5 1) (xy 2.5 -1.5) (xy 1 -1.5)
+				)
+			)
+		)
+		(zone
+			(layers "F.Cu" "F.CrtYd")
+			(uuid "fd41f432-5f46-4077-89e1-3d25ad81ef8c")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy -4 2) (xy -1 2)
+					(arc
+						(start -1 4)
+						(mid -1.292893 4.707107)
+						(end -2 5)
+					)
+					(xy -4 5)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "B.Cu")
+		(uuid "306a137e-f4d4-4bc9-ac55-5c33623882b8")
+		(at 130 60 90)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U9"
+			(at 0 6 90)
+			(layer "B.SilkS")
+			(uuid "21dee897-c4ec-439b-a15e-79e45ad5c0a7")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 -6 90)
+			(layer "B.Fab")
+			(uuid "1eefc3cf-e443-451a-a56e-296e58ee9d40")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "630f3248-b3b7-4dc3-8260-0564ee8cca05")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "025779ba-1a18-4599-b4ec-187c0f3db04c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -4.5 5.5)
+			(end 4.5 -5.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "4f616b4c-c427-489e-8caa-53b5dcff03dc")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 1.2) (xy 0.9 1.2) (xy 0.9 -1.5) (xy -1.4 -1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "84845202-3bdd-473b-8a44-cd6d468278be")
+		)
+		(point
+			(at 126.9 56.7)
+			(size 1.27)
+			(layer "B.Fab")
+			(uuid "9a4cd03a-a8c7-48fa-8a3c-881ce3b42f92")
+		)
+		(point
+			(at 131 63.5)
+			(size 0.5)
+			(layer "B.Fab")
+			(uuid "99b193a1-7aae-4865-bd4f-c5e3ff88dbfe")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 0.6 90)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "4cc3f761-84b4-4d9a-825d-5268ec118e4c")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 0.6 90)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "0a1e5173-eeb1-46e6-9b8a-b32e99cb6102")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 -0.9 90)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "6ecb06a1-17e8-4a87-bdad-a82aa473d345")
+		)
+		(zone
+			(layer "B.Cu")
+			(uuid "2be5c4ba-c083-45aa-9119-fe5a414600e6")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 135 64) (xy 135 62) (xy 133.5 62) (xy 133.5 64)
+				)
+			)
+		)
+		(zone
+			(layer "B.Cu")
+			(uuid "1a7ec5a8-3463-402c-9f3c-aafe4c7101fb")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 133 59) (xy 133 56) (xy 129 56) (xy 129 57.5) (xy 131.5 57.5) (xy 131.5 59)
+				)
+			)
+		)
+		(zone
+			(layers "B.Cu" "B.CrtYd")
+			(uuid "e7500b15-c9a8-4eee-afc6-ab93d49a7bbf")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 128 64) (xy 128 61)
+					(arc
+						(start 126 61)
+						(mid 125.292893 61.292893)
+						(end 125 62)
+					)
+					(xy 125 64)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "B.Cu")
+		(uuid "39e5ddc3-a40a-48a7-baa6-4db9285910c0")
+		(at 100 90 -59)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U12"
+			(at 0 6 121)
+			(layer "B.SilkS")
+			(uuid "5feb9d36-2356-4316-90df-1410cbd67af5")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 -6 121)
+			(layer "B.Fab")
+			(uuid "41f8666e-4cdc-4a3f-9eca-a05e8a9ad65c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 121)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "cc14d6c5-59e7-4034-9073-c90aa05aba31")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 121)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "e9bfc076-5097-4c81-8f9f-96bb71a97f08")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_poly
+			(pts
+				(xy -4.499999 5.5) (xy 4.5 5.5) (xy 4.499999 -5.5) (xy -4.5 -5.5)
+			)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "452efbce-ff40-4a71-acfe-ce872b669f79")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 1.2) (xy 0.9 1.199999) (xy 0.899999 -1.5) (xy -1.4 -1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "b3cb9188-379a-417a-b095-5fc3357eed26")
+		)
+		(point
+			(at 97.340199 87.514953)
+			(size 0.5)
+			(layer "B.Fab")
+			(uuid "b7e8595a-f76c-47ef-b1f6-2dee7a78850d")
+		)
+		(point
+			(at 104.356844 91.232034)
+			(size 1.27)
+			(layer "B.Fab")
+			(uuid "623b23b5-4994-4071-9ab4-4a0fc6c7db66")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 0.6 301)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "c6358ab3-413f-4f09-a3a9-19e57611ee4a")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 0.6 301)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "3ac5bf18-75cc-4976-bed1-e19746aeb7a9")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 -0.9 301)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "09300b48-e98d-47c1-b859-bd5b61c3fc4e")
+		)
+		(zone
+			(layer "B.Cu")
+			(uuid "9329f417-fa56-4efb-8095-e7042c252fda")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 93.654011 89.146521) (xy 94.684087 90.860856) (xy 95.969838 90.088299) (xy 94.939762 88.373964)
+				)
+			)
+		)
+		(zone
+			(layer "B.Cu")
+			(uuid "40cf3014-9c5d-4b28-bce7-bd0c87633e8a")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 97.943536 92.402282) (xy 99.48865 94.973783) (xy 102.91732 92.913631) (xy 102.144762 91.62788)
+					(xy 100.001844 92.915475) (xy 99.229287 91.629724)
+				)
+			)
+		)
+		(zone
+			(layers "B.Cu" "B.CrtYd")
+			(uuid "9834a8aa-cc5c-4fb2-aff8-2e0438bce476")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 99.654182 85.541255) (xy 101.199297 88.112757)
+					(arc
+						(start 102.913631 87.08268)
+						(mid 103.368889 86.467435)
+						(end 103.25576 85.710475)
+					)
+					(xy 102.225684 83.99614)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "B.Cu")
+		(uuid "a0ebdf2b-1684-4960-9d87-bd26f3cea7e3")
+		(at 40 90 180)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U10"
+			(at 0 6 0)
+			(layer "B.SilkS")
+			(uuid "843b2e90-6ead-4277-b85c-822d64326fd8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 -6 0)
+			(layer "B.Fab")
+			(uuid "543a148c-99f0-4ecb-b676-0e1b38df45da")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "157255ec-8680-4935-9131-60a9139de219")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "42364065-7853-4356-ae93-465acee9d3a7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -4.5 5.5)
+			(end 4.5 -5.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "63f18a37-49a0-4609-85a6-6fbd4c281eeb")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 1.2) (xy 0.9 1.2) (xy 0.9 -1.5) (xy -1.4 -1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "09e5e24f-1df3-40ec-959d-514f60d10e1f")
+		)
+		(point
+			(at 36.7 93.1)
+			(size 1.27)
+			(layer "B.Fab")
+			(uuid "278a5f2f-c061-4406-8ee2-27e6bb07025f")
+		)
+		(point
+			(at 43.5 89)
+			(size 0.5)
+			(layer "B.Fab")
+			(uuid "43416d54-6801-4540-97cc-521cc9c83c3e")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 0.6 180)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "09b6a20b-15a2-4161-86e4-e4eb33d2f00c")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 0.6 180)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "4986d088-bd11-43f4-8ec5-69e8b6623aa3")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 -0.9 180)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "d70afb2d-f9f0-4afe-9420-ba5e8b2eb9f7")
+		)
+		(zone
+			(layer "B.Cu")
+			(uuid "32bf3609-119d-4889-8f34-173be53f02e7")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 44 85) (xy 42 85) (xy 42 86.5) (xy 44 86.5)
+				)
+			)
+		)
+		(zone
+			(layer "B.Cu")
+			(uuid "e02dd69e-dfcb-499c-b91f-e92d4e55c572")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 39 87) (xy 36 87) (xy 36 91) (xy 37.5 91) (xy 37.5 88.5) (xy 39 88.5)
+				)
+			)
+		)
+		(zone
+			(layers "B.Cu" "B.CrtYd")
+			(uuid "dafc7f63-8533-44d7-a158-32fe955679a3")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 44 92) (xy 41 92)
+					(arc
+						(start 41 94)
+						(mid 41.292893 94.707107)
+						(end 42 95)
+					)
+					(xy 44 95)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "B.Cu")
+		(uuid "d829bbb0-bcee-4db9-9682-51e57a849928")
+		(at 100 60)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U8"
+			(at 0 6 0)
+			(layer "B.SilkS")
+			(uuid "6fa8e445-8198-46e6-aa6c-f068c80a7974")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 -6 0)
+			(layer "B.Fab")
+			(uuid "8569703e-e86d-4bff-bbe6-f5771d75ac6d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "e2aeedbd-4445-45dd-954c-a7bdfce4f63b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "e663c7fa-4952-478d-9ce4-3f9f24a5cf0c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -4.5 5.5)
+			(end 4.5 -5.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "b4b275e2-93eb-423a-b38e-ced93dfc2da5")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 1.2) (xy 0.9 1.2) (xy 0.9 -1.5) (xy -1.4 -1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "d0582ace-00d4-4886-bb5d-68b1dcd32358")
+		)
+		(point
+			(at 96.5 61)
+			(size 0.5)
+			(layer "B.Fab")
+			(uuid "4ff7b444-48a6-4eae-93d5-1496f252efa2")
+		)
+		(point
+			(at 103.3 56.9)
+			(size 1.27)
+			(layer "B.Fab")
+			(uuid "2480271a-5e61-439a-8bdb-40491029a0d9")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 0.6)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "25dc4ca0-99d2-40c3-8228-93613b1c9e7e")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 0.6)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "27edeed3-a211-4768-9a2c-4ca80f1f8c83")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 -0.9)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "c3b3e34f-62de-4da0-bc4f-c443b22dd5f3")
+		)
+		(zone
+			(layer "B.Cu")
+			(uuid "3449164e-2017-4bea-be59-29c6cd2fe012")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 96 65) (xy 98 65) (xy 98 63.5) (xy 96 63.5)
+				)
+			)
+		)
+		(zone
+			(layer "B.Cu")
+			(uuid "827e8ed8-cc74-436f-9642-18795af87eab")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 101 63) (xy 104 63) (xy 104 59) (xy 102.5 59) (xy 102.5 61.5) (xy 101 61.5)
+				)
+			)
+		)
+		(zone
+			(layers "B.Cu" "B.CrtYd")
+			(uuid "01e9f4ab-cf1e-4da4-9a06-dadaf238a0e7")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 96 58) (xy 99 58)
+					(arc
+						(start 99 56)
+						(mid 98.707107 55.292893)
+						(end 98 55)
+					)
+					(xy 96 55)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(footprint "KeepOut"
+		(layer "B.Cu")
+		(uuid "e9db0e79-fab3-4e43-b82d-c9878ebda014")
+		(at 70 90 30)
+		(descr "Hand-written for #3511: three keep-out rule areas and two points, none its own mirror image")
+		(property "Reference" "U11"
+			(at 0 6 30)
+			(layer "B.SilkS")
+			(uuid "0e77c7d1-e0ab-4655-b408-b3c209189927")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "KeepOut"
+			(at 0 -6 30)
+			(layer "B.Fab")
+			(uuid "e2e56051-ceab-4943-93ff-c7a9b1dbfd5b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 30)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "cf3800cd-3bd5-409f-8b9f-131e1f15baf9")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 30)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "1ecf48c9-655b-4562-bbde-d6dd2eaae899")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_poly
+			(pts
+				(xy -4.5 5.5) (xy 4.5 5.5) (xy 4.5 -5.5) (xy -4.5 -5.5)
+			)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "3ba81718-4c0d-41ff-9d7f-0862ad583222")
+		)
+		(fp_poly
+			(pts
+				(xy -1.4 1.199999) (xy 0.9 1.2) (xy 0.9 -1.5) (xy -1.4 -1.5)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "2ce64ccf-1710-44b2-a8c0-8ec4dacb5304")
+		)
+		(point
+			(at 67.468911 92.616025)
+			(size 0.5)
+			(layer "B.Fab")
+			(uuid "14451a93-9c34-4c89-89d4-79a344ed4e6f")
+		)
+		(point
+			(at 71.307884 85.665321)
+			(size 1.27)
+			(layer "B.Fab")
+			(uuid "353220e7-6a44-4fc4-8a0d-9a72c4c392cb")
+		)
+		(pad "1" smd roundrect
+			(at -0.8 0.6 30)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "b48536c8-35f8-44e2-bf84-98cb73298ef9")
+		)
+		(pad "2" smd roundrect
+			(at 0.4 0.6 30)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "b9fedbd3-0b72-4bc8-86f7-31babd19c561")
+		)
+		(pad "3" smd roundrect
+			(at -0.2 -0.9 30)
+			(size 0.6 0.5)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(roundrect_rratio 0.25)
+			(uuid "a2a33513-bebd-4fac-a6ed-d52dcf65d4b2")
+		)
+		(zone
+			(layer "B.Cu")
+			(uuid "40d828d1-1884-45cf-a014-b4dd9a0a2b5e")
+			(name "kicad6")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 69.035898 96.330127) (xy 70.767949 95.330127) (xy 70.017949 94.031089) (xy 68.285898 95.031089)
+				)
+			)
+		)
+		(zone
+			(layer "B.Cu")
+			(uuid "80b38e79-5cb1-4690-a494-a3fb2d34a2e6")
+			(name "L")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 72.366025 92.098076) (xy 74.964102 90.598076) (xy 72.964102 87.133975) (xy 71.665064 87.883975)
+					(xy 72.915064 90.049038) (xy 71.616025 90.799038)
+				)
+			)
+		)
+		(zone
+			(layers "B.Cu" "B.CrtYd")
+			(uuid "133b420b-8983-409a-9e6a-bf61c3f19bef")
+			(name "arc")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks not_allowed)
+				(vias not_allowed)
+				(pads allowed)
+				(copperpour not_allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 65.535898 90.267949) (xy 68.133975 88.767949)
+					(arc
+						(start 67.133975 87.035898)
+						(mid 66.526768 86.569972)
+						(end 65.767949 86.669873)
+					)
+					(xy 64.035898 87.669873)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(embedded_fonts no)
+)

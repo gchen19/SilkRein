@@ -1,0 +1,58 @@
+"""#2733: canonical copper of a .kicad_pcb, and the diff of two.
+
+Every segment / via / arc block becomes a tuple (kind, net, geometry rounded to 1e-4,
+width, size, drill, layers); uuids are dropped, and a segment's two endpoints are put in
+sorted order (KRT writes the same segment either way round, #2796). The hash is over the
+sorted multiset, so file order does not count either.
+usage: copper.py sha BOARD... | copper.py diff A B
+"""
+import hashlib
+import re
+import sys
+from collections import Counter
+
+from kicad_mcp.autorouter import finish_adoption as fa
+
+
+def _nums(block, key):
+    m = re.search(r"\(" + key + r"\s+([-\d.eE+ ]+)\)", block)
+    return tuple(round(float(x), 4) for x in m.group(1).split()) if m else ()
+
+
+def canon(block, net):
+    kind = re.match(r"\((\w+)", block).group(1)
+    start, end = _nums(block, "start"), _nums(block, "end")
+    if kind == "segment" and end < start:
+        start, end = end, start
+    lay = tuple(sorted(re.findall(r'"([^"]+\.Cu)"', block)))
+    return (kind, net, start, _nums(block, "mid"), end, _nums(block, "at"),
+            _nums(block, "width"), _nums(block, "size"), _nums(block, "drill"), lay)
+
+
+def blocks(path):
+    text = open(path).read()
+    names = fa._net_names(text)
+    c = Counter()
+    for s, e in fa._copper_spans(text):
+        c[canon(text[s:e], fa._block_net(text[s:e], names))] += 1
+    return c
+
+
+def sha(path):
+    c = blocks(path)
+    return hashlib.sha256(repr(sorted(c.elements())).encode()).hexdigest()[:16], sum(c.values())
+
+
+def diff(a, b):
+    ca, cb = blocks(a), blocks(b)
+    oa, ob = ca - cb, cb - ca
+    nets = Counter(k[1] for k in oa.elements()) + Counter(k[1] for k in ob.elements())
+    return {"only_a": sum(oa.values()), "only_b": sum(ob.values()), "nets": dict(nets)}
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "sha":
+        for p in sys.argv[2:]:
+            print(*sha(p), p)
+    else:
+        print(diff(sys.argv[2], sys.argv[3]))

@@ -1,0 +1,815 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-10T02:58:54",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "key": "silk_over_copper"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "10.0.0",
+    "schematic_parity": [],
+    "source": "bq.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [VBUS] of C3 on F.Cu",
+                    "pos": {
+                        "x": 145.075,
+                        "y": 103.3625
+                    },
+                    "uuid": "5d1352a7-f3e2-586c-8d5d-7483f97059ec"
+                },
+                {
+                    "description": "Pad 18 [VBUS] of U1 on F.Cu",
+                    "pos": {
+                        "x": 146.95,
+                        "y": 104.8965
+                    },
+                    "uuid": "40111664-6aca-5509-ad43-194c4cc9ab6d"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [PMID] of C1 on F.Cu",
+                    "pos": {
+                        "x": 147.475,
+                        "y": 102.9875
+                    },
+                    "uuid": "3fd06e99-bffa-526b-9801-a484b916b4df"
+                },
+                {
+                    "description": "Pad 17 [PMID] of U1 on F.Cu",
+                    "pos": {
+                        "x": 147.35,
+                        "y": 105.0875
+                    },
+                    "uuid": "23627f74-65e1-5ccd-ab01-7d55290ce194"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [PMID] of C2 on F.Cu",
+                    "pos": {
+                        "x": 149.575,
+                        "y": 102.5375
+                    },
+                    "uuid": "e647f381-bb52-512e-89d5-a12abac1ff2b"
+                },
+                {
+                    "description": "Pad 1 [PMID] of C1 on F.Cu",
+                    "pos": {
+                        "x": 147.475,
+                        "y": 102.9875
+                    },
+                    "uuid": "3fd06e99-bffa-526b-9801-a484b916b4df"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 16 [SW] of U1 on F.Cu",
+                    "pos": {
+                        "x": 147.75,
+                        "y": 105.0875
+                    },
+                    "uuid": "d63fe811-f660-5e6b-9532-3848cf22a681"
+                },
+                {
+                    "description": "Via [SW] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 143.575,
+                        "y": 102.0075
+                    },
+                    "uuid": "0b32ef5a-dcd4-5dc5-a336-ba45488bb408"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [SW] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 153.575,
+                        "y": 110.0375
+                    },
+                    "uuid": "ad83997b-03c9-5640-8101-43c3a157bece"
+                },
+                {
+                    "description": "Pad 16 [SW] of U1 on F.Cu",
+                    "pos": {
+                        "x": 147.75,
+                        "y": 105.0875
+                    },
+                    "uuid": "d63fe811-f660-5e6b-9532-3848cf22a681"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [BTST] of C8 on B.Cu",
+                    "pos": {
+                        "x": 143.575,
+                        "y": 103.0675
+                    },
+                    "uuid": "10357410-7f0c-517d-9eb1-6b80d9c3ea90"
+                },
+                {
+                    "description": "Pad 1 [BTST] of U1 on F.Cu",
+                    "pos": {
+                        "x": 146.55,
+                        "y": 104.9375
+                    },
+                    "uuid": "5ffdd012-5f7d-5377-a295-553a4f458f42"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 9 [SYS] of U1 on F.Cu",
+                    "pos": {
+                        "x": 148.15,
+                        "y": 106.9875
+                    },
+                    "uuid": "b1584a63-9ba1-593f-b5de-18dae6b205ba"
+                },
+                {
+                    "description": "Pad 1 [SYS] of C5 on F.Cu",
+                    "pos": {
+                        "x": 150.575,
+                        "y": 107.5375
+                    },
+                    "uuid": "5ec89e6b-52f9-5c80-83ce-de516e649c0c"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [SYS] of C5 on F.Cu",
+                    "pos": {
+                        "x": 150.575,
+                        "y": 107.5375
+                    },
+                    "uuid": "5ec89e6b-52f9-5c80-83ce-de516e649c0c"
+                },
+                {
+                    "description": "Pad 1 [SYS] of C4 on F.Cu",
+                    "pos": {
+                        "x": 150.625,
+                        "y": 104.5375
+                    },
+                    "uuid": "fce1a968-4faa-59a4-bcfc-09e30c366549"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [SYS] of L1 on F.Cu",
+                    "pos": {
+                        "x": 150.575,
+                        "y": 110.0375
+                    },
+                    "uuid": "cd9458c4-d913-52cb-b1b1-3c057e80cfcd"
+                },
+                {
+                    "description": "Pad 1 [SYS] of C5 on F.Cu",
+                    "pos": {
+                        "x": 150.575,
+                        "y": 107.5375
+                    },
+                    "uuid": "5ec89e6b-52f9-5c80-83ce-de516e649c0c"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [REGN] of C6 on F.Cu",
+                    "pos": {
+                        "x": 144.9,
+                        "y": 105.5375
+                    },
+                    "uuid": "63a31daf-22e4-5135-a682-2f73ddcfe382"
+                },
+                {
+                    "description": "Pad 2 [REGN] of U1 on F.Cu",
+                    "pos": {
+                        "x": 146.187,
+                        "y": 105.6445
+                    },
+                    "uuid": "76644db3-b2d4-5a79-98f0-b537e220a028"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 8 [BAT] of U1 on F.Cu",
+                    "pos": {
+                        "x": 147.75,
+                        "y": 106.9875
+                    },
+                    "uuid": "340586c4-96bb-5ad8-8b73-29f9ce3731d9"
+                },
+                {
+                    "description": "Pad 1 [BAT] of C7 on F.Cu",
+                    "pos": {
+                        "x": 148.575,
+                        "y": 108.5875
+                    },
+                    "uuid": "d62ed183-2112-5150-b264-dde83af4020d"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 12 [SDA] of U1 on F.Cu",
+                    "pos": {
+                        "x": 148.975,
+                        "y": 106.0445
+                    },
+                    "uuid": "3ca983f4-1cb3-58b3-824a-73a1c785c45c"
+                },
+                {
+                    "description": "Pad 1 [SDA] of R1 on F.Cu",
+                    "pos": {
+                        "x": 151.545,
+                        "y": 102.0375
+                    },
+                    "uuid": "e6e62621-258c-5a3c-986d-0669796fa79b"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 13 [SCL] of U1 on F.Cu",
+                    "pos": {
+                        "x": 148.975,
+                        "y": 105.6445
+                    },
+                    "uuid": "dc2d33d7-5b76-55f7-9606-2868a034821b"
+                },
+                {
+                    "description": "Pad 1 [SCL] of R2 on F.Cu",
+                    "pos": {
+                        "x": 151.545,
+                        "y": 100.5375
+                    },
+                    "uuid": "fc2afa64-7c8f-5608-b580-bda282b26026"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [VPULL] of R2 on F.Cu",
+                    "pos": {
+                        "x": 152.605,
+                        "y": 100.5375
+                    },
+                    "uuid": "52a90c26-cf9c-50aa-a0a3-5f70a978cbfe"
+                },
+                {
+                    "description": "Pad 2 [VPULL] of R1 on F.Cu",
+                    "pos": {
+                        "x": 152.605,
+                        "y": 102.0375
+                    },
+                    "uuid": "7ef2c4c9-c075-536d-9912-8def18a15045"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 143.25,
+                        "y": 105.5375
+                    },
+                    "uuid": "35bc5de7-589c-5176-9d8c-122769f1b096"
+                },
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 143.25,
+                        "y": 106.3375
+                    },
+                    "uuid": "fda3f455-20b5-58a0-942f-8b39dd538b70"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 143.25,
+                        "y": 105.5375
+                    },
+                    "uuid": "35bc5de7-589c-5176-9d8c-122769f1b096"
+                },
+                {
+                    "description": "Pad 2 [GND] of C3 on F.Cu",
+                    "pos": {
+                        "x": 145.075,
+                        "y": 101.7125
+                    },
+                    "uuid": "6091c3ef-2292-5831-8815-4f5bb8cde8be"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 145.075,
+                        "y": 100.9125
+                    },
+                    "uuid": "78e64250-aac0-5767-adcc-a2d174db8629"
+                },
+                {
+                    "description": "Pad 2 [GND] of C3 on F.Cu",
+                    "pos": {
+                        "x": 145.075,
+                        "y": 101.7125
+                    },
+                    "uuid": "6091c3ef-2292-5831-8815-4f5bb8cde8be"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] of C1 on F.Cu",
+                    "pos": {
+                        "x": 147.475,
+                        "y": 101.0875
+                    },
+                    "uuid": "aa17556f-65c7-55f6-9fca-fd453d9bd114"
+                },
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 145.075,
+                        "y": 100.9125
+                    },
+                    "uuid": "78e64250-aac0-5767-adcc-a2d174db8629"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 148.275,
+                        "y": 101.0875
+                    },
+                    "uuid": "b17b26b8-9995-5636-baa7-e5562cf4ed26"
+                },
+                {
+                    "description": "Pad 2 [GND] of C2 on F.Cu",
+                    "pos": {
+                        "x": 149.575,
+                        "y": 99.5375
+                    },
+                    "uuid": "f04e57a7-9611-5bec-8e8f-b651e15338d2"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 148.275,
+                        "y": 101.0875
+                    },
+                    "uuid": "b17b26b8-9995-5636-baa7-e5562cf4ed26"
+                },
+                {
+                    "description": "Pad 15 [GND] of U1 on F.Cu",
+                    "pos": {
+                        "x": 148.15,
+                        "y": 105.0875
+                    },
+                    "uuid": "55a277cf-5b66-5c6d-a76b-401a1d4520dd"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] of C4 on F.Cu",
+                    "pos": {
+                        "x": 152.525,
+                        "y": 104.5375
+                    },
+                    "uuid": "a296c5ff-b4d7-5655-9d99-49cb553db012"
+                },
+                {
+                    "description": "Pad 15 [GND] of U1 on F.Cu",
+                    "pos": {
+                        "x": 148.15,
+                        "y": 105.0875
+                    },
+                    "uuid": "55a277cf-5b66-5c6d-a76b-401a1d4520dd"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 153.325,
+                        "y": 104.5375
+                    },
+                    "uuid": "c1765bec-483b-554c-a4f8-aa10ff3a904c"
+                },
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 153.575,
+                        "y": 107.5375
+                    },
+                    "uuid": "aeb824c4-d8a3-534c-99b8-c517440aae8d"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 153.575,
+                        "y": 107.5375
+                    },
+                    "uuid": "aeb824c4-d8a3-534c-99b8-c517440aae8d"
+                },
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 149.375,
+                        "y": 110.4875
+                    },
+                    "uuid": "ee3e2ce2-c2a6-53e1-b894-08704fe5c3b9"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [SW] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 153.575,
+                        "y": 110.0375
+                    },
+                    "uuid": "ad83997b-03c9-5640-8101-43c3a157bece"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [SW] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 143.575,
+                        "y": 102.0075
+                    },
+                    "uuid": "0b32ef5a-dcd4-5dc5-a336-ba45488bb408"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 147.475,
+                        "y": 101.0875
+                    },
+                    "uuid": "dab0bc20-a3ca-5c5e-8a55-f3f5ab98498a"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 148.275,
+                        "y": 101.0875
+                    },
+                    "uuid": "b17b26b8-9995-5636-baa7-e5562cf4ed26"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 149.575,
+                        "y": 99.5375
+                    },
+                    "uuid": "4d29aa62-a842-5662-ad10-454e96af9469"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 150.375,
+                        "y": 99.5375
+                    },
+                    "uuid": "3893cf26-d639-5c56-8dc9-bdc09830a9ee"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 145.075,
+                        "y": 101.7125
+                    },
+                    "uuid": "9b2c53da-f3aa-50dc-920f-e3beda06de69"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 145.075,
+                        "y": 100.9125
+                    },
+                    "uuid": "78e64250-aac0-5767-adcc-a2d174db8629"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 148.575,
+                        "y": 110.4875
+                    },
+                    "uuid": "659c6171-05b1-5b05-bf75-e4fef4ee7d1e"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 149.375,
+                        "y": 110.4875
+                    },
+                    "uuid": "ee3e2ce2-c2a6-53e1-b894-08704fe5c3b9"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 143.25,
+                        "y": 105.5375
+                    },
+                    "uuid": "35bc5de7-589c-5176-9d8c-122769f1b096"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 143.25,
+                        "y": 106.3375
+                    },
+                    "uuid": "fda3f455-20b5-58a0-942f-8b39dd538b70"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 152.525,
+                        "y": 104.5375
+                    },
+                    "uuid": "791ab28e-c7ab-55ce-8eac-dc05fd8bccc4"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 153.325,
+                        "y": 104.5375
+                    },
+                    "uuid": "c1765bec-483b-554c-a4f8-aa10ff3a904c"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 153.575,
+                        "y": 107.5375
+                    },
+                    "uuid": "aeb824c4-d8a3-534c-99b8-c517440aae8d"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 154.375,
+                        "y": 107.5375
+                    },
+                    "uuid": "15ddbf6e-3492-5c06-84e1-eb826eab7510"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        }
+    ]
+}

@@ -1,0 +1,212 @@
+{
+ "board": {
+  "name": "flasher"
+ },
+ "parts": [
+  {
+   "ref": "J1",
+   "symbol": "Connector_Generic:Conn_01x02",
+   "value": "5V",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+  },
+  {
+   "ref": "Q1",
+   "symbol": "Transistor_BJT:MMBT3904",
+   "value": "MMBT3904",
+   "footprint": "Package_TO_SOT_SMD:SOT-23"
+  },
+  {
+   "ref": "Q2",
+   "symbol": "Transistor_BJT:MMBT3904",
+   "value": "MMBT3904",
+   "footprint": "Package_TO_SOT_SMD:SOT-23"
+  },
+  {
+   "ref": "LED1",
+   "symbol": "Device:LED",
+   "value": "red",
+   "footprint": "LED_SMD:LED_0805_2012Metric"
+  },
+  {
+   "ref": "LED2",
+   "symbol": "Device:LED",
+   "value": "green",
+   "footprint": "LED_SMD:LED_0805_2012Metric"
+  },
+  {
+   "ref": "RL1",
+   "symbol": "Device:R",
+   "value": "470",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "RL2",
+   "symbol": "Device:R",
+   "value": "470",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "RB1",
+   "symbol": "Device:R",
+   "value": "47k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "RB2",
+   "symbol": "Device:R",
+   "value": "47k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  {
+   "ref": "C1",
+   "symbol": "Device:C_Polarized",
+   "value": "10uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "C2",
+   "symbol": "Device:C_Polarized",
+   "value": "10uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  }
+ ],
+ "nets": [
+  {
+   "name": "VCC",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "LED1",
+     "2"
+    ],
+    [
+     "LED2",
+     "2"
+    ],
+    [
+     "RB1",
+     "1"
+    ],
+    [
+     "RB2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "Q1",
+     "2"
+    ],
+    [
+     "Q2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "LEDK1",
+   "nodes": [
+    [
+     "LED1",
+     "1"
+    ],
+    [
+     "RL1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LEDK2",
+   "nodes": [
+    [
+     "LED2",
+     "1"
+    ],
+    [
+     "RL2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "COL1",
+   "nodes": [
+    [
+     "Q1",
+     "3"
+    ],
+    [
+     "RL1",
+     "2"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "COL2",
+   "nodes": [
+    [
+     "Q2",
+     "3"
+    ],
+    [
+     "RL2",
+     "2"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "B1",
+   "nodes": [
+    [
+     "Q1",
+     "1"
+    ],
+    [
+     "RB1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "B2",
+   "nodes": [
+    [
+     "Q2",
+     "1"
+    ],
+    [
+     "RB2",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ]
+   ]
+  }
+ ],
+ "_comment": "Two-transistor astable LED flasher (#1237 carrier): a cross-coupled MIRRORED PAIR the motif library does not recognize. The hand gold faces the halves (mirror y on Q2/J1/LEDs, mirror x on RL1/RL2) so the cross-couplings run as direct wires - 1 net label vs the machine 6. 11 parts, 8 nets."
+}

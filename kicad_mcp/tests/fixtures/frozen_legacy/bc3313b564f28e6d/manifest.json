@@ -1,0 +1,16 @@
+{
+ "kind": "multi",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "two_sheet_signal_clean",
+ "spec": "datasets/cross_sheet/two_sheet_signal_clean.spec.json",
+ "spec_sha256": "94a1825b56191b8f1a469aaca6c17bff1f0e0ca22ce9f77780098c272ca08335"
+}

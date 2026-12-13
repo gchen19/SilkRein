@@ -1,0 +1,86 @@
+DIAG grouping subsystem_0 merged support_block_into_neighbour support-only block 'subsystem_0' (['C126', 'C133', 'C134', 'R134']) merged into 'subsystem_2' (3 shared nets)
+DIAG grouping subsystem_1 merged support_block_into_neighbour support-only block 'subsystem_1' (['C135', 'C136', 'R125', 'R127']) merged into 'subsystem_2' (3 shared nets)
+DIAG grouping subsystem_2 block subsystem_or_louvain 11 parts grouped into block 'subsystem_2'
+DIAG placement (sheet) 5_overlaps nonoverlap_residual 5 body pair(s) still within pad after solve
+DIAG templates decoupler:C126 instantiated decoupler 1 parts placed, 0 nets handled
+DIAG templates decoupler:C132 instantiated decoupler 1 parts placed, 0 nets handled
+DIAG templates decoupler:C133 instantiated decoupler 1 parts placed, 0 nets handled
+DIAG templates decoupler:C134 instantiated decoupler 1 parts placed, 0 nets handled
+DIAG templates decoupler:C135 instantiated decoupler 1 parts placed, 0 nets handled
+DIAG templates decoupler:C136 instantiated decoupler 1 parts placed, 0 nets handled
+DIAG templates decoupler:C140 instantiated decoupler 1 parts placed, 0 nets handled
+DIAG user_pose draw[0] posed spec_draw_place place IC24 left of sheet at (158.75, 105.41) rot 0
+DIAG templates user_pose:IC24 instantiated user_pose 1 parts placed, 0 nets handled
+DIAG user_pose draw[1] posed spec_draw_place place R134 right of IC24 at (237.49, 118.11) rot 180, align pin:IC24.5=R134.2
+DIAG templates user_pose:R134 instantiated user_pose 1 parts placed, 0 nets handled
+DIAG user_pose draw[2] posed spec_draw_place place R125 left of IC24 at (67.31, 118.11) rot 180, align pin:IC24.1=R125.1
+DIAG templates user_pose:R125 instantiated user_pose 1 parts placed, 0 nets handled
+DIAG user_pose draw[3] posed spec_draw anchor IC24.10; placed []; adopted []; mirrored []; claimed []; left to the router ['P3V3']
+DIAG templates user_pose:IC24 instantiated user_pose 0 parts placed, 0 nets handled
+DIAG user_pose draw[4] posed spec_draw anchor IC24.7; placed ['C132']; adopted []; mirrored []; claimed []; left to the router ['GND', 'P3V3']
+DIAG templates decoupler retracted user_pose user pose re-posed ['C132']; decoupler dropped nets [] (nothing retained)
+DIAG templates user_pose:IC24 instantiated user_pose 1 parts placed, 0 nets handled
+DIAG user_pose draw[5] posed spec_draw anchor IC24.1; placed ['C136', 'R127']; adopted ['R125']; mirrored []; claimed ['Net-(IC24-REFIN)']; left to the router ['GND']
+DIAG templates decoupler retracted user_pose user pose re-posed ['C136']; decoupler dropped nets [] (nothing retained)
+DIAG templates user_pose retracted user_pose user pose re-posed ['R125']; user_pose dropped nets [] (nothing retained)
+DIAG templates user_pose:IC24 instantiated user_pose 3 parts placed, 1 nets handled
+DIAG user_pose draw[6] posed spec_draw anchor IC24.2; placed []; adopted []; mirrored []; claimed []; left to the router ['P1V2']
+DIAG templates user_pose:IC24 instantiated user_pose 0 parts placed, 0 nets handled
+DIAG user_pose draw[7] posed spec_draw anchor R125.2; placed ['C135']; adopted []; mirrored []; claimed []; left to the router ['GND', 'P1V2']
+DIAG templates decoupler retracted user_pose user pose re-posed ['C135']; decoupler dropped nets [] (nothing retained)
+DIAG templates user_pose:R125 instantiated user_pose 1 parts placed, 0 nets handled
+DIAG user_pose draw[8] posed spec_draw anchor IC24.6; placed ['C140']; adopted []; mirrored []; claimed ['Net-(IC24-REFOUT)']; left to the router ['GND']
+DIAG templates decoupler retracted user_pose user pose re-posed ['C140']; decoupler dropped nets [] (nothing retained)
+DIAG templates user_pose:IC24 instantiated user_pose 1 parts placed, 1 nets handled
+DIAG user_pose draw[9] posed spec_draw anchor R134.2; placed ['C126']; adopted ['IC24']; mirrored []; claimed ['Net-(IC24-VOSNS)']; left to the router ['GND']
+DIAG templates decoupler retracted user_pose user pose re-posed ['C126']; decoupler dropped nets [] (nothing retained)
+DIAG templates user_pose retracted user_pose user pose re-posed ['IC24']; user_pose dropped nets [] (nothing retained)
+DIAG templates user_pose:R134 instantiated user_pose 2 parts placed, 1 nets handled
+DIAG user_pose draw[10] posed spec_draw anchor IC24.3; placed ['C133', 'C134']; adopted ['R134']; mirrored []; claimed ['VTT_DDR4-PS']; left to the router ['GND']
+DIAG templates decoupler retracted user_pose user pose re-posed ['C133']; decoupler dropped nets [] (nothing retained)
+DIAG templates decoupler retracted user_pose user pose re-posed ['C134']; decoupler dropped nets [] (nothing retained)
+DIAG templates user_pose retracted user_pose user pose re-posed ['R134']; user_pose dropped nets [] (nothing retained)
+DIAG templates user_pose:IC24 instantiated user_pose 3 parts placed, 1 nets handled
+DIAG wire_label GND power power_net power/ground net → power symbols at each consumer
+DIAG wire_label P1V2 label span_over_max span 111.8mm > 80.0mm → label (sprawling wire)
+DIAG wire_label P3V3 wire default_wire local, short, low-fanout connection → wire
+DIAG wire_label PS_POR_B label single_pin_label single-pin interface net → label (can't draw a wire)
+DIAG routing GND 1bend bendmin 1 bends, 10.2mm, clear
+DIAG power_rail GND railed rail_group 2 pins → 1 rail + 1 symbol @ C140
+DIAG label_slide P1V2 slid label_over_annotation_slide P1V2 → anchor (59.69, 118.11) rot 90 (stub from ('R125', '2'))
+DIAG label_slide (sheet) reverted slide_guard slide raised HARD (0, 10, 38, 33)→(0, 10, 39, 32); reverted
+DIAG wire_hygiene (sheet) cleaned dedup+reroute 0 collinear seg(s) merged, 1 run(s) rerouted, 0 power sym(s) re-stubbed; lex (0, 10, 43, 33)->(0, 10, 42, 30)
+DIAG wire_hygiene (sheet) cleaned pin_text_escape 3 run(s) rerouted off pin-text (+0 re-dedup); lex (0, 10, 42, 30)->(0, 10, 32, 21)
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 3.8mm
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 5.1mm
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 1 bends, 18.8mm
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 80.0mm
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 30.5mm
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 34.3mm
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 35.6mm
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 1 bends, 49.3mm
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 49.5mm
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 50.8mm
+DIAG routing repair:Net-(IC24-REFIN) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 1 bends, 64.5mm
+DIAG connectivity Net-(IC24-REFIN) repaired floating_pin joined 2 stray pin(s)
+DIAG routing repair:Net-(IC24-VOSNS) nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 7.6mm
+DIAG connectivity Net-(IC24-VOSNS) repaired floating_pin joined 1 stray pin(s)
+DIAG routing repair:VTT_DDR4-PS nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 12.7mm
+DIAG routing repair:VTT_DDR4-PS nudge_off_track inter_net_wire_overlap rerouted off a shared different-net track: 0 bends, 7.6mm
+DIAG connectivity VTT_DDR4-PS repaired floating_pin joined 2 stray pin(s)
+DIAG power_flag (sheet) reverted flag_destack_guard de-stack reverted (lethal/HARD (0, 9, 35, 30)) → coincident
+DIAG wire_hygiene P1V2 horizontalized net_label_horizontal P1V2 90->0 (overlap-area c0=0.00 c180=0.00; guard c0x=1.19 c180x=1.19 c90x=2.98)
+DIAG wire_hygiene P3V3 horizontalized net_label_horizontal P3V3 90->0 (overlap-area c0=0.00 c180=0.00; guard c0x=1.19 c180x=1.19 c90x=2.98)
+DIAG wire_hygiene (sheet) horizontalized net_label_horizontal 2 vertical net label(s) rotated to horizontal
+DIAG pwr_flag VTT_DDR4-PS named flag_needs_a_name PWR_FLAG-only net named at wire point rot 0 (overlap 0.00 mm²) (#1651)
+DIAG glyph_pierce_refine GND re-faced face_pin_emit_gated GND@(153.7, 128.3) → rot270; pierce↓ to 2
+DIAG glyph_pierce_refine GND relocated lateral_relocate_keep_pin GND@(191.8, 133.3) → lateral k=2; pierce↓ to 1
+DIAG glyph_pierce_refine (sheet) refined face_pin_emit_gated 2 glyph(s) re-faced (pierce↓)
+DIAG user_pose IC24 stretched spec_draw_place_span placing IC24 leaves net VTT_DDR4-PS spanning 122.9 mm to C134 — it ships as labels across the sheet, not a readable wire
+DIAG user_pose IC24 stretched spec_draw_place_span placing IC24 leaves net P1V2 spanning 113.6 mm to C135 — it ships as labels across the sheet, not a readable wire
+DIAG user_pose IC24 stretched spec_draw_place_span placing IC24 leaves net Net-(IC24-REFIN) spanning 92.3 mm to R125 — it ships as labels across the sheet, not a readable wire
+DIAG user_pose R125 stretched spec_draw_place_span placing R125 leaves net Net-(IC24-REFIN) spanning 92.3 mm to IC24 — it ships as labels across the sheet, not a readable wire
+DIAG user_pose R125 stretched spec_draw_place_span placing R125 leaves net P1V2 spanning 92.3 mm to IC24 — it ships as labels across the sheet, not a readable wire
+DIAG user_pose IC24 stretched spec_draw_place_span placing IC24 leaves net Net-(IC24-VOSNS) spanning 79.8 mm to R134 — it ships as labels across the sheet, not a readable wire
+DIAG user_pose R134 stretched spec_draw_place_span placing R134 leaves net Net-(IC24-VOSNS) spanning 79.8 mm to IC24 — it ships as labels across the sheet, not a readable wire
+DIAG user_pose R134 stretched spec_draw_place_span placing R134 leaves net VTT_DDR4-PS spanning 79.8 mm to IC24 — it ships as labels across the sheet, not a readable wire

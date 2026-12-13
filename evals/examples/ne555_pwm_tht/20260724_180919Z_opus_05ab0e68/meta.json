@@ -1,0 +1,18 @@
+{
+  "scenario": "ne555_pwm_tht",
+  "scenario_file": "evals/scenarios/ne555_pwm_tht.json",
+  "model": "opus",
+  "repo_rev": "68e9d217",
+  "started_utc": "20260724_180919Z",
+  "wall_s": 1473.6,
+  "agent_exit": 0,
+  "agent_result": {
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 51,
+    "total_cost_usd": 4.982496,
+    "duration_ms": 1471750
+  },
+  "pass": true,
+  "regraded": "artifact-selection fix (shallowest-first)"
+}

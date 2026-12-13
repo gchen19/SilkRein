@@ -1,0 +1,6 @@
+{
+ "model_id": "claude-opus-5-5",
+ "start_time": "2026-09-29T09:07:47-07:00",
+ "interruption": "API rate limit interrupted the agent between ~10:05 and 12:12 (-07:00); resumed on the coordinator's message. Active agent time ~1h30m; the wall clock includes ~2h07m of interruption and ~50 min queued behind other arms' Freerouting runs.",
+ "end_time": "2026-09-29T12:41:00-07:00"
+}

@@ -1,0 +1,1045 @@
+{
+  "spec": {
+    "part_number": "TPS65263",
+    "topology": "pmic_triple_buck",
+    "primary_part": "U1",
+    "application_variant": null,
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "TPS65263",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "C1",
+        "type": "capacitor",
+        "role": "bootstrap_buck1",
+        "value": "0.047uF"
+      },
+      {
+        "ref": "C10",
+        "type": "capacitor",
+        "role": "bootstrap_buck2",
+        "value": "0.047uF"
+      },
+      {
+        "ref": "C20",
+        "type": "capacitor",
+        "role": "bootstrap_buck3",
+        "value": "0.047uF"
+      },
+      {
+        "ref": "C4",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "1uF"
+      },
+      {
+        "ref": "C5",
+        "type": "capacitor",
+        "role": "input_bulk",
+        "value": "10uF"
+      },
+      {
+        "ref": "C6",
+        "type": "capacitor",
+        "role": "input_bulk",
+        "value": "10uF"
+      },
+      {
+        "ref": "C7",
+        "type": "capacitor",
+        "role": "input_bulk",
+        "value": "10uF"
+      },
+      {
+        "ref": "C9",
+        "type": "capacitor",
+        "role": "vtv_bypass",
+        "value": "10uF"
+      },
+      {
+        "ref": "L1",
+        "type": "inductor",
+        "role": "buck_inductor1",
+        "value": "4.7uH"
+      },
+      {
+        "ref": "L2",
+        "type": "inductor",
+        "role": "buck_inductor2",
+        "value": "4.7uH"
+      },
+      {
+        "ref": "L3",
+        "type": "inductor",
+        "role": "buck_inductor3",
+        "value": "4.7uH"
+      },
+      {
+        "ref": "R1",
+        "type": "resistor",
+        "role": "sw1_series",
+        "value": "0"
+      },
+      {
+        "ref": "R7",
+        "type": "resistor",
+        "role": "sw2_series",
+        "value": "0"
+      },
+      {
+        "ref": "R15",
+        "type": "resistor",
+        "role": "sw3_series",
+        "value": "0"
+      },
+      {
+        "ref": "C2",
+        "type": "capacitor",
+        "role": "output_bulk1",
+        "value": "22uF"
+      },
+      {
+        "ref": "C3",
+        "type": "capacitor",
+        "role": "output_bulk1",
+        "value": "22uF"
+      },
+      {
+        "ref": "C12",
+        "type": "capacitor",
+        "role": "output_bulk2",
+        "value": "22uF"
+      },
+      {
+        "ref": "C13",
+        "type": "capacitor",
+        "role": "output_bulk2",
+        "value": "22uF"
+      },
+      {
+        "ref": "C23",
+        "type": "capacitor",
+        "role": "output_bulk3",
+        "value": "22uF"
+      },
+      {
+        "ref": "C24",
+        "type": "capacitor",
+        "role": "output_bulk3",
+        "value": "22uF"
+      },
+      {
+        "ref": "C8",
+        "type": "capacitor",
+        "role": "feedforward_buck1",
+        "value": null
+      },
+      {
+        "ref": "C17",
+        "type": "capacitor",
+        "role": "feedforward_buck2",
+        "value": "100pF"
+      },
+      {
+        "ref": "C26",
+        "type": "capacitor",
+        "role": "feedforward_buck3",
+        "value": "22pF"
+      },
+      {
+        "ref": "R5",
+        "type": "resistor",
+        "role": "feedback_top1",
+        "value": "10.0k"
+      },
+      {
+        "ref": "R6",
+        "type": "resistor",
+        "role": "feedback_bottom1",
+        "value": "15.0k"
+      },
+      {
+        "ref": "R13",
+        "type": "resistor",
+        "role": "feedback_top2",
+        "value": "10.0k"
+      },
+      {
+        "ref": "R14",
+        "type": "resistor",
+        "role": "feedback_bottom2",
+        "value": "10.0k"
+      },
+      {
+        "ref": "R22",
+        "type": "resistor",
+        "role": "feedback_top3",
+        "value": "31.6k"
+      },
+      {
+        "ref": "R21",
+        "type": "resistor",
+        "role": "feedback_bottom3",
+        "value": "10.0k"
+      },
+      {
+        "ref": "R8",
+        "type": "resistor",
+        "role": "comp_r1",
+        "value": "10.0k"
+      },
+      {
+        "ref": "C11",
+        "type": "capacitor",
+        "role": "comp_c1",
+        "value": "2200pF"
+      },
+      {
+        "ref": "C15",
+        "type": "capacitor",
+        "role": "comp_cff1",
+        "value": "22pF"
+      },
+      {
+        "ref": "R10",
+        "type": "resistor",
+        "role": "comp_r2",
+        "value": "10.0k"
+      },
+      {
+        "ref": "C14",
+        "type": "capacitor",
+        "role": "comp_c2",
+        "value": "3300pF"
+      },
+      {
+        "ref": "C16",
+        "type": "capacitor",
+        "role": "comp_cff2",
+        "value": "22pF"
+      },
+      {
+        "ref": "R12",
+        "type": "resistor",
+        "role": "comp_r3",
+        "value": "10.0k"
+      },
+      {
+        "ref": "C19",
+        "type": "capacitor",
+        "role": "comp_c3",
+        "value": "3300pF"
+      },
+      {
+        "ref": "C18",
+        "type": "capacitor",
+        "role": "comp_cff3",
+        "value": "22pF"
+      },
+      {
+        "ref": "C21",
+        "type": "capacitor",
+        "role": "softstart1",
+        "value": "0.01uF"
+      },
+      {
+        "ref": "C22",
+        "type": "capacitor",
+        "role": "softstart2",
+        "value": "0.01uF"
+      },
+      {
+        "ref": "C25",
+        "type": "capacitor",
+        "role": "softstart3",
+        "value": "0.01uF"
+      },
+      {
+        "ref": "R19",
+        "type": "resistor",
+        "role": "i2c_pullup_sda",
+        "value": "10k"
+      },
+      {
+        "ref": "R20",
+        "type": "resistor",
+        "role": "i2c_pullup_scl",
+        "value": "10k"
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "VIN"
+          ],
+          [
+            "U1",
+            "PVIN1"
+          ],
+          [
+            "U1",
+            "PVIN2"
+          ],
+          [
+            "U1",
+            "PVIN3"
+          ],
+          [
+            "C4",
+            "1"
+          ],
+          [
+            "C5",
+            "1"
+          ],
+          [
+            "C6",
+            "1"
+          ],
+          [
+            "C7",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "AGND"
+          ],
+          [
+            "U1",
+            "PGND1"
+          ],
+          [
+            "U1",
+            "PGND2"
+          ],
+          [
+            "U1",
+            "PGND3"
+          ],
+          [
+            "U1",
+            "PAD"
+          ],
+          [
+            "C4",
+            "2"
+          ],
+          [
+            "C5",
+            "2"
+          ],
+          [
+            "C6",
+            "2"
+          ],
+          [
+            "C7",
+            "2"
+          ],
+          [
+            "C9",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ],
+          [
+            "C3",
+            "2"
+          ],
+          [
+            "C12",
+            "2"
+          ],
+          [
+            "C13",
+            "2"
+          ],
+          [
+            "C23",
+            "2"
+          ],
+          [
+            "C24",
+            "2"
+          ],
+          [
+            "R6",
+            "2"
+          ],
+          [
+            "R14",
+            "2"
+          ],
+          [
+            "R21",
+            "2"
+          ],
+          [
+            "C11",
+            "2"
+          ],
+          [
+            "C15",
+            "2"
+          ],
+          [
+            "C14",
+            "2"
+          ],
+          [
+            "C16",
+            "2"
+          ],
+          [
+            "C19",
+            "2"
+          ],
+          [
+            "C18",
+            "2"
+          ],
+          [
+            "C21",
+            "2"
+          ],
+          [
+            "C22",
+            "2"
+          ],
+          [
+            "C25",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VTV",
+        "nodes": [
+          [
+            "U1",
+            "VTV"
+          ],
+          [
+            "C9",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "BST1",
+        "nodes": [
+          [
+            "U1",
+            "BST1"
+          ],
+          [
+            "C1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "LX1",
+        "nodes": [
+          [
+            "U1",
+            "LX1"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "R1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SW1_OUT",
+        "nodes": [
+          [
+            "R1",
+            "2"
+          ],
+          [
+            "L1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT1",
+        "nodes": [
+          [
+            "L1",
+            "2"
+          ],
+          [
+            "C2",
+            "1"
+          ],
+          [
+            "C3",
+            "1"
+          ],
+          [
+            "C8",
+            "1"
+          ],
+          [
+            "R5",
+            "1"
+          ],
+          [
+            "U1",
+            "VOUT1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VFB1",
+        "nodes": [
+          [
+            "U1",
+            "FB1"
+          ],
+          [
+            "C8",
+            "2"
+          ],
+          [
+            "R5",
+            "2"
+          ],
+          [
+            "R6",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "BST2",
+        "nodes": [
+          [
+            "U1",
+            "BST2"
+          ],
+          [
+            "C10",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "LX2",
+        "nodes": [
+          [
+            "U1",
+            "LX2"
+          ],
+          [
+            "C10",
+            "2"
+          ],
+          [
+            "R7",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SW2_OUT",
+        "nodes": [
+          [
+            "R7",
+            "2"
+          ],
+          [
+            "L2",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT2",
+        "nodes": [
+          [
+            "L2",
+            "2"
+          ],
+          [
+            "C12",
+            "1"
+          ],
+          [
+            "C13",
+            "1"
+          ],
+          [
+            "C17",
+            "1"
+          ],
+          [
+            "R13",
+            "1"
+          ],
+          [
+            "U1",
+            "VOUT2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VFB2",
+        "nodes": [
+          [
+            "U1",
+            "FB2"
+          ],
+          [
+            "C17",
+            "2"
+          ],
+          [
+            "R13",
+            "2"
+          ],
+          [
+            "R14",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "BST3",
+        "nodes": [
+          [
+            "U1",
+            "BST3"
+          ],
+          [
+            "C20",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "LX3",
+        "nodes": [
+          [
+            "U1",
+            "LX3"
+          ],
+          [
+            "C20",
+            "2"
+          ],
+          [
+            "R15",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SW3_OUT",
+        "nodes": [
+          [
+            "R15",
+            "2"
+          ],
+          [
+            "L3",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT3",
+        "nodes": [
+          [
+            "L3",
+            "2"
+          ],
+          [
+            "C23",
+            "1"
+          ],
+          [
+            "C24",
+            "1"
+          ],
+          [
+            "C26",
+            "1"
+          ],
+          [
+            "R22",
+            "1"
+          ],
+          [
+            "U1",
+            "VOUT3"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VFB3",
+        "nodes": [
+          [
+            "U1",
+            "FB3"
+          ],
+          [
+            "C26",
+            "2"
+          ],
+          [
+            "R22",
+            "2"
+          ],
+          [
+            "R21",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "COMP1",
+        "nodes": [
+          [
+            "U1",
+            "COMP1"
+          ],
+          [
+            "R8",
+            "1"
+          ],
+          [
+            "C15",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "N_COMP1_RC",
+        "nodes": [
+          [
+            "R8",
+            "2"
+          ],
+          [
+            "C11",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "COMP2",
+        "nodes": [
+          [
+            "U1",
+            "COMP2"
+          ],
+          [
+            "R10",
+            "1"
+          ],
+          [
+            "C16",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "N_COMP2_RC",
+        "nodes": [
+          [
+            "R10",
+            "2"
+          ],
+          [
+            "C14",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "COMP3",
+        "nodes": [
+          [
+            "U1",
+            "COMP3"
+          ],
+          [
+            "R12",
+            "1"
+          ],
+          [
+            "C18",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "N_COMP3_RC",
+        "nodes": [
+          [
+            "R12",
+            "2"
+          ],
+          [
+            "C19",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SS1",
+        "nodes": [
+          [
+            "U1",
+            "SS1"
+          ],
+          [
+            "C21",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SS2",
+        "nodes": [
+          [
+            "U1",
+            "SS2"
+          ],
+          [
+            "C22",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SS3",
+        "nodes": [
+          [
+            "U1",
+            "SS3"
+          ],
+          [
+            "C25",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "EN1",
+        "nodes": [
+          [
+            "U1",
+            "EN1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "EN2",
+        "nodes": [
+          [
+            "U1",
+            "EN2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "EN3",
+        "nodes": [
+          [
+            "U1",
+            "EN3"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SDA",
+        "nodes": [
+          [
+            "U1",
+            "SDA"
+          ],
+          [
+            "R19",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "SCL",
+        "nodes": [
+          [
+            "U1",
+            "SCL"
+          ],
+          [
+            "R20",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "DVCC",
+        "nodes": [
+          [
+            "R19",
+            "1"
+          ],
+          [
+            "R20",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "C1": "0.047uF",
+      "C10": "0.047uF",
+      "C20": "0.047uF",
+      "C4": "1uF",
+      "C5": "10uF",
+      "C6": "10uF",
+      "C7": "10uF",
+      "C9": "10uF",
+      "L1": "4.7uH",
+      "L2": "4.7uH",
+      "L3": "4.7uH",
+      "R1": "0",
+      "R7": "0",
+      "R15": "0",
+      "C2": "22uF",
+      "C3": "22uF",
+      "C12": "22uF",
+      "C13": "22uF",
+      "C23": "22uF",
+      "C24": "22uF",
+      "C17": "100pF",
+      "C26": "22pF",
+      "R5": "10.0k",
+      "R6": "15.0k",
+      "R13": "10.0k",
+      "R14": "10.0k",
+      "R22": "31.6k",
+      "R21": "10.0k",
+      "R8": "10.0k",
+      "C11": "2200pF",
+      "C15": "22pF",
+      "R10": "10.0k",
+      "C14": "3300pF",
+      "C16": "22pF",
+      "R12": "10.0k",
+      "C19": "3300pF",
+      "C18": "22pF",
+      "C21": "0.01uF",
+      "C22": "0.01uF",
+      "C25": "0.01uF",
+      "R19": "10k",
+      "R20": "10k"
+    },
+    "design_dependent_values": [
+      "C8",
+      "C17",
+      "C26",
+      "R5",
+      "R6",
+      "R13",
+      "R14",
+      "R22",
+      "R21",
+      "R8",
+      "C11",
+      "C15",
+      "R10",
+      "C14",
+      "C16",
+      "R12",
+      "C19",
+      "C18"
+    ],
+    "io_ports": [
+      "VIN",
+      "GND",
+      "VOUT1",
+      "VOUT2",
+      "VOUT3",
+      "SDA",
+      "SCL",
+      "DVCC",
+      "EN1",
+      "EN2",
+      "EN3"
+    ],
+    "source_pages": [
+      1,
+      2
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "Triple synchronous buck (no external rectifier diodes). Feedback dividers, compensation networks (R8/C11/C15, R10/C14/C16, R12/C19/C18) and feed-forward caps (C8/C17/C26) are design-dependent and set the initial startup output voltages (1.5V/1.2V/2.5V per design table); output can be overridden via I2C VID. Series 0-ohm resistors R1/R7/R15 between each LX pin and the output inductor are placeholders for trace/test. C8 feed-forward value not legible in the figure. EN1/EN2/EN3 shown as user IO ports (no on-figure tie); must be driven high or tied for buck enable. DVCC is an external logic supply that pulls up SDA/SCL via R19/R20."
+  },
+  "meta": {
+    "input_tokens": 7861,
+    "output_tokens": 11610,
+    "cache_read_tokens": 4547,
+    "wall_seconds": 125.88781977398321,
+    "sliced_pages": [
+      1,
+      29,
+      30
+    ]
+  }
+}

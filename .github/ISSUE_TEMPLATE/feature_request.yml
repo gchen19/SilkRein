@@ -1,0 +1,45 @@
+name: Feature request
+description: A new capability, tool or improvement.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a larger change, agreeing the approach here first saves a rewrite.
+        A maintainer adds the domain and subsystem labels (see the label table in `CLAUDE.md`).
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Domain
+      description: Which verification signal would prove it done? ERC / legibility ⇒ schematic; DRC / routing ⇒ pcb design; S-parameter, impedance or delay ⇒ rf.
+      multiple: true
+      options:
+        - schematic
+        - pcb design
+        - rf
+        - not sure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't you do today, or what goes wrong? A concrete design or board helps.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should the tool do instead? Tool names and arguments, if you have them in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: The measurable check that shows it works (an ERC/DRC result, a test, a number).
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

@@ -1,0 +1,34 @@
+#1802 step 2 -- byte-identity of the paths this PR must NOT move.
+
+The 101 #1781 sheets (emitted at their recorded combos on origin/main @461ac514)
+were RE-SCORED, not re-emitted, before and after the change. Two lenses:
+
+  default  score_schematic(sheet, spec=spec)                 -- the production
+           default: detect_wire_through_caption OFF, detect_annotation_stack OFF,
+           detect_ink_overlaps ON. This is the lens the emit path and every
+           default consumer use.
+  off      + detect_net_merge=True, detect_annotation_stack=True, the caption
+           ruler still OFF -- the EYEBALL/diagnose lens minus the flag under test.
+
+The digest is sha256 over the WHOLE violation list (tier, kind, sorted item
+uuids, area to 1e-6, location to 1e-6, description), sorted -- so it moves if any
+scored verdict moves, not merely if the lex tuple does.
+
+DEFAULT  lens: 101/101 fixtures byte-identical, 0 moved
+OFF      lens: 96/101 fixtures byte-identical, 5 moved
+    diff_pair_mirror             lex [0, 0, 1, 6] -> [0, 0, 0, 7]   digest c9f04c6e0675 -> a9cd732ada1b
+    opamp_noninverting           lex [0, 0, 5, 4] -> [0, 0, 4, 5]   digest 478716c46121 -> fc7ab2e493d1
+    opamp_sallen_key             lex [0, 0, 5, 4] -> [0, 0, 4, 5]   digest 9caf8f56218e -> f5899c66c68f
+    opamp_summing                lex [0, 0, 5, 5] -> [0, 0, 4, 6]   digest 7734ece28d36 -> dbd9929d8b54
+    usb_front_end_c              lex [0, 6, 32, 13] -> [0, 6, 31, 14]   digest f06db738952d -> 418c8e4d0016
+
+The five OFF-lens movers are fix 1 and nothing else: a caption inside a subsystem
+title's text_box FRAME no longer prices as a text-on-text stack, so one SOFT
+`annotation_over_annotation` per fixture becomes a cosmetic graze. All five were
+measured PHANTOM by the SVG-ink oracle (glyphs 3.49, 12.37, 14.85, 46.38 and
+65.91 mm away, 0.00000 mm^2 of shared ink) -- see
+soft_annotation_over_annotation.csv. detect_annotation_stack is opt-in and the
+ink pricing sits behind detect_ink_overlaps as well, so the score_pool callers
+that opt into the stack WITHOUT ink pricing -- serialize.py's two refine passes
+and power_glyph_refine, the paths that can move EMISSION -- are untouched, which
+is what the DEFAULT row above is the evidence for.

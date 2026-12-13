@@ -1,0 +1,170 @@
+{
+ "sch": "build/one_air_max_root_blk0.kicad_sch",
+ "seconds": 6.5,
+ "parity": true,
+ "total": 15,
+ "matched": 15,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {
+  "pin_not_driven": 4
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "user_pose",
+    "anchor_ref": "U7",
+    "owns_refs": [
+     "U7"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "USB1",
+    "owns_refs": [
+     "USB1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "U2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C1",
+    "owns_refs": [
+     "C1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R3",
+    "owns_refs": [
+     "R3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C3",
+    "owns_refs": [
+     "C3"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "USB1",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "USB1",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "USB1",
+    "owns_refs": [
+     "R1"
+    ],
+    "owns_nets": [
+     "Net-(USB1-CC1)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "USB1",
+    "owns_refs": [
+     "R2"
+    ],
+    "owns_nets": [
+     "Net-(USB1-CC2)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U7",
+    "owns_refs": [
+     "R45"
+    ],
+    "owns_nets": [
+     "Net-(U7-ST)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U7",
+    "owns_refs": [
+     "C14",
+     "C2",
+     "F1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C5",
+     "C50"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "R57"
+    ],
+    "owns_nets": [
+     "Net-(U2-MODE/S-CONF)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C4"
+    ],
+    "owns_nets": [
+     "Net-(U2-SS/TR)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "R52",
+     "R56"
+    ],
+    "owns_nets": [
+     "Net-(U2-FB/VSET)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C63",
+     "L3"
+    ],
+    "owns_nets": [
+     "Net-(U2-SW)"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ }
+}

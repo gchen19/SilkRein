@@ -1,0 +1,16 @@
+{
+ "kind": "multi",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "multi_sheet_power_rail",
+ "spec": "datasets/cross_sheet/multi_sheet_power_rail.spec.json",
+ "spec_sha256": "2c733fd84a4848e5389505c6d8e1564147e222d53be547508ffc905314b42bc1"
+}

@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "LEFT is more compact and orderly, with shorter routing from the input-network filters to U1/U2 and its decoupling near the ICs; RIGHT spreads the same circuit over a much larger board, uses long perimeter loops that run around the whole layout, and its overlapping traces, crowded via clusters and wide empty areas look less clean.",
+ "b1_pair_02": "LEFT keeps its decoupling caps clustered right at the RP2040 supply pins over a solid ground return. RIGHT scatters its decaps (e.g. C8 far above U1, others grouped near U2) and has no clear ground return, despite its more compact 45\u00b0 routing and tighter crystal.",
+ "b1_pair_03": "I could not find any meaningful difference: both layouts show the same placement, routing, vias and board outline, so neither is better on manufacturability, electrical quality or craft.",
+ "b1_pair_04": "The LEFT and RIGHT layouts look identical in placement, routing, pours and silkscreen, with no visible difference that would favour either one."
+}

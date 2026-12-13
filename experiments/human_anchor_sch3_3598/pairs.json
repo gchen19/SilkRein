@@ -1,0 +1,1989 @@
+{
+ "ballot_id": "sch_ballot3",
+ "seed": "3598:defect-kind-salience",
+ "salience": {
+  "module": "experiments/authoring_ab_1792/harness/salience.py (#3584, PR #3597)",
+  "sha256": "9f8b337f8d559f234a01f854956560ee91b44cb07863658383027b0bcfb7b835",
+  "floor": 0.065
+ },
+ "rejected": [
+  {
+   "kind": "label_over_label",
+   "circuit": "mcu_quad_decoupling",
+   "candidate": 0,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_over_label",
+   "circuit": "usb_front_end_c",
+   "candidate": 0,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_over_label",
+   "circuit": "usb_front_end_c",
+   "candidate": 1,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_over_label",
+   "circuit": "usb_front_end_c",
+   "candidate": 2,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_over_label",
+   "circuit": "usb_front_end_c",
+   "candidate": 3,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_over_label",
+   "circuit": "usb_front_end_c",
+   "candidate": 4,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_over_label",
+   "circuit": "usb_front_end_c",
+   "candidate": 5,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_over_label",
+   "circuit": "debug_header_bdm26",
+   "candidate": 3,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_over_label",
+   "circuit": "debug_header_bdm26",
+   "candidate": 4,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_over_label",
+   "circuit": "mcu_quad_decoupling",
+   "candidate": 6,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_inside_body",
+   "circuit": "usb_front_end_c",
+   "candidate": 8,
+   "why": "same_text_cover"
+  },
+  {
+   "kind": "label_over_pin_text",
+   "circuit": "opamp_sallen_key",
+   "candidate": 0,
+   "why": "same_text_cover"
+  }
+ ],
+ "pairs": [
+  {
+   "id": "d01_opamp_sallen_key",
+   "class": "defect",
+   "kind": "inter_net_wire_crossing",
+   "circuit": "opamp_sallen_key",
+   "candidate": 1,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [
+      "d8670621-88dc-5f98-bcee-89e8e23136e4"
+     ],
+     "add": [
+      [
+       162.56,
+       110.49,
+       158.75,
+       110.49
+      ],
+      [
+       158.75,
+       110.49,
+       158.75,
+       116.84
+      ],
+      [
+       158.75,
+       116.84,
+       162.56,
+       116.84
+      ]
+     ]
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": true,
+   "scorer_kind": "inter_net_wire_crossing",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:inter_net_wire_crossing",
+    "lethal:inter_net_wire_crossing"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.01507,
+    "changed_ink": 1025,
+    "regions": 2,
+    "largest": 598,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/opamp_sallen_key.png",
+     "sha256": "da60182bafa7c71f2dc00c3991b825fb436f40e8e4c4442d8bbaadea7e778c33"
+    },
+    "defect": {
+     "png": "sources/defect/d01_opamp_sallen_key.png",
+     "sha256": "c2087e904a715ee0449cad96466a29aaeedbb58d921c6da87d19e7733614b140"
+    }
+   }
+  },
+  {
+   "id": "d02_crystal_load_caps",
+   "class": "defect",
+   "kind": "inter_net_wire_crossing",
+   "circuit": "crystal_load_caps",
+   "candidate": 2,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [
+      "40fe480a-7896-55da-937f-540666ffee93"
+     ],
+     "add": [
+      [
+       152.4,
+       107.95,
+       152.4,
+       88.9
+      ],
+      [
+       152.4,
+       88.9,
+       144.78,
+       88.9
+      ],
+      [
+       144.78,
+       88.9,
+       144.78,
+       107.95
+      ]
+     ]
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": true,
+   "scorer_kind": "inter_net_wire_crossing",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:inter_net_wire_crossing",
+    "lethal:inter_net_wire_crossing",
+    "soft:wire_crosses_annotation_band"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.04463,
+    "changed_ink": 2676,
+    "regions": 3,
+    "largest": 1544,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/crystal_load_caps.png",
+     "sha256": "e844bdb65cb0aeec1f97040af9cdb2abe2097320b3631c33b2895ac2d4d311d3"
+    },
+    "defect": {
+     "png": "sources/defect/d02_crystal_load_caps.png",
+     "sha256": "ac093b7ae5c46dafc796e27b2f53f01ebe7753fc609e165847312cb35ec73b9b"
+    }
+   }
+  },
+  {
+   "id": "d03_flasher_astable",
+   "class": "defect",
+   "kind": "inter_net_wire_crossing",
+   "circuit": "flasher_astable",
+   "candidate": 6,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [
+      "86a615fc-c13d-5478-b320-66d91df61e82"
+     ],
+     "add": [
+      [
+       171.45,
+       114.3,
+       171.45,
+       135.89
+      ],
+      [
+       171.45,
+       135.89,
+       187.96,
+       135.89
+      ],
+      [
+       187.96,
+       135.89,
+       187.96,
+       114.3
+      ]
+     ]
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": true,
+   "scorer_kind": "inter_net_wire_crossing",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:inter_net_wire_crossing",
+    "lethal:inter_net_wire_crossing"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.04465,
+    "changed_ink": 1667,
+    "regions": 2,
+    "largest": 1093,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/flasher_astable.png",
+     "sha256": "156982d2c25a85d6e1eaa74b36cd9771592d905f6da7a858a51d046555ec2789"
+    },
+    "defect": {
+     "png": "sources/defect/d03_flasher_astable.png",
+     "sha256": "b2a393de7b82b2e8f8998d7c51ec82618965d21e40ffaf6aa07876bbe72e6e07"
+    }
+   }
+  },
+  {
+   "id": "d04_mcu_quad_decoupling",
+   "class": "defect",
+   "kind": "wire_on_body",
+   "circuit": "mcu_quad_decoupling",
+   "candidate": 10,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [
+      "19563b57-c1a1-5fc0-8680-7be39e5ba933"
+     ],
+     "add": [
+      [
+       133.35,
+       69.85,
+       133.35,
+       64.77
+      ],
+      [
+       133.35,
+       64.77,
+       129.54,
+       64.77
+      ],
+      [
+       129.54,
+       64.77,
+       129.54,
+       69.85
+      ]
+     ]
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": false,
+   "scorer_kind": "wire_through_body",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:wire_through_body",
+    "lethal:wire_through_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00586,
+    "changed_ink": 279,
+    "regions": 2,
+    "largest": 185,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/mcu_quad_decoupling.png",
+     "sha256": "2be0bcc6fd0bb8d7a772822f20a651bf8347161a26efba3aef215b8fccf37da2"
+    },
+    "defect": {
+     "png": "sources/defect/d04_mcu_quad_decoupling.png",
+     "sha256": "1e2a526fb0c0bbb6a64786ba8ebc33c85fb3b585005e5da569c196746fc29c27"
+    }
+   }
+  },
+  {
+   "id": "d05_i2c_bidir_ports",
+   "class": "defect",
+   "kind": "wire_on_body",
+   "circuit": "i2c_bidir_ports",
+   "candidate": 10,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [
+      "bcb3b984-bf35-5f5f-aca9-2220748f4482"
+     ],
+     "add": [
+      [
+       153.67,
+       110.49,
+       153.67,
+       105.41
+      ],
+      [
+       153.67,
+       105.41,
+       149.86,
+       105.41
+      ],
+      [
+       149.86,
+       105.41,
+       149.86,
+       110.49
+      ]
+     ]
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": false,
+   "scorer_kind": "wire_through_body",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:wire_through_body",
+    "lethal:wire_through_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.01746,
+    "changed_ink": 936,
+    "regions": 2,
+    "largest": 688,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/i2c_bidir_ports.png",
+     "sha256": "184ef4704a30bda3c65f0c47f3f3e8ea3881a117449c79bcf2bc6bb3119c5777"
+    },
+    "defect": {
+     "png": "sources/defect/d05_i2c_bidir_ports.png",
+     "sha256": "2b17343035716e442f785cca523bd0ed002d7ae438df50c36eafa120ff27a49d"
+    }
+   }
+  },
+  {
+   "id": "d06_ldo_3v3_board",
+   "class": "defect",
+   "kind": "wire_on_body",
+   "circuit": "ldo_3v3_board",
+   "candidate": 1,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [
+      "f6b49a21-a2da-5f21-bf7e-dd434f32a480",
+      "bcb3b984-bf35-5f5f-aca9-2220748f4482"
+     ],
+     "add": [
+      [
+       154.94,
+       120.65,
+       154.94,
+       124.46
+      ],
+      [
+       154.94,
+       124.46,
+       147.32,
+       124.46
+      ]
+     ]
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": false,
+   "scorer_kind": "wire_through_body",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:wire_through_body",
+    "lethal:wire_through_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.01226,
+    "changed_ink": 723,
+    "regions": 1,
+    "largest": 723,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/ldo_3v3_board.png",
+     "sha256": "e1b45a5739de9e3be3066ce93693de3baaca10128b7d9d1a0e593e3efc6f7f4b"
+    },
+    "defect": {
+     "png": "sources/defect/d06_ldo_3v3_board.png",
+     "sha256": "914325da6f70ecf923208d39ce68a9b6f0d7ef7a0dc12ed3d8b448419ad632ca"
+    }
+   }
+  },
+  {
+   "id": "d07_common_source_amp",
+   "class": "defect",
+   "kind": "power_glyph_on_body",
+   "circuit": "common_source_amp",
+   "candidate": 48,
+   "ops": [
+    {
+     "op": "add_power",
+     "copy": "4c2afcc5-bbcd-5644-87af-dc84a103adf9",
+     "at": [
+      162.56,
+      102.87
+     ],
+     "angle": 270
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": false,
+   "scorer_kind": "power_glyph_on_body",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:power_glyph_on_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.0045,
+    "changed_ink": 294,
+    "regions": 7,
+    "largest": 143,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/common_source_amp.png",
+     "sha256": "9a6bb38995bf6e6258c6f1a1ae1123952e7ef52e9e6f53c1e55db2db9b67ecfc"
+    },
+    "defect": {
+     "png": "sources/defect/d07_common_source_amp.png",
+     "sha256": "eaa3a5c0806c591bd3ce4ab594bb99734d1847363113c3af599df1ac5adab1ab"
+    }
+   }
+  },
+  {
+   "id": "d08_usb_front_end_c",
+   "class": "defect",
+   "kind": "power_glyph_on_body",
+   "circuit": "usb_front_end_c",
+   "candidate": 49,
+   "ops": [
+    {
+     "op": "add_power",
+     "copy": "28626291-6a8f-5687-9eea-2af2fe232d25",
+     "at": [
+      168.91,
+      116.84
+     ],
+     "angle": 270
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": false,
+   "scorer_kind": "power_glyph_on_body",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:power_glyph_on_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00525,
+    "changed_ink": 355,
+    "regions": 3,
+    "largest": 214,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/usb_front_end_c.png",
+     "sha256": "42e631d0c260b81da8d512e0eaf6a67880306f39fe54942df442f9282979fb18"
+    },
+    "defect": {
+     "png": "sources/defect/d08_usb_front_end_c.png",
+     "sha256": "c21585fd855d82c9e8038379699097df117d17d5274006129997405259c6b1a9"
+    }
+   }
+  },
+  {
+   "id": "d09_debug_header_cortex10",
+   "class": "defect",
+   "kind": "power_glyph_on_body",
+   "circuit": "debug_header_cortex10",
+   "candidate": 13,
+   "ops": [
+    {
+     "op": "add_power",
+     "copy": "5b700fff-1a0a-56f4-99c3-b46e764117f5",
+     "at": [
+      152.4,
+      93.98
+     ],
+     "angle": 180
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": false,
+   "scorer_kind": "power_glyph_on_body",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:power_glyph_on_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00346,
+    "changed_ink": 236,
+    "regions": 2,
+    "largest": 144,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/debug_header_cortex10.png",
+     "sha256": "7484177ff918229f12a0dd1c3572ff118d614cc77727070272fd661eaf259339"
+    },
+    "defect": {
+     "png": "sources/defect/d09_debug_header_cortex10.png",
+     "sha256": "8005099029ca1d92386b6eea0c1a0805a346c2657c6706fa57a0ed7854eb1960"
+    }
+   }
+  },
+  {
+   "id": "d10_debug_header_cortex10",
+   "class": "defect",
+   "kind": "inter_net_power_symbol_overlap",
+   "circuit": "debug_header_cortex10",
+   "candidate": 0,
+   "ops": [
+    {
+     "op": "add_power",
+     "copy": "28626291-6a8f-5687-9eea-2af2fe232d25",
+     "at": [
+      161.29,
+      107.95
+     ],
+     "angle": 90
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": true,
+   "scorer_kind": "inter_net_power_symbol_overlap",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:inter_net_power_symbol_overlap"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.01108,
+    "changed_ink": 770,
+    "regions": 3,
+    "largest": 467,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/debug_header_cortex10.png",
+     "sha256": "7484177ff918229f12a0dd1c3572ff118d614cc77727070272fd661eaf259339"
+    },
+    "defect": {
+     "png": "sources/defect/d10_debug_header_cortex10.png",
+     "sha256": "959ee2e52509c119eeeb543a6c1f9826980737910ac1e411170c165f6bfab342"
+    }
+   }
+  },
+  {
+   "id": "d11_mcu_quad_decoupling",
+   "class": "defect",
+   "kind": "inter_net_power_symbol_overlap",
+   "circuit": "mcu_quad_decoupling",
+   "candidate": 11,
+   "ops": [
+    {
+     "op": "add_power",
+     "copy": "c0ff540a-21fd-59f6-8bfa-90a3ce50e897",
+     "at": [
+      113.03,
+      128.27
+     ],
+     "angle": 0
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": true,
+   "scorer_kind": "inter_net_power_symbol_overlap",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "lethal:inter_net_power_symbol_overlap"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00347,
+    "changed_ink": 165,
+    "regions": 1,
+    "largest": 165,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/mcu_quad_decoupling.png",
+     "sha256": "2be0bcc6fd0bb8d7a772822f20a651bf8347161a26efba3aef215b8fccf37da2"
+    },
+    "defect": {
+     "png": "sources/defect/d11_mcu_quad_decoupling.png",
+     "sha256": "e28aed5884c0105cec0884cdb1fa015f690a8b5e063970b095309f6c4accd441"
+    }
+   }
+  },
+  {
+   "id": "d12_ldo_3v3_board",
+   "class": "defect",
+   "kind": "inter_net_power_symbol_overlap",
+   "circuit": "ldo_3v3_board",
+   "candidate": 4,
+   "ops": [
+    {
+     "op": "add_power",
+     "copy": "b10d1747-200f-5eb4-af20-681b4f1906c0",
+     "at": [
+      156.21,
+      111.76
+     ],
+     "angle": 0
+    }
+   ],
+   "floor_tier": "lethal",
+   "in_legibility_floor": true,
+   "scorer_kind": "inter_net_power_symbol_overlap",
+   "scorer_tier": "lethal",
+   "scorer_new": [
+    "cosmetic:sub_threshold_graze",
+    "lethal:inter_net_power_symbol_overlap"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00604,
+    "changed_ink": 357,
+    "regions": 1,
+    "largest": 357,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/ldo_3v3_board.png",
+     "sha256": "e1b45a5739de9e3be3066ce93693de3baaca10128b7d9d1a0e593e3efc6f7f4b"
+    },
+    "defect": {
+     "png": "sources/defect/d12_ldo_3v3_board.png",
+     "sha256": "4e073a8071560bfddcf2dd9b9e97a9d2923217db7de7331b3e430202cd13b040"
+    }
+   }
+  },
+  {
+   "id": "d13_i2c_bidir_ports",
+   "class": "defect",
+   "kind": "wire_through_own_power_body",
+   "circuit": "i2c_bidir_ports",
+   "candidate": 0,
+   "ops": [
+    {
+     "op": "rotate_power",
+     "symbol": "396f8c30-dfe6-5921-9231-13cc79c8d7e5",
+     "angle": 270
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "wire_through_own_power_body",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:wire_through_own_power_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.03438,
+    "changed_ink": 1847,
+    "regions": 9,
+    "largest": 623,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/i2c_bidir_ports.png",
+     "sha256": "184ef4704a30bda3c65f0c47f3f3e8ea3881a117449c79bcf2bc6bb3119c5777"
+    },
+    "defect": {
+     "png": "sources/defect/d13_i2c_bidir_ports.png",
+     "sha256": "7e3e29ca67c26f26232ce537a9a1b2737fccfe982c2160a6788b7a3d35418580"
+    }
+   }
+  },
+  {
+   "id": "d14_opamp_sallen_key",
+   "class": "defect",
+   "kind": "wire_through_own_power_body",
+   "circuit": "opamp_sallen_key",
+   "candidate": 0,
+   "ops": [
+    {
+     "op": "rotate_power",
+     "symbol": "b10d1747-200f-5eb4-af20-681b4f1906c0",
+     "angle": 180
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "wire_through_own_power_body",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:wire_through_own_power_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.01015,
+    "changed_ink": 686,
+    "regions": 3,
+    "largest": 415,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/opamp_sallen_key.png",
+     "sha256": "da60182bafa7c71f2dc00c3991b825fb436f40e8e4c4442d8bbaadea7e778c33"
+    },
+    "defect": {
+     "png": "sources/defect/d14_opamp_sallen_key.png",
+     "sha256": "6a127b5a7f1a24e8c534b5f5c89b8fa1228b3d27f1cae378c0f963751d15129b"
+    }
+   }
+  },
+  {
+   "id": "d15_crystal_load_caps",
+   "class": "defect",
+   "kind": "wire_through_own_power_body",
+   "circuit": "crystal_load_caps",
+   "candidate": 3,
+   "ops": [
+    {
+     "op": "rotate_power",
+     "symbol": "5b700fff-1a0a-56f4-99c3-b46e764117f5",
+     "angle": 90
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "wire_through_own_power_body",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:wire_through_own_power_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.01399,
+    "changed_ink": 812,
+    "regions": 2,
+    "largest": 629,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/crystal_load_caps.png",
+     "sha256": "e844bdb65cb0aeec1f97040af9cdb2abe2097320b3631c33b2895ac2d4d311d3"
+    },
+    "defect": {
+     "png": "sources/defect/d15_crystal_load_caps.png",
+     "sha256": "cb7fe849ea604bbcd5a5089d229c702f6196920ba042df791cb34041721252db"
+    }
+   }
+  },
+  {
+   "id": "d16_debug_header_bdm26",
+   "class": "defect",
+   "kind": "label_over_label",
+   "circuit": "debug_header_bdm26",
+   "candidate": 5,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "DSO",
+     "at": [
+      123.19,
+      116.84
+     ],
+     "angle": 90
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "label_over_label",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "cosmetic:sub_threshold_graze",
+    "cosmetic:sub_threshold_graze",
+    "cosmetic:sub_threshold_graze",
+    "hard:label_over_label"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00301,
+    "changed_ink": 169,
+    "regions": 1,
+    "largest": 158,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/debug_header_bdm26.png",
+     "sha256": "344d4622c63280222713a5ac0baf69dce71d688af46be447eee16f8566959395"
+    },
+    "defect": {
+     "png": "sources/defect/d16_debug_header_bdm26.png",
+     "sha256": "d6375a90ca222fbe8a31f8ee3a10fffc4f3ef2bef48b30cc88894ec1c54c6707"
+    }
+   }
+  },
+  {
+   "id": "d17_i2c_bidir_ports",
+   "class": "defect",
+   "kind": "label_over_label",
+   "circuit": "i2c_bidir_ports",
+   "candidate": 3,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "SCL",
+     "at": [
+      147.32,
+      113.03
+     ],
+     "angle": 90
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "label_over_label",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "cosmetic:sub_threshold_graze",
+    "cosmetic:sub_threshold_graze",
+    "hard:label_over_label"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00778,
+    "changed_ink": 415,
+    "regions": 4,
+    "largest": 191,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/i2c_bidir_ports.png",
+     "sha256": "184ef4704a30bda3c65f0c47f3f3e8ea3881a117449c79bcf2bc6bb3119c5777"
+    },
+    "defect": {
+     "png": "sources/defect/d17_i2c_bidir_ports.png",
+     "sha256": "26b1af271e51d180c5f70b22a90e8b62a49a8b49b7d5c1aec7513203d48c2fe7"
+    }
+   }
+  },
+  {
+   "id": "d18_mcu_quad_decoupling",
+   "class": "defect",
+   "kind": "label_over_label",
+   "circuit": "mcu_quad_decoupling",
+   "candidate": 1,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "GND",
+     "at": [
+      129.54,
+      72.39
+     ],
+     "angle": 90
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "label_over_label",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "cosmetic:sub_threshold_graze",
+    "hard:label_over_label"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00372,
+    "changed_ink": 177,
+    "regions": 1,
+    "largest": 177,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/mcu_quad_decoupling.png",
+     "sha256": "2be0bcc6fd0bb8d7a772822f20a651bf8347161a26efba3aef215b8fccf37da2"
+    },
+    "defect": {
+     "png": "sources/defect/d18_mcu_quad_decoupling.png",
+     "sha256": "babef65af75e7e2c30a2725e86a65c89225922a298387c9355924fa73610e18b"
+    }
+   }
+  },
+  {
+   "id": "d19_usb_front_end_c",
+   "class": "defect",
+   "kind": "label_inside_body",
+   "circuit": "usb_front_end_c",
+   "candidate": 0,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "+3V3",
+     "at": [
+      184.15,
+      109.22
+     ],
+     "angle": 270
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": false,
+   "scorer_kind": "label_inside_body",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:label_inside_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.0038,
+    "changed_ink": 256,
+    "regions": 3,
+    "largest": 165,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/usb_front_end_c.png",
+     "sha256": "42e631d0c260b81da8d512e0eaf6a67880306f39fe54942df442f9282979fb18"
+    },
+    "defect": {
+     "png": "sources/defect/d19_usb_front_end_c.png",
+     "sha256": "dcc8780e724ba6909749e4081693d6ad8ec63646cbac19974ac692e769f0d8fe"
+    }
+   }
+  },
+  {
+   "id": "d20_debug_header_cortex10",
+   "class": "defect",
+   "kind": "label_inside_body",
+   "circuit": "debug_header_cortex10",
+   "candidate": 2,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "+3V3",
+     "at": [
+      161.29,
+      105.41
+     ],
+     "angle": 0
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": false,
+   "scorer_kind": "label_inside_body",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:label_inside_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00525,
+    "changed_ink": 359,
+    "regions": 5,
+    "largest": 109,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/debug_header_cortex10.png",
+     "sha256": "7484177ff918229f12a0dd1c3572ff118d614cc77727070272fd661eaf259339"
+    },
+    "defect": {
+     "png": "sources/defect/d20_debug_header_cortex10.png",
+     "sha256": "8e617f7271579edc5602ee2c4bcfd9340425a79eb963f58571846293a4640fec"
+    }
+   }
+  },
+  {
+   "id": "d21_ldo_3v3_board",
+   "class": "defect",
+   "kind": "label_inside_body",
+   "circuit": "ldo_3v3_board",
+   "candidate": 2,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "VIN",
+     "at": [
+      132.08,
+      123.19
+     ],
+     "angle": 0
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": false,
+   "scorer_kind": "label_inside_body",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:label_inside_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00403,
+    "changed_ink": 238,
+    "regions": 4,
+    "largest": 93,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/ldo_3v3_board.png",
+     "sha256": "e1b45a5739de9e3be3066ce93693de3baaca10128b7d9d1a0e593e3efc6f7f4b"
+    },
+    "defect": {
+     "png": "sources/defect/d21_ldo_3v3_board.png",
+     "sha256": "7e63197102bf3c904fd20d090cc7368a570662293850f0a4d884bb2b52d6c995"
+    }
+   }
+  },
+  {
+   "id": "d22_common_source_amp",
+   "class": "defect",
+   "kind": "label_over_annotation",
+   "circuit": "common_source_amp",
+   "candidate": 1,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "OUT",
+     "at": [
+      168.91,
+      102.87
+     ],
+     "angle": 270
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "label_over_annotation",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "cosmetic:sub_threshold_graze",
+    "soft:label_over_annotation"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00906,
+    "changed_ink": 593,
+    "regions": 2,
+    "largest": 330,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/common_source_amp.png",
+     "sha256": "9a6bb38995bf6e6258c6f1a1ae1123952e7ef52e9e6f53c1e55db2db9b67ecfc"
+    },
+    "defect": {
+     "png": "sources/defect/d22_common_source_amp.png",
+     "sha256": "87f328385a362a9d9f9e589edcbc2aef40f709552b49bb5527984700a03cc9f8"
+    }
+   }
+  },
+  {
+   "id": "d23_flasher_astable",
+   "class": "defect",
+   "kind": "label_over_annotation",
+   "circuit": "flasher_astable",
+   "candidate": 0,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "GND",
+     "at": [
+      135.89,
+      138.43
+     ],
+     "angle": 0
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "label_over_annotation",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "soft:label_over_annotation"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00567,
+    "changed_ink": 206,
+    "regions": 1,
+    "largest": 194,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/flasher_astable.png",
+     "sha256": "156982d2c25a85d6e1eaa74b36cd9771592d905f6da7a858a51d046555ec2789"
+    },
+    "defect": {
+     "png": "sources/defect/d23_flasher_astable.png",
+     "sha256": "3d04b0fcbe9788dd9de2c6c7884e12790f6060b65f4f665978901edfb2a614d8"
+    }
+   }
+  },
+  {
+   "id": "d24_usb_front_end_c",
+   "class": "defect",
+   "kind": "label_over_annotation",
+   "circuit": "usb_front_end_c",
+   "candidate": 2,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "GND",
+     "at": [
+      167.64,
+      99.06
+     ],
+     "angle": 0
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "label_over_annotation",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "cosmetic:sub_threshold_graze",
+    "soft:label_over_annotation"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00356,
+    "changed_ink": 240,
+    "regions": 1,
+    "largest": 240,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/usb_front_end_c.png",
+     "sha256": "42e631d0c260b81da8d512e0eaf6a67880306f39fe54942df442f9282979fb18"
+    },
+    "defect": {
+     "png": "sources/defect/d24_usb_front_end_c.png",
+     "sha256": "67d2fc09d4b34e3f42f7f8774504cb496a81edb2bd4d273193aff7288d27c98f"
+    }
+   }
+  },
+  {
+   "id": "d25_common_source_amp",
+   "class": "defect",
+   "kind": "annotation_over_foreign_body",
+   "circuit": "common_source_amp",
+   "candidate": 20,
+   "ops": [
+    {
+     "op": "move_field",
+     "symbol": "1875f05b-7db4-5fd3-b232-2ae8407e76b0",
+     "field": "Reference",
+     "at": [
+      157.1625,
+      109.22
+     ]
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "annotation_over_foreign_body",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:annotation_over_foreign_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00892,
+    "changed_ink": 583,
+    "regions": 6,
+    "largest": 174,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/common_source_amp.png",
+     "sha256": "9a6bb38995bf6e6258c6f1a1ae1123952e7ef52e9e6f53c1e55db2db9b67ecfc"
+    },
+    "defect": {
+     "png": "sources/defect/d25_common_source_amp.png",
+     "sha256": "69ded1ef96d5ab5d80fba3ae38e2438cf4462f06a32dd51f8bb6760c4a2c5aab"
+    }
+   }
+  },
+  {
+   "id": "d26_opamp_sallen_key",
+   "class": "defect",
+   "kind": "annotation_over_foreign_body",
+   "circuit": "opamp_sallen_key",
+   "candidate": 9,
+   "ops": [
+    {
+     "op": "move_field",
+     "symbol": "728a7180-be0a-508c-80a2-de56eb53f07d",
+     "field": "Reference",
+     "at": [
+      147.32,
+      102.87
+     ]
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "annotation_over_foreign_body",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:annotation_over_foreign_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00888,
+    "changed_ink": 601,
+    "regions": 4,
+    "largest": 171,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/opamp_sallen_key.png",
+     "sha256": "da60182bafa7c71f2dc00c3991b825fb436f40e8e4c4442d8bbaadea7e778c33"
+    },
+    "defect": {
+     "png": "sources/defect/d26_opamp_sallen_key.png",
+     "sha256": "5ff51a5029d465c2ab0ea3c5c0a62619880feca34d09ae02be1520bbbba8c2c8"
+    }
+   }
+  },
+  {
+   "id": "d27_crystal_load_caps",
+   "class": "defect",
+   "kind": "annotation_over_foreign_body",
+   "circuit": "crystal_load_caps",
+   "candidate": 38,
+   "ops": [
+    {
+     "op": "move_field",
+     "symbol": "d239d182-e074-5388-ad40-510d044178fd",
+     "field": "Reference",
+     "at": [
+      144.78,
+      113.03
+     ]
+    }
+   ],
+   "floor_tier": "hard",
+   "in_legibility_floor": true,
+   "scorer_kind": "annotation_over_foreign_body",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:annotation_over_foreign_body"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.01192,
+    "changed_ink": 691,
+    "regions": 5,
+    "largest": 300,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/crystal_load_caps.png",
+     "sha256": "e844bdb65cb0aeec1f97040af9cdb2abe2097320b3631c33b2895ac2d4d311d3"
+    },
+    "defect": {
+     "png": "sources/defect/d27_crystal_load_caps.png",
+     "sha256": "c0827996d4a3a3462b572d4966f37cb06050f144dc415735b8ace82dd1efe47c"
+    }
+   }
+  },
+  {
+   "id": "d28_flasher_astable",
+   "class": "defect",
+   "kind": "label_over_pin_text",
+   "circuit": "flasher_astable",
+   "candidate": 4,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "GND",
+     "at": [
+      187.96,
+      109.22
+     ],
+     "angle": 0
+    }
+   ],
+   "floor_tier": "soft",
+   "in_legibility_floor": true,
+   "scorer_kind": "label_over_pin_text",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:label_over_pin_text"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00613,
+    "changed_ink": 223,
+    "regions": 1,
+    "largest": 223,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/flasher_astable.png",
+     "sha256": "156982d2c25a85d6e1eaa74b36cd9771592d905f6da7a858a51d046555ec2789"
+    },
+    "defect": {
+     "png": "sources/defect/d28_flasher_astable.png",
+     "sha256": "f89e9663652a994fdd7c229d99c66f60de631bdfc617d603987c661cfd42c2bb"
+    }
+   }
+  },
+  {
+   "id": "d29_usb_front_end_c",
+   "class": "defect",
+   "kind": "label_over_pin_text",
+   "circuit": "usb_front_end_c",
+   "candidate": 3,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "GND",
+     "at": [
+      187.96,
+      134.62
+     ],
+     "angle": 0
+    }
+   ],
+   "floor_tier": "soft",
+   "in_legibility_floor": true,
+   "scorer_kind": "label_over_pin_text",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "soft:label_over_pin_text"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00423,
+    "changed_ink": 285,
+    "regions": 1,
+    "largest": 285,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/usb_front_end_c.png",
+     "sha256": "42e631d0c260b81da8d512e0eaf6a67880306f39fe54942df442f9282979fb18"
+    },
+    "defect": {
+     "png": "sources/defect/d29_usb_front_end_c.png",
+     "sha256": "afc80ad629faeb956bb809cf82d1c8eeb2b2f373e4e303cdacc7e63412b60ce8"
+    }
+   }
+  },
+  {
+   "id": "d30_ldo_3v3_board",
+   "class": "defect",
+   "kind": "label_over_pin_text",
+   "circuit": "ldo_3v3_board",
+   "candidate": 2,
+   "ops": [
+    {
+     "op": "add_label",
+     "text": "GND",
+     "at": [
+      139.7,
+      132.08
+     ],
+     "angle": 180
+    }
+   ],
+   "floor_tier": "soft",
+   "in_legibility_floor": true,
+   "scorer_kind": "label_over_pin_text",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "soft:label_over_pin_text"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00871,
+    "changed_ink": 516,
+    "regions": 2,
+    "largest": 370,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/ldo_3v3_board.png",
+     "sha256": "e1b45a5739de9e3be3066ce93693de3baaca10128b7d9d1a0e593e3efc6f7f4b"
+    },
+    "defect": {
+     "png": "sources/defect/d30_ldo_3v3_board.png",
+     "sha256": "c3f02affab9b481bbd8ef7174cac99bd5bb292bf1c851b8328c59f7924d2d811"
+    }
+   }
+  },
+  {
+   "id": "d31_common_source_amp",
+   "class": "defect",
+   "kind": "annotation_over_annotation",
+   "circuit": "common_source_amp",
+   "candidate": 50,
+   "ops": [
+    {
+     "op": "move_field",
+     "symbol": "2a296aa3-f5f3-56a0-980a-518be15daaeb",
+     "field": "Value",
+     "at": [
+      123.19,
+      102.283
+     ]
+    }
+   ],
+   "floor_tier": "soft",
+   "in_legibility_floor": false,
+   "scorer_kind": "annotation_over_annotation",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "soft:annotation_over_annotation"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.04055,
+    "changed_ink": 2694,
+    "regions": 9,
+    "largest": 487,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/common_source_amp.png",
+     "sha256": "9a6bb38995bf6e6258c6f1a1ae1123952e7ef52e9e6f53c1e55db2db9b67ecfc"
+    },
+    "defect": {
+     "png": "sources/defect/d31_common_source_amp.png",
+     "sha256": "8e5d4d54a422b559e9a8bdd7fd3c8de54af34779643af9b8caded91be5509b53"
+    }
+   }
+  },
+  {
+   "id": "d32_mcu_quad_decoupling",
+   "class": "defect",
+   "kind": "annotation_over_annotation",
+   "circuit": "mcu_quad_decoupling",
+   "candidate": 39,
+   "ops": [
+    {
+     "op": "move_field",
+     "symbol": "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3",
+     "field": "Reference",
+     "at": [
+      135.842,
+      90.805
+     ]
+    }
+   ],
+   "floor_tier": "soft",
+   "in_legibility_floor": false,
+   "scorer_kind": "annotation_over_annotation",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "soft:annotation_over_annotation"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00429,
+    "changed_ink": 204,
+    "regions": 2,
+    "largest": 101,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/mcu_quad_decoupling.png",
+     "sha256": "2be0bcc6fd0bb8d7a772822f20a651bf8347161a26efba3aef215b8fccf37da2"
+    },
+    "defect": {
+     "png": "sources/defect/d32_mcu_quad_decoupling.png",
+     "sha256": "b23276f1cea0fafbfe4ade12ffc32b65aa73e2659ee3f0679864fd0145683994"
+    }
+   }
+  },
+  {
+   "id": "d33_crystal_load_caps",
+   "class": "defect",
+   "kind": "annotation_over_annotation",
+   "circuit": "crystal_load_caps",
+   "candidate": 41,
+   "ops": [
+    {
+     "op": "move_field",
+     "symbol": "db9a02d1-06ed-5875-af5e-991a4975f2d8",
+     "field": "Reference",
+     "at": [
+      129.54,
+      103.553
+     ]
+    }
+   ],
+   "floor_tier": "soft",
+   "in_legibility_floor": false,
+   "scorer_kind": "annotation_over_annotation",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "soft:annotation_over_annotation"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.01282,
+    "changed_ink": 744,
+    "regions": 4,
+    "largest": 238,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/crystal_load_caps.png",
+     "sha256": "e844bdb65cb0aeec1f97040af9cdb2abe2097320b3631c33b2895ac2d4d311d3"
+    },
+    "defect": {
+     "png": "sources/defect/d33_crystal_load_caps.png",
+     "sha256": "aae326364847ac6d9fb609cf2a4aba20f974ab7e62915c61ba9ae4391921fe12"
+    }
+   }
+  },
+  {
+   "id": "d34_debug_header_cortex10",
+   "class": "defect",
+   "kind": "unconnected_wire_endpoint",
+   "circuit": "debug_header_cortex10",
+   "candidate": 26,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [],
+     "add": [
+      [
+       160.02,
+       111.76,
+       160.02,
+       106.68
+      ]
+     ],
+     "junctions": [
+      [
+       160.02,
+       111.76
+      ]
+     ]
+    }
+   ],
+   "floor_tier": null,
+   "in_legibility_floor": false,
+   "scorer_kind": "unconnected_wire_endpoint",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:unconnected_wire_endpoint"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00307,
+    "changed_ink": 209,
+    "regions": 2,
+    "largest": 186,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/debug_header_cortex10.png",
+     "sha256": "7484177ff918229f12a0dd1c3572ff118d614cc77727070272fd661eaf259339"
+    },
+    "defect": {
+     "png": "sources/defect/d34_debug_header_cortex10.png",
+     "sha256": "34e3a85c9846ffad6e8b2ada6500c55d264a3ac1459c42f0203c4e923761ba06"
+    }
+   }
+  },
+  {
+   "id": "d35_opamp_sallen_key",
+   "class": "defect",
+   "kind": "unconnected_wire_endpoint",
+   "circuit": "opamp_sallen_key",
+   "candidate": 27,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [],
+     "add": [
+      [
+       171.45,
+       116.84,
+       171.45,
+       113.03
+      ]
+     ],
+     "junctions": [
+      [
+       171.45,
+       116.84
+      ]
+     ]
+    }
+   ],
+   "floor_tier": null,
+   "in_legibility_floor": false,
+   "scorer_kind": "unconnected_wire_endpoint",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:unconnected_wire_endpoint"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00426,
+    "changed_ink": 288,
+    "regions": 2,
+    "largest": 244,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/opamp_sallen_key.png",
+     "sha256": "da60182bafa7c71f2dc00c3991b825fb436f40e8e4c4442d8bbaadea7e778c33"
+    },
+    "defect": {
+     "png": "sources/defect/d35_opamp_sallen_key.png",
+     "sha256": "8fefbe43c63631b6c2954680b73855a36cda4d98cafa4dbac4dcb41124edbb19"
+    }
+   }
+  },
+  {
+   "id": "d36_i2c_bidir_ports",
+   "class": "defect",
+   "kind": "unconnected_wire_endpoint",
+   "circuit": "i2c_bidir_ports",
+   "candidate": 9,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [],
+     "add": [
+      [
+       161.29,
+       102.87,
+       163.83,
+       102.87
+      ]
+     ],
+     "junctions": [
+      [
+       161.29,
+       102.87
+      ]
+     ]
+    }
+   ],
+   "floor_tier": null,
+   "in_legibility_floor": false,
+   "scorer_kind": "unconnected_wire_endpoint",
+   "scorer_tier": "hard",
+   "scorer_new": [
+    "hard:unconnected_wire_endpoint"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00378,
+    "changed_ink": 201,
+    "regions": 2,
+    "largest": 160,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/i2c_bidir_ports.png",
+     "sha256": "184ef4704a30bda3c65f0c47f3f3e8ea3881a117449c79bcf2bc6bb3119c5777"
+    },
+    "defect": {
+     "png": "sources/defect/d36_i2c_bidir_ports.png",
+     "sha256": "8bdde0f3a4a1fb0d141552da06fce80adbf291e29a6420c84b205cd83301769a"
+    }
+   }
+  },
+  {
+   "id": "d37_flasher_astable",
+   "class": "defect",
+   "kind": "wire_detour",
+   "circuit": "flasher_astable",
+   "candidate": 4,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [
+      "81ef8c57-8a83-50a5-8dd4-ff36d91b2359"
+     ],
+     "add": [
+      [
+       135.89,
+       137.16,
+       120.65,
+       137.16
+      ],
+      [
+       120.65,
+       137.16,
+       120.65,
+       139.7
+      ],
+      [
+       120.65,
+       139.7,
+       135.89,
+       139.7
+      ]
+     ]
+    }
+   ],
+   "floor_tier": null,
+   "in_legibility_floor": false,
+   "scorer_kind": "wire_detour",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "soft:wire_detour"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.02359,
+    "changed_ink": 870,
+    "regions": 1,
+    "largest": 870,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/flasher_astable.png",
+     "sha256": "156982d2c25a85d6e1eaa74b36cd9771592d905f6da7a858a51d046555ec2789"
+    },
+    "defect": {
+     "png": "sources/defect/d37_flasher_astable.png",
+     "sha256": "6c20af99c424f7bab61f92a285240a5972e017a7ea85577102e23dd4af4dc4b6"
+    }
+   }
+  },
+  {
+   "id": "d38_usb_front_end_c",
+   "class": "defect",
+   "kind": "wire_detour",
+   "circuit": "usb_front_end_c",
+   "candidate": 12,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [
+      "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2"
+     ],
+     "add": [
+      [
+       160.02,
+       114.3,
+       160.02,
+       104.14
+      ],
+      [
+       160.02,
+       104.14,
+       162.56,
+       104.14
+      ],
+      [
+       162.56,
+       104.14,
+       162.56,
+       114.3
+      ]
+     ]
+    }
+   ],
+   "floor_tier": null,
+   "in_legibility_floor": false,
+   "scorer_kind": "wire_detour",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "soft:wire_detour"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.00823,
+    "changed_ink": 557,
+    "regions": 1,
+    "largest": 557,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/usb_front_end_c.png",
+     "sha256": "42e631d0c260b81da8d512e0eaf6a67880306f39fe54942df442f9282979fb18"
+    },
+    "defect": {
+     "png": "sources/defect/d38_usb_front_end_c.png",
+     "sha256": "e1db73dedce378d71a38d04ba02373d90e248397267d47117bd3f37778537b46"
+    }
+   }
+  },
+  {
+   "id": "d39_opamp_sallen_key",
+   "class": "defect",
+   "kind": "wire_detour",
+   "circuit": "opamp_sallen_key",
+   "candidate": 2,
+   "ops": [
+    {
+     "op": "reroute",
+     "remove": [
+      "c3849f49-4402-5c03-991a-e2cd291f80c2"
+     ],
+     "add": [
+      [
+       120.65,
+       100.33,
+       120.65,
+       115.57
+      ],
+      [
+       120.65,
+       115.57,
+       118.11,
+       115.57
+      ],
+      [
+       118.11,
+       115.57,
+       118.11,
+       100.33
+      ]
+     ]
+    }
+   ],
+   "floor_tier": null,
+   "in_legibility_floor": false,
+   "scorer_kind": "wire_detour",
+   "scorer_tier": "soft",
+   "scorer_new": [
+    "soft:wire_detour"
+   ],
+   "netlist_same": true,
+   "salience": {
+    "changed_frac": 0.02505,
+    "changed_ink": 1726,
+    "regions": 1,
+    "largest": 1726,
+    "below_floor": true
+   },
+   "sides": {
+    "clean": {
+     "png": "sources/clean/opamp_sallen_key.png",
+     "sha256": "da60182bafa7c71f2dc00c3991b825fb436f40e8e4c4442d8bbaadea7e778c33"
+    },
+    "defect": {
+     "png": "sources/defect/d39_opamp_sallen_key.png",
+     "sha256": "d015047e2b2b88dd571417895ab67b684e9b211767fd7a4bfb20b4c21768c083"
+    }
+   }
+  },
+  {
+   "id": "ctl_flasher_astable",
+   "class": "control",
+   "kind": "control",
+   "circuit": "flasher_astable",
+   "sides": {
+    "clean": {
+     "png": "sources/clean/flasher_astable.png",
+     "sha256": "156982d2c25a85d6e1eaa74b36cd9771592d905f6da7a858a51d046555ec2789"
+    }
+   }
+  },
+  {
+   "id": "ctl_usb_front_end_c",
+   "class": "control",
+   "kind": "control",
+   "circuit": "usb_front_end_c",
+   "sides": {
+    "clean": {
+     "png": "sources/clean/usb_front_end_c.png",
+     "sha256": "42e631d0c260b81da8d512e0eaf6a67880306f39fe54942df442f9282979fb18"
+    }
+   }
+  },
+  {
+   "id": "ctl_ldo_3v3_board",
+   "class": "control",
+   "kind": "control",
+   "circuit": "ldo_3v3_board",
+   "sides": {
+    "clean": {
+     "png": "sources/clean/ldo_3v3_board.png",
+     "sha256": "e1b45a5739de9e3be3066ce93693de3baaca10128b7d9d1a0e593e3efc6f7f4b"
+    }
+   }
+  },
+  {
+   "id": "ctl_crystal_load_caps",
+   "class": "control",
+   "kind": "control",
+   "circuit": "crystal_load_caps",
+   "sides": {
+    "clean": {
+     "png": "sources/clean/crystal_load_caps.png",
+     "sha256": "e844bdb65cb0aeec1f97040af9cdb2abe2097320b3631c33b2895ac2d4d311d3"
+    }
+   }
+  }
+ ]
+}

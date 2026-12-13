@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "parts": {
+    "D1": {
+      "at_mm": [
+        124.46000000000001,
+        60.96
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "124.4600/60.9600/0.0"
+    },
+    "D2": {
+      "at_mm": [
+        116.84,
+        91.44
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "116.8400/91.4400/0.0"
+    },
+    "D3": {
+      "at_mm": [
+        121.92,
+        76.2
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "121.9200/76.2000/0.0"
+    },
+    "R5": {
+      "at_mm": [
+        137.16,
+        71.12
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "137.1600/71.1200/0.0"
+    },
+    "R6": {
+      "at_mm": [
+        101.6,
+        81.28
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "101.6000/81.2800/0.0"
+    },
+    "R7": {
+      "at_mm": [
+        109.22,
+        63.5
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "109.2200/63.5000/0.0"
+    },
+    "SW1": {
+      "at_mm": [
+        134.62,
+        93.98
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "134.6200/93.9800/0.0"
+    }
+  }
+}

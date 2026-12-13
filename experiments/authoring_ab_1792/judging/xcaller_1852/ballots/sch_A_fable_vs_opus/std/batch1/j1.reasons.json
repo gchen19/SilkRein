@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "The two drawings look effectively identical: same block layout, labels, wiring and text placement. Neither shows a connectivity, legibility or organisation difference that would change how an engineer reads the circuit.",
+ "b1_pair_02": "Both drawings use the same layout, labels and block organisation, with no visible difference in connectivity clarity, text legibility or signal flow.",
+ "b1_pair_03": "RIGHT groups the circuit into framed functional blocks and draws real wires for the flash, crystal, status LED and GPIO headers. LEFT scatters its blocks across the sheet and joins almost everything through net labels. Neither drawing has clear connectivity or legibility faults.",
+ "b1_pair_04": "RIGHT draws the BAT54S clamps cleanly and groups its blocks tidily, though it relies more on net labels than LEFT's direct wiring. LEFT's horizontal clamp diodes have crowded A/COM/K pin text colliding with nearby lines, and its layout is more scattered, including a stray PWR_FLAG and a distant power section."
+}

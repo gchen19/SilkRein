@@ -1,0 +1,122 @@
+{
+ "r00": {
+  "fixture": "one_air_max_root_blk5",
+  "A": "rec",
+  "B": "pin_aware",
+  "kind": "pin_aware"
+ },
+ "r01": {
+  "fixture": "tinytapeout_demo_root_blk2",
+  "A": "rec",
+  "B": "pin_aware",
+  "kind": "pin_aware"
+ },
+ "r02": {
+  "fixture": "solar_charger_charge_and_usb_pd_blk2",
+  "A": "rec",
+  "B": "rec",
+  "kind": "identical"
+ },
+ "r03": {
+  "fixture": "vme_wren_clocks_blk6",
+  "A": "rec",
+  "B": "rec",
+  "kind": "identical"
+ },
+ "r04": {
+  "fixture": "one_air_max_root_blk1",
+  "A": "pin_aware",
+  "B": "rec",
+  "kind": "pin_aware"
+ },
+ "r05": {
+  "fixture": "jetson_agx_thor_baseboard_usb_hub_blk4",
+  "A": "pin_aware",
+  "B": "rec",
+  "kind": "pin_aware"
+ },
+ "r06": {
+  "fixture": "stickhub_root_blk3",
+  "A": "pin_aware",
+  "B": "rec",
+  "kind": "pin_aware"
+ },
+ "r07": {
+  "fixture": "tinytapeout_demo_root_blk2",
+  "A": "rec",
+  "B": "rec",
+  "kind": "identical"
+ },
+ "r08": {
+  "fixture": "tinytapeout_demo_root_blk4",
+  "A": "rec",
+  "B": "pin_aware",
+  "kind": "pin_aware"
+ },
+ "r09": {
+  "fixture": "vme_wren_power_supply_3_blk0",
+  "A": "pin_aware",
+  "B": "rec",
+  "kind": "pin_aware"
+ },
+ "r10": {
+  "fixture": "vme_wren_power_supply_2_sheet",
+  "A": "pin_aware",
+  "B": "rec",
+  "kind": "pin_aware"
+ },
+ "r11": {
+  "fixture": "tinytapeout_demo_root_blk0",
+  "A": "pin_aware",
+  "B": "rec",
+  "kind": "pin_aware"
+ },
+ "r12": {
+  "fixture": "one_air_max_battery_holder_sheet",
+  "A": "rec",
+  "B": "pin_aware",
+  "kind": "pin_aware"
+ },
+ "r13": {
+  "fixture": "stickhub_root_blk2",
+  "A": "rec",
+  "B": "pin_aware",
+  "kind": "pin_aware"
+ },
+ "r14": {
+  "fixture": "vme_wren_clocks_blk6",
+  "A": "rec",
+  "B": "pin_aware",
+  "kind": "pin_aware"
+ },
+ "r15": {
+  "fixture": "vme_wren_power_supply_1_blk0",
+  "A": "pin_aware",
+  "B": "rec",
+  "kind": "pin_aware"
+ },
+ "r16": {
+  "fixture": "complex_hierarchy_root_sheet",
+  "A": "pin_aware",
+  "B": "rec",
+  "kind": "pin_aware"
+ },
+ "r17": {
+  "fixture": "solar_charger_charge_and_usb_pd_blk2",
+  "A": "pin_aware",
+  "B": "rec",
+  "kind": "pin_aware"
+ },
+ "r18": {
+  "fixture": "jetson_agx_thor_baseboard_usb_hub_blk6",
+  "A": "pin_aware",
+  "B": "rec",
+  "kind": "pin_aware"
+ },
+ "r19": {
+  "fixture": "complex_hierarchy_ampli_ht_vertical_sheet",
+  "A": "rec",
+  "B": "pin_aware",
+  "kind": "pin_aware"
+ }
+}

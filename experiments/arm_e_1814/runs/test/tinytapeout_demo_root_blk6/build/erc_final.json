@@ -1,0 +1,308 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-10-05T10:14:41",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/e514f634-cc75-5521-a46d-682cc7ff0206",
+            "violations": [
+                {
+                    "description": "The current configuration does not include the symbol library 'TinyTapeout'",
+                    "items": [
+                        {
+                            "description": "Symbol R1 [R_Small]",
+                            "pos": {
+                                "x": 0.9271,
+                                "y": 1.143
+                            },
+                            "uuid": "ffb0705a-a2d3-5640-8cd9-c718028d1788"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'TinyTapeout'",
+                    "items": [
+                        {
+                            "description": "Symbol R2 [R_Small]",
+                            "pos": {
+                                "x": 1.0541,
+                                "y": 1.1176
+                            },
+                            "uuid": "dc720f16-e785-5a2f-b76b-511603a8368c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'TinyTapeout'",
+                    "items": [
+                        {
+                            "description": "Symbol R3 [R_Small]",
+                            "pos": {
+                                "x": 1.1811,
+                                "y": 1.0922
+                            },
+                            "uuid": "37e2679e-8446-5b3a-a040-5cc871bd4ea3"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'TinyTapeout'",
+                    "items": [
+                        {
+                            "description": "Symbol R4 [R_Small]",
+                            "pos": {
+                                "x": 1.3081,
+                                "y": 1.0668
+                            },
+                            "uuid": "11d742a5-39e4-534b-bc4f-2bf916c303f4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'TinyTapeout'",
+                    "items": [
+                        {
+                            "description": "Symbol R5 [R_Small]",
+                            "pos": {
+                                "x": 1.4351,
+                                "y": 1.0414
+                            },
+                            "uuid": "9832678d-2244-5b6b-bc32-0de5aad5e9ec"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'TinyTapeout'",
+                    "items": [
+                        {
+                            "description": "Symbol R6 [R_Small]",
+                            "pos": {
+                                "x": 1.5621,
+                                "y": 1.016
+                            },
+                            "uuid": "f4ee6da9-21bc-57d4-a19f-b8e89a8c8ec9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'TinyTapeout'",
+                    "items": [
+                        {
+                            "description": "Symbol R10 [R_Small]",
+                            "pos": {
+                                "x": 1.6891,
+                                "y": 0.9906
+                            },
+                            "uuid": "0254989e-6156-54b2-8342-21257be1ecc6"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'TinyTapeout'",
+                    "items": [
+                        {
+                            "description": "Symbol R11 [R_Small]",
+                            "pos": {
+                                "x": 1.8161,
+                                "y": 0.9652
+                            },
+                            "uuid": "f7877f4d-1f62-52bd-934c-5e7ce5593ccc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'TinyTapeout'",
+                    "items": [
+                        {
+                            "description": "Symbol SW4 [SW_DIP_x08]",
+                            "pos": {
+                                "x": 1.9431,
+                                "y": 1.0922
+                            },
+                            "uuid": "4262a1aa-f4bd-50c6-a321-5f2d2a2a3ce4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'TinyTapeout'",
+                    "items": [
+                        {
+                            "description": "Symbol SW4 [SW_DIP_x08]",
+                            "pos": {
+                                "x": 1.9431,
+                                "y": 1.0922
+                            },
+                            "uuid": "4262a1aa-f4bd-50c6-a321-5f2d2a2a3ce4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'in0'",
+                            "pos": {
+                                "x": 2.0193,
+                                "y": 0.9906
+                            },
+                            "uuid": "1fa30ddf-7183-5b57-a326-0e74a0213a16"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'in1'",
+                            "pos": {
+                                "x": 2.0193,
+                                "y": 1.016
+                            },
+                            "uuid": "a86e213f-beff-530e-84e6-30f72ed78b5a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'in2'",
+                            "pos": {
+                                "x": 2.0193,
+                                "y": 1.0414
+                            },
+                            "uuid": "21f45a72-606e-50c5-8970-5a1963d33b2c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'in4'",
+                            "pos": {
+                                "x": 2.0193,
+                                "y": 1.0922
+                            },
+                            "uuid": "f0602fc5-3d53-512b-b050-229623210fc2"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'in5'",
+                            "pos": {
+                                "x": 2.0193,
+                                "y": 1.1176
+                            },
+                            "uuid": "d3fbb326-1d39-58b3-a21c-0b8e4d058aac"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'in6'",
+                            "pos": {
+                                "x": 2.0193,
+                                "y": 1.143
+                            },
+                            "uuid": "609378c0-33de-51f2-8850-a0ca42f63026"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'in3'",
+                            "pos": {
+                                "x": 2.0701,
+                                "y": 1.0668
+                            },
+                            "uuid": "b87e9116-b2c5-53a6-a8a8-60bcdec49fb7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'in7'",
+                            "pos": {
+                                "x": 2.0193,
+                                "y": 1.1684
+                            },
+                            "uuid": "e31109db-c84c-5f83-aa02-3d6d540be08a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                }
+            ]
+        }
+    ],
+    "source": "tinytapeout_demo_root_blk6.kicad_sch"
+}

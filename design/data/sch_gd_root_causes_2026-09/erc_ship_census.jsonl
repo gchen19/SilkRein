@@ -1,0 +1,101 @@
+{"fixture": "adp5052", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "ams1117", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "back_to_back_fet", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "bias_string", "golden": {"errors": [], "warnings": ["isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["isolated_pin_label"]}, "driven": []}
+{"fixture": "bjt_current_mirror", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "boot_strap_button", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "boot_strap_pulldown", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "boot_strap_pullup", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "bq25622", "golden": {"errors": [["error", "pin_to_pin", "Symbol #PWR_flag_GND Pin 1 [Power output, Line]"]], "warnings": ["footprint_link_issues", "lib_symbol_issues", "pin_to_pin"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues", "pin_to_pin"]}, "driven": ["GND"]}
+{"fixture": "bq25622_charger", "golden": {"errors": [["error", "pin_to_pin", "Symbol #PWR_flag_GND Pin 1 [Power output, Line]"]], "warnings": ["footprint_link_issues", "lib_symbol_issues", "pin_to_pin"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues", "pin_to_pin"]}, "driven": ["GND"]}
+{"fixture": "bus_with_third_consumer", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "common_source_amp", "golden": {"errors": [], "warnings": ["isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["isolated_pin_label"]}, "driven": []}
+{"fixture": "compensation_network", "golden": {"errors": [], "warnings": ["isolated_pin_label", "unconnected_wire_endpoint"]}, "ship": {"errors": [], "warnings": ["isolated_pin_label", "unconnected_wire_endpoint"]}, "driven": []}
+{"fixture": "crystal_damping_r", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "crystal_load_caps", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "crystal_lse_32k", "golden": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues"]}, "driven": []}
+{"fixture": "crystal_rotated", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "current_source", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "debug_header_bdm26", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "debug_header_cortex10", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "debug_header_updi3", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "diff_pair_mirror", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "dual_ic_star_ground", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "dual_ldo_power_tree", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "ferrite_bead_pi", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "flasher_astable", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "four_sided_chip", "golden": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues"]}, "driven": []}
+{"fixture": "hysteresis_comparator", "golden": {"errors": [["error", "pin_not_connected", "Symbol U1 Pin 2 [-, Input, Line]"]], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [["error", "pin_not_connected", "Symbol U1 Pin 2 [-, Input, Line]"]], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "i2c_bidir_ports", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "i2c_pullup_pair", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "indicator_not_anchored", "golden": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "driven": []}
+{"fixture": "instrumentation_amp", "golden": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "lc_output_filter", "golden": {"errors": [], "warnings": ["isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["isolated_pin_label"]}, "driven": []}
+{"fixture": "ldo_3v3_board", "golden": {"errors": [["error", "pin_to_pin", "Symbol #PWR_flag_+3V3 Pin 1 [Power output, Line]"]], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": ["+3V3"]}
+{"fixture": "led_bank4", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "led_single_sink", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "led_single_source", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "level_shifter", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "lm2662", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "lmr33630", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "lt3045", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "lt8640", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "lt8640s", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "ltm4644", "golden": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues", "pin_to_pin"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues", "pin_to_pin"]}, "driven": []}
+{"fixture": "max38641", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "mcu_dec_bank", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "mcu_decoupling_congestion", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "mcu_quad_decoupling", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "mcu_reset_button", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "mcu_reset_cap_only", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "mcu_reset_pullup", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "mcu_reset_supervisor", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "mcu_vcap", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "mosfet_gate_drive", "golden": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "driven": []}
+{"fixture": "mosfet_high_side_switch", "golden": {"errors": [], "warnings": ["isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["isolated_pin_label"]}, "driven": []}
+{"fixture": "mosfet_low_side_switch", "golden": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "driven": []}
+{"fixture": "opamp_buffer", "golden": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "opamp_difference", "golden": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "opamp_differentiator", "golden": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "opamp_integrator", "golden": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "opamp_inverter", "golden": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "driven": []}
+{"fixture": "opamp_inverting", "golden": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "opamp_noninverting", "golden": {"errors": [["error", "pin_not_connected", "Symbol U1 Pin 3 [+, Input, Line]"]], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [["error", "pin_not_connected", "Symbol U1 Pin 3 [+, Input, Line]"]], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "opamp_sallen_key", "golden": {"errors": [["error", "pin_not_connected", "Symbol R1 Pin 1 [Passive, Line]"]], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [["error", "pin_not_connected", "Symbol R1 Pin 1 [Passive, Line]"]], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "opamp_summing", "golden": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "pi_filter", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "por_rc", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "push_pull_output", "golden": {"errors": [["error", "pin_not_driven", "Symbol Q1 Pin B [B, Input, Line]"]], "warnings": []}, "ship": {"errors": [["error", "pin_not_driven", "Symbol Q1 Pin B [B, Input, Line]"]], "warnings": []}, "driven": []}
+{"fixture": "qspi_flash_bootsel", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "qspi_flash_quad", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "rc_highpass", "golden": {"errors": [], "warnings": ["isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["isolated_pin_label"]}, "driven": []}
+{"fixture": "rc_lowpass", "golden": {"errors": [], "warnings": ["isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["isolated_pin_label"]}, "driven": []}
+{"fixture": "rc_snubber", "golden": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "driven": []}
+{"fixture": "regulator_with_fb_and_indicator", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "same_net_doubled_wire", "golden": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "driven": []}
+{"fixture": "series_vref", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "signal_bus_crossing", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "signal_chain_3block", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "source_follower", "golden": {"errors": [], "warnings": ["isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["isolated_pin_label"]}, "driven": []}
+{"fixture": "t_filter", "golden": {"errors": [], "warnings": ["isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["isolated_pin_label"]}, "driven": []}
+{"fixture": "timer_555_pwm", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "tl431_shunt_ref", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "tlv70033", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "tps25810", "golden": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues"]}, "driven": []}
+{"fixture": "tps546c23", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "tps546c25", "golden": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "driven": []}
+{"fixture": "tps56a37", "golden": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues", "pin_to_pin"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues", "pin_to_pin"]}, "driven": []}
+{"fixture": "tps59124", "golden": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "isolated_pin_label"]}, "driven": []}
+{"fixture": "tps61088", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "tps61235", "golden": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues", "pin_to_pin"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "lib_symbol_issues", "pin_to_pin"]}, "driven": []}
+{"fixture": "tps65263", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "tps7h4012", "golden": {"errors": [], "warnings": ["footprint_link_issues"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues"]}, "driven": []}
+{"fixture": "transimpedance_amp", "golden": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}
+{"fixture": "usb_front_end_c", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "usb_front_end_micro", "golden": {"errors": [["error", "pin_to_pin", "Symbol #PWR_flag_GND Pin 1 [Power output, Line]"]], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": ["GND"]}
+{"fixture": "vdda_0r_filter", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "vdda_bead_filter", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "vref_caps", "golden": {"errors": [], "warnings": ["lib_symbol_issues"]}, "ship": {"errors": [], "warnings": ["lib_symbol_issues"]}, "driven": []}
+{"fixture": "wheatstone_bridge", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "wheatstone_bridge_rail", "golden": {"errors": [], "warnings": []}, "ship": {"errors": [], "warnings": []}, "driven": []}
+{"fixture": "window_comparator", "golden": {"errors": [["error", "pin_not_connected", "Symbol R1 Pin 1 [Passive, Line]"], ["error", "pin_not_driven", "Symbol U1 Pin 2 [-, Input, Line]"]], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "ship": {"errors": [["error", "pin_not_connected", "Symbol R1 Pin 1 [Passive, Line]"], ["error", "pin_not_driven", "Symbol U1 Pin 2 [-, Input, Line]"]], "warnings": ["footprint_link_issues", "missing_input_pin", "missing_unit"]}, "driven": []}

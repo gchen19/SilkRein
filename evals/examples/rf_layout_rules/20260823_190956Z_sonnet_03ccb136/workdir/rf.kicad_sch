@@ -1,0 +1,1029 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "318a5ccb-df5f-5e24-8893-d96f4e453712")
+	(paper "A4")
+	(lib_symbols
+	(symbol "Device:Antenna_Shield"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "AE"
+			(at -1.905 4.445 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "Antenna_Shield"
+			(at -1.905 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Antenna with extra pin for shielding"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "antenna"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Antenna_Shield_0_1"
+			(arc
+				(start 0 -2.667)
+				(mid -0.8485 -2.1032)
+				(end -0.508 -1.143)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0 5.08) (xy 0 -3.81)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0 -2.54) (xy 0 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 0.508 -1.143)
+				(mid 0.8046 -2.0885)
+				(end 0 -2.667)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.762 -1.905) (xy 2.54 -1.905)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center 0.762 -1.905)
+				(radius 0.1778)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 5.08) (xy 0 0) (xy -1.27 5.08)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.54 -2.54) (xy 2.54 -1.905)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "Antenna_Shield_1_1"
+			(pin input line
+				(at 0 -5.08 90)
+				(length 2.54)
+				(name "A"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at 2.54 -5.08 90)
+				(length 2.54)
+				(name "Shield"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(symbol "Device:C"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0.254)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "C"
+			(at 0.635 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "C"
+			(at 0.635 -2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 0.9652 -3.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "cap capacitor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "C_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "C_0_1"
+			(polyline
+				(pts
+					(xy -2.032 0.762) (xy 2.032 0.762)
+				)
+				(stroke
+					(width 0.508)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -2.032 -0.762) (xy 2.032 -0.762)
+				)
+				(stroke
+					(width 0.508)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "C_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 2.794)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 2.794)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(symbol "Device:L"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "L"
+			(at -1.27 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "L"
+			(at 1.905 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Inductor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "inductor choke coil reactor magnetic"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Choke_* *Coil* Inductor_* L_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "L_0_1"
+			(arc
+				(start 0 2.54)
+				(mid 0.6323 1.905)
+				(end 0 1.27)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 0 1.27)
+				(mid 0.6323 0.635)
+				(end 0 0)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 0 0)
+				(mid 0.6323 -0.635)
+				(end 0 -1.27)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 0 -1.27)
+				(mid 0.6323 -1.905)
+				(end 0 -2.54)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "L_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 1.27)
+				(name "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 1.27)
+				(name "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(symbol "power:GND"
+		(power global)
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "#PWR"
+			(at 0 -6.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 0 -3.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "global power"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "GND_0_1"
+			(polyline
+				(pts
+					(xy 0 0) (xy 0 -1.27) (xy 1.27 -1.27) (xy 0 -2.54) (xy -1.27 -1.27) (xy 0 -1.27)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "GND_1_1"
+			(pin power_in line
+				(at 0 0 270)
+				(length 0)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	)
+	(rectangle
+		(start 99.06 45.158) (end 144.272 78.62)
+		(stroke (width 0.15) (type solid) (color 120 120 120 180))
+		(fill (type none))
+		(uuid "c758cbbb-5eac-5125-9f72-aece24726917")
+	)
+	(text_box "rf"
+		(at 100.33 47.658 0)
+		(size 42.672 5.0)
+		(stroke (width 0) (type solid))
+		(fill (type none))
+		(effects (font (size 2 2) (bold yes)) (justify left))
+		(uuid "1f422219-8d43-5438-9b82-60ee338ab986")
+	)
+	(text_box "DNP"
+		(at 131.0000 64.5400 0)
+		(size 6.5 3.0)
+		(stroke (width 0.2) (type solid) (color 200 0 0 255))
+		(fill (type none))
+		(effects (font (size 1.5 1.5) (bold yes) (color 200 0 0 255)) (justify left top))
+		(uuid "3d729e65-706b-5950-aec4-fc5949a79afc")
+	)
+	(text_box "DNP"
+		(at 143.7000 59.4600 0)
+		(size 6.5 3.0)
+		(stroke (width 0.2) (type solid) (color 200 0 0 255))
+		(fill (type none))
+		(effects (font (size 1.5 1.5) (bold yes) (color 200 0 0 255)) (justify left top))
+		(uuid "145cf04e-2449-550e-bcf1-90032039c02f")
+	)
+	(wire
+		(pts (xy 127.0000 69.8500) (xy 127.0000 72.3900))
+		(stroke (width 0) (type default))
+		(uuid "2ba4d7b0-1097-5363-a91c-34a2c83c0bcf")
+	)
+	(wire
+		(pts (xy 139.7000 64.7700) (xy 139.7000 67.3100))
+		(stroke (width 0) (type default))
+		(uuid "3bfad042-110a-5e5b-999d-9a3757623d25")
+	)
+	(wire
+		(pts (xy 114.3000 66.0400) (xy 114.3000 68.5800))
+		(stroke (width 0) (type default))
+		(uuid "61628091-b778-5dae-b163-695d36fee3c6")
+	)
+	(wire
+		(pts (xy 127.0000 62.2300) (xy 132.0800 62.2300))
+		(stroke (width 0) (type default))
+		(uuid "c4a94a2f-10e8-5865-8767-a37e486a9bd5")
+	)
+	(wire
+		(pts (xy 101.6000 62.2300) (xy 106.6800 62.2300))
+		(stroke (width 0) (type default))
+		(uuid "01c432db-fd8a-5cc0-9080-1b54b23f0c95")
+	)
+	(wire
+		(pts (xy 101.6000 69.8500) (xy 106.6800 69.8500))
+		(stroke (width 0) (type default))
+		(uuid "f5a98354-c9c5-5eac-bf4a-1a251d3a6d81")
+	)
+	(wire
+		(pts (xy 139.7000 57.1500) (xy 144.7800 57.1500))
+		(stroke (width 0) (type default))
+		(uuid "31fb3330-972f-551a-b990-160f15f77183")
+	)
+	(wire
+		(pts (xy 111.7600 66.0400) (xy 116.8400 66.0400))
+		(stroke (width 0) (type default))
+		(uuid "3d5f689a-8778-5c90-9ddd-154d02cc0fb9")
+	)
+	(global_label "RF_FEED"
+		(shape bidirectional)
+		(at 132.0800 62.2300 0)
+		(fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "e66c36e9-c6f0-5a3f-b171-22c92e562c66")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 132.0800 62.2300 0)
+			(effects (font (size 1.27 1.27)) (justify left) (hide yes))
+		)
+	)
+	(global_label "RF_FEED"
+		(shape bidirectional)
+		(at 106.6800 62.2300 0)
+		(fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "ce835344-d80a-5fdc-bd3f-bf3162890376")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 106.6800 62.2300 0)
+			(effects (font (size 1.27 1.27)) (justify left) (hide yes))
+		)
+	)
+	(label "RF_ANT"
+		(at 106.6800 69.8500 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "a8776307-b03d-5707-b5ba-170746f2194e")
+	)
+	(label "RF_ANT"
+		(at 144.7800 57.1500 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "f1c12196-a78f-588a-abc7-7ed8b2992f52")
+	)
+	(label "RF_ANT"
+		(at 116.8400 66.0400 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "bbc8da51-59ff-5964-b801-8eddf75b8e82")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 127.0000 72.3900 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "5b4faaeb-1036-54d5-b3f9-080f89263876")
+		(property "Reference" "#PWR_GND/C10/2"
+			(at 127.0000 69.3900 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Value" "GND"
+			(at 127.0000 75.3900 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "93a957ed-fdab-535f-9768-151e371917ab"))
+		(instances
+			(project "tag_pcb_antenna"
+				(path "/067a7649-f938-56c5-8aa7-fde079839872/3bb9a5c4-9e2d-5f0a-b6ea-4e4b831c73b0"
+					(reference "#PWR_GND/C10/2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 139.7000 67.3100 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "f255303b-fee1-5740-9463-a1addf997d2e")
+		(property "Reference" "#PWR_GND/C11/2"
+			(at 139.7000 64.3100 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Value" "GND"
+			(at 139.7000 70.3100 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "ebc5de53-f327-553f-85e5-6ddf5fe0d1fc"))
+		(instances
+			(project "tag_pcb_antenna"
+				(path "/067a7649-f938-56c5-8aa7-fde079839872/3bb9a5c4-9e2d-5f0a-b6ea-4e4b831c73b0"
+					(reference "#PWR_GND/C11/2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 114.3000 68.5800 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "3bae94ca-ed54-5b9a-9bec-43b410338fd0")
+		(property "Reference" "#PWR_GND/E1/2"
+			(at 114.3000 65.5800 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Value" "GND"
+			(at 114.3000 71.5800 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "a40d94ad-0027-59ba-afd0-1726379b3c8d"))
+		(instances
+			(project "tag_pcb_antenna"
+				(path "/067a7649-f938-56c5-8aa7-fde079839872/3bb9a5c4-9e2d-5f0a-b6ea-4e4b831c73b0"
+					(reference "#PWR_GND/E1/2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 127.0000 66.0400 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp yes)
+		(fields_autoplaced yes)
+		(uuid "f073b9ed-01b2-5d68-a96e-2897a8a9d09c")
+		(property "Reference" "C10"
+			(at 127.0000 61.9780 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "DNP"
+			(at 127.0000 70.1020 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "kicad_mcp:C_0402"
+			(at 127.0000 66.0400 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Purpose" "pi-network shunt, module side. DNP; stuff during antenna tuning."
+			(at 127.0000 66.0400 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Subsystem" "rf"
+			(at 127.0000 66.0400 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "a8f9b687-c3e8-5f65-8c34-01c823b0b946"))
+		(pin "2" (uuid "94742b44-f977-5cc7-a581-9fedd4078f94"))
+		(instances
+			(project "tag_pcb_antenna"
+				(path "/067a7649-f938-56c5-8aa7-fde079839872/3bb9a5c4-9e2d-5f0a-b6ea-4e4b831c73b0"
+					(reference "C10")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 139.7000 60.9600 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp yes)
+		(fields_autoplaced yes)
+		(uuid "1b639295-38fd-5155-8d03-2b194a2538dc")
+		(property "Reference" "C11"
+			(at 139.7000 56.8980 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "DNP"
+			(at 139.7000 65.0220 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "kicad_mcp:C_0402"
+			(at 139.7000 60.9600 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Purpose" "pi-network shunt, antenna side. DNP; stuff during antenna tuning."
+			(at 139.7000 60.9600 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Subsystem" "rf"
+			(at 139.7000 60.9600 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "923e1bfc-81d4-53f1-a2ab-8491e418d490"))
+		(pin "2" (uuid "c4cbba78-0ab5-5ab1-9438-87afd9c0170a"))
+		(instances
+			(project "tag_pcb_antenna"
+				(path "/067a7649-f938-56c5-8aa7-fde079839872/3bb9a5c4-9e2d-5f0a-b6ea-4e4b831c73b0"
+					(reference "C11")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:Antenna_Shield")
+		(at 111.7600 60.9600 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "152442e1-634f-5eb1-b77c-79f67fb03e6c")
+		(property "Reference" "E1"
+			(at 117.3000 58.4200 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "SWRA117D"
+			(at 117.3000 63.5000 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "RF_Antenna:Texas_SWRA117D_2.4GHz_Left"
+			(at 111.7600 60.9600 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Purpose" "TI SWRA117D 2.4 GHz meandered monopole, zero-BOM-cost copper. Needs all-layer ground clearance under and around it."
+			(at 111.7600 60.9600 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Subsystem" "rf"
+			(at 111.7600 60.9600 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "734bfe1b-fe2f-52ab-b333-cbe2c9d3e62e"))
+		(pin "2" (uuid "edf3eccb-2a91-5179-b169-5a35cd42c68d"))
+		(instances
+			(project "tag_pcb_antenna"
+				(path "/067a7649-f938-56c5-8aa7-fde079839872/3bb9a5c4-9e2d-5f0a-b6ea-4e4b831c73b0"
+					(reference "E1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:L")
+		(at 101.6000 66.0400 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "3e500f57-308c-5bb8-a0fe-36e4e425df6b")
+		(property "Reference" "L1"
+			(at 105.2323 63.5000 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "0R"
+			(at 105.2323 68.5800 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "kicad_mcp:L_0402"
+			(at 101.6000 66.0400 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Purpose" "pi-network series element. 0 ohm jumper nominal; swap for an inductor when tuning."
+			(at 101.6000 66.0400 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Subsystem" "rf"
+			(at 101.6000 66.0400 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "829f61bb-5ab6-5e7d-b078-91bbe7c30c66"))
+		(pin "2" (uuid "13da6cf8-4fb6-5746-b132-0d699ba7cf42"))
+		(instances
+			(project "tag_pcb_antenna"
+				(path "/067a7649-f938-56c5-8aa7-fde079839872/3bb9a5c4-9e2d-5f0a-b6ea-4e4b831c73b0"
+					(reference "L1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(embedded_fonts no)
+)

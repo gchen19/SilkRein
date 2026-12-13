@@ -1,0 +1,71 @@
+{
+  "part_number": "TPS54331",
+  "manufacturer": "Texas Instruments",
+  "package": "SOIC-8 (D)",
+  "topology": "buck_nonsync",
+  "primary_part": "U1",
+  "source_pages": [1, 3, 14],
+  "primary_part_pinmap": {
+    "BOOT": "1",
+    "VIN": "2",
+    "EN": "3",
+    "SS": "4",
+    "VSENSE": "5",
+    "COMP": "6",
+    "GND": "7",
+    "PH": "8"
+  },
+  "parts": [
+    {"ref": "U1", "type": "TPS54331", "role": "regulator"},
+    {"ref": "C1", "type": "capacitor", "role": "input_bulk"},
+    {"ref": "C2", "type": "capacitor", "role": "input_bulk"},
+    {"ref": "C3", "type": "capacitor", "role": "input_hf_bypass"},
+    {"ref": "C4", "type": "capacitor", "role": "bootstrap"},
+    {"ref": "C5", "type": "capacitor", "role": "soft_start"},
+    {"ref": "C6", "type": "capacitor", "role": "compensation"},
+    {"ref": "C7", "type": "capacitor", "role": "compensation_hf"},
+    {"ref": "C8", "type": "capacitor", "role": "output_bulk"},
+    {"ref": "C9", "type": "capacitor", "role": "output_bulk"},
+    {"ref": "L1", "type": "inductor", "role": "output_inductor"},
+    {"ref": "D1", "type": "diode", "role": "catch_diode"},
+    {"ref": "R1", "type": "resistor", "role": "uvlo_top"},
+    {"ref": "R2", "type": "resistor", "role": "uvlo_bottom"},
+    {"ref": "R3", "type": "resistor", "role": "compensation"},
+    {"ref": "R4", "type": "resistor", "role": "loop_break"},
+    {"ref": "R5", "type": "resistor", "role": "feedback_top"},
+    {"ref": "R6", "type": "resistor", "role": "feedback_bottom"}
+  ],
+  "nets": [
+    {"name": "VIN",    "nodes": [["U1", "VIN"], ["C1", "1"], ["C2", "1"], ["C3", "1"], ["R1", "1"]], "confidence": "high"},
+    {"name": "EN",     "nodes": [["U1", "EN"], ["R1", "2"], ["R2", "1"]], "confidence": "high"},
+    {"name": "BOOT",   "nodes": [["U1", "BOOT"], ["C4", "1"]], "confidence": "high"},
+    {"name": "PH",     "nodes": [["U1", "PH"], ["C4", "2"], ["L1", "1"], ["D1", "K"]], "confidence": "high"},
+    {"name": "SS",     "nodes": [["U1", "SS"], ["C5", "1"]], "confidence": "high"},
+    {"name": "COMP",   "nodes": [["U1", "COMP"], ["R3", "1"], ["C7", "1"]], "confidence": "high"},
+    {"name": "N_COMP", "nodes": [["R3", "2"], ["C6", "1"]], "confidence": "high"},
+    {"name": "VOUT",   "nodes": [["L1", "2"], ["C8", "1"], ["C9", "1"], ["R4", "1"]], "confidence": "high"},
+    {"name": "N_FBTOP","nodes": [["R4", "2"], ["R5", "1"]], "confidence": "high"},
+    {"name": "VSENSE", "nodes": [["U1", "VSENSE"], ["R5", "2"], ["R6", "1"]], "confidence": "high"},
+    {"name": "GND",    "nodes": [["U1", "GND"], ["C1", "2"], ["C2", "2"], ["C3", "2"], ["C5", "2"], ["C6", "2"], ["C7", "2"], ["C8", "2"], ["C9", "2"], ["D1", "A"], ["R2", "2"], ["R6", "2"]], "confidence": "high"}
+  ],
+  "recommended_values": {
+    "C1": "4.7uF", "C2": "4.7uF", "C3": "0.01uF",
+    "C4": "0.1uF", "C5": "0.01uF",
+    "C6": "1000pF", "C7": "47pF",
+    "C8": "47uF", "C9": "47uF",
+    "L1": "6.8uH",
+    "D1": "B340A",
+    "R1": "332k", "R2": "68.1k",
+    "R3": "29.4k", "R4": "0",
+    "R5": "10.2k", "R6": "3.24k"
+  },
+  "design_dependent_values": ["R1", "R2", "R5", "R6"],
+  "io_ports": ["VIN", "VOUT", "GND"],
+  "notes": "Non-synchronous 3 A buck. Fully labeled Typical Application Schematic in Figure 8-1 (p14) for a 7-28 V in / 3.3 V @ 3 A out design. Value-rich on purpose: bootstrap cap C4 (BOOT-PH), external type-II compensation (R3 + C6 series, C7 in parallel, COMP-GND), programmable UVLO via R1/R2 EN divider, soft-start C5, output feedback divider R5/R6 (VSENSE at the R5/R6 junction). R4 = 0 ohm is a deliberate loop-break point in series between VOUT and the divider top -- electrically VOUT and R5-top are the same net. D1 (B340A) is the external Schottky catch diode (cathode at PH switch node, anode to GND) -- this is what makes it non-synchronous. UVLO divider (R1/R2) and output divider (R5/R6) are design-dependent on the target input-UVLO and output voltage; the compensation network is tuned for this operating point.",
+  "quirks": [
+    "zero_ohm_loop_break_resistor_R4_in_feedback_path",
+    "external_type_ii_compensation_network",
+    "programmable_uvlo_via_en_divider",
+    "external_catch_diode_nonsynchronous"
+  ]
+}

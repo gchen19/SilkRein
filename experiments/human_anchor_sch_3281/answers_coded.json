@@ -1,0 +1,282 @@
+{
+ "ctl_r2_lan8720a_head": {
+  "page": "p33",
+  "class": "control",
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": ""
+ },
+ "ctl_r2_lpc1768_base": {
+  "page": "p14",
+  "class": "control",
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": ""
+ },
+ "ctl_r3_ch32v305_head": {
+  "page": "p18",
+  "class": "control",
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": ""
+ },
+ "ctl_r3_rp2350b_base": {
+  "page": "p40",
+  "class": "control",
+  "human": "TIE",
+  "judge": "TIE",
+  "reason": ""
+ },
+ "r2_atmega328p": {
+  "page": "p17",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r2_atmega32u4": {
+  "page": "p01",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal XTAL is connected to the chip - wires show intent that tracelengths should be small and direct and crystal connections by wire are standard convention"
+ },
+ "r2_ch340g": {
+  "page": "p21",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r2_lan8720a": {
+  "page": "p08",
+  "class": "judged",
+  "human": "head",
+  "judge": "TIE",
+  "reason": "crystal connection"
+ },
+ "r2_lpc1768": {
+  "page": "p10",
+  "class": "judged",
+  "human": "head",
+  "judge": "TIE",
+  "reason": "crystal connection"
+ },
+ "r2_mcp2515": {
+  "page": "p05",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal oscillator wired connection."
+ },
+ "r2_nrf52832": {
+  "page": "p15",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r2_rp2350a": {
+  "page": "p11",
+  "class": "judged",
+  "human": "head",
+  "judge": "base",
+  "reason": "crystal connection"
+ },
+ "r2_usb2514b": {
+  "page": "p03",
+  "class": "judged",
+  "human": "head",
+  "judge": "base",
+  "reason": "crystal oscillator attached and more wire usage instead of net labels as a last resort. Both should have a fanout to reduce clutter and make the text legible with less overlap"
+ },
+ "r2_usb3300": {
+  "page": "p16",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r2_w5500": {
+  "page": "p19",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r3_cc2500": {
+  "page": "p20",
+  "class": "judged",
+  "human": "head",
+  "judge": "TIE",
+  "reason": "crystal connection"
+ },
+ "r3_ch32v305": {
+  "page": "p23",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r3_dp83848": {
+  "page": "p39",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r3_enc28j60": {
+  "page": "p29",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r3_fe1_1s": {
+  "page": "p25",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r3_ft4232h": {
+  "page": "p36",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r3_ksz8081": {
+  "page": "p12",
+  "class": "judged",
+  "human": "head",
+  "judge": "base",
+  "reason": "crystal connection"
+ },
+ "r3_lpc11u24": {
+  "page": "p30",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r3_mcp25625": {
+  "page": "p35",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection better on A,"
+ },
+ "r3_pcm2902": {
+  "page": "p38",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r3_pic18f45k50": {
+  "page": "p06",
+  "class": "judged",
+  "human": "head",
+  "judge": "base",
+  "reason": "wired crystal connection"
+ },
+ "r3_rp2350b": {
+  "page": "p04",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal oscillator connection is wired."
+ },
+ "r3_sc16is752": {
+  "page": "p13",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r3_stm32f072": {
+  "page": "p02",
+  "class": "judged",
+  "human": "head",
+  "judge": "TIE",
+  "reason": "crystal clock is wired connection -"
+ },
+ "r4_atmega1284p": {
+  "page": "p22",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r4_atsamd21e": {
+  "page": "p26",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r4_cy7c68013a": {
+  "page": "p09",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r4_dp83825i": {
+  "page": "p27",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r4_esp32c3": {
+  "page": "p32",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r4_max14830": {
+  "page": "p37",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r4_mcp2517fd": {
+  "page": "p34",
+  "class": "judged",
+  "human": "head",
+  "judge": "base",
+  "reason": "crystal connection"
+ },
+ "r4_nrf52810": {
+  "page": "p24",
+  "class": "judged",
+  "human": "TIE",
+  "judge": "head",
+  "reason": "crystal connection better on B,but antenna connection logic better on A"
+ },
+ "r4_stm32g431": {
+  "page": "p28",
+  "class": "judged",
+  "human": "head",
+  "judge": "TIE",
+  "reason": "crystal connection"
+ },
+ "r4_sx1276": {
+  "page": "p31",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ },
+ "r4_tusb2036": {
+  "page": "p07",
+  "class": "judged",
+  "human": "head",
+  "judge": "head",
+  "reason": "crystal connection"
+ }
+}

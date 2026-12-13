@@ -1,0 +1,66 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "open_net__short",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "clean",
+  "control": true
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "decap_far__10mm",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "open_net__long",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "gnd_pour_removed__all",
+  "modality": "pcb",
+  "left": "clean",
+  "right": "clean",
+  "control": true
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "open_net__long",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "defect",
+  "control": true
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "open_net__short",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "decap_far__10mm",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "defect",
+  "control": true
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "gnd_pour_removed__all",
+  "modality": "pcb",
+  "left": "defect",
+  "right": "clean",
+  "control": false
+ }
+}

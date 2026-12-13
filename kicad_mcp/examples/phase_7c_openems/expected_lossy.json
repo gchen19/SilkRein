@@ -1,0 +1,126 @@
+{
+  "structure": "single-ended microstrip, F.Cu trace over B.Cu ground \u2014 lossy model",
+  "model": "Hammerstad-Jensen microstrip with conductor + dielectric loss (D1)",
+  "references": [
+    "Conductor loss (#1762): Wheeler, 'Formulas for the skin effect', Proc. IRE 30 (1942) \u2014 incremental-inductance rule \u2014 applied to the Hammerstad & Jensen (1980 MTT-S) microstrip Z0 with finite-thickness correction; cross-checked against Pucel, Masse & Hartwig, IEEE MTT-16 (1968) as given by Gupta et al., 'Microstrip Lines and Slotlines'",
+    "Dielectric loss: Pozar, Microwave Engineering 4th ed., Eq 3.199",
+    "Standard copper conductivity: IACS 5.8e7 S/m",
+    "FR4 loss tangent at 1 GHz: ~0.02 (varies 0.015\u20130.025 by grade)"
+  ],
+  "inputs": {
+    "eps_r": 4.4,
+    "dielectric_height_mm": 0.2,
+    "copper_thickness_mm": 0.035,
+    "trace_width_mm": 0.33,
+    "trace_length_mm": 40.0,
+    "z0_ohm": 51.8427,
+    "eps_eff": 3.29,
+    "copper_conductivity_s_per_m": 58000000.0,
+    "loss_tangent": 0.02,
+    "fdtd_substrate_kappa_s_per_m": 0.024478,
+    "fdtd_kappa_eval_freq_hz": 5000000000.0,
+    "note_on_kappa": "FDTD uses constant kappa = 2*pi*f_center*eps0*eps_r*tanD evaluated at f_center = 5 GHz. This over-estimates dielectric loss at low f and under-estimates at high f; error is within the tolerance budget for tanD < 0.05 over 0\u201310 GHz.",
+    "note_on_alpha_c": "alpha_c = strip + ground, Wheeler incremental inductance (kicad_mcp.openems.conductor_loss); smooth copper, t >> skin depth. Until #1762 this file used 1.5*Rs/(Z0*w): the parallel-plate loss (which already counts strip AND ground) times a second 1.5 for the ground \u2014 3.3x the Wheeler value for this coupon, and the whole of the '4x' FDTD gap #1762 was filed on."
+  },
+  "analytic_alpha_db_per_m": [
+    {
+      "freq_ghz": 1,
+      "freq_hz": 1000000000.0,
+      "alpha_c_db_per_m": 1.911,
+      "alpha_c_strip_db_per_m": 1.4555,
+      "alpha_c_ground_db_per_m": 0.4555,
+      "alpha_d_db_per_m": 2.9743,
+      "alpha_total_db_per_m": 4.8853
+    },
+    {
+      "freq_ghz": 2,
+      "freq_hz": 2000000000.0,
+      "alpha_c_db_per_m": 2.7026,
+      "alpha_c_strip_db_per_m": 2.0584,
+      "alpha_c_ground_db_per_m": 0.6442,
+      "alpha_d_db_per_m": 5.9486,
+      "alpha_total_db_per_m": 8.6511
+    },
+    {
+      "freq_ghz": 5,
+      "freq_hz": 5000000000.0,
+      "alpha_c_db_per_m": 4.2731,
+      "alpha_c_strip_db_per_m": 3.2546,
+      "alpha_c_ground_db_per_m": 1.0186,
+      "alpha_d_db_per_m": 14.8714,
+      "alpha_total_db_per_m": 19.1446
+    },
+    {
+      "freq_ghz": 10,
+      "freq_hz": 10000000000.0,
+      "alpha_c_db_per_m": 6.0431,
+      "alpha_c_strip_db_per_m": 4.6026,
+      "alpha_c_ground_db_per_m": 1.4405,
+      "alpha_d_db_per_m": 29.7429,
+      "alpha_total_db_per_m": 35.786
+    }
+  ],
+  "known_answer_over_40mm": [
+    {
+      "freq_ghz": 1,
+      "attenuation_db": 0.1954,
+      "s21_db_below_lossless": -0.1954,
+      "s21_db_tolerance_db": 0.5
+    },
+    {
+      "freq_ghz": 2,
+      "attenuation_db": 0.346,
+      "s21_db_below_lossless": -0.346,
+      "s21_db_tolerance_db": 0.5
+    },
+    {
+      "freq_ghz": 5,
+      "attenuation_db": 0.7658,
+      "s21_db_below_lossless": -0.7658,
+      "s21_db_tolerance_db": 1.0
+    },
+    {
+      "freq_ghz": 10,
+      "attenuation_db": 1.4314,
+      "s21_db_below_lossless": -1.4314,
+      "s21_db_tolerance_db": 1.5
+    }
+  ],
+  "known_answer_simulate_microstrip": {
+    "note": "What simulate_microstrip can reproduce: the de-embedded span is (2/3)*L, and the ground is the PEC z-min boundary, so conductor loss is the STRIP share only. Both lossy arms are graded against their own lossless run on the same mesh. The 2-D conducting-sheet strip's loss is mesh-dependent (#1762: a zero-thickness strip's edge current is singular) \u2014 it lands ~1.13x the strip share at the default lambda/50 mesh and is not mesh-converged (refining y across the trace alone raises it to 1.7x; y and z together, ~4 % per halving).",
+    "span_mm": 26.6667,
+    "ground": "PEC",
+    "rows": [
+      {
+        "freq_ghz": 1,
+        "conductor_only_db": 0.03881,
+        "attenuation_db": 0.1181,
+        "s21_db_tolerance_db": 0.5
+      },
+      {
+        "freq_ghz": 2,
+        "conductor_only_db": 0.05489,
+        "attenuation_db": 0.2135,
+        "s21_db_tolerance_db": 0.5
+      },
+      {
+        "freq_ghz": 5,
+        "conductor_only_db": 0.08679,
+        "attenuation_db": 0.4834,
+        "s21_db_tolerance_db": 1.0
+      },
+      {
+        "freq_ghz": 10,
+        "conductor_only_db": 0.12274,
+        "attenuation_db": 0.9159,
+        "s21_db_tolerance_db": 1.5
+      }
+    ]
+  },
+  "pass_criteria": {
+    "lossy_s21_below_lossless": true,
+    "monotonically_increasing_loss_with_freq": true,
+    "s21_within_tolerance_of_analytic": "see known_answer_over_40mm[].s21_db_tolerance_db",
+    "note": "Primary validation: (1) lossy |S21| < lossless |S21| at every frequency, (2) the deficit grows with frequency, (3) deficit falls within closed-form prediction \u00b1 tolerance. Exact agreement with the analytic formula is not expected: the constant-kappa FDTD model is a wideband approximation, and the 2-D conducting-sheet strip's loss depends on the mesh across the trace (#1762). The conductor share alone is graded by tests/test_openems_1762_conductor_loss.py."
+  }
+}

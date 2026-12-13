@@ -1,0 +1,22 @@
+{"board": "ams1117", "engine": "nightly_fr", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 2, "track_mm": 14.21, "drc_mtime": 1796602503.4561288}
+{"board": "ams1117", "engine": "nightly_krt_pin", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 2, "track_mm": 14.23, "drc_mtime": 1796602511.373018}
+{"board": "lm2662", "engine": "nightly_fr", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 2, "track_mm": 23.0, "drc_mtime": 1796602534.9317012}
+{"board": "lm2662", "engine": "nightly_krt_pin", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 2, "track_mm": 23.24, "drc_mtime": 1796602542.7116008}
+{"board": "lmr33630", "engine": "nightly_fr", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 15, "track_mm": 39.54, "drc_mtime": 1796602608.7748241}
+{"board": "lmr33630", "engine": "nightly_krt_pin", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 15, "track_mm": 44.6, "drc_mtime": 1796602616.9167376}
+{"board": "max38641", "engine": "nightly_fr", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 6, "track_mm": 21.7, "drc_mtime": 1796602672.1781976}
+{"board": "max38641", "engine": "nightly_krt_pin", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 7, "track_mm": 36.41, "drc_mtime": 1796602680.315125}
+{"board": "tps25810", "engine": "nightly_fr", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 6, "track_mm": 28.62, "drc_mtime": 1796602706.874899}
+{"board": "tps25810", "engine": "nightly_krt_pin", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 8, "track_mm": 25.08, "drc_mtime": 1796602715.3958302}
+{"board": "tps61235", "engine": "nightly_fr", "unconnected": 2, "net_new_errors": 0, "kinds": {}, "vias": 8, "track_mm": 52.77, "drc_mtime": 1796602795.5152617}
+{"board": "tps61235", "engine": "nightly_krt_pin", "unconnected": 0, "net_new_errors": 0, "kinds": {}, "vias": 10, "track_mm": 53.07, "drc_mtime": 1796602804.896204}
+{"board": "bq25622", "engine": "nightly_fr", "unconnected": 2, "net_new_errors": 0, "kinds": {}, "vias": 12, "track_mm": 59.5, "drc_mtime": 1796602856.0639186}
+{"board": "bq25622", "engine": "nightly_krt_pin", "unconnected": 1, "net_new_errors": 0, "kinds": {}, "vias": 16, "track_mm": 41.86, "drc_mtime": 1796602868.4558566}
+{"board": "adp5052", "engine": "nightly_fr", "unconnected": 3, "net_new_errors": 0, "kinds": {}, "vias": 54, "track_mm": 172.56, "drc_mtime": 1796604373.7305832}
+{"board": "adp5052", "engine": "nightly_krt_pin", "unconnected": 2, "net_new_errors": 16, "kinds": {"hole_clearance": 16}, "vias": 63, "track_mm": 161.27, "drc_mtime": 1796604419.4278872}
+{"board": "tps65263", "engine": "nightly_fr", "unconnected": 2, "net_new_errors": 0, "kinds": {}, "vias": 60, "track_mm": 275.21, "drc_mtime": 1796604535.7476244}
+{"board": "tps65263", "engine": "nightly_krt_pin", "unconnected": 4, "net_new_errors": 3, "kinds": {"hole_clearance": 3}, "vias": 60, "track_mm": 255.57, "drc_mtime": 1796604565.7198067}
+{"board": "tps546c23", "engine": "nightly_fr", "unconnected": 2, "net_new_errors": 0, "kinds": {}, "vias": 24, "track_mm": 143.25, "drc_mtime": 1796604234.6555958}
+{"board": "tps546c23", "engine": "nightly_krt_pin", "unconnected": 0, "net_new_errors": 8, "kinds": {"hole_clearance": 8}, "vias": 25, "track_mm": 166.44, "drc_mtime": 1796604248.7037003}
+{"board": "solar_charger", "engine": "nightly_fr", "unconnected": 121, "net_new_errors": 16, "kinds": {"starved_thermal": 16}, "vias": 1, "track_mm": 406.22, "drc_mtime": 1796604994.3501751}
+{"board": "solar_charger", "engine": "nightly_krt_pin", "unconnected": 14, "net_new_errors": 81, "kinds": {"hole_clearance": 65, "hole_to_hole": 1, "starved_thermal": 15}, "vias": 316, "track_mm": 2364.03, "drc_mtime": 1796605408.388214}

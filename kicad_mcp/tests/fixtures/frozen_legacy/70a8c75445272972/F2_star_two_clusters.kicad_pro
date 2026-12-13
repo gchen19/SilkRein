@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "filename": "F2_star_two_clusters.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "f81d4fe8-e1b8-566d-90e8-aa9f6e5a2c1e",
+      "Root"
+    ],
+    [
+      "b1db0600-2deb-5194-8535-038224967441",
+      "sheet_p1"
+    ],
+    [
+      "2ff06653-46f8-5fb2-b8f0-97ac602376c3",
+      "sheet_p2"
+    ]
+  ],
+  "board": {
+    "design_settings": {
+      "rule_severities": {
+        "lib_footprint_issues": "ignore",
+        "silk_over_copper": "ignore"
+      }
+    }
+  },
+  "boards": [],
+  "erc": {
+    "rule_severities": {
+      "lib_symbol_issues": "ignore",
+      "footprint_link_issues": "ignore"
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "text_variables": {}
+}

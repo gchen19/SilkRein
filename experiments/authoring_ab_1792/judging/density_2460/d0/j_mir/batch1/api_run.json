@@ -1,0 +1,205 @@
+{
+ "ballots": [
+  {
+   "batch": "msgbatch_01AgTcjKJ8L493FqaUuqGLSr",
+   "failure": null,
+   "image": "b1_pair_01_m.png",
+   "images": 1,
+   "input_tokens": 4256,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 50,
+   "pair": "b1_pair_01",
+   "px_disk": [
+    2854,
+    1157
+   ],
+   "px_sent": [
+    2576,
+    1044
+   ],
+   "usd": 0.009012,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01AgTcjKJ8L493FqaUuqGLSr",
+   "failure": null,
+   "image": "b1_pair_05_m.png",
+   "images": 1,
+   "input_tokens": 5517,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 58,
+   "pair": "b1_pair_05",
+   "px_disk": [
+    2530,
+    2709
+   ],
+   "px_sent": [
+    1857,
+    1988
+   ],
+   "usd": 0.011614,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01AgTcjKJ8L493FqaUuqGLSr",
+   "failure": null,
+   "image": "b1_pair_07_m.png",
+   "images": 1,
+   "input_tokens": 5485,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 625,
+   "pair": "b1_pair_07",
+   "px_disk": [
+    2786,
+    2318
+   ],
+   "px_sent": [
+    2100,
+    1747
+   ],
+   "usd": 0.01722,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01AgTcjKJ8L493FqaUuqGLSr",
+   "failure": null,
+   "image": "b1_pair_04_m.png",
+   "images": 1,
+   "input_tokens": 5517,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 104,
+   "pair": "b1_pair_04",
+   "px_disk": [
+    2530,
+    2709
+   ],
+   "px_sent": [
+    1857,
+    1988
+   ],
+   "usd": 0.012074,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01AgTcjKJ8L493FqaUuqGLSr",
+   "failure": null,
+   "image": "b1_pair_03_m.png",
+   "images": 1,
+   "input_tokens": 5521,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 334,
+   "pair": "b1_pair_03",
+   "px_disk": [
+    2681,
+    2709
+   ],
+   "px_sent": [
+    1912,
+    1932
+   ],
+   "usd": 0.014382,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01AgTcjKJ8L493FqaUuqGLSr",
+   "failure": null,
+   "image": "b1_pair_06_m.png",
+   "images": 1,
+   "input_tokens": 5520,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 493,
+   "pair": "b1_pair_06",
+   "px_disk": [
+    2828,
+    2738
+   ],
+   "px_sent": [
+    1960,
+    1898
+   ],
+   "usd": 0.01597,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01AgTcjKJ8L493FqaUuqGLSr",
+   "failure": null,
+   "image": "b1_pair_08_m.png",
+   "images": 1,
+   "input_tokens": 5520,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 1022,
+   "pair": "b1_pair_08",
+   "px_disk": [
+    2843,
+    2738
+   ],
+   "px_sent": [
+    1960,
+    1888
+   ],
+   "usd": 0.02126,
+   "worst_case_usd": 0.092418
+  },
+  {
+   "batch": "msgbatch_01AgTcjKJ8L493FqaUuqGLSr",
+   "failure": null,
+   "image": "b1_pair_02_m.png",
+   "images": 1,
+   "input_tokens": 5521,
+   "judge": "j1_mirrored",
+   "modality": "schematic",
+   "model": "claude-opus-5-5",
+   "output_tokens": 332,
+   "pair": "b1_pair_02",
+   "px_disk": [
+    2681,
+    2709
+   ],
+   "px_sent": [
+    1912,
+    1932
+   ],
+   "usd": 0.014362,
+   "worst_case_usd": 0.092418
+  }
+ ],
+ "runs": [
+  {
+   "ask": "Compare LEFT and RIGHT in this image. Give your verdict and a one-line reason.",
+   "batch": "msgbatch_01AgTcjKJ8L493FqaUuqGLSr",
+   "design": "pair",
+   "effort": "high",
+   "judges": {
+    "j1_mirrored": "claude-opus-5-5"
+   },
+   "max_tokens": 8000,
+   "requests": 8,
+   "stimulus_kind": {
+    "schematic": "sheet"
+   },
+   "system_sha256": {
+    "schematic": "36dff9da6bf3fa7f818ffc86e8afed6b575593ae7695c529b0dfc2a0929294d1"
+   },
+   "tiles": false,
+   "worst_case_usd": 0.739344
+  }
+ ],
+ "usd_by_judge": {
+  "j1_mirrored": 0.115894
+ },
+ "usd_total": 0.115894
+}

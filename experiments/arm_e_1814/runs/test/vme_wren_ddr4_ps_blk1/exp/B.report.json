@@ -1,0 +1,73 @@
+{
+ "sch": "exp/B/B.kicad_sch",
+ "seconds": 32.1,
+ "parity": true,
+ "total": 3,
+ "matched": 3,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {},
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "C150",
+    "owns_refs": [
+     "C150"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C174",
+    "owns_refs": [
+     "C174"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C150",
+    "owns_refs": [
+     "C153",
+     "C155",
+     "C156"
+    ],
+    "owns_nets": [
+     "P2V5"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C174",
+    "owns_refs": [
+     "C175",
+     "C178",
+     "C179",
+     "C180",
+     "C181",
+     "C182",
+     "C183",
+     "C184",
+     "C185",
+     "C194",
+     "C195",
+     "C198",
+     "C199",
+     "C200",
+     "C201",
+     "C202",
+     "C203",
+     "C204",
+     "C205"
+    ],
+    "owns_nets": [
+     "P1V2"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 2
+ }
+}

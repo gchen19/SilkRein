@@ -1,0 +1,209 @@
+{
+ "schema": "silkroute.human_ballot.v1",
+ "ballot_id": "sch_anchor2_3432",
+ "build": "a0ab8bf24cdc",
+ "exported_at": "2026-12-12T03:17:47.093Z",
+ "pairs": 40,
+ "answers": {
+  "p01": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 10
+  },
+  "p02": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 18
+  },
+  "p03": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 29
+  },
+  "p04": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 11
+  },
+  "p05": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 10
+  },
+  "p06": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 13
+  },
+  "p07": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 19
+  },
+  "p08": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 8
+  },
+  "p09": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 7
+  },
+  "p10": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 7
+  },
+  "p11": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 10
+  },
+  "p12": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 10
+  },
+  "p13": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 13
+  },
+  "p14": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 9
+  },
+  "p15": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 6
+  },
+  "p16": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 8
+  },
+  "p17": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 8
+  },
+  "p18": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 12
+  },
+  "p19": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 6
+  },
+  "p20": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 10
+  },
+  "p21": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 8
+  },
+  "p22": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 6
+  },
+  "p23": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 5
+  },
+  "p24": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 4
+  },
+  "p25": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 6
+  },
+  "p26": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 7
+  },
+  "p27": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 93
+  },
+  "p28": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 4
+  },
+  "p29": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 7
+  },
+  "p30": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 9
+  },
+  "p31": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 7
+  },
+  "p32": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 53
+  },
+  "p33": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 6
+  },
+  "p34": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 3
+  },
+  "p35": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 4
+  },
+  "p36": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 6
+  },
+  "p37": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 3
+  },
+  "p38": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 4
+  },
+  "p39": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 5
+  },
+  "p40": {
+   "vote": "TIE",
+   "reason": "",
+   "seconds": 7
+  }
+ }
+}

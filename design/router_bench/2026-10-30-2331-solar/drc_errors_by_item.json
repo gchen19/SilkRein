@@ -1,0 +1,826 @@
+{
+ "fr250": [
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+3V0] on B.Cu, length 1.4073 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+3V0] on B.Cu, length 0.2044 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 2.0203 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 0.0279 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 0.0635 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 0.0878 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 0.3923 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 0.2396 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [BQ25622_I2C_SDA] on B.Cu, length 0.2044 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [BQ25622_I2C_SDA] on B.Cu, length 1.9875 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [BQ25622_I2C_SCL] on B.Cu, length 0.2044 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [BQ25622_I2C_SCL] on B.Cu, length 2.8630 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET] on B.Cu, length 1.8285 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET] on B.Cu, length 0.2044 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/GDR] on B.Cu, length 0.0895 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/GDR] on B.Cu, length 0.1834 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/GDR] on B.Cu, length 0.5386 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/GDR] on B.Cu, length 0.5881 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/GDR] on B.Cu, length 0.3172 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/RESE] on B.Cu, length 1.3622 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/RESE] on B.Cu, length 0.1834 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/RESE] on B.Cu, length 0.5881 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_5)] on B.Cu, length 1.3672 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_5)] on B.Cu, length 0.5881 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_5)] on B.Cu, length 0.1834 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/PREVGL] on B.Cu, length 0.1834 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/PREVGL] on B.Cu, length 0.5881 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/PREVGL] on B.Cu, length 3.9238 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_22)] on B.Cu, length 0.1037 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_22)] on B.Cu, length 0.5881 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_22)] on B.Cu, length 0.1834 mm"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad 15 [GND] of U3 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad 1 [GND] of U2 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad A1 [GND] of J2 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad B12 [GND] of J2 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad 12 [GND] of U5 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad A12 [GND] of J1 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad B1 [GND] of J1 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer In2.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on In2.Cu, priority 0",
+    "PTH pad 5 [GND] of J4"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "PTH pad 2 [GND] of J7"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer In1.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on In1.Cu, priority 0",
+    "PTH pad 2 [GND] of J7"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 2 [GND] of C40 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 2 [GND] of C37 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "PTH pad 2 [GND] of J7"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 47 [GND] of U1 on B.Cu"
+   ]
+  }
+ ],
+ "fr250_rep2": [
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+3V0] on B.Cu, length 1.4073 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+3V0] on B.Cu, length 0.2044 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 0.0878 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 0.3923 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 2.0203 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 0.2396 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 0.0635 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [+BATT] on B.Cu, length 0.0279 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [BQ25622_I2C_SDA] on B.Cu, length 0.2044 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [BQ25622_I2C_SDA] on B.Cu, length 1.9875 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [BQ25622_I2C_SCL] on B.Cu, length 2.8630 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [BQ25622_I2C_SCL] on B.Cu, length 0.2044 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET] on B.Cu, length 0.2044 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET] on B.Cu, length 1.8285 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/GDR] on B.Cu, length 0.0895 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/GDR] on B.Cu, length 0.5881 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/GDR] on B.Cu, length 0.5386 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/GDR] on B.Cu, length 0.3172 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/GDR] on B.Cu, length 0.1834 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/RESE] on B.Cu, length 0.5881 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/RESE] on B.Cu, length 0.1834 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/RESE] on B.Cu, length 1.3622 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_5)] on B.Cu, length 0.1834 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_5)] on B.Cu, length 0.5881 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_5)] on B.Cu, length 1.3672 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/PREVGL] on B.Cu, length 3.9238 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/PREVGL] on B.Cu, length 0.5881 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [/MCU_Touch_Display_GDEY0213B74-T11/PREVGL] on B.Cu, length 0.1834 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_22)] on B.Cu, length 0.5881 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_22)] on B.Cu, length 0.1834 mm"
+   ]
+  },
+  {
+   "type": "track_width",
+   "description": "Track width (board setup constraints min width 0.2000 mm; actual 0.1500 mm)",
+   "items": [
+    "Track [Net-(J6-Pin_22)] on B.Cu, length 0.1037 mm"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer In2.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on In2.Cu, priority 0",
+    "PTH pad 5 [GND] of J4"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer In1.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on In1.Cu, priority 0",
+    "PTH pad 2 [GND] of J7"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad 15 [GND] of U3 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad 1 [GND] of U2 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad A1 [GND] of J2 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad B12 [GND] of J2 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "PTH pad 2 [GND] of J7"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad 12 [GND] of U5 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad A12 [GND] of J1 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad B1 [GND] of J1 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 2 [GND] of C40 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "PTH pad 2 [GND] of J7"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 2 [GND] of C37 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 47 [GND] of U1 on B.Cu"
+   ]
+  }
+ ],
+ "fr224": [
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer In2.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on In2.Cu, priority 0",
+    "PTH pad 5 [GND] of J4"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer In1.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on In1.Cu, priority 0",
+    "PTH pad 2 [GND] of J7"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad 15 [GND] of U3 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; 1 spokes connected to isolated island)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "PTH pad S1 [GND] of J1"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad 1 [GND] of U2 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "PTH pad 2 [GND] of J7"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad A1 [GND] of J2 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 2 [GND] of C40 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad B12 [GND] of J2 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 8 [GND] of J6 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 17 [GND] of J6 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 2 [GND] of C37 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad 12 [GND] of U5 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 23 [GND] of U1 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 2 [GND] of C35 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad A12 [GND] of J1 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "Pad B1 [GND] of J1 on F.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 2 [GND] of C23 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on B.Cu, priority 0",
+    "Pad 2 [GND] of U7 on B.Cu"
+   ]
+  },
+  {
+   "type": "starved_thermal",
+   "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+   "items": [
+    "Zone [GND] on F.Cu, priority 0",
+    "PTH pad 2 [GND] of J7"
+   ]
+  }
+ ]
+}

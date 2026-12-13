@@ -1,0 +1,275 @@
+{
+ "project_name": "mcu_blink",
+ "source": "evals wide panel #3220, run 20261204_130055Z_claude-opus-5-5_0a53dcb9e_zvj4ps30: the agent's tool calls 6-7, replayed",
+ "steps": [
+  [
+   "build_project",
+   {
+    "spec": {
+     "board": {
+      "layers": 2,
+      "size_mm": [
+       40,
+       30
+      ],
+      "fab_profile": "jlcpcb_2layer"
+     },
+     "parts": [
+      {
+       "ref": "U1",
+       "value": "STM32F030F4P6",
+       "symbol": "MCU_ST_STM32F0:STM32F030F4Px",
+       "footprint": "Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm"
+      },
+      {
+       "ref": "J1",
+       "value": "3V3_IN",
+       "symbol": "Connector_Generic:Conn_01x02",
+       "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+       "role": "connector"
+      },
+      {
+       "ref": "J2",
+       "value": "SWD",
+       "symbol": "Connector:Conn_ARM_JTAG_SWD_10",
+       "footprint": "Connector_PinHeader_1.27mm:PinHeader_2x05_P1.27mm_Vertical",
+       "role": "connector"
+      },
+      {
+       "ref": "C1",
+       "value": "100nF",
+       "footprint": "0603",
+       "decouples": "U1.16"
+      },
+      {
+       "ref": "C2",
+       "value": "4.7uF",
+       "footprint": "0805"
+      },
+      {
+       "ref": "C3",
+       "value": "10nF",
+       "footprint": "0603",
+       "decouples": "U1.5"
+      },
+      {
+       "ref": "C4",
+       "value": "1uF",
+       "footprint": "0603",
+       "decouples": "U1.5"
+      },
+      {
+       "ref": "C5",
+       "value": "100nF",
+       "footprint": "0603"
+      },
+      {
+       "ref": "R1",
+       "value": "270",
+       "footprint": "0603"
+      },
+      {
+       "ref": "R2",
+       "value": "10k",
+       "footprint": "0603"
+      },
+      {
+       "ref": "D1",
+       "value": "LED_Red",
+       "symbol": "Device:LED",
+       "footprint": "LED_SMD:LED_0603_1608Metric"
+      }
+     ],
+     "nets": [
+      {
+       "name": "+3V3",
+       "nodes": [
+        [
+         "J1",
+         "1"
+        ],
+        [
+         "U1",
+         "16"
+        ],
+        [
+         "U1",
+         "5"
+        ],
+        [
+         "C1",
+         "1"
+        ],
+        [
+         "C2",
+         "1"
+        ],
+        [
+         "C3",
+         "1"
+        ],
+        [
+         "C4",
+         "1"
+        ],
+        [
+         "J2",
+         "1"
+        ]
+       ]
+      },
+      {
+       "name": "GND",
+       "nodes": [
+        [
+         "J1",
+         "2"
+        ],
+        [
+         "U1",
+         "15"
+        ],
+        [
+         "C1",
+         "2"
+        ],
+        [
+         "C2",
+         "2"
+        ],
+        [
+         "C3",
+         "2"
+        ],
+        [
+         "C4",
+         "2"
+        ],
+        [
+         "C5",
+         "2"
+        ],
+        [
+         "R2",
+         "2"
+        ],
+        [
+         "D1",
+         "1"
+        ],
+        [
+         "J2",
+         "3"
+        ],
+        [
+         "J2",
+         "5"
+        ],
+        [
+         "J2",
+         "9"
+        ]
+       ]
+      },
+      {
+       "name": "NRST",
+       "nodes": [
+        [
+         "U1",
+         "4"
+        ],
+        [
+         "C5",
+         "1"
+        ],
+        [
+         "J2",
+         "10"
+        ]
+       ]
+      },
+      {
+       "name": "SWDIO",
+       "nodes": [
+        [
+         "U1",
+         "19"
+        ],
+        [
+         "J2",
+         "2"
+        ]
+       ]
+      },
+      {
+       "name": "SWCLK",
+       "nodes": [
+        [
+         "U1",
+         "20"
+        ],
+        [
+         "J2",
+         "4"
+        ]
+       ]
+      },
+      {
+       "name": "BOOT0",
+       "nodes": [
+        [
+         "U1",
+         "1"
+        ],
+        [
+         "R2",
+         "1"
+        ]
+       ]
+      },
+      {
+       "name": "LED_DRV",
+       "nodes": [
+        [
+         "U1",
+         "10"
+        ],
+        [
+         "R1",
+         "1"
+        ]
+       ]
+      },
+      {
+       "name": "LED_A",
+       "nodes": [
+        [
+         "R1",
+         "2"
+        ],
+        [
+         "D1",
+         "2"
+        ]
+       ]
+      }
+     ]
+    },
+    "out_dir": "{dir}",
+    "project_name": "mcu_blink",
+    "place_board": true,
+    "generate_pours": true,
+    "pour_thermal": false,
+    "preserve_edits": false
+   }
+  ],
+  [
+   "autoroute",
+   {
+    "pcb_path": "{dir}/mcu_blink.kicad_pcb",
+    "out_pcb": "{dir}/mcu_blink.kicad_pcb",
+    "timeout_s": 300
+   }
+  ]
+ ]
+}

@@ -1,0 +1,707 @@
+{
+ "board": "Zaius LV (LOM/VGA) card",
+ "diff_EVT_to_DVT": {
+  "components": {
+   "added": [
+    "H7"
+   ],
+   "dvt": 33,
+   "evt": 34,
+   "footprint_changed": [],
+   "moved_gt_0p01mm": [
+    {
+     "mm": 22.177,
+     "refdes": "R12"
+    },
+    {
+     "mm": 19.905,
+     "refdes": "R11"
+    },
+    {
+     "mm": 19.905,
+     "refdes": "R9"
+    },
+    {
+     "mm": 17.637,
+     "refdes": "R10"
+    },
+    {
+     "mm": 17.637,
+     "refdes": "R8"
+    },
+    {
+     "mm": 15.375,
+     "refdes": "R5"
+    },
+    {
+     "mm": 15.375,
+     "refdes": "R7"
+    },
+    {
+     "mm": 13.121,
+     "refdes": "R4"
+    },
+    {
+     "mm": 12.183,
+     "refdes": "R2"
+    },
+    {
+     "mm": 9.076,
+     "refdes": "R1"
+    },
+    {
+     "mm": 9.076,
+     "refdes": "R3"
+    },
+    {
+     "mm": 6.877,
+     "refdes": "FD12"
+    },
+    {
+     "mm": 6.877,
+     "refdes": "FD20"
+    }
+   ],
+   "part_number_changed": [],
+   "removed": [
+    "FD11",
+    "FD21"
+   ],
+   "rotated": [
+    "J1",
+    "J2",
+    "R1",
+    "R2",
+    "R3"
+   ],
+   "side_flipped": []
+  },
+  "drill_tools": {
+   "dvt": {
+    "0.254mm_pth": 144,
+    "0.700mm_pth": 12,
+    "0.800mm_npth": 2,
+    "1.200mm_npth": 2,
+    "3.175mm_npth": 4,
+    "3.300mm_npth": 2
+   },
+   "evt": {
+    "0.254mm_pth": 142,
+    "0.700mm_pth": 12,
+    "0.800mm_npth": 2,
+    "1.200mm_npth": 2,
+    "3.175mm_npth": 4,
+    "3.300mm_npth": 1
+   }
+  },
+  "films": {
+   "changed": {
+    "bmk.art": {
+     "objects": [
+      7231,
+      7209
+     ]
+    },
+    "bps.art": {
+     "objects": [
+      7076,
+      7061
+     ]
+    },
+    "bsk.art": {
+     "bbox_mm": [
+      [
+       -5.397,
+       -64.579,
+       109.283,
+       91.296
+      ],
+      [
+       -5.397,
+       -64.579,
+       109.283,
+       91.135
+      ]
+     ],
+     "objects": [
+      7909,
+      7857
+     ]
+    },
+    "cmp.art": {
+     "apertures": [
+      15,
+      14
+     ],
+     "objects": [
+      7369,
+      7350
+     ]
+    },
+    "drill.art": {
+     "objects": [
+      163,
+      166
+     ]
+    },
+    "drl.art": {
+     "objects": [
+      57203,
+      57298
+     ]
+    },
+    "gd2.art": {
+     "apertures": [
+      11,
+      12
+     ],
+     "objects": [
+      6874,
+      6856
+     ]
+    },
+    "gd3.art": {
+     "objects": [
+      8532,
+      7974
+     ]
+    },
+    "sld.art": {
+     "objects": [
+      7759,
+      7761
+     ]
+    },
+    "tmk.art": {
+     "apertures": [
+      13,
+      12
+     ],
+     "objects": [
+      7039,
+      7015
+     ]
+    },
+    "tps.art": {
+     "apertures": [
+      6,
+      5
+     ],
+     "objects": [
+      6884,
+      6857
+     ]
+    },
+    "tsk.art": {
+     "apertures": [
+      8,
+      7
+     ],
+     "bbox_mm": [
+      [
+       -5.397,
+       -64.579,
+       109.283,
+       92.312
+      ],
+      [
+       -5.397,
+       -64.579,
+       109.283,
+       91.262
+      ]
+     ],
+     "objects": [
+      7385,
+      7335
+     ]
+    }
+   },
+   "only_in_dvt": [],
+   "only_in_evt": []
+  },
+  "nets": {
+   "added": [],
+   "dvt": 40,
+   "evt": 40,
+   "removed": []
+  }
+ },
+ "license": "OCPHL Permissive 1.0 (license.md at the pinned SHA)",
+ "repo": "zaius-barreleye-g2",
+ "sha": "125c5c264c26f97550da8c19539becb71cf7dc6c",
+ "spins": {
+  "DVT": {
+   "drill_tools": {
+    "0.254mm_pth": 144,
+    "0.700mm_pth": 12,
+    "0.800mm_npth": 2,
+    "1.200mm_npth": 2,
+    "3.175mm_npth": 4,
+    "3.300mm_npth": 2
+   },
+   "files": [
+    "01_pcba-lom-vga_zus-X04-20170407.pdf",
+    "LV_Card-BMK.ART",
+    "LV_Card-BPS.ART",
+    "LV_Card-BSK.ART",
+    "LV_Card-CMP.ART",
+    "LV_Card-DRILL.ART",
+    "LV_Card-DRL.ART",
+    "LV_Card-GD2.ART",
+    "LV_Card-GD3.ART",
+    "LV_Card-SLD.ART",
+    "LV_Card-TMK.ART",
+    "LV_Card-TPS.ART",
+    "LV_Card-TSK.ART",
+    "Outline_drawing.pdf",
+    "Panel_assy.pdf",
+    "Zaius-DVT-LV_Card-X01-Readme.doc",
+    "Zaius-PVT-LV_Card.bpt",
+    "Zaius-PVT-LV_Card.cad",
+    "Zaius-PVT-LV_Card.ipc",
+    "Zaius-PVT-LV_Card.ncl",
+    "Zaius-PVT-LV_Card.nct",
+    "Zaius-PVT-LV_Card.net",
+    "Zaius-PVT-LV_Card.prl",
+    "Zaius-PVT-LV_Card.ptx",
+    "Zaius-PVT-LV_Card.spn",
+    "Zaius-PVT-LV_Card.tpt",
+    "Zaius-PVT-LV_Card.uni",
+    "Zaius-PVT-LV_Card_b.pcp",
+    "Zaius-PVT-LV_Card_t.pcp",
+    "Zaius-PVT-LV_Card_tb1.pcp",
+    "Zaius-PVT-LV_Card_tb2.pcp",
+    "Zaius_LV Card-EVT-SIM-Layer Stackup RPT_20160823A2.pdf",
+    "assy-ref-bottom.dxf",
+    "assy-ref-bottom.pdf",
+    "assy-ref-top.dxf",
+    "assy-ref-top.pdf"
+   ],
+   "films": {
+    "bmk.art": {
+     "apertures": 15,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.47
+     ],
+     "objects": 7209,
+     "objects_by_kind": {
+      "Flash": 368,
+      "Line": 6841
+     }
+    },
+    "bps.art": {
+     "apertures": 8,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      90.768
+     ],
+     "objects": 7061,
+     "objects_by_kind": {
+      "Flash": 212,
+      "Line": 6849
+     }
+    },
+    "bsk.art": {
+     "apertures": 5,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      91.135
+     ],
+     "objects": 7857,
+     "objects_by_kind": {
+      "Arc": 14,
+      "Line": 7843
+     }
+    },
+    "cmp.art": {
+     "apertures": 14,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.736
+     ],
+     "objects": 7350,
+     "objects_by_kind": {
+      "Arc": 13,
+      "Flash": 181,
+      "Line": 7156
+     }
+    },
+    "drill.art": {
+     "apertures": 6,
+     "bbox_mm": [
+      3.175,
+      -9.24,
+      104.715,
+      92.292
+     ],
+     "objects": 166,
+     "objects_by_kind": {
+      "Flash": 166
+     }
+    },
+    "drl.art": {
+     "apertures": 7,
+     "bbox_mm": [
+      -202.841,
+      -157.141,
+      625.114,
+      427.011
+     ],
+     "objects": 57298,
+     "objects_by_kind": {
+      "Arc": 108,
+      "Line": 57190
+     }
+    },
+    "gd2.art": {
+     "apertures": 12,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.842
+     ],
+     "objects": 6856,
+     "objects_by_kind": {
+      "Arc": 8,
+      "Flash": 48,
+      "Line": 6800
+     }
+    },
+    "gd3.art": {
+     "apertures": 12,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.842
+     ],
+     "objects": 7974,
+     "objects_by_kind": {
+      "Arc": 8,
+      "Flash": 48,
+      "Line": 7918
+     }
+    },
+    "sld.art": {
+     "apertures": 17,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.736
+     ],
+     "objects": 7761,
+     "objects_by_kind": {
+      "Arc": 13,
+      "Flash": 368,
+      "Line": 7380
+     }
+    },
+    "tmk.art": {
+     "apertures": 12,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.47
+     ],
+     "objects": 7015,
+     "objects_by_kind": {
+      "Flash": 181,
+      "Line": 6834
+     }
+    },
+    "tps.art": {
+     "apertures": 5,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      90.768
+     ],
+     "objects": 6857,
+     "objects_by_kind": {
+      "Flash": 15,
+      "Line": 6842
+     }
+    },
+    "tsk.art": {
+     "apertures": 7,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      91.262
+     ],
+     "objects": 7335,
+     "objects_by_kind": {
+      "Arc": 4,
+      "Line": 7331
+     }
+    }
+   },
+   "inspect_gerbers": {
+    "board_outline": null,
+    "copper_layer_count": 0,
+    "errors": [
+     "could not open layer stack: FileNotFoundError('no gerber/drill files under <cache>/zaius-barreleye-g2/125c5c264c26f97550da8c19539becb71cf7dc6c/_extracted/DVT')"
+    ],
+    "layers": [],
+    "warnings": []
+   },
+   "n_components": 33,
+   "n_nets": 40,
+   "source": {
+    "path": "HW/EE/GBR/Zaius-DVT-LAYOUT-LV_Card-GBR-X01-20170411-Final.zip",
+    "sha256": "ba6957f9745535773d274cc5cb9073746de60e302efdeca4bfb3f4500af67541"
+   }
+  },
+  "EVT": {
+   "drill_tools": {
+    "0.254mm_pth": 142,
+    "0.700mm_pth": 12,
+    "0.800mm_npth": 2,
+    "1.200mm_npth": 2,
+    "3.175mm_npth": 4,
+    "3.300mm_npth": 1
+   },
+   "files": [
+    "01_pcba-lom-vga_zus-X02-20160822.pdf",
+    "LV_Card-BMK.art",
+    "LV_Card-BPS.art",
+    "LV_Card-BSK.art",
+    "LV_Card-CMP.art",
+    "LV_Card-DRL.art",
+    "LV_Card-GD2.art",
+    "LV_Card-GD3.art",
+    "LV_Card-SLD.art",
+    "LV_Card-TMK.art",
+    "LV_Card-TPS.art",
+    "LV_Card-TSK.art",
+    "LV_Card-drill.art",
+    "Outline_drawing.PDF",
+    "Panel_assy.PDF",
+    "Zaius-EVT-LV_Card-X00-Readme.doc",
+    "Zaius-EVT-LV_Card.bpt",
+    "Zaius-EVT-LV_Card.cad",
+    "Zaius-EVT-LV_Card.ipc",
+    "Zaius-EVT-LV_Card.ncl",
+    "Zaius-EVT-LV_Card.nct",
+    "Zaius-EVT-LV_Card.net",
+    "Zaius-EVT-LV_Card.prl",
+    "Zaius-EVT-LV_Card.ptx",
+    "Zaius-EVT-LV_Card.spn",
+    "Zaius-EVT-LV_Card.tpt",
+    "Zaius-EVT-LV_Card.uni",
+    "Zaius-EVT-LV_Card_b.pcp",
+    "Zaius-EVT-LV_Card_t.pcp",
+    "Zaius-EVT-LV_Card_tb1.pcp",
+    "Zaius-EVT-LV_Card_tb2.pcp",
+    "Zaius_LV Card-EVT-SIM-Layer Stackup RPT_20160823A2.pdf",
+    "assy_ref_bottom.DXF",
+    "assy_ref_bottom.PDF",
+    "assy_ref_top.DXF",
+    "assy_ref_top.PDF"
+   ],
+   "films": {
+    "bmk.art": {
+     "apertures": 15,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.47
+     ],
+     "objects": 7231,
+     "objects_by_kind": {
+      "Flash": 369,
+      "Line": 6862
+     }
+    },
+    "bps.art": {
+     "apertures": 8,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      90.768
+     ],
+     "objects": 7076,
+     "objects_by_kind": {
+      "Flash": 206,
+      "Line": 6870
+     }
+    },
+    "bsk.art": {
+     "apertures": 5,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      91.296
+     ],
+     "objects": 7909,
+     "objects_by_kind": {
+      "Arc": 13,
+      "Line": 7896
+     }
+    },
+    "cmp.art": {
+     "apertures": 15,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.736
+     ],
+     "objects": 7369,
+     "objects_by_kind": {
+      "Arc": 14,
+      "Flash": 184,
+      "Line": 7171
+     }
+    },
+    "drill.art": {
+     "apertures": 6,
+     "bbox_mm": [
+      3.175,
+      -9.24,
+      104.715,
+      92.292
+     ],
+     "objects": 163,
+     "objects_by_kind": {
+      "Flash": 163
+     }
+    },
+    "drl.art": {
+     "apertures": 7,
+     "bbox_mm": [
+      -202.841,
+      -157.141,
+      625.114,
+      427.011
+     ],
+     "objects": 57203,
+     "objects_by_kind": {
+      "Arc": 107,
+      "Line": 57096
+     }
+    },
+    "gd2.art": {
+     "apertures": 11,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.842
+     ],
+     "objects": 6874,
+     "objects_by_kind": {
+      "Arc": 8,
+      "Flash": 45,
+      "Line": 6821
+     }
+    },
+    "gd3.art": {
+     "apertures": 12,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.842
+     ],
+     "objects": 8532,
+     "objects_by_kind": {
+      "Arc": 8,
+      "Flash": 45,
+      "Line": 8479
+     }
+    },
+    "sld.art": {
+     "apertures": 17,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.736
+     ],
+     "objects": 7759,
+     "objects_by_kind": {
+      "Arc": 14,
+      "Flash": 369,
+      "Line": 7376
+     }
+    },
+    "tmk.art": {
+     "apertures": 13,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.47
+     ],
+     "objects": 7039,
+     "objects_by_kind": {
+      "Flash": 184,
+      "Line": 6855
+     }
+    },
+    "tps.art": {
+     "apertures": 6,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      90.768
+     ],
+     "objects": 6884,
+     "objects_by_kind": {
+      "Flash": 21,
+      "Line": 6863
+     }
+    },
+    "tsk.art": {
+     "apertures": 8,
+     "bbox_mm": [
+      -5.397,
+      -64.579,
+      109.283,
+      92.312
+     ],
+     "objects": 7385,
+     "objects_by_kind": {
+      "Arc": 3,
+      "Line": 7382
+     }
+    }
+   },
+   "inspect_gerbers": {
+    "board_outline": null,
+    "copper_layer_count": 0,
+    "errors": [
+     "could not open layer stack: FileNotFoundError('no gerber/drill files under <cache>/zaius-barreleye-g2/125c5c264c26f97550da8c19539becb71cf7dc6c/_extracted/EVT')"
+    ],
+    "layers": [],
+    "warnings": []
+   },
+   "n_components": 34,
+   "n_nets": 40,
+   "source": {
+    "path": "HW/EE/GBR/EVT/LOM_VGA Card/Zaius-EVT-LAYOUT-LV_Card-GBR-X00-20160824-Final.zip",
+    "sha256": "d788a56ba3d5167e6f69100fb448c24da4c7aaf80148ba135b8f3a75a034c79d"
+   }
+  }
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/ne555_pwm_tht.t0/ne555_pwm_tht/20261204_123145Z_claude-opus-5-5_0a53dcb9e_80ddi9p1",
+ "scenario": "ne555_pwm_tht",
+ "arm": "auto",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 64.7,
+   "eval_ok": true,
+   "eval_passes": 42,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 42,
+   "cpu_s": 87.4,
+   "wall_s": 92.3,
+   "load": 34.7
+  }
+ ]
+}

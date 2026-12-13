@@ -1,0 +1,150 @@
+{
+  "lex": [
+    0,
+    0,
+    7,
+    3
+  ],
+  "violations": [
+    {
+      "tier": "soft",
+      "kind": "critical_attach_far",
+      "items": [
+        "C6",
+        "U2"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        165.1,
+        76.835
+      ],
+      "description": "decoupler C6 is 20.4 mm from U2 (max 20 mm) \u2014 place it adjacent to the pin to minimize parasitic impedance"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "31c84bd3-b558-443f-b97f-ce660ad55c61/0",
+        "01950c2f-0e25-5a8b-870f-9b1d8052d445/pin/2"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        174.9425,
+        81.28
+      ],
+      "description": "wire '' crosses pin_text 'Pin_3' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "96f3c1b7-3ecb-4c50-bc34-bc824519dfd2/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/2"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        112.7125,
+        82.55
+      ],
+      "description": "wire '' crosses pin_text 'Pin_3' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "9e9b0472-51cd-4878-8c7b-4a4f01506109/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        112.7125,
+        80.01
+      ],
+      "description": "wire '' crosses pin_text 'Pin_2' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "d53d4d0f-10a6-54fb-9180-c8d91944a205/0",
+        "01950c2f-0e25-5a8b-870f-9b1d8052d445/pin/1"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        174.9425,
+        78.74
+      ],
+      "description": "wire '' crosses pin_text 'Pin_2' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "ef5de034-91a7-495d-9d3d-fa1f61835ba5/0",
+        "01950c2f-0e25-5a8b-870f-9b1d8052d445/pin/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        174.9425,
+        76.2
+      ],
+      "description": "wire '' crosses pin_text 'Pin_1' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "f8a7ca62-310b-4502-b4f0-4230f64e7074/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        112.7125,
+        77.47
+      ],
+      "description": "wire '' crosses pin_text 'Pin_1' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "43a6d8ba-a2f7-5cb0-918d-6e6e01000f55",
+        "c048dfcc-d3f3-5de8-80c7-5dafe0852048/prop/value"
+      ],
+      "overlap_area_mm2": 0.0341,
+      "location": [
+        160.74675,
+        82.72874999999999
+      ],
+      "description": "power_symbol 'GND' grazes free_text '[Value] 100nF' (0.034 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "ad51d1ec-1eed-5ddd-ab9f-50a73a24d2b4/prop/reference",
+        "fe920529-f37a-5892-a1ec-6595092671bb"
+      ],
+      "overlap_area_mm2": 0.0202,
+      "location": [
+        89.67750000000001,
+        79.16875
+      ],
+      "description": "free_text '[Reference] C3' grazes power_symbol 'GND' (0.020 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "same_net_power_symbol_overlap",
+      "items": [
+        "e06be4e7-9525-5d6f-8e44-09f76701ad2f",
+        "fe920529-f37a-5892-a1ec-6595092671bb"
+      ],
+      "overlap_area_mm2": 1.9695,
+      "location": [
+        92.06,
+        80.76750000000001
+      ],
+      "description": "two power_symbols on net 'GND' overlap (1.97 mm\u00b2)"
+    }
+  ]
+}

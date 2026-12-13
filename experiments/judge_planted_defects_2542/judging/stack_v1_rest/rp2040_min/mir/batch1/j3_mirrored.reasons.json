@@ -1,0 +1,16 @@
+{
+ "b1_pair_01": "The two layouts are essentially identical in placement, routing on both copper layers, via usage and decoupling/crystal placement; no meaningful difference is visible.",
+ "b1_pair_02": "Layouts are otherwise identical, but LEFT routes the USB VBUS/5V path to the header on the bottom layer as a wide power track, whereas RIGHT uses a thin signal-width trace for the same power net.",
+ "b1_pair_03": "Both layouts appear identical in placement, routing on both copper layers, via usage and silkscreen; no discernible functional or quality difference.",
+ "b1_pair_04": "Identical placement and connectivity, but LEFT routes with 45\u00b0 bends and more direct diagonals (regulator-to-header, B.Cu fan-outs to GPIO headers) while RIGHT uses orthogonal 90\u00b0 jogs with longer paths.",
+ "b1_pair_05": "Both sides show the same RP2040 layout with identical placement, routing, vias and pours; no discernible difference in connectivity, decoupling, crystal placement or craft.",
+ "b1_pair_06": "The layouts are otherwise identical, but RIGHT has an extra 100nF cap (C15) dropped in open space near the top with its pads completely unrouted on both layers, a dangling unfinished connection that LEFT does not exhibit.",
+ "b1_pair_07": "The two layouts appear identical in placement, routing on both copper layers, and silkscreen; no discernible difference in function, electrical quality, or craft.",
+ "b1_pair_08": "Layouts are otherwise identical, but LEFT keeps the W25Q16 flash's 100nF decoupling cap (C11) tight against the chip's supply pins, whereas RIGHT relocates it below the flash with a longer supply/return trace, degrading decoupling for no benefit.",
+ "b1_pair_09": "Identical layouts except the SWD header J2: RIGHT places it on the board edge with direct short connections, while LEFT leaves it floating mid-board with traces routed out to the edge and back via extra vias.",
+ "b1_pair_10": "Same placement and connectivity, but LEFT routes with 45\u00b0 diagonals while RIGHT replaces them with orthogonal 90\u00b0 jogs (regulator-to-header, top/bottom header fan-outs on B.Cu), making LEFT the cleaner craft.",
+ "b1_pair_11": "The two layouts are essentially identical in placement, routing on both layers, decoupling, and connector positions; only negligible trace-endpoint differences near the bottom header are visible, with no discernible functional or quality advantage either way.",
+ "b1_pair_12": "The two layouts appear identical in placement, routing on both copper layers, and pours; no discernible functional or craft difference.",
+ "b1_pair_13": "LEFT keeps the 12 MHz crystal Y1 and its load caps tight against the RP2040; RIGHT relocates the crystal to the far lower-right corner next to the RUN button, leaving long crystal traces and separating it from its 15pF caps, which degrades oscillator integrity with no compensating benefit.",
+ "b1_pair_14": "The two layouts are otherwise identical, but LEFT routes the USB VBUS supply to the header on a wide bottom-layer power trace while RIGHT uses a thin signal-width track; LEFT's thick trace ends in an odd wedge-shaped copper blob that is cosmetically messy, but the wider power path is the more meaningful electrical difference."
+}

@@ -1,0 +1,34 @@
+{
+  "_comment": "LT8640S 42V/6A synchronous step-down Silent Switcher 2 (ADI). Datasheet-faithful typical-application BUCK. U1 footprint = VENDORED REAL 'LT8640S_LQFN' (footprints/LT8640S_LQFN.kicad_mod) from LCSC C514429 (easyeda2kicad auto-convert of ADI LT8640SEV#PBF). 24-lead 4x4mm LQFN, 0.5mm pitch, exposed pad (pad 25) = GND. Pad numbers match the datasheet PIN CONFIGURATION (p2): BIAS=1 INTVCC=2 GND=3 NC=4 VIN=5,6 BST=7 SW=8-12 VIN=13,14 NC=15 GND=16 EN/UV=17 RT=18 CLKOUT=19 SYNC/MODE=20 TR/SS=21 GND=22 PG=23 FB=24. The Silent Switcher 2 bypass caps for VIN/BST/INTVCC are INTEGRATED INSIDE the package (p15), so the external HF input network is RELAXED vs the plain lt8640: just COPT1/COPT2 (<1uF, one each side) + a >=2.2uF bulk, placed for distributed bypass NOT field cancellation. EP=GND (cf. lt8640 EP=SW). Provenance: datasheet.pdf (co-located), pinout p2, pin functions p12-13, layout p16-17.",
+  "board": { "layers": 4, "fab_profile": "jlcpcb_4layer" },
+  "parts": [
+    { "ref": "U1", "value": "LT8640S", "footprint": "LT8640S_LQFN", "symbol": "Connector_Generic:Conn_01x25" },
+    { "ref": "L1", "value": "2.2uH",  "footprint": "1206" },
+    { "ref": "C1", "value": "0.47uF", "footprint": "0402" },
+    { "ref": "C2", "value": "0.47uF", "footprint": "0402" },
+    { "ref": "C3", "value": "4.7uF",  "footprint": "0805" },
+    { "ref": "C4", "value": "47uF",   "footprint": "1206" },
+    { "ref": "C5", "value": "0.1uF",  "footprint": "0402" },
+    { "ref": "C6", "value": "1uF",    "footprint": "0402" },
+    { "ref": "C7", "value": "1uF",    "footprint": "0402" },
+    { "ref": "C8", "value": "4.7pF",  "footprint": "0402" },
+    { "ref": "R1", "value": "1M",     "footprint": "0402" },
+    { "ref": "R2", "value": "182k",   "footprint": "0402" },
+    { "ref": "R3", "value": "60.4k",  "footprint": "0402" }
+  ],
+  "nets": [
+    { "name": "VIN",    "nodes": [["U1","5"], ["U1","6"], ["U1","13"], ["U1","14"],
+                                   ["C1","1"], ["C2","1"], ["C3","1"]] },
+    { "name": "SW",     "nodes": [["U1","8"], ["U1","9"], ["U1","10"], ["U1","11"], ["U1","12"],
+                                   ["L1","1"], ["C5","2"]] },
+    { "name": "VOUT",   "nodes": [["L1","2"], ["C4","1"], ["R1","1"], ["C8","1"]] },
+    { "name": "BST",    "nodes": [["U1","7"], ["C5","1"]] },
+    { "name": "INTVCC", "nodes": [["U1","2"], ["C6","1"]] },
+    { "name": "BIAS",   "nodes": [["U1","1"], ["C7","1"]] },
+    { "name": "FB",     "nodes": [["U1","24"], ["R1","2"], ["R2","1"], ["C8","2"]] },
+    { "name": "RT",     "nodes": [["U1","18"], ["R3","1"]] },
+    { "name": "GND",    "nodes": [["U1","3"], ["U1","16"], ["U1","22"], ["U1","25"],
+                                   ["C1","2"], ["C2","2"], ["C3","2"], ["C4","2"],
+                                   ["C6","2"], ["C7","2"], ["R2","2"], ["R3","2"]] }
+  ]
+}

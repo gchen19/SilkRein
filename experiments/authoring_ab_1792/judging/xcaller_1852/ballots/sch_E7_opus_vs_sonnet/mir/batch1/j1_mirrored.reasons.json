@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "RIGHT has long diagonal wires criss-crossing the sheet and running through parts, with the op-amp, filter and ADC parts scattered far from each other and many overlapping labels. LEFT keeps compact functional blocks (USB, power, MCU, flash, the op-amp channels, ADC) with short, orthogonal wiring.",
+ "b1_pair_02": "The two drawings look identical in layout, labels and wiring, and neither has a connectivity, legibility or organisation problem the other avoids.",
+ "b1_pair_03": "RIGHT has many overlapping labels (AIN_F labels colliding with C/R refs, BAT54S text over diodes, R18/R19/R20 refs and values jumbled with SDA/SCL/ALERT labels, C10 value overlapping) and scattered pull-ups away from the ADC, while LEFT is cleaner with a readable signal flow and the pull-ups placed on their bus lines.",
+ "b1_pair_04": "The two drawings look essentially identical: same placement, the same label overlaps in the crowded GPIO and USB areas, and the same organisation, with no meaningful difference in readability.",
+ "b1_pair_05": "LEFT has heavy overlap problems: vertical GPIO labels pile up in a column over the J3 wiring, the U4 ESD labels collide, and the R4/R5 area is a jumble. RIGHT has some minor crowding, but its labels run cleanly to J3, the regulator sits near the USB input, and the blocks flow more clearly.",
+ "b1_pair_06": "The two drawings are nearly identical. In RIGHT, the USB_CONN_DM and USB_CONN_DP labels at the USBLC6 protection chip run into each other and become illegible. LEFT keeps those labels separated and readable."
+}

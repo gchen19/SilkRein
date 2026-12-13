@@ -1,0 +1,236 @@
+name: Heavy
+
+# The test tiers the per-PR CI skips, on GitHub-hosted runners:
+#
+#   routing       Freerouting + bbox tests, with the pinned KRT     nightly
+#   slow          the slow tier (sch_gd selection sweeps, goldens)  nightly
+#   openems       openEMS FDTD solves (antennas, S-params)          nightly
+#   hosted-slow   per-PR-tier tests over 1 h each on a hosted box   nightly
+#   sch-gd-heavy  the multi-hour sch_gd rows (tests/_sch_gd_heavy)  weekly
+#
+# A hosted job stops at 6 h, so each lane is split into shards and parts that
+# run side by side. .github/ci_shards.py is the plan: it packs the slow,
+# openems and sch-gd-heavy lanes by measured time into as many jobs as keep
+# each one near 4 h, and the `plan` job checks that every test of a lane is in
+# exactly one job and that no job is estimated past 5 h before it hands the
+# matrix on. A single test that alone is over 5 h is listed in ci_shards.py's
+# OVER_CAP and runs nowhere here until it is made cheaper.
+#
+# Fold each night's junit into the table so the plan follows the runners:
+#   gh run download <run> -p 'junit-*' -D junit
+#   python ../.github/ci_shards.py durations junit/*/junit.xml   # from kicad_mcp/
+#
+# Never add a `self-hosted` runner here: on a public repo any fork's pull
+# request can run code on it.
+
+on:
+  schedule:
+    - cron: "23 7 * * *"    # nightly: routing, slow, openems, hosted-slow
+    - cron: "41 9 * * 0"    # weekly (Sunday): sch-gd-heavy
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: "lane to run"
+        type: choice
+        options: [all-nightly, routing, slow, openems, hosted-slow, sch-gd-heavy]
+        default: all-nightly
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heavy-${{ github.event.schedule || inputs.lane }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.12"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  SILKROUTE_NO_NICE: "1"
+
+jobs:
+  plan:
+    # A scheduled run only fires once the repository is public: a private
+    # repo pays for every minute of these lanes.
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      routing: ${{ steps.plan.outputs.routing }}
+      slow: ${{ steps.plan.outputs.slow }}
+      openems: ${{ steps.plan.outputs.openems }}
+      hosted-slow: ${{ steps.plan.outputs.hosted-slow }}
+      sch-gd-heavy: ${{ steps.plan.outputs.sch-gd-heavy }}
+    defaults:
+      run:
+        working-directory: kicad_mcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: kicad_mcp/pyproject.toml
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -e ".[dev,extract,lcsc,gerber]" pypdf pytest-xdist
+      - name: Pick the lanes, check each plan, emit its matrix
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          LANE: ${{ inputs.lane }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = schedule ]; then
+            [ "$SCHEDULE" = "41 9 * * 0" ] && lanes="sch-gd-heavy" || lanes="routing slow openems hosted-slow"
+          elif [ "$LANE" = all-nightly ]; then
+            lanes="routing slow openems hosted-slow"
+          else
+            lanes="$LANE"
+          fi
+          for lane in $lanes; do
+            .venv/bin/python ../.github/ci_shards.py gha "$lane" "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+          done
+
+  routing:
+    needs: plan
+    if: needs.plan.outputs.routing != ''
+    name: routing (${{ matrix.shard }} ${{ matrix.part }}/${{ matrix.parts }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.routing) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hosted-env
+        with:
+          freerouting: "true"
+      - uses: ./.github/actions/setup-krt
+      - name: KRT must be present on this lane
+        run: echo "KICAD_MCP_KRT_REQUIRED=1" >> "$GITHUB_ENV"
+      - name: Run
+        uses: ./.github/actions/run-shard
+        with:
+          lane: routing
+          shard: ${{ matrix.shard }}
+          part: ${{ matrix.part }}
+          dist: ${{ matrix.dist }}
+          workers: ${{ matrix.workers }}
+
+  slow:
+    needs: plan
+    if: needs.plan.outputs.slow != ''
+    name: slow (${{ matrix.shard }} ${{ matrix.part }}/${{ matrix.parts }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.slow) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hosted-env
+        with:
+          freerouting: "true"
+      - name: Run
+        uses: ./.github/actions/run-shard
+        with:
+          lane: slow
+          shard: ${{ matrix.shard }}
+          part: ${{ matrix.part }}
+          dist: ${{ matrix.dist }}
+          workers: ${{ matrix.workers }}
+          # Its longest tests run ~3 h here; a stack dump can kill the
+          # worker it reads, so it fires only on a real hang.
+          watchdog: "18000"
+
+  openems:
+    needs: plan
+    if: needs.plan.outputs.openems != ''
+    name: openems (${{ matrix.shard }} ${{ matrix.part }}/${{ matrix.parts }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.openems) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      # A missing solver must FAIL these tests, never skip them.
+      KICAD_MCP_OPENEMS_REQUIRED: "1"
+      KICAD_MCP_OPENEMS_SOLVER_REQUIRED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hosted-env
+        with:
+          openems: "true"
+      - name: Run
+        uses: ./.github/actions/run-shard
+        with:
+          lane: openems
+          shard: ${{ matrix.shard }}
+          part: ${{ matrix.part }}
+          dist: ${{ matrix.dist }}
+          workers: ${{ matrix.workers }}
+          watchdog: "18000"
+
+  hosted-slow:
+    # ci_shards.py's HOSTED_SLOW: the per-PR tier's tests that take over an
+    # hour on a hosted runner, one per job.
+    needs: plan
+    if: needs.plan.outputs.hosted-slow != ''
+    name: hosted-slow (${{ matrix.part }}/${{ matrix.parts }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.hosted-slow) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hosted-env
+        with:
+          freerouting: "true"
+      - name: Run
+        uses: ./.github/actions/run-shard
+        with:
+          lane: hosted-slow
+          shard: ${{ matrix.shard }}
+          part: ${{ matrix.part }}
+          dist: ${{ matrix.dist }}
+          workers: ${{ matrix.workers }}
+          watchdog: "18000"
+
+  sch-gd-heavy:
+    needs: plan
+    if: needs.plan.outputs.sch-gd-heavy != ''
+    name: sch-gd-heavy (${{ matrix.shard }} ${{ matrix.part }}/${{ matrix.parts }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.sch-gd-heavy) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hosted-env
+        with:
+          freerouting: "true"
+      - name: Run
+        uses: ./.github/actions/run-shard
+        with:
+          lane: sch-gd-heavy
+          shard: ${{ matrix.shard }}
+          part: ${{ matrix.part }}
+          dist: ${{ matrix.dist }}
+          workers: ${{ matrix.workers }}
+          watchdog: "18000"

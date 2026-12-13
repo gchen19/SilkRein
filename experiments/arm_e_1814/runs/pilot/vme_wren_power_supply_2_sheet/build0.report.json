@@ -1,0 +1,242 @@
+{
+ "sch": "build0/vme_wren_power_supply_2_sheet.kicad_sch",
+ "seconds": 357.7,
+ "parity": true,
+ "total": 23,
+ "matched": 23,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {
+  "pin_to_pin": 2
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "C160",
+    "owns_refs": [
+     "C160"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C161",
+    "owns_refs": [
+     "C161"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C231",
+    "owns_refs": [
+     "C231"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C288",
+    "owns_refs": [
+     "C288"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C290",
+    "owns_refs": [
+     "C290"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C291",
+    "owns_refs": [
+     "C291"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C292",
+    "owns_refs": [
+     "C292"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C295",
+    "owns_refs": [
+     "C295"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C309",
+    "owns_refs": [
+     "C309"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C310",
+    "owns_refs": [
+     "C310"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C311",
+    "owns_refs": [
+     "C311"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C312",
+    "owns_refs": [
+     "C312"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C313",
+    "owns_refs": [
+     "C313"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C314",
+    "owns_refs": [
+     "C314"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C315",
+    "owns_refs": [
+     "C315"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C316",
+    "owns_refs": [
+     "C316"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C317",
+    "owns_refs": [
+     "C317"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C332",
+    "owns_refs": [
+     "C332"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C333",
+    "owns_refs": [
+     "C333"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C334",
+    "owns_refs": [
+     "C334"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C335",
+    "owns_refs": [
+     "C335"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C336",
+    "owns_refs": [
+     "C336"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C337",
+    "owns_refs": [
+     "C337"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C338",
+    "owns_refs": [
+     "C338"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C339",
+    "owns_refs": [
+     "C339"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C347",
+    "owns_refs": [
+     "C347"
+    ],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [
+   "C120",
+   "C298",
+   "C299",
+   "C300",
+   "IC31",
+   "L15",
+   "L16",
+   "L17",
+   "L18",
+   "R213",
+   "R214",
+   "R215",
+   "R216",
+   "R217"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ }
+}

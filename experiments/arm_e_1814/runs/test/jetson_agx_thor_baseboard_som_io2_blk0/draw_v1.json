@@ -1,0 +1,21 @@
+{
+ "parts": {},
+ "draw": [
+  {"place": "Y1", "relative_to": "sheet", "side": "left", "rotation": 0},
+  {"place": "Y5", "relative_to": "Y1", "side": "below", "gap_mm": 25.4, "align": "pin:Y1.6=Y5.6", "rotation": 0},
+
+  {"anchor": "Y1.1", "override": true, "chain": [{"gap_mm": 6.35}, {"series": "R11"}]},
+  {"place": "C11", "relative_to": "R11", "side": "left", "gap_mm": 7.62, "rotation": 90},
+  {"anchor": "Y1.4", "override": true, "chain": [{"gap_mm": 6.35}, {"series": "R8"}, {"label": true}]},
+  {"anchor": "Y1.5", "override": true, "chain": [{"gap_mm": 6.35}, {"series": "R190"}, {"label": true}]},
+  {"place": "R193", "relative_to": "R190", "side": "below", "gap_mm": 7.62, "rotation": 90},
+  {"place": "R191", "relative_to": "R193", "side": "right", "gap_mm": 7.62, "rotation": 90},
+
+  {"anchor": "Y5.1", "override": true, "chain": [{"gap_mm": 6.35}, {"series": "R1"}]},
+  {"place": "C199", "relative_to": "R1", "side": "left", "gap_mm": 7.62, "rotation": 90},
+  {"anchor": "Y5.4", "override": true, "chain": [{"gap_mm": 6.35}, {"series": "R2"}, {"label": true}]},
+  {"anchor": "Y5.5", "override": true, "chain": [{"gap_mm": 6.35}, {"series": "R3"}, {"label": true}]},
+  {"place": "R5", "relative_to": "R3", "side": "below", "gap_mm": 7.62, "rotation": 90},
+  {"place": "R4", "relative_to": "R5", "side": "right", "gap_mm": 7.62, "rotation": 90}
+ ]
+}

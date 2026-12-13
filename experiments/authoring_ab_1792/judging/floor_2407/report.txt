@@ -1,0 +1,10 @@
+floor vs split: floor wins 0, ties 2, split wins 2 (of 4 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (4): panel false preferences 0; per judge j1 0
+- b1_pair_01 rp2040_min__mcu CONTROL: panel TIE [j1=TT]
+- b1_pair_02 rp2040_min__gpio_headers floor vs split: panel TIE [j1=TT] — The two drawings are effectively identical. Both share the same flaws: the GPIO15 and RUN labels overlap the connector pins and pin numbers,
+- b1_pair_03 rp2040_min__flash_debug floor vs split: panel split [j1=RR] — The flash sections are identical, so the debug/ui section decides it. In LEFT, the LED_STAT label sits on top of the SWCLK label, and the J2
+- b1_pair_04 rp2040_min__gpio_headers CONTROL: panel TIE [j1=TT]
+- b1_pair_05 rp2040_min__flash_debug CONTROL: panel TIE [j1=TT]
+- b1_pair_06 rp2040_min__usb_power CONTROL: panel TIE [j1=TT]
+- b1_pair_07 rp2040_min__mcu floor vs split: panel TIE [j1=TT] — Both drawings are effectively identical: the same decoupling-cap layout around the RP2040 and the same crystal wiring with its overlapping X
+- b1_pair_08 rp2040_min__usb_power floor vs split: panel split [j1=RR] — USB sections are identical, but LEFT's power block has a +3V3 symbol overlapping the VBUS label, ground symbols floating detached and upside

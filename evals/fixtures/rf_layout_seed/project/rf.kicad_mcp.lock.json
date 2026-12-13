@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "parts": {
+    "C10": {
+      "at_mm": [
+        127.0,
+        66.04
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "127.0000/66.0400/0.0"
+    },
+    "C11": {
+      "at_mm": [
+        139.7,
+        60.96
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "139.7000/60.9600/0.0"
+    },
+    "E1": {
+      "at_mm": [
+        111.76,
+        60.96
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "111.7600/60.9600/0.0"
+    },
+    "L1": {
+      "at_mm": [
+        101.6,
+        66.04
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "101.6000/66.0400/0.0"
+    }
+  }
+}

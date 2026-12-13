@@ -1,0 +1,197 @@
+diff --git a/py_router/kicad_parser.py b/py_router/kicad_parser.py
+index 11ac6b2d..ee20d3f1 100644
+--- a/py_router/kicad_parser.py
++++ b/py_router/kicad_parser.py
+@@ -3132,6 +3132,7 @@ def extract_footprints_and_pads(content: str, nets: Dict[int, Net],
+             pad_layers = []
+             if layers_section:
+                 pad_layers = re.findall(r'"([^"]+)"', layers_section.group(1))
++            pad_layers = _pth_flashed_layers(pad_type, pad_layers, pad_text)
+ 
+             # Extract net - try KiCad 9 format first, then KiCad 10
+             net_match = re.search(r'\(net\s+(\d+)\s+"([^"]*)"\)', pad_text)
+@@ -4235,6 +4236,35 @@ def extract_keepouts(content: str) -> List[dict]:
+     return keepouts
+ 
+ 
++#: ``(remove_unused_layers)`` -- bare (KiCad 7) or ``yes`` (KiCad 8+). ``no`` is not a match.
++_REMOVE_UNUSED_YES = re.compile(r'\(remove_unused_layers(?:\s+yes)?\s*\)')
++
++
++def _pth_flashed_layers(pad_type: str, pad_layers: list, pad_text: str) -> list:
++    """The copper a PLATED through-hole pad really occupies (SilkRoute #1756).
++
++    KiCad writes a PTH pad's copper as ``*.Cu`` or ``F&B.Cu`` interchangeably,
++    and for a PTH pad the token does not decide the inner layers --
++    ``remove_unused_layers`` does. With it off (the default), the pad is flashed
++    on EVERY copper layer its barrel crosses, whichever token was written.
++    Measured with kicad-cli DRC on a 4-layer toy: an In2.Cu track 0.6 mm from
++    a 0.85 mm ``F&B.Cu`` pad reports clearance ``actual 0.0750`` -- the distance
++    to the full pad on In2.Cu -- identically for ``*.Cu``; with
++    ``remove_unused_layers yes`` both report nothing.
++
++    ``expand_pad_layers`` (#722) correctly reads ``F&B.Cu`` as front+back, so
++    the fix belongs here, where the pad kind is known: rewrite the token to
++    ``*.Cu`` for a PTH pad that keeps its unused layers. Leaving it as F&B made
++    such a pad invisible on the inner layers, and the router ran a foreign-net
++    track straight through it (solar_charger J7: 5 shorting_items on In2.Cu).
++    SMD pads and ``remove_unused_layers yes`` pads keep their declaration.
++    """
++    if (pad_type == 'thru_hole' and 'F&B.Cu' in pad_layers
++            and not _REMOVE_UNUSED_YES.search(pad_text)):
++        return ['*.Cu' if name == 'F&B.Cu' else name for name in pad_layers]
++    return pad_layers
++
++
+ def parse_kicad_pcb(filepath: str, guide_layer: str = "User.1",
+                     keepout_layer: str = "User.2") -> PCBData:
+     """
+@@ -4542,7 +4572,15 @@ def build_pcb_data_from_board(board, guide_layer: str = "User.1",
+ 
+         # Check copper layers - use *.Cu wildcard if pad is on ALL copper layers
+         copper_on = [lname for lid, lname in copper_id_to_name.items() if layer_set.Contains(lid)]
+-        if len(copper_on) == len(copper_id_to_name):
++        # SilkRoute #1756, same rule as the text parser's _pth_flashed_layers:
++        # a PTH pad that keeps its unused layers is copper on every layer,
++        # whatever layer set it declares.
++        try:
++            _pth_all = (pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH
++                        and not pad.GetRemoveUnconnected())
++        except Exception:
++            _pth_all = False
++        if len(copper_on) == len(copper_id_to_name) or (_pth_all and copper_on):
+             layers.append('*.Cu')
+         elif copper_on:
+             layers.extend(copper_on)
+diff --git a/tests/test_pth_fb_pad_inner_copper.py b/tests/test_pth_fb_pad_inner_copper.py
+new file mode 100644
+index 00000000..1ee18d28
+--- /dev/null
++++ b/tests/test_pth_fb_pad_inner_copper.py
+@@ -0,0 +1,126 @@
++#!/usr/bin/env python3
++"""A plated through-hole pad declared ``F&B.Cu`` is copper on the INNER layers too
++(SilkRoute #1756).
++
++For a PTH pad KiCad writes ``*.Cu`` or ``F&B.Cu`` interchangeably; which inner
++layers it occupies is decided by ``remove_unused_layers``, not by the token. With
++it off (the default) the pad is flashed on every copper layer. kicad-cli DRC on
++the 4-layer toy below reports an In2.Cu track 0.6 mm from the 0.85 mm pad as
++``clearance ... actual 0.0750 mm`` -- the gap to the FULL pad on In2.Cu --
++identically for ``*.Cu`` and ``F&B.Cu``, and nothing for either when
++``remove_unused_layers yes``.
++
++``expand_pad_layers`` rightly reads the bare token ``F&B.Cu`` as front+back
++(#722 / test_pad_layer_expansion), so the parser now rewrites a PTH pad's token
++where it knows the pad kind. Before, J7 on SilkRoute's solar_charger was
++invisible on In2.Cu and the router ran +3V0 straight through it (5 shorts).
++
++    python3 tests/test_pth_fb_pad_inner_copper.py
++"""
++import os
++import sys
++import tempfile
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++sys.path.insert(0, ROOT)
++sys.path.insert(0, os.path.join(ROOT, 'py_router'))
++sys.path.insert(0, os.path.join(ROOT, 'py_tools'))
++os.environ.setdefault('KRT_NO_BANNER', '1')
++
++from kicad_parser import parse_kicad_pcb                       # noqa: E402
++from net_queries import expand_pad_layers                      # noqa: E402
++import check_drc                                               # noqa: E402
++
++FAILURES = []
++R4 = ['F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu']
++INNER = {'In1.Cu', 'In2.Cu'}
++
++
++def check(name, cond, detail=''):
++    print(f'  {"PASS" if cond else "FAIL"}  {name}'
++          + (f'\n        {detail}' if not cond and detail else ''))
++    if not cond:
++        FAILURES.append(name)
++
++
++def _board(kind='thru_hole', token='F&B.Cu', remove='(remove_unused_layers no)',
++           track_y=None):
++    """The J7 shape: a 1x02 1.00 mm header, 0.85 mm pads, 0.5 mm drills."""
++    drill = '(drill 0.5) ' if kind == 'thru_hole' else ''
++    track = ('' if track_y is None else
++             f'(segment (start 97 {track_y}) (end 103 {track_y}) (width 0.2) '
++             f'(layer "In2.Cu") (net 3))')
++    return f'''(kicad_pcb (version 20241229) (generator "pcbnew") (generator_version "9.0")
++ (general (thickness 1.6))
++ (layers (0 "F.Cu" signal) (4 "In1.Cu" signal) (6 "In2.Cu" signal) (2 "B.Cu" signal)
++  (1 "F.Mask" user) (3 "B.Mask" user) (25 "Edge.Cuts" user))
++ (setup (pad_to_mask_clearance 0))
++ (net 0 "") (net 1 "A") (net 2 "GND") (net 3 "P")
++ (footprint "t:J" (layer "F.Cu") (at 100 100 0)
++  (property "Reference" "J1" (at 0 -3 0) (layer "F.SilkS"))
++  (pad "1" {kind} rect (at 0 0) (size 0.85 0.85) {drill}(layers "{token}" "*.Mask") {remove} (net 1 "A"))
++  (pad "2" {kind} circle (at 0 -1) (size 0.85 0.85) {drill}(layers "{token}" "*.Mask") {remove} (net 2 "GND")))
++ {track}
++ (gr_rect (start 95 95) (end 105 105) (stroke (width 0.05) (type default)) (fill no) (layer "Edge.Cuts"))
++)
++'''
++
++
++def _pad1_layers(text):
++    with tempfile.TemporaryDirectory() as td:
++        path = os.path.join(td, 'b.kicad_pcb')
++        with open(path, 'w') as f:
++            f.write(text)
++        data = parse_kicad_pcb(path)
++    pads = [p for fp in data.footprints.values() for p in fp.pads
++            if p.pad_number == '1'] if isinstance(data.footprints, dict) else \
++           [p for fp in data.footprints for p in fp.pads if p.pad_number == '1']
++    assert len(pads) == 1, pads
++    return set(expand_pad_layers(list(pads[0].layers), list(R4)))
++
++
++def _drc_hits_pad(text):
++    with tempfile.TemporaryDirectory() as td:
++        path = os.path.join(td, 'b.kicad_pcb')
++        with open(path, 'w') as f:
++            f.write(text)
++        viol = check_drc.run_drc(path, clearance=0.2, quiet=True,
++                                 print_summary=False, check_sizes=False)
++    return [v for v in viol if 'A' in str(v.get('nets', v)) and 'P' in str(v.get('nets', v))]
++
++
++def main():
++    print('which copper a pad occupies, by kind and remove_unused_layers')
++    got = _pad1_layers(_board())
++    check('PTH F&B.Cu, keeps unused layers -> every layer', got == set(R4),
++          f'got {sorted(got)}')
++    got = _pad1_layers(_board(token='*.Cu'))
++    check('PTH *.Cu -> every layer (unchanged)', got == set(R4), f'got {sorted(got)}')
++    got = _pad1_layers(_board(remove='(remove_unused_layers yes)'))
++    check('PTH F&B.Cu, remove_unused_layers yes -> front+back', not (got & INNER),
++          f'got {sorted(got)}')
++    got = _pad1_layers(_board(remove='(remove_unused_layers)'))
++    check('bare (remove_unused_layers) token reads as yes', not (got & INNER),
++          f'got {sorted(got)}')
++    got = _pad1_layers(_board(kind='smd', remove=''))
++    check('an SMD pad declared F&B.Cu stays front+back', got == {'F.Cu', 'B.Cu'},
++          f'got {sorted(got)}')
++
++    print('the checker sees an In2.Cu track against the pad (kicad-cli parity)')
++    hits = _drc_hits_pad(_board(track_y=100.6))
++    check('In2.Cu track 0.6 mm off an F&B PTH pad is a clearance violation',
++          len(hits) >= 1, 'check_drc saw nothing; kicad-cli reports actual 0.0750 mm')
++    hits = _drc_hits_pad(_board(track_y=100.6, remove='(remove_unused_layers yes)'))
++    check('...and nothing once the pad drops its unused layers', hits == [],
++          f'got {hits}')
++
++    print()
++    if FAILURES:
++        print(f'FAIL: {len(FAILURES)} check(s): {", ".join(FAILURES)}')
++        return 1
++    print('OK')
++    return 0
++
++
++if __name__ == '__main__':
++    sys.exit(main())

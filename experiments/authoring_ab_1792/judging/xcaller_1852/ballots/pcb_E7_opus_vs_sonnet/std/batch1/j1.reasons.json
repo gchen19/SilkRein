@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "Both layouts appear identical in placement, routing and pours, with no meaningful difference between them.",
+ "b1_pair_02": "I could find no visible difference: the placement, routing, vias and silkscreen look the same on both sides, so neither layout is better on function, electrical quality or craft.",
+ "b1_pair_03": "The two layouts look identical: same placement, routing, vias and pours, with no meaningful difference visible in manufacturability, electrical quality or craft.",
+ "b1_pair_04": "LEFT is more compact and orderly. The USB connector, crystal and decoupling caps sit close to the MCU, and the connectors are on the board edges. RIGHT sprawls over a larger board, with long diagonal cross-board tracks, a long USB-to-MCU route and an inset analog connector.",
+ "b1_pair_05": "LEFT is a compact, orderly layout with the USB connector and headers on the board edges and the support parts clustered around the RP2040. RIGHT sprawls over a much larger board with long diagonal tracks, an odd thick stub near C6, and overlapping silkscreen.",
+ "b1_pair_06": "RIGHT has an orderly, spread-out placement with wide power traces and regulator caps tight to U3. LEFT crams parts together with overlapping silkscreen, possibly conflicting footprints, and long tangled routing."
+}

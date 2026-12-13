@@ -1,0 +1,22 @@
+{
+ "decision": "posed",
+ "claimed": [],
+ "netlist_ok": true,
+ "place": {
+  "U2": {
+   "relative_to": "U1",
+   "side": "right",
+   "gap_mm": 7.62,
+   "align": [
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "U2",
+     "1"
+    ]
+   ]
+  }
+ }
+}

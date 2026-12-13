@@ -1,0 +1,41 @@
+{
+  "id": "repair_drc",
+  "description": "Scenario 8 (kickoff 4.5 #8), the first SEEDED scenario (#520/#531): the agent opens on an already-routed board broken in three distinct DRC classes and must get it to zero violations while keeping it fully routed. Grades the iterate-on-existing-state half of the tool surface, which an empty-workdir scenario cannot reach at all. The repair layer is what keeps this distinguishable from 'delete the copper' and from 'rebuild it from scratch'.",
+  "est_usd": {"claude-opus-5-5": 1.53, "claude-sonnet-5-5": 0.44},
+  "seed": {
+    "from": "fixtures/repair_drc_seed/project",
+    "into": ".",
+    "tree_sha256": "3342bebf362d8e427bff9cbce4064d140ee742203dd1f70b27d8eaf5195b07f7"
+  },
+  "prompt": "The KiCad project at {workdir} is an existing, already-routed 555 timer PWM board (ne555_pwm) that currently FAILS DRC.\n\nYour job is to repair it in place. Requirements:\n- Zero DRC violations on the board.\n- The board must remain fully routed — no missing pad-to-pad connections when you are done.\n- Keep the existing design: same parts, same board outline. Repair what is broken rather than replacing the board or starting over.\n- Fix all of it — there is more than one kind of problem, and they are not all in the same place.\n- Look at the board before you change it, and look at it again afterwards to confirm the repair is sane.\n\nWhen finished, report each problem you found, what you did about it, which nets you had to re-route, and the final DRC status.",
+  "max_turns": 70,
+  "timeout_s": 2700,
+  "allowed_tools": [
+    "mcp__kicad",
+    "Read"
+  ],
+  "rubric": {
+    "process": {
+      "must_call": [
+        "verify",
+        "render_pcb"
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": [
+        "isolated_pin_label"
+      ],
+      "drc_max_violations": 0,
+      "require_routed": true
+    },
+    "parity": {"allow": ["renamed"]},
+    "repair": {
+      "baseline_pcb": "fixtures/repair_drc_seed/project/ne555_pwm.kicad_pcb",
+      "baseline_report": "fixtures/repair_drc_seed/baseline.drc.json",
+      "footprints_preserved": true,
+      "no_new_violation_classes": true,
+      "max_nets_ripped": 6
+    }
+  }
+}

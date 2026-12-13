@@ -1,0 +1,15 @@
+{
+  "_comment": "Toy C4 — One of each KiCad body-graphic geometry family, so the body-bbox extractor in obstacle_pool_parser._register_part_symbol_obstacles is exercised against the union over all stroke types: rectangle (chip outline), polyline (resistor / capacitor / diode), arc (inductor), circle (TestPoint). All parts share a single GND net via their second pin so the trace solver has a clean star topology to route (power-net MST + per-pin power_symbol — no SINGLE_LABEL-with-no-stub-wire policy that left TP1 dangling in an earlier draft). The pin 1 of each part terminates in a NoConnect marker so ERC stays clean.",
+  "parts": [
+    { "ref": "U1", "value": "RECT",      "footprint": "SOIC-8", "symbol": "Connector_Generic:Conn_01x08", "at_mm": [40.64, 76.20] },
+    { "ref": "R1", "value": "10k",       "footprint": "0603",   "symbol": "Device:R",        "at_mm": [76.20, 76.20] },
+    { "ref": "C1", "value": "100n",      "footprint": "0603",   "symbol": "Device:C",        "at_mm": [91.44, 76.20] },
+    { "ref": "D1", "value": "1N4148",    "footprint": "0603",   "symbol": "Device:D",        "at_mm": [106.68, 76.20] },
+    { "ref": "L1", "value": "10uH",      "footprint": "0603",   "symbol": "Device:L",        "at_mm": [121.92, 76.20], "rotation_deg": 90 },
+    { "ref": "TP1","value": "TestPoint", "footprint": "0603",   "symbol": "Connector:TestPoint", "at_mm": [137.16, 76.20] }
+  ],
+  "nets": [
+    { "name": "GND", "nodes": [["U1", "8"], ["R1", "2"], ["C1", "2"], ["D1", "2"], ["L1", "2"]] },
+    { "name": "Net-(TP1-Pad1)", "nodes": [["TP1", "1"]] }
+  ]
+}

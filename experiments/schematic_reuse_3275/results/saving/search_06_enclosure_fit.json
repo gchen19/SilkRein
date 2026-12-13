@@ -1,0 +1,37 @@
+{
+ "run": "panel_fixes_rerun_3209/tail/runs/20261205T013904Z/enclosure_fit.t0/enclosure_fit/20261205_014421Z_claude-opus-5-5_af7c36b04_sp181_t9",
+ "scenario": "enclosure_fit",
+ "arm": "search",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 34.8,
+   "eval_ok": true,
+   "eval_passes": 17,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 17,
+   "cpu_s": 49.6,
+   "wall_s": 49.7,
+   "load": 8.5
+  },
+  {
+   "n": 1,
+   "eval_s": 35.0,
+   "eval_ok": true,
+   "eval_passes": 17,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 17,
+   "cpu_s": 42.5,
+   "wall_s": 42.5,
+   "load": 8.3
+  }
+ ]
+}

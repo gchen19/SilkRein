@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "RIGHT is a compact, orderly layout with connectors on the board edges, crystal and decoupling tight to the RP2040, and short direct routes; LEFT sprawls across a huge board with very long diagonal criss-crossing tracks (including the USB path from the far corner), inboard connectors and poor use of area, despite fewer vias.",
+ "b1_pair_02": "LEFT is more compact with both connectors on the board edge and the regulator's input/output caps tight to U3, whereas RIGHT scatters parts, pushes the AMS1117 and its caps far from everything with long power runs, and has an odd white region/unclear copper near J2 plus many long diagonal traces.",
+ "b1_pair_03": "RIGHT puts the USB-C connector, headers and SWD on board edges with ESD/regulator/decoupling parts grouped near their ICs and cleaner routing, whereas LEFT buries the USB-C receptacle mid-board, has cluttered overlapping silkscreen and long sprawling traces.",
+ "b1_pair_04": "Both layouts appear to be the identical placement and routing with no discernible differences in connectivity, decoupling, or trace quality.",
+ "b1_pair_05": "Both layouts show identical component placement and essentially identical routing (same vias, same trace paths, same connector positions), with no visible difference in manufacturability, electrical quality, or craft.",
+ "b1_pair_06": "The two layouts appear identical in placement, routing, pours and silkscreen with no discernible difference in function, electrical quality or craft."
+}

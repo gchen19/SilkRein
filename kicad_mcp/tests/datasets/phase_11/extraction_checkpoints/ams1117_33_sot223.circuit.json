@@ -1,0 +1,101 @@
+{
+  "spec": {
+    "part_number": "AMS1117-3.3",
+    "topology": "ldo_fixed",
+    "primary_part": "U1",
+    "application_variant": "fixed_3.3V",
+    "parts": [
+      {
+        "ref": "U1",
+        "type": "AMS1117-3.3",
+        "role": "regulator",
+        "value": null
+      },
+      {
+        "ref": "C1",
+        "type": "capacitor",
+        "role": "input_decoupling",
+        "value": "10uF"
+      },
+      {
+        "ref": "C2",
+        "type": "capacitor",
+        "role": "output_bulk",
+        "value": "22uF"
+      }
+    ],
+    "nets": [
+      {
+        "name": "VIN",
+        "nodes": [
+          [
+            "U1",
+            "VIN"
+          ],
+          [
+            "C1",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "VOUT",
+        "nodes": [
+          [
+            "U1",
+            "VOUT"
+          ],
+          [
+            "C2",
+            "1"
+          ]
+        ],
+        "confidence": "high"
+      },
+      {
+        "name": "GND",
+        "nodes": [
+          [
+            "U1",
+            "GND/ADJ"
+          ],
+          [
+            "C1",
+            "2"
+          ],
+          [
+            "C2",
+            "2"
+          ]
+        ],
+        "confidence": "high"
+      }
+    ],
+    "recommended_values": {
+      "C1": "10uF",
+      "C2": "22uF"
+    },
+    "design_dependent_values": [],
+    "io_ports": [
+      "VIN",
+      "VOUT",
+      "GND"
+    ],
+    "source_pages": [
+      1
+    ],
+    "draft": true,
+    "draft_notice": "agent draft, review before fab",
+    "notes": "Page 1 datasheet excerpt does not include a drawn typical-application figure with component values; circuit inferred from standard fixed-output LDO usage (Cin, Cout). Capacitor values are typical recommendations and should be verified against the full datasheet's application section."
+  },
+  "meta": {
+    "input_tokens": 2854,
+    "output_tokens": 576,
+    "cache_read_tokens": 0,
+    "wall_seconds": 38.996637573931366,
+    "sliced_pages": [
+      1
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "The layouts are essentially identical in placement and routing; the only visible difference is the bottom-copper track near the USB/BOOTSEL corner, which LEFT routes with a hard 90\u00b0 jog while RIGHT uses a 45\u00b0 corner, a marginal craft edge for RIGHT.",
+ "b1_pair_02": "RIGHT moves decoupling cap C15 away from the RP2040 to an isolated spot with a long bottom-layer trace and extra vias, degrading decoupling; LEFT keeps it tight to the IC with otherwise identical routing.",
+ "b1_pair_03": "The two layouts appear identical in placement, routing on both copper layers, via count and silkscreen; no meaningful difference is discernible.",
+ "b1_pair_04": "Both layouts appear identical in placement, routing on F.Cu and B.Cu, via count and pour, with no discernible functional or craft difference.",
+ "b1_pair_05": "The two layouts appear identical in placement, top and bottom routing, and via usage, with no discernible difference in function, electrical quality, or craft.",
+ "b1_pair_06": "Both layouts appear essentially identical in placement and routing on every layer (same part positions, same F.Cu and B.Cu tracks and vias), with no discernible functional or quality difference.",
+ "b1_pair_07": "Both layouts appear identical in placement, top/bottom routing, vias and pours; no discernible functional or quality difference.",
+ "b1_pair_08": "Placement and tracks are identical, but LEFT has a bottom ground pour that connects the stray GND vias (e.g. near RUN and under the USB area) which sit floating with no trace in RIGHT, so RIGHT appears to have unrouted ground connections and no solid return path."
+}

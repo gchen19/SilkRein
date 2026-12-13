@@ -1,0 +1,23 @@
+{
+  "_comment": "Series voltage reference + bypass (comparator_reference_bias.md motif #7, DEFER/should-already-work regression fixture). U1 is a real Reference_Voltage:ADR420ARMZ 3-pin series reference (2=VIN power_in, 4=GND power_in, 6=OUT output; pins 1/3/7/8=NC, 5=TRIM unused). Cin is the input bypass on the VIN rail, Cout the output bypass on VOUT; Rload is a small consumer tapping VOUT. Electrically and visually a 3-pin LDO/regulator: the catalog predicts the EXISTING regulator-cluster placement + decoupler primitive already draw it idiomatically (VIN up, GND down, bypass caps snapped to power pins) with NO new emit path. This fixture is a regression guard that the existing path keeps handling series references cleanly.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "U1", "value": "ADR420", "symbol": "Reference_Voltage:ADR420ARMZ",
+      "footprint": "Package_SO:MSOP-8_3x3mm_P0.65mm", "subsystem": "main", "sheet": "main",
+      "at_mm": [100.0, 100.0], "role": "power_mgmt", "purpose": "series voltage reference, VIN->VOUT" },
+    { "ref": "Cin", "value": "1uF", "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric", "subsystem": "main", "sheet": "main",
+      "at_mm": [88.0, 100.0], "purpose": "series reference input bypass cap" },
+    { "ref": "Cout", "value": "1uF", "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric", "subsystem": "main", "sheet": "main",
+      "at_mm": [115.0, 100.0], "purpose": "series reference output bypass cap" },
+    { "ref": "Rload", "value": "10k", "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0402_1005Metric", "subsystem": "main", "sheet": "main",
+      "at_mm": [125.0, 105.0], "purpose": "small consumer load on VOUT" }
+  ],
+  "nets": [
+    { "name": "+5V",  "nodes": [["U1", "2"], ["Cin", "1"]] },
+    { "name": "VOUT", "nodes": [["U1", "6"], ["Cout", "1"], ["Rload", "1"]] },
+    { "name": "GND",  "nodes": [["U1", "4"], ["Cin", "2"], ["Cout", "2"], ["Rload", "2"]] }
+  ]
+}

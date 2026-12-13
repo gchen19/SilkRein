@@ -1,0 +1,1155 @@
+{
+ "schema": "kicad_mcp.ifa_result/1",
+ "pcb": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/lora_ifa.kicad_pcb",
+ "pcb_sha256": "b01fbac2f66786090e2e93a8ce043f7382f14dbb5f30e872af102dae5c6b3511",
+ "recorded_at": "2026-10-27T00:14:08.128830+00:00",
+ "result": {
+  "ok": true,
+  "converged": false,
+  "iterations": 5,
+  "solves": 5,
+  "tap_iterations": 2,
+  "stop_reason": "tap step is below 0.001 of the arm \u2014 the tap has converged and the match is what it is",
+  "mesh_limited": false,
+  "history": [
+   {
+    "iter": 0,
+    "arm_mm": 62.1477,
+    "feed_frac": 0.25,
+    "f_res_hz": 966240000.0,
+    "detuning_pct": 5.6,
+    "s11_at_f0_db": -5.68,
+    "s11_min_db": -6.91,
+    "r_at_res_ohm": 19.116,
+    "bw_10db_hz": 0.0,
+    "f_res_from": "s11_minimum",
+    "feed_arc_mm": 9.536925,
+    "feed_connected": true,
+    "resonance_in_window": true,
+    "passive_ok": true,
+    "track_hz": null,
+    "tracked": false,
+    "candidates": [
+     {
+      "f_hz": 838144230.5479572,
+      "r_ohm": 7.246,
+      "kind": "im_z_series_crossing"
+     },
+     {
+      "f_hz": 966240000.0,
+      "kind": "s11_minimum",
+      "s11_db": -6.91,
+      "prominence_db": 4.89,
+      "r_ohm": 19.116,
+      "x_ohm": 5.06,
+      "x_slope": "-"
+     }
+    ],
+    "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t0_i0"
+   },
+   {
+    "iter": 1,
+    "arm_mm": 65.7261,
+    "feed_frac": 0.25,
+    "f_res_hz": 922320000.0,
+    "detuning_pct": 0.8,
+    "s11_at_f0_db": -8.93,
+    "s11_min_db": -9.0,
+    "r_at_res_ohm": 23.89,
+    "bw_10db_hz": 0.0,
+    "f_res_from": "s11_minimum",
+    "feed_arc_mm": 9.5369,
+    "feed_connected": true,
+    "resonance_in_window": true,
+    "passive_ok": true,
+    "track_hz": 914999999.9999999,
+    "tracked": true,
+    "candidates": [
+     {
+      "f_hz": 808662934.7780406,
+      "r_ohm": 7.934,
+      "kind": "im_z_series_crossing"
+     },
+     {
+      "f_hz": 922320000.0,
+      "kind": "s11_minimum",
+      "s11_db": -9.0,
+      "prominence_db": 7.42,
+      "r_ohm": 23.89,
+      "x_ohm": 2.661,
+      "x_slope": "-"
+     },
+     {
+      "f_hz": 975373031.5566223,
+      "r_ohm": 19.153,
+      "kind": "im_z_series_crossing"
+     }
+    ],
+    "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t0_i1"
+   },
+   {
+    "iter": 2,
+    "arm_mm": 65.7261,
+    "feed_frac": 0.15871,
+    "f_res_hz": 896700000.0,
+    "detuning_pct": -2.0,
+    "s11_at_f0_db": -7.25,
+    "s11_min_db": -7.64,
+    "r_at_res_ohm": 20.668,
+    "bw_10db_hz": 0.0,
+    "f_res_from": "s11_minimum",
+    "feed_arc_mm": 10.4314,
+    "feed_connected": true,
+    "resonance_in_window": true,
+    "passive_ok": true,
+    "track_hz": null,
+    "tracked": false,
+    "candidates": [
+     {
+      "f_hz": 816043469.3639297,
+      "r_ohm": 9.327,
+      "kind": "im_z_series_crossing"
+     },
+     {
+      "f_hz": 896700000.0,
+      "kind": "s11_minimum",
+      "s11_db": -7.64,
+      "prominence_db": 6.72,
+      "r_ohm": 20.668,
+      "x_ohm": -0.605,
+      "x_slope": "-"
+     },
+     {
+      "f_hz": 994681202.4436815,
+      "r_ohm": 11.274,
+      "kind": "im_z_series_crossing"
+     }
+    ],
+    "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t1_i0"
+   },
+   {
+    "iter": 3,
+    "arm_mm": 64.3765,
+    "feed_frac": 0.15871,
+    "f_res_hz": 944280000.0,
+    "detuning_pct": 3.2,
+    "s11_at_f0_db": -7.04,
+    "s11_min_db": -7.62,
+    "r_at_res_ohm": 20.7,
+    "bw_10db_hz": 0.0,
+    "f_res_from": "s11_minimum",
+    "feed_arc_mm": 10.094125,
+    "feed_connected": true,
+    "resonance_in_window": true,
+    "passive_ok": true,
+    "track_hz": 915000000.0,
+    "tracked": true,
+    "candidates": [
+     {
+      "f_hz": 830102076.7901708,
+      "r_ohm": 8.043,
+      "kind": "im_z_series_crossing"
+     },
+     {
+      "f_hz": 944280000.0,
+      "kind": "s11_minimum",
+      "s11_db": -7.62,
+      "prominence_db": 5.85,
+      "r_ohm": 20.7,
+      "x_ohm": 2.587,
+      "x_slope": "-"
+     }
+    ],
+    "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t1_i1"
+   },
+   {
+    "iter": 4,
+    "arm_mm": 65.1955,
+    "feed_frac": 0.15871,
+    "f_res_hz": 929640000.0,
+    "detuning_pct": 1.6,
+    "s11_at_f0_db": -9.01,
+    "s11_min_db": -9.29,
+    "r_at_res_ohm": 24.744,
+    "bw_10db_hz": 0.0,
+    "f_res_from": "s11_minimum",
+    "feed_arc_mm": 10.0941,
+    "feed_connected": true,
+    "resonance_in_window": true,
+    "passive_ok": true,
+    "track_hz": 915000000.0,
+    "tracked": true,
+    "candidates": [
+     {
+      "f_hz": 802754436.4663635,
+      "r_ohm": 7.201,
+      "kind": "im_z_series_crossing"
+     },
+     {
+      "f_hz": 929640000.0,
+      "kind": "s11_minimum",
+      "s11_db": -9.29,
+      "prominence_db": 7.58,
+      "r_ohm": 24.744,
+      "x_ohm": 4.835,
+      "x_slope": "-"
+     }
+    ],
+    "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t1_i2"
+   }
+  ],
+  "tap_steps": [
+   {
+    "tap_iter": 0,
+    "feed_frac": 0.25,
+    "arm_mm": 65.7261,
+    "next_feed_frac": 0.15871,
+    "r_ref_ohm": 241.82,
+    "r_ceiling_ohm": 189.52,
+    "saturated": false,
+    "clamped": false,
+    "step_capped": false,
+    "r_predicted_ohm": 9.83,
+    "detail": "tap 0.25 -> 0.3691 to lift R 23.89 -> 50.0 ohm (aiming 50, R_ref = 241.8 ohm) \u2014 LIMB-BOUNDED (#1094): the wanted arc 24.26 mm leaves the reachable segment [0.00, 10.43] mm; clamped to its edge at 10.43 mm",
+    "limb_bounded": true,
+    "segment_arc_mm": [
+     0.0,
+     10.4315
+    ],
+    "r_measured_ohm": 24.744,
+    "law_ratio": 2.52
+   },
+   {
+    "tap_iter": 1,
+    "feed_frac": 0.15871,
+    "arm_mm": 65.1955,
+    "next_feed_frac": 0.15797,
+    "r_ref_ohm": 610.72,
+    "r_ceiling_ohm": 477.8,
+    "saturated": false,
+    "clamped": false,
+    "step_capped": false,
+    "r_predicted_ohm": 24.52,
+    "detail": "tap 0.1587 -> 0.2272 to lift R 24.74 -> 50.0 ohm (aiming 50, R_ref = 610.7 ohm) \u2014 LIMB-BOUNDED (#1094): the wanted arc 14.82 mm leaves the reachable segment [0.00, 10.30] mm; clamped to its edge at 10.30 mm",
+    "limb_bounded": true,
+    "segment_arc_mm": [
+     0.0,
+     10.2988
+    ]
+   }
+  ],
+  "arm_steps": [
+   {
+    "arm_mm": 65.7260832,
+    "how": "quarter-wave law",
+    "clamped_short": false,
+    "m": 1.0,
+    "hidden_mm": 13.248,
+    "bracket": [
+     62.1477,
+     null
+    ],
+    "bisected": false,
+    "step_capped": false,
+    "f_predicted_hz": 914999999.9999999,
+    "detail": "arm 62.148 -> 65.726 mm on f_res 966.2 -> 915.0 MHz via quarter-wave law (m=1.000, hiding 13.25 mm of limb copper, bracket=[62.1477, None])",
+    "f_measured_hz": 922320000.0,
+    "law_ratio": 1.008
+   },
+   {
+    "arm_mm": 64.376538,
+    "how": "quarter-wave law",
+    "clamped_short": false,
+    "m": 1.0,
+    "hidden_mm": 13.248,
+    "bracket": [
+     null,
+     65.7261
+    ],
+    "bisected": false,
+    "step_capped": false,
+    "f_predicted_hz": 915000000.0,
+    "detail": "arm 65.726 -> 64.377 mm on f_res 896.7 -> 915.0 MHz via quarter-wave law (m=1.000, hiding 13.25 mm of limb copper, bracket=[None, 65.7261])",
+    "f_measured_hz": 944280000.0,
+    "law_ratio": 1.032
+   },
+   {
+    "arm_mm": 65.19548552352924,
+    "how": "exponent fitted over 2 points",
+    "clamped_short": false,
+    "m": 2.5591,
+    "hidden_mm": 13.248,
+    "bracket": [
+     64.3765,
+     65.7261
+    ],
+    "bisected": false,
+    "step_capped": false,
+    "f_predicted_hz": 915000000.0,
+    "detail": "arm 64.376 -> 65.195 mm on f_res 944.3 -> 915.0 MHz via exponent fitted over 2 points (m=2.559, hiding 13.25 mm of limb copper, bracket=[64.3765, 65.7261])",
+    "f_measured_hz": 929640000.0,
+    "law_ratio": 1.016
+   },
+   {
+    "arm_mm": 65.63129859005227,
+    "how": "exponent fitted over 3 points",
+    "clamped_short": false,
+    "m": 2.4464,
+    "hidden_mm": 13.248,
+    "bracket": [
+     65.1955,
+     65.7261
+    ],
+    "bisected": false,
+    "step_capped": false,
+    "f_predicted_hz": 915000000.0,
+    "detail": "arm 65.195 -> 65.631 mm on f_res 929.6 -> 915.0 MHz via exponent fitted over 3 points (m=2.446, hiding 13.25 mm of limb copper, bracket=[65.1955, 65.7261])"
+   }
+  ],
+  "scaling_law": {
+   "ok": true,
+   "n_points": 5,
+   "dropped_points": 0,
+   "product_spread_pct": 3.131,
+   "mean_product_mm_hz": 61833470694.0,
+   "meander_hidden_mm": 13.248,
+   "detail": "f_res x (L_eff+H) varies 3.13 % across 5 solves (quarter-wave law: constant; <= 5 % is the bar); L_eff discounts 13.25 mm of limb copper (eta=0.448)"
+  },
+  "tap_law": {
+   "ok": false,
+   "n_points": 5,
+   "r_ref_ohm": 578.15,
+   "r_ref_spread_pct": 33.41,
+   "match_window_ohm": [
+    25.97,
+    96.25
+   ],
+   "tap_can_reach_the_window": true,
+   "detail": "R_ref = R_in / sin^2(pi/2 . l/(L+H)) varies 33.4 % across 5 solves (tapped-resonator law: constant; <= 25 % is the bar, looser than the arm's 5 % because R is read at a fallback-detected resonance until the antenna matches). Mean R_ref = 578.2 ohm is the ceiling the tap can reach; the -10 dB window is 26.0-96.2 ohm"
+  },
+  "dims": {
+   "arm_mm": 65.1955,
+   "arm_min_mm": 34.8491,
+   "arm_max_mm": 66.9105,
+   "height_mm": 15.0,
+   "feed_offset_mm": 10.0941,
+   "trace_width_mm": 0.6,
+   "quarter_wave_mm": 81.9105,
+   "eps_eff_bracket": [
+    1.0,
+    2.7
+   ],
+   "total_length_mm": 80.1955
+  },
+  "best": {
+   "ok": true,
+   "control": {
+    "passed": false,
+    "checks": [
+     {
+      "name": "no_dropped_primitives",
+      "pass": true,
+      "detail": "engine kept every primitive"
+     },
+     {
+      "name": "feed_and_short_touch_the_radiator",
+      "pass": true,
+      "detail": "feed tap touches the arm: True, short touches the arm: True \u2014 a disconnected radiator still returns a plausible Zin through the tap's stray capacitance, so this check leads for the same reason no_dropped_primitives does (#991)"
+     },
+     {
+      "name": "matched_at_f0",
+      "pass": false,
+      "detail": "|S11| at f0 = -9.01 dB (#583 slice B bar: <= -10 dB, i.e. <= 10 % of offered power reflected)"
+     },
+     {
+      "name": "arm_within_synthesis_bracket",
+      "pass": true,
+      "detail": "arm 65.20 mm vs bracket [48.10, 80.16] \u2014 outside means the quarter-wave model is wrong, not that the antenna is (bracket widened by the 13.25 mm of limb copper this fold hides)"
+     },
+     {
+      "name": "directivity_physical_for_a_finite_counterpoise",
+      "pass": true,
+      "detail": "2.43 dBi (must beat isotropic; cannot reach the 5.15 dBi of a monopole over an INFINITE plane)"
+     },
+     {
+      "name": "radiation_efficiency_high_on_lossless_substrate",
+      "pass": true,
+      "detail": "eta_rad = 0.91096 (PEC on a LOSSLESS substrate \u2014 excludes laminate loss, which on FR4 is not small; see #593)"
+     },
+     {
+      "name": "counterpoise_as_declared",
+      "pass": true,
+      "detail": "ground plane 60.000 x 90.000 mm on a 60.000 mm board edge, declared gnd_width_mm=60"
+     }
+    ]
+   },
+   "dims": {
+    "arm_mm": 65.1955,
+    "arm_min_mm": 34.8491,
+    "arm_max_mm": 66.9105,
+    "height_mm": 15.0,
+    "feed_offset_mm": 10.0941,
+    "trace_width_mm": 0.6,
+    "quarter_wave_mm": 81.9105,
+    "eps_eff_bracket": [
+     1.0,
+     2.7
+    ],
+    "total_length_mm": 80.1955
+   },
+   "layout": {
+    "board_l_mm": 60.0,
+    "board_w_mm": 118.3,
+    "y_gnd_mm": 90.0,
+    "y_arm_mm": 105.0,
+    "x_short_mm": 1.3,
+    "x_feed_mm": 11.3941,
+    "feed_width_mm": 1.452761,
+    "arm_rects": [
+     [
+      1.0,
+      104.7,
+      11.898875,
+      105.3
+     ],
+     [
+      11.298875,
+      104.7,
+      11.898875,
+      117.3
+     ],
+     [
+      11.298875,
+      116.7,
+      32.496625,
+      117.3
+     ],
+     [
+      31.896625,
+      104.7,
+      32.496625,
+      117.3
+     ],
+     [
+      31.896625,
+      104.7,
+      42.7955,
+      105.3
+     ]
+    ],
+    "arm": [
+     1.0,
+     104.7,
+     42.7955,
+     117.3
+    ],
+    "arm_span_mm": 41.1955,
+    "feed_arc_mm": 10.0941,
+    "feed_arc_requested_mm": 10.0941,
+    "feed_tap_moved_mm": 0.0,
+    "meander": {
+     "n_limbs": 2,
+     "amplitude_mm": 12.0,
+     "span_mm": 41.1955,
+     "pitch_mm": 20.5977,
+     "gap_mm": 19.9977,
+     "unfolded_mm": 65.1955,
+     "compression": 0.6319
+    },
+    "short": [
+     1.0,
+     89.4,
+     1.6,
+     105.3
+    ],
+    "feed_ms": [
+     10.66772,
+     45.0,
+     12.12048,
+     90.0
+    ],
+    "feed_tap": [
+     11.0941,
+     90.0,
+     11.6941,
+     105.3
+    ],
+    "short_via": [
+     1.0,
+     89.4,
+     1.6,
+     90.0
+    ],
+    "ground": [
+     0.0,
+     0.0,
+     60.0,
+     90.0
+    ],
+    "port_at": [
+     11.3941,
+     45.0
+    ]
+   },
+   "connectivity": {
+    "feed": true,
+    "short": true,
+    "tap_moved_mm": 0.0
+   },
+   "resonance": {
+    "f_res_hz": 929640000.0,
+    "f_res_from": "s11_minimum",
+    "mode": "series",
+    "r_at_res_ohm": 24.744,
+    "crossings": [
+     {
+      "f_hz": 802754436.4663635,
+      "r_ohm": 7.201,
+      "kind": "series"
+     }
+    ],
+    "candidates": [
+     {
+      "f_hz": 802754436.4663635,
+      "r_ohm": 7.201,
+      "kind": "im_z_series_crossing"
+     },
+     {
+      "f_hz": 929640000.0,
+      "kind": "s11_minimum",
+      "s11_db": -9.29,
+      "prominence_db": 7.58,
+      "r_ohm": 24.744,
+      "x_ohm": 4.835,
+      "x_slope": "-"
+     }
+    ],
+    "tracked": true,
+    "track_hz": 915000000.0,
+    "resonance_in_window": true,
+    "search_window_hz": [
+     549000000.0,
+     1281000000.0
+    ],
+    "s11_max_db": -0.597,
+    "passive_ok": true,
+    "s11_min_db": -9.29,
+    "f_s11_min_hz": 929640000.0,
+    "s11_min_at_band_edge": false,
+    "bw_10db_hz": 0.0,
+    "band_10db_hz": null,
+    "bw_clipped_by_window": false,
+    "s11_at_f0_db": -9.01,
+    "detuning_pct": 1.6,
+    "z_at_f0_ohm": [
+     24.38,
+     6.66
+    ]
+   },
+   "metrics": {
+    "freq_hz": 915000000.0,
+    "directivity_dbi": 2.434,
+    "directivity_lin": 1.75148,
+    "radiated_power_w": 1.325943009068221e-25,
+    "radiation_efficiency": 0.91096,
+    "mismatch_efficiency": 0.87433,
+    "realized_gain_dbi": 1.446,
+    "peak_theta_deg": 140.0,
+    "peak_phi_deg": 0.0,
+    "front_to_back_db": 1.41,
+    "lossless_substrate": false,
+    "pec_conductor": false
+   },
+   "e_plane": {
+    "phi_deg": 0.0,
+    "theta_deg": [
+     0.0,
+     2.0,
+     4.0,
+     6.0,
+     8.0,
+     10.0,
+     12.0,
+     14.0,
+     16.0,
+     18.0,
+     20.0,
+     22.0,
+     24.0,
+     26.0,
+     28.0,
+     30.0,
+     32.0,
+     34.0,
+     36.0,
+     38.0,
+     40.0,
+     42.0,
+     44.0,
+     46.0,
+     48.0,
+     50.0,
+     52.0,
+     54.0,
+     56.0,
+     58.0,
+     60.0,
+     62.0,
+     64.0,
+     66.0,
+     68.0,
+     70.0,
+     72.0,
+     74.0,
+     76.0,
+     78.0,
+     80.0,
+     82.0,
+     84.0,
+     86.0,
+     88.0,
+     90.0,
+     92.0,
+     94.0,
+     96.0,
+     98.0,
+     100.0,
+     102.0,
+     104.0,
+     106.0,
+     108.0,
+     110.0,
+     112.0,
+     114.0,
+     116.0,
+     118.0,
+     120.0,
+     122.0,
+     124.0,
+     126.0,
+     128.0,
+     130.0,
+     132.0,
+     134.0,
+     136.0,
+     138.0,
+     140.0,
+     142.0,
+     144.0,
+     146.0,
+     148.0,
+     150.0,
+     152.0,
+     154.0,
+     156.0,
+     158.0,
+     160.0,
+     162.0,
+     164.0,
+     166.0,
+     168.0,
+     170.0,
+     172.0,
+     174.0,
+     176.0,
+     178.0,
+     180.0
+    ],
+    "amplitude_db": [
+     -0.459,
+     -0.425,
+     -0.392,
+     -0.362,
+     -0.333,
+     -0.307,
+     -0.281,
+     -0.258,
+     -0.237,
+     -0.217,
+     -0.199,
+     -0.182,
+     -0.167,
+     -0.154,
+     -0.142,
+     -0.132,
+     -0.123,
+     -0.116,
+     -0.109,
+     -0.104,
+     -0.1,
+     -0.097,
+     -0.094,
+     -0.093,
+     -0.092,
+     -0.092,
+     -0.093,
+     -0.094,
+     -0.095,
+     -0.097,
+     -0.099,
+     -0.101,
+     -0.104,
+     -0.106,
+     -0.108,
+     -0.11,
+     -0.112,
+     -0.114,
+     -0.115,
+     -0.116,
+     -0.116,
+     -0.117,
+     -0.116,
+     -0.115,
+     -0.114,
+     -0.112,
+     -0.11,
+     -0.107,
+     -0.104,
+     -0.1,
+     -0.096,
+     -0.091,
+     -0.086,
+     -0.081,
+     -0.075,
+     -0.069,
+     -0.063,
+     -0.057,
+     -0.051,
+     -0.044,
+     -0.038,
+     -0.032,
+     -0.026,
+     -0.021,
+     -0.016,
+     -0.011,
+     -0.008,
+     -0.004,
+     -0.002,
+     -0.001,
+     0.0,
+     -0.001,
+     -0.002,
+     -0.005,
+     -0.009,
+     -0.015,
+     -0.022,
+     -0.03,
+     -0.04,
+     -0.052,
+     -0.066,
+     -0.081,
+     -0.098,
+     -0.117,
+     -0.138,
+     -0.16,
+     -0.185,
+     -0.211,
+     -0.24,
+     -0.27,
+     -0.303
+    ],
+    "normalized": true
+   },
+   "h_plane": {
+    "phi_deg": 90.0,
+    "theta_deg": [
+     0.0,
+     2.0,
+     4.0,
+     6.0,
+     8.0,
+     10.0,
+     12.0,
+     14.0,
+     16.0,
+     18.0,
+     20.0,
+     22.0,
+     24.0,
+     26.0,
+     28.0,
+     30.0,
+     32.0,
+     34.0,
+     36.0,
+     38.0,
+     40.0,
+     42.0,
+     44.0,
+     46.0,
+     48.0,
+     50.0,
+     52.0,
+     54.0,
+     56.0,
+     58.0,
+     60.0,
+     62.0,
+     64.0,
+     66.0,
+     68.0,
+     70.0,
+     72.0,
+     74.0,
+     76.0,
+     78.0,
+     80.0,
+     82.0,
+     84.0,
+     86.0,
+     88.0,
+     90.0,
+     92.0,
+     94.0,
+     96.0,
+     98.0,
+     100.0,
+     102.0,
+     104.0,
+     106.0,
+     108.0,
+     110.0,
+     112.0,
+     114.0,
+     116.0,
+     118.0,
+     120.0,
+     122.0,
+     124.0,
+     126.0,
+     128.0,
+     130.0,
+     132.0,
+     134.0,
+     136.0,
+     138.0,
+     140.0,
+     142.0,
+     144.0,
+     146.0,
+     148.0,
+     150.0,
+     152.0,
+     154.0,
+     156.0,
+     158.0,
+     160.0,
+     162.0,
+     164.0,
+     166.0,
+     168.0,
+     170.0,
+     172.0,
+     174.0,
+     176.0,
+     178.0,
+     180.0
+    ],
+    "amplitude_db": [
+     -0.156,
+     -0.202,
+     -0.26,
+     -0.332,
+     -0.417,
+     -0.515,
+     -0.626,
+     -0.75,
+     -0.886,
+     -1.036,
+     -1.197,
+     -1.372,
+     -1.558,
+     -1.757,
+     -1.969,
+     -2.192,
+     -2.428,
+     -2.676,
+     -2.936,
+     -3.207,
+     -3.49,
+     -3.785,
+     -4.091,
+     -4.409,
+     -4.737,
+     -5.076,
+     -5.426,
+     -5.785,
+     -6.153,
+     -6.531,
+     -6.915,
+     -7.306,
+     -7.701,
+     -8.098,
+     -8.495,
+     -8.889,
+     -9.274,
+     -9.646,
+     -9.998,
+     -10.324,
+     -10.615,
+     -10.864,
+     -11.062,
+     -11.202,
+     -11.278,
+     -11.288,
+     -11.23,
+     -11.108,
+     -10.926,
+     -10.691,
+     -10.411,
+     -10.094,
+     -9.749,
+     -9.382,
+     -9.0,
+     -8.608,
+     -8.212,
+     -7.814,
+     -7.417,
+     -7.024,
+     -6.637,
+     -6.257,
+     -5.884,
+     -5.521,
+     -5.167,
+     -4.823,
+     -4.489,
+     -4.166,
+     -3.854,
+     -3.553,
+     -3.264,
+     -2.985,
+     -2.719,
+     -2.464,
+     -2.22,
+     -1.989,
+     -1.77,
+     -1.562,
+     -1.367,
+     -1.184,
+     -1.013,
+     -0.855,
+     -0.709,
+     -0.576,
+     -0.455,
+     -0.347,
+     -0.252,
+     -0.17,
+     -0.1,
+     -0.043,
+     0.0
+    ],
+    "normalized": true
+   },
+   "farfield_at": {
+    "freq_hz": 915000000.0,
+    "is_resonance": true,
+    "detuning_pct": 1.6
+   },
+   "s11_lin": 0.35449,
+   "timestep_budget": {
+    "requested": 60000,
+    "excite_timesteps": 11724,
+    "multiple": 3.0,
+    "required": 35172,
+    "used": 60000,
+    "raised": false,
+    "excite_seconds": 0.0
+   },
+   "setup": {
+    "f0_hz": 915000000.0,
+    "lambda0_mm": 327.642,
+    "eps_r": 4.4,
+    "h_mm": 0.8,
+    "res_fine_mm": 0.6,
+    "res_bg_mm": 10.9214,
+    "air_margin_mm": 109.214,
+    "mesher": "tuner",
+    "boundary": [
+     "PML_8",
+     "PML_8",
+     "PML_8",
+     "PML_8",
+     "PML_8",
+     "PML_8"
+    ],
+    "cells": 1251872
+   },
+   "engine_health": {
+    "parsed": true,
+    "n_samples": 66,
+    "last_timestep": 22270,
+    "final_energy_db": -53.13,
+    "min_energy_db": -53.13,
+    "tail_slope_db": -20.3,
+    "end_criteria_db": -50.0,
+    "reached_end_criteria": true,
+    "excite_timesteps": 11724,
+    "run_timesteps": 22270,
+    "excitation_covered": true,
+    "dropped_primitives": [],
+    "conductor_fallback": {
+     "lines": 32,
+     "primitives": 1,
+     "primitive_ids": [
+      769
+     ],
+     "dimensions": [
+      3
+     ],
+     "zero_param_lines": 0,
+     "param_error_lines": 0,
+     "fell_back": true
+    },
+    "aborted": false,
+    "verdict": "decayed",
+    "healthy": null,
+    "timesteps_budget": 60000,
+    "timesteps_used_frac": 0.371,
+    "log_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t1_i2/openems_engine.log"
+   },
+   "loss_model": {
+    "lossless": false,
+    "loss_tangent": 0.02,
+    "dielectric_model": "constant_kappa",
+    "f_eval_hz": 915000000.0,
+    "pec_conductor": false,
+    "copper_conductivity_s_per_m": 58000000.0,
+    "copper_thickness_mm": 0.035,
+    "tan_delta_profile": {
+     "model": "constant_kappa",
+     "f_eval_hz": 915000000.0,
+     "band_hz": [
+      549000000.0,
+      1281000000.0
+     ],
+     "tan_delta_target": 0.02,
+     "tan_delta_at": {
+      "1GHz": 0.0183
+     },
+     "tan_delta_at_band_edges": [
+      0.033333,
+      0.014286
+     ],
+     "max_err_pct": 66.7,
+     "worst_at_hz": 549000000.0000006,
+     "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.67x the 0.02 target at 0.549 GHz and 0.71x at 1.28 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'."
+    },
+    "caveat": "constant_kappa holds \u03ba fixed, so tan \u03b4 rolls as 1/f: 1.67x the 0.02 target at 0.549 GHz and 0.71x at 1.28 GHz (exact only at 0.915 GHz). A datasheet-flat laminate wants dielectric_model='djordjevic'.",
+    "copper_sheets": {
+     "primitives": 10,
+     "planar": 9,
+     "solid": 1,
+     "solid_kinds": {
+      "Box": 1
+     }
+    },
+    "copper_engine_fallback": {
+     "primitives": 1,
+     "of": 10,
+     "lines": 32,
+     "dimensions": [
+      3
+     ],
+     "full": false
+    },
+    "copper_requested": "ConductingSheet",
+    "copper": "partial ConductingSheet (engine fell back to PEC on 1 of 10 primitives, #1613)",
+    "conductor_caveat": "conductor = openEMS 2-D ConductingSheet on every copper layer (strip and ground both lossy; vias PEC by policy, #1613). On the 40 mm 50-ohm coupon this export path (lumped ports, export mesh) read 0.70 / 0.88 / 0.73 / 0.61x the Wheeler/Hammerstad-Jensen strip+ground loss at 1 / 2 / 5 / 10 GHz, while the simulate_microstrip rig with a lossy ground read ~1.0x (#1762) - so conductor loss here may be UNDER-stated ~1.1-1.6x (cause not isolated). The sheet is also not mesh-converged (singular edge current; ~4 % more loss per joint y/z halving on the coupon), and its behaviour at gate-scale meshes is unmeasured."
+   },
+   "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t1_i2",
+   "sim_dir_kept": true,
+   "iter": 4
+  },
+  "best_pick": {
+   "iter": 4,
+   "detuning_pct": 1.6,
+   "on_frequency": false,
+   "s11_at_f0_db": -9.01,
+   "objective": "match_at_f0",
+   "match_target_db": -10.0,
+   "bar_met": false,
+   "reason": "no solve cleared the -10 dB bar at f0; this is the deepest, -9.01 dB at 1.60 % off f0 \u2014 the match is what it is, see history"
+  },
+  "polish": {
+   "mesher": "gate",
+   "res_bg_mm": 1.5,
+   "res_fine_mm": 0.3,
+   "lambda_frac": 218.43,
+   "coarse_f_res_hz": 929640000.0,
+   "solves": 0,
+   "ok": false,
+   "error": "geometry refused at arm_mm=65.1955: estimated cell count 22,515,350 exceeds budget 12,000,000 (nx=335, ny=517, nz=130); raise max_cells, lower lambda_frac, or coarsen res_bg_mm"
+  },
+  "mesh_bias": {
+   "res_fine_mm": 0.6,
+   "verdict_res_fine_mm": 0.3,
+   "length_mm": 80.1955,
+   "polished": false,
+   "cell_over_length_pct": 0.748,
+   "expected_shift_pct": [
+    0.15,
+    0.374
+   ],
+   "f_res_verdict_mesh_band_hz": [
+    931031061,
+    933117651
+   ],
+   "exceeds_tol": false,
+   "note": "measured on a 0.6 mm cell; expected verdict-mesh shift 0.15-0.37 % is within tol_pct=1"
+  },
+  "resolution": {
+   "n_band_requested": 201,
+   "n_band": 201,
+   "raised": false,
+   "capped": false,
+   "sweep_grid_pct": 0.4,
+   "resolves_tol": true,
+   "tol_pct": 1.0,
+   "res_fine_mm": 0.6,
+   "mesh_limited": false
+  },
+  "board": {
+   "path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/lora_ifa.kicad_pcb",
+   "antenna_ref": "AE1",
+   "footprint": "kicad_mcp:IFA_915MHz_meander",
+   "board_l_mm": 60.0,
+   "board_w_mm": 118.3,
+   "keepout": [
+    0.0,
+    90.0,
+    60.0,
+    118.3
+   ],
+   "port": {
+    "at": [
+     11.3941,
+     45.0
+    ],
+    "width_mm": 1.452761,
+    "axis": "x"
+   },
+   "arm_mm": 65.1955,
+   "height_mm": 15.0,
+   "laminate": {
+    "material": null,
+    "epsilon_r": 4.4,
+    "loss_tangent": 0.02,
+    "lossless": false
+   }
+  },
+  "sim_dirs": {
+   "policy": "best",
+   "best": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t1_i2",
+   "kept": [
+    "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t1_i2"
+   ],
+   "removed": [
+    "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t0_i0",
+    "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t0_i1",
+    "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t1_i0",
+    "<home>/.cache/kicad-mcp-evals/antenna_ifa_lora_915_20261026_220057Z_xr2io7q1/sim_t1_i1"
+   ],
+   "freed_bytes": 883783172
+  }
+ }
+}

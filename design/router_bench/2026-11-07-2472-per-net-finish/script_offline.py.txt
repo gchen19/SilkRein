@@ -1,0 +1,37 @@
+"""Offline: the orchestrator's cooperative stage + #2472 fallback on an already-routed solar board.
+usage: offline.py <routed.kicad_pcb> <outdir> [budget_s]"""
+import json, shutil, sys, time
+from pathlib import Path
+from kicad_mcp.autorouter.cooperative import krt_finish_residual, poured_plane_nets
+from kicad_mcp.autorouter import finish_adoption as fa, per_net_finish as pnf
+from kicad_mcp.cli import KiCadCli
+SRC = Path("/tmp/scratch")
+routed_in, out = Path(sys.argv[1]), Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+budget = float(sys.argv[3]) if len(sys.argv) > 3 else pnf.DEFAULT_BUDGET_S
+pre = out / "pre.kicad_pcb"
+for ext in (".kicad_pcb", ".kicad_pro", ".kicad_prl"):
+    shutil.copy(SRC / f"pre{ext}", out / f"pre{ext}")
+b = out / "fr.kicad_pcb"; shutil.copy(routed_in, b); shutil.copy(pre.with_suffix(".kicad_pro"), b.with_suffix(".kicad_pro"))
+cli = KiCadCli()
+def grade(board):
+    probe = out / (board.stem + ".coopcount.kicad_pcb"); shutil.copy(board, probe)
+    cli.refill_zones(probe, rules_from=pre)
+    return cli.drc(probe, schematic_parity=False, rules_from=pre).report or {}
+fr_rep = grade(b)
+planes = poured_plane_nets(b)
+rn = (["*"] + [f"!{n}" for n in planes]) if planes else None
+t0 = time.time()
+fin = krt_finish_residual(b, out_pcb=out / "fin.kicad_pcb", route_nets=rn, sidecar_src=pre, cli=cli, timeout_s=1800)
+t_batch = round(time.time() - t0, 1)
+adopt, judged = fa.judge_finish(b, Path(fin["pcb_out"]), fr_report=fr_rep, grade=grade, workdir=out)
+print("batch", fin.get("stage"), "closed", len(fin.get("closed") or []), "adopted", adopt is not None, judged.get("finished_unrouted"), judged.get("errors_added_by_type"), t_batch, "s", flush=True)
+summ = {"batch": {"secs": t_batch, "closed": fin.get("closed"), "candidates": fin["classification"]["finish"], **judged, "adopted": adopt is not None}}
+if adopt is None:
+    t1 = time.time()
+    board, pn = pnf.after_refusal(pre, b, fin, base_report=fr_rep, grade=grade, workdir=out, option={"budget_s": budget})
+    summ["per_net"] = pn
+    if board: shutil.copy(board, out / "per_net.kicad_pcb")
+    print("per_net", {k: pn[k] for k in ("tried","adopted","refused","not_tried","unconnected_before","unconnected_after","errors_by_type_before","errors_by_type_after","stopped_by","secs")})
+    for r in pn["nets"]:
+        print(f'  {r["outcome"]:9s} {r["net"][-40:]:40s} opens={r["opens"]} rn={r["ratsnest_mm"]:7.2f} bc={int(r["batch_closed"])} u {r["unconnected_before"]}->{r["unconnected_after"]} +{r["errors_added_by_type"]} {r["secs"]}s {r["reason"] or ""}'[:230])
+(out / "summary.json").write_text(json.dumps(summ, indent=1, default=str))

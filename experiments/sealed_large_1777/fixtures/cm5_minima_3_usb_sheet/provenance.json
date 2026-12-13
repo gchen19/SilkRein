@@ -1,0 +1,21 @@
+{
+ "project": "kicad_demos/cm5_minima/CM5_MINIMA_3.kicad_pro",
+ "sheet_file": "kicad_demos/cm5_minima/USB.kicad_sch",
+ "sheet_name": "/USB/",
+ "instance_path": "/23331233-7b48-43e1-9e62-b93026b1cf98/",
+ "carve": "sheet",
+ "refs": [
+  "C701",
+  "C702",
+  "C703",
+  "D701",
+  "R701",
+  "R702",
+  "R703",
+  "U701",
+  "USB701"
+ ],
+ "gap_mm": 20.0,
+ "missing_symbols": [],
+ "spec_sha256": "62d261aa00571f96d7198cb6e9087b98acd70ea7bb3e6421da1f2d1453d2cc0f"
+}

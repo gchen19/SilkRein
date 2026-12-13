@@ -1,0 +1,50 @@
+ok  through rc_filter_masked|place=True|x1.5: precheck==True files==True result==True late sev=None base 5.4 s head 5.32 s
+ok  through rc_filter_masked|place=True|x1.0: precheck==True files==True result==True late sev=None base 5.62 s head 4.29 s
+ok  through rc_filter_masked|place=True|x0.75: precheck==True files==True result==True late sev=None base 5.85 s head 4.36 s
+ok  through rc_filter_masked|place=True|x0.5: precheck==True files==True result==True late sev=None base 6.24 s head 4.22 s
+ok  early   rc_filter_masked|place=False|x1.5: base ok=False 4.07 s -> head 0.03 s
+ok  early   rc_filter_masked|place=False|x1.0: base ok=False 4.69 s -> head 0.03 s
+ok  early   rc_filter_masked|place=False|x0.75: base ok=False 4.44 s -> head 0.02 s
+ok  early   rc_filter_masked|place=False|x0.5: base ok=False 4.46 s -> head 0.02 s
+ok  through oos_reroute|place=True|x1.5: precheck==True files==True result==True late sev=None base 11.5 s head 9.69 s
+ok  through oos_reroute|place=True|x1.0: precheck==True files==True result==True late sev=None base 11.04 s head 9.22 s
+ok  through oos_reroute|place=True|x0.75: precheck==True files==True result==True late sev=None base 7.43 s head 9.73 s
+ok  early   oos_reroute|place=True|x0.5: base ok=False 7.65 s -> head 0.07 s
+ok  early   oos_reroute|place=False|x1.5: base ok=False 3.4 s -> head 0.03 s
+ok  early   oos_reroute|place=False|x1.0: base ok=False 3.15 s -> head 0.03 s
+ok  early   oos_reroute|place=False|x0.75: base ok=False 3.16 s -> head 0.03 s
+ok  early   oos_reroute|place=False|x0.5: base ok=False 2.65 s -> head 0.03 s
+ok  through rp2040_flash_gpio|place=True|x1.5: precheck==True files==True result==True late sev=None base 172.95 s head 120.56 s
+ok  through rp2040_flash_gpio|place=True|x1.0: precheck==True files==True result==True late sev=None base 163.97 s head 139.57 s
+ok  early   rp2040_flash_gpio|place=True|x0.75: base ok=False 160.18 s -> head 0.18 s
+ok  early   rp2040_flash_gpio|place=True|x0.5: base ok=False 188.62 s -> head 0.24 s
+ok  early   rp2040_flash_gpio|place=False|x1.5: base ok=False 36.95 s -> head 0.24 s
+ok  early   rp2040_flash_gpio|place=False|x1.0: base ok=False 29.17 s -> head 0.26 s
+ok  early   rp2040_flash_gpio|place=False|x0.75: base ok=False 28.17 s -> head 0.24 s
+ok  early   rp2040_flash_gpio|place=False|x0.5: base ok=False 33.21 s -> head 0.27 s
+ok  through ecc83|place=True|x1.5: precheck==n/a files==True result==True late sev=None base 0.13 s head 0.13 s
+ok  through ecc83|place=True|x1.0: precheck==n/a files==True result==True late sev=None base 0.09 s head 0.06 s
+ok  through ecc83|place=True|x0.75: precheck==n/a files==True result==True late sev=None base 0.12 s head 0.06 s
+ok  through ecc83|place=True|x0.5: precheck==n/a files==True result==True late sev=None base 0.1 s head 0.06 s
+ok  through ecc83|place=False|x1.5: precheck==n/a files==True result==True late sev=None base 0.12 s head 0.05 s
+ok  through ecc83|place=False|x1.0: precheck==n/a files==True result==True late sev=None base 0.11 s head 0.04 s
+ok  through ecc83|place=False|x0.75: precheck==n/a files==True result==True late sev=None base 0.11 s head 0.04 s
+ok  through ecc83|place=False|x0.5: precheck==n/a files==True result==True late sev=None base 0.15 s head 0.04 s
+ok  through usb_hs_si_3|place=True|x1.5: precheck==True files==True result==True late sev=None base 158.46 s head 117.99 s
+ok  through usb_hs_si_3|place=True|x1.0: precheck==True files==True result==True late sev=None base 174.13 s head 126.34 s
+ok  through usb_hs_si_3|place=True|x0.75: precheck==True files==True result==True late sev=warning base 124.73 s head 137.05 s
+ok  early   usb_hs_si_3|place=True|x0.5: base ok=False 133.06 s -> head 0.81 s
+ok  through usb_hs_si_3|place=False|x1.5: precheck==True files==True result==True late sev=None base 166.62 s head 121.65 s
+ok  through usb_hs_si_3|place=False|x1.0: precheck==True files==True result==True late sev=None base 158.55 s head 126.0 s
+ok  early   usb_hs_si_3|place=False|x0.75: base ok=False 119.54 s -> head 0.22 s
+ok  early   usb_hs_si_3|place=False|x0.5: base ok=False 153.33 s -> head 0.24 s
+ok  through soc_bringup_straps_1|place=True|x1.5: precheck==True files==True result==True late sev=None base 359.83 s head 306.32 s
+ok  early   soc_bringup_straps_1|place=True|x1.0: base ok=False 338.4 s -> head 0.8 s
+ok  early   soc_bringup_straps_1|place=True|x0.75: base ok=False 321.92 s -> head 0.94 s
+ok  early   soc_bringup_straps_1|place=True|x0.5: base ok=False 340.57 s -> head 0.87 s
+ok  early   soc_bringup_straps_1|place=False|x1.5: base ok=False 31.08 s -> head 0.2 s
+ok  early   soc_bringup_straps_1|place=False|x1.0: base ok=False 27.09 s -> head 0.2 s
+ok  early   soc_bringup_straps_1|place=False|x0.75: base ok=False 35.08 s -> head 0.2 s
+ok  early   soc_bringup_straps_1|place=False|x0.5: base ok=False 31.02 s -> head 0.24 s
+
+48 builds: 25 refused early, 23 went through (0 of those with a late outline error); 0 mismatches

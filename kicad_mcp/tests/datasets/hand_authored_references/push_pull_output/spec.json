@@ -1,0 +1,23 @@
+{
+  "_comment": "Complementary push-pull / totem-pole output stage (research note design/greenfield/motif_library/research/bjt_mosfet_stages.md motif #8). An NPN(top)/PNP(bottom) emitter-follower pair stacked vertically about a shared OUTPUT node: Q1 NPN collector ties DIRECTLY to the +5V rail and sources current down to the output; Q2 PNP collector ties DIRECTLY to GND and sinks current from the output; their EMITTERS meet at the shared OUTPUT node in the middle; their BASES are tied to a common DRIVE input entering from the LEFT. The DEFINING fingerprint vs every single-device discrete stage (switch #1/#2, follower #4, common-source #5) is the COMPLEMENTARY PAIR (one N-type + one P-type) sharing BOTH a drive node AND an output node, stacked rail-to-GND; vs coupled_mirror (#6, same-polarity matched pair) the OPPOSITE polarity is the separator. Real symbols (NOT Conn_01x0n stand-ins): Device:Q_NPN + Device:Q_PNP, letter pads B/C/E; the emitter resolves terminals by NET ROLE (base/gate = the input pin on the shared DRIVE net, emitter/source = the shared OUTPUT net, collector/drain = the rail/GND pad), NEVER by pad string. Idiomatic: VERTICALLY SYMMETRIC about the output line — NPN on top (collector UP to +5V, emitter DOWN to OUTPUT, base LEFT), PNP on bottom mirrored about the horizontal axis (emitter UP to OUTPUT, collector DOWN to GND, base LEFT); OUTPUT exits RIGHT from the shared emitter junction, DRIVE enters LEFT at the shared base trunk's midpoint.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "Q1", "value": "2N3904",
+      "symbol": "Device:Q_NPN", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "output", "sheet": "main",
+      "at_mm": [120.0, 100.0],
+      "purpose": "Upper NPN (sources current). Terminals resolved by net role: collector->+5V rail directly (top of the totem), emitter->OUTPUT node (shared with Q2 emitter), base<-DRIVE. Pads are letters B/C/E." },
+
+    { "ref": "Q2", "value": "2N3906",
+      "symbol": "Device:Q_PNP", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "output", "sheet": "main",
+      "at_mm": [120.0, 115.24],
+      "purpose": "Lower PNP (sinks current). By net role: collector->GND directly (bottom of totem), emitter->OUTPUT (shared with Q1), base<-DRIVE. Complementary polarity to Q1 is the keystone. Pads B/C/E." }
+  ],
+  "nets": [
+    { "name": "DRIVE", "nodes": [["Q1", "B"], ["Q2", "B"]], "driver": "Q1/B" },
+    { "name": "+5V",   "nodes": [["Q1", "C"]] },
+    { "name": "OUT",   "nodes": [["Q1", "E"], ["Q2", "E"]], "driver": "Q1/E" },
+    { "name": "GND",   "nodes": [["Q2", "C"]] }
+  ]
+}

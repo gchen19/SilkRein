@@ -1,0 +1,11 @@
+# Keep the SHA-pinned actions in .github/workflows/ current. Dependabot
+# updates the pinned SHA and its `# vX.Y.Z` comment together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

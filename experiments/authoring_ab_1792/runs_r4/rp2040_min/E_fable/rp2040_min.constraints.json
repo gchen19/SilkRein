@@ -1,0 +1,365 @@
+{
+ "version": 1,
+ "fixed": [
+  {
+   "ref": "J3",
+   "x_mm": 2.54,
+   "y_mm": 6.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "GPIO_A header, left edge, pin 1 top"
+  },
+  {
+   "ref": "J4",
+   "x_mm": 49.46,
+   "y_mm": 56.0,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "GPIO_B header, right edge, pin 1 bottom (matches QFN pad order)"
+  },
+  {
+   "ref": "J1",
+   "x_mm": 29.0,
+   "y_mm": 3.1,
+   "rotation_deg": 180.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "USB-C on the top edge, mating face at the edge"
+  },
+  {
+   "ref": "J2",
+   "x_mm": 22.0,
+   "y_mm": 59.5,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "SWD header along the bottom edge"
+  },
+  {
+   "ref": "U1",
+   "x_mm": 25.0,
+   "y_mm": 25.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "RP2040 centre"
+  },
+  {
+   "ref": "U2",
+   "x_mm": 17.3,
+   "y_mm": 9.5,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "QSPI flash: pins 1-4 (SS/SD1/SD2/GND) face the QFN's QSPI pads"
+  },
+  {
+   "ref": "R7",
+   "x_mm": 14.0,
+   "y_mm": 16.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "QSPI_SS pull-up beside U2 pin 1"
+  },
+  {
+   "ref": "SW1",
+   "x_mm": 9.4,
+   "y_mm": 8.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "BOOTSEL beside the flash"
+  },
+  {
+   "ref": "R6",
+   "x_mm": 10.0,
+   "y_mm": 14.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "BOOTSEL 1k between SW1 and the SS net"
+  },
+  {
+   "ref": "Y1",
+   "x_mm": 25.5,
+   "y_mm": 33.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "12 MHz crystal under XIN/XOUT"
+  },
+  {
+   "ref": "C1",
+   "x_mm": 21.5,
+   "y_mm": 33.5,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "XIN load cap"
+  },
+  {
+   "ref": "C2",
+   "x_mm": 29.5,
+   "y_mm": 34.5,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "XTAL_R load cap"
+  },
+  {
+   "ref": "R1",
+   "x_mm": 31.5,
+   "y_mm": 31.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "1k series on XOUT"
+  },
+  {
+   "ref": "R4",
+   "x_mm": 26.5,
+   "y_mm": 14.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "27 R on D+ between J1 and U1"
+  },
+  {
+   "ref": "R5",
+   "x_mm": 26.5,
+   "y_mm": 16.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "27 R on D- between J1 and U1"
+  },
+  {
+   "ref": "U4",
+   "x_mm": 31.5,
+   "y_mm": 13.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "USBLC6 ESD at the connector D+/D- pads"
+  },
+  {
+   "ref": "R2",
+   "x_mm": 33.5,
+   "y_mm": 16.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "CC1 5k1"
+  },
+  {
+   "ref": "R3",
+   "x_mm": 37.5,
+   "y_mm": 16.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "CC2 5k1"
+  },
+  {
+   "ref": "U3",
+   "x_mm": 40.5,
+   "y_mm": 5.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "AMS1117 LDO top-right; tab (3V3) toward J4"
+  },
+  {
+   "ref": "C3",
+   "x_mm": 39.0,
+   "y_mm": 12.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "10 uF on VBUS at the LDO input"
+  },
+  {
+   "ref": "C4",
+   "x_mm": 43.5,
+   "y_mm": 12.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "10 uF on 3V3 at the LDO output"
+  },
+  {
+   "ref": "D2",
+   "x_mm": 42.5,
+   "y_mm": 16.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "power LED"
+  },
+  {
+   "ref": "R10",
+   "x_mm": 42.5,
+   "y_mm": 19.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "power LED resistor"
+  },
+  {
+   "ref": "C5",
+   "x_mm": 18.5,
+   "y_mm": 18.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "IOVDD pin 1 decap"
+  },
+  {
+   "ref": "C6",
+   "x_mm": 18.5,
+   "y_mm": 31.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "IOVDD pin 10 decap"
+  },
+  {
+   "ref": "C7",
+   "x_mm": 30.5,
+   "y_mm": 19.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "IOVDD pin 42 decap"
+  },
+  {
+   "ref": "C8",
+   "x_mm": 35.5,
+   "y_mm": 31.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "IOVDD pin 33 decap"
+  },
+  {
+   "ref": "C9",
+   "x_mm": 18.5,
+   "y_mm": 34.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "decap, left-bottom"
+  },
+  {
+   "ref": "C10",
+   "x_mm": 36.5,
+   "y_mm": 34.0,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "decap, right-bottom"
+  },
+  {
+   "ref": "C14",
+   "x_mm": 14.0,
+   "y_mm": 34.5,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "IOVDD pin 22 decap"
+  },
+  {
+   "ref": "C15",
+   "x_mm": 35.0,
+   "y_mm": 19.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "decap"
+  },
+  {
+   "ref": "C16",
+   "x_mm": 39.5,
+   "y_mm": 31.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "decap (USB_VDD/ADC_AVDD side)"
+  },
+  {
+   "ref": "C17",
+   "x_mm": 14.0,
+   "y_mm": 38.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "decap"
+  },
+  {
+   "ref": "C13",
+   "x_mm": 33.5,
+   "y_mm": 34.0,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "1 uF on +1V1 (VREG_VOUT)"
+  },
+  {
+   "ref": "C11",
+   "x_mm": 25.5,
+   "y_mm": 37.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "100 nF on +1V1 (DVDD)"
+  },
+  {
+   "ref": "C12",
+   "x_mm": 21.5,
+   "y_mm": 37.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "100 nF on +1V1 (DVDD)"
+  },
+  {
+   "ref": "R8",
+   "x_mm": 29.5,
+   "y_mm": 38.5,
+   "rotation_deg": 90.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "RUN pull-up"
+  },
+  {
+   "ref": "SW2",
+   "x_mm": 36.0,
+   "y_mm": 40.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "RUN button"
+  },
+  {
+   "ref": "D1",
+   "x_mm": 41.0,
+   "y_mm": 25.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "status LED off GPIO25 (right side of U1)"
+  },
+  {
+   "ref": "R9",
+   "x_mm": 45.0,
+   "y_mm": 25.0,
+   "rotation_deg": 0.0,
+   "lock": true,
+   "layer": "F.Cu",
+   "reason": "status LED resistor"
+  }
+ ]
+}

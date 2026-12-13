@@ -1,0 +1,23 @@
+{
+  "pair_01": "Same decoupling caps, same positions and the same C10/C11-C13 wire loops on both sides; no material difference.",
+  "pair_02": "LEFT puts the caps on tidy P1V2/GND rails; RIGHT scatters them with huge footprint strings overlapping refs, values and each other.",
+  "pair_03": "RIGHT's U1 has every pin name overprinted by Net-() labels and stacked text; LEFT is the readable original with clear blocks.",
+  "pair_04": "LEFT keeps USB-C, charger, boost and gate in a left-to-right flow with readable labels; RIGHT is scattered with Net-() labels over pins and overlapping values.",
+  "pair_05": "LEFT lines the caps on a VCC rail beside the regulator; RIGHT scatters passives with net labels overlapping refs and the IC pushed to the bottom with VDD/MODE labels overprinted.",
+  "pair_06": "LEFT has the IC with pulls aligned and caps on a rail; RIGHT overlaps C18/10uF/R22 text and sprinkles passives around with floating labels.",
+  "pair_07": "RIGHT is a clean 3x2 grid of identical load-switch cells with VIN left, VOUT right; LEFT scatters the same cells with overlapping VOUT/VOUT pin text.",
+  "pair_08": "LEFT shows the buck with input/output caps grouped and readable; RIGHT scatters parts with Net-() labels and R40/VSET/PGND text overprinted.",
+  "pair_09": "RIGHT draws the oscillator and LED row cleanly with supplies up and grounds down; LEFT is a cramped crop with surrounding notes bleeding in and LED labels squeezed.",
+  "pair_10": "RIGHT's +5V/+3V3 power symbols sit on top of the ON/OFF pin names and EN net labels, making the enable hookup illegible; LEFT's grid is clean.",
+  "pair_11": "RIGHT lays USB, caps, resistors and holes in orderly rows; LEFT jams SW101, R104, nRPIBOOT and H103 on top of each other.",
+  "pair_12": "Nearly identical; RIGHT adds crossing wires at U702's FB/PG/VIN pins that read as a tangle, LEFT's regulator hookup is straight.",
+  "pair_13": "RIGHT staircases the pull-ups with legible refs and values; LEFT stacks them diagonally with rotated refs overlapping each other.",
+  "pair_14": "LEFT shows each LED+resistor cell plainly; RIGHT routes a long trunk of parallel wires with tiny purple pin text under each package.",
+  "pair_15": "LEFT keeps the three converters as titled horizontal rows with caps on rails; RIGHT nests subsystem boxes and scatters parts with Net-() labels overlapping.",
+  "pair_16": "LEFT is a tidy grid of seven connector+TVS cells; RIGHT scatters them with long wire detours and TVS parts far from their ports.",
+  "pair_17": "RIGHT centres the buck with input caps left, inductor and output caps right, grounds down; LEFT scatters parts with Net-() labels and overlapping VSET/PGND text.",
+  "pair_18": "RIGHT overprints USB.VBUS/VBUS, NPM1300_INT/ENABLE and SDA/SCL on the pin names and tangles L1/JP1/C8; LEFT has fewer overlaps and a readable left side.",
+  "pair_19": "RIGHT groups the caps and pull-ups with supplies up and grounds down; LEFT has +3.3V labels overprinting each other around R3-R5 and the VCC33 pins.",
+  "pair_20": "RIGHT (original) keeps the socket bus, power stage row and crystal as recognisable blocks; LEFT scatters the regulator and leaves many ports unlabeled or cramped.",
+  "pair_21": "RIGHT stacks the seven USB ports in one aligned column with TVS pairs under each; LEFT scatters them with long wire detours."
+}

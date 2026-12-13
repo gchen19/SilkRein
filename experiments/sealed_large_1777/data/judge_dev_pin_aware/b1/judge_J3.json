@@ -1,0 +1,22 @@
+[
+  {"pid": "r00", "prefer": "B", "confidence": "medium", "reason": "A has caps and text colliding with U1 left pins; B cleaner"},
+  {"pid": "r01", "prefer": "A", "confidence": "medium", "reason": "B crams connectors and caps together with piled labels"},
+  {"pid": "r02", "prefer": "tie", "confidence": "high", "reason": "Sheets are essentially identical"},
+  {"pid": "r03", "prefer": "tie", "confidence": "low", "reason": "Nearly identical layouts; same overlapping text near IC10"},
+  {"pid": "r04", "prefer": "B", "confidence": "low", "reason": "A has overlapping connector text; B scattered but legible"},
+  {"pid": "r05", "prefer": "B", "confidence": "high", "reason": "A resistors and labels pile up near U52; B readable"},
+  {"pid": "r06", "prefer": "A", "confidence": "medium", "reason": "B pushes U2 far into corner, wasted space"},
+  {"pid": "r07", "prefer": "tie", "confidence": "high", "reason": "Sheets are identical"},
+  {"pid": "r08", "prefer": "A", "confidence": "high", "reason": "B stacks connectors on top of each other, overlapping"},
+  {"pid": "r09", "prefer": "A", "confidence": "low", "reason": "B scatters caps with long loop wire; both have overlaps"},
+  {"pid": "r10", "prefer": "A", "confidence": "medium", "reason": "B crams passives into dense overlapping cluster top-right"},
+  {"pid": "r11", "prefer": "B", "confidence": "medium", "reason": "A labels and values overlap heavily; B spaced and legible"},
+  {"pid": "r12", "prefer": "A", "confidence": "low", "reason": "B text piles on U4 pins; A scattered but readable"},
+  {"pid": "r13", "prefer": "B", "confidence": "medium", "reason": "B tidy row of decoupling caps; A scattered with long wire"},
+  {"pid": "r14", "prefer": "A", "confidence": "high", "reason": "B cramped, overlapping parts and labels around IC10/IC12"},
+  {"pid": "r15", "prefer": "A", "confidence": "medium", "reason": "B scatters parts across empty sheet, all label-connected"},
+  {"pid": "r16", "prefer": "B", "confidence": "medium", "reason": "A has overlapping text at P102/D101; B clean"},
+  {"pid": "r17", "prefer": "B", "confidence": "high", "reason": "A crushes circuit into strip overlapping title; B readable"},
+  {"pid": "r18", "prefer": "B", "confidence": "medium", "reason": "A labels pile up around U18 and TVS; B cleaner"},
+  {"pid": "r19", "prefer": "A", "confidence": "high", "reason": "B crams transistors and op-amps with overlapping labels"}
+]

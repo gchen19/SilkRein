@@ -1,0 +1,2529 @@
+{
+  "_comment": "Extracted from interf_u.kicad_pcb via pcb_to_spec (held-out generalization corpus, epic #188/#190). 25 parts, 173 named nets, 351 pinfunction pins (full/partial fidelity).",
+  "_lib_symbols": {
+    "JP1_SYM:CONN_8X2_JP1": "\t(symbol \"JP1_SYM:CONN_8X2_JP1\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"JP\"\n\t\t\t(at 0 13.97 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"CONN_8X2_JP1\"\n\t\t\t(at 0 -13.97 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"CONN_8X2_JP1_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 12.70)\n\t\t\t\t(end 7.62 -12.70)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"CONN_8X2_JP1_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Pin_16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)",
+    "U1_SYM:74LS245_U1": "\t(symbol \"U1_SYM:74LS245_U1\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 16.51 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"74LS245_U1\"\n\t\t\t(at 0 -16.51 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"74LS245_U1_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 15.24)\n\t\t\t\t(end 7.62 -15.24)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"74LS245_U1_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A->B\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"B7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"B6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"B5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"B4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"B3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"B2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"B1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"B0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"CE\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)",
+    "U2_SYM:74LS688_U2": "\t(symbol \"U2_SYM:74LS688_U2\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 16.51 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"74LS688_U2\"\n\t\t\t(at 0 -16.51 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"74LS688_U2_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 15.24)\n\t\t\t\t(end 7.62 -15.24)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"74LS688_U2_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"G\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"R0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"R1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"R2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"R3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"R4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"R5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"R6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"R7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P=R\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)",
+    "U3_SYM:74LS541_U3": "\t(symbol \"U3_SYM:74LS541_U3\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 16.51 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"74LS541_U3\"\n\t\t\t(at 0 -16.51 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"74LS541_U3_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 15.24)\n\t\t\t\t(end 7.62 -15.24)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"74LS541_U3_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"G1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Y7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Y6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Y5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Y4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Y3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Y2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Y1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Y0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"G2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)",
+    "U5_SYM:628128_U5": "\t(symbol \"U5_SYM:628128_U5\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 24.13 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"628128_U5\"\n\t\t\t(at 0 -24.13 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"628128_U5_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 22.86)\n\t\t\t\t(end 7.62 -22.86)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"628128_U5_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 19.05 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 16.51 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 13.97 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Q0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -13.97 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Q1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -16.51 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Q2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -19.05 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 19.05 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Q3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 16.51 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Q4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 13.97 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Q5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Q6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"Q7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"21\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"CS1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"22\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"23\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"OE\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"24\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"25\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"26\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"27\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"28\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"WR\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"29\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -13.97 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"CS2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"30\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -16.51 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"A15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"31\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -19.05 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"32\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)",
+    "U8_SYM:EP600_U8": "\t(symbol \"U8_SYM:EP600_U8\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 19.05 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"EP600_U8\"\n\t\t\t(at 0 -19.05 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"EP600_U8_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 17.78)\n\t\t\t\t(end 7.62 -17.78)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"EP600_U8_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 13.97 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"CLK1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IN2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IN11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -13.97 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 13.97 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"CLK2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IN14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O21\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"21\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"I/O22\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"22\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IN23\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"23\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -13.97 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"24\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)",
+    "P1_SYM:DB25FEMELLE_P1": "\t(symbol \"P1_SYM:DB25FEMELLE_P1\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"P\"\n\t\t\t(at 0 20.32 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"DB25FEMELLE_P1\"\n\t\t\t(at 0 -20.32 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"DB25FEMELLE_P1_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 19.05)\n\t\t\t\t(end 7.62 -19.05)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"DB25FEMELLE_P1_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 15.24 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 12.70 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 10.16 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 7.62 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 0.00 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -7.62 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -10.16 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -12.70 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -15.24 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 15.24 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 12.70 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 10.16 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 0.00 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"21\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P21\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"22\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P22\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"23\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -10.16 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P23\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"24\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -12.70 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P24\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"25\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -15.24 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P25\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"26\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)",
+    "RR1_SYM:9x1K_RR1": "\t(symbol \"RR1_SYM:9x1K_RR1\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"RR\"\n\t\t\t(at 0 10.16 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"9x1K_RR1\"\n\t\t\t(at 0 -10.16 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"9x1K_RR1_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 8.89)\n\t\t\t\t(end 7.62 -8.89)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"9x1K_RR1_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"COM\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 0.00 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 0.00 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)",
+    "U9_SYM:4003APG120_U9": "\t(symbol \"U9_SYM:4003APG120_U9\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at 0 80.01 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"4003APG120_U9\"\n\t\t\t(at 0 -80.01 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"4003APG120_U9_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 78.74)\n\t\t\t\t(end 7.62 -78.74)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"4003APG120_U9_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 74.93 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 72.39 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 69.85 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 67.31 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 64.77 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 62.23 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 59.69 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 57.15 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 54.61 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 52.07 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 49.53 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 46.99 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SGCK2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 44.45 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"HDC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 41.91 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 39.37 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PGCK1/A16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 36.83 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 34.29 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"TCK\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 31.75 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"TMS\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 29.21 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 26.67 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 24.13 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"21\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 21.59 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"22\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 19.05 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"23\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 16.51 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"M1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"24\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 13.97 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"M2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"25\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"26\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"27\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"28\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"29\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"30\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -1.27 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"TDI\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"31\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -3.81 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"32\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -6.35 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"C7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"33\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -8.89 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"34\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -11.43 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"35\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -13.97 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"36\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -16.51 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"M0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"37\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -19.05 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PGCK2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"38\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -21.59 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"LDC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"39\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -24.13 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"40\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -26.67 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"41\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -29.21 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SGCK1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"42\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -31.75 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"43\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -34.29 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"44\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -36.83 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"45\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -39.37 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"46\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -41.91 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"47\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -44.45 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"48\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -46.99 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"49\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -49.53 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"50\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -52.07 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"51\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -54.61 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"52\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -57.15 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"53\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -59.69 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"54\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -62.23 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"55\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -64.77 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"56\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -67.31 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"INIT\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"57\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -69.85 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"58\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -72.39 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"59\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -74.93 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"G3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"60\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 74.93 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"61\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 72.39 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"62\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 69.85 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"63\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 67.31 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"64\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 64.77 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"65\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 62.23 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"66\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 59.69 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"67\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 57.15 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"68\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 54.61 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"69\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 52.07 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"70\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 49.53 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"71\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 46.99 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"72\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 44.45 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"73\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 41.91 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"74\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 39.37 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"75\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 36.83 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"76\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 34.29 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/CS1/A2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"77\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 31.75 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"78\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 29.21 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"79\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 26.67 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"80\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 24.13 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"81\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 21.59 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"82\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 19.05 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/A0/WS\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"83\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 16.51 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"84\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 13.97 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"CCLK\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"85\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"86\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/D2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"87\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"88\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"89\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"90\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -1.27 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"91\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -3.81 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DONE\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"92\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -6.35 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SGCK3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"93\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -8.89 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"94\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -11.43 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"95\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -13.97 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"TDO\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"96\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -16.51 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DOUT-SGKC4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"97\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -19.05 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"98\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -21.59 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/D1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"99\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -24.13 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"100\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -26.67 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"101\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -29.21 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/D4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"102\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -31.75 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/D5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"103\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -34.29 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/D6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"104\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -36.83 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/D7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"105\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -39.37 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PROG\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"106\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -41.91 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"M13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"107\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -44.45 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PGCK4/A1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"108\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -46.99 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DIN\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"109\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -49.53 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/RCLK/BSY/RDY\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"110\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -52.07 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"111\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -54.61 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"112\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -57.15 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/RS\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"113\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -59.69 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/D3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"114\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -62.23 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"115\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -64.77 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"116\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -67.31 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P/CS0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"117\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -69.85 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"P\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"118\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -72.39 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"119\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -74.93 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"PGCK3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"120\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)",
+    "BUS1_SYM:BUSPC_BUS1": "\t(symbol \"BUS1_SYM:BUSPC_BUS1\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"BUS\"\n\t\t\t(at 0 43.18 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Value\" \"BUSPC_BUS1\"\n\t\t\t(at 0 -43.18 0)\n\t\t\t(effects (font (size 1.27 1.27)))\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(property \"Datasheet\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n\t\t)\n\t\t(symbol \"BUSPC_BUS1_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -7.62 41.91)\n\t\t\t\t(end 7.62 -41.91)\n\t\t\t\t(stroke (width 0.254) (type default))\n\t\t\t\t(fill (type background))\n\t\t\t)\n\t\t)\n\t\t(symbol \"BUSPC_BUS1_1_1\"\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 38.10 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 35.56 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"RESET\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 33.02 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 30.48 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"INQ2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 27.94 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"-5V\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 25.40 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DRQ2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 22.86 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"-12V\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 20.32 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"UNUSED\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 17.78 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"+12V\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 15.24 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 12.70 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"MEM\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 10.16 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"MEM\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 7.62 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IOW\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IOR\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DACK3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 0.00 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DRQ3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -2.54 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DACK1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -5.08 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DRQ1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -7.62 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DACK0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -10.16 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"CLK\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"20\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -12.70 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IRQ7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"21\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -15.24 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IRQ6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"22\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -17.78 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IRQ5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"23\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -20.32 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IRQ4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"24\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -22.86 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IRQ3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"25\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -25.40 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DACK2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"26\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -27.94 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"TC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"27\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -30.48 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"ALE\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"28\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -33.02 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"29\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -35.56 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"OSC\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"30\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -10.16 -38.10 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"31\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 38.10 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"32\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 35.56 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DB7\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"33\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 33.02 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DB6\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"34\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 30.48 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DB5\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"35\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 27.94 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DB4\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"36\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 25.40 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DB3\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"37\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 22.86 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DB2\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"38\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 20.32 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DB1\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"39\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 17.78 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"DB0\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"40\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 15.24 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"IO_READY\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"41\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 12.70 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"AEN\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"42\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 10.16 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA19\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"43\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA18\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"44\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA17\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"45\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA16\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"46\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 0.00 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA15\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"47\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA14\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"48\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA13\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"49\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA12\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"50\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -10.16 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA11\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"51\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -12.70 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA10\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"52\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -15.24 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA09\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"53\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -17.78 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA08\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"54\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -20.32 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA07\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"55\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -22.86 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA06\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"56\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -25.40 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA05\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"57\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -27.94 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA04\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"58\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -30.48 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA03\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"59\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -33.02 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA02\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"60\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -35.56 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA01\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"61\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 10.16 -38.10 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"BA00\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t\t(number \"62\"\n\t\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)"
+  },
+  "board": {
+    "layers": 2
+  },
+  "parts": [
+    {
+      "ref": "R5",
+      "value": "330",
+      "symbol": "Device:R",
+      "footprint": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
+    },
+    {
+      "ref": "C6",
+      "value": "47uF",
+      "symbol": "Device:C",
+      "footprint": "CP_Axial_L10.0mm_D4.5mm_P15.00mm_Horizontal"
+    },
+    {
+      "ref": "C5",
+      "value": "47uF",
+      "symbol": "Device:C",
+      "footprint": "CP_Axial_L10.0mm_D4.5mm_P15.00mm_Horizontal"
+    },
+    {
+      "ref": "C4",
+      "value": "47uF",
+      "symbol": "Device:C",
+      "footprint": "CP_Axial_L10.0mm_D4.5mm_P15.00mm_Horizontal"
+    },
+    {
+      "ref": "C1",
+      "value": "47uF",
+      "symbol": "Device:C",
+      "footprint": "CP_Axial_L10.0mm_D4.5mm_P15.00mm_Horizontal"
+    },
+    {
+      "ref": "C2",
+      "value": "47pF",
+      "symbol": "Device:C",
+      "footprint": "C_Disc_D3.0mm_W2.0mm_P2.50mm"
+    },
+    {
+      "ref": "C3",
+      "value": "47pF",
+      "symbol": "Device:C",
+      "footprint": "C_Disc_D3.0mm_W2.0mm_P2.50mm"
+    },
+    {
+      "ref": "JP1",
+      "value": "CONN_8X2",
+      "symbol": "JP1_SYM:CONN_8X2_JP1",
+      "footprint": "PinHeader_2x08_P2.54mm_Vertical"
+    },
+    {
+      "ref": "U1",
+      "value": "74LS245",
+      "symbol": "U1_SYM:74LS245_U1",
+      "footprint": "DIP-20_W7.62mm"
+    },
+    {
+      "ref": "U2",
+      "value": "74LS688",
+      "symbol": "U2_SYM:74LS688_U2",
+      "footprint": "DIP-20_W7.62mm"
+    },
+    {
+      "ref": "U3",
+      "value": "74LS541",
+      "symbol": "U3_SYM:74LS541_U3",
+      "footprint": "DIP-20_W7.62mm"
+    },
+    {
+      "ref": "U5",
+      "value": "628128",
+      "symbol": "U5_SYM:628128_U5",
+      "footprint": "DIP-32_W15.24mm"
+    },
+    {
+      "ref": "U8",
+      "value": "EP600",
+      "symbol": "U8_SYM:EP600_U8",
+      "footprint": "DIP-24_W7.62mm"
+    },
+    {
+      "ref": "X1",
+      "value": "8MHz",
+      "symbol": "Device:Crystal",
+      "footprint": "Crystal_HC18-U_Horizontal"
+    },
+    {
+      "ref": "R4",
+      "value": "330",
+      "symbol": "Device:R",
+      "footprint": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
+    },
+    {
+      "ref": "D1",
+      "value": "LED",
+      "symbol": "Device:D",
+      "footprint": "LED_D5.0mm"
+    },
+    {
+      "ref": "D2",
+      "value": "LED",
+      "symbol": "Device:D",
+      "footprint": "LED_D5.0mm"
+    },
+    {
+      "ref": "P1",
+      "value": "DB25FEMELLE",
+      "symbol": "P1_SYM:DB25FEMELLE_P1",
+      "footprint": "DSUB-25_Female_Horizontal_P2.77x2.84mm_EdgePinOffset9.90mm_Housed_MountingHolesOffset11.32mm"
+    },
+    {
+      "ref": "RR1",
+      "value": "9x1K",
+      "symbol": "RR1_SYM:9x1K_RR1",
+      "footprint": "R_Array_SIP10"
+    },
+    {
+      "ref": "U9",
+      "value": "4003APG120",
+      "symbol": "U9_SYM:4003APG120_U9",
+      "footprint": "PGA120"
+    },
+    {
+      "ref": "BUS1",
+      "value": "BUSPC",
+      "symbol": "BUS1_SYM:BUSPC_BUS1",
+      "footprint": "BUS_PC"
+    },
+    {
+      "ref": "R3",
+      "value": "10K",
+      "symbol": "Device:R",
+      "footprint": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
+    },
+    {
+      "ref": "R2",
+      "value": "1K",
+      "symbol": "Device:R",
+      "footprint": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
+    },
+    {
+      "ref": "R1",
+      "value": "100K",
+      "symbol": "Device:R",
+      "footprint": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
+    },
+    {
+      "ref": "G1",
+      "value": "LOGO",
+      "symbol": "Connector_Generic:Conn_01x01",
+      "footprint": "tux"
+    }
+  ],
+  "nets": [
+    {
+      "name": "/8MH-OUT",
+      "nodes": [
+        [
+          "U9",
+          "76"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "/ACK",
+      "nodes": [
+        [
+          "P1",
+          "11"
+        ],
+        [
+          "U9",
+          "81"
+        ]
+      ]
+    },
+    {
+      "name": "/AUTOFD-",
+      "nodes": [
+        [
+          "P1",
+          "15"
+        ],
+        [
+          "U9",
+          "38"
+        ]
+      ]
+    },
+    {
+      "name": "/BIT0",
+      "nodes": [
+        [
+          "P1",
+          "3"
+        ],
+        [
+          "U9",
+          "44"
+        ]
+      ]
+    },
+    {
+      "name": "/BIT1",
+      "nodes": [
+        [
+          "P1",
+          "4"
+        ],
+        [
+          "U9",
+          "51"
+        ]
+      ]
+    },
+    {
+      "name": "/BIT2",
+      "nodes": [
+        [
+          "P1",
+          "5"
+        ],
+        [
+          "U9",
+          "56"
+        ]
+      ]
+    },
+    {
+      "name": "/BIT3",
+      "nodes": [
+        [
+          "P1",
+          "6"
+        ],
+        [
+          "U9",
+          "63"
+        ]
+      ]
+    },
+    {
+      "name": "/BIT4",
+      "nodes": [
+        [
+          "P1",
+          "7"
+        ],
+        [
+          "U9",
+          "69"
+        ]
+      ]
+    },
+    {
+      "name": "/BIT5",
+      "nodes": [
+        [
+          "P1",
+          "8"
+        ],
+        [
+          "U9",
+          "68"
+        ]
+      ]
+    },
+    {
+      "name": "/BIT6",
+      "nodes": [
+        [
+          "P1",
+          "9"
+        ],
+        [
+          "U9",
+          "75"
+        ]
+      ]
+    },
+    {
+      "name": "/BIT7",
+      "nodes": [
+        [
+          "P1",
+          "10"
+        ],
+        [
+          "U9",
+          "67"
+        ]
+      ]
+    },
+    {
+      "name": "/BUST+",
+      "nodes": [
+        [
+          "P1",
+          "12"
+        ],
+        [
+          "U9",
+          "74"
+        ]
+      ]
+    },
+    {
+      "name": "/CLKLCA",
+      "nodes": [
+        [
+          "U8",
+          "16"
+        ],
+        [
+          "U9",
+          "85"
+        ],
+        [
+          "U9",
+          "98"
+        ]
+      ]
+    },
+    {
+      "name": "/CS1-",
+      "nodes": [
+        [
+          "U5",
+          "22"
+        ],
+        [
+          "U9",
+          "10"
+        ]
+      ]
+    },
+    {
+      "name": "/D0",
+      "nodes": [
+        [
+          "U1",
+          "18"
+        ],
+        [
+          "U8",
+          "21"
+        ],
+        [
+          "U9",
+          "109"
+        ]
+      ]
+    },
+    {
+      "name": "/D1",
+      "nodes": [
+        [
+          "U1",
+          "17"
+        ],
+        [
+          "U9",
+          "115"
+        ]
+      ]
+    },
+    {
+      "name": "/D2",
+      "nodes": [
+        [
+          "U1",
+          "16"
+        ],
+        [
+          "U9",
+          "116"
+        ]
+      ]
+    },
+    {
+      "name": "/D3",
+      "nodes": [
+        [
+          "U1",
+          "15"
+        ],
+        [
+          "U9",
+          "103"
+        ]
+      ]
+    },
+    {
+      "name": "/D4",
+      "nodes": [
+        [
+          "U1",
+          "14"
+        ],
+        [
+          "U9",
+          "104"
+        ]
+      ]
+    },
+    {
+      "name": "/D5",
+      "nodes": [
+        [
+          "U1",
+          "13"
+        ],
+        [
+          "U9",
+          "118"
+        ]
+      ]
+    },
+    {
+      "name": "/D6",
+      "nodes": [
+        [
+          "U1",
+          "12"
+        ],
+        [
+          "U9",
+          "105"
+        ]
+      ]
+    },
+    {
+      "name": "/D7",
+      "nodes": [
+        [
+          "U1",
+          "11"
+        ],
+        [
+          "U9",
+          "93"
+        ]
+      ]
+    },
+    {
+      "name": "/DIR",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "U8",
+          "17"
+        ]
+      ]
+    },
+    {
+      "name": "/DONE",
+      "nodes": [
+        [
+          "U8",
+          "20"
+        ],
+        [
+          "U9",
+          "92"
+        ]
+      ]
+    },
+    {
+      "name": "/ENBBUF",
+      "nodes": [
+        [
+          "U1",
+          "19"
+        ],
+        [
+          "U8",
+          "22"
+        ]
+      ]
+    },
+    {
+      "name": "/ERROR-",
+      "nodes": [
+        [
+          "P1",
+          "16"
+        ],
+        [
+          "U9",
+          "45"
+        ]
+      ]
+    },
+    {
+      "name": "/INIT-",
+      "nodes": [
+        [
+          "P1",
+          "17"
+        ],
+        [
+          "U9",
+          "50"
+        ]
+      ]
+    },
+    {
+      "name": "/LED1",
+      "nodes": [
+        [
+          "R4",
+          "2"
+        ],
+        [
+          "U9",
+          "97"
+        ]
+      ]
+    },
+    {
+      "name": "/LED2",
+      "nodes": [
+        [
+          "R5",
+          "2"
+        ],
+        [
+          "U9",
+          "57"
+        ]
+      ]
+    },
+    {
+      "name": "/MA0",
+      "nodes": [
+        [
+          "U5",
+          "12"
+        ],
+        [
+          "U9",
+          "11"
+        ]
+      ]
+    },
+    {
+      "name": "/MA1",
+      "nodes": [
+        [
+          "U5",
+          "11"
+        ],
+        [
+          "U9",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "/MA10",
+      "nodes": [
+        [
+          "U5",
+          "23"
+        ],
+        [
+          "U9",
+          "35"
+        ]
+      ]
+    },
+    {
+      "name": "/MA11",
+      "nodes": [
+        [
+          "U5",
+          "25"
+        ],
+        [
+          "U9",
+          "41"
+        ]
+      ]
+    },
+    {
+      "name": "/MA12",
+      "nodes": [
+        [
+          "U5",
+          "4"
+        ],
+        [
+          "U9",
+          "54"
+        ]
+      ]
+    },
+    {
+      "name": "/MA13",
+      "nodes": [
+        [
+          "U5",
+          "28"
+        ],
+        [
+          "U9",
+          "27"
+        ]
+      ]
+    },
+    {
+      "name": "/MA14",
+      "nodes": [
+        [
+          "U5",
+          "3"
+        ],
+        [
+          "U9",
+          "40"
+        ]
+      ]
+    },
+    {
+      "name": "/MA15",
+      "nodes": [
+        [
+          "U5",
+          "31"
+        ],
+        [
+          "U9",
+          "52"
+        ]
+      ]
+    },
+    {
+      "name": "/MA16",
+      "nodes": [
+        [
+          "U5",
+          "2"
+        ],
+        [
+          "U9",
+          "34"
+        ]
+      ]
+    },
+    {
+      "name": "/MA2",
+      "nodes": [
+        [
+          "U5",
+          "10"
+        ],
+        [
+          "U9",
+          "42"
+        ]
+      ]
+    },
+    {
+      "name": "/MA3",
+      "nodes": [
+        [
+          "U5",
+          "9"
+        ],
+        [
+          "U9",
+          "28"
+        ]
+      ]
+    },
+    {
+      "name": "/MA4",
+      "nodes": [
+        [
+          "U5",
+          "8"
+        ],
+        [
+          "U9",
+          "46"
+        ]
+      ]
+    },
+    {
+      "name": "/MA5",
+      "nodes": [
+        [
+          "U5",
+          "7"
+        ],
+        [
+          "U9",
+          "39"
+        ]
+      ]
+    },
+    {
+      "name": "/MA6",
+      "nodes": [
+        [
+          "U5",
+          "6"
+        ],
+        [
+          "U9",
+          "53"
+        ]
+      ]
+    },
+    {
+      "name": "/MA7",
+      "nodes": [
+        [
+          "U5",
+          "5"
+        ],
+        [
+          "U9",
+          "16"
+        ]
+      ]
+    },
+    {
+      "name": "/MA8",
+      "nodes": [
+        [
+          "U5",
+          "27"
+        ],
+        [
+          "U9",
+          "58"
+        ]
+      ]
+    },
+    {
+      "name": "/MA9",
+      "nodes": [
+        [
+          "U5",
+          "26"
+        ],
+        [
+          "U9",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "/MATCHL",
+      "nodes": [
+        [
+          "U2",
+          "19"
+        ],
+        [
+          "U8",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "/MD0",
+      "nodes": [
+        [
+          "U5",
+          "13"
+        ],
+        [
+          "U9",
+          "32"
+        ]
+      ]
+    },
+    {
+      "name": "/MD1",
+      "nodes": [
+        [
+          "U5",
+          "14"
+        ],
+        [
+          "U9",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "/MD2",
+      "nodes": [
+        [
+          "U5",
+          "15"
+        ],
+        [
+          "U9",
+          "19"
+        ]
+      ]
+    },
+    {
+      "name": "/MD3",
+      "nodes": [
+        [
+          "U5",
+          "17"
+        ],
+        [
+          "U9",
+          "6"
+        ]
+      ]
+    },
+    {
+      "name": "/MD4",
+      "nodes": [
+        [
+          "U5",
+          "18"
+        ],
+        [
+          "U9",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "/MD5",
+      "nodes": [
+        [
+          "U5",
+          "19"
+        ],
+        [
+          "U9",
+          "8"
+        ]
+      ]
+    },
+    {
+      "name": "/MD6",
+      "nodes": [
+        [
+          "U5",
+          "20"
+        ],
+        [
+          "U9",
+          "9"
+        ]
+      ]
+    },
+    {
+      "name": "/MD7",
+      "nodes": [
+        [
+          "U5",
+          "21"
+        ],
+        [
+          "U9",
+          "21"
+        ]
+      ]
+    },
+    {
+      "name": "/OE-",
+      "nodes": [
+        [
+          "U5",
+          "24"
+        ],
+        [
+          "U9",
+          "22"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A0",
+      "nodes": [
+        [
+          "U3",
+          "3"
+        ],
+        [
+          "U9",
+          "100"
+        ],
+        [
+          "BUS1",
+          "62"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A1",
+      "nodes": [
+        [
+          "U3",
+          "2"
+        ],
+        [
+          "U9",
+          "111"
+        ],
+        [
+          "BUS1",
+          "61"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A10",
+      "nodes": [
+        [
+          "U2",
+          "11"
+        ],
+        [
+          "U9",
+          "89"
+        ],
+        [
+          "BUS1",
+          "52"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A11",
+      "nodes": [
+        [
+          "U2",
+          "8"
+        ],
+        [
+          "BUS1",
+          "51"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A2",
+      "nodes": [
+        [
+          "U3",
+          "4"
+        ],
+        [
+          "U9",
+          "99"
+        ],
+        [
+          "BUS1",
+          "60"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A3",
+      "nodes": [
+        [
+          "U3",
+          "5"
+        ],
+        [
+          "U9",
+          "77"
+        ],
+        [
+          "BUS1",
+          "59"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A4",
+      "nodes": [
+        [
+          "U2",
+          "17"
+        ],
+        [
+          "U9",
+          "66"
+        ],
+        [
+          "BUS1",
+          "58"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A5",
+      "nodes": [
+        [
+          "U2",
+          "2"
+        ],
+        [
+          "U9",
+          "71"
+        ],
+        [
+          "BUS1",
+          "57"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A6",
+      "nodes": [
+        [
+          "U2",
+          "15"
+        ],
+        [
+          "U9",
+          "70"
+        ],
+        [
+          "BUS1",
+          "56"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A7",
+      "nodes": [
+        [
+          "U2",
+          "13"
+        ],
+        [
+          "U9",
+          "65"
+        ],
+        [
+          "BUS1",
+          "55"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A8",
+      "nodes": [
+        [
+          "U2",
+          "4"
+        ],
+        [
+          "U9",
+          "64"
+        ],
+        [
+          "BUS1",
+          "54"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-A9",
+      "nodes": [
+        [
+          "U2",
+          "6"
+        ],
+        [
+          "U9",
+          "114"
+        ],
+        [
+          "BUS1",
+          "53"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-AEN",
+      "nodes": [
+        [
+          "U2",
+          "1"
+        ],
+        [
+          "U9",
+          "117"
+        ],
+        [
+          "BUS1",
+          "42"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-DB0",
+      "nodes": [
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "BUS1",
+          "40"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-DB1",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "BUS1",
+          "39"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-DB2",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "BUS1",
+          "38"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-DB3",
+      "nodes": [
+        [
+          "U1",
+          "5"
+        ],
+        [
+          "BUS1",
+          "37"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-DB4",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "BUS1",
+          "36"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-DB5",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "BUS1",
+          "35"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-DB6",
+      "nodes": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "BUS1",
+          "34"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-DB7",
+      "nodes": [
+        [
+          "U1",
+          "9"
+        ],
+        [
+          "BUS1",
+          "33"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-IOR",
+      "nodes": [
+        [
+          "U3",
+          "7"
+        ],
+        [
+          "BUS1",
+          "14"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-IOW",
+      "nodes": [
+        [
+          "U3",
+          "6"
+        ],
+        [
+          "BUS1",
+          "13"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-RD",
+      "nodes": [
+        [
+          "U3",
+          "13"
+        ],
+        [
+          "U8",
+          "14"
+        ],
+        [
+          "U9",
+          "102"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-RST",
+      "nodes": [
+        [
+          "U3",
+          "8"
+        ],
+        [
+          "U3",
+          "9"
+        ],
+        [
+          "BUS1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "/PC-WR",
+      "nodes": [
+        [
+          "U3",
+          "14"
+        ],
+        [
+          "U8",
+          "7"
+        ],
+        [
+          "U9",
+          "113"
+        ]
+      ]
+    },
+    {
+      "name": "/PE+",
+      "nodes": [
+        [
+          "P1",
+          "13"
+        ],
+        [
+          "U9",
+          "94"
+        ]
+      ]
+    },
+    {
+      "name": "/PROG-",
+      "nodes": [
+        [
+          "U8",
+          "19"
+        ],
+        [
+          "U9",
+          "106"
+        ]
+      ]
+    },
+    {
+      "name": "/REF10",
+      "nodes": [
+        [
+          "JP1",
+          "2"
+        ],
+        [
+          "U2",
+          "12"
+        ],
+        [
+          "RR1",
+          "9"
+        ]
+      ]
+    },
+    {
+      "name": "/REF11",
+      "nodes": [
+        [
+          "JP1",
+          "4"
+        ],
+        [
+          "U2",
+          "9"
+        ],
+        [
+          "RR1",
+          "8"
+        ]
+      ]
+    },
+    {
+      "name": "/REF4",
+      "nodes": [
+        [
+          "JP1",
+          "14"
+        ],
+        [
+          "U2",
+          "18"
+        ],
+        [
+          "RR1",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "/REF5",
+      "nodes": [
+        [
+          "JP1",
+          "16"
+        ],
+        [
+          "U2",
+          "3"
+        ],
+        [
+          "RR1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "/REF6",
+      "nodes": [
+        [
+          "JP1",
+          "10"
+        ],
+        [
+          "U2",
+          "16"
+        ],
+        [
+          "RR1",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "/REF7",
+      "nodes": [
+        [
+          "JP1",
+          "6"
+        ],
+        [
+          "U2",
+          "14"
+        ],
+        [
+          "RR1",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "/REF8",
+      "nodes": [
+        [
+          "JP1",
+          "12"
+        ],
+        [
+          "U2",
+          "5"
+        ],
+        [
+          "RR1",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "/REF9",
+      "nodes": [
+        [
+          "JP1",
+          "8"
+        ],
+        [
+          "U2",
+          "7"
+        ],
+        [
+          "RR1",
+          "6"
+        ]
+      ]
+    },
+    {
+      "name": "/RSTL",
+      "nodes": [
+        [
+          "U3",
+          "12"
+        ],
+        [
+          "U8",
+          "11"
+        ]
+      ]
+    },
+    {
+      "name": "/SEL_LPT",
+      "nodes": [
+        [
+          "U8",
+          "18"
+        ],
+        [
+          "U9",
+          "83"
+        ]
+      ]
+    },
+    {
+      "name": "/SLCT+",
+      "nodes": [
+        [
+          "P1",
+          "14"
+        ],
+        [
+          "U9",
+          "120"
+        ]
+      ]
+    },
+    {
+      "name": "/SLCTIN-",
+      "nodes": [
+        [
+          "P1",
+          "18"
+        ],
+        [
+          "U9",
+          "55"
+        ]
+      ]
+    },
+    {
+      "name": "/STROBE",
+      "nodes": [
+        [
+          "P1",
+          "2"
+        ],
+        [
+          "U9",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "/WR-",
+      "nodes": [
+        [
+          "U5",
+          "29"
+        ],
+        [
+          "U9",
+          "13"
+        ]
+      ]
+    },
+    {
+      "name": "/WR_REG",
+      "nodes": [
+        [
+          "U8",
+          "13"
+        ],
+        [
+          "U8",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "C6",
+          "2"
+        ],
+        [
+          "C5",
+          "2"
+        ],
+        [
+          "C4",
+          "2"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "JP1",
+          "1"
+        ],
+        [
+          "JP1",
+          "3"
+        ],
+        [
+          "JP1",
+          "5"
+        ],
+        [
+          "JP1",
+          "7"
+        ],
+        [
+          "JP1",
+          "9"
+        ],
+        [
+          "JP1",
+          "11"
+        ],
+        [
+          "JP1",
+          "13"
+        ],
+        [
+          "JP1",
+          "15"
+        ],
+        [
+          "U1",
+          "10"
+        ],
+        [
+          "U2",
+          "10"
+        ],
+        [
+          "U3",
+          "1"
+        ],
+        [
+          "U3",
+          "10"
+        ],
+        [
+          "U3",
+          "19"
+        ],
+        [
+          "U5",
+          "16"
+        ],
+        [
+          "U8",
+          "1"
+        ],
+        [
+          "U8",
+          "12"
+        ],
+        [
+          "D1",
+          "1"
+        ],
+        [
+          "D2",
+          "1"
+        ],
+        [
+          "P1",
+          "19"
+        ],
+        [
+          "P1",
+          "20"
+        ],
+        [
+          "P1",
+          "21"
+        ],
+        [
+          "P1",
+          "22"
+        ],
+        [
+          "P1",
+          "23"
+        ],
+        [
+          "P1",
+          "24"
+        ],
+        [
+          "P1",
+          "25"
+        ],
+        [
+          "P1",
+          "26"
+        ],
+        [
+          "U9",
+          "20"
+        ],
+        [
+          "U9",
+          "30"
+        ],
+        [
+          "U9",
+          "36"
+        ],
+        [
+          "U9",
+          "59"
+        ],
+        [
+          "U9",
+          "61"
+        ],
+        [
+          "U9",
+          "78"
+        ],
+        [
+          "U9",
+          "79"
+        ],
+        [
+          "U9",
+          "88"
+        ],
+        [
+          "BUS1",
+          "1"
+        ],
+        [
+          "BUS1",
+          "31"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(C3-Pad1)",
+      "nodes": [
+        [
+          "C3",
+          "1"
+        ],
+        [
+          "X1",
+          "2"
+        ],
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(D1-A)",
+      "nodes": [
+        [
+          "R4",
+          "1"
+        ],
+        [
+          "D1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(D2-A)",
+      "nodes": [
+        [
+          "R5",
+          "1"
+        ],
+        [
+          "D2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U3-Y0)",
+      "nodes": [
+        [
+          "U3",
+          "18"
+        ],
+        [
+          "U8",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U3-Y1)",
+      "nodes": [
+        [
+          "U3",
+          "17"
+        ],
+        [
+          "U8",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U3-Y2)",
+      "nodes": [
+        [
+          "U3",
+          "16"
+        ],
+        [
+          "U8",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U3-Y3)",
+      "nodes": [
+        [
+          "U3",
+          "15"
+        ],
+        [
+          "U8",
+          "6"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U5-CS2)",
+      "nodes": [
+        [
+          "U5",
+          "30"
+        ],
+        [
+          "R3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "Net-(U9-P{slash}A3)",
+      "nodes": [
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "X1",
+          "1"
+        ],
+        [
+          "U9",
+          "82"
+        ],
+        [
+          "R1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "VCC",
+      "nodes": [
+        [
+          "C6",
+          "1"
+        ],
+        [
+          "C5",
+          "1"
+        ],
+        [
+          "C4",
+          "1"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "U1",
+          "20"
+        ],
+        [
+          "U2",
+          "20"
+        ],
+        [
+          "U3",
+          "20"
+        ],
+        [
+          "U5",
+          "32"
+        ],
+        [
+          "U8",
+          "23"
+        ],
+        [
+          "U8",
+          "24"
+        ],
+        [
+          "RR1",
+          "1"
+        ],
+        [
+          "U9",
+          "24"
+        ],
+        [
+          "U9",
+          "25"
+        ],
+        [
+          "U9",
+          "29"
+        ],
+        [
+          "U9",
+          "37"
+        ],
+        [
+          "U9",
+          "43"
+        ],
+        [
+          "U9",
+          "62"
+        ],
+        [
+          "U9",
+          "84"
+        ],
+        [
+          "U9",
+          "91"
+        ],
+        [
+          "U9",
+          "101"
+        ],
+        [
+          "BUS1",
+          "3"
+        ],
+        [
+          "BUS1",
+          "29"
+        ],
+        [
+          "R3",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-+12V-Pad9)",
+      "nodes": [
+        [
+          "BUS1",
+          "9"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1--12V-Pad7)",
+      "nodes": [
+        [
+          "BUS1",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1--5V-Pad5)",
+      "nodes": [
+        [
+          "BUS1",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-ALE-Pad28)",
+      "nodes": [
+        [
+          "BUS1",
+          "28"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-BA12-Pad50)",
+      "nodes": [
+        [
+          "BUS1",
+          "50"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-BA13-Pad49)",
+      "nodes": [
+        [
+          "BUS1",
+          "49"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-BA14-Pad48)",
+      "nodes": [
+        [
+          "BUS1",
+          "48"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-BA15-Pad47)",
+      "nodes": [
+        [
+          "BUS1",
+          "47"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-BA16-Pad46)",
+      "nodes": [
+        [
+          "BUS1",
+          "46"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-BA17-Pad45)",
+      "nodes": [
+        [
+          "BUS1",
+          "45"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-BA18-Pad44)",
+      "nodes": [
+        [
+          "BUS1",
+          "44"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-BA19-Pad43)",
+      "nodes": [
+        [
+          "BUS1",
+          "43"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-CLK-Pad20)",
+      "nodes": [
+        [
+          "BUS1",
+          "20"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-DACK0-Pad19)",
+      "nodes": [
+        [
+          "BUS1",
+          "19"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-DACK1-Pad17)",
+      "nodes": [
+        [
+          "BUS1",
+          "17"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-DACK2-Pad26)",
+      "nodes": [
+        [
+          "BUS1",
+          "26"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-DACK3-Pad15)",
+      "nodes": [
+        [
+          "BUS1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-DRQ1-Pad18)",
+      "nodes": [
+        [
+          "BUS1",
+          "18"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-DRQ2-Pad6)",
+      "nodes": [
+        [
+          "BUS1",
+          "6"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-DRQ3-Pad16)",
+      "nodes": [
+        [
+          "BUS1",
+          "16"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-GND-Pad10)",
+      "nodes": [
+        [
+          "BUS1",
+          "10"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-INQ2-Pad4)",
+      "nodes": [
+        [
+          "BUS1",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-IO-Pad32)",
+      "nodes": [
+        [
+          "BUS1",
+          "32"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-IO_READY-Pad41)",
+      "nodes": [
+        [
+          "BUS1",
+          "41"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-IRQ3-Pad25)",
+      "nodes": [
+        [
+          "BUS1",
+          "25"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-IRQ4-Pad24)",
+      "nodes": [
+        [
+          "BUS1",
+          "24"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-IRQ5-Pad23)",
+      "nodes": [
+        [
+          "BUS1",
+          "23"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-IRQ6-Pad22)",
+      "nodes": [
+        [
+          "BUS1",
+          "22"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-IRQ7-Pad21)",
+      "nodes": [
+        [
+          "BUS1",
+          "21"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-MEM-Pad11)",
+      "nodes": [
+        [
+          "BUS1",
+          "11"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-MEM-Pad12)",
+      "nodes": [
+        [
+          "BUS1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-OSC-Pad30)",
+      "nodes": [
+        [
+          "BUS1",
+          "30"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-TC-Pad27)",
+      "nodes": [
+        [
+          "BUS1",
+          "27"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(BUS1-UNUSED-Pad8)",
+      "nodes": [
+        [
+          "BUS1",
+          "8"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(RR1-Pad10)",
+      "nodes": [
+        [
+          "RR1",
+          "10"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U3-Y7-Pad11)",
+      "nodes": [
+        [
+          "U3",
+          "11"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U8-I{slash}O10-Pad10)",
+      "nodes": [
+        [
+          "U8",
+          "10"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U8-I{slash}O8-Pad8)",
+      "nodes": [
+        [
+          "U8",
+          "8"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U8-I{slash}O9-Pad9)",
+      "nodes": [
+        [
+          "U8",
+          "9"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadA1)",
+      "nodes": [
+        [
+          "U9",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadA2)",
+      "nodes": [
+        [
+          "U9",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadA3)",
+      "nodes": [
+        [
+          "U9",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadB1)",
+      "nodes": [
+        [
+          "U9",
+          "14"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadB10)",
+      "nodes": [
+        [
+          "U9",
+          "23"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadB13)",
+      "nodes": [
+        [
+          "U9",
+          "26"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadE11)",
+      "nodes": [
+        [
+          "U9",
+          "49"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadE2)",
+      "nodes": [
+        [
+          "U9",
+          "47"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadE3)",
+      "nodes": [
+        [
+          "U9",
+          "48"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadJ11)",
+      "nodes": [
+        [
+          "U9",
+          "73"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadJ3)",
+      "nodes": [
+        [
+          "U9",
+          "72"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadK12)",
+      "nodes": [
+        [
+          "U9",
+          "80"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadL5)",
+      "nodes": [
+        [
+          "U9",
+          "86"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadL9)",
+      "nodes": [
+        [
+          "U9",
+          "90"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadM1)",
+      "nodes": [
+        [
+          "U9",
+          "95"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-NC-PadN12)",
+      "nodes": [
+        [
+          "U9",
+          "119"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-P-PadN5)",
+      "nodes": [
+        [
+          "U9",
+          "112"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-PGCK4{slash}A1-PadN1)",
+      "nodes": [
+        [
+          "U9",
+          "108"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-P{slash}D2-PadL6)",
+      "nodes": [
+        [
+          "U9",
+          "87"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-P{slash}RCLK{slash}BSY{slash}RDY-PadN3)",
+      "nodes": [
+        [
+          "U9",
+          "110"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-TCK-PadB4)",
+      "nodes": [
+        [
+          "U9",
+          "17"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-TDI-PadC5)",
+      "nodes": [
+        [
+          "U9",
+          "31"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-TDO-PadM2)",
+      "nodes": [
+        [
+          "U9",
+          "96"
+        ]
+      ]
+    },
+    {
+      "name": "unconnected-(U9-TMS-PadB5)",
+      "nodes": [
+        [
+          "U9",
+          "18"
+        ]
+      ]
+    }
+  ]
+}

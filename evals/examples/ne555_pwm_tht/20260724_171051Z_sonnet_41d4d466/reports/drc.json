@@ -1,0 +1,436 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-07-24T10:21:44",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "key": "silk_over_copper"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "schematic_parity": [
+        {
+            "description": "Missing symbol field 'Fab_Footprint' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C1",
+                    "pos": {
+                        "x": 145.0,
+                        "y": 65.0
+                    },
+                    "uuid": "3f1d5057-1db2-5a62-b154-64aa20f6837d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (TIMING) doesn't match net given by schematic (/TIMING)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [TIMING] of C1",
+                    "pos": {
+                        "x": 145.0,
+                        "y": 65.0
+                    },
+                    "uuid": "731988ce-b9c8-482b-8188-f06765d69bc2"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Fab_Footprint' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C2",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 80.0
+                    },
+                    "uuid": "16c1b373-5ef5-5565-b08d-9ca4cdec5c8d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (CV) doesn't match net given by schematic (Net-(J1-Pin_4))",
+            "items": [
+                {
+                    "description": "PTH pad 1 [CV] of C2",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 80.0
+                    },
+                    "uuid": "f8875864-b3e5-46d7-adac-ac0c29cd26b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Fab_Footprint' in footprint",
+            "items": [
+                {
+                    "description": "Footprint C3",
+                    "pos": {
+                        "x": 70.0,
+                        "y": 50.0
+                    },
+                    "uuid": "28eca4c5-1cfc-507e-a335-0b6381049484"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Missing symbol field 'Fab_Footprint' in footprint",
+            "items": [
+                {
+                    "description": "Footprint D1",
+                    "pos": {
+                        "x": 115.0,
+                        "y": 14.0
+                    },
+                    "uuid": "39a49ebd-4a15-53ed-8868-9f09fbec18e8"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (CHG_A) doesn't match net given by schematic (Net-(D1-K))",
+            "items": [
+                {
+                    "description": "PTH pad 1 [CHG_A] of D1",
+                    "pos": {
+                        "x": 115.0,
+                        "y": 14.0
+                    },
+                    "uuid": "55e2c57e-2b26-4586-87e7-4cab1f201ed3"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (DISCH) doesn't match net given by schematic (/DISCH)",
+            "items": [
+                {
+                    "description": "PTH pad 2 [DISCH] of D1",
+                    "pos": {
+                        "x": 122.62,
+                        "y": 14.0
+                    },
+                    "uuid": "6d5108cd-9ff5-45b5-8d72-76923a742101"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Fab_Footprint' in footprint",
+            "items": [
+                {
+                    "description": "Footprint D2",
+                    "pos": {
+                        "x": 115.0,
+                        "y": 26.0
+                    },
+                    "uuid": "ed972a09-b25f-5e30-9008-305f46e8f7e7"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (DISCH) doesn't match net given by schematic (/DISCH)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [DISCH] of D2",
+                    "pos": {
+                        "x": 115.0,
+                        "y": 26.0
+                    },
+                    "uuid": "7e09c315-9ce8-4c1e-8209-2ec32559d0a2"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (DIS_B) doesn't match net given by schematic (Net-(D2-A))",
+            "items": [
+                {
+                    "description": "PTH pad 2 [DIS_B] of D2",
+                    "pos": {
+                        "x": 122.62,
+                        "y": 26.0
+                    },
+                    "uuid": "23cc293e-8896-4514-962f-8a7456424681"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Fab_Footprint' in footprint",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 175.0,
+                        "y": 50.0
+                    },
+                    "uuid": "f35bcf8a-de2e-5122-b124-292c06e499b1"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (OUT) doesn't match net given by schematic (Net-(J1-Pin_3))",
+            "items": [
+                {
+                    "description": "PTH pad 3 [OUT] of J1",
+                    "pos": {
+                        "x": 175.0,
+                        "y": 55.08
+                    },
+                    "uuid": "c7274b8d-7691-454c-9bd4-8dc04399da80"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (CV) doesn't match net given by schematic (Net-(J1-Pin_4))",
+            "items": [
+                {
+                    "description": "PTH pad 4 [CV] of J1",
+                    "pos": {
+                        "x": 175.0,
+                        "y": 57.62
+                    },
+                    "uuid": "902d540d-e76f-4449-9acc-bf39aa85befb"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Fab_Footprint' in footprint",
+            "items": [
+                {
+                    "description": "Footprint R1",
+                    "pos": {
+                        "x": 85.0,
+                        "y": 20.0
+                    },
+                    "uuid": "6cd00e16-e6a6-5611-b4e0-d4fa95010f61"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (DISCH) doesn't match net given by schematic (/DISCH)",
+            "items": [
+                {
+                    "description": "PTH pad 2 [DISCH] of R1",
+                    "pos": {
+                        "x": 92.62,
+                        "y": 20.0
+                    },
+                    "uuid": "8a65744a-8364-42d5-ad94-770016b983b8"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Fab_Footprint' in footprint",
+            "items": [
+                {
+                    "description": "Footprint RV1",
+                    "pos": {
+                        "x": 130.0,
+                        "y": 35.0
+                    },
+                    "uuid": "dbe980d2-cd77-52f6-a68b-717f6afb3541"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (CHG_A) doesn't match net given by schematic (Net-(D1-K))",
+            "items": [
+                {
+                    "description": "PTH pad 1 [CHG_A] of RV1",
+                    "pos": {
+                        "x": 130.0,
+                        "y": 35.0
+                    },
+                    "uuid": "943423fc-9b89-4b28-9f89-28bd5763992d"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (TIMING) doesn't match net given by schematic (/TIMING)",
+            "items": [
+                {
+                    "description": "PTH pad 2 [TIMING] of RV1",
+                    "pos": {
+                        "x": 132.54,
+                        "y": 32.46
+                    },
+                    "uuid": "4932fa7a-5024-4410-bc3c-544e2ab4717e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (DIS_B) doesn't match net given by schematic (Net-(D2-A))",
+            "items": [
+                {
+                    "description": "PTH pad 3 [DIS_B] of RV1",
+                    "pos": {
+                        "x": 130.0,
+                        "y": 29.92
+                    },
+                    "uuid": "d1077905-4fa2-44c1-a93e-f4a6da95da76"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Missing symbol field 'Fab_Footprint' in footprint",
+            "items": [
+                {
+                    "description": "Footprint U1",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 50.0
+                    },
+                    "uuid": "06067f90-ef76-5a6e-a586-8612ec54d1f2"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Pad net (TIMING) doesn't match net given by schematic (/TIMING)",
+            "items": [
+                {
+                    "description": "PTH pad 2 [TIMING] of U1",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 52.54
+                    },
+                    "uuid": "6d22a967-24cf-4a4d-ad29-f12b1de4baf0"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (OUT) doesn't match net given by schematic (Net-(J1-Pin_3))",
+            "items": [
+                {
+                    "description": "PTH pad 3 [OUT] of U1",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 55.08
+                    },
+                    "uuid": "4820bcdb-27af-4238-91d0-9b18769c617e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (CV) doesn't match net given by schematic (Net-(J1-Pin_4))",
+            "items": [
+                {
+                    "description": "PTH pad 5 [CV] of U1",
+                    "pos": {
+                        "x": 107.62,
+                        "y": 57.62
+                    },
+                    "uuid": "0d64624f-7ea9-4de3-92a4-98561a589d4e"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (TIMING) doesn't match net given by schematic (/TIMING)",
+            "items": [
+                {
+                    "description": "PTH pad 6 [TIMING] of U1",
+                    "pos": {
+                        "x": 107.62,
+                        "y": 55.08
+                    },
+                    "uuid": "f1796baa-c852-45fc-9a65-a5a3bea62c79"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        },
+        {
+            "description": "Pad net (DISCH) doesn't match net given by schematic (/DISCH)",
+            "items": [
+                {
+                    "description": "PTH pad 7 [DISCH] of U1",
+                    "pos": {
+                        "x": 107.62,
+                        "y": 52.54
+                    },
+                    "uuid": "de9d8971-da73-4bc8-a630-06fe88393569"
+                }
+            ],
+            "severity": "warning",
+            "type": "net_conflict"
+        }
+    ],
+    "source": "ne555_pwm.kicad_pcb",
+    "unconnected_items": [],
+    "violations": []
+}

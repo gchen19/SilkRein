@@ -1,0 +1,226 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-10-05T10:06:59",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/fa5b471e-cd4b-50d7-a5de-e3e6fcc02bd9",
+            "violations": [
+                {
+                    "description": "Pins of type Power output and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U2 Pin 1 [VOUT1, Power output, Line]",
+                            "pos": {
+                                "x": 1.7272,
+                                "y": 0.889
+                            },
+                            "uuid": "52cfe52c-6f8f-5370-83b8-089d8293bd48"
+                        },
+                        {
+                            "description": "Symbol U2 Pin 20 [VSYS, Power output, Line]",
+                            "pos": {
+                                "x": 1.397,
+                                "y": 0.6604
+                            },
+                            "uuid": "45c3cea1-9f84-5a78-ad54-976fabd9d3b8"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Pins of type Output and Output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U2 Pin 29 [LSOUT1/VOUTLDO1, Output, Line]",
+                            "pos": {
+                                "x": 1.7272,
+                                "y": 1.1684
+                            },
+                            "uuid": "8c4574fe-f25f-5846-bee5-6a61ef79a1da"
+                        },
+                        {
+                            "description": "Symbol U2 Pin 31 [LSOUT2/VOUTLDO2, Output, Line]",
+                            "pos": {
+                                "x": 1.7272,
+                                "y": 1.2446
+                            },
+                            "uuid": "8ff2e647-cf04-54db-9aac-1c5025b52375"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Pins of type Output and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U2 Pin 31 [LSOUT2/VOUTLDO2, Output, Line]",
+                            "pos": {
+                                "x": 1.7272,
+                                "y": 1.2446
+                            },
+                            "uuid": "8ff2e647-cf04-54db-9aac-1c5025b52375"
+                        },
+                        {
+                            "description": "Symbol #PWR_flag_GND Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 0.9906,
+                                "y": 1.27
+                            },
+                            "uuid": "574b8a41-7cda-571c-b6c2-16f0a23565ee"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'USB.CC1'",
+                            "pos": {
+                                "x": 1.016,
+                                "y": 0.8636
+                            },
+                            "uuid": "49b5b89b-e2ba-5b94-b8d4-690cf59b28cd"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'USB.CC2'",
+                            "pos": {
+                                "x": 1.016,
+                                "y": 0.889
+                            },
+                            "uuid": "3c4ea2e1-e823-51c7-ad9a-b5142313523c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'NPM1300.INT'",
+                            "pos": {
+                                "x": 1.016,
+                                "y": 1.0414
+                            },
+                            "uuid": "c4978397-138c-501e-8a63-38a8e0a4e22a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'ENABLE'",
+                            "pos": {
+                                "x": 1.016,
+                                "y": 1.0668
+                            },
+                            "uuid": "7b96ad39-e22e-5692-860c-e4f58d2a0cfe"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'NPM1300.SDA'",
+                            "pos": {
+                                "x": 1.016,
+                                "y": 1.1938
+                            },
+                            "uuid": "9b066933-1941-5dc5-a51f-959e9366ff0c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'NPM1300.SCL'",
+                            "pos": {
+                                "x": 1.016,
+                                "y": 1.2192
+                            },
+                            "uuid": "4ed72fbd-6f93-5e0f-bac6-d908fb0124e7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'nordic-lib-kicad-npm'",
+                    "items": [
+                        {
+                            "description": "Symbol U2 [nPM1300-QEXX]",
+                            "pos": {
+                                "x": 1.3716,
+                                "y": 1.0668
+                            },
+                            "uuid": "01950c2f-0e25-5a8b-870f-9b1d8052d445"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Symbol 'SolderJumper_2_Bridged' doesn't match copy in library 'Jumper'",
+                    "items": [
+                        {
+                            "description": "Symbol JP1 [SolderJumper_2_Bridged]",
+                            "pos": {
+                                "x": 1.9431,
+                                "y": 1.016
+                            },
+                            "uuid": "ba33ebdc-a6f0-5bf5-9ab4-01ee301717db"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                }
+            ]
+        }
+    ],
+    "source": "royalblue54l_feather_npm1300_sheet.kicad_sch"
+}

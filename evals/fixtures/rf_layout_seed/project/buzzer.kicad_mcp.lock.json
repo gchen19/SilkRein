@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "parts": {
+    "BZ1": {
+      "at_mm": [
+        134.62,
+        71.12
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "134.6200/71.1200/0.0"
+    },
+    "Q1": {
+      "at_mm": [
+        119.38,
+        78.74
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "119.3800/78.7400/0.0"
+    },
+    "R3": {
+      "at_mm": [
+        114.3,
+        60.96
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "114.3000/60.9600/0.0"
+    },
+    "R4": {
+      "at_mm": [
+        101.6,
+        73.66
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "101.6000/73.6600/0.0"
+    }
+  }
+}

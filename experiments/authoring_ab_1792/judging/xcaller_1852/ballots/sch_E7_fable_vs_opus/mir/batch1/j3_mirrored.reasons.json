@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "RIGHT has several text collisions (garbled USB_CONN_DP/DM labels at U4, LED_STAT/LED_PWR and GPIO25 labels piled onto R9/D1, AMS1117 value on C4, scattered cap values) and places the USB input at the bottom; LEFT is cleaner with legible cap row, regulator and USB at the top-left input, and in-line LED resistors.",
+ "b1_pair_02": "LEFT has cleaner blocks (regulator, ADS1115 with pull-ups, J2) and only minor value/reference touches, while RIGHT has multiple text collisions (AIN2_RAW labels at J1, R1/AIN1_F, 1k/10uF at regulator, SCL/SDA/ALERT text over wires near ADS1115 and J2) and a cramped, scattered power/LED section.",
+ "b1_pair_03": "The two drawings appear essentially identical in placement, labeling, and wiring, with the same minor text crowding (e.g., AIN_F labels near J6, stacked +3V3 symbols) in both.",
+ "b1_pair_04": "The two drawings appear essentially identical in placement, labelling and wiring, with the same minor text crowding (e.g. +3V3/USB_CONN_DM near R4, J4 +3V3/RUN) in both, so neither communicates the circuit better.",
+ "b1_pair_05": "The two drawings are essentially identical in placement, wiring, label positions and the same minor value/reference overlaps (e.g. 100nF vs R3/R7/R11), so neither communicates the circuit better.",
+ "b1_pair_06": "LEFT keeps a conventional flow (USB/power top, MCU centre, analog right) with mostly separated labels, while RIGHT scatters blocks (regulators at bottom, flash above USB) and has denser label/wire overlaps around the GPIO headers, ADS1115 supply pins and the buck converter."
+}

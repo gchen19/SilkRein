@@ -1,0 +1,22 @@
+[
+  {"pid": "r00", "prefer": "A", "confidence": "low", "reason": "B scatters R43/R44 far away and loops C71/C72 wiring"},
+  {"pid": "r01", "prefer": "A", "confidence": "medium", "reason": "B crams connectors together with overlapping labels and caps"},
+  {"pid": "r02", "prefer": "tie", "confidence": "high", "reason": "Layouts essentially identical"},
+  {"pid": "r03", "prefer": "tie", "confidence": "medium", "reason": "Same placement; overlaps identical in both sheets"},
+  {"pid": "r04", "prefer": "A", "confidence": "low", "reason": "B scatters connectors widely; A more compact despite some crowding"},
+  {"pid": "r05", "prefer": "B", "confidence": "medium", "reason": "A has overlapping resistor labels; B spread and legible"},
+  {"pid": "r06", "prefer": "A", "confidence": "low", "reason": "Both overlap C38/C39 text; B places U2 far away"},
+  {"pid": "r07", "prefer": "tie", "confidence": "high", "reason": "Sheets identical"},
+  {"pid": "r08", "prefer": "A", "confidence": "high", "reason": "B stacks connectors on top of each other, illegible"},
+  {"pid": "r09", "prefer": "A", "confidence": "low", "reason": "A compact around IC; B has long looping wires"},
+  {"pid": "r10", "prefer": "A", "confidence": "medium", "reason": "B piles passives in unreadable overlapping cluster top-right"},
+  {"pid": "r11", "prefer": "B", "confidence": "medium", "reason": "A crowds labels and values over each other"},
+  {"pid": "r12", "prefer": "A", "confidence": "medium", "reason": "B compact but heavy text overlaps around U4 and FETs"},
+  {"pid": "r13", "prefer": "B", "confidence": "medium", "reason": "B tidy row of decoupling caps; A labels crowd"},
+  {"pid": "r14", "prefer": "A", "confidence": "high", "reason": "B cramped with overlapping text and wire through title"},
+  {"pid": "r15", "prefer": "A", "confidence": "medium", "reason": "B scatters parts using labels; A wired directly, minor overlap"},
+  {"pid": "r16", "prefer": "B", "confidence": "medium", "reason": "A overlaps P102/D101 text; B clean and legible"},
+  {"pid": "r17", "prefer": "B", "confidence": "high", "reason": "A crammed into title bar with overlapping parts"},
+  {"pid": "r18", "prefer": "B", "confidence": "medium", "reason": "A has overlapping labels near U18 and TVS arrays"},
+  {"pid": "r19", "prefer": "A", "confidence": "medium", "reason": "B crowded with overlapping text and wires through title"}
+]

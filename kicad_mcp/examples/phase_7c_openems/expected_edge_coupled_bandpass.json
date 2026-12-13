@@ -1,0 +1,201 @@
+{
+  "structure": "3rd-order 0.5 dB Chebyshev edge-coupled bandpass, 2.4 GHz, 10 % ripple bandwidth, 50 \u03a9",
+  "model": "authoring.distributed_elements synthesis (coupled sections on the coupled-microstrip pair model, Hammerstad open-end \u0394L on each section)",
+  "inputs": {
+    "frequency_hz": 2400000000.0,
+    "order": 3,
+    "fractional_bw": 0.1,
+    "family": "chebyshev",
+    "ripple_db": 0.5,
+    "z0_ohm": 50.0,
+    "stackup": {
+      "height_mm": 1.53,
+      "eps_r": 4.5,
+      "copper_mm": 0.035
+    }
+  },
+  "synthesized": {
+    "sections": [
+      {
+        "width_mm": 2.237,
+        "gap_mm": 0.444,
+        "length_mm": 16.9648,
+        "electrical_length_mm": 17.5343,
+        "open_end_correction_mm": 0.5694,
+        "achieved_z0e_ohm": 70.601,
+        "achieved_z0o_ohm": 39.23,
+        "eps_eff_even": 3.5413,
+        "eps_eff_odd": 2.8229
+      },
+      {
+        "width_mm": 2.738,
+        "gap_mm": 1.668,
+        "length_mm": 16.5684,
+        "electrical_length_mm": 17.1584,
+        "open_end_correction_mm": 0.59,
+        "achieved_z0e_ohm": 56.643,
+        "achieved_z0o_ohm": 44.771,
+        "eps_eff_even": 3.5997,
+        "eps_eff_odd": 3.0371
+      },
+      {
+        "width_mm": 2.738,
+        "gap_mm": 1.668,
+        "length_mm": 16.5684,
+        "electrical_length_mm": 17.1584,
+        "open_end_correction_mm": 0.59,
+        "achieved_z0e_ohm": 56.643,
+        "achieved_z0o_ohm": 44.771,
+        "eps_eff_even": 3.5997,
+        "eps_eff_odd": 3.0371
+      },
+      {
+        "width_mm": 2.237,
+        "gap_mm": 0.444,
+        "length_mm": 16.9648,
+        "electrical_length_mm": 17.5343,
+        "open_end_correction_mm": 0.5694,
+        "achieved_z0e_ohm": 70.601,
+        "achieved_z0o_ohm": 39.23,
+        "eps_eff_even": 3.5413,
+        "eps_eff_odd": 2.8229
+      }
+    ],
+    "feed_width_mm": 2.8345
+  },
+  "analytic_verification": {
+    "il_db_at_f0": 0.608,
+    "min_il_db": 0.0,
+    "passband_centre_hz": 2371800509.8,
+    "passband_centre_err_pct": -1.175,
+    "achieved_fractional_bw_3db": 0.1125,
+    "skirt_db_at_1p5bw_low": 32.21,
+    "skirt_db_at_1p5bw_high": 29.77,
+    "eps_eff_basis": "dispersive",
+    "dispersion": {
+      "applied": true,
+      "model": "Kirschning-Jansen 1984 coupled-microstrip dispersion",
+      "validated_range": {
+        "w/h": [
+          0.1,
+          10.0
+        ],
+        "s/h": [
+          0.1,
+          10.0
+        ],
+        "eps_r": [
+          1.0,
+          18.0
+        ],
+        "f\u00b7h (GHz\u00b7mm)": [
+          0.0,
+          25.0
+        ]
+      },
+      "not_modelled": [
+        "dispersion of Z0e and Z0o (the static impedances are kept)",
+        "strip thickness in the frequency law (a zero-thickness fit)",
+        "loss, roughness and a solder mask"
+      ],
+      "swept_to_hz": 3840000000.0,
+      "sections": [
+        {
+          "eps_eff_even_at_f0": 3.6186,
+          "eps_eff_odd_at_f0": 2.8267
+        },
+        {
+          "eps_eff_even_at_f0": 3.67,
+          "eps_eff_odd_at_f0": 3.0628
+        },
+        {
+          "eps_eff_even_at_f0": 3.67,
+          "eps_eff_odd_at_f0": 3.0628
+        },
+        {
+          "eps_eff_even_at_f0": 3.6186,
+          "eps_eff_odd_at_f0": 2.8267
+        }
+      ]
+    },
+    "quasi_static": {
+      "il_db_at_f0": 0.311,
+      "min_il_db": 0.0,
+      "passband_centre_hz": 2389200503.8,
+      "passband_centre_err_pct": -0.45,
+      "achieved_fractional_bw_3db": 0.114,
+      "skirt_db_at_1p5bw_low": 33.11,
+      "skirt_db_at_1p5bw_high": 28.65
+    }
+  },
+  "fdtd_ports": [
+    {
+      "at": [
+        5.5,
+        20.1735
+      ],
+      "role": "port1",
+      "z0": 50.0
+    },
+    {
+      "at": [
+        93.0004,
+        5.9995
+      ],
+      "role": "port2",
+      "z0": 50.0
+    }
+  ],
+  "board": {
+    "l_mm": 98.5,
+    "w_mm": 26.174
+  },
+  "rig": {
+    "f_max_hz": 4000000000.0,
+    "n_freq": 3961,
+    "lambda_frac": 50,
+    "min_gap_mm": 0.07,
+    "mesh_keep": {
+      "y": [
+        7.21475,
+        7.489375,
+        18.683625,
+        18.95825
+      ]
+    },
+    "nr_timesteps": 166100,
+    "boundary": "MUR"
+  },
+  "pass_criteria": {
+    "centre_within_pct": 4.0,
+    "bw3_frac_range": [
+      0.105,
+      0.13
+    ],
+    "core_min_return_loss_db": 8.0,
+    "max_min_il_db": 1.0,
+    "core_fraction": 0.8
+  },
+  "measured": {
+    "emitted": {
+      "centre_err_pct": -2.52,
+      "bw3_frac": 0.1176,
+      "core_min_return_loss_db": 9.24,
+      "min_il_db": 0.25
+    },
+    "without_open_end_correction": {
+      "centre_err_pct": -5.68,
+      "bw3_frac": 0.1138,
+      "core_min_return_loss_db": 9.37,
+      "min_il_db": 0.25
+    }
+  },
+  "rig_mesh": {
+    "cells": 426300,
+    "lines": {
+      "x": 203,
+      "y": 100,
+      "z": 21
+    }
+  }
+}

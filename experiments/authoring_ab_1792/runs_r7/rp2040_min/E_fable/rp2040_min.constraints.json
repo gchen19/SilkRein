@@ -1,0 +1,325 @@
+{
+ "version": 1,
+ "fixed": [
+  {
+   "ref": "J3",
+   "x_mm": 52.0,
+   "y_mm": 3.0,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "GPIO0-15 header, top edge, pin 1 right"
+  },
+  {
+   "ref": "J4",
+   "x_mm": 3.8,
+   "y_mm": 51.0,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "GPIO16-29 header, bottom edge, pin 1 left"
+  },
+  {
+   "ref": "U1",
+   "x_mm": 26.0,
+   "y_mm": 27.0,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "RP2040: GPIO0-11 up, GPIO18-29 down, QSPI/USB right"
+  },
+  {
+   "ref": "C5",
+   "x_mm": 25.0,
+   "y_mm": 20.6,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "100n IOVDD pin 10"
+  },
+  {
+   "ref": "C14",
+   "x_mm": 30.4,
+   "y_mm": 21.2,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "1u IOVDD pin 1 (corner)"
+  },
+  {
+   "ref": "Y1",
+   "x_mm": 16.6,
+   "y_mm": 26.6,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "crystal: pin1 XIN top-right faces U1.20"
+  },
+  {
+   "ref": "C1",
+   "x_mm": 17.9,
+   "y_mm": 22.6,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "15p on XIN above the crystal"
+  },
+  {
+   "ref": "C2",
+   "x_mm": 13.0,
+   "y_mm": 29.4,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "15p on XTAL_R"
+  },
+  {
+   "ref": "R1",
+   "x_mm": 16.6,
+   "y_mm": 33.2,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "1k XOUT series, pad1 east"
+  },
+  {
+   "ref": "C6",
+   "x_mm": 20.0,
+   "y_mm": 29.4,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "100n IOVDD pin 22"
+  },
+  {
+   "ref": "C11",
+   "x_mm": 17.4,
+   "y_mm": 30.4,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "100n DVDD pin 23 (1V1)"
+  },
+  {
+   "ref": "C7",
+   "x_mm": 25.0,
+   "y_mm": 33.4,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "100n IOVDD pin 33"
+  },
+  {
+   "ref": "C8",
+   "x_mm": 31.0,
+   "y_mm": 33.6,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "100n IOVDD pin 42 (corner)"
+  },
+  {
+   "ref": "R9",
+   "x_mm": 30.6,
+   "y_mm": 36.4,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "330R GPIO25 -> LED"
+  },
+  {
+   "ref": "D1",
+   "x_mm": 30.6,
+   "y_mm": 40.0,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "status LED, anode up"
+  },
+  {
+   "ref": "C9",
+   "x_mm": 34.0,
+   "y_mm": 26.2,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "100n IOVDD49/USB_VDD48"
+  },
+  {
+   "ref": "C10",
+   "x_mm": 31.6,
+   "y_mm": 30.6,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "100n VREG_VIN44/ADC_AVDD43"
+  },
+  {
+   "ref": "C13",
+   "x_mm": 34.4,
+   "y_mm": 30.8,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "1u VREG_VOUT45 (1V1)"
+  },
+  {
+   "ref": "C12",
+   "x_mm": 34.6,
+   "y_mm": 33.0,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "100n 1V1"
+  },
+  {
+   "ref": "R4",
+   "x_mm": 38.0,
+   "y_mm": 27.6,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "27R USB_DP series"
+  },
+  {
+   "ref": "R5",
+   "x_mm": 38.0,
+   "y_mm": 29.8,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "27R USB_DM series"
+  },
+  {
+   "ref": "U4",
+   "x_mm": 44.0,
+   "y_mm": 34.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "USBLC6 between R4/R5 and the receptacle"
+  },
+  {
+   "ref": "J1",
+   "x_mm": 59.5,
+   "y_mm": 36.0,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "USB-C on the right edge, opening flush"
+  },
+  {
+   "ref": "R2",
+   "x_mm": 51.0,
+   "y_mm": 39.0,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "5k1 CC1 pull-down"
+  },
+  {
+   "ref": "R3",
+   "x_mm": 51.0,
+   "y_mm": 33.0,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "5k1 CC2 pull-down"
+  },
+  {
+   "ref": "U2",
+   "x_mm": 39.5,
+   "y_mm": 17.5,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "W25Q16 pins 1-4 face the MCU's QSPI edge"
+  },
+  {
+   "ref": "R7",
+   "x_mm": 35.0,
+   "y_mm": 12.2,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "10k QSPI_SS pull-up, pad2 toward U2.1"
+  },
+  {
+   "ref": "R6",
+   "x_mm": 44.0,
+   "y_mm": 12.6,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "1k QSPI_SS -> BOOTSEL"
+  },
+  {
+   "ref": "SW1",
+   "x_mm": 52.5,
+   "y_mm": 12.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "BOOTSEL button, pads on its left"
+  },
+  {
+   "ref": "U3",
+   "x_mm": 57.0,
+   "y_mm": 47.0,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "AMS1117 pins face up toward VBUS"
+  },
+  {
+   "ref": "C3",
+   "x_mm": 50.5,
+   "y_mm": 44.4,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "10u VBUS in"
+  },
+  {
+   "ref": "C4",
+   "x_mm": 50.5,
+   "y_mm": 49.2,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "10u 3V3 out"
+  },
+  {
+   "ref": "C15",
+   "x_mm": 45.6,
+   "y_mm": 17.0,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "100n at U2 VCC"
+  },
+  {
+   "ref": "C16",
+   "x_mm": 11.36,
+   "y_mm": 7.0,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "100n at J3 3V3 pin"
+  },
+  {
+   "ref": "C17",
+   "x_mm": 39.36,
+   "y_mm": 47.0,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "100n at J4 3V3 pin"
+  },
+  {
+   "ref": "R10",
+   "x_mm": 57.5,
+   "y_mm": 3.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "1k power LED"
+  },
+  {
+   "ref": "D2",
+   "x_mm": 61.5,
+   "y_mm": 3.0,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "power LED, anode west"
+  },
+  {
+   "ref": "J2",
+   "x_mm": 3.0,
+   "y_mm": 32.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "SWD header, left edge"
+  },
+  {
+   "ref": "R8",
+   "x_mm": 12.0,
+   "y_mm": 38.0,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "10k RUN pull-up"
+  },
+  {
+   "ref": "SW2",
+   "x_mm": 9.0,
+   "y_mm": 44.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "RUN button, pads on its left"
+  }
+ ]
+}

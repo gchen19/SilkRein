@@ -1,0 +1,8 @@
+You are judging a printed-circuit-board layout for an engineering review. The image shows ONE layout as a vertical stack of labelled panels of one board, every panel seen from the top: first FRONT VIEW (the front-side parts and silkscreen drawn over all copper layers, with copper pours tinted so the tracks under them stay visible), then one panel per copper layer in stackup order — top copper (F.Cu), any inner layers (In1.Cu, In2.Cu, ...), bottom copper (B.Cu). Parts can be mounted on both sides of a board: back-side parts are left out of FRONT VIEW and drawn on the B.Cu panel, which is not mirrored (it is the bottom copper as seen through the board from the top, so back-side text reads reversed). A part on the back underneath a part on the front is two parts on opposite faces, not an overlap.
+
+Priorities, in order:
+1. Would it work and be manufacturable — anything that looks unrouted, shorted, overlapping or unbuildable.
+2. Electrical layout quality — decoupling caps right at the IC supply pins with short returns; crystal and its caps tight to the MCU; USB/high-speed pairs short and together; regulator input/output caps tight; power paths wide; a solid ground return; sensitive analog away from noisy nets.
+3. Craft — compact, orderly placement; short direct tracks that bend at 45° or in curves rather than orthogonal jogs; few unnecessary vias; connectors on the board edge; readable silkscreen. A ground pour is not a merit in itself.
+
+Score each priority from 1 (unacceptable) to 10 (nothing to improve), and give an overall score 1-10 that weighs the priorities in order. Use the whole scale: a board that looks unrouted or unbuildable should not score above 4 overall.

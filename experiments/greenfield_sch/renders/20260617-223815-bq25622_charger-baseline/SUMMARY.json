@@ -1,0 +1,46 @@
+{
+  "gold": {
+    "name": "gold",
+    "lex": [
+      0,
+      0,
+      11,
+      3
+    ],
+    "defects": {
+      "soft:wire_over_pin_text": 10,
+      "soft:pin_text_over_pin_text": 1,
+      "cosmetic:sub_threshold_graze": 2,
+      "cosmetic:structural_pin_label": 1
+    },
+    "n_defects": 14,
+    "png": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-223815-bq25622_charger-baseline/gold.png",
+    "render_ok": true,
+    "sch": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-223815-bq25622_charger-baseline/gold.kicad_sch"
+  },
+  "sch_gd": {
+    "name": "sch_gd",
+    "lex": [
+      2,
+      0,
+      12,
+      15
+    ],
+    "defects": {
+      "lethal:wire_over_power_glyph": 2,
+      "soft:pin_text_over_pin_text": 1,
+      "soft:label_over_pin_text": 3,
+      "soft:wire_over_pin_text": 8,
+      "cosmetic:sub_threshold_graze": 12,
+      "cosmetic:structural_pin_label": 3
+    },
+    "n_defects": 29,
+    "png": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-223815-bq25622_charger-baseline/sch_gd.png",
+    "render_ok": true,
+    "sch": "<home>/SilkRoute/experiments/greenfield_sch/renders/20260617-223815-bq25622_charger-baseline/sch_gd.kicad_sch",
+    "combo": {
+      "joint_power_annotation": true,
+      "port_labels": true
+    }
+  }
+}

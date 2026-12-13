@@ -1,0 +1,48 @@
+{
+  "part_number": "TPS62840",
+  "manufacturer": "Texas Instruments",
+  "package": "SON-8 (DLC)",
+  "topology": "buck_sync",
+  "primary_part": "U1",
+  "source_pages": [1, 4],
+  "primary_part_pinmap": {
+    "GND": "1",
+    "VIN": "2",
+    "MODE": "3",
+    "EN": "4",
+    "VSET": "5",
+    "STOP": "6",
+    "SW": "7",
+    "VOS": "8"
+  },
+  "parts": [
+    {"ref": "U1", "type": "TPS62840", "role": "regulator"},
+    {"ref": "C1", "type": "capacitor", "role": "input_decoupling"},
+    {"ref": "C2", "type": "capacitor", "role": "output_decoupling"},
+    {"ref": "L1", "type": "inductor", "role": "output_inductor"},
+    {"ref": "R1", "type": "resistor", "role": "vset_output_select"}
+  ],
+  "nets": [
+    {"name": "VIN",  "nodes": [["U1", "VIN"], ["U1", "EN"], ["C1", "1"]], "confidence": "high"},
+    {"name": "SW",   "nodes": [["U1", "SW"], ["L1", "1"]], "confidence": "high"},
+    {"name": "VOUT", "nodes": [["L1", "2"], ["U1", "VOS"], ["C2", "1"]], "confidence": "high"},
+    {"name": "VSET", "nodes": [["U1", "VSET"], ["R1", "1"]], "confidence": "high"},
+    {"name": "GND",  "nodes": [["U1", "GND"], ["U1", "MODE"], ["U1", "STOP"], ["C1", "2"], ["C2", "2"], ["R1", "2"]], "confidence": "high"}
+  ],
+  "recommended_values": {
+    "C1": "4.7uF",
+    "C2": "10uF",
+    "L1": "2.2uH",
+    "R1": "per_vset_table"
+  },
+  "design_dependent_values": ["R1"],
+  "io_ports": ["VIN", "VOUT", "GND"],
+  "notes": "Ultra-low-Iq (60 nA) synchronous buck. Typical Application on p1 (shown as TPS62841DLC). KEY QUIRK: output voltage is RESISTOR-PROGRAMMED via the VSET pin -- R1 (R_SET) from VSET to GND selects one of 16 preset output voltages, so there is NO feedback divider. The VOS pin is the output-voltage sense and is tied DIRECTLY to VOUT (the post-inductor node), not to a divider tap. R1's exact value comes from the VSET selection table for the desired preset Vout (design-dependent). Buck chain VIN -> SW -> L1 (2.2 uH) -> VOUT; C1 4.7 uF in, C2 10 uF out. Logic pins: EN (enable) tied to VIN; MODE (PFM/forced-PWM select) tied to GND for auto power-save; STOP (forced-stop / noise-free measurement) tied to GND for normal operation (polarity per datasheet -- verify). NOTE: the corpus meta package 'SOT-563' was a guess; the device ships in SON-8 (DLC), WCSP-6 (YBG), and HVSSOP-8 (DGR) with DIFFERENT pinouts -- this ground truth uses the SON-8 DLC pinout matching the p1 figure. The WCSP-6 has no MODE/STOP pins.",
+  "quirks": [
+    "vset_resistor_programmed_output_no_feedback_divider",
+    "vos_sense_tied_directly_to_vout",
+    "mode_stop_en_logic_pins",
+    "ultra_low_iq",
+    "multiple_package_variants_different_pinouts"
+  ]
+}

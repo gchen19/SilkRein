@@ -1,0 +1,1 @@
+Drop LIS3DH_LGA16's manufacturer datasheet PDF in this directory as 'datasheet.pdf'. Then delete this placeholder.

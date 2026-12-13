@@ -1,0 +1,10 @@
+{
+ "decision": "posed",
+ "claimed": [
+  "MID"
+ ],
+ "netlist_ok": true,
+ "retracts": [
+  "rc_lowpass"
+ ]
+}

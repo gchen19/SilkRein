@@ -1,0 +1,162 @@
+{
+ "sch": "build1/vme_wren_power_supply_2_sheet.kicad_sch",
+ "seconds": 19.3,
+ "parity": true,
+ "total": 23,
+ "matched": 23,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {
+  "pin_to_pin": 2
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "IC31"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C120",
+     "C160",
+     "C161",
+     "C231",
+     "L15"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C298",
+     "C309",
+     "C310",
+     "C311",
+     "L16"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C299",
+     "C312",
+     "C313",
+     "C314",
+     "L17"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C300",
+     "C315",
+     "C316",
+     "C317",
+     "L18"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C332",
+     "C333",
+     "C334",
+     "C335",
+     "C336",
+     "C337",
+     "C338",
+     "C339"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C288",
+     "R213"
+    ],
+    "owns_nets": [
+     "Net-(IC31-VDRV)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C290"
+    ],
+    "owns_nets": [
+     "Net-(IC31-1V8)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C291",
+     "R214"
+    ],
+    "owns_nets": [
+     "MGT_0V85"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "R215"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C347"
+    ],
+    "owns_nets": [
+     "P3V3"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C292",
+     "R216"
+    ],
+    "owns_nets": [
+     "Net-(IC31-ADDR_PROT)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "IC31",
+    "owns_refs": [
+     "C295",
+     "R217"
+    ],
+    "owns_nets": [
+     "Net-(IC31-MTP)"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 2
+ }
+}

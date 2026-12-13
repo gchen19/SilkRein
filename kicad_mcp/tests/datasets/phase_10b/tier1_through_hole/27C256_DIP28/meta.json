@@ -1,0 +1,17 @@
+{
+  "part_number": "M27C256B",
+  "manufacturer": "ST / Intel (orig)",
+  "year": 1988,
+  "package_family": "DIP-28",
+  "pin_count": 28,
+  "tier": "through_hole",
+  "edge_case_tags": [
+    "scanned_bitmap",
+    "multi_function_pins",
+    "alt_function_table"
+  ],
+  "datasheet_url_hint": null,
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "EPROM: address bus A0..A14, data bus D0..D7, /CE, /OE, /PGM, VPP. VPP is unusual (12V programming voltage). Active-low pins require bar-notation parsing. Good mix of easy (GND, VCC) and hard (VPP)."
+}

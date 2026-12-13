@@ -1,0 +1,371 @@
+{
+  "schema": "kicad_mcp.requirements_trace",
+  "schema_version": "1.0",
+  "title": "solar_charger — release requirements",
+  "project": {
+    "name": "solar_charger",
+    "path": "solar_charger.kicad_pro"
+  },
+  "created_at": "2026-11-11T01:07:34+00:00",
+  "updated_at": "2026-11-11T01:08:07+00:00",
+  "generator": {
+    "package": "kicad_mcp",
+    "version": "0.1.0",
+    "git_sha": "0ceab0dd1a818e2766fb0f88c03cdb96560f45db",
+    "dirty": false,
+    "kicad_cli": "10.0.0"
+  },
+  "requirements": [
+    {
+      "id": "SC-REQ-001",
+      "text": "The schematic shall pass ERC with zero errors, counting a net merge (two names on one net) as an error.",
+      "rationale": "KiCad reports multiple_net_names as a warning, but it means a declared net was silently discarded.",
+      "source": "kicad_mcp CLAUDE.md, authoring loop step 2",
+      "kind": "erc",
+      "verification_method": "analysis",
+      "text_sha256": "964a85548ae884a329e775610b3bd53d77717a2d29af31a393365594e3a64c3f",
+      "status": "active",
+      "revision": 1,
+      "created_at": "2026-11-11T01:07:34+00:00",
+      "updated_at": "2026-11-11T01:07:34+00:00"
+    },
+    {
+      "id": "SC-REQ-002",
+      "text": "Every net shall be fully routed: DRC shall report zero unconnected items.",
+      "source": "fab release checklist",
+      "kind": "drc",
+      "verification_method": "analysis",
+      "text_sha256": "29657ab346defec7502ecb245c6718f5d0ff0d3be0415f9051015fda69f809bb",
+      "status": "active",
+      "revision": 1,
+      "created_at": "2026-11-11T01:07:34+00:00",
+      "updated_at": "2026-11-11T01:07:34+00:00"
+    },
+    {
+      "id": "SC-REQ-003",
+      "text": "No control pin (enable, reset, mode strap) shall be left floating.",
+      "kind": "floating_pins",
+      "verification_method": "analysis",
+      "text_sha256": "9819bc7043d5bb3b5634537cbf29650909faa4f2f6fd0cd7e0249485de40713e",
+      "status": "active",
+      "revision": 1,
+      "created_at": "2026-11-11T01:07:34+00:00",
+      "updated_at": "2026-11-11T01:07:34+00:00"
+    },
+    {
+      "id": "SC-REQ-004",
+      "text": "Every signal pin of an external connector shall be protected by a TVS, ESD array or clamp, or carry a recorded waiver.",
+      "source": "IEC 61000-4-2 design practice",
+      "kind": "esd",
+      "verification_method": "analysis",
+      "text_sha256": "c128a804652b79d00d19f0eb31f3089461d0e0647e90b11d93edd327e2880917",
+      "status": "active",
+      "revision": 1,
+      "created_at": "2026-11-11T01:07:34+00:00",
+      "updated_at": "2026-11-11T01:07:34+00:00"
+    },
+    {
+      "id": "SC-REQ-005",
+      "text": "A complete fabrication package (gerbers, drill, placement, BOM, drawings) shall be exported with a SHA-256 per file.",
+      "kind": "fab_output",
+      "verification_method": "inspection",
+      "text_sha256": "48a6e2b6b97d7aaca5388e63b7e0bdb6be498c41f726273c6cf129de9ef6607e",
+      "status": "active",
+      "revision": 1,
+      "created_at": "2026-11-11T01:07:34+00:00",
+      "updated_at": "2026-11-11T01:07:34+00:00"
+    },
+    {
+      "id": "SC-REQ-006",
+      "text": "USB D+/D- shall be routed as a 90 Ω ±10 % differential pair.",
+      "source": "USB 2.0 specification, section 7.1.1.3",
+      "kind": "impedance",
+      "verification_method": "analysis",
+      "text_sha256": "99ccaf534b5037bb2870d868ab2de113ae90998238e06a98c191576a372ac80a",
+      "status": "active",
+      "revision": 1,
+      "created_at": "2026-11-11T01:07:34+00:00",
+      "updated_at": "2026-11-11T01:07:34+00:00"
+    }
+  ],
+  "checks": [
+    {
+      "id": "CHK-0001",
+      "requirement_ids": [
+        "SC-REQ-001"
+      ],
+      "requirement_revisions": {
+        "SC-REQ-001": 1
+      },
+      "tool": "verify",
+      "tool_registered": true,
+      "parameters": {
+        "project_path": "solar_charger.kicad_pro"
+      },
+      "evidence": {
+        "verdict": {
+          "field": "erc_completeness.clean",
+          "value": false,
+          "outcome": "fail"
+        },
+        "key_numbers": {
+          "erc_completeness.errors": 39,
+          "erc_completeness.kicad_errors": 37,
+          "erc_completeness.net_merges": 2
+        },
+        "result_sha256": "605eca9a464395f47b7de07016d5528649280a457055c4db39866a12367b112c",
+        "artifacts": [
+          {
+            "path": "solar_charger.evidence/CHK-0001_verify.json",
+            "size_bytes": 173841,
+            "sha256": "e89691456cc1dc33d0e9fbf40041c4ac49a29a41a59badbfd3b38fc4dd8a05f3",
+            "category": "tool_result"
+          }
+        ],
+        "tool_version": {
+          "package": "kicad_mcp",
+          "version": "0.1.0",
+          "git_sha": "0ceab0dd1a818e2766fb0f88c03cdb96560f45db",
+          "dirty": false,
+          "kicad_cli": "10.0.0"
+        },
+        "recorded_at": "2026-11-11T01:07:43+00:00"
+      }
+    },
+    {
+      "id": "CHK-0002",
+      "requirement_ids": [
+        "SC-REQ-002"
+      ],
+      "requirement_revisions": {
+        "SC-REQ-002": 1
+      },
+      "tool": "verify",
+      "tool_registered": true,
+      "parameters": {
+        "project_path": "solar_charger.kicad_pro"
+      },
+      "note": "Unconnected items only; other DRC findings are not this requirement.",
+      "evidence": {
+        "verdict": {
+          "field": "drc.report.unconnected_items.len()",
+          "value": 0,
+          "pass_when": {
+            "op": "eq",
+            "value": 0
+          },
+          "outcome": "pass"
+        },
+        "key_numbers": {
+          "drc.report.violations.len()": 134,
+          "drc.report.schematic_parity.len()": 121
+        },
+        "result_sha256": "605eca9a464395f47b7de07016d5528649280a457055c4db39866a12367b112c",
+        "artifacts": [
+          {
+            "path": "solar_charger.evidence/CHK-0002_verify.json",
+            "size_bytes": 173841,
+            "sha256": "e89691456cc1dc33d0e9fbf40041c4ac49a29a41a59badbfd3b38fc4dd8a05f3",
+            "category": "tool_result"
+          }
+        ],
+        "tool_version": {
+          "package": "kicad_mcp",
+          "version": "0.1.0",
+          "git_sha": "0ceab0dd1a818e2766fb0f88c03cdb96560f45db",
+          "dirty": false,
+          "kicad_cli": "10.0.0"
+        },
+        "recorded_at": "2026-11-11T01:07:43+00:00"
+      }
+    },
+    {
+      "id": "CHK-0003",
+      "requirement_ids": [
+        "SC-REQ-003"
+      ],
+      "requirement_revisions": {
+        "SC-REQ-003": 1
+      },
+      "tool": "check_floating_pins",
+      "tool_registered": true,
+      "parameters": {
+        "project_path": "solar_charger.kicad_pro"
+      },
+      "evidence": {
+        "verdict": {
+          "field": "violation_count",
+          "value": 0,
+          "pass_when": {
+            "op": "eq",
+            "value": 0
+          },
+          "outcome": "pass"
+        },
+        "key_numbers": {
+          "suppressed_count": 1
+        },
+        "result_sha256": "0b2c1b001e0e563714208940aaff06d1840b0c2699f443684062d12ae8171c47",
+        "artifacts": [
+          {
+            "path": "solar_charger.evidence/CHK-0003_check_floating_pins.json",
+            "size_bytes": 334,
+            "sha256": "bb25d9d96fc6c65ea3b184dd498a914fcf4f5b67c2cf51243692e6f283a869cb",
+            "category": "tool_result"
+          }
+        ],
+        "tool_version": {
+          "package": "kicad_mcp",
+          "version": "0.1.0",
+          "git_sha": "0ceab0dd1a818e2766fb0f88c03cdb96560f45db",
+          "dirty": false,
+          "kicad_cli": "10.0.0"
+        },
+        "recorded_at": "2026-11-11T01:07:44+00:00"
+      }
+    },
+    {
+      "id": "CHK-0004",
+      "requirement_ids": [
+        "SC-REQ-004"
+      ],
+      "requirement_revisions": {
+        "SC-REQ-004": 1
+      },
+      "tool": "check_connector_protection",
+      "tool_registered": true,
+      "parameters": {
+        "project_path": "solar_charger.kicad_pro"
+      },
+      "evidence": {
+        "verdict": {
+          "field": "error_count",
+          "value": 6,
+          "pass_when": {
+            "op": "eq",
+            "value": 0
+          },
+          "outcome": "fail"
+        },
+        "key_numbers": {
+          "warning_count": 8,
+          "unprotected.len()": 14,
+          "protection_parts.len()": 0
+        },
+        "result_sha256": "43e3830c08f9111939f6dc3fd43f1404f319dc10f8f04c4cf347807af3a6f41d",
+        "artifacts": [
+          {
+            "path": "solar_charger.evidence/CHK-0004_check_connector_protection.json",
+            "size_bytes": 12681,
+            "sha256": "eac27778176eb4c6fb41b41f46ec27fc2af39760610289dc7fc15195f9dc04d2",
+            "category": "tool_result"
+          }
+        ],
+        "tool_version": {
+          "package": "kicad_mcp",
+          "version": "0.1.0",
+          "git_sha": "0ceab0dd1a818e2766fb0f88c03cdb96560f45db",
+          "dirty": false,
+          "kicad_cli": "10.0.0"
+        },
+        "recorded_at": "2026-11-11T01:07:46+00:00"
+      }
+    },
+    {
+      "id": "CHK-0005",
+      "requirement_ids": [
+        "SC-REQ-005"
+      ],
+      "requirement_revisions": {
+        "SC-REQ-005": 1
+      },
+      "tool": "export_fab_package",
+      "tool_registered": true,
+      "parameters": {
+        "project": "solar_charger.kicad_pro",
+        "out_dir": "fab",
+        "include_3d": false
+      },
+      "evidence": {
+        "verdict": {
+          "field": "ok",
+          "value": true,
+          "outcome": "pass"
+        },
+        "key_numbers": {
+          "files.len()": 37,
+          "errors.len()": 0
+        },
+        "result_sha256": "c30ffcb49aad82b9713452a68f3dd3b419b952a647178bed081abe5752b7a393",
+        "artifacts": [
+          {
+            "path": "solar_charger.evidence/CHK-0005_export_fab_package.json",
+            "size_bytes": 11327,
+            "sha256": "570ac474df9cf162facc0dd718d78392212f5b9ec2f875d316ed886ef4298abc",
+            "category": "tool_result"
+          },
+          {
+            "path": "fab/manifest.json",
+            "size_bytes": 11051,
+            "sha256": "9ae19ac581cdbb2ad43a5a08a1edc2ba3b840d4dadf2e0114c55e41f45aafea7",
+            "category": "fab_manifest",
+            "manifest_files": 35
+          }
+        ],
+        "tool_version": {
+          "package": "kicad_mcp",
+          "version": "0.1.0",
+          "git_sha": "0ceab0dd1a818e2766fb0f88c03cdb96560f45db",
+          "dirty": false,
+          "kicad_cli": "10.0.0"
+        },
+        "recorded_at": "2026-11-11T01:08:07+00:00"
+      }
+    },
+    {
+      "id": "CHK-0006",
+      "requirement_ids": [],
+      "requirement_revisions": {},
+      "tool": "export_fab_package",
+      "tool_registered": true,
+      "parameters": {
+        "project": "solar_charger.kicad_pro",
+        "out_dir": "fab",
+        "include_3d": false
+      },
+      "evidence": {
+        "verdict": {
+          "field": "drc.error_count",
+          "value": 9,
+          "pass_when": {
+            "op": "eq",
+            "value": 0
+          },
+          "outcome": "fail"
+        },
+        "key_numbers": {
+          "drc.warning_count": 125,
+          "drc.unconnected_count": 0,
+          "drc.verdict": "fail"
+        },
+        "result_sha256": "c30ffcb49aad82b9713452a68f3dd3b419b952a647178bed081abe5752b7a393",
+        "artifacts": [
+          {
+            "path": "fab/drc.json",
+            "size_bytes": 142067,
+            "sha256": "e1af0ebf6cbcff44f9bc2a56c6cfd43cca21b96d294307e2245200ce28ee1cd8",
+            "category": "file"
+          }
+        ],
+        "tool_version": {
+          "package": "kicad_mcp",
+          "version": "0.1.0",
+          "git_sha": "0ceab0dd1a818e2766fb0f88c03cdb96560f45db",
+          "dirty": false,
+          "kicad_cli": "10.0.0"
+        },
+        "recorded_at": "2026-11-11T01:08:07+00:00"
+      }
+    }
+  ]
+}

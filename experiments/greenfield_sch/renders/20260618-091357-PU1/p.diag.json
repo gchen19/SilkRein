@@ -1,0 +1,66 @@
+{
+  "lex": [
+    0,
+    0,
+    2,
+    2
+  ],
+  "violations": [
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14",
+        "d5cc3821-8bde-5e8f-a8e5-fb872bdeb9c7/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        166.6875,
+        111.76
+      ],
+      "description": "wire '' crosses pin_text 'SCL' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "label_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14",
+        "4b55d18e-acd7-5198-a477-01dd5f1d9639"
+      ],
+      "overlap_area_mm2": 2.9839,
+      "location": [
+        165.41750000000002,
+        111.5949
+      ],
+      "description": "label 'SCL' overlaps pin_text 'SCL' (2.98 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "ffb0705a-a2d3-5640-8cd9-c718028d1788",
+        "4b55d18e-acd7-5198-a477-01dd5f1d9639"
+      ],
+      "overlap_area_mm2": 0.4355,
+      "location": [
+        168.75125,
+        110.363
+      ],
+      "description": "body 'Device:R' grazes label 'SCL' (0.435 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "same_net_power_symbol_overlap",
+      "items": [
+        "28626291-6a8f-5687-9eea-2af2fe232d25",
+        "df114934-954f-5734-a69d-026d3e373a15"
+      ],
+      "overlap_area_mm2": 9.2112,
+      "location": [
+        168.91,
+        102.62
+      ],
+      "description": "two power_symbols on net '+3V3' overlap (9.21 mm\u00b2)"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "_doc": "Pass-rate baselines for evals/paid/paid_report.py (#3143): suite -> full model ID -> {rate, n[, panel]}. Empty until the first paid run; paste the block that run's summary prints. A run more than max(margin, 2*SE) below its baseline fails the workflow.",
+  "margin": 0.15,
+  "suites": {
+    "tool_selection": {
+      "claude-haiku-5-5": {
+        "rate": 0.9412,
+        "n": 68
+      }
+    },
+    "tool_selection_full": {
+      "claude-haiku-5-5": {
+        "rate": 0.9265,
+        "n": 68
+      }
+    }
+  }
+}

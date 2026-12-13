@@ -1,0 +1,15 @@
+{
+ "b1_pair_01": "Both sides show identical component placement, identical routing on all four copper layers, and identical via patterns; no discernible difference in manufacturability, electrical layout, or craft.",
+ "b1_pair_02": "The two layouts are otherwise identical, but on RIGHT the top copper trace joining the upper SW2 (RUN) pads to the R8/via run is missing, leaving that net unrouted, whereas LEFT has it connected.",
+ "b1_pair_03": "Layouts are essentially identical except for the SWD/debug lines to the bottom-right header: RIGHT routes them as continuous direct 45\u00b0 tracks on F.Cu, while LEFT chops the same nets into a chain of short via-to-via hops across F.Cu and B.Cu (several extra via pairs), adding unnecessary vias and layer changes for no benefit.",
+ "b1_pair_04": "The two layouts are otherwise identical, but RIGHT reroutes several signals (e.g. the SW2/R8 net, J3 and ANALOG_IN connections) through the In1 ground-plane layer with extra vias, slicing up the otherwise solid plane, whereas LEFT keeps those tracks on F.Cu/B.Cu and leaves In1 as an unbroken ground return.",
+ "b1_pair_05": "Both sides show the identical placement, routing, pours and via patterns on all five panels; no discernible difference in function, electrical quality or craft.",
+ "b1_pair_06": "The two layouts appear identical in placement, routing on all four copper layers, pours and silkscreen; no discernible difference.",
+ "b1_pair_07": "Layouts are otherwise identical, but LEFT's In1.Cu inner layer is empty (no pour), leaving many vias unconnected to a plane and likely open nets, whereas RIGHT has a solid In1.Cu plane giving a proper ground/power return.",
+ "b1_pair_08": "The two layouts are otherwise identical, but LEFT has a rectangular void cut into the In1.Cu ground plane under the QSPI flash/decoupling area near the MCU, breaking the return path for those high-speed signals; RIGHT keeps a solid, continuous ground plane.",
+ "b1_pair_09": "The two layouts are essentially identical in placement, routing on all four copper layers, via positions and silkscreen; no meaningful difference is visible.",
+ "b1_pair_10": "The two layouts appear identical in placement, routing on all four copper layers, via positions and silkscreen; no discernible difference to rank.",
+ "b1_pair_11": "The two layouts appear identical in placement, routing on all four copper layers, and via usage; no meaningful difference is visible.",
+ "b1_pair_12": "The two layouts are otherwise identical; the only visible difference is decoupling cap C5, which on LEFT sits tight against the MCU's supply pin cluster while on RIGHT it has been pushed out to the left (~250,660) and reached by a longer track with a via, lengthening the decoupling loop.",
+ "b1_pair_13": "The two boards are otherwise identical, but LEFT keeps the 12MHz crystal Y1 and its 15pF caps tight against U1, whereas RIGHT has moved Y1 well away from the MCU with longer crystal traces routed down to B.Cu through extra vias \u2014 worse for the oscillator and more vias for no gain."
+}

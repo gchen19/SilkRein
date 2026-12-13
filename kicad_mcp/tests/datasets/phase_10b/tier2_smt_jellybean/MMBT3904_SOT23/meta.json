@@ -1,0 +1,13 @@
+{
+  "part_number": "MMBT3904",
+  "manufacturer": "ON Semi / Diodes Inc",
+  "year": null,
+  "package_family": "SOT-23",
+  "pin_count": 3,
+  "tier": "smt_jellybean",
+  "edge_case_tags": [],
+  "datasheet_url_hint": null,
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Surface-mount sibling of 2N3904. Clean modern datasheet; should pass trivially."
+}

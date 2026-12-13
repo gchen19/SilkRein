@@ -1,0 +1,145 @@
+[
+ {
+  "case": "ne555_pwm_tht",
+  "selected_cpu_s": 39.18,
+  "selected_passes": 42,
+  "combo": {
+   "decap_anchor": true,
+   "port_labels": true,
+   "decap_power_hop": true,
+   "power_avoid_wires": true,
+   "label_outward_justify": true
+  },
+  "pinned_cpu_s": 3.7,
+  "pinned_passes": 1,
+  "ok": true,
+  "same_sheet_bytes": true,
+  "lever_selection": {
+   "ran": false,
+   "reason": "explicit_levers",
+   "parts": 9,
+   "max_parts": 30,
+   "combo": {
+    "decap_anchor": true,
+    "port_labels": true,
+    "decap_power_hop": true,
+    "power_avoid_wires": true,
+    "label_outward_justify": true
+   }
+  },
+  "lethal_wire_on_pin": 0,
+  "load": 7.12158203125
+ },
+ {
+  "case": "connector_constrained",
+  "selected_cpu_s": 52.36,
+  "selected_passes": 17,
+  "combo": {
+   "decap_anchor": true,
+   "align_decaps": true,
+   "port_labels": true,
+   "label_outward_justify": true
+  },
+  "pinned_cpu_s": 8.8,
+  "pinned_passes": 1,
+  "ok": true,
+  "same_sheet_bytes": true,
+  "lever_selection": {
+   "ran": false,
+   "reason": "explicit_levers",
+   "parts": 10,
+   "max_parts": 30,
+   "combo": {
+    "decap_anchor": true,
+    "align_decaps": true,
+    "port_labels": true,
+    "label_outward_justify": true
+   }
+  },
+  "lethal_wire_on_pin": 0,
+  "load": 7.11181640625
+ },
+ {
+  "case": "connector_elicited",
+  "selected_cpu_s": 275.87,
+  "selected_passes": 44,
+  "combo": {
+   "decap_anchor": true,
+   "port_labels": true,
+   "pin_anchor": true,
+   "interior_pin_labels": true,
+   "connection_aware_orient": true
+  },
+  "pinned_cpu_s": 18.5,
+  "pinned_passes": 2,
+  "ok": true,
+  "same_sheet_bytes": true,
+  "lever_selection": {
+   "ran": false,
+   "reason": "explicit_levers",
+   "parts": 9,
+   "max_parts": 30,
+   "combo": {
+    "decap_anchor": true,
+    "port_labels": true,
+    "pin_anchor": true,
+    "interior_pin_labels": true,
+    "connection_aware_orient": true
+   }
+  },
+  "lethal_wire_on_pin": 0,
+  "load": 6.92529296875
+ },
+ {
+  "case": "buck_5v_2a",
+  "selected_cpu_s": 672.45,
+  "selected_passes": 93,
+  "combo": {
+   "connection_aware_orient": true,
+   "port_labels": true,
+   "power_avoid_wires": true,
+   "interior_pin_labels": true
+  },
+  "pinned_cpu_s": 31.6,
+  "pinned_passes": 6,
+  "ok": true,
+  "same_sheet_bytes": true,
+  "lever_selection": {
+   "ran": false,
+   "reason": "explicit_levers",
+   "parts": 17,
+   "max_parts": 30,
+   "combo": {
+    "connection_aware_orient": true,
+    "port_labels": true,
+    "power_avoid_wires": true,
+    "interior_pin_labels": true
+   }
+  },
+  "lethal_wire_on_pin": 0,
+  "load": 6.61279296875
+ },
+ {
+  "case": "respin_change_request",
+  "selected_cpu_s": 138.39,
+  "selected_passes": 28,
+  "combo": {
+   "derake_body_ride": true
+  },
+  "pinned_cpu_s": 7.9,
+  "pinned_passes": 1,
+  "ok": true,
+  "same_sheet_bytes": true,
+  "lever_selection": {
+   "ran": false,
+   "reason": "explicit_levers",
+   "parts": 9,
+   "max_parts": 30,
+   "combo": {
+    "derake_body_ride": true
+   }
+  },
+  "lethal_wire_on_pin": 0,
+  "load": 6.51806640625
+ }
+]

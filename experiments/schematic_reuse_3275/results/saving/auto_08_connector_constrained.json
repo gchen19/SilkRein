@@ -1,0 +1,52 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/connector_constrained.t0/connector_constrained/20261204_131356Z_claude-opus-5-5_0a53dcb9e_rzxd45_9",
+ "scenario": "connector_constrained",
+ "arm": "auto",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 108.0,
+   "eval_ok": true,
+   "eval_passes": 17,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 17,
+   "cpu_s": 95.0,
+   "wall_s": 95.9,
+   "load": 16.2
+  },
+  {
+   "n": 1,
+   "eval_s": 371.1,
+   "eval_ok": true,
+   "eval_passes": 56,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 56,
+   "cpu_s": 558.6,
+   "wall_s": 633.8,
+   "load": 32.0
+  },
+  {
+   "n": 2,
+   "eval_s": 30.7,
+   "eval_ok": true,
+   "eval_passes": 7,
+   "ok": true,
+   "error": null,
+   "how": "pinned",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 6,
+   "cpu_s": 67.9,
+   "wall_s": 70.3,
+   "load": 26.8
+  }
+ ]
+}

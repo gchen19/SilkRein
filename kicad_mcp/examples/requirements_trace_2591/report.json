@@ -1,0 +1,253 @@
+{
+  "trace_path": "solar_charger.trace.json",
+  "title": "solar_charger \u2014 release requirements",
+  "schema_version": "1.0",
+  "ok": false,
+  "summary": {
+    "requirements": 6,
+    "failed": 2,
+    "stale": 1,
+    "inconclusive": 0,
+    "unverified": 1,
+    "verified": 2,
+    "retired": 0,
+    "checks": 6,
+    "current_checks": 6,
+    "orphan_checks": 1
+  },
+  "requirements": [
+    {
+      "id": "SC-REQ-001",
+      "text": "The schematic shall pass ERC with zero errors, counting a net merge (two names on one net) as an error.",
+      "verification_method": "analysis",
+      "status": "failed",
+      "basis": "own_checks",
+      "checks": [
+        "CHK-0001"
+      ],
+      "kind": "erc"
+    },
+    {
+      "id": "SC-REQ-002",
+      "text": "Every net shall be fully routed: DRC shall report zero unconnected items.",
+      "verification_method": "analysis",
+      "status": "verified",
+      "basis": "own_checks",
+      "checks": [
+        "CHK-0002"
+      ],
+      "kind": "drc"
+    },
+    {
+      "id": "SC-REQ-003",
+      "text": "No control pin (enable, reset, mode strap) shall be left floating.",
+      "verification_method": "analysis",
+      "status": "verified",
+      "basis": "own_checks",
+      "checks": [
+        "CHK-0003"
+      ],
+      "kind": "floating_pins"
+    },
+    {
+      "id": "SC-REQ-004",
+      "text": "Every signal pin of an external connector shall be protected by a TVS, ESD array or clamp, or carry a recorded waiver.",
+      "verification_method": "analysis",
+      "status": "failed",
+      "basis": "own_checks",
+      "checks": [
+        "CHK-0004"
+      ],
+      "kind": "esd"
+    },
+    {
+      "id": "SC-REQ-005",
+      "text": "A complete fabrication package (gerbers, drill, placement, BOM, drawings) shall be exported with a SHA-256 per file.",
+      "verification_method": "inspection",
+      "status": "stale",
+      "basis": "own_checks",
+      "checks": [
+        "CHK-0005"
+      ],
+      "kind": "fab_output"
+    },
+    {
+      "id": "SC-REQ-006",
+      "text": "USB D+/D- shall be routed as a 90 \u03a9 \u00b110 % differential pair.",
+      "verification_method": "analysis",
+      "status": "unverified",
+      "basis": "no_checks",
+      "checks": [],
+      "kind": "impedance"
+    }
+  ],
+  "uncovered": [
+    {
+      "id": "SC-REQ-006",
+      "text": "USB D+/D- shall be routed as a 90 \u03a9 \u00b110 % differential pair.",
+      "verification_method": "analysis",
+      "suggested_checks": {
+        "kind": "impedance",
+        "basis": "declared",
+        "tools": [
+          {
+            "tool": "analyze_impedance_tool",
+            "shows": "per-net impedance against a target and tolerance"
+          }
+        ]
+      }
+    }
+  ],
+  "failed": [
+    {
+      "check": "CHK-0001",
+      "requirement_ids": [
+        "SC-REQ-001"
+      ],
+      "tool": "verify",
+      "verdict_field": "erc_completeness.clean",
+      "verdict_value": false,
+      "recorded_at": "2026-11-11T01:07:43+00:00",
+      "pass_when": null
+    },
+    {
+      "check": "CHK-0004",
+      "requirement_ids": [
+        "SC-REQ-004"
+      ],
+      "tool": "check_connector_protection",
+      "verdict_field": "error_count",
+      "verdict_value": 6,
+      "recorded_at": "2026-11-11T01:07:46+00:00",
+      "pass_when": {
+        "op": "eq",
+        "value": 0
+      }
+    },
+    {
+      "check": "CHK-0006",
+      "requirement_ids": [],
+      "tool": "export_fab_package",
+      "verdict_field": "drc.error_count",
+      "verdict_value": 9,
+      "recorded_at": "2026-11-11T01:08:07+00:00",
+      "pass_when": {
+        "op": "eq",
+        "value": 0
+      }
+    }
+  ],
+  "stale": [
+    {
+      "check": "CHK-0005",
+      "requirement_ids": [
+        "SC-REQ-005"
+      ],
+      "tool": "export_fab_package",
+      "verdict_field": "ok",
+      "verdict_value": true,
+      "recorded_at": "2026-11-11T01:08:07+00:00",
+      "problems": [
+        {
+          "reason": "modified",
+          "artifact": "fab/gerbers/solar_charger-F_Cu.gtl",
+          "listed_in": "fab/manifest.json",
+          "expected_sha256": "dc7fb099056b0cce7b5afddb3ecec087fd7d71dce4fad439eeee7f09cbecb058",
+          "actual_sha256": "c2fefebe3b2de69a18d02a50e88c28ad775eddd8349b5a7c4c64ea7b4f688a0d"
+        }
+      ]
+    }
+  ],
+  "inconclusive": [],
+  "orphan_checks": [
+    {
+      "check": "CHK-0006",
+      "requirement_ids": [],
+      "tool": "export_fab_package",
+      "verdict_field": "drc.error_count",
+      "verdict_value": 9,
+      "recorded_at": "2026-11-11T01:08:07+00:00",
+      "state": "failed"
+    }
+  ],
+  "evidence_not_retained": [],
+  "unknown_tools": [],
+  "check_states": {
+    "CHK-0001": {
+      "state": "failed",
+      "outcome": "fail",
+      "problems": [],
+      "retained": true,
+      "current": true,
+      "superseded_by": []
+    },
+    "CHK-0002": {
+      "state": "verified",
+      "outcome": "pass",
+      "problems": [],
+      "retained": true,
+      "current": true,
+      "superseded_by": []
+    },
+    "CHK-0003": {
+      "state": "verified",
+      "outcome": "pass",
+      "problems": [],
+      "retained": true,
+      "current": true,
+      "superseded_by": []
+    },
+    "CHK-0004": {
+      "state": "failed",
+      "outcome": "fail",
+      "problems": [],
+      "retained": true,
+      "current": true,
+      "superseded_by": []
+    },
+    "CHK-0005": {
+      "state": "stale",
+      "outcome": "pass",
+      "problems": [
+        {
+          "reason": "modified",
+          "artifact": "fab/gerbers/solar_charger-F_Cu.gtl",
+          "listed_in": "fab/manifest.json",
+          "expected_sha256": "dc7fb099056b0cce7b5afddb3ecec087fd7d71dce4fad439eeee7f09cbecb058",
+          "actual_sha256": "c2fefebe3b2de69a18d02a50e88c28ad775eddd8349b5a7c4c64ea7b4f688a0d"
+        }
+      ],
+      "retained": true,
+      "current": true,
+      "superseded_by": []
+    },
+    "CHK-0006": {
+      "state": "failed",
+      "outcome": "fail",
+      "problems": [],
+      "retained": true,
+      "current": true,
+      "superseded_by": []
+    }
+  },
+  "exports": [
+    {
+      "format": "csv",
+      "path": "exports/solar_charger.csv",
+      "size_bytes": 4133,
+      "sha256": "6632de227611899a6eccf1c76cff94ffe3080d3afbcd3519bca59cb982dacef4"
+    },
+    {
+      "format": "html",
+      "path": "exports/solar_charger.html",
+      "size_bytes": 12385,
+      "sha256": "fd829c020b88537ae0bd9dccd490a77103e82b1ff667f6557108448a108a45ec"
+    },
+    {
+      "format": "reqif",
+      "path": "exports/solar_charger.reqif",
+      "size_bytes": 58429,
+      "sha256": "2c2913ae51af9b5b39f8abd46ff61856532ff4b513b46c09ba0d325980edf1c2"
+    }
+  ]
+}

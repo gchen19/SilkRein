@@ -1,0 +1,384 @@
+{
+  "points": {
+    "w0.2_s0.1_h0.2": {
+      "ok": true,
+      "geometry": {
+        "width_mm": 0.2,
+        "gap_mm": 0.1,
+        "h_mm": 0.2,
+        "eps_r": 4.4,
+        "length_mm": 40.0,
+        "resolution_mm": 0.3573
+      },
+      "s_over_h": 0.5,
+      "k_analytic": 0.29702,
+      "k_fdtd": 0.167186,
+      "peaks": {
+        "band_hz": [
+          200000000.0,
+          9901000000.0
+        ],
+        "next_peak_db": -15.536,
+        "next_peak_lin": 0.167186,
+        "next_peak_f_hz": 7673500000.0,
+        "thru_peak_db": -0.0,
+        "thru_peak_lin": 1.0,
+        "thru_peak_f_hz": 248500000.0,
+        "fext_peak_db": -4.879,
+        "fext_peak_lin": 0.57023,
+        "fext_peak_f_hz": 9901000000.0
+      },
+      "validation": {
+        "reciprocity_max_db": 0.082,
+        "reciprocal_lt_1dB": true,
+        "passive_max_gain_db": 0.0,
+        "passive": true,
+        "mode_conversion_Sdc_max_db": -69.979,
+        "mode_conversion_Scd_max_db": -65.381,
+        "mode_conversion_lt_minus20dB": true
+      },
+      "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/ee28947b-b6e9-425f-9bee-4873771fdec9/scratchpad/iss91_xtalk/sim_w0.2_s0.1_h0.2",
+      "wall_s": 33.0,
+      "params": {
+        "width_mm": 0.2,
+        "gap_mm": 0.1,
+        "h_mm": 0.2
+      }
+    },
+    "w0.2_s0.2_h0.2": {
+      "ok": true,
+      "geometry": {
+        "width_mm": 0.2,
+        "gap_mm": 0.2,
+        "h_mm": 0.2,
+        "eps_r": 4.4,
+        "length_mm": 40.0,
+        "resolution_mm": 0.3573
+      },
+      "s_over_h": 1.0,
+      "k_analytic": 0.18379,
+      "k_fdtd": 0.098401,
+      "peaks": {
+        "band_hz": [
+          200000000.0,
+          9901000000.0
+        ],
+        "next_peak_db": -20.14,
+        "next_peak_lin": 0.098401,
+        "next_peak_f_hz": 9901000000.0,
+        "thru_peak_db": 0.0,
+        "thru_peak_lin": 1.0,
+        "thru_peak_f_hz": 248500000.0,
+        "fext_peak_db": -6.038,
+        "fext_peak_lin": 0.498999,
+        "fext_peak_f_hz": 9901000000.0
+      },
+      "validation": {
+        "reciprocity_max_db": 0.09,
+        "reciprocal_lt_1dB": true,
+        "passive_max_gain_db": 0.0,
+        "passive": true,
+        "mode_conversion_Sdc_max_db": -44.825,
+        "mode_conversion_Scd_max_db": -44.126,
+        "mode_conversion_lt_minus20dB": true
+      },
+      "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/ee28947b-b6e9-425f-9bee-4873771fdec9/scratchpad/iss91_xtalk/sim_w0.2_s0.2_h0.2",
+      "wall_s": 16.7,
+      "params": {
+        "width_mm": 0.2,
+        "gap_mm": 0.2,
+        "h_mm": 0.2
+      }
+    },
+    "w0.2_s0.4_h0.2": {
+      "ok": true,
+      "geometry": {
+        "width_mm": 0.2,
+        "gap_mm": 0.4,
+        "h_mm": 0.2,
+        "eps_r": 4.4,
+        "length_mm": 40.0,
+        "resolution_mm": 0.3573
+      },
+      "s_over_h": 2.0,
+      "k_analytic": 0.07037,
+      "k_fdtd": 0.046693,
+      "peaks": {
+        "band_hz": [
+          200000000.0,
+          9901000000.0
+        ],
+        "next_peak_db": -26.615,
+        "next_peak_lin": 0.046693,
+        "next_peak_f_hz": 9901000000.0,
+        "thru_peak_db": 0.001,
+        "thru_peak_lin": 1.000115,
+        "thru_peak_f_hz": 248500000.0,
+        "fext_peak_db": -8.604,
+        "fext_peak_lin": 0.371364,
+        "fext_peak_f_hz": 9901000000.0
+      },
+      "validation": {
+        "reciprocity_max_db": 0.094,
+        "reciprocal_lt_1dB": true,
+        "passive_max_gain_db": 0.001,
+        "passive": true,
+        "mode_conversion_Sdc_max_db": -55.987,
+        "mode_conversion_Scd_max_db": -55.593,
+        "mode_conversion_lt_minus20dB": true
+      },
+      "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/ee28947b-b6e9-425f-9bee-4873771fdec9/scratchpad/iss91_xtalk/sim_w0.2_s0.4_h0.2",
+      "wall_s": 22.3,
+      "params": {
+        "width_mm": 0.2,
+        "gap_mm": 0.4,
+        "h_mm": 0.2
+      }
+    },
+    "w0.2_s0.6_h0.2": {
+      "ok": true,
+      "geometry": {
+        "width_mm": 0.2,
+        "gap_mm": 0.6,
+        "h_mm": 0.2,
+        "eps_r": 4.4,
+        "length_mm": 40.0,
+        "resolution_mm": 0.3573
+      },
+      "s_over_h": 3.0,
+      "k_analytic": 0.02694,
+      "k_fdtd": 0.02662,
+      "peaks": {
+        "band_hz": [
+          200000000.0,
+          9901000000.0
+        ],
+        "next_peak_db": -31.496,
+        "next_peak_lin": 0.02662,
+        "next_peak_f_hz": 9901000000.0,
+        "thru_peak_db": 0.003,
+        "thru_peak_lin": 1.000345,
+        "thru_peak_f_hz": 842500000.0,
+        "fext_peak_db": -11.585,
+        "fext_peak_lin": 0.263481,
+        "fext_peak_f_hz": 9901000000.0
+      },
+      "validation": {
+        "reciprocity_max_db": 0.094,
+        "reciprocal_lt_1dB": true,
+        "passive_max_gain_db": 0.003,
+        "passive": true,
+        "mode_conversion_Sdc_max_db": -66.525,
+        "mode_conversion_Scd_max_db": -65.708,
+        "mode_conversion_lt_minus20dB": true
+      },
+      "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/ee28947b-b6e9-425f-9bee-4873771fdec9/scratchpad/iss91_xtalk/sim_w0.2_s0.6_h0.2",
+      "wall_s": 16.7,
+      "params": {
+        "width_mm": 0.2,
+        "gap_mm": 0.6,
+        "h_mm": 0.2
+      }
+    },
+    "w0.4_s0.2_h0.2": {
+      "ok": true,
+      "geometry": {
+        "width_mm": 0.4,
+        "gap_mm": 0.2,
+        "h_mm": 0.2,
+        "eps_r": 4.4,
+        "length_mm": 40.0,
+        "resolution_mm": 0.3573
+      },
+      "s_over_h": 1.0,
+      "k_analytic": 0.18379,
+      "k_fdtd": 0.07277,
+      "peaks": {
+        "band_hz": [
+          200000000.0,
+          9901000000.0
+        ],
+        "next_peak_db": -22.761,
+        "next_peak_lin": 0.07277,
+        "next_peak_f_hz": 9901000000.0,
+        "thru_peak_db": -0.001,
+        "thru_peak_lin": 0.999885,
+        "thru_peak_f_hz": 248500000.0,
+        "fext_peak_db": -5.791,
+        "fext_peak_lin": 0.513393,
+        "fext_peak_f_hz": 9901000000.0
+      },
+      "validation": {
+        "reciprocity_max_db": 0.098,
+        "reciprocal_lt_1dB": true,
+        "passive_max_gain_db": 0.0,
+        "passive": true,
+        "mode_conversion_Sdc_max_db": -57.432,
+        "mode_conversion_Scd_max_db": -55.327,
+        "mode_conversion_lt_minus20dB": true
+      },
+      "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/ee28947b-b6e9-425f-9bee-4873771fdec9/scratchpad/iss91_xtalk/sim_w0.4_s0.2_h0.2",
+      "wall_s": 16.6,
+      "params": {
+        "width_mm": 0.4,
+        "gap_mm": 0.2,
+        "h_mm": 0.2
+      }
+    },
+    "w0.2_s0.4_h0.4": {
+      "ok": true,
+      "geometry": {
+        "width_mm": 0.2,
+        "gap_mm": 0.4,
+        "h_mm": 0.4,
+        "eps_r": 4.4,
+        "length_mm": 40.0,
+        "resolution_mm": 0.3573
+      },
+      "s_over_h": 1.0,
+      "k_analytic": 0.18379,
+      "k_fdtd": 0.119454,
+      "peaks": {
+        "band_hz": [
+          200000000.0,
+          9901000000.0
+        ],
+        "next_peak_db": -18.456,
+        "next_peak_lin": 0.119454,
+        "next_peak_f_hz": 9901000000.0,
+        "thru_peak_db": 0.002,
+        "thru_peak_lin": 1.00023,
+        "thru_peak_f_hz": 545500000.0,
+        "fext_peak_db": -6.485,
+        "fext_peak_lin": 0.473969,
+        "fext_peak_f_hz": 9901000000.0
+      },
+      "validation": {
+        "reciprocity_max_db": 0.083,
+        "reciprocal_lt_1dB": true,
+        "passive_max_gain_db": 0.002,
+        "passive": true,
+        "mode_conversion_Sdc_max_db": -73.385,
+        "mode_conversion_Scd_max_db": -67.723,
+        "mode_conversion_lt_minus20dB": true
+      },
+      "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/ee28947b-b6e9-425f-9bee-4873771fdec9/scratchpad/iss91_xtalk/sim_w0.2_s0.4_h0.4",
+      "wall_s": 16.7,
+      "params": {
+        "width_mm": 0.2,
+        "gap_mm": 0.4,
+        "h_mm": 0.4
+      }
+    },
+    "w0.4_s0.2_h0.4": {
+      "ok": true,
+      "geometry": {
+        "width_mm": 0.4,
+        "gap_mm": 0.2,
+        "h_mm": 0.4,
+        "eps_r": 4.4,
+        "length_mm": 40.0,
+        "resolution_mm": 0.3573
+      },
+      "s_over_h": 0.5,
+      "k_analytic": 0.29702,
+      "k_fdtd": 0.165291,
+      "peaks": {
+        "band_hz": [
+          200000000.0,
+          9901000000.0
+        ],
+        "next_peak_db": -15.635,
+        "next_peak_lin": 0.165291,
+        "next_peak_f_hz": 9901000000.0,
+        "thru_peak_db": -0.0,
+        "thru_peak_lin": 1.0,
+        "thru_peak_f_hz": 248500000.0,
+        "fext_peak_db": -4.821,
+        "fext_peak_lin": 0.57405,
+        "fext_peak_f_hz": 9901000000.0
+      },
+      "validation": {
+        "reciprocity_max_db": 0.081,
+        "reciprocal_lt_1dB": true,
+        "passive_max_gain_db": 0.0,
+        "passive": true,
+        "mode_conversion_Sdc_max_db": -53.78,
+        "mode_conversion_Scd_max_db": -61.064,
+        "mode_conversion_lt_minus20dB": true
+      },
+      "sim_path": "/tmp/claude-1000/-home-user-SilkRoute/ee28947b-b6e9-425f-9bee-4873771fdec9/scratchpad/iss91_xtalk/sim_w0.4_s0.2_h0.4",
+      "wall_s": 17.1,
+      "params": {
+        "width_mm": 0.4,
+        "gap_mm": 0.2,
+        "h_mm": 0.4
+      }
+    }
+  },
+  "meta": {
+    "f_max_hz": 10000000000.0,
+    "nr_timesteps": 40000,
+    "n_freq": 401,
+    "shipped_A": 0.48,
+    "shipped_B": 0.96
+  },
+  "fit": {
+    "A": 0.2129,
+    "B": 0.7237,
+    "log_residuals": [
+      0.1203,
+      -0.0479,
+      -0.0697,
+      0.0921,
+      -0.3497,
+      0.146,
+      0.1089
+    ],
+    "rms_log_residual": 0.1628
+  },
+  "errors_before": {
+    "k_model": [
+      0.29702,
+      0.18379,
+      0.07037,
+      0.02694,
+      0.18379,
+      0.18379,
+      0.29702
+    ],
+    "rel_err": [
+      0.7766,
+      0.8678,
+      0.5071,
+      0.0122,
+      1.5256,
+      0.5386,
+      0.7969
+    ],
+    "mean_abs_rel_err": 0.7178,
+    "max_abs_rel_err": 1.5256
+  },
+  "errors_after": {
+    "k_model": [
+      0.14826,
+      0.10325,
+      0.05007,
+      0.02428,
+      0.10325,
+      0.10325,
+      0.14826
+    ],
+    "rel_err": [
+      -0.1132,
+      0.0492,
+      0.0723,
+      -0.0878,
+      0.4188,
+      -0.1357,
+      -0.103
+    ],
+    "mean_abs_rel_err": 0.14,
+    "max_abs_rel_err": 0.4188
+  }
+}

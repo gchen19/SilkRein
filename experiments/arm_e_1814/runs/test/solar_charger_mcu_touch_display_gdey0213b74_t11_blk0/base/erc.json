@@ -1,0 +1,255 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-09-29T13:29:20",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "10.0.0",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/04f27812-bf1d-5514-befc-b65b711fecf3",
+            "violations": [
+                {
+                    "description": "Pins of type Open collector and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U7 Pin 5 [QOD, Open collector, Line]",
+                            "pos": {
+                                "x": 1.8542,
+                                "y": 1.1684
+                            },
+                            "uuid": "46c24e7c-6e49-5752-946b-dcbffc0fdb56"
+                        },
+                        {
+                            "description": "Symbol U7 Pin 6 [VOUT, Power output, Line]",
+                            "pos": {
+                                "x": 1.8542,
+                                "y": 1.143
+                            },
+                            "uuid": "abb2f353-1b2f-5f4b-aba2-2ae766ba1688"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'DISPLAY_RESET'",
+                            "pos": {
+                                "x": 0.9017,
+                                "y": 0.9398
+                            },
+                            "uuid": "bc549d08-a6fe-5252-9e50-a13d532316c7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'DISPLAY_BUSY'",
+                            "pos": {
+                                "x": 1.0287,
+                                "y": 0.9144
+                            },
+                            "uuid": "5e86db9f-f881-5fb4-97b8-5ce974665e32"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'DISPLAY_DATA_CMD'",
+                            "pos": {
+                                "x": 1.0287,
+                                "y": 0.9652
+                            },
+                            "uuid": "e6075353-5702-59b5-81b8-0089989044fc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'DISPLAY_SPI_CS'",
+                            "pos": {
+                                "x": 1.0287,
+                                "y": 0.9906
+                            },
+                            "uuid": "c0e2da7e-287f-594c-a933-3dd3cd4ab855"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'DISPLAY_SPI_CLK'",
+                            "pos": {
+                                "x": 1.0287,
+                                "y": 1.016
+                            },
+                            "uuid": "af900bd0-c786-5db0-ba9c-00bac35f879b"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'DISPLAY_SPI_DATA'",
+                            "pos": {
+                                "x": 1.0287,
+                                "y": 1.0414
+                            },
+                            "uuid": "dd52bb5b-60af-5941-a9f3-c417afb55f19"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Amphenol_ICC_F3311A7H121024E200'",
+                    "items": [
+                        {
+                            "description": "Symbol J6 [Conn_01x24_MountingPin]",
+                            "pos": {
+                                "x": 1.0795,
+                                "y": 0.9906
+                            },
+                            "uuid": "99725e29-342e-57ad-b5c8-0ae0411df51e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'FT6336U_RST'",
+                            "pos": {
+                                "x": 1.5494,
+                                "y": 0.8763
+                            },
+                            "uuid": "89772058-e055-5462-ac58-c048e8a37e05"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'BQ25622_I2C_SDA'",
+                            "pos": {
+                                "x": 1.5748,
+                                "y": 0.9525
+                            },
+                            "uuid": "491b2b77-e036-581e-a7a9-b649229e106f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'BQ25622_I2C_SCL'",
+                            "pos": {
+                                "x": 1.6002,
+                                "y": 0.9271
+                            },
+                            "uuid": "1e27e274-8ef7-5a5d-8a45-da40b205196f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'FT6336U_INT'",
+                            "pos": {
+                                "x": 1.6764,
+                                "y": 0.8509
+                            },
+                            "uuid": "6a39095d-a9ef-5d57-9def-6811218ed731"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'TE_Connectivity_2328702-6'",
+                    "items": [
+                        {
+                            "description": "Symbol J5 [Conn_01x06_MountingPin]",
+                            "pos": {
+                                "x": 1.7272,
+                                "y": 0.8763
+                            },
+                            "uuid": "a4e3d4be-d7df-565d-b3ed-aa56056187e5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "Symbol 'Si1308EDL' doesn't match copy in library 'Transistor_FET'",
+                    "items": [
+                        {
+                            "description": "Symbol Q1 [Si1308EDL]",
+                            "pos": {
+                                "x": 2.2479,
+                                "y": 0.9525
+                            },
+                            "uuid": "2a296aa3-f5f3-56a0-980a-518be15daaeb"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                }
+            ]
+        }
+    ],
+    "source": "base.kicad_sch"
+}

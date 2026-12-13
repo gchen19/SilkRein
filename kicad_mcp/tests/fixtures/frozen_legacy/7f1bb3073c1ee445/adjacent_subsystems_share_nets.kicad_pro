@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "filename": "adjacent_subsystems_share_nets.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "5883c0a3-561a-5bcb-a707-99f355122572",
+      "Root"
+    ],
+    [
+      "cc8dd769-7e3d-5066-8d2c-37d0ecdf61fb",
+      "sheet_p1"
+    ],
+    [
+      "a9ccad62-75a9-5183-a22b-da28f367e798",
+      "sheet_p2"
+    ]
+  ],
+  "board": {
+    "design_settings": {
+      "rule_severities": {
+        "lib_footprint_issues": "ignore",
+        "silk_over_copper": "ignore"
+      }
+    }
+  },
+  "boards": [],
+  "erc": {
+    "rule_severities": {
+      "lib_symbol_issues": "ignore",
+      "footprint_link_issues": "ignore"
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "text_variables": {}
+}

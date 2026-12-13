@@ -1,0 +1,29 @@
+{
+  "_comment": "POWER-ON-RESET RC (por_rc) motif fixture. The canonical MCU/supervisor power-up reset network: a series Device:R (R1) from the +3V3 supply RAIL to the reset node POR, with a shunt Device:C (C1) hanging from POR down to GND. The R+C set the power-up time constant; POR drives U1's reset/EN input (pin 1). This is exactly the 'pull-up-with-bypass-cap' / referenced-pin RC that rc_lowpass DELIBERATELY EXCLUDES (its series-R far net is non-power) -- por_rc is the complementary motif that claims it (series-R far net is a supply rail). The motif must: place R1 horizontal on the L->R rail->POR path, drop C1 vertically to a GND power symbol below the POR node, leave the +3V3 rail to the power-symbol router, and claim ONLY the internal POR node in handled_nets (NEVER GND, NEVER the rail). Recognizer: series R from a power RAIL to POR + shunt C from POR to GND + POR drives a multi-pin reset/EN consumer; POR = the non-power node shared by R and C; rail = R's other (power, non-GND) net. Pin map: U1 1=POR (reset/EN), 8=GND.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "R1", "value": "100k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "supervisor", "sheet": "main",
+      "at_mm": [104.0, 90.0], "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "POR pull-up / delay resistor. +3V3 -> POR on the L->R path; horizontal." },
+    { "ref": "C1", "value": "100nF",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "supervisor", "sheet": "main",
+      "at_mm": [114.0, 96.0],
+      "role": "filter",
+      "purpose": "POR delay capacitor. POR -> GND; hangs vertically below the POR node to a GND symbol." },
+
+    { "ref": "U1", "value": "MCU",
+      "symbol": "Connector_Generic:Conn_01x08", "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "subsystem": "supervisor", "sheet": "main",
+      "at_mm": [128.0, 90.0],
+      "purpose": "Downstream MCU consumer (interface stand-in). Pin 1=POR (reset/EN input), 8=GND." }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["R1", "1"]] },
+    { "name": "POR",  "nodes": [["R1", "2"], ["C1", "1"], ["U1", "1"]] },
+    { "name": "GND",  "nodes": [["C1", "2"], ["U1", "8"]] }
+  ]
+}

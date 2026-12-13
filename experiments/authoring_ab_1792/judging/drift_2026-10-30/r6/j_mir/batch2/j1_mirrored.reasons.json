@@ -1,0 +1,17 @@
+{
+ "b2_pair_23": "The two drawings are laid out the same, so the difference is text legibility. In LEFT, the VCC labels sit on the wires at pins 15 and 10, and the pin-6 one also collides with 'U1'. RIGHT places these power labels clear of the wires, so they read cleanly.",
+ "b2_pair_24": "The two drawings are identical except for R1's +3V3 supply label. In LEFT that label overlaps the power arrow symbol, while in RIGHT it sits clear beside the arrow and stays legible. The U2 pin-name overlap appears in both drawings, so it doesn't separate them.",
+ "b2_pair_25": "The layouts are identical apart from two +3V3 symbols, near C1 and J1. In RIGHT their labels sit beside the arrow, clear of the symbol, while in LEFT the arrows cut into the label text, a small legibility edge for RIGHT.",
+ "b2_pair_26": "Both drawings are effectively identical in layout, labels and wiring, so neither communicates the circuit better: they share the same CC wires crossing the D+/D- labels and the same overlapping PA12/USB_DP pin text.",
+ "b2_pair_27": "The drawings are otherwise identical, but in LEFT the VCC power arrow runs through its own 'VCC' text, while RIGHT places the label clear of the symbol, beside the junction.",
+ "b2_pair_28": "The only difference is the J2 pin-1 +3V3 label. In LEFT it sits cleanly beside its power arrow, while in RIGHT the arrow runs into the label text, slightly hurting legibility.",
+ "b2_pair_29": "In LEFT, the rotated VCC label at J1 overlaps the pin-1 wire and power arrow. RIGHT places that label clear of the wiring, and the two layouts are otherwise essentially identical.",
+ "b2_pair_30": "The drawings are identical except for the +3V3 label. On the LEFT it sits cleanly beside its power symbol. On the RIGHT it sits on top of the arrow tip and overlaps the symbol, which hurts legibility.",
+ "b2_pair_31": "The LEFT and RIGHT drawings appear identical in layout, wiring, labels and placement, so neither communicates the circuit better than the other.",
+ "b2_pair_32": "In RIGHT, the +12V label sits beside the arrow and runs into the junction dot and wire, which hurts legibility and makes the supply attachment less clear. LEFT places the label cleanly above its power symbol; the rest of the two drawings is identical.",
+ "b2_pair_33": "In RIGHT, the MCU-block VCC label sits on the no-connect cross at a U1 pin, which makes that unused pin look tied to VCC. RIGHT's DAC VCC label also collides with its arrow tip. LEFT keeps both VCC labels clear beside their symbols.",
+ "b2_pair_34": "The drawings are otherwise identical, but RIGHT places the +3V3 labels for R1 and R2 directly on top of their power arrows, so the text overlaps the symbols. LEFT sets these labels beside the arrows, where they read cleanly.",
+ "b2_pair_35": "The two drawings look identical. Both have the same layout, and both share the same flaw: the SW1/RESET text overlaps the C1 capacitor and its wire.",
+ "b2_pair_36": "The two drawings look identical: same placement, routing and labels, including the same awkward overlaps (the R1 wire through the mcu title block and labels sitting on wires). Neither communicates the circuit better.",
+ "b2_pair_37": "The only difference is the C1-area +3V3 label: LEFT puts it conventionally above the arrow, while RIGHT puts it beside the junction at wire height, crowding the wire and junction dot."
+}

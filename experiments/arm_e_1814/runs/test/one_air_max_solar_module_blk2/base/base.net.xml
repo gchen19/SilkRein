@@ -1,0 +1,887 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>~/SilkRoute/experiments/arm_e_1814/runs/test/one_air_max_solar_module_blk2/base/base.kicad_sch</source>
+    <date>2026-09-29T12:56:02</date>
+    <tool>Eeschema 10.0.0</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title/>
+        <company/>
+        <rev/>
+        <date/>
+        <source>base.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="C26">
+      <value>0.1uF</value>
+      <footprint>easyeda2kicad:C0402</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CL05B104KO5NNNC" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a9b58fec-0b5d-543a-98eb-22e6afeb833a</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C27">
+      <value>10uF</value>
+      <footprint>easyeda2kicad:C1206</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:C1206</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CC1206KKX7R7BB106" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1781ef79-0bfd-52dc-ab69-525cec19e7a5</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C28">
+      <value>47nF</value>
+      <footprint>easyeda2kicad:C0402</footprint>
+      <fields>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CL05B473KO5NNNC" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8d8e5607-7c58-5194-a2c9-089b962fd751</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C29">
+      <value>47nF</value>
+      <footprint>easyeda2kicad:C0402</footprint>
+      <fields>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CL05B473KO5NNNC" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>7273eda3-5c0a-5800-b202-254f9dfd3bc0</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C42">
+      <value>0.1uF</value>
+      <footprint>easyeda2kicad:C0402</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CL05B104KO5NNNC" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>080fca98-b0b8-5af8-81b0-0e61ae3a58ae</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C43">
+      <value>10uF</value>
+      <footprint>easyeda2kicad:C1206</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:C1206</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CC1206KKX7R7BB106" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a3eb1033-058f-5a2f-b74d-3427f3c18994</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C44">
+      <value>0.1uF</value>
+      <footprint>easyeda2kicad:C0402</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CL05B104KO5NNNC" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>3c52b07c-da88-52c0-8e20-b93993d3ea43</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C45">
+      <value>10uF</value>
+      <footprint>easyeda2kicad:C1206</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:C1206</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CC1206KKX7R7BB106" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>04f60213-89aa-5b0a-80fe-e2017898c661</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C46">
+      <value>22uF</value>
+      <footprint>easyeda2kicad:C0805</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:C0805</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="GRM21BZ71A226ME15L" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8a0af8cf-d206-5540-a54d-087cf11e149a</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C47">
+      <value>0.1uF</value>
+      <footprint>easyeda2kicad:C0402</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CL05B104KO5NNNC" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>aa995fa5-4acd-5f61-a0b9-5d3f791cf33d</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C48">
+      <value>22uF</value>
+      <footprint>easyeda2kicad:C0805</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:C0805</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="GRM21BZ71A226ME15L" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>2ccdc8e3-41f2-5907-a94c-504665f36fcd</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C49">
+      <value>3.3nF</value>
+      <footprint>easyeda2kicad:C0402</footprint>
+      <fields>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="CC0402KRX7R7BB332" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a7c537c2-387c-50ee-9079-0ed7e9db434e</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="L1">
+      <value>SPM6530T-1R0M120</value>
+      <footprint>easyeda2kicad:IND-SMD_L7.1-W6.5-P5.60</footprint>
+      <fields>
+        <field name="Footprint">easyeda2kicad:IND-SMD_L7.1-W6.5-P5.60</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="SPM6530T-1R0M120" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>3e500f57-308c-5bb8-a0fe-36e4e425df6b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="L2">
+      <value>XGL4020-102MEC</value>
+      <footprint>easyeda2kicad:IND-SMD_L4.0-W4.0_XAL4030-332MEC</footprint>
+      <fields>
+        <field name="Footprint">easyeda2kicad:IND-SMD_L4.0-W4.0_XAL4030-332MEC</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="XGL4020-102MEC" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>3b1bb55c-d7c9-5cc9-9829-d11054d867a6</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R39">
+      <value>200K</value>
+      <footprint>easyeda2kicad:R0402</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:R0402</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="RC0402FR-7W200KL" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>b3f67426-d307-539e-9c6a-bcbfb0d1ec66</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R40">
+      <value>27K</value>
+      <footprint>easyeda2kicad:R0603</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:R0603</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="RC0603FR-0727KL" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>ed7f1ce5-2ac6-5409-8c7d-b0fc2c2553f7</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R42">
+      <value>7.15K</value>
+      <footprint>easyeda2kicad:R0603</footprint>
+      <fields>
+        <field name="Footprint">easyeda2kicad:R0603</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="RT0603BRD077K15L" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>30cd177d-e532-5d64-bb5f-39e32b92e028</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R72">
+      <value>0</value>
+      <footprint>easyeda2kicad:R0603</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:R0603</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="RC0603FR-070RL" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>7aeb9500-fd67-52de-ab72-c6629f531817</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R73">
+      <value>0</value>
+      <footprint>easyeda2kicad:R0603</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">easyeda2kicad:R0603</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="RC0603FR-070RL" description=""/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>9eff7e98-51b7-5c59-a9f4-ba99fa7e384b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="TP1">
+      <value>T_PG</value>
+      <footprint>TestPoint:TestPoint_Pad_D1.5mm</footprint>
+      <fields>
+        <field name="Footprint">TestPoint:TestPoint_Pad_D1.5mm</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector" part="TestPoint" description="test point"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <property name="ki_keywords" value="test point tp"/>
+      <property name="ki_fp_filters" value="Pin* Test*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>eca769bc-c192-57eb-a1a0-d8302407df63</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="TP2">
+      <value>T_PG</value>
+      <footprint>TestPoint:TestPoint_Pad_D1.5mm</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">TestPoint:TestPoint_Pad_D1.5mm</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector" part="TestPoint" description="test point"/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <property name="ki_keywords" value="test point tp"/>
+      <property name="ki_fp_filters" value="Pin* Test*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e61ba863-55c6-56e7-a257-d0de300a81e4</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="TP7">
+      <value>T_PG</value>
+      <footprint>TestPoint:TestPoint_Pad_D1.5mm</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">TestPoint:TestPoint_Pad_D1.5mm</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector" part="TestPoint" description="test point"/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <property name="ki_keywords" value="test point tp"/>
+      <property name="ki_fp_filters" value="Pin* Test*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>65078598-96d4-51b6-aff6-48c9fc730761</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="TP8">
+      <value>T_PG</value>
+      <footprint>TestPoint:TestPoint_Pad_D1.5mm</footprint>
+      <fields>
+        <field name="Subsystem">subsystem_2</field>
+        <field name="Footprint">TestPoint:TestPoint_Pad_D1.5mm</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector" part="TestPoint" description="test point"/>
+      <property name="Subsystem" value="subsystem_2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <property name="ki_keywords" value="test point tp"/>
+      <property name="ki_fp_filters" value="Pin* Test*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>0f5d6566-9617-5e22-9a8f-d88bea4c8900</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U6">
+      <value>TPS62903QRYTRQ1_C20345985</value>
+      <footprint>easyeda2kicad:VQFNHR-9_L2.2-W2.0_TPS62993QRYTRQ1</footprint>
+      <fields>
+        <field name="Footprint">easyeda2kicad:VQFNHR-9_L2.2-W2.0_TPS62993QRYTRQ1</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="easyeda2kicad" part="TPS62903QRYTRQ1_C20345985" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="base/base.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>c81e50f7-f568-5e9f-b1d6-fa47c3c3aa7c</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="5"/>
+            <pin num="9"/>
+            <pin num="8"/>
+            <pin num="7"/>
+            <pin num="6"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="Connector" part="TestPoint">
+      <description>test point</description>
+      <footprints>
+        <fp>Pin*</fp>
+        <fp>Test*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">TP</field>
+        <field name="Value">TestPoint</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">test point</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="CC0402KRX7R7BB332">
+      <docs>https://lcsc.com/product-detail/presales_YAGEO-CC0402KRX7R7BB332_C541378.html</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CC0402KRX7R7BB332</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/presales_YAGEO-CC0402KRX7R7BB332_C541378.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C541378</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="CC1206KKX7R7BB106">
+      <docs>https://lcsc.com/product-detail/Multilayer-Ceramic-Capacitors-MLCC-SMD-SMT_10uF-106-10-16V_C109464.html</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CC1206KKX7R7BB106</field>
+        <field name="Footprint">easyeda2kicad:C1206</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Multilayer-Ceramic-Capacitors-MLCC-SMD-SMT_10uF-106-10-16V_C109464.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C109464</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="input"/>
+        <pin num="2" name="2" type="input"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="CL05B104KO5NNNC">
+      <docs>https://lcsc.com/product-detail/Multilayer-Ceramic-Capacitors-MLCC-SMD-SMT_SAMSUNG_CL05B104KO5NNNC_100nF-104-10-16V_C1525.html</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CL05B104KO5NNNC</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Multilayer-Ceramic-Capacitors-MLCC-SMD-SMT_SAMSUNG_CL05B104KO5NNNC_100nF-104-10-16V_C1525.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C1525</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="CL05B473KO5NNNC">
+      <docs>https://lcsc.com/product-detail/Others_Samsung-Electro-Mechanics_CL05B473KO5NNNC_Samsung-Electro-Mechanics-CL05B473KO5NNNC_C307434.html</docs>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">CL05B473KO5NNNC</field>
+        <field name="Footprint">easyeda2kicad:C0402</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Others_Samsung-Electro-Mechanics_CL05B473KO5NNNC_Samsung-Electro-Mechanics-CL05B473KO5NNNC_C307434.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C307434</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="GRM21BZ71A226ME15L">
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">GRM21BZ71A226ME15L</field>
+        <field name="Footprint">easyeda2kicad:C0805</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+        <field name="LCSC Part">C907991</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="RC0402FR-7W200KL">
+      <docs>https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_YAGEO-RC0402FR-7W200KL_C606170.html</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">RC0402FR-7W200KL</field>
+        <field name="Footprint">easyeda2kicad:R0402</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_YAGEO-RC0402FR-7W200KL_C606170.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C606170</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="RC0603FR-070RL">
+      <docs>https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_0R-0R-1_C100044.html</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">RC0603FR-070RL</field>
+        <field name="Footprint">easyeda2kicad:R0603</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_0R-0R-1_C100044.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C100044</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="input"/>
+        <pin num="2" name="2" type="input"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="RC0603FR-0727KL">
+      <docs>https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_27KR-2702-1_C114614.html</docs>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">RC0603FR-0727KL</field>
+        <field name="Footprint">easyeda2kicad:R0603</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_27KR-2702-1_C114614.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C114614</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="input"/>
+        <pin num="2" name="2" type="input"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="RT0603BRD077K15L">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">RT0603BRD077K15L</field>
+        <field name="Footprint">easyeda2kicad:R0603</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+        <field name="LCSC Part">C861562</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="SPM6530T-1R0M120">
+      <docs>https://lcsc.com/product-detail/Power-Inductors_TDK_SPM6530T-1R0M120_1-0uH-20_C87572.html</docs>
+      <fields>
+        <field name="Reference">L</field>
+        <field name="Value">SPM6530T-1R0M120</field>
+        <field name="Footprint">easyeda2kicad:IND-SMD_L7.1-W6.5-P5.60</field>
+        <field name="Datasheet">https://lcsc.com/product-detail/Power-Inductors_TDK_SPM6530T-1R0M120_1-0uH-20_C87572.html</field>
+        <field name="Description"/>
+        <field name="LCSC Part">C87572</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="TPS62903QRYTRQ1_C20345985">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">TPS62903QRYTRQ1_C20345985</field>
+        <field name="Footprint">easyeda2kicad:VQFNHR-9_L2.2-W2.0_TPS62993QRYTRQ1</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+        <field name="LCSC Part">C20345985</field>
+      </fields>
+      <pins>
+        <pin num="1" name="PG" type="unspecified"/>
+        <pin num="2" name="SW" type="unspecified"/>
+        <pin num="3" name="VOS" type="unspecified"/>
+        <pin num="4" name="GND" type="unspecified"/>
+        <pin num="5" name="EN" type="unspecified"/>
+        <pin num="6" name="VIN" type="unspecified"/>
+        <pin num="7" name="MODE/S-CONF" type="unspecified"/>
+        <pin num="8" name="SS/TR" type="unspecified"/>
+        <pin num="9" name="FB/VSET" type="unspecified"/>
+      </pins>
+    </libpart>
+    <libpart lib="easyeda2kicad" part="XGL4020-102MEC">
+      <fields>
+        <field name="Reference">L</field>
+        <field name="Value">XGL4020-102MEC</field>
+        <field name="Footprint">easyeda2kicad:IND-SMD_L4.0-W4.0_XAL4030-332MEC</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+        <field name="LCSC Part">C5357696</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="unspecified"/>
+        <pin num="2" name="2" type="unspecified"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries>
+    <library logical="Connector">
+      <uri>${KICAD10_SYMBOL_DIR}/Connector.kicad_symdir</uri>
+    </library>
+  </libraries>
+  <nets>
+    <net code="1" name="/+5VBAT" class="Default">
+      <node ref="C42" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="C43" pin="2" pinfunction="2_2" pintype="input"/>
+      <node ref="C44" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="C45" pin="2" pinfunction="2_2" pintype="input"/>
+      <node ref="L2" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="R39" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="U6" pin="3" pinfunction="VOS_3" pintype="unspecified"/>
+    </net>
+    <net code="2" name="/BTST1" class="Default">
+      <node ref="C28" pin="2" pinfunction="2_2" pintype="unspecified"/>
+    </net>
+    <net code="3" name="/BTST2" class="Default">
+      <node ref="C29" pin="2" pinfunction="2_2" pintype="unspecified"/>
+    </net>
+    <net code="4" name="/Net-(U6-EN)" class="Default">
+      <node ref="C46" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="C47" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="C48" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="R72" pin="2" pinfunction="2_2" pintype="input"/>
+      <node ref="R73" pin="2" pinfunction="2_2" pintype="input"/>
+      <node ref="U6" pin="5" pinfunction="EN_5" pintype="unspecified"/>
+      <node ref="U6" pin="6" pinfunction="VIN_6" pintype="unspecified"/>
+    </net>
+    <net code="5" name="/PGND" class="Default">
+      <node ref="C26" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="C27" pin="1" pinfunction="1_1" pintype="input"/>
+      <node ref="C42" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="C43" pin="1" pinfunction="1_1" pintype="input"/>
+      <node ref="C44" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="C45" pin="1" pinfunction="1_1" pintype="input"/>
+      <node ref="C46" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="C47" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="C48" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="C49" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="R40" pin="1" pinfunction="1_1" pintype="input"/>
+      <node ref="R42" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="U6" pin="4" pinfunction="GND_4" pintype="unspecified"/>
+    </net>
+    <net code="6" name="/SYS" class="Default">
+      <node ref="C26" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="C27" pin="2" pinfunction="2_2" pintype="input"/>
+      <node ref="R72" pin="1" pinfunction="1_1" pintype="input"/>
+      <node ref="TP7" pin="1" pinfunction="1_1" pintype="passive"/>
+    </net>
+    <net code="7" name="/VSET" class="Default">
+      <node ref="R39" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="R40" pin="2" pinfunction="2_2" pintype="input"/>
+      <node ref="TP2" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="U6" pin="9" pinfunction="FB/VSET_9" pintype="unspecified"/>
+    </net>
+    <net code="8" name="Net-(C28-Pad1)" class="Default">
+      <node ref="C28" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="L1" pin="1" pinfunction="1_1" pintype="unspecified"/>
+    </net>
+    <net code="9" name="Net-(C29-Pad1)" class="Default">
+      <node ref="C29" pin="1" pinfunction="1_1" pintype="unspecified"/>
+      <node ref="L1" pin="2" pinfunction="2_2" pintype="unspecified"/>
+    </net>
+    <net code="10" name="Net-(R73-Pad1)" class="Default">
+      <node ref="R73" pin="1" pinfunction="1_1" pintype="input"/>
+      <node ref="TP8" pin="1" pinfunction="1_1" pintype="passive"/>
+    </net>
+    <net code="11" name="Net-(U6-MODE/S-CONF)" class="Default">
+      <node ref="R42" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="U6" pin="7" pinfunction="MODE/S-CONF_7" pintype="unspecified"/>
+    </net>
+    <net code="12" name="Net-(U6-PG)" class="Default">
+      <node ref="TP1" pin="1" pinfunction="1_1" pintype="passive"/>
+      <node ref="U6" pin="1" pinfunction="PG_1" pintype="unspecified"/>
+    </net>
+    <net code="13" name="Net-(U6-SS/TR)" class="Default">
+      <node ref="C49" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="U6" pin="8" pinfunction="SS/TR_8" pintype="unspecified"/>
+    </net>
+    <net code="14" name="Net-(U6-SW)" class="Default">
+      <node ref="L2" pin="2" pinfunction="2_2" pintype="unspecified"/>
+      <node ref="U6" pin="2" pinfunction="SW_2" pintype="unspecified"/>
+    </net>
+  </nets>
+</export>

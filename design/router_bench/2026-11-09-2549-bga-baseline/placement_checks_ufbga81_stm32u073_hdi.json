@@ -1,0 +1,514 @@
+{
+ "check_placement": {
+  "ok": true,
+  "pcb": "<work>/bo/ufbga81_stm32u073_hdi/build/ufbga81_stm32u073_hdi.kicad_pcb",
+  "legal": true,
+  "errors": 0,
+  "warnings": 1,
+  "counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "drc_errors": 0
+  },
+  "parts": 26,
+  "pads": 180,
+  "outline_mm": [
+   123.15,
+   81.57,
+   173.85,
+   128.43
+  ],
+  "courtyard_overlaps": [],
+  "pad_conflicts": [],
+  "outside_outline": [],
+  "outline_box": "catalog",
+  "pth_in_courtyard": [],
+  "drc": {
+   "ran": true,
+   "rules": "project",
+   "errors": 0,
+   "by_kind": {},
+   "listed_above": 0,
+   "items": []
+  },
+  "ratsnest": {
+   "crossings": 141,
+   "length_mm": 594.6,
+   "excluded_nets": [
+    "+3V3",
+    "GND"
+   ],
+   "parts": 26,
+   "edges": 46,
+   "warn_above_crossings": 130,
+   "warning": true,
+   "ranking_signal": false,
+   "advisory": {
+    "name": "ratsnest_crossings_per_edge",
+    "value": 3.07,
+    "norm": {
+     "capable_typical": 0.8,
+     "capable_highest": 1.7,
+     "automatic_lowest": 3.1
+    },
+    "warn_above": 2.3,
+    "far_above_norm": true,
+    "advisory": true,
+    "calibrated_on": {
+     "placements": 48,
+     "circuits": 4,
+     "edges": [
+      63,
+      174
+     ]
+    },
+    "extrapolated": true,
+    "note": "Advisory only. Above warn_above the ratsnest is as tangled as an automatic placement nobody has reviewed: look at the floorplan before routing. It does NOT rank reasonable placements \u2014 below warn_above a lower value is not a better placement (twelve agent boards of one circuit at 0.65 to 0.86 routed to 0 to 6 open + DRC, rank correlation +0.46) \u2014 and it is not a route prediction: 5 of the 12 recorded boards that routed badly sit below it, and 2 of the 9 above it routed, on a larger outline. Do not optimise it."
+   }
+  },
+  "unchecked": []
+ },
+ "channels": {
+  "ok": true,
+  "pcb": "<work>/bo/ufbga81_stm32u073_hdi/build/ufbga81_stm32u073_hdi.kicad_pcb",
+  "depth_mm": 2.5,
+  "rules": {
+   "track": 0.1,
+   "clearance": 0.1,
+   "source": "project"
+  },
+  "poured_nets": [
+   "+3V3",
+   "GND"
+  ],
+  "sides": [
+   {
+    "part": "U1",
+    "side": "left",
+    "footprint_side": "left",
+    "faces": "-x",
+    "pins": [
+     "A1",
+     "J1"
+    ],
+    "signals": 8,
+    "local": 0,
+    "poured": 4,
+    "unconnected": 9,
+    "gaps_state": "clear",
+    "gaps": []
+   },
+   {
+    "part": "U1",
+    "side": "top",
+    "footprint_side": "top",
+    "faces": "-y",
+    "pins": [
+     "A2",
+     "A8"
+    ],
+    "signals": 3,
+    "local": 0,
+    "poured": 0,
+    "unconnected": 12,
+    "gaps_state": "clear",
+    "gaps": []
+   },
+   {
+    "part": "U1",
+    "side": "right",
+    "footprint_side": "right",
+    "faces": "+x",
+    "pins": [
+     "A9",
+     "J9"
+    ],
+    "signals": 7,
+    "local": 0,
+    "poured": 2,
+    "unconnected": 12,
+    "gaps_state": "clear",
+    "gaps": [],
+    "fans": [
+     {
+      "to": "J3",
+      "signals": 3,
+      "pins": [
+       "F9",
+       "J9"
+      ],
+      "in_fan": [
+       {
+        "ref": "C5",
+        "crosses": 0
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "part": "U1",
+    "side": "bottom",
+    "footprint_side": "bottom",
+    "faces": "+y",
+    "pins": [
+     "J2",
+     "J8"
+    ],
+    "signals": 3,
+    "local": 0,
+    "poured": 0,
+    "unconnected": 12,
+    "gaps_state": "clear",
+    "gaps": []
+   },
+   {
+    "part": "J1",
+    "side": "right",
+    "footprint_side": "top",
+    "faces": "+x",
+    "pins": [
+     "A1",
+     "B1"
+    ],
+    "signals": 6,
+    "local": 0,
+    "poured": 4,
+    "unconnected": 2,
+    "gaps_state": "clear",
+    "gaps": []
+   },
+   {
+    "part": "U3",
+    "side": "left",
+    "footprint_side": "left",
+    "faces": "-x",
+    "pins": [
+     "1",
+     "3"
+    ],
+    "signals": 2,
+    "local": 0,
+    "poured": 1,
+    "unconnected": 0,
+    "gaps_state": "listed",
+    "gaps": [
+     {
+      "between": [
+       "C3",
+       "open"
+      ],
+      "at": [
+       149.45,
+       106.95
+      ],
+      "width_mm": 6.44,
+      "need": 2,
+      "need_mm": 0.85,
+      "fit": 31,
+      "pins": [
+       "1",
+       "3"
+      ],
+      "open": true,
+      "fits": true
+     }
+    ]
+   },
+   {
+    "part": "U3",
+    "side": "right",
+    "footprint_side": "right",
+    "faces": "+x",
+    "pins": [
+     "6",
+     "4"
+    ],
+    "signals": 3,
+    "local": 0,
+    "poured": 0,
+    "unconnected": 0,
+    "gaps_state": "clear",
+    "gaps": []
+   }
+  ],
+  "via_room": {
+   "needs_via": 42,
+   "blocked": [
+    {
+     "pad": "U1.C7",
+     "net": "+3V3",
+     "at": [
+      150.0,
+      97.42
+     ]
+    },
+    {
+     "pad": "U1.D3",
+     "net": "+3V3",
+     "at": [
+      148.0,
+      97.92
+     ]
+    },
+    {
+     "pad": "U1.D4",
+     "net": "GND",
+     "at": [
+      148.5,
+      97.92
+     ]
+    },
+    {
+     "pad": "U1.D6",
+     "net": "GND",
+     "at": [
+      149.5,
+      97.92
+     ]
+    },
+    {
+     "pad": "U1.F4",
+     "net": "GND",
+     "at": [
+      148.5,
+      98.92
+     ]
+    },
+    {
+     "pad": "U1.F6",
+     "net": "GND",
+     "at": [
+      149.5,
+      98.92
+     ]
+    },
+    {
+     "pad": "U1.G3",
+     "net": "+3V3",
+     "at": [
+      148.0,
+      99.42
+     ]
+    },
+    {
+     "pad": "U1.G7",
+     "net": "+3V3",
+     "at": [
+      150.0,
+      99.42
+     ]
+    }
+   ],
+   "reach_mm": 1.0,
+   "via": [
+    0.3,
+    0.15
+   ]
+  },
+  "power_pins": [
+   {
+    "pin": "U1.B1",
+    "net": "+3V3",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U1.D3",
+    "net": "+3V3",
+    "enclosed": false,
+    "via_room": false
+   },
+   {
+    "pin": "U1.G3",
+    "net": "+3V3",
+    "enclosed": false,
+    "via_room": false
+   },
+   {
+    "pin": "U1.H1",
+    "net": "VDDA",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "C8.1",
+    "dist_mm": 5.685
+   },
+   {
+    "pin": "U1.J1",
+    "net": "VDDA",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "C8.1",
+    "dist_mm": 5.392
+   },
+   {
+    "pin": "U1.C7",
+    "net": "+3V3",
+    "enclosed": true,
+    "via_room": false
+   },
+   {
+    "pin": "U1.G7",
+    "net": "+3V3",
+    "enclosed": false,
+    "via_room": false
+   },
+   {
+    "pin": "J1.A4",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "U2.1",
+    "dist_mm": 12.528
+   },
+   {
+    "pin": "J1.B9",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "U2.1",
+    "dist_mm": 12.528
+   },
+   {
+    "pin": "J1.A9",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "U2.1",
+    "dist_mm": 10.182
+   },
+   {
+    "pin": "J1.B4",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "U2.1",
+    "dist_mm": 10.182
+   },
+   {
+    "pin": "U3.2",
+    "net": "GND",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U3.5",
+    "net": "VBUS",
+    "enclosed": true,
+    "via_room": true,
+    "nearest": "U2.1",
+    "dist_mm": 8.792
+   }
+  ],
+  "pin_order": [
+   {
+    "ic": "U1",
+    "with": "J2",
+    "shared_nets": 3,
+    "ic_pins": [
+     "B8",
+     "E2"
+    ],
+    "crossings": 3,
+    "by_rotation": {
+     "0": 3,
+     "180": 0
+    },
+    "forced": 0,
+    "crossing_nets": {
+     "NRST": 2,
+     "SWCLK": 2,
+     "SWDIO": 2
+    },
+    "detour": [
+     "NRST",
+     "SWCLK"
+    ],
+    "rotate": {
+     "ref": "J2",
+     "by_deg": 180,
+     "crossings": 0,
+     "d_length_mm": -0.175
+    }
+   },
+   {
+    "ic": "U1",
+    "with": "J3",
+    "shared_nets": 9,
+    "ic_pins": [
+     "A1",
+     "J9"
+    ],
+    "crossings": 16,
+    "by_rotation": {
+     "0": 16,
+     "180": 15
+    },
+    "forced": 10,
+    "crossing_nets": {
+     "PB14": 7,
+     "PD12": 6,
+     "PC12": 5,
+     "PA5": 3,
+     "PB9": 3,
+     "PC8": 3
+    },
+    "detour": [
+     "PB14",
+     "PD12",
+     "PC12",
+     "PB13"
+    ],
+    "forced_by": [
+     "PB13",
+     "PB8",
+     "PA5",
+     "PC12"
+    ],
+    "rotate": {
+     "ref": "J3",
+     "by_deg": 180,
+     "crossings": 15,
+     "d_length_mm": 0.448
+    }
+   },
+   {
+    "ic": "U1",
+    "with": "J4",
+    "shared_nets": 8,
+    "ic_pins": [
+     "C3",
+     "G6"
+    ],
+    "crossings": 10,
+    "by_rotation": {
+     "0": 10,
+     "180": 15
+    },
+    "forced": 8,
+    "crossing_nets": {
+     "PC5": 5,
+     "PE8": 4,
+     "PA1": 3,
+     "PC7": 3,
+     "PD3": 2,
+     "PB0": 1
+    },
+    "detour": [
+     "PC5",
+     "PE8",
+     "PA1",
+     "PD2"
+    ],
+    "forced_by": [
+     "PB0",
+     "PC7",
+     "PD3",
+     "PC5"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,2595 @@
+{
+ "id": "soc_bringup_straps",
+ "scenario": "soc_bringup_straps",
+ "repo_rev": "a60fee6ff",
+ "run": "20261204_165800Z_claude-opus-5-5_a60fee6ff_eb3qpmm6",
+ "builds": [
+  {
+   "n": 0,
+   "ts": "2026-12-04T17:03:36.993+00:00",
+   "eval_s": 169.7,
+   "eval_ok": false,
+   "eval_error": "unspecified",
+   "eval_result_ok": false,
+   "eval_pipeline_runs": null,
+   "eval_lever_work": null,
+   "kwargs": {
+    "project_name": "soc_node",
+    "place_board": true,
+    "generate_pours": true
+   },
+   "spec": {
+    "board": {
+     "layers": 2,
+     "size_mm": [
+      52,
+      46
+     ]
+    },
+    "parts": [
+     {
+      "ref": "J1",
+      "value": "USB_C_Receptacle",
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "at_mm": [
+       26,
+       41.6
+      ],
+      "rotation_deg": 0,
+      "locked": true,
+      "role": "connector",
+      "subsystem": "usb"
+     },
+     {
+      "ref": "D1",
+      "value": "USBLC6-2SC6",
+      "symbol": "Power_Protection:USBLC6-2SC6",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "subsystem": "usb"
+     },
+     {
+      "ref": "R1",
+      "value": "5.1k",
+      "footprint": "0603",
+      "subsystem": "usb"
+     },
+     {
+      "ref": "R2",
+      "value": "5.1k",
+      "footprint": "0603",
+      "subsystem": "usb"
+     },
+     {
+      "ref": "U2",
+      "value": "AMS1117-3.3",
+      "symbol": "Regulator_Linear:AMS1117-3.3",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "subsystem": "power"
+     },
+     {
+      "ref": "C1",
+      "value": "10uF",
+      "footprint": "0805",
+      "subsystem": "power",
+      "decouples": "U2"
+     },
+     {
+      "ref": "C2",
+      "value": "22uF",
+      "footprint": "0805",
+      "subsystem": "power",
+      "decouples": "U2"
+     },
+     {
+      "ref": "U3",
+      "value": "AP2112K-1.8",
+      "symbol": "Regulator_Linear:AP2112K-1.8",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "subsystem": "power18"
+     },
+     {
+      "ref": "C3",
+      "value": "1uF",
+      "footprint": "0603",
+      "subsystem": "power18",
+      "decouples": "U3"
+     },
+     {
+      "ref": "C4",
+      "value": "1uF",
+      "footprint": "0603",
+      "subsystem": "power18",
+      "decouples": "U3"
+     },
+     {
+      "ref": "R3",
+      "value": "100k",
+      "footprint": "0603",
+      "subsystem": "power18"
+     },
+     {
+      "ref": "U1",
+      "value": "ESP32-S3-WROOM-1",
+      "symbol": "RF_Module:ESP32-S3-WROOM-1",
+      "footprint": "RF_Module:ESP32-S3-WROOM-1",
+      "at_mm": [
+       26,
+       13
+      ],
+      "rotation_deg": 0,
+      "locked": true,
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "C5",
+      "value": "10uF",
+      "footprint": "0805",
+      "subsystem": "mcu",
+      "decouples": "U1"
+     },
+     {
+      "ref": "C6",
+      "value": "100nF",
+      "footprint": "0603",
+      "subsystem": "mcu",
+      "decouples": "U1"
+     },
+     {
+      "ref": "R4",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "C7",
+      "value": "1uF",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "SW2",
+      "value": "RESET",
+      "symbol": "Switch:SW_Push",
+      "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R5",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "SW1",
+      "value": "BOOT",
+      "symbol": "Switch:SW_Push",
+      "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R6",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R7",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R8",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "Q1",
+      "value": "BSS138",
+      "symbol": "Transistor_FET:BSS138",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "Q2",
+      "value": "BSS138",
+      "symbol": "Transistor_FET:BSS138",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "Q3",
+      "value": "BSS138",
+      "symbol": "Transistor_FET:BSS138",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R9",
+      "value": "4.7k",
+      "footprint": "0603",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R10",
+      "value": "4.7k",
+      "footprint": "0603",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R11",
+      "value": "4.7k",
+      "footprint": "0603",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R12",
+      "value": "4.7k",
+      "footprint": "0603",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R13",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "U4",
+      "value": "ICM-20948",
+      "symbol": "Sensor_Motion:ICM-20948",
+      "footprint": "Sensor_Motion:InvenSense_QFN-24_3x3mm_P0.4mm",
+      "subsystem": "sensor"
+     },
+     {
+      "ref": "C8",
+      "value": "100nF",
+      "footprint": "0603",
+      "subsystem": "sensor",
+      "decouples": "U4"
+     },
+     {
+      "ref": "C9",
+      "value": "100nF",
+      "footprint": "0603",
+      "subsystem": "sensor",
+      "decouples": "U4"
+     },
+     {
+      "ref": "C10",
+      "value": "100nF",
+      "footprint": "0603",
+      "subsystem": "sensor"
+     }
+    ],
+    "nets": [
+     {
+      "name": "VBUS",
+      "nodes": [
+       [
+        "J1",
+        "A4"
+       ],
+       [
+        "J1",
+        "A9"
+       ],
+       [
+        "J1",
+        "B4"
+       ],
+       [
+        "J1",
+        "B9"
+       ],
+       [
+        "D1",
+        "5"
+       ],
+       [
+        "U2",
+        "3"
+       ],
+       [
+        "C1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "GND",
+      "nodes": [
+       [
+        "J1",
+        "A1"
+       ],
+       [
+        "J1",
+        "A12"
+       ],
+       [
+        "J1",
+        "B1"
+       ],
+       [
+        "J1",
+        "B12"
+       ],
+       [
+        "J1",
+        "SH"
+       ],
+       [
+        "R1",
+        "2"
+       ],
+       [
+        "R2",
+        "2"
+       ],
+       [
+        "D1",
+        "2"
+       ],
+       [
+        "U2",
+        "1"
+       ],
+       [
+        "C1",
+        "2"
+       ],
+       [
+        "C2",
+        "2"
+       ],
+       [
+        "U3",
+        "2"
+       ],
+       [
+        "C3",
+        "2"
+       ],
+       [
+        "C4",
+        "2"
+       ],
+       [
+        "C5",
+        "2"
+       ],
+       [
+        "C6",
+        "2"
+       ],
+       [
+        "C7",
+        "2"
+       ],
+       [
+        "SW1",
+        "2"
+       ],
+       [
+        "SW2",
+        "2"
+       ],
+       [
+        "R6",
+        "2"
+       ],
+       [
+        "R7",
+        "2"
+       ],
+       [
+        "U1",
+        "1"
+       ],
+       [
+        "U1",
+        "40"
+       ],
+       [
+        "U1",
+        "41"
+       ],
+       [
+        "U4",
+        "18"
+       ],
+       [
+        "U4",
+        "20"
+       ],
+       [
+        "U4",
+        "9"
+       ],
+       [
+        "U4",
+        "11"
+       ],
+       [
+        "C8",
+        "2"
+       ],
+       [
+        "C9",
+        "2"
+       ],
+       [
+        "C10",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "CC1",
+      "nodes": [
+       [
+        "J1",
+        "A5"
+       ],
+       [
+        "R1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC2",
+      "nodes": [
+       [
+        "J1",
+        "B5"
+       ],
+       [
+        "R2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "USB_D+",
+      "nodes": [
+       [
+        "J1",
+        "A6"
+       ],
+       [
+        "J1",
+        "B6"
+       ],
+       [
+        "D1",
+        "1"
+       ],
+       [
+        "D1",
+        "6"
+       ],
+       [
+        "U1",
+        "14"
+       ]
+      ]
+     },
+     {
+      "name": "USB_D-",
+      "nodes": [
+       [
+        "J1",
+        "A7"
+       ],
+       [
+        "J1",
+        "B7"
+       ],
+       [
+        "D1",
+        "3"
+       ],
+       [
+        "D1",
+        "4"
+       ],
+       [
+        "U1",
+        "13"
+       ]
+      ]
+     },
+     {
+      "name": "+3V3",
+      "nodes": [
+       [
+        "U2",
+        "2"
+       ],
+       [
+        "C2",
+        "1"
+       ],
+       [
+        "U3",
+        "1"
+       ],
+       [
+        "C3",
+        "1"
+       ],
+       [
+        "R3",
+        "1"
+       ],
+       [
+        "U1",
+        "2"
+       ],
+       [
+        "C5",
+        "1"
+       ],
+       [
+        "C6",
+        "1"
+       ],
+       [
+        "R4",
+        "1"
+       ],
+       [
+        "R5",
+        "1"
+       ],
+       [
+        "R8",
+        "1"
+       ],
+       [
+        "R9",
+        "1"
+       ],
+       [
+        "R10",
+        "1"
+       ],
+       [
+        "R13",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "+1V8",
+      "nodes": [
+       [
+        "U3",
+        "5"
+       ],
+       [
+        "C4",
+        "1"
+       ],
+       [
+        "U4",
+        "8"
+       ],
+       [
+        "U4",
+        "13"
+       ],
+       [
+        "U4",
+        "22"
+       ],
+       [
+        "Q1",
+        "1"
+       ],
+       [
+        "Q2",
+        "1"
+       ],
+       [
+        "Q3",
+        "1"
+       ],
+       [
+        "R11",
+        "1"
+       ],
+       [
+        "R12",
+        "1"
+       ],
+       [
+        "C8",
+        "1"
+       ],
+       [
+        "C9",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "LDO18_EN",
+      "nodes": [
+       [
+        "R3",
+        "2"
+       ],
+       [
+        "U3",
+        "3"
+       ]
+      ]
+     },
+     {
+      "name": "EN",
+      "nodes": [
+       [
+        "U1",
+        "3"
+       ],
+       [
+        "R4",
+        "2"
+       ],
+       [
+        "C7",
+        "1"
+       ],
+       [
+        "SW2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "BOOT_IO0",
+      "nodes": [
+       [
+        "U1",
+        "27"
+       ],
+       [
+        "R5",
+        "2"
+       ],
+       [
+        "SW1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "STRAP_IO46",
+      "nodes": [
+       [
+        "U1",
+        "16"
+       ],
+       [
+        "R6",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "STRAP_IO45",
+      "nodes": [
+       [
+        "U1",
+        "26"
+       ],
+       [
+        "R7",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "STRAP_IO3",
+      "nodes": [
+       [
+        "U1",
+        "15"
+       ],
+       [
+        "R8",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SDA_3V3",
+      "nodes": [
+       [
+        "U1",
+        "12"
+       ],
+       [
+        "Q1",
+        "3"
+       ],
+       [
+        "R9",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SCL_3V3",
+      "nodes": [
+       [
+        "U1",
+        "17"
+       ],
+       [
+        "Q2",
+        "3"
+       ],
+       [
+        "R10",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SDA_1V8",
+      "nodes": [
+       [
+        "Q1",
+        "2"
+       ],
+       [
+        "U4",
+        "24"
+       ],
+       [
+        "R11",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SCL_1V8",
+      "nodes": [
+       [
+        "Q2",
+        "2"
+       ],
+       [
+        "U4",
+        "23"
+       ],
+       [
+        "R12",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "IMU_INT_3V3",
+      "nodes": [
+       [
+        "U1",
+        "18"
+       ],
+       [
+        "Q3",
+        "3"
+       ],
+       [
+        "R13",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "IMU_INT_1V8",
+      "nodes": [
+       [
+        "Q3",
+        "2"
+       ],
+       [
+        "U4",
+        "12"
+       ]
+      ]
+     },
+     {
+      "name": "IMU_REGOUT",
+      "nodes": [
+       [
+        "U4",
+        "10"
+       ],
+       [
+        "C10",
+        "1"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "n": 1,
+   "ts": "2026-12-04T17:08:24.869+00:00",
+   "eval_s": 244.2,
+   "eval_ok": false,
+   "eval_error": "unspecified",
+   "eval_result_ok": false,
+   "eval_pipeline_runs": 111,
+   "eval_lever_work": 5671,
+   "kwargs": {
+    "project_name": "soc_node",
+    "place_board": true,
+    "generate_pours": true
+   },
+   "spec": {
+    "board": {
+     "layers": 2,
+     "size_mm": [
+      58,
+      64
+     ]
+    },
+    "parts": [
+     {
+      "ref": "J1",
+      "value": "USB_C_Receptacle",
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "at_mm": [
+       29,
+       59.6
+      ],
+      "rotation_deg": 0,
+      "locked": true,
+      "role": "connector",
+      "subsystem": "usb"
+     },
+     {
+      "ref": "D1",
+      "value": "USBLC6-2SC6",
+      "symbol": "Power_Protection:USBLC6-2SC6",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "subsystem": "usb"
+     },
+     {
+      "ref": "R1",
+      "value": "5.1k",
+      "footprint": "0603",
+      "subsystem": "usb"
+     },
+     {
+      "ref": "R2",
+      "value": "5.1k",
+      "footprint": "0603",
+      "subsystem": "usb"
+     },
+     {
+      "ref": "U2",
+      "value": "AMS1117-3.3",
+      "symbol": "Regulator_Linear:AMS1117-3.3",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "subsystem": "power"
+     },
+     {
+      "ref": "C1",
+      "value": "10uF",
+      "footprint": "0805",
+      "subsystem": "power",
+      "decouples": "U2"
+     },
+     {
+      "ref": "C2",
+      "value": "22uF",
+      "footprint": "0805",
+      "subsystem": "power",
+      "decouples": "U2"
+     },
+     {
+      "ref": "U3",
+      "value": "AP2112K-1.8",
+      "symbol": "Regulator_Linear:AP2112K-1.8",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "subsystem": "power18"
+     },
+     {
+      "ref": "C3",
+      "value": "1uF",
+      "footprint": "0603",
+      "subsystem": "power18",
+      "decouples": "U3"
+     },
+     {
+      "ref": "C4",
+      "value": "1uF",
+      "footprint": "0603",
+      "subsystem": "power18",
+      "decouples": "U3"
+     },
+     {
+      "ref": "R3",
+      "value": "100k",
+      "footprint": "0603",
+      "subsystem": "power18"
+     },
+     {
+      "ref": "U1",
+      "value": "ESP32-S3-WROOM-1",
+      "symbol": "RF_Module:ESP32-S3-WROOM-1",
+      "footprint": "RF_Module:ESP32-S3-WROOM-1",
+      "at_mm": [
+       29,
+       13
+      ],
+      "rotation_deg": 0,
+      "locked": true,
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "C5",
+      "value": "10uF",
+      "footprint": "0805",
+      "subsystem": "mcu",
+      "decouples": "U1"
+     },
+     {
+      "ref": "C6",
+      "value": "100nF",
+      "footprint": "0603",
+      "subsystem": "mcu",
+      "decouples": "U1"
+     },
+     {
+      "ref": "R4",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "C7",
+      "value": "1uF",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "SW2",
+      "value": "RESET",
+      "symbol": "Switch:SW_Push",
+      "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R5",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "SW1",
+      "value": "BOOT",
+      "symbol": "Switch:SW_Push",
+      "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R6",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R7",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R8",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "Q1",
+      "value": "BSS138",
+      "symbol": "Transistor_FET:BSS138",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "Q2",
+      "value": "BSS138",
+      "symbol": "Transistor_FET:BSS138",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "Q3",
+      "value": "BSS138",
+      "symbol": "Transistor_FET:BSS138",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R9",
+      "value": "4.7k",
+      "footprint": "0603",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R10",
+      "value": "4.7k",
+      "footprint": "0603",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R11",
+      "value": "4.7k",
+      "footprint": "0603",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R12",
+      "value": "4.7k",
+      "footprint": "0603",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R13",
+      "value": "10k",
+      "footprint": "0603",
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "U4",
+      "value": "ICM-20948",
+      "symbol": "Sensor_Motion:ICM-20948",
+      "footprint": "Sensor_Motion:InvenSense_QFN-24_3x3mm_P0.4mm",
+      "subsystem": "sensor"
+     },
+     {
+      "ref": "C8",
+      "value": "100nF",
+      "footprint": "0603",
+      "subsystem": "sensor",
+      "decouples": "U4"
+     },
+     {
+      "ref": "C9",
+      "value": "100nF",
+      "footprint": "0603",
+      "subsystem": "sensor",
+      "decouples": "U4"
+     },
+     {
+      "ref": "C10",
+      "value": "100nF",
+      "footprint": "0603",
+      "subsystem": "sensor"
+     }
+    ],
+    "nets": [
+     {
+      "name": "VBUS",
+      "nodes": [
+       [
+        "J1",
+        "A4"
+       ],
+       [
+        "J1",
+        "A9"
+       ],
+       [
+        "J1",
+        "B4"
+       ],
+       [
+        "J1",
+        "B9"
+       ],
+       [
+        "D1",
+        "5"
+       ],
+       [
+        "U2",
+        "3"
+       ],
+       [
+        "C1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "GND",
+      "nodes": [
+       [
+        "J1",
+        "A1"
+       ],
+       [
+        "J1",
+        "A12"
+       ],
+       [
+        "J1",
+        "B1"
+       ],
+       [
+        "J1",
+        "B12"
+       ],
+       [
+        "J1",
+        "SH"
+       ],
+       [
+        "R1",
+        "2"
+       ],
+       [
+        "R2",
+        "2"
+       ],
+       [
+        "D1",
+        "2"
+       ],
+       [
+        "U2",
+        "1"
+       ],
+       [
+        "C1",
+        "2"
+       ],
+       [
+        "C2",
+        "2"
+       ],
+       [
+        "U3",
+        "2"
+       ],
+       [
+        "C3",
+        "2"
+       ],
+       [
+        "C4",
+        "2"
+       ],
+       [
+        "C5",
+        "2"
+       ],
+       [
+        "C6",
+        "2"
+       ],
+       [
+        "C7",
+        "2"
+       ],
+       [
+        "SW1",
+        "2"
+       ],
+       [
+        "SW2",
+        "2"
+       ],
+       [
+        "R6",
+        "2"
+       ],
+       [
+        "R7",
+        "2"
+       ],
+       [
+        "U1",
+        "1"
+       ],
+       [
+        "U1",
+        "40"
+       ],
+       [
+        "U1",
+        "41"
+       ],
+       [
+        "U4",
+        "18"
+       ],
+       [
+        "U4",
+        "20"
+       ],
+       [
+        "U4",
+        "9"
+       ],
+       [
+        "U4",
+        "11"
+       ],
+       [
+        "C8",
+        "2"
+       ],
+       [
+        "C9",
+        "2"
+       ],
+       [
+        "C10",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "CC1",
+      "nodes": [
+       [
+        "J1",
+        "A5"
+       ],
+       [
+        "R1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC2",
+      "nodes": [
+       [
+        "J1",
+        "B5"
+       ],
+       [
+        "R2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "USB_D+",
+      "nodes": [
+       [
+        "J1",
+        "A6"
+       ],
+       [
+        "J1",
+        "B6"
+       ],
+       [
+        "D1",
+        "1"
+       ],
+       [
+        "D1",
+        "6"
+       ],
+       [
+        "U1",
+        "14"
+       ]
+      ]
+     },
+     {
+      "name": "USB_D-",
+      "nodes": [
+       [
+        "J1",
+        "A7"
+       ],
+       [
+        "J1",
+        "B7"
+       ],
+       [
+        "D1",
+        "3"
+       ],
+       [
+        "D1",
+        "4"
+       ],
+       [
+        "U1",
+        "13"
+       ]
+      ]
+     },
+     {
+      "name": "+3V3",
+      "nodes": [
+       [
+        "U2",
+        "2"
+       ],
+       [
+        "C2",
+        "1"
+       ],
+       [
+        "U3",
+        "1"
+       ],
+       [
+        "C3",
+        "1"
+       ],
+       [
+        "R3",
+        "1"
+       ],
+       [
+        "U1",
+        "2"
+       ],
+       [
+        "C5",
+        "1"
+       ],
+       [
+        "C6",
+        "1"
+       ],
+       [
+        "R4",
+        "1"
+       ],
+       [
+        "R5",
+        "1"
+       ],
+       [
+        "R8",
+        "1"
+       ],
+       [
+        "R9",
+        "1"
+       ],
+       [
+        "R10",
+        "1"
+       ],
+       [
+        "R13",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "+1V8",
+      "nodes": [
+       [
+        "U3",
+        "5"
+       ],
+       [
+        "C4",
+        "1"
+       ],
+       [
+        "U4",
+        "8"
+       ],
+       [
+        "U4",
+        "13"
+       ],
+       [
+        "U4",
+        "22"
+       ],
+       [
+        "Q1",
+        "1"
+       ],
+       [
+        "Q2",
+        "1"
+       ],
+       [
+        "Q3",
+        "1"
+       ],
+       [
+        "R11",
+        "1"
+       ],
+       [
+        "R12",
+        "1"
+       ],
+       [
+        "C8",
+        "1"
+       ],
+       [
+        "C9",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "LDO18_EN",
+      "nodes": [
+       [
+        "R3",
+        "2"
+       ],
+       [
+        "U3",
+        "3"
+       ]
+      ]
+     },
+     {
+      "name": "EN",
+      "nodes": [
+       [
+        "U1",
+        "3"
+       ],
+       [
+        "R4",
+        "2"
+       ],
+       [
+        "C7",
+        "1"
+       ],
+       [
+        "SW2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "BOOT_IO0",
+      "nodes": [
+       [
+        "U1",
+        "27"
+       ],
+       [
+        "R5",
+        "2"
+       ],
+       [
+        "SW1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "STRAP_IO46",
+      "nodes": [
+       [
+        "U1",
+        "16"
+       ],
+       [
+        "R6",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "STRAP_IO45",
+      "nodes": [
+       [
+        "U1",
+        "26"
+       ],
+       [
+        "R7",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "STRAP_IO3",
+      "nodes": [
+       [
+        "U1",
+        "15"
+       ],
+       [
+        "R8",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SDA_3V3",
+      "nodes": [
+       [
+        "U1",
+        "12"
+       ],
+       [
+        "Q1",
+        "3"
+       ],
+       [
+        "R9",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SCL_3V3",
+      "nodes": [
+       [
+        "U1",
+        "17"
+       ],
+       [
+        "Q2",
+        "3"
+       ],
+       [
+        "R10",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SDA_1V8",
+      "nodes": [
+       [
+        "Q1",
+        "2"
+       ],
+       [
+        "U4",
+        "24"
+       ],
+       [
+        "R11",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SCL_1V8",
+      "nodes": [
+       [
+        "Q2",
+        "2"
+       ],
+       [
+        "U4",
+        "23"
+       ],
+       [
+        "R12",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "IMU_INT_3V3",
+      "nodes": [
+       [
+        "U1",
+        "18"
+       ],
+       [
+        "Q3",
+        "3"
+       ],
+       [
+        "R13",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "IMU_INT_1V8",
+      "nodes": [
+       [
+        "Q3",
+        "2"
+       ],
+       [
+        "U4",
+        "12"
+       ]
+      ]
+     },
+     {
+      "name": "IMU_REGOUT",
+      "nodes": [
+       [
+        "U4",
+        "10"
+       ],
+       [
+        "C10",
+        "1"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "n": 2,
+   "ts": "2026-12-04T17:13:36.240+00:00",
+   "eval_s": 112.0,
+   "eval_ok": false,
+   "eval_error": "build_project: 3 LETHAL wire-on-pin (pin-stub rake) violation(s) in the emitted schematic \u2014 refusing (strict_wire_on_pin=True). First: wire '' rakes pin stub 'U4.9' (routed in the pin-stub band, not b",
+   "eval_result_ok": false,
+   "eval_pipeline_runs": 109,
+   "eval_lever_work": 2375,
+   "kwargs": {
+    "project_name": "soc_node",
+    "place_board": false,
+    "generate_pours": true
+   },
+   "spec": {
+    "board": {
+     "layers": 2,
+     "size_mm": [
+      50,
+      46
+     ]
+    },
+    "parts": [
+     {
+      "ref": "J1",
+      "value": "USB_C_Receptacle",
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "at_mm": [
+       25,
+       42.5
+      ],
+      "rotation_deg": 0,
+      "role": "connector",
+      "subsystem": "usb"
+     },
+     {
+      "ref": "D1",
+      "value": "USBLC6-2SC6",
+      "symbol": "Power_Protection:USBLC6-2SC6",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "at_mm": [
+       15,
+       29
+      ],
+      "subsystem": "usb"
+     },
+     {
+      "ref": "R1",
+      "value": "5.1k",
+      "footprint": "0603",
+      "at_mm": [
+       17,
+       40.5
+      ],
+      "rotation_deg": 90,
+      "subsystem": "usb"
+     },
+     {
+      "ref": "R2",
+      "value": "5.1k",
+      "footprint": "0603",
+      "at_mm": [
+       33,
+       40.5
+      ],
+      "rotation_deg": 90,
+      "subsystem": "usb"
+     },
+     {
+      "ref": "U2",
+      "value": "AMS1117-3.3",
+      "symbol": "Regulator_Linear:AMS1117-3.3",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "at_mm": [
+       42.5,
+       39
+      ],
+      "subsystem": "power"
+     },
+     {
+      "ref": "C1",
+      "value": "10uF",
+      "footprint": "0805",
+      "at_mm": [
+       36,
+       44
+      ],
+      "subsystem": "power"
+     },
+     {
+      "ref": "C2",
+      "value": "22uF",
+      "footprint": "0805",
+      "at_mm": [
+       47.6,
+       33.5
+      ],
+      "rotation_deg": 90,
+      "subsystem": "power"
+     },
+     {
+      "ref": "U3",
+      "value": "AP2112K-1.8",
+      "symbol": "Regulator_Linear:AP2112K-1.8",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "at_mm": [
+       45.5,
+       25.5
+      ],
+      "subsystem": "power18"
+     },
+     {
+      "ref": "C3",
+      "value": "1uF",
+      "footprint": "0603",
+      "at_mm": [
+       41.5,
+       25
+      ],
+      "rotation_deg": 90,
+      "subsystem": "power18"
+     },
+     {
+      "ref": "C4",
+      "value": "1uF",
+      "footprint": "0603",
+      "at_mm": [
+       48.6,
+       25
+      ],
+      "rotation_deg": 90,
+      "subsystem": "power18"
+     },
+     {
+      "ref": "R3",
+      "value": "100k",
+      "footprint": "0603",
+      "at_mm": [
+       44.5,
+       29
+      ],
+      "subsystem": "power18"
+     },
+     {
+      "ref": "U1",
+      "value": "ESP32-S3-WROOM-1",
+      "symbol": "RF_Module:ESP32-S3-WROOM-1",
+      "footprint": "RF_Module:ESP32-S3-WROOM-1",
+      "at_mm": [
+       25,
+       6.75
+      ],
+      "rotation_deg": 0,
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "C5",
+      "value": "10uF",
+      "footprint": "0805",
+      "at_mm": [
+       9,
+       2.5
+      ],
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "C6",
+      "value": "100nF",
+      "footprint": "0603",
+      "at_mm": [
+       13,
+       2.5
+      ],
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R4",
+      "value": "10k",
+      "footprint": "0603",
+      "at_mm": [
+       13,
+       4.6
+      ],
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "C7",
+      "value": "1uF",
+      "footprint": "0603",
+      "at_mm": [
+       13,
+       6.6
+      ],
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "SW2",
+      "value": "RESET",
+      "symbol": "Switch:SW_Push",
+      "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+      "at_mm": [
+       6,
+       9
+      ],
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R5",
+      "value": "10k",
+      "footprint": "0603",
+      "at_mm": [
+       37.3,
+       16
+      ],
+      "rotation_deg": 90,
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "SW1",
+      "value": "BOOT",
+      "symbol": "Switch:SW_Push",
+      "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+      "at_mm": [
+       38.5,
+       31
+      ],
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R6",
+      "value": "10k",
+      "footprint": "0603",
+      "at_mm": [
+       19.6,
+       22.6
+      ],
+      "rotation_deg": 90,
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R7",
+      "value": "10k",
+      "footprint": "0603",
+      "at_mm": [
+       32,
+       22.6
+      ],
+      "rotation_deg": 90,
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "R8",
+      "value": "10k",
+      "footprint": "0603",
+      "at_mm": [
+       17.6,
+       22.6
+      ],
+      "rotation_deg": 90,
+      "subsystem": "mcu"
+     },
+     {
+      "ref": "Q1",
+      "value": "BSS138",
+      "symbol": "Transistor_FET:BSS138",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "at_mm": [
+       41.5,
+       3
+      ],
+      "rotation_deg": 180,
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "Q2",
+      "value": "BSS138",
+      "symbol": "Transistor_FET:BSS138",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "at_mm": [
+       41.5,
+       7
+      ],
+      "rotation_deg": 180,
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "Q3",
+      "value": "BSS138",
+      "symbol": "Transistor_FET:BSS138",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "at_mm": [
+       41.5,
+       11
+      ],
+      "rotation_deg": 180,
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R9",
+      "value": "4.7k",
+      "footprint": "0603",
+      "at_mm": [
+       37.3,
+       3
+      ],
+      "rotation_deg": 90,
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R10",
+      "value": "4.7k",
+      "footprint": "0603",
+      "at_mm": [
+       37.3,
+       7
+      ],
+      "rotation_deg": 90,
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R11",
+      "value": "4.7k",
+      "footprint": "0603",
+      "at_mm": [
+       45.8,
+       3
+      ],
+      "rotation_deg": 90,
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R12",
+      "value": "4.7k",
+      "footprint": "0603",
+      "at_mm": [
+       45.8,
+       7
+      ],
+      "rotation_deg": 90,
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "R13",
+      "value": "10k",
+      "footprint": "0603",
+      "at_mm": [
+       37.3,
+       11
+      ],
+      "rotation_deg": 90,
+      "subsystem": "shifter"
+     },
+     {
+      "ref": "U4",
+      "value": "ICM-20948",
+      "symbol": "Sensor_Motion:ICM-20948",
+      "footprint": "Sensor_Motion:InvenSense_QFN-24_3x3mm_P0.4mm",
+      "at_mm": [
+       44.8,
+       15.8
+      ],
+      "subsystem": "sensor"
+     },
+     {
+      "ref": "C8",
+      "value": "100nF",
+      "footprint": "0603",
+      "at_mm": [
+       48.5,
+       15.5
+      ],
+      "rotation_deg": 90,
+      "subsystem": "sensor"
+     },
+     {
+      "ref": "C9",
+      "value": "100nF",
+      "footprint": "0603",
+      "at_mm": [
+       42.6,
+       19.6
+      ],
+      "subsystem": "sensor"
+     },
+     {
+      "ref": "C10",
+      "value": "100nF",
+      "footprint": "0603",
+      "at_mm": [
+       46.4,
+       19.6
+      ],
+      "subsystem": "sensor"
+     }
+    ],
+    "nets": [
+     {
+      "name": "VBUS",
+      "nodes": [
+       [
+        "J1",
+        "A4"
+       ],
+       [
+        "J1",
+        "A9"
+       ],
+       [
+        "J1",
+        "B4"
+       ],
+       [
+        "J1",
+        "B9"
+       ],
+       [
+        "D1",
+        "5"
+       ],
+       [
+        "U2",
+        "3"
+       ],
+       [
+        "C1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "GND",
+      "nodes": [
+       [
+        "J1",
+        "A1"
+       ],
+       [
+        "J1",
+        "A12"
+       ],
+       [
+        "J1",
+        "B1"
+       ],
+       [
+        "J1",
+        "B12"
+       ],
+       [
+        "J1",
+        "SH"
+       ],
+       [
+        "R1",
+        "2"
+       ],
+       [
+        "R2",
+        "2"
+       ],
+       [
+        "D1",
+        "2"
+       ],
+       [
+        "U2",
+        "1"
+       ],
+       [
+        "C1",
+        "2"
+       ],
+       [
+        "C2",
+        "2"
+       ],
+       [
+        "U3",
+        "2"
+       ],
+       [
+        "C3",
+        "2"
+       ],
+       [
+        "C4",
+        "2"
+       ],
+       [
+        "C5",
+        "2"
+       ],
+       [
+        "C6",
+        "2"
+       ],
+       [
+        "C7",
+        "2"
+       ],
+       [
+        "SW1",
+        "2"
+       ],
+       [
+        "SW2",
+        "2"
+       ],
+       [
+        "R6",
+        "2"
+       ],
+       [
+        "R7",
+        "2"
+       ],
+       [
+        "U1",
+        "1"
+       ],
+       [
+        "U1",
+        "40"
+       ],
+       [
+        "U1",
+        "41"
+       ],
+       [
+        "U4",
+        "18"
+       ],
+       [
+        "U4",
+        "20"
+       ],
+       [
+        "U4",
+        "9"
+       ],
+       [
+        "U4",
+        "11"
+       ],
+       [
+        "C8",
+        "2"
+       ],
+       [
+        "C9",
+        "2"
+       ],
+       [
+        "C10",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "CC1",
+      "nodes": [
+       [
+        "J1",
+        "A5"
+       ],
+       [
+        "R1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC2",
+      "nodes": [
+       [
+        "J1",
+        "B5"
+       ],
+       [
+        "R2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "USB_D+",
+      "nodes": [
+       [
+        "J1",
+        "A6"
+       ],
+       [
+        "J1",
+        "B6"
+       ],
+       [
+        "D1",
+        "1"
+       ],
+       [
+        "D1",
+        "6"
+       ],
+       [
+        "U1",
+        "14"
+       ]
+      ]
+     },
+     {
+      "name": "USB_D-",
+      "nodes": [
+       [
+        "J1",
+        "A7"
+       ],
+       [
+        "J1",
+        "B7"
+       ],
+       [
+        "D1",
+        "3"
+       ],
+       [
+        "D1",
+        "4"
+       ],
+       [
+        "U1",
+        "13"
+       ]
+      ]
+     },
+     {
+      "name": "+3V3",
+      "nodes": [
+       [
+        "U2",
+        "2"
+       ],
+       [
+        "C2",
+        "1"
+       ],
+       [
+        "U3",
+        "1"
+       ],
+       [
+        "C3",
+        "1"
+       ],
+       [
+        "R3",
+        "1"
+       ],
+       [
+        "U1",
+        "2"
+       ],
+       [
+        "C5",
+        "1"
+       ],
+       [
+        "C6",
+        "1"
+       ],
+       [
+        "R4",
+        "1"
+       ],
+       [
+        "R5",
+        "1"
+       ],
+       [
+        "R8",
+        "1"
+       ],
+       [
+        "R9",
+        "1"
+       ],
+       [
+        "R10",
+        "1"
+       ],
+       [
+        "R13",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "+1V8",
+      "nodes": [
+       [
+        "U3",
+        "5"
+       ],
+       [
+        "C4",
+        "1"
+       ],
+       [
+        "U4",
+        "8"
+       ],
+       [
+        "U4",
+        "13"
+       ],
+       [
+        "U4",
+        "22"
+       ],
+       [
+        "Q1",
+        "1"
+       ],
+       [
+        "Q2",
+        "1"
+       ],
+       [
+        "Q3",
+        "1"
+       ],
+       [
+        "R11",
+        "1"
+       ],
+       [
+        "R12",
+        "1"
+       ],
+       [
+        "C8",
+        "1"
+       ],
+       [
+        "C9",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "LDO18_EN",
+      "nodes": [
+       [
+        "R3",
+        "2"
+       ],
+       [
+        "U3",
+        "3"
+       ]
+      ]
+     },
+     {
+      "name": "EN",
+      "nodes": [
+       [
+        "U1",
+        "3"
+       ],
+       [
+        "R4",
+        "2"
+       ],
+       [
+        "C7",
+        "1"
+       ],
+       [
+        "SW2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "BOOT_IO0",
+      "nodes": [
+       [
+        "U1",
+        "27"
+       ],
+       [
+        "R5",
+        "2"
+       ],
+       [
+        "SW1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "STRAP_IO46",
+      "nodes": [
+       [
+        "U1",
+        "16"
+       ],
+       [
+        "R6",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "STRAP_IO45",
+      "nodes": [
+       [
+        "U1",
+        "26"
+       ],
+       [
+        "R7",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "STRAP_IO3",
+      "nodes": [
+       [
+        "U1",
+        "15"
+       ],
+       [
+        "R8",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SDA_3V3",
+      "nodes": [
+       [
+        "U1",
+        "39"
+       ],
+       [
+        "Q1",
+        "3"
+       ],
+       [
+        "R9",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SCL_3V3",
+      "nodes": [
+       [
+        "U1",
+        "38"
+       ],
+       [
+        "Q2",
+        "3"
+       ],
+       [
+        "R10",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SDA_1V8",
+      "nodes": [
+       [
+        "Q1",
+        "2"
+       ],
+       [
+        "U4",
+        "24"
+       ],
+       [
+        "R11",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "I2C_SCL_1V8",
+      "nodes": [
+       [
+        "Q2",
+        "2"
+       ],
+       [
+        "U4",
+        "23"
+       ],
+       [
+        "R12",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "IMU_INT_3V3",
+      "nodes": [
+       [
+        "U1",
+        "31"
+       ],
+       [
+        "Q3",
+        "3"
+       ],
+       [
+        "R13",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "IMU_INT_1V8",
+      "nodes": [
+       [
+        "Q3",
+        "2"
+       ],
+       [
+        "U4",
+        "12"
+       ]
+      ]
+     },
+     {
+      "name": "IMU_REGOUT",
+      "nodes": [
+       [
+        "U4",
+        "10"
+       ],
+       [
+        "C10",
+        "1"
+       ]
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

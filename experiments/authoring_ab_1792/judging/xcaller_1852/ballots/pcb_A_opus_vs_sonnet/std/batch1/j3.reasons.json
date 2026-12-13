@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "RIGHT is a compact, orderly left-to-right flow with edge connectors, short direct tracks, caps near their ICs and readable value silkscreen, whereas LEFT wastes area with long perimeter-looping traces, orthogonal jogs, many vias and scattered placement.",
+ "b1_pair_02": "LEFT is far more compact with the USB-C connector, ESD diode and RP2040 tightly adjacent (short USB pair), decoupling and crystal hugging the MCU, and mostly direct 45\u00b0 fan-out; RIGHT spreads parts over roughly twice the area with long orthogonal, jogging GPIO runs, a longer USB path through U4, and heavily overlapping silkscreen, while its ground pour alone does not offset the weaker placement and routing.",
+ "b1_pair_03": "The two layouts appear identical in placement, routing, and copper \u2014 no discernible difference in functionality, electrical quality, or craft.",
+ "b1_pair_04": "Both layouts appear identical in placement, routing, pours and silkscreen; no discernible difference in manufacturability, electrical quality or craft."
+}

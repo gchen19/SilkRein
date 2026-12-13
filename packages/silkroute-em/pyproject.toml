@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silkroute-em"
+# Own version (SR-3084): bump it in a release PR, and bump the bundle with it —
+# packages/VERSIONING.md has the rule, .github/version_ratchet.py checks it.
+version = "0.1.0"
+description = "SilkRoute L2 — openEMS electromagnetic simulation and antenna synthesis."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = [
+    "silkroute-core ~= 0.1.0",
+    "silkroute-analysis ~= 0.1.0",
+    "silkroute-parts ~= 0.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true
+
+[tool.setuptools.package-data]
+"silkroute.em" = ["footprints/data/*.json"]
+
+[tool.uv.sources]
+silkroute-core = { workspace = true }
+silkroute-analysis = { workspace = true }
+silkroute-parts = { workspace = true }

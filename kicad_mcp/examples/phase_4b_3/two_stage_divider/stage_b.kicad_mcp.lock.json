@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "parts": {
+    "C1": {
+      "at_mm": [
+        101.6,
+        76.2
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "101.6000/76.2000/0.0"
+    },
+    "R3": {
+      "at_mm": [
+        101.6,
+        60.96
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "101.6000/60.9600/0.0"
+    }
+  }
+}

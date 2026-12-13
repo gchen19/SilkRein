@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": true,
+  "use_trace_solver": true
+ },
+ "project_name": "branching_signal",
+ "spec": "datasets/placement_optimization/branching_signal.spec.json",
+ "spec_sha256": "0ad1f1493aaab2488d465a3739d47ca65729292a9609a085ba5f885a85b57a61"
+}

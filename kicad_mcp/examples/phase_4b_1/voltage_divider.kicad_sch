@@ -1,0 +1,253 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.1")
+	(uuid "70fa6c90-be34-5fa3-b0c8-366ee877bdc4")
+	(paper "A4")
+	(lib_symbols
+	(symbol "Device:R"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "R"
+			(at 2.032 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "R"
+			(at 0 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at -1.778 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "R res resistor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "R_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "R_0_1"
+			(rectangle
+				(start -1.016 -2.54)
+				(end 1.016 2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "R_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	)
+	(wire
+		(pts (xy 97.7900 49.5300) (xy 92.7100 49.5300))
+		(stroke (width 0) (type default))
+		(uuid "94701b80-88bd-5872-8c66-56b9c205a38f")
+	)
+	(wire
+		(pts (xy 105.4100 49.5300) (xy 110.4900 49.5300))
+		(stroke (width 0) (type default))
+		(uuid "5a7260c5-08e0-5378-b893-18d6a2634b12")
+	)
+	(wire
+		(pts (xy 97.7900 64.7700) (xy 92.7100 64.7700))
+		(stroke (width 0) (type default))
+		(uuid "a944a615-c06a-57d9-965f-05b8c27f3267")
+	)
+	(wire
+		(pts (xy 105.4100 64.7700) (xy 110.4900 64.7700))
+		(stroke (width 0) (type default))
+		(uuid "c587727d-7e1a-554d-9fc9-cb1d8c90a7f0")
+	)
+	(label "VIN"
+		(at 92.7100 49.5300 0)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "fd58ed3a-a888-5c03-af4a-5b69c42ff0ac")
+	)
+	(label "VOUT"
+		(at 110.4900 49.5300 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "e21fcac1-6f40-5ce0-87f9-8d34ab8f988b")
+	)
+	(label "VOUT"
+		(at 92.7100 64.7700 0)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "96fa8707-20d3-5126-a260-ca7dac8ca246")
+	)
+	(label "GND"
+		(at 110.4900 64.7700 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "00710969-30e8-5cdf-90cb-a2043304c8f5")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 101.6000 49.5300 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "ffb0705a-a2d3-5640-8cd9-c718028d1788")
+		(property "Reference" "R1"
+			(at 101.6000 44.4500 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "10k"
+			(at 101.6000 54.6100 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1" (uuid "e0e12fcf-8a53-5cba-bc69-8f4aac203ab9"))
+		(pin "2" (uuid "ef7dee45-e290-58aa-abb4-b4ce0330a944"))
+		(instances
+			(project ""
+				(path "/70fa6c90-be34-5fa3-b0c8-366ee877bdc4"
+					(reference "R1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 101.6000 64.7700 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "dc720f16-e785-5a2f-b76b-511603a8368c")
+		(property "Reference" "R2"
+			(at 101.6000 59.6900 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "10k"
+			(at 101.6000 69.8500 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1" (uuid "42acf751-dec6-5dd6-9108-1d068ed90f40"))
+		(pin "2" (uuid "f1203faa-6d4a-5fee-a440-c644bc9a03f3"))
+		(instances
+			(project ""
+				(path "/70fa6c90-be34-5fa3-b0c8-366ee877bdc4"
+					(reference "R2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

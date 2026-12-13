@@ -1,0 +1,90 @@
+{
+  "ok": true,
+  "error": null,
+  "model": "claude-opus-5-5",
+  "changed_fields": [],
+  "claimed_changes": [],
+  "notes": "Verified against page 7 (CASE 135AN): body 4.32-5.20 (nom 4.76) across leads, 3.05-4.19 (nom 3.62) depth, 4.32-5.33 (nom 4.825) height; lead pitch 1.27 basic, 2.54 span basic; pad X positions -1.27/0/1.27 consistent. Pad sizes (1.05x1.5), drill (0.75) and shapes are not printed in the datasheet (no recommended land pattern) and could not be verified; they were left as assumed. Note the lead cross-section is up to 0.56 x 0.52 mm (diagonal ~0.76 mm), so a 0.75 mm drill is tight at max material \u2014 consider a larger drill, but no datasheet value contradicts it.",
+  "input_tokens": 21074,
+  "output_tokens": 1234,
+  "cache_read_tokens": 5128,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 10.64,
+  "extraction": {
+    "part_number": "2N3904",
+    "package_family": "TO-92-3",
+    "pin_count": 3,
+    "body_mm": {
+      "width": 3.62,
+      "length": 4.76,
+      "height": 4.825
+    },
+    "pitch_mm": 1.27,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          -1.27,
+          0.0
+        ],
+        "size_mm": [
+          1.05,
+          1.5
+        ],
+        "shape": "rect",
+        "drill_mm": 0.75
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          0.0,
+          0.0
+        ],
+        "size_mm": [
+          1.05,
+          1.5
+        ],
+        "shape": "oval",
+        "drill_mm": 0.75
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          1.27,
+          0.0
+        ],
+        "size_mm": [
+          1.05,
+          1.5
+        ],
+        "shape": "oval",
+        "drill_mm": 0.75
+      }
+    ],
+    "exposed_pad": null,
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "Emitter",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": "Base",
+        "function": "analog_io",
+        "confidence": "high"
+      },
+      {
+        "number": "3",
+        "name": "Collector",
+        "function": "analog_io",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 7,
+    "overall_confidence": "low",
+    "notes": "No recommended land pattern in datasheet. Through-hole TO-92 inline (CASE 135AN) with 1.27 mm lead pitch (2.54 mm span); lead width 0.36-0.56 mm (nom 0.46). Drill 0.75 mm and 1.05x1.5 mm oval pads assumed from common TO-92 inline practice; pin 1 rectangular. Pad rows placed on y=0 (lead line, near flat face) rather than true body centroid. Body nominals from min/max: width 4.32-5.20 (4.76), depth 3.05-4.19 (3.62), height 4.32-5.33 (4.825). Leadformed variant (CASE 135AR, page 8) uses ~2.6 mm pitch (2.40-2.80) and would need a different footprint."
+  }
+}

@@ -1,0 +1,100 @@
+{
+ "sch": "build/cm5_minima_3_usb_sheet.kicad_sch",
+ "seconds": 2.5,
+ "parity": true,
+ "total": 8,
+ "matched": 8,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {},
+ "layer2": {
+  "engaged": [
+   {
+    "template": "user_pose",
+    "anchor_ref": "USB701",
+    "owns_refs": [
+     "USB701"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U701",
+    "owns_refs": [
+     "U701"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D701",
+    "owns_refs": [
+     "D701"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U701",
+    "owns_refs": [
+     "C701"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U701",
+    "owns_refs": [
+     "R701"
+    ],
+    "owns_nets": [
+     "Net-(U701-ILIM)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U701",
+    "owns_refs": [
+     "C702",
+     "C703"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D701",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D701",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "USB701",
+    "owns_refs": [
+     "R703"
+    ],
+    "owns_nets": [
+     "CC1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "USB701",
+    "owns_refs": [
+     "R702"
+    ],
+    "owns_nets": [
+     "CC2"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 2
+ }
+}

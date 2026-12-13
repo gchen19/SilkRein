@@ -1,0 +1,11 @@
+head vs old: head wins 1, ties 4, old wins 0 (of 5 scored pairs; judges j1, 2 ballots per judge per pair)
+controls (4): panel false preferences 0; per judge j1 0
+- b1_pair_01 cs_local_routing head vs old: panel TIE [j1=TT] — Both drawings have the same layout, labels and connections; the only difference is how the short resistor-to-ground segments are rendered, w
+- b1_pair_02 cs_two_sheet CONTROL: panel TIE [j1=TT]
+- b1_pair_03 rp2040_min head vs old: panel head [j1=LL] — In RIGHT's gpio block, the GPIO net labels sit on top of the J3/J4 connector bodies and pin numbers, making them illegible and their pin att
+- b1_pair_04 cs_mixed head vs old: panel TIE [j1=RT] — The two drawings are nearly identical. RIGHT has a slight edge because its SIG_AB labels and power flag sit on short wires clearly tied to t
+- b1_pair_05 cs_power_rail old vs head: panel TIE [j1=RT] — Connectivity and text are clean in both drawings, but RIGHT draws the ground symbols pointing down and places the +3V3 labels neatly above t
+- b1_pair_06 cs_mixed CONTROL: panel TIE [j1=LR]
+- b1_pair_07 cs_local_routing CONTROL: panel TIE [j1=TT]
+- b1_pair_08 cs_power_rail CONTROL: panel TIE [j1=TT]
+- b1_pair_09 cs_two_sheet head vs old: panel TIE [j1=TT] — Both drawings have the same layout, with the same routing and label placement. In each, the feedback wire passes through the SIG label in th

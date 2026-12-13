@@ -1,0 +1,45 @@
+{
+  "_comment": "RC SNUBBER motif fixture (research note #4). A series R+C damping leg placed ACROSS a switching node to GND, damping ring on the FET drain. Q1 is a low-side N-MOSFET (Device:Q_NMOS, letter pads D/G/S) sinking an inductive node; L1 is the switch-node inductor. The snubber = R1 (SW -> SNUB_J) in SERIES with C1 (SNUB_J -> GND), the two sharing a PRIVATE interior node SNUB_J whose only members are {R1, C1}. That private 2-member junction + one outer net = GND + the other outer net = a switch node (touches the transistor + inductor) is the snubber signature, distinct from an rc_lowpass/rc_highpass (whose shared R-C node carries a downstream consumer, never private) and from a decap (whose C far-net is a rail, not a private junction into a switch node). The motif must draw R1+C1 as a compact VERTICAL leg dropping from SW: SW-side element on top, GND-side element (C1) at the bottom to a GND power symbol, claim ONLY the internal SNUB_J node in handled_nets (NEVER GND -> power-symbol router, like decoupler.py). Pins resolved by NET ROLE, never pad string (Q1 pads are letters D/G/S).",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "Q1", "value": "2N7002",
+      "symbol": "Device:Q_NMOS", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "buck", "sheet": "main",
+      "at_mm": [120.0, 100.0],
+      "purpose": "Low-side N-MOSFET on the switch node. drain=SW, source=GND, gate<-GATE_DRV. The high-di/dt node the snubber damps. Pads are letters D/G/S." },
+
+    { "ref": "Rg", "value": "10",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "buck", "sheet": "main",
+      "at_mm": [106.0, 100.0], "rotation_deg": 90.0,
+      "purpose": "Gate series resistor: GATE_DRV port -> Rg -> Q1 gate. NOT part of the snubber (its far net is a driven port, its near net the Q gate -- present so the snubber recognizer must skip it)." },
+
+    { "ref": "L1", "value": "10uH",
+      "symbol": "Device:L", "footprint": "Inductor_SMD:L_12x12mm",
+      "subsystem": "buck", "sheet": "main",
+      "at_mm": [120.0, 86.0], "rotation_deg": 0.0,
+      "purpose": "Switch-node inductor: SW -> L1 -> VOUT. Makes SW an unambiguous switch node (transistor + inductor on it)." },
+
+    { "ref": "R1", "value": "10",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "buck", "sheet": "main",
+      "at_mm": [134.0, 96.0], "rotation_deg": 0.0,
+      "role": "filter",
+      "purpose": "Snubber resistor: SW -> SNUB_J. In SERIES with C1; the SW-side element of the vertical damping leg. Overridden by the motif emitter." },
+
+    { "ref": "C1", "value": "1nF",
+      "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "subsystem": "buck", "sheet": "main",
+      "at_mm": [134.0, 106.0], "rotation_deg": 0.0,
+      "role": "filter",
+      "purpose": "Snubber capacitor: SNUB_J -> GND. In SERIES with R1; the GND-side element. Overridden by the motif emitter." }
+  ],
+  "nets": [
+    { "name": "GATE_DRV", "nodes": [["Rg", "1"]], "driver": "Rg/1" },
+    { "name": "GATE",     "nodes": [["Rg", "2"], ["Q1", "G"]] },
+    { "name": "SW",       "nodes": [["Q1", "D"], ["L1", "1"], ["R1", "1"]] },
+    { "name": "VOUT",     "nodes": [["L1", "2"]], "driver": "L1/2" },
+    { "name": "SNUB_J",   "nodes": [["R1", "2"], ["C1", "1"]] },
+    { "name": "GND",      "nodes": [["C1", "2"], ["Q1", "S"]] }
+  ]
+}

@@ -1,0 +1,238 @@
+{
+ "sch": "var/v_40.64_12.7.kicad_sch",
+ "seconds": 4.7,
+ "parity": true,
+ "total": 14,
+ "matched": 14,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {
+  "pin_not_driven": 7
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "oscillator",
+    "anchor_ref": "U8",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [
+     "U8"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C53",
+    "owns_refs": [
+     "C53"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "X1",
+    "owns_refs": [
+     "X1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R46",
+    "owns_refs": [
+     "R46"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D4",
+    "owns_refs": [
+     "D4"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D5",
+    "owns_refs": [
+     "D5"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D7",
+    "owns_refs": [
+     "D7"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "D6",
+    "owns_refs": [
+     "D6"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R48",
+    "owns_refs": [
+     "R48"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R32",
+    "owns_refs": [
+     "R32"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R49",
+    "owns_refs": [
+     "R49"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R41",
+    "owns_refs": [
+     "R41"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R25",
+    "owns_refs": [
+     "R25"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "X1",
+    "owns_refs": [
+     "C54",
+     "R46",
+     "U8"
+    ],
+    "owns_nets": [
+     "Net-(U8-OSCI)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "X1",
+    "owns_refs": [
+     "C55",
+     "R46",
+     "U8"
+    ],
+    "owns_nets": [
+     "Net-(U8-OSCO)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [
+     "C56",
+     "R47"
+    ],
+    "owns_nets": [
+     "I2C_~{RST}"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [
+     "D5"
+    ],
+    "owns_nets": [
+     "Net-(D5-A)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [
+     "D4"
+    ],
+    "owns_nets": [
+     "Net-(D4-K)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [
+     "D7"
+    ],
+    "owns_nets": [
+     "Net-(D7-A)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [
+     "D6"
+    ],
+    "owns_nets": [
+     "Net-(D6-K)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U8",
+    "owns_refs": [
+     "R48"
+    ],
+    "owns_nets": [
+     "Net-(U8-#IRQ)"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 2
+ }
+}

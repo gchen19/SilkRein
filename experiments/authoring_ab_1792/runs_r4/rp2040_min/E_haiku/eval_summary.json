@@ -1,0 +1,70 @@
+{
+ "arm_dir": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r4/rp2040_min/E_haiku",
+ "erc": {},
+ "erc_errors": 0,
+ "sheets": 1,
+ "netlist_exact": true,
+ "netlist_missing": [],
+ "netlist_extra": [],
+ "footprint_mismatch": [],
+ "refs": 40,
+ "score_lex_nospec": [
+  15,
+  101,
+  134,
+  140
+ ],
+ "score_kinds": {
+  "lethal:power_glyph_on_body": 2,
+  "lethal:inter_net_wire_crossing": 5,
+  "lethal:wire_over_power_glyph": 2,
+  "lethal:inter_net_power_symbol_overlap": 1,
+  "lethal:power_glyph_on_label": 1,
+  "lethal:label_over_label": 4,
+  "hard:label_inside_body": 34,
+  "hard:annotation_over_foreign_body": 1,
+  "hard:label_on_connector_strip": 8,
+  "hard:body_overlap": 4,
+  "hard:label_over_annotation": 3,
+  "hard:body_over_foreign_pin": 18,
+  "hard:wire_through_body": 1,
+  "hard:label_over_pin_text": 4,
+  "hard:label_over_label": 28
+ },
+ "sch_pages": [
+  "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r4/rp2040_min/E_haiku/_eval/sch_p1.png"
+ ],
+ "sch_stats": {
+  "wire": 116,
+  "label": 53,
+  "global_label": 53,
+  "hierarchical_label": 0,
+  "junction": 0,
+  "no_connect": 2,
+  "power_symbols": 68
+ },
+ "drc": {
+  "error:clearance": 503,
+  "error:courtyards_overlap": 199,
+  "error:hole_clearance": 74,
+  "error:npth_inside_courtyard": 10,
+  "error:pth_inside_courtyard": 197,
+  "error:shorting_items": 203,
+  "error:solder_mask_bridge": 505,
+  "warning:holes_co_located": 24
+ },
+ "drc_errors": 1691,
+ "unconnected": 93,
+ "parity_items": 0,
+ "parity_kinds": {},
+ "board_mm": [
+  80.0,
+  60.0
+ ],
+ "board_area_mm2": 4800.0,
+ "track_mm": 0,
+ "segments": 0,
+ "vias": 0,
+ "zones": 0,
+ "pcb_render": "<home>/SilkRoute/experiments/authoring_ab_1792/runs_r4/rp2040_min/E_haiku/_eval/pcb.png"
+}

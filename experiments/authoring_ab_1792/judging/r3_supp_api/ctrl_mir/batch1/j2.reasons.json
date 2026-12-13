@@ -1,0 +1,6 @@
+{
+ "b1_pair_04": "In RIGHT the pin 1 wire runs out to the ANT label, so it clearly belongs to pin 1. In LEFT the wire stops short and the label floats beside pin 2, which could be misread as attached to pin 2.",
+ "b1_pair_06": "The LEFT and RIGHT layouts look essentially identical: same component placement, routing, pours and long header traces, with no visible differences in routing, spacing or quality.",
+ "b1_pair_08": "The two drawings look identical in placement, wiring, and label layout, with the same cluttered area around U2/U3 and the same long V+ wire across the sheet, so neither communicates better.",
+ "b1_pair_19": "The two layouts are practically identical: same placement, same top-copper routing, the same single bottom-layer jumper trace near J2, and the same ground pours and silkscreen overlaps. Only tiny offsets in a few component positions and via locations differ, with no meaningful electrical or manufacturability difference."
+}

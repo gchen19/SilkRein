@@ -1,0 +1,844 @@
+{
+ "_comment": "STM32U073MCI6 on the stock UFBGA-81 (5x5 mm, 0.5 mm pitch, full 9x9 matrix): decoupling per VDD ball, VDDA behind a ferrite, 8 MHz HSE, SWD, crystal-less-capable USB FS wired through USBLC6, and sixteen GPIO to two headers chosen to include balls of every ring down to the centre ball E5. HDI profile, 6 layers; expected to need via-in-pad. #2549.",
+ "board": {
+  "layers": 6,
+  "fab_profile": "jlcpcb_hdi_6layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "STM32U073MCIx",
+   "symbol": "MCU_ST_STM32U0:STM32U073MCIx",
+   "footprint": "Package_BGA:ST_UFBGA-81_5x5mm_Layout9x9_P0.5mm"
+  },
+  {
+   "ref": "C1",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.D3"
+  },
+  {
+   "ref": "C2",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.G3"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.G7"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.B1"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "decouples": "U1.C7"
+  },
+  {
+   "ref": "C6",
+   "value": "4.7uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric"
+  },
+  {
+   "ref": "L1",
+   "value": "600R@100MHz",
+   "symbol": "Device:FerriteBead",
+   "footprint": "Inductor_SMD:L_0603_1608Metric"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C8",
+   "value": "1uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "J1",
+   "value": "USB_C",
+   "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+   "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+   "role": "connector"
+  },
+  {
+   "ref": "U3",
+   "value": "USBLC6-2SC6",
+   "symbol": "Power_Protection:USBLC6-2SC6",
+   "footprint": "Package_TO_SOT_SMD:SOT-23-6"
+  },
+  {
+   "ref": "U2",
+   "value": "AP2112K-3.3",
+   "symbol": "Regulator_Linear:AP2112K-3.3",
+   "footprint": "Package_TO_SOT_SMD:SOT-23-5"
+  },
+  {
+   "ref": "C9",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "C10",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "R1",
+   "value": "5.1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R2",
+   "value": "5.1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R3",
+   "value": "22",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "R4",
+   "value": "22",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0402_1005Metric"
+  },
+  {
+   "ref": "J2",
+   "value": "SWD",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "C11",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "Y1",
+   "value": "8MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+  },
+  {
+   "ref": "C12",
+   "value": "20pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "C13",
+   "value": "20pF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric"
+  },
+  {
+   "ref": "J3",
+   "value": "GPIO_A",
+   "symbol": "Connector_Generic:Conn_01x11",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x11_P2.54mm_Vertical",
+   "role": "connector"
+  },
+  {
+   "ref": "J4",
+   "value": "GPIO_B",
+   "symbol": "Connector_Generic:Conn_01x10",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x10_P2.54mm_Vertical",
+   "role": "connector"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U1",
+     "D3"
+    ],
+    [
+     "U1",
+     "G3"
+    ],
+    [
+     "U1",
+     "G7"
+    ],
+    [
+     "U1",
+     "B1"
+    ],
+    [
+     "U1",
+     "C7"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "U2",
+     "5"
+    ],
+    [
+     "C10",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "J3",
+     "1"
+    ],
+    [
+     "J4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "D4"
+    ],
+    [
+     "U1",
+     "D6"
+    ],
+    [
+     "U1",
+     "F4"
+    ],
+    [
+     "U1",
+     "F6"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "U1",
+     "G2"
+    ],
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "J1",
+     "A1"
+    ],
+    [
+     "J1",
+     "A12"
+    ],
+    [
+     "J1",
+     "B1"
+    ],
+    [
+     "J1",
+     "B12"
+    ],
+    [
+     "J1",
+     "SH"
+    ],
+    [
+     "U3",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "J2",
+     "5"
+    ],
+    [
+     "C11",
+     "2"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C12",
+     "2"
+    ],
+    [
+     "C13",
+     "2"
+    ],
+    [
+     "J3",
+     "11"
+    ],
+    [
+     "J4",
+     "10"
+    ]
+   ]
+  },
+  {
+   "name": "VDDA",
+   "nodes": [
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "U1",
+     "J1"
+    ],
+    [
+     "U1",
+     "H1"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VBUS",
+   "nodes": [
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "J1",
+     "A4"
+    ],
+    [
+     "J1",
+     "A9"
+    ],
+    [
+     "J1",
+     "B4"
+    ],
+    [
+     "J1",
+     "B9"
+    ],
+    [
+     "U3",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "USB_CONN_DP",
+   "nodes": [
+    [
+     "J1",
+     "A6"
+    ],
+    [
+     "J1",
+     "B6"
+    ],
+    [
+     "U3",
+     "1"
+    ],
+    [
+     "U3",
+     "6"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "USB_CONN_DM",
+   "nodes": [
+    [
+     "J1",
+     "A7"
+    ],
+    [
+     "J1",
+     "B7"
+    ],
+    [
+     "U3",
+     "3"
+    ],
+    [
+     "U3",
+     "4"
+    ],
+    [
+     "R4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CC1",
+   "nodes": [
+    [
+     "J1",
+     "A5"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CC2",
+   "nodes": [
+    [
+     "J1",
+     "B5"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DP",
+   "nodes": [
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "U1",
+     "C8"
+    ]
+   ]
+  },
+  {
+   "name": "USB_DM",
+   "nodes": [
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "U1",
+     "C9"
+    ]
+   ]
+  },
+  {
+   "name": "SWDIO",
+   "nodes": [
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "U1",
+     "B9"
+    ]
+   ]
+  },
+  {
+   "name": "SWCLK",
+   "nodes": [
+    [
+     "J2",
+     "3"
+    ],
+    [
+     "U1",
+     "B8"
+    ]
+   ]
+  },
+  {
+   "name": "NRST",
+   "nodes": [
+    [
+     "J2",
+     "4"
+    ],
+    [
+     "U1",
+     "E2"
+    ],
+    [
+     "C11",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OSC_IN",
+   "nodes": [
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "U1",
+     "D2"
+    ],
+    [
+     "C12",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OSC_OUT",
+   "nodes": [
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "U1",
+     "D1"
+    ],
+    [
+     "C13",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PB8",
+   "nodes": [
+    [
+     "J3",
+     "2"
+    ],
+    [
+     "U1",
+     "A1"
+    ]
+   ]
+  },
+  {
+   "name": "PC12",
+   "nodes": [
+    [
+     "J3",
+     "3"
+    ],
+    [
+     "U1",
+     "A7"
+    ]
+   ]
+  },
+  {
+   "name": "PD12",
+   "nodes": [
+    [
+     "J3",
+     "4"
+    ],
+    [
+     "U1",
+     "F9"
+    ]
+   ]
+  },
+  {
+   "name": "PB14",
+   "nodes": [
+    [
+     "J3",
+     "5"
+    ],
+    [
+     "U1",
+     "J9"
+    ]
+   ]
+  },
+  {
+   "name": "PB9",
+   "nodes": [
+    [
+     "J3",
+     "6"
+    ],
+    [
+     "U1",
+     "B2"
+    ]
+   ]
+  },
+  {
+   "name": "PD1",
+   "nodes": [
+    [
+     "J3",
+     "7"
+    ],
+    [
+     "U1",
+     "B6"
+    ]
+   ]
+  },
+  {
+   "name": "PA5",
+   "nodes": [
+    [
+     "J3",
+     "8"
+    ],
+    [
+     "U1",
+     "H3"
+    ]
+   ]
+  },
+  {
+   "name": "PB13",
+   "nodes": [
+    [
+     "J3",
+     "9"
+    ],
+    [
+     "U1",
+     "H8"
+    ]
+   ]
+  },
+  {
+   "name": "PC8",
+   "nodes": [
+    [
+     "J3",
+     "10"
+    ],
+    [
+     "U1",
+     "E5"
+    ]
+   ]
+  },
+  {
+   "name": "PE3",
+   "nodes": [
+    [
+     "J4",
+     "2"
+    ],
+    [
+     "U1",
+     "C3"
+    ]
+   ]
+  },
+  {
+   "name": "PD2",
+   "nodes": [
+    [
+     "J4",
+     "3"
+    ],
+    [
+     "U1",
+     "C6"
+    ]
+   ]
+  },
+  {
+   "name": "PC5",
+   "nodes": [
+    [
+     "J4",
+     "4"
+    ],
+    [
+     "U1",
+     "G4"
+    ]
+   ]
+  },
+  {
+   "name": "PE8",
+   "nodes": [
+    [
+     "J4",
+     "5"
+    ],
+    [
+     "U1",
+     "G6"
+    ]
+   ]
+  },
+  {
+   "name": "PD3",
+   "nodes": [
+    [
+     "J4",
+     "6"
+    ],
+    [
+     "U1",
+     "D5"
+    ]
+   ]
+  },
+  {
+   "name": "PA1",
+   "nodes": [
+    [
+     "J4",
+     "7"
+    ],
+    [
+     "U1",
+     "E4"
+    ]
+   ]
+  },
+  {
+   "name": "PC7",
+   "nodes": [
+    [
+     "J4",
+     "8"
+    ],
+    [
+     "U1",
+     "E6"
+    ]
+   ]
+  },
+  {
+   "name": "PB0",
+   "nodes": [
+    [
+     "J4",
+     "9"
+    ],
+    [
+     "U1",
+     "F5"
+    ]
+   ]
+  }
+ ]
+}

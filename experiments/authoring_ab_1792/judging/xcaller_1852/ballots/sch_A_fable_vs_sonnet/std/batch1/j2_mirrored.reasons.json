@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "LEFT groups the circuit into clear boxed functional blocks (USB-C/ESD, LDO, decoupling, MCU with flash/crystal/headers, reset/SWD) and wires the QSPI flash, crystal and headers directly, with fairly clean text. RIGHT relies heavily on net labels for connections, has overlapping text (the C2/crystal/GND cluster, D1 GREEN, U4 vertical labels, the R10/D2 area), and its blocks are scattered with long gaps.",
+ "b1_pair_02": "The two drawings look essentially identical in block layout, part placement, wiring and text placement, so there is no meaningful difference in connectivity clarity, legibility or flow.",
+ "b1_pair_03": "The two drawings look essentially identical. Placement, wiring, labels and block organisation match, with the same minor flaws in both: the C9 text overlapping its part, the ADS1115 wires running close together, and crowded clamp-diode labels. Neither has a clear advantage.",
+ "b1_pair_04": "LEFT draws each channel as a compact row with wires, a clear channel flow and labeled blocks. RIGHT replaces many connections with net labels, and the clamp diodes (D2\u2013D5) are rotated with the COM label and pin numbers crowded against the C1/C3/C5/C7 capacitors and wires, which hurts legibility. RIGHT's op-amp power unit is isolated at the top right and its ADC wiring is long, though its power block is cleaner."
+}

@@ -1,0 +1,780 @@
+{
+  "lex": [
+    0,
+    0,
+    54,
+    1
+  ],
+  "violations": [
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "1241c825-d4ea-4654-bbf1-7c8edae2a9d8/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        101.6,
+        105.7275
+      ],
+      "description": "wire '' crosses pin_text 'IO_B1' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "475ed855-b80d-4252-8938-c3d7d865fd53/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        97.4725,
+        99.06
+      ],
+      "description": "wire '' crosses pin_text 'VCC_L' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "55ebe7bb-b345-4765-ac8f-3cf7b7270486/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        106.68,
+        89.85249999999999
+      ],
+      "description": "wire '' crosses pin_text 'VCC_T' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "5bbf494c-dd0d-4009-b74a-057818979b00/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/13"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        97.4725,
+        96.52
+      ],
+      "description": "wire '' crosses pin_text 'GND_L' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "76548f5c-f7b0-4b98-a668-3655313067f4/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        104.14,
+        105.7275
+      ],
+      "description": "wire '' crosses pin_text 'GND_B' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "83401130-d9ff-4573-b85d-afdace3332a5/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/6"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        113.3475,
+        96.52
+      ],
+      "description": "wire '' crosses pin_text 'GND_R' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "97647ada-8986-4ca9-8e8a-454edaa714b4/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        104.14,
+        89.85249999999999
+      ],
+      "description": "wire '' crosses pin_text 'GND_T' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "9c4be78f-8432-5c39-91c3-fdeec46f7cf6/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/2"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        106.68,
+        105.7275
+      ],
+      "description": "wire '' crosses pin_text 'VCC_B' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "9da33ade-8344-578f-97de-e808f1a14ec7/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/3"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        109.5375,
+        105.41
+      ],
+      "description": "wire '' crosses pin_text 'IO_B2' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "e3fa05a3-9406-41c6-88d7-f310b269bcfd/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/5"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        113.3475,
+        99.06
+      ],
+      "description": "wire '' crosses pin_text 'VCC_R' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/11"
+      ],
+      "overlap_area_mm2": 3.6894,
+      "location": [
+        101.6,
+        97.79
+      ],
+      "description": "pin_text 'IO_B1' overlaps pin_text 'IO_T2' (3.69 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/13"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        101.6,
+        96.74625
+      ],
+      "description": "pin_text 'IO_B1' overlaps pin_text 'GND_L' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        101.6,
+        99.06
+      ],
+      "description": "pin_text 'IO_B1' overlaps pin_text 'VCC_L' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/0",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/15"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        101.6,
+        101.60000000000001
+      ],
+      "description": "pin_text 'IO_B1' overlaps pin_text 'IO_L2' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/4"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        104.36625000000001,
+        101.60000000000001
+      ],
+      "description": "pin_text 'GND_B' overlaps pin_text 'IO_R1' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/5"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        104.36625000000001,
+        99.06
+      ],
+      "description": "pin_text 'GND_B' overlaps pin_text 'VCC_R' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/6"
+      ],
+      "overlap_area_mm2": 0.6683,
+      "location": [
+        104.36625000000001,
+        96.74625
+      ],
+      "description": "pin_text 'GND_B' overlaps pin_text 'GND_R' (0.67 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10"
+      ],
+      "overlap_area_mm2": 3.6894,
+      "location": [
+        104.14,
+        97.79
+      ],
+      "description": "pin_text 'GND_B' overlaps pin_text 'GND_T' (3.69 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/13"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        104.14,
+        96.74625
+      ],
+      "description": "pin_text 'GND_B' overlaps pin_text 'GND_L' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        104.14,
+        99.06
+      ],
+      "description": "pin_text 'GND_B' overlaps pin_text 'VCC_L' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/15"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        104.14,
+        101.60000000000001
+      ],
+      "description": "pin_text 'GND_B' overlaps pin_text 'IO_L2' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/2",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/4"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        106.67999999999999,
+        101.60000000000001
+      ],
+      "description": "pin_text 'VCC_B' overlaps pin_text 'IO_R1' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/2",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/5"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        106.67999999999999,
+        99.06
+      ],
+      "description": "pin_text 'VCC_B' overlaps pin_text 'VCC_R' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/2",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/6"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        106.67999999999999,
+        96.74625
+      ],
+      "description": "pin_text 'VCC_B' overlaps pin_text 'GND_R' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/2",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9"
+      ],
+      "overlap_area_mm2": 3.6894,
+      "location": [
+        106.67999999999999,
+        97.79
+      ],
+      "description": "pin_text 'VCC_B' overlaps pin_text 'VCC_T' (3.69 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/2",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/13"
+      ],
+      "overlap_area_mm2": 0.6683,
+      "location": [
+        106.45374999999999,
+        96.74625
+      ],
+      "description": "pin_text 'VCC_B' overlaps pin_text 'GND_L' (0.67 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/2",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        106.45374999999999,
+        99.06
+      ],
+      "description": "pin_text 'VCC_B' overlaps pin_text 'VCC_L' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/2",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/15"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        106.45374999999999,
+        101.60000000000001
+      ],
+      "description": "pin_text 'VCC_B' overlaps pin_text 'IO_L2' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/3",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/4"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        109.22,
+        101.60000000000001
+      ],
+      "description": "pin_text 'IO_B2' overlaps pin_text 'IO_R1' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/3",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/5"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        109.22,
+        99.06
+      ],
+      "description": "pin_text 'IO_B2' overlaps pin_text 'VCC_R' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/3",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/6"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        109.22,
+        96.74625
+      ],
+      "description": "pin_text 'IO_B2' overlaps pin_text 'GND_R' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/3",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/8"
+      ],
+      "overlap_area_mm2": 3.6894,
+      "location": [
+        109.22,
+        97.79
+      ],
+      "description": "pin_text 'IO_B2' overlaps pin_text 'IO_T1' (3.69 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/4",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/15"
+      ],
+      "overlap_area_mm2": 3.6894,
+      "location": [
+        105.41,
+        101.60000000000001
+      ],
+      "description": "pin_text 'IO_R1' overlaps pin_text 'IO_L2' (3.69 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/5",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/8"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        109.22,
+        98.83375000000001
+      ],
+      "description": "pin_text 'VCC_R' overlaps pin_text 'IO_T1' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/5",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        106.67999999999999,
+        98.83375000000001
+      ],
+      "description": "pin_text 'VCC_R' overlaps pin_text 'VCC_T' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/5",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10"
+      ],
+      "overlap_area_mm2": 0.6683,
+      "location": [
+        104.36625000000001,
+        98.83375000000001
+      ],
+      "description": "pin_text 'VCC_R' overlaps pin_text 'GND_T' (0.67 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/5",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14"
+      ],
+      "overlap_area_mm2": 3.6894,
+      "location": [
+        105.41,
+        99.06
+      ],
+      "description": "pin_text 'VCC_R' overlaps pin_text 'VCC_L' (3.69 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/6",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/8"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        109.22,
+        96.52000000000001
+      ],
+      "description": "pin_text 'GND_R' overlaps pin_text 'IO_T1' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/6",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        106.67999999999999,
+        96.52000000000001
+      ],
+      "description": "pin_text 'GND_R' overlaps pin_text 'VCC_T' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/6",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        104.36625000000001,
+        96.52000000000001
+      ],
+      "description": "pin_text 'GND_R' overlaps pin_text 'GND_T' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/6",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/13"
+      ],
+      "overlap_area_mm2": 3.6894,
+      "location": [
+        105.41,
+        96.52000000000001
+      ],
+      "description": "pin_text 'GND_R' overlaps pin_text 'GND_L' (3.69 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/7",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/8"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        109.22,
+        93.98
+      ],
+      "description": "pin_text 'IO_R2' overlaps pin_text 'IO_T1' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/7",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        106.67999999999999,
+        93.98
+      ],
+      "description": "pin_text 'IO_R2' overlaps pin_text 'VCC_T' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/7",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        104.36625000000001,
+        93.98
+      ],
+      "description": "pin_text 'IO_R2' overlaps pin_text 'GND_T' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/7",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/12"
+      ],
+      "overlap_area_mm2": 3.6894,
+      "location": [
+        105.41,
+        93.98
+      ],
+      "description": "pin_text 'IO_R2' overlaps pin_text 'IO_L1' (3.69 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/12"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        106.45374999999999,
+        93.98
+      ],
+      "description": "pin_text 'VCC_T' overlaps pin_text 'IO_L1' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/13"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        106.45374999999999,
+        96.52000000000001
+      ],
+      "description": "pin_text 'VCC_T' overlaps pin_text 'GND_L' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14"
+      ],
+      "overlap_area_mm2": 0.6683,
+      "location": [
+        106.45374999999999,
+        98.83375000000001
+      ],
+      "description": "pin_text 'VCC_T' overlaps pin_text 'VCC_L' (0.67 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/12"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        104.14,
+        93.98
+      ],
+      "description": "pin_text 'GND_T' overlaps pin_text 'IO_L1' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/13"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        104.14,
+        96.52000000000001
+      ],
+      "description": "pin_text 'GND_T' overlaps pin_text 'GND_L' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        104.14,
+        98.83375000000001
+      ],
+      "description": "pin_text 'GND_T' overlaps pin_text 'VCC_L' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/11",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/12"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        101.6,
+        93.98
+      ],
+      "description": "pin_text 'IO_T2' overlaps pin_text 'IO_L1' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/11",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/13"
+      ],
+      "overlap_area_mm2": 1.6129,
+      "location": [
+        101.6,
+        96.52000000000001
+      ],
+      "description": "pin_text 'IO_T2' overlaps pin_text 'GND_L' (1.61 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "soft",
+      "kind": "pin_text_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/11",
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14"
+      ],
+      "overlap_area_mm2": 1.0382,
+      "location": [
+        101.6,
+        98.83375000000001
+      ],
+      "description": "pin_text 'IO_T2' overlaps pin_text 'VCC_L' (1.04 mm\u00b2) \u2014 names unreadable"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "sub_threshold_graze",
+      "items": [
+        "07e965eb-3971-5c86-895f-3e4ed229d710",
+        "dc720f16-e785-5a2f-b76b-511603a8368c/prop/value"
+      ],
+      "overlap_area_mm2": 0.0075,
+      "location": [
+        142.28325,
+        103.92925
+      ],
+      "description": "label 'IO2' grazes free_text '[Value] 10K' (0.007 mm\u00b2)"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+"""SR-3170 — the name a spec net carries on the board a build emitted.
+
+Since SR-2943 a spec net with a KiCad auto-name (``Net-(J8-Pad5)``) can reach the board
+under the auto-name the schematic gives it (``Net-(J8-Pin_5)``, ``auto_net_follow``).
+``build_project`` lists each one in ``netlist_partition.auto_names_followed``. A tool
+that takes the spec and the built board, and looks a net up on the board by the spec's
+name, reads that map through :func:`followed_names`: the build result's list when the
+caller passes it, else the same map read back off the board by ``auto_net_follow``'s
+own rule (a spec auto-name absent from the board whose pads all sit on ONE board net,
+an auto-name no spec net holds). Nothing is renamed; the lookup goes through the map.
+
+:func:`absent_net_names` is for a caller-supplied net list read with no spec at all
+(``autoroute(route_nets=…)``, ``dft_coverage(must_cover_nets=…)``): a literal name the
+board does not carry matches nothing, and the tool says so by name.
+"""
+from __future__ import annotations
+
+import re
+from collections import Counter
+from pathlib import Path
+
+from .auto_net_follow import is_auto_name
+
+_PATTERN = re.compile(r"[*?\[]")
+
+
+def _pcb_text(pcb) -> str:
+    """The board text — ``pcb`` is a path, or the text itself when it is a ``str``
+    that starts with ``(kicad_pcb``."""
+    if isinstance(pcb, str) and pcb.lstrip().startswith("(kicad_pcb"):
+        return pcb
+    return Path(pcb).read_text(encoding="utf-8")
+
+
+def _spec_nets(circuit) -> list[tuple[str, list[tuple[str, str]]]]:
+    """``[(name, [(ref, pin), …])]`` of a ``CircuitSpec`` or a spec dict."""
+    nets = circuit.get("nets", []) if isinstance(circuit, dict) else circuit.nets
+    out = []
+    for net in nets:
+        name = net.get("name") if isinstance(net, dict) else net.name
+        nodes = net.get("nodes", []) if isinstance(net, dict) else net.nodes
+        out.append((str(name), [(str(n[0]), str(n[1])) for n in nodes
+                                if isinstance(n, (list, tuple)) and len(n) >= 2]))
+    return out
+
+
+def followed_names(circuit, pcb, followed: list[dict] | None = None) -> dict[str, str]:
+    """``{spec net: board net}`` for each spec net the board carries under another
+    name (SR-2943). ``followed`` is ``netlist_partition.auto_names_followed`` from the
+    build result, used as given when the caller has it; without it the map is read off
+    ``pcb`` (a path or the board text). Empty when every spec net is on the board under
+    its own name."""
+    if followed is not None:
+        return {f["spec_net"]: f["board_net"] for f in followed}
+    from .schematic_parity_sync import read_board_pad_nets
+    pads = read_board_pad_nets(_pcb_text(pcb))
+    on_board = {n for names in pads.values() for n in names if n}
+    nets = _spec_nets(circuit)
+    spec_names = {name for name, _ in nets}
+    moves = {}
+    for name, nodes in nets:
+        if name in on_board or not is_auto_name(name):
+            continue
+        seen = {n for node in nodes for n in pads.get(node, ()) if n}
+        if len(seen) == 1:
+            (board,) = seen
+            if is_auto_name(board) and board not in spec_names:
+                moves[name] = board
+    taken = Counter(moves.values())
+    return {s: b for s, b in moves.items() if taken[b] == 1}
+
+
+def spec_keyed(circuit, pcb, *tables):
+    """Each of ``tables`` (a dict keyed by board net name, or a set / dict of tuples
+    whose first item is one) re-keyed by the spec's name, so a reader that looks the
+    spec's name up finds a followed net's copper. Returns the tables in order."""
+    spec_of = {b: s for s, b in followed_names(circuit, pcb).items()}
+
+    def key(k):
+        if isinstance(k, tuple) and k:
+            return (spec_of.get(k[0], k[0]), *k[1:])
+        return spec_of.get(k, k)
+    return [{key(k): v for k, v in t.items()} if isinstance(t, dict)
+            else type(t)(key(k) for k in t) for t in tables]
+
+
+def board_net_set(pcb) -> set[str]:
+    """Every net name the board declares or puts on a pad."""
+    from .schematic_parity_sync import _unescape, read_board_pad_nets
+    text = _pcb_text(pcb)
+    names = {n for ns in read_board_pad_nets(text).values() for n in ns if n}
+    names |= {_unescape(m.group(1)) for m in
+              re.finditer(r'\(net\s+(?:\d+\s+)?"((?:[^"\\]|\\.)*)"\)', text)}
+    return names - {""}
+
+
+def absent_net_names(pcb, names) -> list[str]:
+    """The literal names in ``names`` (a leading ``!`` stripped; a ``*`` / ``?`` /
+    ``[`` pattern skipped) that are not nets on ``pcb``, in the order given."""
+    on_board = board_net_set(pcb)
+    out: list[str] = []
+    for raw in names or ():
+        name = str(raw).removeprefix("!")
+        if name and not _PATTERN.search(name) and name not in on_board and name not in out:
+            out.append(name)
+    return out

@@ -1,0 +1,30 @@
+{
+  "name": "tps25810",
+  "source": "TPS25810 USB-C \u2014 distilled from hand-authored GOOD board",
+  "slots": [
+    {
+      "net_role": "IN1",
+      "role": "bulk",
+      "direction_deg": 158.31,
+      "weight": 1.0
+    },
+    {
+      "net_role": "OUT",
+      "role": "output",
+      "direction_deg": 22.31,
+      "weight": 1.0
+    },
+    {
+      "net_role": "REF",
+      "role": "resistor",
+      "direction_deg": 285.19,
+      "weight": 1.0
+    },
+    {
+      "net_role": "FAULT",
+      "role": "pullup",
+      "direction_deg": 119.65,
+      "weight": 1.0
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "Placement, routing, vias and silkscreen look effectively identical on both sides, with no meaningful electrical or manufacturing difference visible.",
+ "b1_pair_02": "LEFT has a solid ground pour, the USB-C connector on the board edge, and orderly routing. RIGHT is a cramped tangle: silkscreen labels overlap one another, tracks run through component areas with apparent overlaps, there is no ground return plane, and decoupling and crystal placement is chaotic.",
+ "b1_pair_03": "LEFT is more compact and orderly, with symmetric input filters around the op-amp and the regulator and its caps tucked next to the HOST connector. RIGHT spreads the parts over a larger board with long wrap-around power runs and places the regulator crowded against the bottom edge.",
+ "b1_pair_04": "The two layouts look essentially identical in placement, routing, vias and connector positions, and no meaningful difference is visible between them."
+}

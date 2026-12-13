@@ -1,0 +1,109 @@
+(footprint "Boxes30"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(property "Reference" "REF**"
+		(at 0 -6 0)
+		(layer "F.SilkS")
+		(uuid "7e9bb728-721f-4b86-9f85-826adfb7a3cf")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Boxes"
+		(at 0 6 0)
+		(layer "F.Fab")
+		(uuid "0f9c9a6f-092b-4419-8b33-65f33ee8e007")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "fdbed7e0-ba23-4498-87aa-385fc259f9b0")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "d69455d3-757f-4778-ac4b-b4fa28003474")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_text_box "SILK NOTE"
+		(pts
+			(xy 1 1) (xy 4.464102 -1) (xy 5.464102 0.732051) (xy 2 2.732051)
+		)
+		(margins 0.15 0.25 0.35 0.45)
+		(angle 30)
+		(layer "F.SilkS")
+		(uuid "13c30695-b487-43f3-a430-487599c742f8")
+		(effects
+			(font
+				(size 0.5 0.5)
+				(thickness 0.1)
+			)
+			(justify left bottom)
+		)
+		(border yes)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(knockout no)
+	)
+	(fp_text_box "KEEP-OUT AREA"
+		(pts
+			(xy -4 -5) (xy 1.196152 -8) (xy 2.696152 -5.401924) (xy -2.5 -2.401924)
+		)
+		(margins 0.1 0.2 0.3 0.4)
+		(angle 30)
+		(layer "Dwgs.User")
+		(uuid "24b3a2bc-a179-4893-8f4b-a2319b42b06c")
+		(effects
+			(font
+				(size 0.4 0.4)
+				(thickness 0.1)
+			)
+			(justify top)
+		)
+		(border yes)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(knockout no)
+	)
+	(pad "1" smd rect
+		(at -3 0)
+		(size 1 1.5)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "aff834b6-b131-45d4-9c9d-e59594ae18dd")
+	)
+	(pad "2" smd rect
+		(at 3 1)
+		(size 1 1.5)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "36239b4d-9f3d-4ab0-98f4-8485eeee065a")
+	)
+	(embedded_fonts no)
+)

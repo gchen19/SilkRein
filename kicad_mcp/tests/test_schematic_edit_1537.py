@@ -1,0 +1,321 @@
+"""SR-1537 — move / rotate / mirror ONE schematic symbol, with ERC + lex deltas.
+
+Three layers, cheapest first:
+
+* the TRANSFORM (no kicad-cli): pin world positions after each op against
+  KiCad's convention (library Y flipped, rotation then mirror — LIMITATIONS.md
+  "Library pin Y must be flipped before rotation"; ``authoring.sch.geometry.
+  pin_world_position``), and the group laws (four 90° turns = identity, x∘y =
+  180°);
+* the ORACLE (kicad-cli): every edit on lmr33630, tps65263 and a hand-wired toy
+  keeps the exported netlist's pin partition, independently re-checked here, and
+  an edit that would short is refused with nothing written;
+* the SEAMS: the MCP tools through the server (SR-1537 is an agent-steering tool —
+  ``feedback_check_the_mcp_seam_not_just_the_library``), and the
+  ``build_project`` lock honouring the edit on the next rebuild.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from kicad_mcp import schematic_edit as E
+from kicad_mcp import sexpr
+from kicad_mcp.authoring.lockfile import (
+    LockEntry,
+    extract_part_mirrors,
+    extract_part_positions,
+)
+from kicad_mcp.schematic_edit_model import (
+    Sheet,
+    mirror_of,
+    on_grid,
+    prop,
+    rot_of,
+    xy_of,
+)
+
+_FX = Path(__file__).resolve().parent / "datasets" / "hand_authored_references"
+_HAS_CLI = shutil.which("kicad-cli") is not None
+needs_cli = pytest.mark.skipif(not _HAS_CLI, reason="kicad-cli not on PATH")
+
+
+def _copy(tmp_path: Path, rel: str) -> Path:
+    src = _FX / rel
+    for f in src.parent.glob(src.stem + ".kicad_*"):
+        shutil.copy(f, tmp_path / f.name)
+    return tmp_path / src.name
+
+
+def _pins(text: str, ref: str) -> dict[str, tuple[float, float]]:
+    sh = Sheet.from_tree(sexpr.loads(text))
+    inst = sh.instances_of(ref)[0]
+    return {p.number: p.world for p in sh.pins_of(inst)}
+
+
+def _inst(text: str, ref: str):
+    sh = Sheet.from_tree(sexpr.loads(text))
+    return sh.instances_of(ref)[0]
+
+
+def _close(a, b, tol=1e-3):
+    return abs(a[0] - b[0]) < tol and abs(a[1] - b[1]) < tol
+
+
+def _bare(text: str, ref: str) -> str:
+    """The sheet with only ``ref`` placed — no wires, labels or neighbours — so
+    every transform is legal and the test reads the transform alone."""
+    from kicad_mcp.schematic_edit_verify import dumps_kicad
+    tree = sexpr.loads(text)
+    keep = []
+    for c in tree:
+        if isinstance(c, list) and str(c[0]) in ("wire", "label", "junction", "no_connect",
+                                                 "global_label", "hierarchical_label"):
+            continue
+        if isinstance(c, list) and str(c[0]) == "symbol" and prop(c, "Reference") != ref \
+                and any(isinstance(x, list) and str(x[0]) == "lib_id" for x in c):
+            continue
+        keep.append(c)
+    return dumps_kicad(keep)
+
+
+# --- the transform: KiCad's pin convention ------------------------------------
+
+TOY = "opamp_inverter/hand_wired.kicad_sch"   # Rin, Rf: Device:R at rot 90
+
+
+def test_device_r_pins_follow_kicads_convention_through_every_op():
+    """Device:R's library pins are pin 1 (0, +3.81), pin 2 (0, -3.81) (Y up).
+    KiCad draws them at ``at + mirror(rotate(lx, -ly, rot))``, so for Rin (rot 90,
+    pins at x∓3.81): rotate 90 more → rot 180, pin 1 BELOW the origin; mirror
+    y → pin 1 to the RIGHT; mirror x on a rot-90 R is the identity on its pins."""
+    text = _bare((_FX / TOY).read_text(), "Rin")
+    x, y = xy_of(_inst(text, "Rin"))
+    assert _close(_pins(text, "Rin")["1"], (x - 3.81, y))
+    rot = E.apply_symbol_edit(text, "Rin", "rotate", 90)["text"]
+    assert int(rot_of(_inst(rot, "Rin"))) == 180
+    assert _close(_pins(rot, "Rin")["1"], (x, y + 3.81))
+    mir = E.apply_symbol_edit(text, "Rin", "mirror", "y")["text"]
+    assert mirror_of(_inst(mir, "Rin")) == "y"
+    assert _close(_pins(mir, "Rin")["1"], (x + 3.81, y))
+    mx = E.apply_symbol_edit(text, "Rin", "mirror", "x")["text"]
+    assert _close(_pins(mx, "Rin")["1"], (x - 3.81, y))
+
+
+@pytest.mark.parametrize("op,arg", [("rotate", 90), ("rotate", 180), ("rotate", 270),
+                                    ("mirror", "x"), ("mirror", "y")])
+def test_every_pin_follows_the_rigid_map_about_the_origin(op, arg):
+    """U1 is an 8-pin single-row connector — asymmetric, so a wrong rotation
+    sense or a mirror applied in the wrong frame moves pins somewhere else."""
+    import math
+    text = _bare((_FX / TOY).read_text(), "U1")
+    before = _pins(text, "U1")
+    ox, oy = xy_of(_inst(text, "U1"))
+    after = _pins(E.apply_symbol_edit(text, "U1", op, arg)["text"], "U1")
+    for num, (px, py) in before.items():
+        dx, dy = px - ox, py - oy
+        if op == "rotate":           # visual CCW in Y-down screen coords
+            c, s = math.cos(math.radians(-arg)), math.sin(math.radians(-arg))
+            exp = (ox + dx * c - dy * s, oy + dx * s + dy * c)
+        else:
+            exp = (ox + dx, oy - dy) if arg == "x" else (ox - dx, oy + dy)
+        assert _close(after[num], exp), (num, after[num], exp)
+
+
+def test_group_laws_four_quarter_turns_and_two_mirrors():
+    text = _bare((_FX / TOY).read_text(), "U1")
+    pins0 = _pins(text, "U1")
+    t = text
+    for _ in range(4):
+        t = E.apply_symbol_edit(t, "U1", "rotate", 90)["text"]
+    assert all(_close(_pins(t, "U1")[k], v) for k, v in pins0.items())
+    assert int(rot_of(_inst(t, "U1"))) % 360 == 0 and mirror_of(_inst(t, "U1")) is None
+    xy = E.apply_symbol_edit(E.apply_symbol_edit(text, "U1", "mirror", "x")["text"],
+                             "U1", "mirror", "y")["text"]
+    r180 = E.apply_symbol_edit(text, "U1", "rotate", 180)["text"]
+    assert all(_close(_pins(xy, "U1")[k], _pins(r180, "U1")[k]) for k in pins0)
+    assert mirror_of(_inst(xy, "U1")) is None, "x∘y must be written as a rotation"
+
+
+def test_a_mirrored_part_rotates_the_way_it_looks():
+    """Under a mirror the stored angle runs backwards (M·R(a) = R(-a)·M): a
+    visual +90° on a mirrored part writes rot - 90, and the pins still turn CCW."""
+    text = E.apply_symbol_edit(_bare((_FX / TOY).read_text(), "U1"), "U1", "mirror",
+                               "y")["text"]
+    r0 = int(rot_of(_inst(text, "U1")))
+    out = E.apply_symbol_edit(text, "U1", "rotate", 90)["text"]
+    assert int(rot_of(_inst(out, "U1"))) == (r0 - 90) % 360
+    assert mirror_of(_inst(out, "U1")) == "y"
+
+
+def test_fields_keep_their_drawn_orientation():
+    """KiCad draws a field at ``field_angle + symbol_rot`` (SR-1742): a horizontal
+    Reference stays horizontal through a quarter turn."""
+    text = (_FX / TOY).read_text()
+
+    def drawn(t):
+        inst = _inst(t, "Rin")
+        for p in inst:
+            if isinstance(p, list) and str(p[0]) == "property" and p[1] == "Reference":
+                at = next(c for c in p if isinstance(c, list) and str(c[0]) == "at")
+                return (int(at[3]) + int(rot_of(inst))) % 180
+        return None
+
+    out = E.apply_symbol_edit(text, "Rin", "rotate", 90)["text"]
+    assert drawn(text) is not None and drawn(out) == drawn(text)
+
+
+def test_moves_snap_the_pins_to_the_grid():
+    text = (_FX / TOY).read_text()
+    res = E.apply_symbol_edit(text, "Rf", "move", (1.0, 0.4))
+    assert all(on_grid(p) for p in _pins(res["text"], "Rf").values())
+    assert res["grid_snap_mm"] != [0.0, 0.0]
+
+
+def test_unknown_ref_is_refused_with_the_refs_listed():
+    with pytest.raises(E.EditError, match=r"refs on this sheet: .*Rin"):
+        E.apply_symbol_edit((_FX / TOY).read_text(), "R99", "rotate", 90)
+
+
+def test_bad_arguments_never_touch_the_file(tmp_path):
+    sch = _copy(tmp_path, TOY)
+    before = sch.read_bytes()
+    assert not E.rotate_symbol(str(sch), "Rin", 45)["ok"]
+    assert not E.mirror_symbol(str(sch), "Rin", "z")["ok"]
+    assert not E.move_symbol(str(sch), "Rin", 2.54, 0, x_mm=1, y_mm=1)["ok"]
+    assert sch.read_bytes() == before
+
+
+# --- the oracle: kicad-cli netlist equivalence ---------------------------------
+
+def _partition(sch: Path, work: Path) -> set[frozenset]:
+    from kicad_mcp.cli import KiCadCli
+    from kicad_mcp.schematic import parse_kicad_netlist_xml
+    xml = work / f"{sch.stem}.net.xml"
+    res = KiCadCli().export_netlist(sch, xml)
+    assert res.ok, res.stderr
+    nl = parse_kicad_netlist_xml(xml)
+    return {frozenset((n["ref"], n["pin"]) for n in net["nodes"]) for net in nl["nets"]}
+
+
+_CASES = {
+    "lmr33630": ("lmr33630/good_placement.kicad_sch", [
+        ("rotate", "R1", {"degrees": 90}), ("mirror", "C1", {"axis": "x"}),
+        ("move", "U1", {"dx_mm": -10.16, "dy_mm": 2.54})]),
+    "tps65263": ("tps65263/good_placement.kicad_sch", [
+        ("rotate", "R1", {"degrees": 90}), ("mirror", "C5", {"axis": "x"}),
+        ("move", "U1", {"dx_mm": -7.62, "dy_mm": 0})]),
+    "toy": (TOY, [
+        ("move", "Cvn", {"dx_mm": -2.54, "dy_mm": 0}), ("rotate", "Rf", {"degrees": 180}),
+        ("mirror", "U1", {"axis": "y"})]),
+}
+
+
+@needs_cli
+@pytest.mark.parametrize("case", sorted(_CASES))
+def test_edits_keep_the_kicad_netlist(case, tmp_path):
+    rel, ops = _CASES[case]
+    sch = _copy(tmp_path, rel)
+    original = tmp_path / "original"
+    original.mkdir()
+    shutil.copy(sch, original / sch.name)
+    for op, ref, kw in ops:
+        r = getattr(E, f"{op}_symbol")(str(sch), ref, **kw)
+        assert r["ok"], (op, ref, r.get("error"))
+        assert r["written"] == str(sch)
+        assert r["netlist"]["equivalent"], r["netlist"]
+        assert r["erc_delta"]["errors_after"] <= r["erc_delta"]["errors_before"], r["erc_delta"]
+        assert set(r["lex_delta"]) >= {"before", "after", "delta", "lens"}
+        assert {"before", "after", "rerouted", "carried", "label_fallbacks"} <= set(r)
+    # Independently of the tool's own gate: original vs final, straight from kicad-cli.
+    assert _partition(sch, tmp_path) == _partition(original / sch.name, original)
+
+
+@needs_cli
+def test_a_move_that_would_short_is_refused_and_writes_nothing(tmp_path):
+    """Parking Cvn (V-) exactly on Cvp (V+) lands its pins on Cvp's: a short."""
+    sch = _copy(tmp_path, TOY)
+    before = sch.read_bytes()
+    r = E.move_symbol(str(sch), "Cvn", x_mm=110.49, y_mm=99.06)   # onto Cvp
+    assert not r["ok"] and "short" in r["error"]
+    assert r.get("written") is None and sch.read_bytes() == before
+
+
+@needs_cli
+def test_apply_false_previews_the_delta_without_writing(tmp_path):
+    sch = _copy(tmp_path, TOY)
+    before = sch.read_bytes()
+    r = E.rotate_symbol(str(sch), "Rin", 180, apply=False)
+    assert r["ok"] and r["written"] is None and r["netlist"]["equivalent"]
+    assert sch.read_bytes() == before
+
+
+# --- the MCP seam ---------------------------------------------------------------
+
+def test_server_registers_the_symbol_tools_with_the_delta_contract():
+    import kicad_mcp.server as S
+    tools = {t.name: t for t in asyncio.run(S.mcp.list_tools())}
+    for name in ("move_symbol", "rotate_symbol", "mirror_symbol"):
+        assert name in tools
+        desc = tools[name].description or ""
+        assert "erc_delta" in desc and "lex_delta" in desc and "label_fallbacks" in desc
+
+
+@needs_cli
+def test_rotate_through_the_mcp_server(tmp_path):
+    """The agent-facing path: the registered (wrapped, offloaded) tool, called by
+    name with JSON arguments, edits the file and returns the structured delta."""
+    import kicad_mcp.server as S
+    sch = _copy(tmp_path, TOY)
+    before = sch.read_text()
+    res = asyncio.run(S.mcp._tool_manager.call_tool(
+        "rotate_symbol", {"sch_path": str(sch), "ref": "Rin", "degrees": 90}))
+    if not isinstance(res, dict):                     # content-block form
+        res = json.loads(res[0].text)
+    assert res["ok"], res.get("error")
+    assert res["netlist"]["equivalent"]
+    assert "errors_after" in res["erc_delta"] and "after" in res["lex_delta"]
+    assert sch.read_text() != before
+    assert int(rot_of(_inst(sch.read_text(), "Rin"))) == 180
+
+
+# --- the lock: build_project honours the edit -----------------------------------
+
+def test_lock_entry_mirror_is_optional_and_absent_by_default():
+    e = LockEntry(at_mm=(1.0, 2.0), rotation_deg=90.0, last_emitted_hash="h")
+    assert "mirror" not in e.to_json(), "an unmirrored lock must stay byte-identical"
+    m = LockEntry.from_json({**e.to_json(), "mirror": "y"})
+    assert m.mirror == "y" and m.to_json()["mirror"] == "y"
+
+
+@needs_cli
+def test_build_project_keeps_the_tools_edits(tmp_path):
+    """Move / rotate / mirror through the tools, rebuild with the lock: every edit
+    survives (positions compared RELATIVE to an untouched part, since the emit
+    re-centres the page), and a second rebuild is stable."""
+    from kicad_mcp.authoring.sch_writer import build_sch
+    spec = json.loads((_FX / "opamp_inverter" / "spec.json").read_text())
+    sch = tmp_path / "x.kicad_sch"
+    build_sch(spec, sch, engine="sch_gd", preserve_edits=True)
+    assert E.move_symbol(str(sch), "Rf", 0, -5.08)["ok"]
+    assert E.rotate_symbol(str(sch), "Cvp", 90)["ok"]
+    assert E.mirror_symbol(str(sch), "Rin", "y")["ok"]
+    pos, mir = extract_part_positions(sch), extract_part_mirrors(sch)
+
+    def rel(p, ref, anchor="Cvn"):
+        return (round(p[ref][0][0] - p[anchor][0][0], 3),
+                round(p[ref][0][1] - p[anchor][0][1], 3), p[ref][1])
+
+    res = build_sch(spec, sch, engine="sch_gd", preserve_edits=True)
+    assert {"Rf", "Cvp", "Rin"} <= set(res["preserved_refs"])
+    pos2, mir2 = extract_part_positions(sch), extract_part_mirrors(sch)
+    for ref in ("Rf", "Cvp", "Rin", "U1"):
+        assert rel(pos2, ref) == rel(pos, ref), ref
+    assert mir2["Rin"] == "y" and mir == mir2
+    build_sch(spec, sch, engine="sch_gd", preserve_edits=True)
+    assert extract_part_positions(sch) == pos2 and extract_part_mirrors(sch) == mir2
+    assert prop(_inst(sch.read_text(), "Rin"), "Reference") == "Rin"

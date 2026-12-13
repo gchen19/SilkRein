@@ -1,0 +1,128 @@
+{
+ "pair_01": {
+  "fixture": "stickhub_root_blk1",
+  "kind": "control",
+  "LEFT": "R",
+  "RIGHT": "R"
+ },
+ "pair_02": {
+  "fixture": "vme_wren_ddr4_ps_blk1",
+  "kind": "R-H",
+  "LEFT": "R",
+  "RIGHT": "H"
+ },
+ "pair_03": {
+  "fixture": "royalblue54l_feather_nrf54l15_sheet",
+  "kind": "R-H",
+  "LEFT": "R",
+  "RIGHT": "H"
+ },
+ "pair_04": {
+  "fixture": "solar_charger_charge_and_usb_pd_blk0",
+  "kind": "R-H",
+  "LEFT": "R",
+  "RIGHT": "H"
+ },
+ "pair_05": {
+  "fixture": "jetson_agx_thor_baseboard_dcdc_blk9",
+  "kind": "E-R",
+  "LEFT": "R",
+  "RIGHT": "E"
+ },
+ "pair_06": {
+  "fixture": "solar_charger_charge_and_usb_pd_blk1",
+  "kind": "E-R",
+  "LEFT": "R",
+  "RIGHT": "E"
+ },
+ "pair_07": {
+  "fixture": "one_air_max_root_blk2",
+  "kind": "R-H",
+  "LEFT": "H",
+  "RIGHT": "R"
+ },
+ "pair_08": {
+  "fixture": "one_air_max_solar_module_blk2",
+  "kind": "R-H",
+  "LEFT": "R",
+  "RIGHT": "H"
+ },
+ "pair_09": {
+  "fixture": "tinytapeout_demo_root_blk3",
+  "kind": "E-H",
+  "LEFT": "E",
+  "RIGHT": "H"
+ },
+ "pair_10": {
+  "fixture": "one_air_max_root_blk2",
+  "kind": "E-H",
+  "LEFT": "E",
+  "RIGHT": "H"
+ },
+ "pair_11": {
+  "fixture": "cm5_minima_3_root_sheet",
+  "kind": "E-R",
+  "LEFT": "E",
+  "RIGHT": "R"
+ },
+ "pair_12": {
+  "fixture": "cm5_minima_3_pcie_m2_sheet",
+  "kind": "control",
+  "LEFT": "R",
+  "RIGHT": "R"
+ },
+ "pair_13": {
+  "fixture": "tinytapeout_demo_root_blk6",
+  "kind": "E-H",
+  "LEFT": "E",
+  "RIGHT": "H"
+ },
+ "pair_14": {
+  "fixture": "stickhub_root_blk5",
+  "kind": "R-H",
+  "LEFT": "H",
+  "RIGHT": "R"
+ },
+ "pair_15": {
+  "fixture": "jetson_agx_thor_baseboard_dcdc_blk0",
+  "kind": "R-H",
+  "LEFT": "R",
+  "RIGHT": "H"
+ },
+ "pair_16": {
+  "fixture": "stickhub_root_blk4",
+  "kind": "E-R",
+  "LEFT": "R",
+  "RIGHT": "E"
+ },
+ "pair_17": {
+  "fixture": "one_air_max_solar_module_blk2",
+  "kind": "E-R",
+  "LEFT": "E",
+  "RIGHT": "R"
+ },
+ "pair_18": {
+  "fixture": "royalblue54l_feather_npm1300_sheet",
+  "kind": "E-R",
+  "LEFT": "E",
+  "RIGHT": "R"
+ },
+ "pair_19": {
+  "fixture": "stickhub_root_blk0",
+  "kind": "E-H",
+  "LEFT": "H",
+  "RIGHT": "E"
+ },
+ "pair_20": {
+  "fixture": "cm5_minima_3_pcie_m2_sheet",
+  "kind": "E-H",
+  "LEFT": "H",
+  "RIGHT": "E"
+ },
+ "pair_21": {
+  "fixture": "stickhub_root_blk4",
+  "kind": "R-H",
+  "LEFT": "H",
+  "RIGHT": "R"
+ }
+}

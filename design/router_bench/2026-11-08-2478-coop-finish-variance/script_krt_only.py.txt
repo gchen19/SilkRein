@@ -1,0 +1,21 @@
+"""KRT finish route ONLY (no diagnose, no grading) on a saved FR board with a fixed net list.
+usage: krt_only.py <fr_board> <pre_dir> <outdir> <row.json with finish_nets>"""
+import json, os, shutil, sys, time, subprocess
+from pathlib import Path
+from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+import kicad_mcp.autorouter.routability_backend as rb
+fr_in, pre_dir, out, rowp = map(Path, sys.argv[1:5])
+out.mkdir(parents=True, exist_ok=True)
+b = out / "fr.kicad_pcb"; shutil.copy(fr_in, b)
+for ext in (".kicad_pro", ".kicad_prl"):
+    shutil.copy(pre_dir / f"pre{ext}", b.with_suffix(ext))
+nets = json.load(open(rowp))["finish_nets"]
+orig = rb._krt_run.run_streamed
+def rec(cmd, **kw):
+    r = orig(cmd, **kw); (out / "krt.stdout").write_text(r.stdout or ""); return r
+rb._krt_run.run_streamed = rec
+krt = KiCadRoutingToolsBackend()
+t0 = time.time()
+br = krt.route_pcb(b, out / "fin.kicad_pcb", nets=nets, locked_nets=nets, options={"refill": False}, timeout_s=1800)
+sha = subprocess.run([sys.executable, str(Path(__file__).with_name("csha.py")), str(out / "fin.kicad_pcb")], capture_output=True, text=True).stdout.split()
+print(json.dumps({"dir": krt.dir.name if hasattr(krt.dir,'name') else str(krt.dir), "krt_dir": str(krt.dir), "seed": os.environ.get("PYTHONHASHSEED"), "ok": br.ok, "secs": round(time.time()-t0,1), "copper": sha[:2]}))

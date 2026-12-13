@@ -1,0 +1,29 @@
+== m1: {'tie-move': 14, 'same': 70, 'flip': 2}; Opus position-consistent old 79/94 new 83/94
+  b1_pair_01 signal_chain_3block: now -> TIE | new: The two drawings are nearly identical; the only difference is in the gain block. In LEFT, the SIG label sits almost on top of U2's vertical 
+  b1_pair_09 signal_bus_crossing: TIE -> now | new: In RIGHT the VCC wire runs straight through the Cdac '100nF' value text. LEFT keeps that value clear and close to the capacitor; its only co
+  b1_pair_12 opamp_inverter: TIE -> m1 | new: In LEFT, the vertical inverting-input wire runs straight through the 'OUT' label, which belongs to a different net. In RIGHT, 'OUT' sits cle
+  b1_pair_13 window_comparator: now -> TIE | new: The two drawings are otherwise identical, but in RIGHT the PWR_FLAG on the VREF net is crammed against the 'VREF' label text. In LEFT that f
+  b2_pair_23 t_filter: now -> m1 | new: In RIGHT the C1 value '10nF' sits right beside the capacitor, only touching its own lead, which is a minor flaw. In LEFT it is pushed away f
+  b2_pair_24 ferrite_bead_pi: TIE -> now | new: In LEFT the +3V3 arrow and the power-flag diamond are drawn on top of each other, making a cluttered, hard-to-read symbol. RIGHT gives the f
+  b2_pair_31 mcu_reset_pullup: now -> TIE | new: Each drawing has one comparable minor label flaw: LEFT's 100nF sits on C1's own lead, and RIGHT's +3V3 overlaps its own arrow. Connectivity,
+  b2_pair_42 mcu_reset_supervisor: TIE -> m1 | new: Both drawings have the same layout and only minor self-touching text. In RIGHT, the R1 +3V3 label sits on top of its own power arrow, which 
+  b2_pair_44 vdda_bead_filter: TIE -> m1 | new: The two drawings are otherwise identical. LEFT's +3V3 label at the ferrite input sits cleanly beside its arrow, while RIGHT's is drawn acros
+  b3_pair_47 bq25622_charger: TIE -> m1 | new: The two drawings are nearly identical. The one difference is C4's 100nF value: on the LEFT it sits right beside C4's lead, while on the RIGH
+  b3_pair_53 tps56a37: now -> TIE | new: RIGHT has misleading connectivity: C2's VIN wire appears to join R1's top, where the VIN and VOUT labels also overlap, and the PG wire cross
+  b3_pair_60 qspi_flash_bootsel: TIE -> now | new: The only difference is the +3V3 label at C1. LEFT puts it conventionally above its arrow. RIGHT places it beside the junction at wire level,
+  b3_pair_66 opamp_noninverting: now -> TIE | new: In RIGHT the rotated V− label is jammed between Rg's body and the pin‑4 wire and overlaps that wire, so it is hard to read and unclear which
+  b4_pair_68 opamp_sallen_key: TIE -> now | new: In LEFT the vertical pin-2 feedback wire runs straight through the V- label, which makes the label hard to read and suggests a false connect
+  b4_pair_77 mcu_decoupling_congestion: TIE -> m1 | new: In RIGHT, the +3V3 labels beside the MCU sit on top of the no-connect X markers and adjacent pin wires, which hurts legibility and blurs whi
+  b4_pair_88 vdda_0r_filter: m1 -> now | new: The only difference is the +3V3 symbol at R1. LEFT draws it conventionally, with the arrow up and the label above, matching the other supply
+== r6: {'same': 18, 'tie-move': 9, 'flip': 2}; Opus position-consistent old 27/37 new 29/37
+  b1_pair_03 vdda_bead_filter: TIE -> r6 | new: The only difference is the +3V3 symbol at FB1's input. In LEFT its text sits clear beside the arrow, while in RIGHT the label overlaps its o
+  b1_pair_08 vdda_0r_filter: r6 -> now | new: The drawings are nearly identical; RIGHT puts the +3V3 label above its arrow at R1, matching the supply symbol at the top of U1, whereas LEF
+  b1_pair_09 mcu_reset_button: TIE -> now | new: The two drawings are otherwise identical, including the same SW1/RESET text crowding C1. LEFT places R1's +3V3 label conventionally above it
+  b1_pair_14 mcu_decoupling_congestion: r6 -> TIE | new: In RIGHT, the +3V3 labels at U1 sit low against the pin wires, and the middle one crowds the power-flag symbol on the adjacent net, so it is
+  b1_pair_16 mcu_reset_pullup: now -> r6 | new: The only difference is the +3V3 label on R1. In LEFT it sits clear beside its arrow, while in RIGHT it is drawn over its own arrow, a minor 
+  b1_pair_20 usb_front_end_c: r6 -> TIE | new: The two drawings share the same layout and the same flaws: the CC wires cut through the USB_DM/DP_CONN labels and the R1/R2 routing is equal
+  b1_pair_22 lmr33630: TIE -> now | new: The two drawings differ only at the VCC power symbol. In RIGHT the rotated VCC text sits on top of the power-flag diamond and the vertical w
+  b2_pair_25 i2c_pullup_pair: TIE -> now | new: The only real difference is where the +3V3 power labels sit. RIGHT places them in the conventional spot above their arrows at C1 and J1. LEF
+  b2_pair_28 ldo_3v3_board: TIE -> now | new: The drawings differ only in the +3V3 symbol at J2 pin 1. LEFT puts the label conventionally above its arrow. RIGHT tucks the label below and
+  b2_pair_33 bus_with_third_consumer: r6 -> TIE | new: In RIGHT the MCU block's VCC label sits among U1's pin stubs, right under a no-connect marker, so it is hard to read and unclear which pin i
+  b2_pair_34 i2c_bidir_ports: r6 -> TIE | new: The drawings are otherwise identical. LEFT places the +3V3 names for R1 and R2 conventionally above their arrows. RIGHT puts them off to the

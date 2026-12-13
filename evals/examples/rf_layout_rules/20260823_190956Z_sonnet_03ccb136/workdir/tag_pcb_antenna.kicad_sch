@@ -1,0 +1,176 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "067a7649-f938-56c5-8aa7-fde079839872")
+	(paper "A3")
+	(lib_symbols)
+	(sheet
+		(at 25.0000 55.4800)
+		(size 40.6400 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "267eb393-078a-5883-853a-ce60272a7b7a")
+		(property "Sheetname" "buzzer"
+			(at 25.0000 54.7684 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "buzzer.kicad_sch"
+			(at 25.0000 81.0966 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/067a7649-f938-56c5-8aa7-fde079839872"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 116.4400 25.0000)
+		(size 39.3700 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "0f5653bc-93ac-5e86-a084-097dd8e0f75e")
+		(property "Sheetname" "debug"
+			(at 116.4400 24.2884 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "debug.kicad_sch"
+			(at 116.4400 50.6166 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/067a7649-f938-56c5-8aa7-fde079839872"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 71.9900 25.0000)
+		(size 38.1000 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "a383c49b-1b05-5477-86b9-dfee68f6c110")
+		(property "Sheetname" "radio_p1"
+			(at 71.9900 24.2884 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "radio_p1.kicad_sch"
+			(at 71.9900 50.6166 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/067a7649-f938-56c5-8aa7-fde079839872"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 71.9900 55.4800)
+		(size 39.3700 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "9f46d644-5c35-534e-bdc4-e57271156a22")
+		(property "Sheetname" "radio_p2"
+			(at 71.9900 54.7684 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "radio_p2.kicad_sch"
+			(at 71.9900 81.0966 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/067a7649-f938-56c5-8aa7-fde079839872"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.0000 85.9600)
+		(size 40.6400 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "3bb9a5c4-9e2d-5f0a-b6ea-4e4b831c73b0")
+		(property "Sheetname" "rf"
+			(at 25.0000 85.2484 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "rf.kicad_sch"
+			(at 25.0000 111.5766 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/067a7649-f938-56c5-8aa7-fde079839872"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.0000 116.4400)
+		(size 41.9100 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "ec128d78-29b6-5407-956d-71ed31034eab")
+		(property "Sheetname" "ui"
+			(at 25.0000 115.7284 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "ui.kicad_sch"
+			(at 25.0000 142.0566 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/067a7649-f938-56c5-8aa7-fde079839872"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

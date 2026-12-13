@@ -1,0 +1,13 @@
+{
+ "decision": "posed",
+ "poses": 2,
+ "claimed": [
+  "K1",
+  "K2"
+ ],
+ "netlist_ok": true,
+ "label_nets": [
+  "S1",
+  "S2"
+ ]
+}

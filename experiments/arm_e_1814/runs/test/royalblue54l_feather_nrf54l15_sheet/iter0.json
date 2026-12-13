@@ -1,0 +1,66 @@
+{
+ "sch": "build/royalblue54l_feather_nrf54l15_sheet.kicad_sch",
+ "seconds": 22.9,
+ "parity": true,
+ "total": 22,
+ "matched": 22,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {},
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "C12",
+    "owns_refs": [
+     "C12"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C13",
+    "owns_refs": [
+     "C13"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C14",
+    "owns_refs": [
+     "C14"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "C9",
+    "owns_refs": [
+     "C9"
+    ],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [
+   "D1",
+   "J6",
+   "R2",
+   "R3",
+   "R5",
+   "R6",
+   "R7",
+   "SW1",
+   "SW2",
+   "TP1",
+   "TP2",
+   "TP3",
+   "TP4",
+   "U1",
+   "U4",
+   "Y1"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ }
+}

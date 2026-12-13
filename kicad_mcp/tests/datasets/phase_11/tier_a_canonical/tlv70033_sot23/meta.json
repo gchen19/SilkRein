@@ -1,0 +1,17 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": "https://www.ti.com/lit/ds/symlink/tlv700.pdf",
+  "part_number": "TLV70033",
+  "manufacturer": "Texas Instruments",
+  "package_family": "SOT-23-5",
+  "pin_count": 5,
+  "topology": "ldo_fixed",
+  "edge_case_tags": [
+    "fixed_output",
+    "enable_pin"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Modern tiny fixed LDO; EN pin to tie. Datasheet is the TLV700 family doc \u2014 needs application_hint for the 3.3 V variant.",
+  "tier": "canonical"
+}

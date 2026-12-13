@@ -1,0 +1,5 @@
+{
+ "b1_pair_01": "Both layouts are essentially identical in placement and routing (same decoupling, crystal, USB, regulator and header arrangement); only a trivial bottom-layer trace endpoint differs, with no meaningful impact on function or quality.",
+ "b1_pair_02": "The two layouts appear identical in placement, routing on both copper layers, and silkscreen, with no discernible difference in manufacturability or electrical quality.",
+ "b1_pair_04": "Both layouts show identical placement, identical F.Cu and B.Cu routing, and the same ground pour, with no discernible difference in connectivity, decoupling, or craft."
+}

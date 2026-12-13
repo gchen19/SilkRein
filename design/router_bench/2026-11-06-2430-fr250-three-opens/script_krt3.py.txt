@@ -1,0 +1,43 @@
+"""KRT routes ONLY the given nets on a routed solar board (all other copper locked), then the
+orchestrator's adoption judge. usage: krt3.py <routed> <outdir> <nets,comma> [krt_options json]"""
+import json, shutil, sys, time
+from pathlib import Path
+from kicad_mcp.autorouter.cooperative import _copy_sidecars
+from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+from kicad_mcp.autorouter.tools import list_unrouted_nets
+from kicad_mcp.autorouter import finish_adoption as fa
+from kicad_mcp.cli import KiCadCli
+SRC = Path("/tmp/scratch")
+routed_in, out, nets = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3].split(",")
+import os
+if os.environ.get("BCU_ONLY"):
+    from kicad_mcp.autorouter import plane_layers as _pl
+    _orig = _pl.detect_plane_layers
+    def _d(pcb, *a, **k):
+        info = dict(_orig(pcb, *a, **k)); info["layers"] = [l for l in info.get("copper_layers") or [] if l != "B.Cu"]; return info
+    _pl.detect_plane_layers = _d
+kopts = json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}
+out.mkdir(parents=True, exist_ok=True)
+pre = out / "pre.kicad_pcb"
+for ext in (".kicad_pcb", ".kicad_pro", ".kicad_prl"):
+    shutil.copy(SRC / f"pre{ext}", out / f"pre{ext}")
+b = out / "fr.kicad_pcb"; shutil.copy(routed_in, b); shutil.copy(pre.with_suffix(".kicad_pro"), b.with_suffix(".kicad_pro"))
+cli = KiCadCli()
+def grade(board):
+    probe = out / (board.stem + ".coopcount.kicad_pcb"); shutil.copy(board, probe)
+    cli.refill_zones(probe, rules_from=pre)
+    return cli.drc(probe, schematic_parity=False, rules_from=pre).report or {}
+fr_rep = grade(b)
+residual = [n["name"] for n in list_unrouted_nets(b, cli=cli).get("nets", [])]
+krt = KiCadRoutingToolsBackend()
+_copy_sidecars(pre, b)
+t0 = time.time()
+fin = krt.route_pcb(b, out / "fin.kicad_pcb", nets=nets, locked_nets=residual, options=kopts, timeout_s=1200)
+_copy_sidecars(pre, out / "fin.kicad_pcb")
+secs = round(time.time() - t0, 1)
+after = [n["name"] for n in list_unrouted_nets(out / "fin.kicad_pcb", cli=cli).get("nets", [])]
+adopt, judged = fa.judge_finish(b, out / "fin.kicad_pcb", fr_report=fr_rep, grade=grade, workdir=out)
+s = {"krt_ok": fin.ok, "secs": secs, "closed": sorted(set(residual) - set(after)), "adopted": adopt is not None,
+     "fr_unconnected": fa.unconnected(fr_rep), **{k: judged.get(k) for k in ("finished_unrouted", "errors_added_by_type", "rolled_back_nets", "rolled_back_closures", "rejected_reason")}}
+if adopt: shutil.copy(adopt, out / "adopted.kicad_pcb")
+(out / "summary.json").write_text(json.dumps(s, indent=1, default=str)); print(json.dumps(s, default=str)[:1500])

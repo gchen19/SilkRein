@@ -1,0 +1,217 @@
+{
+ "p01": {
+  "pair": "d28_flasher_astable",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p02": {
+  "pair": "d16_debug_header_bdm26",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p03": {
+  "pair": "d25_common_source_amp",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p04": {
+  "pair": "d12_ldo_3v3_board",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p05": {
+  "pair": "ctl_ldo_3v3_board",
+  "A": "clean",
+  "B": "clean"
+ },
+ "p06": {
+  "pair": "d06_ldo_3v3_board",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p07": {
+  "pair": "d07_common_source_amp",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p08": {
+  "pair": "d23_flasher_astable",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p09": {
+  "pair": "d39_opamp_sallen_key",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p10": {
+  "pair": "d05_i2c_bidir_ports",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p11": {
+  "pair": "d01_opamp_sallen_key",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p12": {
+  "pair": "d22_common_source_amp",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p13": {
+  "pair": "d19_usb_front_end_c",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p14": {
+  "pair": "d03_flasher_astable",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p15": {
+  "pair": "d38_usb_front_end_c",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p16": {
+  "pair": "d34_debug_header_cortex10",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p17": {
+  "pair": "d30_ldo_3v3_board",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p18": {
+  "pair": "ctl_crystal_load_caps",
+  "A": "clean",
+  "B": "clean"
+ },
+ "p19": {
+  "pair": "d29_usb_front_end_c",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p20": {
+  "pair": "d36_i2c_bidir_ports",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p21": {
+  "pair": "d24_usb_front_end_c",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p22": {
+  "pair": "d04_mcu_quad_decoupling",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p23": {
+  "pair": "d10_debug_header_cortex10",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p24": {
+  "pair": "d31_common_source_amp",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p25": {
+  "pair": "d18_mcu_quad_decoupling",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p26": {
+  "pair": "d21_ldo_3v3_board",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p27": {
+  "pair": "d35_opamp_sallen_key",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p28": {
+  "pair": "d14_opamp_sallen_key",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p29": {
+  "pair": "d15_crystal_load_caps",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p30": {
+  "pair": "d32_mcu_quad_decoupling",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p31": {
+  "pair": "d20_debug_header_cortex10",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p32": {
+  "pair": "d09_debug_header_cortex10",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p33": {
+  "pair": "d26_opamp_sallen_key",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p34": {
+  "pair": "d33_crystal_load_caps",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p35": {
+  "pair": "d37_flasher_astable",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p36": {
+  "pair": "ctl_usb_front_end_c",
+  "A": "clean",
+  "B": "clean"
+ },
+ "p37": {
+  "pair": "d27_crystal_load_caps",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p38": {
+  "pair": "d17_i2c_bidir_ports",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p39": {
+  "pair": "d02_crystal_load_caps",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p40": {
+  "pair": "ctl_flasher_astable",
+  "A": "clean",
+  "B": "clean"
+ },
+ "p41": {
+  "pair": "d11_mcu_quad_decoupling",
+  "A": "clean",
+  "B": "defect"
+ },
+ "p42": {
+  "pair": "d08_usb_front_end_c",
+  "A": "defect",
+  "B": "clean"
+ },
+ "p43": {
+  "pair": "d13_i2c_bidir_ports",
+  "A": "defect",
+  "B": "clean"
+ }
+}

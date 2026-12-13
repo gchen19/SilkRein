@@ -1,0 +1,18 @@
+{
+  "board": "sonde_u",
+  "source_path": "references/KiCadRoutingTools/bench/boards/sonde_u.kicad_pcb",
+  "origin": {
+    "corpus": "KiCadRoutingTools bench corpus",
+    "fork": "gchen19/KiCadRoutingTools (branch silkroute)",
+    "upstream": "drandyhaas/KiCadRoutingTools"
+  },
+  "parts": 25,
+  "nets": 42,
+  "pinfunction_pins": 72,
+  "custom_symbols": 5,
+  "layers": 2,
+  "fidelity": "full",
+  "extractor": "kicad_mcp.authoring.sch_gd.pcb_to_spec.extract_spec",
+  "extracted": "2026-07-08",
+  "note": "HELD-OUT TEST SET. Never tune a lever or record a golden against this fixture (see held_out/README.md)."
+}

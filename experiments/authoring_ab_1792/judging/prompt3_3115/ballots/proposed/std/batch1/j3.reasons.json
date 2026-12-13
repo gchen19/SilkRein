@@ -1,0 +1,6 @@
+{
+ "q07": "RIGHT is far more compact with the input clamps, filters and decoupling tight around the op-amp, shorter mostly-45\u00b0 top tracks and far fewer bottom-side tracks slicing the ground pour; LEFT spreads parts across a half-empty board with long analog runs on the bottom layer cutting up the return plane. RIGHT's silkscreen is badly crowded, but that is a lesser craft issue than LEFT's longer, pour-splitting routing.",
+ "q08": "The two boards are otherwise identical in placement and outer-layer routing, but LEFT routes several signal tracks on the In1.Cu ground plane (slicing the return plane under the MCU/analog area), whereas RIGHT keeps In1.Cu as an unbroken plane with only vias, giving a cleaner ground return.",
+ "q09": "The two layouts are essentially the same board with only one or two nets rerouted between layers (a long diagonal on RIGHT F.Cu vs B.Cu on LEFT); no manufacturability or decoupling/return-path difference is visible at this scale, so neither is meaningfully better.",
+ "q21": "The boards are otherwise identical, but LEFT has the 100nF C15 decoupling cap stranded up near the regulator (small isolated pads at top-left of F.Cu) with an extra via pair and a long bottom-layer stub run to reach the MCU, whereas RIGHT places C15 right beside the RP2040 next to its other supply caps with a short direct connection and no extra vias."
+}

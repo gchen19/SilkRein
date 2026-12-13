@@ -1,0 +1,18 @@
+{
+  "year": null,
+  "source_citations": [],
+  "datasheet_url_hint": null,
+  "part_number": "TPS65263",
+  "manufacturer": "Texas Instruments",
+  "package_family": "QFN-32",
+  "pin_count": 32,
+  "topology": "pmic_triple_buck",
+  "edge_case_tags": [
+    "multi_rail",
+    "multi_figure",
+    "disambiguation_required"
+  ],
+  "ultralibrarian_available": false,
+  "notes": "Triple-buck PMIC; MULTIPLE typical-app circuits in one datasheet -> requires application_hint disambiguator.",
+  "tier": "hard"
+}

@@ -1,0 +1,1918 @@
+{
+  "part_number": "STM32F407VET6",
+  "package_family": "LQFP-100",
+  "pin_count": 100,
+  "body_mm": {
+    "width": "TODO",
+    "length": "TODO"
+  },
+  "pitch_mm": 0.5,
+  "pads": [
+    {
+      "number": "1",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "2",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "3",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "4",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "5",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "6",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "7",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "8",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "9",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "10",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "11",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "12",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "13",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "14",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "15",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "16",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "17",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "18",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "19",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "20",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "21",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "22",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "23",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "24",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "25",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "26",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "27",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "28",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "29",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "30",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "31",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "32",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "33",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "34",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "35",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "36",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "37",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "38",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "39",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "40",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "41",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "42",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "43",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "44",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "45",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "46",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "47",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "48",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "49",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "50",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "51",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "52",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "53",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "54",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "55",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "56",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "57",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "58",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "59",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "60",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "61",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "62",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "63",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "64",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "65",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "66",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "67",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "68",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "69",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "70",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "71",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "72",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "73",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "74",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "75",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "76",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "77",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "78",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "79",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "80",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "81",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "82",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "83",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "84",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "85",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "86",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "87",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "88",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "89",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "90",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "91",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "92",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "93",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "94",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "95",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "96",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "97",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "98",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "99",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    },
+    {
+      "number": "100",
+      "position_mm": [
+        "TODO_X",
+        "TODO_Y"
+      ],
+      "size_mm": [
+        "TODO_W",
+        "TODO_H"
+      ],
+      "shape": "roundrect"
+    }
+  ],
+  "exposed_pad": null,
+  "ball_grid": null,
+  "pins": [
+    {
+      "number": "1",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "2",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "3",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "4",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "5",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "6",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "7",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "8",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "9",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "10",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "11",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "12",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "13",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "14",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "15",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "16",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "17",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "18",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "19",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "20",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "21",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "22",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "23",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "24",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "25",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "26",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "27",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "28",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "29",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "30",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "31",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "32",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "33",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "34",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "35",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "36",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "37",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "38",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "39",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "40",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "41",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "42",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "43",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "44",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "45",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "46",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "47",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "48",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "49",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "50",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "51",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "52",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "53",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "54",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "55",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "56",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "57",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "58",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "59",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "60",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "61",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "62",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "63",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "64",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "65",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "66",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "67",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "68",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "69",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "70",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "71",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "72",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "73",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "74",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "75",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "76",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "77",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "78",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "79",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "80",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "81",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "82",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "83",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "84",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "85",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "86",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "87",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "88",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "89",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "90",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "91",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "92",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "93",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "94",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "95",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "96",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "97",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "98",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "99",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    },
+    {
+      "number": "100",
+      "name": "TODO_NAME",
+      "function": "unclassified",
+      "evidence": "TODO: cite datasheet page + quote",
+      "confidence": "low"
+    }
+  ],
+  "source_citations": [],
+  "notes": ""
+}

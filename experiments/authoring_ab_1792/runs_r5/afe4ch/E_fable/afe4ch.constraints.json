@@ -1,0 +1,341 @@
+{
+ "version": 1,
+ "fixed": [
+  {
+   "ref": "U1",
+   "x_mm": 26.0,
+   "y_mm": 22.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "quad op-amp at board centre; gates A/B on the left column, C/D on the right"
+  },
+  {
+   "ref": "U2",
+   "x_mm": 26.0,
+   "y_mm": 9.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "ADC above U1, AIN pins on the bottom of both columns facing the op-amp"
+  },
+  {
+   "ref": "C9",
+   "x_mm": 19.9,
+   "y_mm": 22.0,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "U1 decap, pad 1 (+3V3) toward pin 4"
+  },
+  {
+   "ref": "C10",
+   "x_mm": 31.0,
+   "y_mm": 9.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "U2 decap beside VDD (pin 8)"
+  },
+  {
+   "ref": "R20",
+   "x_mm": 21.3,
+   "y_mm": 5.3,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "ALERT pull-up above U2 pin 2"
+  },
+  {
+   "ref": "R19",
+   "x_mm": 28.7,
+   "y_mm": 5.3,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "SCL pull-up above U2 pin 10"
+  },
+  {
+   "ref": "R18",
+   "x_mm": 31.0,
+   "y_mm": 5.3,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "SDA pull-up above U2 pin 9"
+  },
+  {
+   "ref": "R2",
+   "x_mm": 19.8,
+   "y_mm": 18.8,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "ch1 feedback R next to the gate's out/-in pins"
+  },
+  {
+   "ref": "R3",
+   "x_mm": 17.2,
+   "y_mm": 18.0,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "ch1 gain R, GND pad outward"
+  },
+  {
+   "ref": "C1",
+   "x_mm": 14.2,
+   "y_mm": 16.6,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "ch1 input filter C at the node"
+  },
+  {
+   "ref": "R1",
+   "x_mm": 11.0,
+   "y_mm": 20.73,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "ch1 series input R on the +in row, pad 1 (RAW) toward J1 side"
+  },
+  {
+   "ref": "D2",
+   "x_mm": 10.7,
+   "y_mm": 17.3,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "ch1 BAT54S clamp outboard of the node, COM toward it"
+  },
+  {
+   "ref": "R4",
+   "x_mm": 23.0,
+   "y_mm": 15.5,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "ch1 anti-alias R, pad 1 (AMP) on the gate side"
+  },
+  {
+   "ref": "C2",
+   "x_mm": 20.2,
+   "y_mm": 14.5,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "ch1 anti-alias C, pad 1 (ADC) toward R, GND outward"
+  },
+  {
+   "ref": "R6",
+   "x_mm": 19.8,
+   "y_mm": 25.2,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "ch2 feedback R next to the gate's out/-in pins"
+  },
+  {
+   "ref": "R7",
+   "x_mm": 17.2,
+   "y_mm": 26.0,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "ch2 gain R, GND pad outward"
+  },
+  {
+   "ref": "C3",
+   "x_mm": 14.2,
+   "y_mm": 27.4,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "ch2 input filter C at the node"
+  },
+  {
+   "ref": "R5",
+   "x_mm": 11.0,
+   "y_mm": 23.27,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "ch2 series input R on the +in row, pad 1 (RAW) toward J1 side"
+  },
+  {
+   "ref": "D3",
+   "x_mm": 10.7,
+   "y_mm": 26.7,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "ch2 BAT54S clamp outboard of the node, COM toward it"
+  },
+  {
+   "ref": "R8",
+   "x_mm": 23.0,
+   "y_mm": 28.5,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "ch2 anti-alias R, pad 1 (AMP) on the gate side"
+  },
+  {
+   "ref": "C4",
+   "x_mm": 20.2,
+   "y_mm": 29.5,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "ch2 anti-alias C, pad 1 (ADC) toward R, GND outward"
+  },
+  {
+   "ref": "R10",
+   "x_mm": 32.2,
+   "y_mm": 25.2,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "ch3 feedback R next to the gate's out/-in pins"
+  },
+  {
+   "ref": "R11",
+   "x_mm": 34.8,
+   "y_mm": 26.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "ch3 gain R, GND pad outward"
+  },
+  {
+   "ref": "C5",
+   "x_mm": 37.8,
+   "y_mm": 27.4,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "ch3 input filter C at the node"
+  },
+  {
+   "ref": "R9",
+   "x_mm": 41.0,
+   "y_mm": 23.27,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "ch3 series input R on the +in row, pad 1 (RAW) toward J1 side"
+  },
+  {
+   "ref": "D4",
+   "x_mm": 41.3,
+   "y_mm": 26.7,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "ch3 BAT54S clamp outboard of the node, COM toward it"
+  },
+  {
+   "ref": "R12",
+   "x_mm": 29.0,
+   "y_mm": 28.5,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "ch3 anti-alias R, pad 1 (AMP) on the gate side"
+  },
+  {
+   "ref": "C6",
+   "x_mm": 31.8,
+   "y_mm": 29.5,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "ch3 anti-alias C, pad 1 (ADC) toward R, GND outward"
+  },
+  {
+   "ref": "R14",
+   "x_mm": 32.2,
+   "y_mm": 18.8,
+   "rotation_deg": 270,
+   "lock": true,
+   "reason": "ch4 feedback R next to the gate's out/-in pins"
+  },
+  {
+   "ref": "R15",
+   "x_mm": 34.8,
+   "y_mm": 18.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "ch4 gain R, GND pad outward"
+  },
+  {
+   "ref": "C7",
+   "x_mm": 37.8,
+   "y_mm": 16.6,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "ch4 input filter C at the node"
+  },
+  {
+   "ref": "R13",
+   "x_mm": 41.0,
+   "y_mm": 20.73,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "ch4 series input R on the +in row, pad 1 (RAW) toward J1 side"
+  },
+  {
+   "ref": "D5",
+   "x_mm": 41.3,
+   "y_mm": 17.3,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "ch4 BAT54S clamp outboard of the node, COM toward it"
+  },
+  {
+   "ref": "R16",
+   "x_mm": 29.0,
+   "y_mm": 15.5,
+   "rotation_deg": 90,
+   "lock": true,
+   "reason": "ch4 anti-alias R, pad 1 (AMP) on the gate side"
+  },
+  {
+   "ref": "C8",
+   "x_mm": 31.8,
+   "y_mm": 14.5,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "ch4 anti-alias C, pad 1 (ADC) toward R, GND outward"
+  },
+  {
+   "ref": "J1",
+   "x_mm": 2.5,
+   "y_mm": 17.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "analog input header on the left edge, pins 1-4 facing the four filter blocks"
+  },
+  {
+   "ref": "J2",
+   "x_mm": 47.5,
+   "y_mm": 4.0,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "host header on the right edge, +5V pin at the top next to the LDO"
+  },
+  {
+   "ref": "U3",
+   "x_mm": 40.5,
+   "y_mm": 6.5,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "LDO: VI/VO/GND pins on the right toward J2, tab (VO) to the left"
+  },
+  {
+   "ref": "C11",
+   "x_mm": 43.6,
+   "y_mm": 1.6,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "LDO input 10u between J2 +5V and VI"
+  },
+  {
+   "ref": "C12",
+   "x_mm": 34.0,
+   "y_mm": 6.5,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "LDO output 10u at the tab"
+  },
+  {
+   "ref": "R17",
+   "x_mm": 33.5,
+   "y_mm": 1.8,
+   "rotation_deg": 0,
+   "lock": true,
+   "reason": "LED series R on the +3V3 side"
+  },
+  {
+   "ref": "D1",
+   "x_mm": 36.8,
+   "y_mm": 1.8,
+   "rotation_deg": 180,
+   "lock": true,
+   "reason": "power LED, anode toward R17"
+  }
+ ]
+}

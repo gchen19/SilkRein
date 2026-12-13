@@ -1,0 +1,1654 @@
+{
+ "ok": true,
+ "available": true,
+ "pcb": "<work>/bo/bga216_stm32f429_sdram/build/bga216_stm32f429_sdram.kicad_pcb",
+ "router": "KRT v0.22.1",
+ "summary": {
+  "nets_routed": 3,
+  "nets_failed": 6,
+  "pads_connected": 0,
+  "pads_total": 0,
+  "placement_bound_nets": 0,
+  "congestion_nets": 6
+ },
+ "probe_geometry": {
+  "clearance": 0.15,
+  "track_width": 0.2
+ },
+ "rules_source": {
+  "clearance": "kicad_pro",
+  "track_width": "kicad_pro"
+ },
+ "routed_nets": [
+  "SD_DQ14",
+  "VBUS",
+  "SD_DQ11"
+ ],
+ "failed": [
+  {
+   "net": "SD_A2",
+   "multipoint": false,
+   "failed_pads": [
+    {
+     "component": "U1",
+     "pad": "G2",
+     "pos_mm": [
+      159.635,
+      99.5
+     ]
+    },
+    {
+     "component": "U4",
+     "pad": "25",
+     "pos_mm": [
+      140.185,
+      98.1
+     ]
+    }
+   ],
+   "stuck_at": [
+    {
+     "side": "source",
+     "pos_mm": [
+      159.65,
+      99.5
+     ],
+     "layer": "F.Cu",
+     "component": "U1",
+     "pad": "G2",
+     "iterations": 354,
+     "neighbors_blocked": [
+      0,
+      8
+     ],
+     "start_blocked": false
+    }
+   ],
+   "blockers": [
+    "CC1",
+    "OSC_IN",
+    "OSC_OUT",
+    "SD_A6",
+    "SD_A9",
+    "SD_DQ5",
+    "SD_DQ7",
+    "unconnected-(U1-PC15-PadF1)",
+    "unconnected-(U1-PI11-PadF3)",
+    "unconnected-(U1-PI13-PadG3)"
+   ],
+   "blocking_objects": [
+    {
+     "kind": "track",
+     "net": "SD_A9",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.65,
+      99.3
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.2,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       160.25,
+       99.3
+      ],
+      [
+       159.4,
+       99.3
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "M8"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_A6",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.225,
+      99.925
+     ],
+     "layer": "In4.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.601,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       159.45,
+       100.15
+      ],
+      [
+       158.2,
+       98.9
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "M6"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_DQ7",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.2,
+      99.95
+     ],
+     "layer": "B.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.636,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       157.45,
+       98.2
+      ],
+      [
+       159.6,
+       100.35
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "R9"
+     }
+    },
+    {
+     "kind": "pad",
+     "net": "unconnected-(U1-PI13-PadG3)",
+     "ref": "U1",
+     "pad": "G3",
+     "pos_mm": [
+      160.435,
+      99.5
+     ],
+     "layer": null,
+     "origin": "footprint",
+     "distance_mm": 0.785,
+     "evidence": "static_blockers",
+     "same_footprint": true
+    },
+    {
+     "kind": "track",
+     "net": "OSC_IN",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      158.85,
+      99.5
+     ],
+     "layer": "F.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.8,
+     "evidence": "static_blockers",
+     "segment_mm": [
+      [
+       158.85,
+       99.5
+      ],
+      [
+       158.75,
+       99.4
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "G1"
+     }
+    },
+    {
+     "kind": "pad",
+     "net": "OSC_IN",
+     "ref": "U1",
+     "pad": "G1",
+     "pos_mm": [
+      158.835,
+      99.5
+     ],
+     "layer": null,
+     "origin": "footprint",
+     "distance_mm": 0.815,
+     "evidence": "static_blockers",
+     "same_footprint": true
+    },
+    {
+     "kind": "pad",
+     "net": "unconnected-(U1-PI11-PadF3)",
+     "ref": "U1",
+     "pad": "F3",
+     "pos_mm": [
+      160.435,
+      98.7
+     ],
+     "layer": null,
+     "origin": "footprint",
+     "distance_mm": 1.121,
+     "evidence": "static_blockers",
+     "same_footprint": true
+    },
+    {
+     "kind": "track",
+     "net": "SD_DQ5",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      160.45,
+      98.7
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 1.131,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       165.25,
+       103.5
+      ],
+      [
+       155.65,
+       93.9
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "N9"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "OSC_OUT",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      158.85,
+      100.3
+     ],
+     "layer": "F.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 1.131,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       158.6,
+       100.3
+      ],
+      [
+       158.85,
+       100.3
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "H1"
+     }
+    },
+    {
+     "kind": "pad",
+     "net": "unconnected-(U1-PC15-PadF1)",
+     "ref": "U1",
+     "pad": "F1",
+     "pos_mm": [
+      158.835,
+      98.7
+     ],
+     "layer": null,
+     "origin": "footprint",
+     "distance_mm": 1.142,
+     "evidence": "static_blockers",
+     "same_footprint": true
+    },
+    {
+     "kind": "pad",
+     "net": "OSC_OUT",
+     "ref": "U1",
+     "pad": "H1",
+     "pos_mm": [
+      158.835,
+      100.3
+     ],
+     "layer": null,
+     "origin": "footprint",
+     "distance_mm": 1.142,
+     "evidence": "static_blockers",
+     "same_footprint": true
+    },
+    {
+     "kind": "track",
+     "net": "CC1",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      151.225,
+      107.925
+     ],
+     "layer": "In1.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 11.915,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       135.15,
+       91.85
+      ],
+      [
+       155.25,
+       111.95
+      ]
+     ],
+     "same_footprint": false
+    },
+    {
+     "kind": "keepout_zone",
+     "net": "",
+     "ref": null,
+     "pad": null,
+     "pos_mm": null,
+     "layer": null,
+     "origin": "unknown",
+     "distance_mm": null,
+     "evidence": "static_blockers",
+     "unresolved": "KRT reports a blocked-cell count for the zone, not its position",
+     "cells": 118
+    }
+   ],
+   "blocker_kind": "congestion",
+   "krt_verdict": "boxed_in_static",
+   "placement_bound": false,
+   "placement_bound_reason": "blocked by copper this probe laid itself (OSC_IN) - a routing-order effect, not a placement fact",
+   "boxed_by": "probe_tracks",
+   "stable": null,
+   "hint": "search exhausted after only 5354 iterations with no rippable blockers - the start/target pads are boxed in by static obstacles (neighboring pads + clearance), not by congestion. For fine-pitch parts try a finer grid and/or smaller clearance/track, e.g. --grid-step 0.025 scoped to just the failing nets via --nets (board-global it is ~7M cells/layer and may exhaust memory) --clearance 0.15 --track-width 0.15 (current: grid 0.05, clearance 0.15, track 0.2 mm)"
+  },
+  {
+   "net": "SD_A0",
+   "multipoint": false,
+   "failed_pads": [
+    {
+     "component": "U1",
+     "pad": "D2",
+     "pos_mm": [
+      159.635,
+      97.1
+     ]
+    },
+    {
+     "component": "U4",
+     "pad": "23",
+     "pos_mm": [
+      140.185,
+      96.5
+     ]
+    }
+   ],
+   "stuck_at": [
+    {
+     "side": "source",
+     "pos_mm": [
+      159.65,
+      97.1
+     ],
+     "layer": "F.Cu",
+     "component": "U1",
+     "pad": "D2",
+     "iterations": 422,
+     "neighbors_blocked": [
+      0,
+      8
+     ],
+     "start_blocked": false
+    }
+   ],
+   "blockers": [
+    "CC1",
+    "SD_A10",
+    "SD_A9",
+    "SD_BA1",
+    "SD_DQ11",
+    "SD_DQ5",
+    "SD_DQ8"
+   ],
+   "blocking_objects": [
+    {
+     "kind": "track",
+     "net": "SD_BA1",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.65,
+      97.1
+     ],
+     "layer": "In4.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.0,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       166.8,
+       104.25
+      ],
+      [
+       158.85,
+       96.3
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "N11"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_DQ5",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.25,
+      97.5
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.566,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       165.25,
+       103.5
+      ],
+      [
+       155.65,
+       93.9
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "N9"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_DQ11",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.25,
+      97.5
+     ],
+     "layer": "In1.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.566,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       166.55,
+       104.8
+      ],
+      [
+       157.5,
+       95.75
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "P11"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_DQ8",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      160.3,
+      97.1
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.65,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       160.3,
+       97.85
+      ],
+      [
+       160.3,
+       96.75
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "P10"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_A9",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      158.75,
+      97.7
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 1.082,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       158.75,
+       97.7
+      ],
+      [
+       155.95,
+       94.9
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "M8"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_A10",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      163.65,
+      104.35
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 8.28,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       163.65,
+       104.35
+      ],
+      [
+       161.65,
+       106.35
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "N7"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "CC1",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      150.025,
+      106.725
+     ],
+     "layer": "In1.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 13.612,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       135.15,
+       91.85
+      ],
+      [
+       155.25,
+       111.95
+      ]
+     ],
+     "same_footprint": false
+    }
+   ],
+   "blocker_kind": "congestion",
+   "krt_verdict": "boxed_in_static",
+   "placement_bound": false,
+   "placement_bound_reason": "the only copper KRT named in the way is the probe's own (CC1, SD_A10, SD_A9, SD_BA1, SD_DQ11, SD_DQ5, ...) - a routing-order effect, not a placement fact",
+   "boxed_by": "probe_tracks",
+   "stable": null,
+   "hint": "search exhausted after only 5251 iterations with no rippable blockers - the start/target pads are boxed in by static obstacles (neighboring pads + clearance), not by congestion.  [rationale as above]"
+  },
+  {
+   "net": "SD_A1",
+   "multipoint": false,
+   "failed_pads": [
+    {
+     "component": "U1",
+     "pad": "E2",
+     "pos_mm": [
+      159.635,
+      97.9
+     ]
+    },
+    {
+     "component": "U4",
+     "pad": "24",
+     "pos_mm": [
+      140.185,
+      97.3
+     ]
+    }
+   ],
+   "stuck_at": [
+    {
+     "side": "source",
+     "pos_mm": [
+      159.65,
+      97.9
+     ],
+     "layer": "F.Cu",
+     "component": "U1",
+     "pad": "E2",
+     "iterations": 347,
+     "neighbors_blocked": [
+      0,
+      8
+     ],
+     "start_blocked": false
+    }
+   ],
+   "blockers": [
+    "CC1",
+    "SD_A9",
+    "SD_BA1",
+    "SD_DQ11",
+    "SD_DQ5",
+    "SD_DQ8"
+   ],
+   "blocking_objects": [
+    {
+     "kind": "track",
+     "net": "SD_DQ5",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.65,
+      97.9
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.0,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       165.25,
+       103.5
+      ],
+      [
+       155.65,
+       93.9
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "N9"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_DQ11",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.65,
+      97.9
+     ],
+     "layer": "In1.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.0,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       166.55,
+       104.8
+      ],
+      [
+       157.5,
+       95.75
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "P11"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_BA1",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      160.05,
+      97.5
+     ],
+     "layer": "In4.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.566,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       166.8,
+       104.25
+      ],
+      [
+       158.85,
+       96.3
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "N11"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_DQ8",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      160.3,
+      97.85
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.652,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       166.05,
+       103.6
+      ],
+      [
+       160.3,
+       97.85
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "P10"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_A9",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      158.75,
+      97.9
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.9,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       158.75,
+       98.65
+      ],
+      [
+       158.75,
+       97.7
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "M8"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "CC1",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      150.425,
+      107.125
+     ],
+     "layer": "In1.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 13.046,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       135.15,
+       91.85
+      ],
+      [
+       155.25,
+       111.95
+      ]
+     ],
+     "same_footprint": false
+    }
+   ],
+   "blocker_kind": "congestion",
+   "krt_verdict": "boxed_in_static",
+   "placement_bound": false,
+   "placement_bound_reason": "the only copper KRT named in the way is the probe's own (CC1, SD_A9, SD_BA1, SD_DQ11, SD_DQ5, SD_DQ8) - a routing-order effect, not a placement fact",
+   "boxed_by": "probe_tracks",
+   "stable": null,
+   "hint": "search exhausted after only 5250 iterations with no rippable blockers - the start/target pads are boxed in by static obstacles (neighboring pads + clearance), not by congestion.  [rationale as above]"
+  },
+  {
+   "net": "SD_A3",
+   "multipoint": false,
+   "failed_pads": [
+    {
+     "component": "U1",
+     "pad": "H2",
+     "pos_mm": [
+      159.635,
+      100.3
+     ]
+    },
+    {
+     "component": "U4",
+     "pad": "26",
+     "pos_mm": [
+      140.185,
+      98.9
+     ]
+    }
+   ],
+   "stuck_at": [
+    {
+     "side": "source",
+     "pos_mm": [
+      159.65,
+      100.3
+     ],
+     "layer": "F.Cu",
+     "component": "U1",
+     "pad": "H2",
+     "iterations": 314,
+     "neighbors_blocked": [
+      0,
+      8
+     ],
+     "start_blocked": false
+    }
+   ],
+   "blockers": [
+    "NRST",
+    "OSC_OUT",
+    "SD_A4",
+    "SD_A6",
+    "SD_A9",
+    "SD_DQ7"
+   ],
+   "blocking_objects": [
+    {
+     "kind": "track",
+     "net": "SD_DQ7",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.65,
+      100.35
+     ],
+     "layer": "B.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.05,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       159.6,
+       100.35
+      ],
+      [
+       159.85,
+       100.35
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "R9"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_A6",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.725,
+      100.225
+     ],
+     "layer": "In4.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.106,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       162.75,
+       103.25
+      ],
+      [
+       159.65,
+       100.15
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "M6"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_A4",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.55,
+      101.0
+     ],
+     "layer": "In2.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.707,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       159.55,
+       101.0
+      ],
+      [
+       158.35,
+       102.2
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "J2"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "OSC_OUT",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      158.85,
+      100.3
+     ],
+     "layer": "F.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.8,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       158.6,
+       100.3
+      ],
+      [
+       158.85,
+       100.3
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "H1"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_A9",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.65,
+      99.3
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 1.0,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       160.25,
+       99.3
+      ],
+      [
+       159.4,
+       99.3
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "M8"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "NRST",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      158.85,
+      101.1
+     ],
+     "layer": "F.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 1.131,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       155.4,
+       101.1
+      ],
+      [
+       158.85,
+       101.1
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "J1"
+     }
+    }
+   ],
+   "blocker_kind": "congestion",
+   "krt_verdict": "boxed_in_static",
+   "placement_bound": false,
+   "placement_bound_reason": "the only copper KRT named in the way is the probe's own (NRST, OSC_OUT, SD_A4, SD_A6, SD_A9, SD_DQ7) - a routing-order effect, not a placement fact",
+   "boxed_by": "probe_tracks",
+   "stable": null,
+   "hint": "search exhausted after only 5152 iterations with no rippable blockers - the start/target pads are boxed in by static obstacles (neighboring pads + clearance), not by congestion.  [rationale as above]"
+  },
+  {
+   "net": "SD_A7",
+   "multipoint": false,
+   "failed_pads": [
+    {
+     "component": "U1",
+     "pad": "N6",
+     "pos_mm": [
+      162.835,
+      104.3
+     ]
+    },
+    {
+     "component": "U4",
+     "pad": "32",
+     "pos_mm": [
+      151.685,
+      96.5
+     ]
+    }
+   ],
+   "stuck_at": [
+    {
+     "side": "source",
+     "pos_mm": [
+      162.85,
+      104.3
+     ],
+     "layer": "F.Cu",
+     "component": "U1",
+     "pad": "N6",
+     "iterations": 320,
+     "neighbors_blocked": [
+      0,
+      8
+     ],
+     "start_blocked": false
+    }
+   ],
+   "blockers": [
+    "OSC_IN",
+    "SD_A10",
+    "SD_A6",
+    "SD_BA1",
+    "SD_DQ7",
+    "SD_NRAS",
+    "SD_NWE",
+    "VDDA"
+   ],
+   "blocking_objects": [
+    {
+     "kind": "track",
+     "net": "SD_DQ7",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      162.8,
+      104.35
+     ],
+     "layer": "B.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.071,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       161.25,
+       102.8
+      ],
+      [
+       164.35,
+       105.9
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "R9"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_NRAS",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      162.55,
+      104.6
+     ],
+     "layer": "In1.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.424,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       162.9,
+       104.95
+      ],
+      [
+       160.45,
+       102.5
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "P8"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_A10",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      163.275,
+      104.725
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.601,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       163.65,
+       104.35
+      ],
+      [
+       161.65,
+       106.35
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "N7"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_A6",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      162.75,
+      103.5
+     ],
+     "layer": "In4.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.806,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       162.75,
+       103.5
+      ],
+      [
+       162.75,
+       103.25
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "M6"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_BA1",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      164.85,
+      102.3
+     ],
+     "layer": "In4.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 2.828,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       166.8,
+       104.25
+      ],
+      [
+       158.85,
+       96.3
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "N11"
+     }
+    },
+    {
+     "kind": "via",
+     "net": "SD_NWE",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.6,
+      103.45
+     ],
+     "layer": "F.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 3.359,
+     "evidence": "committed_copper",
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "M2"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "VDDA",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      158.85,
+      105.1
+     ],
+     "layer": "F.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 4.079,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       158.55,
+       105.4
+      ],
+      [
+       158.85,
+       105.1
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "P1"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "OSC_IN",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      158.85,
+      99.5
+     ],
+     "layer": "F.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 6.248,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       158.85,
+       99.5
+      ],
+      [
+       158.75,
+       99.4
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "G1"
+     }
+    }
+   ],
+   "blocker_kind": "congestion",
+   "krt_verdict": "boxed_in_static",
+   "placement_bound": false,
+   "placement_bound_reason": "the only copper KRT named in the way is the probe's own (OSC_IN, SD_A10, SD_A6, SD_BA1, SD_DQ7, SD_NRAS, ...) - a routing-order effect, not a placement fact",
+   "boxed_by": "probe_tracks",
+   "stable": null,
+   "hint": "search exhausted after only 5185 iterations with no rippable blockers - the start/target pads are boxed in by static obstacles (neighboring pads + clearance), not by congestion. For fine-pitch parts try a finer grid and/or smaller clearance/track, e.g. --grid-step 0.025 scoped to just the failing nets via --nets (board-global it is ~7M cells/layer and may exhaust memory) --clearance 0.15 --track-width 0.15 (current: grid 0.05, clearance 0.15, track 0.2 mm)"
+  },
+  {
+   "net": "SD_A8",
+   "multipoint": false,
+   "failed_pads": [
+    {
+     "component": "U1",
+     "pad": "P6",
+     "pos_mm": [
+      162.835,
+      105.1
+     ]
+    },
+    {
+     "component": "U4",
+     "pad": "33",
+     "pos_mm": [
+      151.685,
+      95.7
+     ]
+    }
+   ],
+   "stuck_at": [
+    {
+     "side": "source",
+     "pos_mm": [
+      162.85,
+      105.1
+     ],
+     "layer": "F.Cu",
+     "component": "U1",
+     "pad": "P6",
+     "iterations": 408,
+     "neighbors_blocked": [
+      0,
+      8
+     ],
+     "start_blocked": false
+    }
+   ],
+   "blockers": [
+    "SD_A10",
+    "SD_A9",
+    "SD_BA1",
+    "SD_DQ7",
+    "SD_NRAS",
+    "SD_NWE",
+    "VDDA"
+   ],
+   "blocking_objects": [
+    {
+     "kind": "track",
+     "net": "SD_A10",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      162.875,
+      105.125
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.035,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       163.65,
+       104.35
+      ],
+      [
+       161.65,
+       106.35
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "N7"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_NRAS",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      162.9,
+      104.95
+     ],
+     "layer": "In1.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.158,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       164.3,
+       104.95
+      ],
+      [
+       162.9,
+       104.95
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "P8"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_DQ7",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      163.2,
+      104.75
+     ],
+     "layer": "B.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 0.495,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       161.25,
+       102.8
+      ],
+      [
+       164.35,
+       105.9
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "R9"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_A9",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      164.4,
+      103.45
+     ],
+     "layer": "In3.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 2.264,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       164.4,
+       103.45
+      ],
+      [
+       160.25,
+       99.3
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "M8"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "SD_BA1",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      165.25,
+      102.7
+     ],
+     "layer": "In4.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 3.394,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       166.8,
+       104.25
+      ],
+      [
+       158.85,
+       96.3
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "N11"
+     }
+    },
+    {
+     "kind": "via",
+     "net": "SD_NWE",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      159.6,
+      103.45
+     ],
+     "layer": "F.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 3.645,
+     "evidence": "committed_copper",
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "M2"
+     }
+    },
+    {
+     "kind": "track",
+     "net": "VDDA",
+     "ref": null,
+     "pad": null,
+     "pos_mm": [
+      158.85,
+      105.1
+     ],
+     "layer": "F.Cu",
+     "origin": "probe_laid",
+     "distance_mm": 4.0,
+     "evidence": "committed_copper",
+     "segment_mm": [
+      [
+       158.55,
+       105.4
+      ],
+      [
+       158.85,
+       105.1
+      ]
+     ],
+     "same_footprint": true,
+     "of_pin": {
+      "ref": "U1",
+      "pad": "P1"
+     }
+    }
+   ],
+   "blocker_kind": "congestion",
+   "krt_verdict": "boxed_in_static",
+   "placement_bound": false,
+   "placement_bound_reason": "the only copper KRT named in the way is the probe's own (SD_A10, SD_A9, SD_BA1, SD_DQ7, SD_NRAS, SD_NWE, ...) - a routing-order effect, not a placement fact",
+   "boxed_by": "probe_tracks",
+   "stable": null,
+   "hint": "search exhausted after only 5267 iterations with no rippable blockers - the start/target pads are boxed in by static obstacles (neighboring pads + clearance), not by congestion.  [rationale as above]"
+  }
+ ],
+ "placement_bound": [],
+ "undetermined": [],
+ "sub_rule_rescued": [],
+ "plane_layers": {
+  "layers": [
+   "In1.Cu",
+   "In2.Cu"
+  ],
+  "detail": {
+   "In1.Cu": {
+    "reason": "zone_coverage",
+    "nets": [
+     "GND"
+    ],
+    "coverage": 0.97
+   },
+   "In2.Cu": {
+    "reason": "zone_coverage",
+    "nets": [
+     "+3V3"
+    ],
+    "coverage": 0.97
+   }
+  },
+  "rule": "an inner copper layer (not F.Cu/B.Cu) is a plane layer when the board's layer table declares it 'power', or when the net-carrying zones on it (keep-outs excluded) outline >= 50% of the Edge.Cuts bounding box",
+  "allow_plane_layer_routing": true,
+  "restricted": false,
+  "note": "plane layer(s) ['In1.Cu', 'In2.Cu'] were left ROUTABLE for this probe (the standalone default \u2014 placement scoring is calibrated on it); autoroute keeps signal tracks off them, so a net reported routable here may close only across a plane layer"
+ },
+ "elapsed_s": 260.57
+}

@@ -1,0 +1,67 @@
+{
+ "tag": "C224_control",
+ "jar": "<home>/.local/share/kicad/10.0/3rdparty/plugins/app_freerouting_kicad-plugin/jar/freerouting-2.2.4.jar",
+ "version": "2.2.4",
+ "opts": {
+  "threads": 1,
+  "passes": 25
+ },
+ "coop": false,
+ "wall_s": 537.7,
+ "ok": true,
+ "stage": null,
+ "neck_repair": null,
+ "via_sizes_restored": null,
+ "cooperative": {},
+ "warnings": [
+  "route added DRC errors {'starved_thermal': 20} \u2014 see drc_errors_added_by_type (#1229)"
+ ],
+ "imported": {
+  "unconnected": 113,
+  "net_new_errors": 20,
+  "drc_kinds": {
+   "starved_thermal": 20
+  },
+  "vias": 3,
+  "track_mm": 757.21,
+  "segments": null,
+  "target_open": {
+   "MCU_RESET": 0,
+   "SWDIO": 0,
+   "DISPLAY_RESET": 0
+  },
+  "open_nets": 59
+ },
+ "after_neck": {
+  "unconnected": 113,
+  "net_new_errors": 20,
+  "drc_kinds": {
+   "starved_thermal": 20
+  },
+  "vias": 3,
+  "track_mm": 757.21,
+  "segments": null,
+  "target_open": {
+   "MCU_RESET": 0,
+   "SWDIO": 0,
+   "DISPLAY_RESET": 0
+  },
+  "open_nets": 59
+ },
+ "routed": {
+  "unconnected": 113,
+  "net_new_errors": 20,
+  "drc_kinds": {
+   "starved_thermal": 20
+  },
+  "vias": 3,
+  "track_mm": 757.21,
+  "segments": null,
+  "target_open": {
+   "MCU_RESET": 0,
+   "SWDIO": 0,
+   "DISPLAY_RESET": 0
+  },
+  "open_nets": 59
+ }
+}

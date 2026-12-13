@@ -1,0 +1,78 @@
+{
+ "tag": "V241",
+ "jar": "<home>/.local/opt/freerouting/freerouting-2.4.1.jar",
+ "version": "2.4.1",
+ "opts": {
+  "threads": 1,
+  "passes": 25
+ },
+ "coop": false,
+ "wall_s": 871.3,
+ "ok": true,
+ "stage": null,
+ "neck_repair": {
+  "found": 16,
+  "widened": 16,
+  "kept_narrow": [],
+  "min_track_mm": 0.2,
+  "rounds": 1,
+  "adopted": true,
+  "widths_found": [
+   0.15
+  ]
+ },
+ "via_sizes_restored": null,
+ "cooperative": {},
+ "warnings": [
+  "route added DRC errors {'starved_thermal': 19} \u2014 see drc_errors_added_by_type (#1229)"
+ ],
+ "imported": {
+  "unconnected": 112,
+  "net_new_errors": 35,
+  "drc_kinds": {
+   "track_width": 16,
+   "starved_thermal": 19
+  },
+  "vias": 2,
+  "track_mm": 658.77,
+  "segments": null,
+  "target_open": {
+   "MCU_RESET": 1,
+   "SWDIO": 1,
+   "DISPLAY_RESET": 0
+  },
+  "open_nets": 62
+ },
+ "after_neck": {
+  "unconnected": 112,
+  "net_new_errors": 19,
+  "drc_kinds": {
+   "starved_thermal": 19
+  },
+  "vias": 2,
+  "track_mm": 658.77,
+  "segments": null,
+  "target_open": {
+   "MCU_RESET": 1,
+   "SWDIO": 1,
+   "DISPLAY_RESET": 0
+  },
+  "open_nets": 62
+ },
+ "routed": {
+  "unconnected": 112,
+  "net_new_errors": 19,
+  "drc_kinds": {
+   "starved_thermal": 19
+  },
+  "vias": 2,
+  "track_mm": 658.77,
+  "segments": null,
+  "target_open": {
+   "MCU_RESET": 1,
+   "SWDIO": 1,
+   "DISPLAY_RESET": 0
+  },
+  "open_nets": 62
+ }
+}

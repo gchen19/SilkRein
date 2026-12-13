@@ -1,0 +1,233 @@
+{
+  "_comment": "Pin-role assertions (#3256, evals/intent_roles.py) for mcu_blink_swd: 'one STM32 microcontroller, an LED it can drive, and a SWD debug header'. The agent picks the STM32, so pins are addressed by name (PA13/PA14/NRST are SWDIO/SWCLK/reset on every STM32) and the header by its pin names — or, drawn with a generic 2x5 symbol, by the ARM Cortex Debug pin numbers.",
+  "assertions": [
+    {
+      "id": "mcu_supply_pins_decoupled",
+      "check": "tied",
+      "kinds": [
+        "capacitor"
+      ],
+      "to": "ground",
+      "per_pin": true,
+      "extra_total": 1,
+      "pin": {
+        "kind": "ic",
+        "has_pin": "(?i)^(PA13|SWDIO)",
+        "pin_type": [
+          "power_in",
+          "power_out"
+        ],
+        "not_ground": true
+      },
+      "why": "'Give every MCU supply pin the decoupling the datasheet asks for, plus the bulk cap': at least one capacitor to ground per supply pin on each supply net, and one more in total (the bulk)."
+    },
+    {
+      "id": "mcu_vdd_pins_each_have_a_hf_decoupler",
+      "check": "tied",
+      "kinds": [
+        "capacitor"
+      ],
+      "to": "ground",
+      "per_pin": true,
+      "value_below": 1e-06,
+      "pin": {
+        "kind": "ic",
+        "has_pin": "(?i)^(PA13|SWDIO)",
+        "pin": "(?i)^VDD",
+        "pin_type": [
+          "power_in",
+          "power_out"
+        ],
+        "not_ground": true
+      },
+      "why": "#3271: 'the decoupling the datasheet asks for' — every STM32 datasheet's power-supply scheme puts a 100 nF ceramic on each VDD pin and a 10 nF on VDDA, the bulk cap (4.7 uF / 1 uF) beside them. mcu_supply_pins_decoupled counts capacitors of any value on the shared rail, so a design that drops a 100 nF and keeps its bulk caps passed it: here each VDD* pin needs its own capacitor below 1 uF on its net. VBAT and VREF+ are not VDD* pins and are not counted; a Value field that does not parse counts as a decoupler."
+    },
+    {
+      "id": "swdio_on_header",
+      "check": "connected",
+      "through": {
+        "kinds": [
+          "resistor"
+        ],
+        "max": 1
+      },
+      "from": {
+        "kind": "ic",
+        "has_pin": "(?i)^(PA13|SWDIO)",
+        "pin": "(?i)SWDIO|PA13"
+      },
+      "to": {
+        "kind": "connector",
+        "min_pins": 10,
+        "max_pins": 10,
+        "pin": "(?i)SWDIO|TMS",
+        "generic_pin_number": [
+          "2"
+        ]
+      },
+      "why": "'Standard 10-pin SWD debug connector, correctly wired (SWDIO, …)'."
+    },
+    {
+      "id": "swclk_on_header",
+      "check": "connected",
+      "through": {
+        "kinds": [
+          "resistor"
+        ],
+        "max": 1
+      },
+      "from": {
+        "kind": "ic",
+        "has_pin": "(?i)^(PA13|SWDIO)",
+        "pin": "(?i)SWCLK|PA14"
+      },
+      "to": {
+        "kind": "connector",
+        "min_pins": 10,
+        "max_pins": 10,
+        "pin": "(?i)SWD?CLK|TCK",
+        "generic_pin_number": [
+          "4"
+        ]
+      },
+      "why": "'… correctly wired (…, SWCLK, …)'. A SWDIO/SWCLK swap fails here."
+    },
+    {
+      "id": "nrst_on_header",
+      "check": "connected",
+      "through": {
+        "kinds": [
+          "resistor"
+        ],
+        "max": 1
+      },
+      "from": {
+        "kind": "ic",
+        "has_pin": "(?i)^(PA13|SWDIO)",
+        "pin": "(?i)N?RST|RESET"
+      },
+      "to": {
+        "kind": "connector",
+        "min_pins": 10,
+        "max_pins": 10,
+        "pin": "(?i)RESET|RST",
+        "generic_pin_number": [
+          "10"
+        ]
+      },
+      "why": "'… correctly wired (…, NRST, …)'."
+    },
+    {
+      "id": "header_vtref_on_mcu_supply",
+      "check": "connected",
+      "through": {
+        "kinds": [
+          "resistor",
+          "ferrite"
+        ],
+        "max": 1
+      },
+      "from": {
+        "kind": "connector",
+        "min_pins": 10,
+        "max_pins": 10,
+        "pin": "(?i)VTREF|VREF|VCC|VDD|3V3|VTG",
+        "generic_pin_number": [
+          "1"
+        ]
+      },
+      "to": {
+        "kind": "ic",
+        "has_pin": "(?i)^(PA13|SWDIO)",
+        "pin_type": [
+          "power_in"
+        ],
+        "not_ground": true
+      },
+      "why": "'… correctly wired (…, 3.3V, …)'."
+    },
+    {
+      "id": "header_ground",
+      "check": "on_ground",
+      "pin": {
+        "kind": "connector",
+        "min_pins": 10,
+        "max_pins": 10,
+        "pin": "(?i)^GND$",
+        "generic_pin_number": [
+          "3",
+          "5"
+        ]
+      },
+      "why": "'… correctly wired (…, GND)'."
+    },
+    {
+      "id": "led_has_series_resistor",
+      "check": "tied",
+      "kinds": [
+        "resistor"
+      ],
+      "to": "any",
+      "quantifier": "any",
+      "pin": {
+        "kind": "diode",
+        "not_rail": true
+      },
+      "why": "'An LED with its current-limiting resistor': a resistor on the LED's own (non-rail) net."
+    },
+    {
+      "id": "led_on_a_gpio",
+      "check": "connected",
+      "quantifier": "any",
+      "through": {
+        "kinds": [
+          "resistor",
+          "transistor"
+        ],
+        "max": 2
+      },
+      "from": {
+        "kind": "diode",
+        "not_rail": true
+      },
+      "to": {
+        "kind": "ic",
+        "has_pin": "(?i)^(PA13|SWDIO)",
+        "pin": "(?i)^P[A-K]\\d+",
+        "pin_type_not": [
+          "power_in",
+          "power_out"
+        ]
+      },
+      "why": "'… on a GPIO'."
+    },
+    {
+      "id": "supply_header_feeds_mcu",
+      "check": "connected",
+      "quantifier": "any",
+      "through": {
+        "kinds": [
+          "ferrite",
+          "diode",
+          "fuse",
+          "resistor"
+        ],
+        "max": 1
+      },
+      "from": {
+        "kind": "connector",
+        "max_pins": 9,
+        "not_ground": true
+      },
+      "to": {
+        "kind": "ic",
+        "has_pin": "(?i)^(PA13|SWDIO)",
+        "pin_type": [
+          "power_in"
+        ],
+        "not_ground": true
+      },
+      "why": "'3.3V supply arriving on a 2.54mm header'."
+    }
+  ]
+}

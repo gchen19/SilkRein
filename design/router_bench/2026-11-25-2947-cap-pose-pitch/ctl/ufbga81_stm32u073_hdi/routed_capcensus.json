@@ -1,0 +1,116 @@
+{
+ "caps": 6,
+ "supply_via_within_pitch_of_ball": 3,
+ "supply_has_via": 6,
+ "ground_has_via": 6,
+ "rows": {
+  "C1": {
+   "supply": {
+    "pad": "1",
+    "net": "+3V3",
+    "vias": 1,
+    "bcu_track_mm": 9.437,
+    "via_to_ball_mm": 1.5,
+    "within_pitch": false,
+    "via_to_pad_mm": 2.253
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 1,
+    "bcu_track_mm": 2.155,
+    "via_to_pad_mm": 2.035
+   }
+  },
+  "C2": {
+   "supply": {
+    "pad": "1",
+    "net": "+3V3",
+    "vias": 1,
+    "bcu_track_mm": 9.437,
+    "via_to_ball_mm": 0.0,
+    "within_pitch": true,
+    "via_to_pad_mm": 0.976
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 1,
+    "bcu_track_mm": 10.139,
+    "via_to_pad_mm": 4.821
+   }
+  },
+  "C3": {
+   "supply": {
+    "pad": "1",
+    "net": "+3V3",
+    "vias": 1,
+    "bcu_track_mm": 0.515,
+    "via_to_ball_mm": 0.0,
+    "within_pitch": true,
+    "via_to_pad_mm": 0.515
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 1,
+    "bcu_track_mm": 10.139,
+    "via_to_pad_mm": 6.162
+   }
+  },
+  "C4": {
+   "supply": {
+    "pad": "1",
+    "net": "+3V3",
+    "vias": 1,
+    "bcu_track_mm": 9.437,
+    "via_to_ball_mm": 2.693,
+    "within_pitch": false,
+    "via_to_pad_mm": 2.795
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 1,
+    "bcu_track_mm": 2.155,
+    "via_to_pad_mm": 0.0
+   }
+  },
+  "C5": {
+   "supply": {
+    "pad": "1",
+    "net": "+3V3",
+    "vias": 1,
+    "bcu_track_mm": 10.507,
+    "via_to_ball_mm": 2.828,
+    "within_pitch": false,
+    "via_to_pad_mm": 3.71
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 1,
+    "bcu_track_mm": 10.139,
+    "via_to_pad_mm": 8.74
+   }
+  },
+  "C7": {
+   "supply": {
+    "pad": "1",
+    "net": "VDDA",
+    "vias": 1,
+    "bcu_track_mm": 0.125,
+    "via_to_ball_mm": 0.0,
+    "within_pitch": true,
+    "via_to_pad_mm": 0.125
+   },
+   "ground": {
+    "pad": "2",
+    "net": "GND",
+    "vias": 1,
+    "bcu_track_mm": 0.963,
+    "via_to_pad_mm": 0.963
+   }
+  }
+ }
+}

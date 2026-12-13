@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": false,
+  "use_trace_solver": true
+ },
+ "project_name": "label_vs_global_label",
+ "spec": "datasets/label_placement/label_vs_global_label.spec.json",
+ "spec_sha256": "4664d07aecaf9fd071292c8549c415ad9177322cd3e6c1b5dbe1cdec3324d012"
+}

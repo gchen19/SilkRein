@@ -1,0 +1,210 @@
+{
+ "sch": "it/v7/one_air_max_solar_module_blk2.kicad_sch",
+ "seconds": 4.3,
+ "parity": true,
+ "total": 12,
+ "matched": 12,
+ "extra": 0,
+ "missing_examples": [],
+ "erc_errors": {
+  "pin_not_driven": 3
+ },
+ "layer2": {
+  "engaged": [
+   {
+    "template": "user_pose",
+    "anchor_ref": "R72",
+    "owns_refs": [
+     "R72"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U6",
+    "owns_refs": [
+     "U6"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "TP7",
+    "owns_refs": [
+     "TP7"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "TP8",
+    "owns_refs": [
+     "TP8"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L2",
+    "owns_refs": [
+     "L2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R39",
+    "owns_refs": [
+     "R39"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "TP2",
+    "owns_refs": [
+     "TP2"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "TP1",
+    "owns_refs": [
+     "TP1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L1",
+    "owns_refs": [
+     "L1"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C28",
+    "owns_refs": [
+     "C28"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "C29",
+    "owns_refs": [
+     "C29"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R72",
+    "owns_refs": [
+     "C46",
+     "C47",
+     "C48",
+     "R73",
+     "U6"
+    ],
+    "owns_nets": [
+     "Net-(U6-EN)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R72",
+    "owns_refs": [
+     "C26",
+     "C27",
+     "TP7"
+    ],
+    "owns_nets": [
+     "SYS"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U6",
+    "owns_refs": [
+     "R42"
+    ],
+    "owns_nets": [
+     "Net-(U6-MODE/S-CONF)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U6",
+    "owns_refs": [
+     "C49"
+    ],
+    "owns_nets": [
+     "Net-(U6-SS/TR)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L2",
+    "owns_refs": [
+     "C42",
+     "C43",
+     "C44",
+     "C45",
+     "R39",
+     "U6"
+    ],
+    "owns_nets": [
+     "+5VBAT"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "R39",
+    "owns_refs": [
+     "R40",
+     "TP2",
+     "U6"
+    ],
+    "owns_nets": [
+     "VSET"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "U6",
+    "owns_refs": [
+     "TP1"
+    ],
+    "owns_nets": [
+     "Net-(U6-PG)"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L1",
+    "owns_refs": [
+     "C28"
+    ],
+    "owns_nets": [
+     "SW1"
+    ]
+   },
+   {
+    "template": "user_pose",
+    "anchor_ref": "L1",
+    "owns_refs": [
+     "C29"
+    ],
+    "owns_nets": [
+     "SW2"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ }
+}

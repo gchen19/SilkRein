@@ -1,0 +1,34 @@
+#1870 -- byte-identity of the PRODUCTION/SELECTOR lens, which this PR must NOT move.
+
+The 101 #1781 sheets (emitted at their recorded combos, NOT re-emitted here)
+were re-scored three times with score_schematic(sheet, spec=spec) -- the bare
+production default, i.e. detect_wire_through_caption OFF, the frame the lever
+selector, refine_region's accept gate and the corpus floors (shipped_lex)
+measure on:
+
+  A  origin/main @ d053bdbe
+  B  this branch BEFORE the eyeball kwarg edit (= A + the cherry-picked #1802
+     detector fix 04e5d79a)
+  C  this branch AFTER the eyeball kwarg edit
+
+Digest = sha256 over the WHOLE violation list (tier, kind, sorted item uuids,
+area to 1e-6, location to 1e-6, description), sorted -- so it moves if any
+scored verdict moves, not merely if the lex tuple does.
+Script: design/data/sch_gd_1870/scripts/census_1870.py
+
+A -> B (the cherry-picked #1802 fix): 101/101 byte-identical, 0 moved []
+B -> C (this PR's own change):        101/101 byte-identical, 0 moved []
+A -> C (origin/main to tip):          101/101 byte-identical, 0 moved []
+
+corpus default-lens lex sum, all three: A=[6, 44, 477, 513] B=[6, 44, 477, 513] C=[6, 44, 477, 513]
+
+This is the expected result and the reason the change is safe: the caption
+ruler is added to two EYEBALL kwarg dicts only --
+schematic_inspect.EYEBALL_SCORE_KWARGS and corpus_render.diagnose's call --
+and score_schematic's own default for detect_wire_through_caption stays False.
+Flipping it in the production lens is explicitly OUT OF SCOPE (#1781):
+label_over_annotation is ratcheted at zero in
+verification/legibility_floor.LEGIBILITY_KINDS at tier 'hard', so the 4 HARDs
+the honest ruler reports would fail the floor on 4 fixtures the same instant
+and the selector would start avoiding them -- moving lever picks, which only
+the @slow registry combo-lock tier can see.

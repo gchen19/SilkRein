@@ -1,0 +1,225 @@
+{
+ "id": "usb_hs_si",
+ "tree": "<home>/SilkRoute/kicad_mcp/kicad_mcp",
+ "rev": "595bf0755",
+ "builds": [
+  {
+   "n": 0,
+   "eval_s": 45.7,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "parts": 20,
+   "pins": 104,
+   "uptime_before": "18:11:15 up 21 days,  7:21,  4 users,  load average: 18.73, 19.71, 25.80",
+   "wall_s": 98.51,
+   "cpu_s": 98.16,
+   "uptime_after": "18:12:53 up 21 days,  7:23,  4 users,  load average: 19.33, 19.72, 25.19",
+   "ok": true,
+   "pipeline_runs": 1,
+   "lever_selection": {
+    "ran": false,
+    "reason": "pin_gate",
+    "parts": 20,
+    "max_parts": 30,
+    "pins": 104,
+    "max_pins": 100,
+    "combo": null
+   },
+   "sub_sheets": [],
+   "warnings": [
+    "lever selection skipped (pin_gate): 104 connected pins > 100, so the schematic is one unselected pass; pass lever_budget_seconds to sweep a bounded number of candidates anyway (#2573)"
+   ],
+   "passes": [
+    {
+     "kind": "pass",
+     "parts": 20,
+     "pins": 104,
+     "combo": [
+      "_ship_member_body_repair"
+     ],
+     "wall_s": 77.359,
+     "cpu_s": 77.22,
+     "load": 19.4560546875
+    }
+   ],
+   "sch_sha": "ccdeb9d3a2f22beb"
+  },
+  {
+   "n": 1,
+   "eval_s": 47.4,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "parts": 20,
+   "pins": 104,
+   "uptime_before": "18:12:53 up 21 days,  7:23,  4 users,  load average: 19.33, 19.72, 25.19",
+   "wall_s": 113.76,
+   "cpu_s": 113.6,
+   "uptime_after": "18:14:47 up 21 days,  7:25,  4 users,  load average: 20.40, 20.06, 24.67",
+   "ok": true,
+   "pipeline_runs": 1,
+   "lever_selection": {
+    "ran": false,
+    "reason": "pin_gate",
+    "parts": 20,
+    "max_parts": 30,
+    "pins": 104,
+    "max_pins": 100,
+    "combo": null
+   },
+   "sub_sheets": [],
+   "warnings": [
+    "lever selection skipped (pin_gate): 104 connected pins > 100, so the schematic is one unselected pass; pass lever_budget_seconds to sweep a bounded number of candidates anyway (#2573)"
+   ],
+   "passes": [
+    {
+     "kind": "pass",
+     "parts": 20,
+     "pins": 104,
+     "combo": [
+      "_ship_member_body_repair"
+     ],
+     "wall_s": 88.003,
+     "cpu_s": 87.89,
+     "load": 20.45654296875
+    }
+   ],
+   "sch_sha": "ccdeb9d3a2f22beb"
+  },
+  {
+   "n": 2,
+   "eval_s": 44.2,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true
+   },
+   "parts": 20,
+   "pins": 104,
+   "uptime_before": "18:14:47 up 21 days,  7:25,  4 users,  load average: 20.40, 20.06, 24.67",
+   "wall_s": 116.36,
+   "cpu_s": 116.29,
+   "uptime_after": "18:16:44 up 21 days,  7:27,  4 users,  load average: 19.84, 19.98, 24.10",
+   "ok": true,
+   "pipeline_runs": 1,
+   "lever_selection": {
+    "ran": false,
+    "reason": "pin_gate",
+    "parts": 20,
+    "max_parts": 30,
+    "pins": 104,
+    "max_pins": 100,
+    "combo": null
+   },
+   "sub_sheets": [],
+   "warnings": [
+    "lever selection skipped (pin_gate): 104 connected pins > 100, so the schematic is one unselected pass; pass lever_budget_seconds to sweep a bounded number of candidates anyway (#2573)"
+   ],
+   "passes": [
+    {
+     "kind": "pass",
+     "parts": 20,
+     "pins": 104,
+     "combo": [
+      "_ship_member_body_repair"
+     ],
+     "wall_s": 90.191,
+     "cpu_s": 90.17,
+     "load": 20.064453125
+    }
+   ],
+   "sch_sha": "86ec48b5a1d1b899"
+  },
+  {
+   "n": 3,
+   "eval_s": 484.2,
+   "kwargs": {
+    "project_name": "usb_hs",
+    "place_board": false,
+    "generate_pours": true,
+    "pour_power_planes": true,
+    "lever_budget_seconds": 120
+   },
+   "parts": 21,
+   "pins": 106,
+   "uptime_before": "18:16:44 up 21 days,  7:27,  4 users,  load average: 19.84, 19.98, 24.10",
+   "wall_s": 227.87,
+   "cpu_s": 227.77,
+   "uptime_after": "18:20:31 up 21 days,  7:31,  4 users,  load average: 16.15, 18.28, 22.56",
+   "ok": true,
+   "pipeline_runs": 3,
+   "lever_selection": {
+    "ran": false,
+    "reason": "budget_too_small",
+    "parts": 21,
+    "max_parts": 30,
+    "combo": {},
+    "budget_seconds": 120.0,
+    "search_seconds": 66.8,
+    "est_pass_seconds": 66.6,
+    "est_pass_source": "measured",
+    "pin_model_pass_seconds": 52.1,
+    "baseline_pass_seconds": 66.6,
+    "candidates_afforded": 1,
+    "candidates_run": 1,
+    "candidates_run_combos": [
+     "{}"
+    ],
+    "stop_reason": "budget_too_small",
+    "stop_detail": "Search not run. The plain build took 67 s, and one candidate more is estimated at 67 s, which does not fit the 120 s budget. The plain build was emitted; a budget of about 134 s buys the first candidate.",
+    "budget_exhausted": true,
+    "candidates_tried": 1,
+    "candidates_available": 1,
+    "budget_units_spent": 1,
+    "candidates_skipped_cost": 4,
+    "est_orient_pass_seconds": 3131.8,
+    "rescue_builds_used": 0,
+    "rescue_truncated": true
+   },
+   "sub_sheets": [],
+   "warnings": [
+    "lever_budget_seconds=120: Search not run. The plain build took 67 s, and one candidate more is estimated at 67 s, which does not fit the 120 s budget. The plain build was emitted; a budget of about 134 s buys the first candidate."
+   ],
+   "passes": [
+    {
+     "kind": "candidate",
+     "parts": 21,
+     "pins": 106,
+     "combo": [],
+     "wall_s": 66.634,
+     "cpu_s": 66.54,
+     "load": 19.2666015625
+    },
+    {
+     "kind": "pass",
+     "parts": 21,
+     "pins": 106,
+     "combo": [],
+     "wall_s": 61.709,
+     "cpu_s": 61.71,
+     "load": 17.423828125
+    },
+    {
+     "kind": "pass",
+     "parts": 21,
+     "pins": 106,
+     "combo": [
+      "_ship_member_body_repair"
+     ],
+     "wall_s": 63.403,
+     "cpu_s": 63.4,
+     "load": 16.681640625
+    }
+   ],
+   "sch_sha": "59cba6052f15afc7"
+  }
+ ]
+}

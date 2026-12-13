@@ -1,0 +1,344 @@
+{
+ "ok": true,
+ "engine": null,
+ "schematic": false,
+ "isolation_ok": true,
+ "isolation": {
+  "checked": false,
+  "ok": true,
+  "strict": true,
+  "standard": "iec60601-1",
+  "topology": {
+   "checked": false,
+   "ok": true,
+   "reason": "no isolation domains declared in the spec"
+  },
+  "derived": null,
+  "emitted": {
+   "verified": false,
+   "reason": "no isolation domains declared in the spec"
+  }
+ },
+ "out_dir": "probes/p3_board_only",
+ "sheet_uuid": "fd8b1f7d-34df-5b58-9bf8-b9180b1a95ab",
+ "files": {
+  "pro": "probes/p3_board_only/rs485_node.kicad_pro",
+  "sch": null,
+  "pcb": "probes/p3_board_only/rs485_node.kicad_pcb",
+  "lock": null,
+  "dru": null
+ },
+ "part_count": 45,
+ "net_count": 30,
+ "layout_recipes": {},
+ "silk_pin_labels": 0,
+ "auto_split": {
+  "applied": false,
+  "skipped_reason": "auto_split=False",
+  "split_report": {
+   "_flat": [
+    "sheet_p1",
+    "sheet_p2",
+    "sheet_p3",
+    "sheet_p4"
+   ]
+  },
+  "warnings": [
+   "auto-split skipped (auto_split=False) but sheet '_flat' overflows its paper budget \u2014 the shelf-pack fit test would split it into ['sheet_p1', 'sheet_p2', 'sheet_p3', 'sheet_p4']; emitting on the author's sheet anyway (expect a dense sheet; the paper-size chooser may escalate where the placement path supports cluster-dim-aware paper)."
+  ]
+ },
+ "netlist_partition": {
+  "checked": false,
+  "reason": "schematic=False \u2014 no schematic was emitted, so there was no netlist to compare with the spec",
+  "names_checked": false,
+  "names_reason": "no schematic beside the board"
+ },
+ "warnings": [
+  "pin/pad mismatch on U3: Regulator_Linear:NCP1117-5.0_SOT223 has 3 pins but footprint Package_TO_SOT_SMD:SOT-223-3_TabPin2 has 4 pads (more pads than pins)",
+  "pin/pad mismatch on SW1: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads than pins)",
+  "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen room)"
+ ],
+ "placement": {
+  "clusters": {},
+  "cluster_order": [],
+  "connectors": [],
+  "decouplers_snapped": [],
+  "decouples_inferred": {},
+  "orphans_pulled_to_ic": [],
+  "relative_anchors_placed": [],
+  "relative_anchors": {},
+  "locked_anchors": {
+   "C1": [
+    25.2,
+    35.6
+   ],
+   "C10": [
+    38.5,
+    6.0
+   ],
+   "C11": [
+    46.4,
+    5.05
+   ],
+   "C12": [
+    39.8,
+    20.2
+   ],
+   "C13": [
+    59.3,
+    25.6
+   ],
+   "C14": [
+    59.3,
+    29.9
+   ],
+   "C2": [
+    30.8,
+    35.6
+   ],
+   "C3": [
+    31.5,
+    26.0
+   ],
+   "C4": [
+    29.1,
+    27.8
+   ],
+   "C5": [
+    44.6,
+    30.8
+   ],
+   "C6": [
+    44.6,
+    26.9
+   ],
+   "C7": [
+    21.0,
+    24.5
+   ],
+   "C8": [
+    20.5,
+    6.8
+   ],
+   "C9": [
+    35.5,
+    5.0
+   ],
+   "D1": [
+    13.6,
+    6.3
+   ],
+   "D2": [
+    12.0,
+    15.08
+   ],
+   "D3": [
+    12.0,
+    17.62
+   ],
+   "D4": [
+    54.3,
+    5.05
+   ],
+   "D5": [
+    37.5,
+    38.6
+   ],
+   "D6": [
+    30.9,
+    16.5
+   ],
+   "J1": [
+    4.2,
+    10.0
+   ],
+   "J2": [
+    44.0,
+    38.2
+   ],
+   "J3": [
+    67.3,
+    4.5
+   ],
+   "J4": [
+    67.3,
+    24.0
+   ],
+   "L1": [
+    47.2,
+    30.3
+   ],
+   "R1": [
+    36.0,
+    20.2
+   ],
+   "R10": [
+    27.0,
+    16.5
+   ],
+   "R11": [
+    27.0,
+    19.365
+   ],
+   "R12": [
+    62.3,
+    26.54
+   ],
+   "R13": [
+    62.3,
+    29.08
+   ],
+   "R14": [
+    27.0,
+    22.2
+   ],
+   "R2": [
+    62.3,
+    7.04
+   ],
+   "R3": [
+    62.3,
+    9.58
+   ],
+   "R4": [
+    62.3,
+    12.12
+   ],
+   "R5": [
+    15.4,
+    16.35
+   ],
+   "R6": [
+    15.4,
+    12.8
+   ],
+   "R7": [
+    15.4,
+    20.2
+   ],
+   "R8": [
+    50.4,
+    5.05
+   ],
+   "R9": [
+    37.5,
+    35.0
+   ],
+   "SW1": [
+    38.0,
+    15.0
+   ],
+   "U1": [
+    38.0,
+    27.0
+   ],
+   "U2": [
+    21.0,
+    20.0
+   ],
+   "U3": [
+    28.5,
+    6.0
+   ],
+   "U4": [
+    42.0,
+    6.0
+   ],
+   "Y1": [
+    28.0,
+    32.2
+   ]
+  },
+  "soft_anchors": {},
+  "regions": {},
+  "routing_channel_mm": 0.25,
+  "global_place": {
+   "enabled": false
+  },
+  "refine": {
+   "enabled": false
+  },
+  "outline_bbox": [
+   0.0,
+   0.0,
+   70.0,
+   46.0
+  ],
+  "pad_short_notes": [],
+  "cluster_clearance_notes": [],
+  "between_pins_notes": [],
+  "board_score": {
+   "summary": {
+    "constraint_violations": 0,
+    "courtyard_overlaps": 0,
+    "off_board_parts": 0,
+    "keepout_violations": 0,
+    "total": 0,
+    "hpwl": 269.8467
+   },
+   "lex_tuple": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "violations": {
+    "constraint_violations": [],
+    "courtyard_overlaps": [],
+    "off_board_parts": [],
+    "keepout_violations": []
+   }
+  },
+  "hpwl": {
+   "before": null,
+   "after": 269.847
+  },
+  "legal": true,
+  "courtyard_overlaps": 0,
+  "off_board_parts": 0,
+  "locked_overlaps": {
+   "total": 0,
+   "collisions": 0,
+   "spacing_only": 0,
+   "unjudged": 0
+  },
+  "movable_overlaps": {
+   "total": 0,
+   "collisions": 0,
+   "spacing_only": 0,
+   "unjudged": 0
+  },
+  "locked_collisions": [],
+  "locked_off_board": {
+   "total": 0,
+   "pads_off_board": 0,
+   "pads_over_edge": 0,
+   "courtyard_only": 0
+  },
+  "locked_off_board_parts": []
+ },
+ "outline_fit": {
+  "checked": true,
+  "ok": true,
+  "severity": null,
+  "outline_mm": [
+   0.0,
+   0.0,
+   70.0,
+   46.0
+  ],
+  "pads_off_board": 0,
+  "pads_over_edge": 0,
+  "refs_pads_off_board": [],
+  "refs_pads_over_edge": [],
+  "refs_courtyard_over_edge": [],
+  "parts": []
+ },
+ "outline_ok": true,
+ "schematic_sync": {
+  "synced": true,
+  "source": "spec",
+  "fields_added": 49,
+  "pads_named": 9
+ }
+}

@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "Layouts are otherwise identical, but LEFT clearly completes the vertical B.Cu link through the via column near the ADC (x\u2248775), whereas RIGHT's corresponding via column lacks a visible bottom-layer trace, suggesting an incomplete/ambiguous connection.",
+ "b1_pair_02": "RIGHT has a solid ground pour, orderly fanout from the RP2040 to edge headers, decoupling and crystal grouped at the IC, edge-mounted USB/SWD and readable silkscreen; LEFT is more compact with a shorter USB path but is cluttered with overlapping silkscreen, long crisscrossing fanout and no clear ground return, making it harder to verify and build cleanly.",
+ "b1_pair_03": "RIGHT is far more compact with the filter/protection parts clustered symmetrically around U1, regulator caps and decoupling tight to their ICs, and some 45\u00b0 routing; LEFT is oversized with long orthogonal peripheral loops, scattered parts and the regulator stranded at the bottom.",
+ "b1_pair_04": "Both layouts appear identical in placement, routing, and copper on all layers with no discernible differences."
+}

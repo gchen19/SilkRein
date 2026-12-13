@@ -1,0 +1,7 @@
+# SR-2229 round 6 judging (2026-10-24)
+
+Pair sets (`pairs/<root>/`): `key.json` is the sealed side key written by `compose_pairs.py` (seeds 2229–2232, 4 pixel-identical controls per set); `batch1/manifest.json` lists the composed pair images. The composed PNGs are not committed — regenerate with `judge_pipeline.sh render compose` from `runs_r6/`, `runs_r5/` and the A projects; sides are seeded so the key matches. Every PCB image on both sides was produced by `harness/evaluate.py` at 7a0f41dd or later, i.e. with the SR-2146 translucent-pour composite (`pcb_render_pour_alpha` 0.35 in every `_eval/summary.json`; track visibility 0.96–1.00 on every board).
+
+Ballots (`ballots/<root>/{std,mir}/batch1/`): `judge_api.py` output, STD = `j1=claude-opus-5-5,j2_mirrored=claude-sonnet-5-5,j3=claude-fable-5-1`, MIR = the other orientation per judge; effort high; `api_run.json` carries per-ballot tokens and USD and the prompt hashes (`prompts/judge_pcb.md` with amendment 2, SR-2145).
+
+`analysis.md` is the verbatim output of `judge_pipeline.sh report` (judge_report.py per root, then `harness/analyze_r6.py`). `arms_r6.json` / `forfeits.json` are the analysis inputs (the paths point at the session scratchpad where the 27 graded arm copies lived; the arms themselves are `runs_r6/`, `runs_r5/`, `runs/<c>/A`, `runs_r3/<c>/A_<model>` and `runs_r3/daq_node/A`); `judge.log` is the API run log; `grade_all.sh` regraded the 27 arms with `harness/evaluate.py`; `run.log` is the coordinator's timeline (wave launches, arm reports, box load).

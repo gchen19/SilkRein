@@ -1,0 +1,781 @@
+{
+ "fixture": "bga100_stm32f103",
+ "build_kw": {
+  "generate_pours": true,
+  "pour_power_planes": true,
+  "pour_thermal": false
+ },
+ "build_wall_s": 749.2,
+ "ok": true,
+ "error": null,
+ "warnings": [
+  "pin/pad mismatch on J1: Connector:USB_C_Receptacle_USB2.0_16P has 17 pins but footprint Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal has 20 pads (more pads than pins)",
+  "pin/pad mismatch on U2: Regulator_Linear:AMS1117-3.3 has 3 pins but footprint Package_TO_SOT_SMD:SOT-223-3_TabPin2 has 4 pads (more pads than pins)",
+  "pin/pad mismatch on SW1: Switch:SW_Push has 2 pins but footprint Button_Switch_SMD:SW_SPST_TL3342 has 4 pads (more pads than pins)",
+  "32 part(s) had no usable board position and would have been emitted STACKED on one point \u2014 a board of shorts: U1, C1, C2, C3, C4, C5, C6, C7, L1, C8, C9, J1, U3, U2, C10, C11, R1, R2, R3, R4, R5, J2, C12, Y1, \u2026 (+8 more). place_board was not set; the board placer was run for them. Pass place_board=True to make this explicit, give every part at_mm / pcb_at_mm to pin the layout yourself, or pass place_board=False to emit the raw coordinates as they are.",
+  "placement density not specified; using compact \u2014 set placement_prefs.density ('compact' or 'spaced') to choose (compact = smallest board; spaced = silkscreen room)",
+  "net class 'DiffPair_USB' was below the fab floor (fab profile jlcpcb_4layer) and was clamped: via_drill 0.2 -> 0.3 mm (min via drill / through hole); via_diameter 0.45 -> 0.56 mm (min annular ring)"
+ ],
+ "netlist_partition": {
+  "checked": true,
+  "ok": true,
+  "spec_nets": 29,
+  "merged": [],
+  "split": [],
+  "unverified_pins": 0,
+  "names_checked": true,
+  "renamed": [],
+  "pins_compared": 197,
+  "pins_without_pad": 0,
+  "pads_without_pin": 0
+ },
+ "placement": {
+  "clusters": {
+   "misc": [
+    "U1",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "L1",
+    "C8",
+    "C9",
+    "U3",
+    "U2",
+    "C10",
+    "C11",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "C12",
+    "Y1",
+    "C13",
+    "C14",
+    "R6",
+    "R7",
+    "SW1",
+    "D1",
+    "R8"
+   ]
+  },
+  "cluster_order": [
+   "misc"
+  ],
+  "connectors": [
+   "J1",
+   "J2",
+   "J3"
+  ],
+  "decouplers_snapped": [
+   "C1",
+   "C2",
+   "C3",
+   "C4",
+   "C5",
+   "C6",
+   "C8",
+   "C9",
+   "C12",
+   "C13",
+   "C14"
+  ],
+  "decouples_inferred": {
+   "C12": "U1.E1",
+   "C13": "U1.C1",
+   "C14": "U1.D1",
+   "C8": "U1.K1",
+   "C9": "U1.K1"
+  },
+  "orphans_pulled_to_ic": [],
+  "relative_anchors_placed": [],
+  "relative_anchors": {},
+  "locked_anchors": {},
+  "soft_anchors": {},
+  "regions": {},
+  "routing_channel_mm": 0.25,
+  "global_place": {
+   "enabled": false
+  },
+  "refine": {
+   "enabled": false
+  },
+  "outline_bbox": [
+   0.405,
+   -2.275,
+   43.255,
+   66.985
+  ],
+  "pad_short_notes": [],
+  "cluster_clearance_notes": [],
+  "between_pins_notes": [],
+  "board_score": {
+   "summary": {
+    "constraint_violations": 0,
+    "courtyard_overlaps": 0,
+    "off_board_parts": 0,
+    "keepout_violations": 0,
+    "total": 0,
+    "hpwl": 1152.2121
+   },
+   "lex_tuple": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "violations": {
+    "constraint_violations": [],
+    "courtyard_overlaps": [],
+    "off_board_parts": [],
+    "keepout_violations": []
+   }
+  },
+  "hpwl": {
+   "before": null,
+   "after": 1152.212
+  },
+  "legal": true,
+  "courtyard_overlaps": 0,
+  "off_board_parts": 0,
+  "locked_overlaps": {
+   "total": 0,
+   "collisions": 0,
+   "spacing_only": 0,
+   "unjudged": 0
+  },
+  "movable_overlaps": {
+   "total": 0,
+   "collisions": 0,
+   "spacing_only": 0,
+   "unjudged": 0
+  },
+  "locked_collisions": [],
+  "locked_off_board": {
+   "total": 0,
+   "pads_off_board": 0,
+   "pads_over_edge": 0,
+   "courtyard_only": 0
+  },
+  "locked_off_board_parts": [],
+  "auto_placed": {
+   "reason": "stacked_default_position",
+   "stacked_refs": [
+    "U1",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "L1",
+    "C8",
+    "C9",
+    "J1",
+    "U3",
+    "U2",
+    "C10",
+    "C11",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "J2",
+    "C12",
+    "Y1",
+    "C13",
+    "C14",
+    "R6",
+    "R7",
+    "SW1",
+    "D1",
+    "R8",
+    "J3"
+   ],
+   "held_refs": [],
+   "mode": "full",
+   "residual_stacked_refs": []
+  }
+ },
+ "netclass_fab_clamps": [
+  {
+   "netclass": "DiffPair_USB",
+   "field": "via_drill",
+   "requested": 0.2,
+   "floor": 0.3,
+   "clamped_to": 0.3,
+   "clamped": true,
+   "rule": "min via drill / through hole",
+   "source": "fab profile jlcpcb_4layer"
+  },
+  {
+   "netclass": "DiffPair_USB",
+   "field": "via_diameter",
+   "requested": 0.45,
+   "floor": 0.56,
+   "clamped_to": 0.56,
+   "clamped": true,
+   "rule": "min annular ring",
+   "source": "fab profile jlcpcb_4layer"
+  }
+ ],
+ "auto_split": {
+  "applied": true,
+  "skipped_reason": null,
+  "split_report": {
+   "_flat": [
+    "_flat"
+   ]
+  },
+  "pages": [
+   {
+    "sheet": "_flat",
+    "from": "_flat",
+    "part_count": 32,
+    "refs": [
+     "C1",
+     "C10",
+     "C11",
+     "C12",
+     "C13",
+     "C14",
+     "C2",
+     "C3",
+     "C4",
+     "C5",
+     "C6",
+     "C7",
+     "C8",
+     "C9",
+     "D1",
+     "J1",
+     "J2",
+     "J3",
+     "L1",
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5",
+     "R6",
+     "R7",
+     "R8",
+     "SW1",
+     "U1",
+     "U2",
+     "U3",
+     "Y1"
+    ]
+   }
+  ],
+  "warnings": []
+ },
+ "erc": {
+  "errors": 0,
+  "warnings": 0,
+  "by_type": {}
+ },
+ "drc_unrouted": {
+  "unconnected": 97,
+  "drc_errors": 0,
+  "drc_errors_by_type": {},
+  "drc_warnings_by_type": {
+   "silk_overlap": 4
+  },
+  "vias": 0,
+  "track_mm": 0
+ },
+ "balls_unrouted": {
+  "ref": "U1",
+  "lattice": [
+   10,
+   10
+  ],
+  "balls_total": 100,
+  "balls_with_net": 35,
+  "outer_two_rings": {
+   "balls": 23,
+   "escaped": 0,
+   "via_in_pad": 0,
+   "open": 23
+  },
+  "interior": {
+   "balls": 12,
+   "escaped": 0,
+   "via_in_pad": 0,
+   "open": 12
+  },
+  "by_ring": {
+   "1": {
+    "balls": 15,
+    "escaped": 0,
+    "via_in_pad": 0,
+    "open": 15
+   },
+   "2": {
+    "balls": 8,
+    "escaped": 0,
+    "via_in_pad": 0,
+    "open": 8
+   },
+   "3": {
+    "balls": 2,
+    "escaped": 0,
+    "via_in_pad": 0,
+    "open": 2
+   },
+   "4": {
+    "balls": 6,
+    "escaped": 0,
+    "via_in_pad": 0,
+    "open": 6
+   },
+   "5": {
+    "balls": 4,
+    "escaped": 0,
+    "via_in_pad": 0,
+    "open": 4
+   }
+  },
+  "vias_total": 0,
+  "vias_where": {},
+  "via_sizes": {},
+  "not_escaped": [
+   "A10[SWDIO]r1",
+   "A2[LED]r1",
+   "A9[SWCLK]r1",
+   "B10[USB_DP]r1",
+   "B2[+3V3]r2",
+   "C10[USB_DM]r1",
+   "C1[OSC_IN]r1",
+   "C2[GND]r2",
+   "C9[PA9]r2",
+   "D10[PA10]r1",
+   "D1[OSC_OUT]r1",
+   "D2[+3V3]r2",
+   "D5[BOOT0]r4",
+   "E1[NRST]r1",
+   "E4[GND]r4",
+   "E5[GND]r5",
+   "E6[GND]r5",
+   "E7[GND]r4",
+   "F4[+3V3]r4",
+   "F5[+3V3]r5",
+   "F6[+3V3]r5",
+   "F7[+3V3]r4",
+   "G1[GND]r1",
+   "G2[PA0]r2",
+   "G3[PA4]r3",
+   "G5[BOOT1]r4",
+   "H1[GND]r1",
+   "H2[PA1]r2",
+   "H3[PA5]r3",
+   "J1[VDDA]r1",
+   "J2[PA2]r2",
+   "J3[PA6]r2",
+   "K1[VDDA]r1",
+   "K2[PA3]r1",
+   "K3[PA7]r1"
+  ],
+  "open_pads": [
+   "A10[SWDIO]r1",
+   "A2[LED]r1",
+   "A9[SWCLK]r1",
+   "B10[USB_DP]r1",
+   "B2[+3V3]r2",
+   "C10[USB_DM]r1",
+   "C1[OSC_IN]r1",
+   "C2[GND]r2",
+   "C9[PA9]r2",
+   "D10[PA10]r1",
+   "D1[OSC_OUT]r1",
+   "D2[+3V3]r2",
+   "D5[BOOT0]r4",
+   "E1[NRST]r1",
+   "E4[GND]r4",
+   "E5[GND]r5",
+   "E6[GND]r5",
+   "E7[GND]r4",
+   "F4[+3V3]r4",
+   "F5[+3V3]r5",
+   "F6[+3V3]r5",
+   "F7[+3V3]r4",
+   "G1[GND]r1",
+   "G2[PA0]r2",
+   "G3[PA4]r3",
+   "G5[BOOT1]r4",
+   "H1[GND]r1",
+   "H2[PA1]r2",
+   "H3[PA5]r3",
+   "J1[VDDA]r1",
+   "J2[PA2]r2",
+   "J3[PA6]r2",
+   "K1[VDDA]r1",
+   "K2[PA3]r1",
+   "K3[PA7]r1"
+  ]
+ },
+ "schematic_pages": [
+  "<repo>/kicad_mcp/renders/schematic/2026-11-09/2549-bga100_stm32f103/bga100_stm32f103.png"
+ ],
+ "board_render": [
+  "    \"In1.Cu\": \"<repo>/kicad_mcp/renders/pcb/2026-11-09/2549-bga100_stm32f103-placed/bga100_stm32f103_In1_Cu.png\",",
+  "    \"In2.Cu\": \"<repo>/kicad_mcp/renders/pcb/2026-11-09/2549-bga100_stm32f103-placed/bga100_stm32f103_In2_Cu.png\",",
+  "    \"B.Cu\": \"<repo>/kicad_mcp/renders/pcb/2026-11-09/2549-bga100_stm32f103-placed/bga100_stm32f103_B_Cu.png\"",
+  "  }",
+  "}",
+  "index: <repo>/kicad_mcp/renders/pcb/2026-11-09/2549-bga100_stm32f103-placed/INDEX.md"
+ ],
+ "check_placement": {
+  "ok": true,
+  "pcb": "<work>/bga100_stm32f103/build/bga100_stm32f103.kicad_pcb",
+  "legal": true,
+  "errors": 0,
+  "warnings": 1,
+  "counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "drc_errors": 0
+  },
+  "parts": 32,
+  "pads": 205,
+  "outline_mm": [
+   122.728,
+   67.18,
+   174.273,
+   142.82
+  ],
+  "courtyard_overlaps": [],
+  "pad_conflicts": [],
+  "outside_outline": [],
+  "outline_box": "catalog",
+  "pth_in_courtyard": [],
+  "drc": {
+   "ran": true,
+   "rules": "project",
+   "errors": 0,
+   "by_kind": {},
+   "listed_above": 0,
+   "items": []
+  },
+  "ratsnest": {
+   "crossings": 205,
+   "length_mm": 1103.8,
+   "excluded_nets": [
+    "+3V3",
+    "GND"
+   ],
+   "parts": 32,
+   "edges": 45,
+   "warn_above_crossings": 160,
+   "warning": true,
+   "ranking_signal": false,
+   "advisory": {
+    "name": "ratsnest_crossings_per_edge",
+    "value": 4.56,
+    "norm": {
+     "capable_typical": 0.8,
+     "capable_highest": 1.7,
+     "automatic_lowest": 3.1
+    },
+    "warn_above": 2.3,
+    "far_above_norm": true,
+    "advisory": true,
+    "calibrated_on": {
+     "placements": 48,
+     "circuits": 4,
+     "edges": [
+      63,
+      174
+     ]
+    },
+    "extrapolated": true,
+    "note": "Advisory only. Above warn_above the ratsnest is as tangled as an automatic placement nobody has reviewed: look at the floorplan before routing. It does NOT rank reasonable placements \u2014 below warn_above a lower value is not a better placement (twelve agent boards of one circuit at 0.65 to 0.86 routed to 0 to 6 open + DRC, rank correlation +0.46) \u2014 and it is not a route prediction: 5 of the 12 recorded boards that routed badly sit below it, and 2 of the 9 above it routed, on a larger outline. Do not optimise it."
+   }
+  },
+  "unchecked": []
+ },
+ "check_placement_legal": true,
+ "placement_channels": {
+  "ok": true,
+  "pcb": "<work>/bga100_stm32f103/build/bga100_stm32f103.kicad_pcb",
+  "depth_mm": 2.5,
+  "rules": {
+   "track": 0.2,
+   "clearance": 0.15,
+   "source": "project"
+  },
+  "poured_nets": [
+   "+3V3",
+   "GND"
+  ],
+  "via_room": {
+   "needs_via": 54,
+   "blocked": [
+    {
+     "pad": "U1.C2",
+     "net": "GND",
+     "at": [
+      149.748,
+      74.03
+     ]
+    }
+   ],
+   "reach_mm": 1.0,
+   "via": [
+    0.6,
+    0.3
+   ]
+  },
+  "power_pins": [
+   {
+    "pin": "U1.C2",
+    "net": "GND",
+    "enclosed": false,
+    "via_room": false
+   },
+   {
+    "pin": "U1.H1",
+    "net": "GND",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U1.J1",
+    "net": "VDDA",
+    "enclosed": true,
+    "via_room": true,
+    "nearest": "C8.1",
+    "dist_mm": 9.393
+   },
+   {
+    "pin": "U1.K1",
+    "net": "VDDA",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "C8.1",
+    "dist_mm": 8.75
+   },
+   {
+    "pin": "J1.A4",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "C10.1",
+    "dist_mm": 25.64
+   },
+   {
+    "pin": "J1.B9",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "C10.1",
+    "dist_mm": 25.64
+   },
+   {
+    "pin": "J1.A9",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "C10.1",
+    "dist_mm": 23.275
+   },
+   {
+    "pin": "J1.B4",
+    "net": "VBUS",
+    "enclosed": false,
+    "via_room": true,
+    "nearest": "C10.1",
+    "dist_mm": 23.275
+   },
+   {
+    "pin": "U3.2",
+    "net": "GND",
+    "enclosed": true,
+    "via_room": true
+   },
+   {
+    "pin": "U3.5",
+    "net": "VBUS",
+    "enclosed": true,
+    "via_room": true,
+    "nearest": "U2.3",
+    "dist_mm": 11.351
+   }
+  ],
+  "pin_order": [
+   {
+    "ic": "U1",
+    "with": "J2",
+    "shared_nets": 3,
+    "ic_pins": [
+     "A9",
+     "A10"
+    ],
+    "crossings": 3,
+    "by_rotation": {
+     "0": 3,
+     "180": 0
+    },
+    "forced": 0,
+    "crossing_nets": {
+     "NRST": 2,
+     "SWCLK": 2,
+     "SWDIO": 2
+    },
+    "detour": [
+     "NRST",
+     "SWCLK"
+    ],
+    "rotate": {
+     "ref": "J2",
+     "by_deg": 180,
+     "crossings": 0,
+     "d_length_mm": -0.298
+    }
+   },
+   {
+    "ic": "U1",
+    "with": "J3",
+    "shared_nets": 10,
+    "ic_pins": [
+     "C9",
+     "D10"
+    ],
+    "crossings": 1,
+    "by_rotation": {
+     "0": 1,
+     "180": 44
+    },
+    "forced": 1,
+    "crossing_nets": {
+     "PA3": 1,
+     "PA4": 1
+    },
+    "detour": [
+     "PA3"
+    ]
+   }
+  ],
+  "sides_of_bga": [
+   {
+    "part": "U1",
+    "side": "left",
+    "footprint_side": "left",
+    "faces": "-x",
+    "pins": [
+     "A1",
+     "K1"
+    ],
+    "signals": 10,
+    "local": 0,
+    "poured": 5,
+    "unconnected": 9,
+    "gaps_state": "clear",
+    "gaps": [],
+    "fans": [
+     {
+      "to": "J3",
+      "signals": 5,
+      "pins": [
+       "G2",
+       "J2"
+      ],
+      "in_fan": [
+       {
+        "ref": "C3",
+        "crosses": 2
+       },
+       {
+        "ref": "C8",
+        "crosses": 2
+       },
+       {
+        "ref": "C9",
+        "crosses": 2
+       },
+       {
+        "ref": "SW1",
+        "crosses": 2
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "part": "U1",
+    "side": "top",
+    "footprint_side": "top",
+    "faces": "-y",
+    "pins": [
+     "A2",
+     "A9"
+    ],
+    "signals": 2,
+    "local": 0,
+    "poured": 0,
+    "unconnected": 16,
+    "gaps_state": "clear",
+    "gaps": []
+   },
+   {
+    "part": "U1",
+    "side": "right",
+    "footprint_side": "right",
+    "faces": "+x",
+    "pins": [
+     "A10",
+     "K10"
+    ],
+    "signals": 5,
+    "local": 0,
+    "poured": 0,
+    "unconnected": 19,
+    "gaps_state": "clear",
+    "gaps": []
+   },
+   {
+    "part": "U1",
+    "side": "bottom",
+    "footprint_side": "bottom",
+    "faces": "+y",
+    "pins": [
+     "K2",
+     "K9"
+    ],
+    "signals": 3,
+    "local": 0,
+    "poured": 0,
+    "unconnected": 15,
+    "gaps_state": "clear",
+    "gaps": [],
+    "fans": [
+     {
+      "to": "J3",
+      "signals": 3,
+      "pins": [
+       "K2",
+       "K3"
+      ],
+      "in_fan": [
+       {
+        "ref": "SW1",
+        "crosses": 2
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "diagnose_routability": "{\"ok\": true, \"available\": true, \"pcb\": \"<work>/bga100_stm32f103/build/bga100_stm32f103.kicad_pcb\", \"router\": \"KRT v0.22.1\", \"summary\": {\"nets_routed\": 26, \"nets_failed\": 3, \"pads_connected\": 98, \"pads_total\": 98, \"placement_bound_nets\": 0, \"congestion_nets\": 3}, \"probe_geometry\": {\"clearance\": 0.15, \"track_width\": 0.2}, \"rules_source\": {\"clearance\": \"kicad_pro\", \"track_width\": \"kicad_pro\"}, \"routed_nets\": [\"BOOT1\", \"USB_DM\", \"BOOT0\", \"PA1\", \"PA2\", \"PA3\", \"PA5\", \"PA7\", \"OSC_OUT\", \"VDDA\", \"USB_DP\", \"SWDIO\", \"PA9\", \"PA10\", \"OSC_IN\", \"+3V3\", \"GND\", \"NRST\", \"LED\", \"SWCLK\", \"LED_A\", \"CC1\", \"CC2\", \"VBUS\", \"USB_CONN_DP\", \"USB_CONN_DM\"], \"failed\": [{\"net\": \"PA0\", \"multipoint\": false, \"failed_pads\": [{\"component\": \"U1\", \"pad\": \"G2\", \"pos_mm\": [149.7475, 77.23]}, {\"component\": \"J3\", \"pad\": \"2\", \"pos_mm\": [129.0475, 111.57]}], \"stuck_at\": [{\"side\": \"source\", \"pos_mm\": [149.75, 77.25], \"layer\": \"F.Cu\", \"component\": \"U1\", \"pad\": \"G2\", \"iterations\": 235, \"neighbors_blocked\": [0, 8], \"start_blocked\": false}], \"blockers\": [\"OSC_IN\", \"OSC_OUT\", \"PA1\", \"PA3\", \"PA5\", \"VBUS\"], \"blocking_objects\": [{\"kind\": \"track\", \"net\": \"VBUS\", \"ref\": null, \"pad\": null, \"pos_mm\": [149.75, 77.1], \"layer\": \"B.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 0.15, \"evidence\": \"committed_copper\", \"segment_mm\": [[148.1, 77.1], [150.5, 77.1]], \"same_footprint\": false}, {\"kind\": \"track\", \"net\": \"OSC_IN\", \"ref\": null, \"pad\": null, \"pos_mm\": [149.975, 77.025], \"layer\": \"In2.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 0.318, \"evidence\": \"committed_copper\", \"segment_mm\": [[148.1, 75.15], [150.35, 77.4]], \"same_footprint\": true, \"of_pin\": {\"ref\": \"U1\", \"pad\": \"C1\"}}, {\"kind\": \"via\", \"net\": \"PA1\", \"ref\": null, \"pad\": null, \"pos_mm\": [149.75, 78.05], \"layer\": \"F.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 0.8, \"evidence\": \"committed_copper\", \"same_footprint\": true, \"of_pin\": {\"ref\": \"U1\", \"pad\": \"H2\"}}, {\"kind\": \"track\", \"net\": \"OSC_OUT\", \"ref\": null, \"pad\": null, \"pos_mm\": [150.45, 76.55], \"layer\": \"In1.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 0.99, \"evidence\": \"committed_copper\", \"segment_mm\": [[151.2, 77.3], [148.75, 74.85]], \"same_footprint\": true, \"of_pin\": {\"ref\": \"U1\", \"pad\": \"D1\"}}, {\"kind\": \"via\", \"net\": \"PA5\", \"ref\": null, \"pad\": null, \"pos_mm\": [150.55, 78.05], \"layer\": \"F.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 1.131, \"evidence\": \"committed_copper\", \"same_footprint\": true, \"of_pin\": {\"ref\": \"U1\", \"pad\": \"H3\"}}, {\"kind\": \"track\", \"net\": \"PA3\", \"ref\": null, \"pad\": null, \"pos_mm\": [149.7475, 79.63], \"layer\": \"F.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 2.38, \"evidence\": \"committed_copper\", \"segment_mm\": [[149.7475, 79.63], [149.75, 79.65]], \"same_footprint\": true, \"of_pin\": {\"ref\": \"U1\", \"pad\": \"K2\"}}], \"blocker_kind\": \"congestion\", \"krt_verdict\": \"boxed_in_static\", \"placement_bound\": false, \"placement_bound_reason\": \"the only copper KRT named in the way is the probe's own (OSC_IN, OSC_OUT, PA1, PA3, PA5, VBUS) - a routing-order effect, not a placement fact\", \"boxed_by\": \"probe_tracks\", \"stable\": null, \"hint\": \"search exhausted after only 5235 iterations with no rippable blockers - the start/target pads are boxed in by static obstacles (neighboring pads + clearance), not by congestion. For fine-pitch parts try a finer grid and/or smaller clearance/track, e.g. --grid-step 0.025 scoped to just the failing nets via --nets (board-global it is ~6M cells/layer and may exhaust memory) --clearance 0.15 --track-width 0.15 (current: grid 0.05, clearance 0.15, track 0.2 mm)\"}, {\"net\": \"PA6\", \"multipoint\": false, \"failed_pads\": [{\"component\": \"U1\", \"pad\": \"J3\", \"pos_mm\": [150.5475, 78.83]}, {\"component\": \"J3\", \"pad\": \"8\", \"pos_mm\": [129.0475, 126.81]}], \"stuck_at\": [{\"side\": \"source\", \"pos_mm\": [150.55, 78.85], \"layer\": \"F.Cu\", \"component\": \"U1\", \"pad\": \"J3\", \"iterations\": 199, \"neighbors_blocked\": [0, 8], \"start_blocked\": false}], \"blockers\": [\"OSC_IN\", \"OSC_OUT\", \"PA2\", \"PA5\", \"PA7\", \"USB_CONN_DP\"], \"blocking_objects\": [{\"kind\": \"track\", \"net\": \"PA5\", \"ref\": null, \"pad\": null, \"pos_mm\": [150.35, 78.85], \"layer\": \"In1.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 0.2, \"evidence\": \"committed_copper\", \"segment_mm\": [[150.35, 78.25], [150.35, 79.15]], \"same_footprint\": true, \"of_pin\": {\"ref\": \"U1\", \"pad\": \"H3\"}}, {\"kind\": \"track\", \"net\": \"USB_CONN_DP\", \"ref\": null, \"pad\": null, \"pos_mm\": [150.55, 79.45], \"layer\": \"In2.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 0.6, \"evidence\": \"committed_copper\", \"segment_mm\": [[147.9, 79.45], [151.8, 79.45]], \"same_footprint\": false}, {\"kind\": \"track\", \"net\": \"OSC_OUT\", \"ref\": null, \"pad\": null, \"pos_mm\": [151.2, 78.85], \"layer\": \"In1.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 0.65, \"evidence\": \"committed_copper\", \"segment_mm\": [[151.2, 82.0], [151.2, 77.3]], \"same_footprint\": true, \"of_pin\": {\"ref\": \"U1\", \"pad\": \"D1\"}}, {\"kind\": \"track\", \"net\": \"PA7\", \"ref\": null, \"pad\": null, \"pos_mm\": [150.5475, 79.63], \"layer\": \"F.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 0.78, \"evidence\": \"committed_copper\", \"segment_mm\": [[150.5475, 79.63], [150.55, 79.65]], \"same_footprint\": true, \"of_pin\": {\"ref\": \"U1\", \"pad\": \"K3\"}}, {\"kind\": \"track\", \"net\": \"PA2\", \"ref\": null, \"pad\": null, \"pos_mm\": [149.75, 78.85], \"layer\": \"B.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 0.8, \"evidence\": \"committed_copper\", \"segment_mm\": [[149.75, 78.85], [149.75, 95.95]], \"same_footprint\": true, \"of_pin\": {\"ref\": \"U1\", \"pad\": \"J2\"}}, {\"kind\": \"track\", \"net\": \"OSC_IN\", \"ref\": null, \"pad\": null, \"pos_mm\": [151.325, 78.075], \"layer\": \"In2.Cu\", \"origin\": \"probe_laid\", \"distance_mm\": 1.096, \"evidence\": \"committed_copper\", \"segment_mm\": [[150.65, 77.4], [156.35, 83.1]], \"same_footprint\": true, \"of_pin\": {\"ref\": \"U1\", \"pad\": \"C1\"}}], \"blocker_kind\": \"congestion\", \"krt_verdict\": \"boxed_in_static\", \"placement_bound\": false, \"placement_bound_reason\": \"the only copper KRT named in the way is the probe's own (OSC_IN, OSC_OUT, PA2, PA5, PA7, USB_CONN_DP) - a routing-order effect, not a placement fact\", \"boxed_by\": \"probe_tracks\", \"stab... (+3904 chars)",
+ "checks_wall_s": 211.3
+}

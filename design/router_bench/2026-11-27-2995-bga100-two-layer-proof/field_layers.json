@@ -1,0 +1,274 @@
+[
+ {
+  "fixture": "bga100_stm32f103",
+  "arm": "krt_a",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 2,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 1,
+   "drc_errors": 0,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 10,
+    "B.Cu": 11
+   },
+   "plane_nets_crossing_by_layer": {
+    "B.Cu": [
+     "+3V3",
+     "GND"
+    ],
+    "F.Cu": [
+     "GND"
+    ]
+   },
+   "signal_layers_used": 2,
+   "signal_layers_used_off_plane": 2,
+   "signal_on_plane_layers": {},
+   "ball_nets": 23,
+   "signal_ball_nets": 21,
+   "open_ball_nets": [
+    "PA5"
+   ],
+   "open_signal_ball_nets": [
+    "PA5"
+   ],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 100,
+   "via_layers": {
+    "F.Cu-B.Cu": 100
+   }
+  }
+ },
+ {
+  "fixture": "bga100_stm32f103",
+  "arm": "krt_a_ord1",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 2,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 1,
+   "drc_errors": 0,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 10,
+    "B.Cu": 11
+   },
+   "plane_nets_crossing_by_layer": {
+    "B.Cu": [
+     "+3V3",
+     "GND"
+    ],
+    "F.Cu": [
+     "GND"
+    ]
+   },
+   "signal_layers_used": 2,
+   "signal_layers_used_off_plane": 2,
+   "signal_on_plane_layers": {},
+   "ball_nets": 23,
+   "signal_ball_nets": 21,
+   "open_ball_nets": [
+    "PA2"
+   ],
+   "open_signal_ball_nets": [
+    "PA2"
+   ],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 99,
+   "via_layers": {
+    "F.Cu-B.Cu": 99
+   }
+  }
+ },
+ {
+  "fixture": "bga100_stm32f103",
+  "arm": "krt_a_ord4",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 2,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 1,
+   "drc_errors": 0,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 10,
+    "B.Cu": 11
+   },
+   "plane_nets_crossing_by_layer": {
+    "B.Cu": [
+     "+3V3",
+     "GND"
+    ],
+    "F.Cu": [
+     "GND"
+    ]
+   },
+   "signal_layers_used": 2,
+   "signal_layers_used_off_plane": 2,
+   "signal_on_plane_layers": {},
+   "ball_nets": 23,
+   "signal_ball_nets": 21,
+   "open_ball_nets": [],
+   "open_signal_ball_nets": [],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 102,
+   "via_layers": {
+    "F.Cu-B.Cu": 102
+   }
+  }
+ },
+ {
+  "fixture": "bga100_stm32f103",
+  "arm": "fr_on_krt_ripped",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 2,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 1,
+   "drc_errors": 7,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 10,
+    "B.Cu": 11
+   },
+   "plane_nets_crossing_by_layer": {
+    "B.Cu": [
+     "+3V3",
+     "GND"
+    ],
+    "F.Cu": [
+     "GND"
+    ]
+   },
+   "signal_layers_used": 2,
+   "signal_layers_used_off_plane": 2,
+   "signal_on_plane_layers": {},
+   "ball_nets": 23,
+   "signal_ball_nets": 21,
+   "open_ball_nets": [
+    "PA0"
+   ],
+   "open_signal_ball_nets": [
+    "PA0"
+   ],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 103,
+   "via_layers": {
+    "F.Cu-B.Cu": 103
+   }
+  }
+ },
+ {
+  "fixture": "bga100_stm32f103",
+  "arm": "hand_krt",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 2,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 1,
+   "drc_errors": 0,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 10,
+    "B.Cu": 11
+   },
+   "plane_nets_crossing_by_layer": {},
+   "signal_layers_used": 2,
+   "signal_layers_used_off_plane": 2,
+   "signal_on_plane_layers": {},
+   "ball_nets": 23,
+   "signal_ball_nets": 21,
+   "open_ball_nets": [],
+   "open_signal_ball_nets": [],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 99,
+   "via_layers": {
+    "F.Cu-B.Cu": 99
+   }
+  }
+ },
+ {
+  "fixture": "bga100_stm32f103",
+  "arm": "hand_led9",
+  "estimate": {
+   "estimate": "formed",
+   "signal_layers_needed": 2,
+   "signal_layers_needed_for_the_rest": null,
+   "signal_layers_available": 2,
+   "plane_layers": [
+    "In1.Cu",
+    "In2.Cu"
+   ],
+   "fits": true,
+   "reason": null
+  },
+  "routed": {
+   "unconnected": 0,
+   "drc_errors": 0,
+   "signal_nets_crossing_by_layer": {
+    "F.Cu": 10,
+    "B.Cu": 11
+   },
+   "plane_nets_crossing_by_layer": {},
+   "signal_layers_used": 2,
+   "signal_layers_used_off_plane": 2,
+   "signal_on_plane_layers": {},
+   "ball_nets": 23,
+   "signal_ball_nets": 21,
+   "open_ball_nets": [],
+   "open_signal_ball_nets": [],
+   "drc_errors_in_field_by_type": {},
+   "drc_error_items_in_field_by_net": {},
+   "vias": 110,
+   "via_layers": {
+    "F.Cu-B.Cu": 110
+   }
+  }
+ }
+]

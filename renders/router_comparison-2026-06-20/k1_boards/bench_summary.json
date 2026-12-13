@@ -1,0 +1,39 @@
+{
+  "bq25622.kicad_pcb": {
+    "FR-only": {
+      "tag": "FR-only",
+      "unrouted_nets": 6,
+      "issues": 9,
+      "routed_nets_checked": 5,
+      "orphans": null,
+      "drc": {
+        "violations": 1,
+        "unconnected": 10
+      },
+      "fanout": null,
+      "pcb_out": "<home>/SilkRoute-router-eval/renders/router_comparison-2026-06-20/k1_boards/bq25622.FR_only.kicad_pcb"
+    },
+    "fanout+FR": {
+      "tag": "fanout+FR",
+      "unrouted_nets": 6,
+      "issues": 9,
+      "routed_nets_checked": 5,
+      "orphans": null,
+      "drc": {
+        "violations": 6,
+        "unconnected": 10
+      },
+      "fanout": {
+        "ok": true,
+        "reason": "",
+        "components": [
+          "U1"
+        ],
+        "n_dogbones": 5,
+        "n_fixed_wires": 5,
+        "n_fixed_vias": 5
+      },
+      "pcb_out": "<home>/SilkRoute-router-eval/renders/router_comparison-2026-06-20/k1_boards/bq25622.fanout_FR.kicad_pcb"
+    }
+  }
+}

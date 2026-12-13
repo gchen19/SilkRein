@@ -1,0 +1,777 @@
+{
+ "id": "connector_elicited",
+ "scenario": "connector_elicited",
+ "repo_rev": "0a53dcb9e",
+ "run": "20261204_132547Z_claude-opus-5-5_0a53dcb9e_evsojz_5",
+ "builds": [
+  {
+   "n": 0,
+   "ts": "2026-12-04T13:31:35.206+00:00",
+   "eval_s": 264.7,
+   "eval_ok": true,
+   "eval_error": null,
+   "eval_result_ok": true,
+   "eval_pipeline_runs": 44,
+   "eval_lever_work": 15613,
+   "kwargs": {
+    "project_name": "usb_uart",
+    "place_board": false,
+    "generate_pours": true
+   },
+   "spec": {
+    "board": {
+     "size_mm": [
+      45,
+      20
+     ],
+     "layers": 2
+    },
+    "parts": [
+     {
+      "ref": "J1",
+      "value": "USB_C_Receptacle_USB2.0_16P",
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "at_mm": [
+       4.2,
+       10
+      ],
+      "rotation_deg": 270
+     },
+     {
+      "ref": "R1",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "0603",
+      "at_mm": [
+       13,
+       7.8
+      ]
+     },
+     {
+      "ref": "R2",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "0603",
+      "at_mm": [
+       13,
+       12.6
+      ]
+     },
+     {
+      "ref": "U1",
+      "value": "AP2112K-3.3",
+      "symbol": "Regulator_Linear:AP2112K-3.3",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "at_mm": [
+       16,
+       3.5
+      ]
+     },
+     {
+      "ref": "C1",
+      "value": "1uF",
+      "symbol": "Device:C",
+      "footprint": "0603",
+      "at_mm": [
+       12.3,
+       3.5
+      ],
+      "rotation_deg": 90,
+      "decouples": "U1"
+     },
+     {
+      "ref": "C2",
+      "value": "1uF",
+      "symbol": "Device:C",
+      "footprint": "0603",
+      "at_mm": [
+       19.5,
+       3.5
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "U2",
+      "value": "CH340C",
+      "symbol": "Interface_USB:CH340C",
+      "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
+      "at_mm": [
+       24,
+       10
+      ]
+     },
+     {
+      "ref": "C3",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0603",
+      "at_mm": [
+       29.5,
+       5.5
+      ],
+      "rotation_deg": 90,
+      "decouples": "U2"
+     },
+     {
+      "ref": "J2",
+      "value": "UART",
+      "symbol": "Connector_Generic:Conn_01x06",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",
+      "at_mm": [
+       42.6,
+       3.65
+      ],
+      "pin_labels": {
+       "1": "GND",
+       "2": "CTS",
+       "3": "3V3",
+       "4": "TX",
+       "5": "RX",
+       "6": "RTS"
+      },
+      "label_pins": true
+     }
+    ],
+    "nets": [
+     {
+      "name": "VBUS",
+      "nodes": [
+       [
+        "J1",
+        "A4"
+       ],
+       [
+        "J1",
+        "A9"
+       ],
+       [
+        "J1",
+        "B4"
+       ],
+       [
+        "J1",
+        "B9"
+       ],
+       [
+        "U1",
+        "1"
+       ],
+       [
+        "U1",
+        "3"
+       ],
+       [
+        "C1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "GND",
+      "nodes": [
+       [
+        "J1",
+        "A1"
+       ],
+       [
+        "J1",
+        "A12"
+       ],
+       [
+        "J1",
+        "B1"
+       ],
+       [
+        "J1",
+        "B12"
+       ],
+       [
+        "J1",
+        "SH"
+       ],
+       [
+        "R1",
+        "2"
+       ],
+       [
+        "R2",
+        "2"
+       ],
+       [
+        "U1",
+        "2"
+       ],
+       [
+        "C1",
+        "2"
+       ],
+       [
+        "C2",
+        "2"
+       ],
+       [
+        "U2",
+        "1"
+       ],
+       [
+        "U2",
+        "15"
+       ],
+       [
+        "C3",
+        "2"
+       ],
+       [
+        "J2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC1",
+      "nodes": [
+       [
+        "J1",
+        "A5"
+       ],
+       [
+        "R1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC2",
+      "nodes": [
+       [
+        "J1",
+        "B5"
+       ],
+       [
+        "R2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "USB_DP",
+      "nodes": [
+       [
+        "J1",
+        "A6"
+       ],
+       [
+        "J1",
+        "B6"
+       ],
+       [
+        "U2",
+        "5"
+       ]
+      ]
+     },
+     {
+      "name": "USB_DN",
+      "nodes": [
+       [
+        "J1",
+        "A7"
+       ],
+       [
+        "J1",
+        "B7"
+       ],
+       [
+        "U2",
+        "6"
+       ]
+      ]
+     },
+     {
+      "name": "+3V3",
+      "nodes": [
+       [
+        "U1",
+        "5"
+       ],
+       [
+        "C2",
+        "1"
+       ],
+       [
+        "U2",
+        "16"
+       ],
+       [
+        "U2",
+        "4"
+       ],
+       [
+        "C3",
+        "1"
+       ],
+       [
+        "J2",
+        "3"
+       ]
+      ]
+     },
+     {
+      "name": "UART_CTS",
+      "nodes": [
+       [
+        "U2",
+        "9"
+       ],
+       [
+        "J2",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "UART_TX",
+      "nodes": [
+       [
+        "U2",
+        "2"
+       ],
+       [
+        "J2",
+        "4"
+       ]
+      ]
+     },
+     {
+      "name": "UART_RX",
+      "nodes": [
+       [
+        "U2",
+        "3"
+       ],
+       [
+        "J2",
+        "5"
+       ]
+      ]
+     },
+     {
+      "name": "UART_RTS",
+      "nodes": [
+       [
+        "U2",
+        "14"
+       ],
+       [
+        "J2",
+        "6"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "n": 1,
+   "ts": "2026-12-04T13:39:28.588+00:00",
+   "eval_s": 440.8,
+   "eval_ok": true,
+   "eval_error": null,
+   "eval_result_ok": true,
+   "eval_pipeline_runs": 54,
+   "eval_lever_work": 18100,
+   "kwargs": {
+    "project_name": "usb_uart",
+    "place_board": false,
+    "generate_pours": true
+   },
+   "spec": {
+    "board": {
+     "size_mm": [
+      45,
+      20
+     ],
+     "layers": 2
+    },
+    "parts": [
+     {
+      "ref": "J1",
+      "value": "USB_C_Receptacle_USB2.0_16P",
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "at_mm": [
+       4.2,
+       10
+      ],
+      "rotation_deg": 270
+     },
+     {
+      "ref": "R1",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "0603",
+      "at_mm": [
+       13,
+       7.8
+      ]
+     },
+     {
+      "ref": "R2",
+      "value": "5.1k",
+      "symbol": "Device:R",
+      "footprint": "0603",
+      "at_mm": [
+       13,
+       12.6
+      ]
+     },
+     {
+      "ref": "U1",
+      "value": "AP2112K-3.3",
+      "symbol": "Regulator_Linear:AP2112K-3.3",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "at_mm": [
+       16,
+       3.5
+      ]
+     },
+     {
+      "ref": "C1",
+      "value": "1uF",
+      "symbol": "Device:C",
+      "footprint": "0603",
+      "at_mm": [
+       12.3,
+       3.5
+      ],
+      "rotation_deg": 90,
+      "decouples": "U1"
+     },
+     {
+      "ref": "C2",
+      "value": "1uF",
+      "symbol": "Device:C",
+      "footprint": "0603",
+      "at_mm": [
+       19.5,
+       3.5
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "U2",
+      "value": "CH340C",
+      "symbol": "Interface_USB:CH340C",
+      "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
+      "at_mm": [
+       24,
+       10
+      ]
+     },
+     {
+      "ref": "C3",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0603",
+      "at_mm": [
+       29.5,
+       5.5
+      ],
+      "rotation_deg": 90,
+      "decouples": "U2"
+     },
+     {
+      "ref": "R3",
+      "value": "0R",
+      "symbol": "Device:R",
+      "footprint": "0603",
+      "at_mm": [
+       17.5,
+       16.5
+      ]
+     },
+     {
+      "ref": "C4",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0603",
+      "at_mm": [
+       17.5,
+       9.8
+      ],
+      "rotation_deg": 90
+     },
+     {
+      "ref": "J2",
+      "value": "UART",
+      "symbol": "Connector_Generic:Conn_01x06",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",
+      "at_mm": [
+       42.6,
+       3.65
+      ]
+     }
+    ],
+    "nets": [
+     {
+      "name": "VBUS",
+      "nodes": [
+       [
+        "J1",
+        "A4"
+       ],
+       [
+        "J1",
+        "A9"
+       ],
+       [
+        "J1",
+        "B4"
+       ],
+       [
+        "J1",
+        "B9"
+       ],
+       [
+        "U1",
+        "1"
+       ],
+       [
+        "U1",
+        "3"
+       ],
+       [
+        "C1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "GND",
+      "nodes": [
+       [
+        "J1",
+        "A1"
+       ],
+       [
+        "J1",
+        "A12"
+       ],
+       [
+        "J1",
+        "B1"
+       ],
+       [
+        "J1",
+        "B12"
+       ],
+       [
+        "J1",
+        "SH"
+       ],
+       [
+        "R1",
+        "2"
+       ],
+       [
+        "R2",
+        "2"
+       ],
+       [
+        "U1",
+        "2"
+       ],
+       [
+        "C1",
+        "2"
+       ],
+       [
+        "C2",
+        "2"
+       ],
+       [
+        "U2",
+        "1"
+       ],
+       [
+        "U2",
+        "15"
+       ],
+       [
+        "C3",
+        "2"
+       ],
+       [
+        "C4",
+        "2"
+       ],
+       [
+        "J2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC1",
+      "nodes": [
+       [
+        "J1",
+        "A5"
+       ],
+       [
+        "R1",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "CC2",
+      "nodes": [
+       [
+        "J1",
+        "B5"
+       ],
+       [
+        "R2",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "USB_DP",
+      "nodes": [
+       [
+        "J1",
+        "A6"
+       ],
+       [
+        "J1",
+        "B6"
+       ],
+       [
+        "U2",
+        "5"
+       ]
+      ]
+     },
+     {
+      "name": "USB_DN",
+      "nodes": [
+       [
+        "J1",
+        "A7"
+       ],
+       [
+        "J1",
+        "B7"
+       ],
+       [
+        "U2",
+        "6"
+       ]
+      ]
+     },
+     {
+      "name": "+3V3",
+      "nodes": [
+       [
+        "U1",
+        "5"
+       ],
+       [
+        "C2",
+        "1"
+       ],
+       [
+        "U2",
+        "16"
+       ],
+       [
+        "R3",
+        "1"
+       ],
+       [
+        "C3",
+        "1"
+       ],
+       [
+        "J2",
+        "3"
+       ]
+      ]
+     },
+     {
+      "name": "V3",
+      "nodes": [
+       [
+        "U2",
+        "4"
+       ],
+       [
+        "R3",
+        "2"
+       ],
+       [
+        "C4",
+        "1"
+       ]
+      ]
+     },
+     {
+      "name": "UART_CTS",
+      "nodes": [
+       [
+        "U2",
+        "9"
+       ],
+       [
+        "J2",
+        "2"
+       ]
+      ]
+     },
+     {
+      "name": "UART_TX",
+      "nodes": [
+       [
+        "U2",
+        "2"
+       ],
+       [
+        "J2",
+        "4"
+       ]
+      ]
+     },
+     {
+      "name": "UART_RX",
+      "nodes": [
+       [
+        "U2",
+        "3"
+       ],
+       [
+        "J2",
+        "5"
+       ]
+      ]
+     },
+     {
+      "name": "UART_RTS",
+      "nodes": [
+       [
+        "U2",
+        "14"
+       ],
+       [
+        "J2",
+        "6"
+       ]
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

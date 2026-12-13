@@ -1,0 +1,145 @@
+{
+  "_comment": "Rotated crystal oscillator \u2014 same circuit as crystal_load_caps but U1 is rotated 90 deg so its OSC pins (5/6) sit on a HORIZONTAL edge (outward +/-Y instead of -X). Validates that the oscillator TEMPLATE's (outward, toward-XTAL_IN) frame mapping rotates the whole rigid group (crystal + 2 load caps + drawn wires + junctions) to face the pin edge. No hand_wired reference needed; the bar is: oscillator fully DRAWN, 0 netlabels, ERC-clean, crystal oriented across the (rotated) OSC pins.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "GENERIC_MCU_W_OSC",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "SOIC-8",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        100.0,
+        90.0
+      ],
+      "purpose": "Tiny MCU stand-in. Pin 5 = OSC_IN (XTAL1), pin 6 = OSC_OUT (XTAL2). Pin 1 = VCC, pin 8 = GND in our convention.",
+      "rotation_deg": 90.0
+    },
+    {
+      "ref": "Y1",
+      "value": "12MHz",
+      "symbol": "Device:Crystal",
+      "footprint": "Crystal-3225",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        120.0,
+        87.0
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Crystal between OSC_IN and OSC_OUT. Critical-placement: MUST be next to OSC pins."
+    },
+    {
+      "ref": "Cl1",
+      "value": "22pF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        115.0,
+        95.0
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Load cap on OSC_IN side. Y1.pin1 \u2194 Cl1.pin1, Cl1.pin2 = GND."
+    },
+    {
+      "ref": "Cl2",
+      "value": "22pF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        125.0,
+        95.0
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Load cap on OSC_OUT side. Y1.pin2 \u2194 Cl2.pin1, Cl2.pin2 = GND."
+    },
+    {
+      "ref": "Cvcc",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "mcu_osc",
+      "sheet": "main",
+      "at_mm": [
+        88.0,
+        87.0
+      ],
+      "purpose": "VCC decoupler on U1.pin1."
+    }
+  ],
+  "nets": [
+    {
+      "name": "VCC",
+      "nodes": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "Cvcc",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "XTAL1",
+      "nodes": [
+        [
+          "U1",
+          "5"
+        ],
+        [
+          "Y1",
+          "1"
+        ],
+        [
+          "Cl1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "XTAL2",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "Y1",
+          "2"
+        ],
+        [
+          "Cl2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "Cvcc",
+          "2"
+        ],
+        [
+          "Cl1",
+          "2"
+        ],
+        [
+          "Cl2",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

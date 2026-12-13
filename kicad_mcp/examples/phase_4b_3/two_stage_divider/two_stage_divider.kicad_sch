@@ -1,0 +1,88 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "3873db4d-c932-5086-8232-ae155d4f761c")
+	(paper "A4")
+	(lib_symbols)
+	(wire
+		(pts (xy 88.9000 53.3400) (xy 137.1600 53.3400))
+		(stroke (width 0) (type default))
+		(uuid "cbf278e7-4173-5dfb-aa12-238c5b07c57c")
+	)
+	(label "MID"
+		(at 113.0300 53.3400 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "58f4629b-f334-5972-ba2e-786f4afb6e27")
+	)
+	(sheet
+		(at 50.8000 50.8000)
+		(size 38.1000 20.3200)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "f1de90b6-f3f5-52bb-8981-4c806f1f6508")
+		(property "Sheetname" "stage_a"
+			(at 50.8000 50.0884 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "stage_a.kicad_sch"
+			(at 50.8000 71.3366 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "MID" input
+			(at 88.9000 53.3400 0)
+			(uuid "94a564fd-ebe6-52ba-aaa0-88d2e400b1e6")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(instances
+			(project ""
+				(path "/3873db4d-c932-5086-8232-ae155d4f761c"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 99.0600 50.8000)
+		(size 38.1000 20.3200)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "b3c182c4-996e-5e54-b90e-f9253960720f")
+		(property "Sheetname" "stage_b"
+			(at 99.0600 50.0884 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "stage_b.kicad_sch"
+			(at 99.0600 71.3366 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "MID" input
+			(at 137.1600 53.3400 0)
+			(uuid "b46b0082-28e4-5948-9899-c422c5ca924f")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(instances
+			(project ""
+				(path "/3873db4d-c932-5086-8232-ae155d4f761c"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

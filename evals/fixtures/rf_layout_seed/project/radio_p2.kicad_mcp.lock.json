@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "parts": {
+    "BT1": {
+      "at_mm": [
+        40.64,
+        99.06
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "40.6400/99.0600/0.0"
+    },
+    "C1": {
+      "at_mm": [
+        68.58,
+        83.82000000000001
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "68.5800/83.8200/0.0"
+    },
+    "C2": {
+      "at_mm": [
+        55.88,
+        99.06
+      ],
+      "rotation_deg": 0.0,
+      "last_emitted_hash": "55.8800/99.0600/0.0"
+    }
+  }
+}

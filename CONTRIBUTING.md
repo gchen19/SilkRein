@@ -1,0 +1,166 @@
+# Contributing to SilkRoute
+
+Thanks for your interest. Issues, bug reports and pull requests are welcome,
+from people and from AI coding agents alike. This page covers what you need for
+a first PR: the licence terms, a clean-machine setup, the issue-first flow, and
+the checks CI runs. AI agents should also read [`CLAUDE.md`](CLAUDE.md), the
+working guide for agents in this repo.
+
+## Licence of contributions
+
+SilkRoute is licensed under the [Apache License, Version 2.0](LICENSE).
+Contributions are accepted under the same licence: **inbound = outbound**.
+By opening a pull request you agree that your contribution is licensed under
+Apache-2.0, as section 5 of the licence and GitHub's Terms of Service (section
+D.6) already provide. There is no CLA, and no DCO sign-off is required.
+
+Only contribute work you have the right to license this way. If you port code
+or an algorithm from another project, say so in the PR, keep its attribution
+in the ported source, and add it to
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Its licence has to be
+compatible with Apache-2.0 (MIT, BSD and Apache-2.0 are; GPL is not). Do not
+commit vendor datasheets, vendor CAD downloads (symbols, footprints, 3D
+models) or other files whose terms do not allow redistribution; a test that
+needs one should fetch it, or skip without it.
+
+## Setting up on a clean machine
+
+You need **Python ≥ 3.10**, **git** and **KiCad 10** (for `kicad-cli`). On
+Ubuntu 24.04:
+
+```bash
+sudo add-apt-repository ppa:kicad/kicad-10.0-releases
+sudo apt install kicad poppler-utils
+git clone https://github.com/gchen19/SilkRoute-public.git SilkRoute
+cd SilkRoute
+```
+
+Then pick one of the two Python setups.
+
+- **uv** (quickest): `uv sync --all-packages --extra dev` creates one `.venv`
+  at the repo root with every `silkroute-*` package editable.
+- **pip** (what CI uses):
+
+  ```bash
+  cd kicad_mcp
+  python -m venv .venv
+  .venv/bin/pip install -e ".[dev]"
+  ```
+
+  The commands below assume this layout (`kicad_mcp/.venv/bin/python`). With
+  uv, use `.venv/bin/python` instead.
+
+Check the install with the fast default suite, from `kicad_mcp/`:
+
+```bash
+.venv/bin/python -m pytest -n auto -q
+```
+
+Optional tools, needed only for the parts of the tree that use them:
+
+| tool | for | how |
+|---|---|---|
+| Freerouting 2.5.0 + Java 25 | autorouting, `@freerouting` tests | `kicad_mcp/.venv/bin/python .github/provision_freerouting.py` downloads the pinned jar (SHA-256 checked); point `FREEROUTING_JAVA` at a Java 25 runtime |
+| KiCadRoutingTools | the `krt` routing engine, routability diagnostics | `git submodule update --init references/KiCadRoutingTools`, then `kicad_mcp/.venv/bin/python .github/provision_krt.py` (needs a Rust toolchain the first time) |
+| ngspice | SPICE simulation | `sudo apt install ngspice` |
+| openEMS | FDTD field solves | see `kicad_mcp/docs/antenna_workflow.md` |
+
+Tests that need a missing tool skip rather than fail. Freerouting and KiCad are
+downloaded or installed separately; neither is part of this repository.
+
+## Every change starts as an issue
+
+1. **Find or open an issue.** Use the issue templates (bug report, feature
+   request, question); they set the type label. Add at least one domain label
+   (`schematic`, `pcb design`, `rf`) and any subsystem label that applies. The
+   label table is in [`CLAUDE.md`](CLAUDE.md#issue-labels). For anything beyond
+   a small fix, agree the approach on the issue before writing it.
+2. **Branch off `main`** as `<type>/<issue-number>-<short-slug>`, for example
+   `fix/<n>-erc-false-positive` or `feat/<n>-qfn-thermal-pad`. `<type>` is
+   `feat`, `fix`, `chore`, `docs` and so on. The issue number in the name lets
+   two people (or agents) who pick up the same problem find each other's
+   branch.
+3. **Reference the issue** in the commit subject (`fix(sch_gd): #<n> — …`)
+   and in the PR. Write `Closes #<n>` only when the PR really closes the
+   issue; GitHub closes it on merge, even inside "does not close #<n>".
+4. **Open the PR** against `main` and fill in what changed, why, and how you
+   verified it.
+
+AI agents claim an issue before starting, so that two agents do not work on
+the same one; the protocol is in [`docs/agent_claims.md`](docs/agent_claims.md).
+Human contributors can simply comment on the issue that they are taking it.
+
+### Issue references: `SR-NNNN` and `#NNNN`
+
+`SR-1234` in code comments, tests, commit messages and `design/` docs names an
+issue in the project's **archived internal tracker**, where development
+happened before this repository became the main one. That tracker is not
+public: read an `SR-` reference as a stable label for a past decision, not as
+a link. A bare `SR-1234` here means an issue or PR in this repository. Do not
+renumber `SR-` references, and write new references as `#<n>` against this
+repository.
+
+## Checks a PR must pass
+
+CI runs on GitHub-hosted runners (`.github/workflows/ci.yml`):
+
+- **ruff** (the hard gate): from `kicad_mcp/`,
+  `.venv/bin/python -m ruff check --config pyproject.toml kicad_mcp tests ../packages`;
+- **the ratchets** (below);
+- **`uv lock --check`**: after changing any dependency, run `uv lock` and
+  commit the lock file;
+- **pytest** with the default markers, sharded across jobs;
+- **a leak scan** for machine-specific identifiers (hostnames, home
+  directories, runner and account names). Keep them out of code, docs, commits
+  and issues.
+
+### The ratchets
+
+Ratchets do not demand that existing debt be paid down; they refuse to let a
+change add to it, counted against the merge base. They are the checks most
+likely to surprise a first PR. Run them from the repo root before pushing:
+
+```bash
+PY=kicad_mcp/.venv/bin/python
+$PY .github/lint_ratchet.py    --vs-base origin/main
+$PY .github/size_ratchet.py    --vs-base origin/main
+$PY .github/layer_ratchet.py   --vs-base origin/main
+$PY .github/version_ratchet.py --vs-base origin/main
+$PY .github/docstring_ratchet.py
+```
+
+- **lint**: a much broader ruff rule set than the hard gate (`RUFF_SELECT` in
+  the script: pyupgrade, tryceratops, perflint, simplify, …), whose finding count may not grow. A
+  clean `ruff check` says nothing about it. Typical findings are imitations of
+  older code: `Optional[X]` instead of `X | None`, `typing.List`, a long
+  f-string inside `raise ValueError(...)`, a list-building `for` loop.
+- **size**: a product function of ≥ 400 lines may not gain a line, and a
+  module of ≥ 1,500 lines may gain at most 20 per PR. Put new logic in its own
+  function or module and call it.
+- **layer**: the tree is split into `silkroute-*` packages in layers
+  (core < parts / analysis / route < schematic / layout / em / firmware / fab
+  < authoring < server). No new import may cross the package table;
+  `layer_ratchet.py --which <module>` names a module's package.
+- **version**: package versions follow `packages/VERSIONING.md`. Bumps happen
+  in release PRs, not feature PRs.
+- **docstring**: an MCP tool's docstring is the description the agent reads,
+  and clients truncate it at 2,048 characters. A tool under that budget may
+  not exceed it, and one in the script's over-budget ledger may not grow.
+
+### Extra evidence for some changes
+
+- **Schematic writer (`sch_gd`)**: run the gate train,
+  `kicad_mcp/scripts/sch_gd_gate_train.sh fast` at minimum (from
+  `kicad_mcp/`), and paste its summary into the PR. Render the schematic and
+  look at it; ERC-clean does not mean legible.
+- **Board changes** (placement, routing, board emission): paste a base-vs-head
+  table from `kicad_mcp/scripts/layout_ruler_guard.py` into the PR; see
+  `.claude/skills/layout-ruler-guard/SKILL.md`.
+- **Autorouter**: run `pytest -m freerouting` (skipped by default).
+
+The slow tiers, the openEMS solver runs and paid model evals do not run in
+hosted CI; run the ones your change touches locally and say so in the PR.
+
+## Reporting security issues
+
+Do not open a public issue for a vulnerability. See [`SECURITY.md`](SECURITY.md).

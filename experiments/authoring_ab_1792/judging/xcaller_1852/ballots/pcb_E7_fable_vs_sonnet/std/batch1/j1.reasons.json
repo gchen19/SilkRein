@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "RIGHT is far more compact, with decoupling, crystal and regulator parts clustered tight around their ICs and connectors on the edges. LEFT is sprawling, with very long traces running across the board and passives scattered away from the MCU.",
+ "b1_pair_02": "LEFT is a more compact, orderly layout with shorter direct routing and the regulator near the host connector. RIGHT sprawls, with long crossing traces, scattered components, overlapping silkscreen and a bare region in the ground pour near the ADS1115 and HOST connector.",
+ "b1_pair_03": "LEFT has a more orderly, compact placement with connectors on the edges and cleaner routing. RIGHT crowds components around U1 with heavily overlapping silkscreen (U2/U4 area and several resistor labels), possible footprint overlaps, and an odd thick stub track.",
+ "b1_pair_04": "The LEFT and RIGHT layouts look identical in placement, routing, vias and pours, so neither is better on function, electrical layout or craft.",
+ "b1_pair_05": "The two layouts look identical: the same placement, routing, vias and pours, with no visible difference in manufacturability, electrical quality or craft.",
+ "b1_pair_06": "The two layouts look essentially identical. Placement, routing, via count, decoupling and crystal arrangement match, with no visible difference in manufacturability or electrical quality."
+}

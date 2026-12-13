@@ -1,0 +1,4 @@
+{
+ "b1_pair_19": "In RIGHT the ANT label sits directly over the end of pin 1's wire, so it clearly belongs to pin 1; in LEFT it floats well past the wire end at pin 2's height and could be read as labelling the unconnected pin 2.",
+ "b1_pair_21": "The two drawings look essentially identical. Block layout, part positions, net labels, and wiring match throughout. I could see no meaningful difference in connectivity clarity, text legibility, or organisation."
+}

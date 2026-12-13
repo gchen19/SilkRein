@@ -1,0 +1,448 @@
+# Antenna workflow — for an agent holding only the tool list
+
+Written 2026-10-24 from the openEMS antenna review and the six-brief agent eval
+(tracking issue SR-2201). It assumes `main` plus the fixes that came out of that
+eval: SR-2189, SR-2206, SR-2193, SR-2183, SR-2194, SR-2197, SR-2198, SR-2195, SR-2199, SR-2223,
+SR-2192.
+Where a number below is **measured**, the solve it came from is named; where
+something is a limit of the tools, the issue is named. The tool docstrings are
+the spec; this is the map.
+
+## 1. Decide the structure first
+
+| you need | the tool can | the tool cannot | use instead |
+|---|---|---|---|
+| a trace antenna at one band, 700 MHz – 6 GHz, on a 2-layer board | `openems_synthesize_ifa`: a straight **inverted-F** arm, or a **meandered** one (`meander_limbs` + `meander_amplitude_mm`), tuned against the solver, matched by the feed tap (`tune_tap=True`) | monopole, patch, slot, loop, wideband, **dual-band** (one `f0_hz`; brief F emitted a 2.4 GHz IFA and swept it to 6.5 GHz — nothing at 5 GHz) | two antennas, or a dual-band chip (`find_antennas(frequency_mhz=5500)` lists pulse-w3006 and molex-146153-0050) |
+| LTE low band (698–960 MHz) on a product-sized board | — | a quarter wave at 700 MHz needs ~80 mm of edge and the fold that fits 50 × 100 mm reads R ≈ 4 Ω at resonance (SR-2200, deferred) | a chip (`find_antennas`), knowing **nothing in the catalog reaches 698 MHz** (SR-2190: lowest is 791 MHz) |
+| 1.7–2.2 GHz cellular mid-band | an IFA **behind the synthesizer's L match** (`emit_match=True`, SR-2415): brief C round 6 (SR-2683) passed the gate at **100 % of 460 MHz at −6 dB**, worst −7.35 dB, behind 1.8 nH series + 1.1 pF shunt — 2.0 mm trace, `tune_height=True` with `height_max_mm=14` (arm 11 → 12.38 mm). n = 1: round 5's draw stopped at 10 mm and 96.37 % (refused) | the whole band **bare** at one bar (that board's bare port: 89.1 %, worst −4.62 dB; the review's bare IFA: 262 of 460 MHz) | no catalog chip either (SR-2190) |
+| a chip / ceramic antenna on your board | `find_antennas` (identification), `openems_chip_antenna_check` (static rules + a **comparative** solve against the vendor EVB, SR-2223; the catalog's EVB matching network is applied as ideal lumped elements at the port, `matching="catalog"`, SR-2251 — the result's `matching` block says what, `matching.tuned` the L-section that WOULD match this board's element) | absolute numbers for a ceramic; the return-loss claim is graded behind the vendor's EVB values, which the vendor says differ on a client's board | the vendor's EVB + a VNA sweep for the final matching values |
+| a module with its antenna | `find_wireless_module`, `suggest_dev_kit` | RF on the module | the module's own placement rules |
+
+What one IFA covers, measured on the gate (0.30 mm cell, the emitted board):
+BLE 2.400–2.4835 GHz at −10 dB is reachable; a 2.44 GHz IFA's −10 dB band is
+~140–260 MHz wide. 5.15–5.85 GHz (700 MHz) is **partially** covered — brief B
+cleared the upper two thirds. The band of an IFA is set by height and trace
+width (`height_mm` trades bandwidth against keepout area); the match is set by
+the tap. Declare the brief's band and bar (`band_hz`, `s11_max_db`, SR-2192) and
+read `coverage` — covered / uncovered spans at the bar — never the dip alone.
+
+## 2. The loop
+
+Every step is one tool call. Wall times are on this box (4-thread openEMS,
+2026-10-24) and scale with cells: a 5 GHz board is cheaper than a 2.4 GHz one;
+a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
+
+1. **`openems_status()`** — is the engine here. If `available` is false, stop:
+   nothing below has an oracle.
+2. **`openems_antenna_setup_check(f0_hz, air_margin_mm, boundary="PML_8", …)`**
+   — pure math, no solver. The package's defaults are tuned for copper that
+   must *not* radiate; this says which of yours would fail silently (air
+   margin below λ/4, MUR on a resonator, a cell coarser than the trace).
+3. **`openems_synthesize_ifa(f0_hz, eps_r, h_mm, height_mm, trace_width_mm,
+   gnd_len_mm, gnd_width_mm, loss_tangent=0.02, copper_conductivity_s_per_m=5.8e7,
+   fab_profile=…,
+   band_hz=[lo, hi], s11_max_db=…, tune_tap=…, meander_limbs=…,
+   meander_amplitude_mm=…, out_pcb=…, sim_dir=…)`**
+   — the only generator. Always pass `loss_tangent` and
+   `copper_conductivity_s_per_m`: both are **off by default** and every η_rad
+   and bandwidth is an upper bound until they are set (SR-593, SR-1345, SR-1613).
+   - **Pass `fab_profile`** (a `list_fab_profiles` key, SR-3500): an antenna
+     ships under mask — bare or thinly tinned copper corrodes and wears — and
+     the profile gives that fab's PUBLISHED coat (JLCPCB: 0.01524 mm over
+     copper / dk 3.8 / 0.03048 mm over laminate; nothing is assumed for a fab
+     that publishes none). `solder_mask={"thickness_mm", "epsilon_r"[,
+     "over_laminate_mm"]}` (SR-3305) is the caller's own coat and wins over the
+     profile; `solder_mask=False` states that the copper is bare. With
+     neither, the tune, the board and the gate are bare copper and every
+     result says so in `warnings` (`solder_mask_basis` records which it was:
+     `fab_catalog` / `caller` / `caller_bare` / `undeclared`). Under a mask
+     every solve carries the coat
+     on both faces, over the radiator too (the emitted board opens the mask
+     nowhere); the feed is the width that reads 50 Ω under it; and `out_pcb`
+     declares the mask in its stackup, so the gate's export draws it as well
+     (the verdict's `solder_mask` block says what was drawn). The gate itself
+     reads the BOARD: one whose stackup declares no mask — KiCad's default
+     `F.Mask (thickness 0.01)` with no `epsilon_r` included — is graded on
+     bare copper, with the same warning. Measured on one untuned IFA: the
+     JLCPCB coat lowers the gate's dip 1.60 % (2.9477 → 2.9005 GHz), most of
+     the default ±2 % band. The coat is an
+     effective medium in cells the mesh already has, so it costs no timestep;
+     on the tuner's own coarse mesh it shows 68–88 % of the shift it shows on
+     the gate's mesh (measured on a microstrip), one more reason to keep
+     `polish=True`
+     (`LIMITATIONS.md`, "Impedance under solder mask").
+   - `band_hz` + `s11_max_db` (SR-2192) make the band the objective: every solve
+     grades its own sweep (`resonance.coverage`), `best` ranks on covered
+     fraction then the worst in-band point, and `converged` means the band is
+     covered. Without a band the −10 dB edges around f0 are still reported.
+   - `tune_tap=True` at sub-GHz, and whenever `|S11|` at f0 misses the bar: the
+     arm sets *where* it resonates, the tap sets *what it looks like there*
+     (R at resonance is 2.5–4.5 Ω on an 868 MHz arm against a 50 Ω port, SR-837).
+     Since SR-2192 the tap loop keeps stepping while `|R − 50| > r_tol_ohm`
+     (10 Ω) even once the dB bar is met — the −10 dB bar is a 26–96 Ω window,
+     and brief E stopped at R = 94.6 Ω with a 22 MHz band; `match` says which
+     part of the objective each run met. Past the bar the step is bounded
+     (SR-2292): a limb-boundary segment cross is refused, a move is capped at
+     0.10 of the arm, and the first solve after it is graded against the
+     bar-met one — R further from 50, a changed `f_res_from` or a jump past
+     3 × `tol_pct` reverts to the bar-met solve and stops (`tap_steps[-1]`
+     carries `reverted` / `post_bar_refused`). The SR-744 fold had crossed to
+     another mode there and spent 6 solves chasing it.
+   - The counterpoise is the antenna's other half and is **never widened** to
+     fit the arm (SR-2194): declare the edge the product has (`gnd_width_mm` is
+     the edge the arm runs along) and fold the arm to fit, or raise
+     `height_mm`. Sub-GHz the fold that works is on the order of
+     60 × 90 mm (SR-744's 868 MHz acceptance: 4 limbs × 8 mm).
+     Its three outer sides sit the board's copper-to-edge clearance in from
+     the outline (SR-3396: the `out_pcb` project's `min_copper_edge_clearance`,
+     else KiCad's 0.5 mm) — solved, stored as the fill and shipped alike, so
+     the board is DRC-clean as emitted and a fab refill leaves it unchanged.
+     `counterpoise_as_declared` states the inset.
+   - The other board bound is the antenna region's **depth** beyond the
+     ground: `height_mm` + fold amplitude + trace/2 + the 1 mm edge gap, so
+     the board is `gnd_len_mm` + that. Pass the brief's allowance as
+     `antenna_depth_max_mm` (SR-2626): a start deeper than it is refused before
+     any solve and `tune_height` is clamped inside it. Without it nothing
+     bounds the depth — round 5 D's 10 limbs × 9 mm at 10 mm height and a
+     1 mm trace took 20.5 mm of a 20 mm region, a 100.5 mm board for a
+     100 mm brief. `antenna_depth` on the result reports the depth and
+     `board_len_mm` either way.
+   - `polish=True` (default) finishes on the gate's mesh so the resonance you
+     read is the gate's to under 1 % (SR-2189, SR-2206). `best` is the solve that
+     clears `match_target_db` at f0 (`best_pick.reason` says why, SR-2193).
+     `tol_pct` below the sweep grid raises the grid for free; an arm step the
+     mesh cannot resolve stops the tune with `mesh-limited` (SR-2198).
+   - With `out_pcb` the board is written with the radiator as footprint
+     **`AE1`** (SR-2195) and the whole result beside it as
+     `<out_pcb stem>.ifa_result.json`; `keep_sim_dirs="best"` (default) keeps
+     one solve's 100–200 MB of nf2ff and drops the rest (SR-2199).
+   - **The result you get back is the compact view (SR-2442)** — `full_record`
+     (its first key) names the whole record on disk. It keeps what the next
+     call is made on: `board.port`, `best_pick`, `coverage`, `match`,
+     `best.control.checks`, `best.resonance` figures, the chosen
+     `lumped_match` network, `solver_time`, `steps` (how many arm / tap /
+     height steps and the last one's sentence). Swept points, pattern cuts,
+     per-solve `candidates` and the step ledgers are in the record only;
+     `detail="full"` returns them inline. Measured on round 3 A's 7-solve
+     record: 60 KB full → 18 KB compact (the 58 KB result was more than the
+     agent's reader would open, and it guessed the gate's port instead).
+   - Cost: 2–3 coarse solves plus ~2 polish solves. Measured: 2.44 GHz on
+     40 × 30 mm, 2–5 min per solve; 5.5 GHz, ~2 min; 868–915 MHz fold on
+     60 × 90 mm, 5 min for a 3-solve tune. The MCP client idles out at 30 min
+     (SR-2202 fixed the hang; the solve still runs on and its result is dropped,
+     SR-2191) — pass `sim_dir` and read `<stem>.ifa_result.json` if a call is
+     cut.
+4. **`render_pcb(out_pcb)`** and look: the arm along the top edge, the short
+   at the left, the feed strip stopping at the arm, the pour stopping at the
+   keepout. The render convention is `.claude/skills/render-outputs`.
+5. **`openems_antenna_gate(pcb_path=out_pcb, antenna_ref="AE1", f0_hz,
+   band_hz=[lo, hi], s11_max_db=…)`** — the
+   independent oracle: static rules (keepout declared / matches the footprint's
+   recommendation / clear of foreign copper / reference substrate) then a
+   one-port solve on the board file itself with the SR-651 recipe. **Pass
+   `result.board.port`, or nothing** (SR-2442): the emitted board carries the
+   port it was solved at (`Antenna_Port_*` on `AE1`; a board emitted before
+   SR-2442 is read from the `.ifa_result.json` beside it while its SHA-256
+   still matches) and the verdict's `port_source` says `board` / `sidecar` /
+   `caller`. Never guess one: a port moved along the feed grades a different
+   network — round 3 A's agent put it 5 mm up the microstrip and read
+   −9.94 dB where the board's own port read −14.68 dB. An explicit port more
+   than one feed width from the board's is a warning with `port_offset_mm`.
+   Declare the
+   **real** band and the spec's bar; the default band is ±2 %. Read
+   `rules_skipped` and `subject.found` before `passed` (SR-2195). Measured:
+   the nightly tune + gate test at 2.44 GHz on the emitted 40 × 30 mm board
+   is ~19 min end to end; brief C's gate on a 1.94 GHz board ran ~80 min
+   (49 min past the client's 30 min abort).
+   `rules_only=True` runs the static half in seconds.
+   - **The cell follows f0** (SR-2274): `resolution_mm` defaults to
+     `max(0.30 mm, λ0/420)` — 0.30 at 2.38 GHz and up (every 2.4 GHz verdict
+     meshes exactly as before: the BLE A board is 2,079,000 cells either way),
+     0.78 mm at 915 MHz, 0.86 mm at 829 MHz. A fixed 0.30 mm was 22–26 M
+     cells on the SR-2184 sub-GHz boards against the 12 M budget, so brief E
+     never got a verdict and brief D's agent re-meshed by hand at 0.5 mm; at
+     the rule those boards are 2.4 M cells. If the rule's cell still busts
+     `max_cells` the gate re-meshes coarser (cube-root ratio, up to three
+     tries, seconds each) and says so: read `mesh_cell.control.cell_at_rule`
+     — `passed: false` means the verdict was read on a coarser mesh than the
+     recipe was measured on. An explicit `resolution_mm` is used as given.
+6. **`export_fab_package(project, out_dir, antennas=[{"ref": "AE1", "f0_hz": …}])`**
+   — fab refuses a `REFUSED` verdict and warns on a missing or stale one; the
+   verdict is keyed by the board's SHA-256, so re-gate after any edit.
+
+Static-rule failures are fixed with `generate_antenna_keepout(pcb_path,
+antenna_ref, …)` (draws the `copperpour not_allowed` area the rules want) and
+re-gated with `rules_only=True` first.
+
+## 3. Reading the result
+
+- `best.control.checks` — read first. `no_dropped_primitives` (the engine
+  simulated what you drew), `feed_and_short_touch_the_radiator` (SR-991: a
+  disconnected radiator still returns a plausible Zin), `matched_at_f0`,
+  `arm_within_synthesis_bracket` (the closed form's centreline quarter-wave
+  bracket, widened by the limb copper a fold hides, SR-836, and by one trace
+  width at each end, SR-2261 — a wide trace at a long height can converge
+  just past the thin-trace limit; since SR-2964 its upper edge is a free-space
+  λ0/4 with no share for the height, because LTE mid's tuned arm shortens
+  only ~0.2 mm per mm of height and a correct 14 mm arm failed `λ0/4 − H`),
+  `counterpoise_as_declared` (SR-2194), and
+  the η_rad floor: `radiation_efficiency_high_on_lossless_substrate` (≥ 0.70)
+  on PEC + a lossless block, `radiation_efficiency_with_declared_loss` (≥ 0.40,
+  SR-2365) once tan δ or σ is declared. The lossy 0.40 is **measured** (SR-2412,
+  `design/openems_2412_lossy_floor_2026-11-08.md`): matched IFAs from 820 MHz
+  to 5.5 GHz at tan δ 0.01–0.03 read η_rad ≥ 0.81, the SR-583 rig break reads
+  −0.08. Poor-but-physical solves — electrically small folds (0.49–0.71), a
+  near-shorted feed (0.50), tan δ 0.10 (0.62–0.71), a detuned arm (0.86) —
+  PASS it: η_rad is P_rad / P_accepted, so the check cannot see a mismatch;
+  `matched_at_f0` fails every one of them. A lossy pass says the rig is not
+  broken, not that the antenna is efficient.
+- **`radiation_efficiency` (η_rad) EXCLUDES mismatch — read
+  `total_efficiency` for "how efficient is it" (SR-2504).** η_rad is
+  P_rad / P_accepted; `best.metrics.total_efficiency` is
+  η_rad · (1 − |S11|²) = P_rad / P_offered, with `mismatch_efficiency`
+  (1 − |S11|²) and `s11_lin` beside it, all at the pattern's frequency. The
+  same three sit in `metrics_at_resonance`, re-read at f_res (SR-1183's rule).
+  Compare a datasheet's or chamber's "efficiency" with `total_efficiency`,
+  never with η_rad: the SR-2412 detuned arm reads η_rad 0.864 and
+  `total_efficiency` 0.46. It is **reported, not gated** — whether to gate it
+  is SR-2504's open decision (`design/openems_2504_total_efficiency_2026-11-08.md`
+  has the SR-2412 rows); until then `matched_at_f0` is the mismatch check. On a
+  chip-antenna result the block is the RAW port's (no matching network).
+- `best.resonance` — `f_res_hz`, `detuning_pct`, `s11_at_f0_db`,
+  `bw_10db_hz` and its edges, `r_at_res_ohm`, `z_at_f0_ohm`, `f_res_from`
+  (which feature was read: an `s11_minimum`, an `im_z_series_crossing`, or a
+  window edge — the last is a property of the window, not the antenna, SR-836).
+- `coverage` (SR-2192) — `best`'s coverage of the declared band at the bar:
+  `covered_spans_hz` / `uncovered_spans_hz` with interpolated edges,
+  `covered_frac`, `worst_db` at `worst_f_hz`, `edges_at_bar_hz` around f0 and
+  `summary`. The same block is on every `history` row (`covered_frac`,
+  `worst_db`) and on the gate (`coverage`, whose `bandwidth_at_bar_hz` is the
+  old width with its edges beside it). `match` — `on_frequency`,
+  `bar_met_at_f0`, `r_within_tol`, `band_covered`, `met`.
+- The series reactance: `z_at_f0_ohm` is `[R, X]`; `resonance.x_at_res_ohm`
+  is X at the dip, the number the arm cannot fix. An ideal series element at
+  the port cancels it at one frequency (`ifa_coverage.series_element_for_x`:
+  +j35 Ω at 2.44 GHz is a 1.86 pF series C); the geometric knob is the arm
+  height (`scripts/openems_2192_x_sweep.py`: −11 Ω/mm at 2.44 GHz on 1.6 mm
+  FR4, `design/openems_2192_*.md`). `tune_height=True` (SR-2272, with
+  `tune_tap=True`) steps `height_mm` by ΔX / slope within `height_max_mm`;
+  `height_steps` / `height_law` record it and every `history` row names the
+  `knob` that moved. The height only steps while the objective is unmet, so a
+  search that converges first leaves `height_steps` empty and the
+  `series_reactance_zeroed_at_the_dip` check is waived on the objective
+  (`waived_by`, residual X recorded), not failed (SR-2464). Since SR-2776 it
+  also steps on a **band-coverage miss**: when the tap has stopped, X is in
+  tolerance and the declared band is not covered, the height goes UP 25 %
+  (to `height_max_mm`) for bandwidth — a taller arm has a lower Q. That
+  step carries `driver: "coverage"` and is graded on the next pass's covered
+  fraction, so coverage that falls stops the climb. Round 7 C stopped at
+  10 mm of a 13 mm allowance with the band 90.8 % covered and was refused
+  at 96.37 %; round 6 C, at 12.38 mm, passed. **On a wide band, grant the
+  headroom** (`height_max_mm`) the packaging allows. With it off,
+  `height_hint` names the knob when X or the band is what is left.
+- `best_pick` — which solve `best` is and why (SR-2193). `converged` means on
+  frequency **and** matched; `stop_reason` says what ended the search.
+- `mesh_bias` — the cell the result was read on and the shift it is expected
+  to hide; `exceeds_tol` means `converged` is a coarse-rig statement (SR-2189).
+  `polish.mesh_shift_pct` is the measured rig disagreement.
+- `resolution` — the sweep grid used, whether it was raised for your
+  `tol_pct`, and `mesh_limited` (SR-2198).
+- `scaling_law` — the fitted arm law; `tap_law.r_ceiling_ohm` is the largest
+  R the tap can reach on this geometry — below 26 Ω (the −10 dB window's lower
+  edge) no budget matches it: more counterpoise or height, not more solves.
+- `lumped_match` (SR-2415) — present when the objective was not met (not
+  converged, band not covered, or the bar missed at f0): the **second match
+  knob**, an L network at the feed computed from the kept solve's own
+  `Z(f0)` with the SR-95 synthesizer (two E24 0402 values, both orientations,
+  both signs) and cascaded over the solve's retained sweep — `bare` vs
+  `matched` `s11_at_f0_db` / `covered_frac`, the matched window, `residual`
+  (`R` is brief B's case: X ≈ 0, R ≈ 100 Ω, one tap step from the 5 Ω stub
+  mode), `network.q_loaded`, every `candidate`. Arithmetic, no solve. It is
+  a knob you turn, like the height: `verify_match=True` spends ONE solve on
+  the verdict mesh and grades the network on it with the gate's rules
+  (`lumped_match.verified.gap_db_at_f0`, `matched_verified`);
+  `emit_match=True` puts the two parts on the emitted board at the feed port
+  (`board.match`; the Value fields are the BOM lines) and the gate then
+  grades it `match: "lumped"` with `bare` beside it. The elements are ideal
+  (no ESR, SRF or pad parasitics) and sit at the port's reference plane, not
+  in the field solution — SR-2251 measured an in-FDTD 3.1 nH element reading
+  as a wire on 0.30 mm cells. Measured on B:
+  `design/openems_2415_lumped_match_2026-11-05.md`.
+  `lumped_match.robustness` (SR-2625) grades the same network on the sweep
+  shifted ±3 % in frequency, the scale on which the gate's antenna differs
+  from the tuner's; `fragile` (worst coverage under half the nominal) adds
+  FRAGILE to `detail`, and `emit_match` then leaves the board bare with a
+  warning. Round-5 E is the case: a Q-3 match on an unconverged tune
+  predicted 100 % and the gate read 0 %; ±3 % keeps 5.9 %, against 79–95 %
+  for the other matches rounds 4–5 emitted.
+  `lumped_match.loses_coverage` (SR-2775) is true when a declared band is
+  covered LESS behind the match than bare; `detail` says LOSES COVERAGE and
+  `emit_match` leaves the board bare with a warning, as for FRAGILE. A match
+  that tunes f0 deep can still narrow the covered window: round-7 D's took
+  41.2 % bare to 24.8 % (gate 40.5 → 24.3 %), with `fragile: false`.
+  The tuner and gate also disagree on impedance at a fixed frequency, which
+  a match multiplies by its transformation ratio: `robustness.gain_min`
+  (SR-2763) is the worst coverage gain over bare with a constant ±2.5 Ω error
+  added to the sweep in 12 directions, and `gain_holds: false` adds
+  UNRELIABLE GAIN to `detail` and leaves the board bare. Round-6 D is the
+  case: a 13 → 50 Ω match predicted 63.4 % (bare 46.2 %), and the gate read
+  44.5 % (bare 45.0 %); the gate's 0.9 − 4.1j Ω offset at f0, added to the
+  tuner sweep, reproduces it. The 2.5 Ω is fitted on seven boards and the
+  margin is thin (worst gain −3.5 points on round-6 D, +1.4 on round-5 C).
+  To check a refusal or an applied match against the gate, read the gate's
+  own sweep: the gate writes it to `<board>.antenna_zin.json` (`zin_path`
+  on the verdict, SR-2951), and `antenna_gate.load_zin_sweep(pcb, "AE1")`
+  returns it with `stale` set if the board has changed since. Round-8 D
+  was checked by hand from the solve directory: the refused 2.2 nH + 51 pF
+  match buys 15.4 % on the gate's sweep (predicted 14.3 %), a real gain,
+  too small to pass.
+- `tap_reach` (SR-2381) — present only when the FOLD bounded the tap (a SR-1094
+  limb-bounded step or segment cross): `wanted_arc_mm` (what the tap law
+  asked for), `segment_arc_mm` / `first_segment_mm` (what the fold lets it
+  reach), `r_max_on_segment_ohm`, and `remedy` — the fold whose first segment
+  holds the want inside the declared edge — the fewest-limb such fold, at
+  the current amplitude first, then at the edge-filling one (SR-2411); if the
+  CURRENT fold already holds the want it is kept, `kept_current: true`
+  (SR-2443) — (`covers`, `fold`, `candidates`, computed without a solve), or the second
+  knob when none does. A
+  non-converged run leads `stop_reason` with it. Absent on a straight arm:
+  there a match the tap cannot reach is the counterpoise's, not the fold's.
+  The fold stays your call (a different fold is a different antenna).
+- `loss_model` — what the solve carried (`lossless`, `pec_conductor`); the
+  far-field numbers inherit it. `farfield_at` says which frequency the pattern
+  was evaluated at (SR-1183: f0 vs the measured resonance differ by 0.8 dB).
+- On the gate: `match` says which figure the verdict IS — `"none"` on a
+  bare feed, `"lumped"` on a board carrying its L match (`matching="board"`,
+  the default; `passed` / `s11` / `coverage` are then the matched port's and
+  `bare` keeps the raw one, SR-2415). The eval grader records `passed_on`;
+  whether a lumped PASS counts is the scenario's `lumped_match_allowed`
+  (default true). `s11.in_band_max_db` against the bar, `resonance` against
+  `resonance_tol_pct`, `refused_on` (`rig` vs `antenna`), `engine_health`,
+  `timestep_budget`, and `mesh_cell` (SR-2274) — the cell the verdict was read
+  on, `lambda_over_cell`, the rule's cell, every re-mesh the budget clamp
+  spent (`attempts`) and the `cell_at_rule` control.
+  `engine_health.dropped_primitives` is board copper that owned no cell:
+  since SR-2624 a non-empty list refuses with `refused_on: rig` ("engine
+  health: openEMS dropped …"), except copper on a matched board's
+  source-side net (`RF_IN`), which sits behind the reference plane and is
+  recorded in `warnings`. The exporter no longer draws a pad lying wholly
+  inside other copper (`summary.pads_covered`, SR-2624) or, for PEC copper, a
+  via annular pad inside it (`summary.via_pads_covered`, SR-3029): the two
+  benign drops measured. Nothing is excused by name.
+
+## 4. Sharp edges
+
+- The synthesizer's green is not the gate's: tune and gate are different rigs.
+  Since SR-2189/SR-2206 the polish grids the gate's way and the two agree to under
+  1 %; before, the gate read +5–7 % higher. The gate on the emitted board is
+  the oracle.
+- Coverage is graded on the tuner's own sweep grid (`resolution`), with the
+  edges interpolated between points; the gate on the emitted board is still
+  the oracle for the number you ship (SR-2192). Without `band_hz` nothing ranks
+  on coverage — `best` is the SR-2193 match-at-f0 pick.
+- Leave the gate's `min_gap_mm` at its 0.10 default. The CFL floor merges
+  mesh lines closer than it, so it moves copper edges by up to that much.
+  Measured on brief D's 0.5 mm meander (SR-2304):
+  - at 0.25 the limbs mesh 17 % narrow to 42 % wide;
+  - with the rule cell, the dip moved −33 MHz;
+  - with a 0.5 mm cell, band coverage went from 40 % to 0 %;
+  - each knob alone left an in-band match.
+
+  The gate now reports `mesh_floor` and warns when the floor exceeds ¼ of the
+  radiator's narrowest drawn trace.
+- `openems_simulate` now returns exactly `n_freq` points (SR-2197); older
+  results were strided to ~60 whatever was asked.
+- A client cancel is answered at once (SR-2202) but the solve runs on in the
+  server (SR-2191); do not start another expecting the box to be free.
+- Claude Code truncates tool descriptions at 2048 characters (SR-2196); the
+  openEMS tools put their ⚠ warnings in the head, but the measured tables are
+  past the fold — this document is where they live.
+- The counterpoise in the model is a bare rectangle: a battery, a shield can
+  or a hand beside the antenna detunes it.
+- On a short arm (5 GHz and up with a 0.6 mm trace) the tap can run out of
+  copper before R reaches 50 Ω: the layout needs `feed_frac × arm_mm ≥
+  trace_width_mm + 0.2 mm`. Since SR-2321 the tuner clamps the tap and the arm
+  at that floor and stops with `best` kept (`tap_steps[-1].floor_clamped`,
+  `stop_reason` names SR-2321) instead of returning `ok: false`; R still above
+  the window there is the radiator's — narrow the trace, raise `height_mm`,
+  or widen the counterpoise, then re-tune.
+- Chip antennas: the catalog is identification only (SR-1100); the surrogate
+  solve is comparative, calibrated on resonance only (2450AT18 −0.9 %), and the
+  return-loss bar is not met by the un-tuned surrogate (SR-2223, lane B3 is
+  SR-2226). No catalog part at 1.7–2.2 GHz or below 791 MHz (SR-2190).
+- Full lists: `LIMITATIONS.md` sections "openEMS antenna tuner vs gate",
+  "Chip antenna on the user's board", and the SR-583 / SR-767 bullets.
+
+## 5. Box etiquette
+
+- **openEMS is a serial resource.** One solve at a time on a box; every solve
+  here takes `flock /tmp/silkroute-openems.lock` around the engine. Never run
+  one alongside another agent's solve or the nightly solver lane.
+- **Gate on the nightly `openems-solver` JOB, not the clock.** It was booked
+  as 13:00Z–17:30Z, but it queues behind the other heavy lanes and its start
+  drifts (10-29: 15:53Z; 11-04: 16:41Z), and it runs 5–7 h. Check
+  `python kicad_mcp/ci_solver_job.py` (exit 1 + the reason while the job is
+  live; `--wait` blocks until it is gone, SR-2377) before a solve chain, and
+  again per solve in a long one. It reads the flock the job's pytest step
+  holds on `/tmp/silkroute-openems-solver-job.lock`, so it needs no network.
+  The calibrate/sweep scripts refuse inside the old window and while the job
+  is live; `--wait-for-window` waits instead.
+- `sim_dir`: pass a directory you own under your scratchpad — each solve is a
+  subfolder inside it (`tune_i0`, `polish_i0`, SR-2366), and every `history` row
+  records `wall_s` / `engine_s` even after its folder is pruned and
+  `solver_time` totals them (`wall_s`, `engine_s`, `by_rig`); with `keep_sim_dirs`
+  defaulting to `best`, a tune leaves one solve's files behind. Without
+  `sim_dir` the solver removes each directory as it goes and nothing is
+  recoverable after a dropped call.
+- Costs add up: the six-brief eval was 56 solves and 88 min of engine time
+  plus an hour lost to two aborts. Plan the gate (the expensive call) once per
+  candidate, not per iteration.
+- **The client's idle clock.** Claude Code aborts a stdio MCP call after
+  1800 s without a response *or a progress notification* (its
+  `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`; a per-server `"timeout"` in the MCP
+  config raises it). The server heartbeats progress every 20 s through a
+  solve (SR-2191), and since SR-2257 the heartbeat actually arrives: the engine
+  redirects fd 1 into its log for the length of `fdtd.Run`, and until SR-2257
+  that fd was the transport, so every heartbeat and every reply sent during
+  a solve — a 1 ms `openems_status` included — went into the engine log and
+  the client saw silence (the 2026-10-26 run: a 37-minute synthesize aborted
+  at 1800 s, then the status call aborted at 1800 s too). A server older than
+  SR-2257, or one run with `KICAD_MCP_PROTECT_STDOUT=0`, needs
+  `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT=0` on the client; `evals/run_scenario.py`
+  sets the per-server timeout to the scenario's budget regardless.
+- `openems_status` during a solve is answered at once — the solve runs in a
+  worker thread, the server is not single-threaded on a tool call — and
+  reports it under `solve_in_progress`. If the reply does not come back
+  within seconds, the server is pre-SR-2257 (above), not busy.
+
+## 6. Measured numbers moved out of the tool docstrings (SR-2196)
+
+`openems_synthesize_ifa` at its defaults (FR4 0.8 mm, 5 mm height, 40 × 30 mm
+counterpoise): arm 18.87 → 22.71 mm in 2 solves, |S11| at 2.45 GHz −36.3 dB,
+Zin 48.6 − 0.5j Ω, −10 dB bandwidth 294 MHz (2.321–2.615 GHz, all of the
+2.4 GHz ISM band), directivity 2.20 dBi, η_rad 0.987. The rig-dependence
+ladder (SR-2189): the gate reads +2.2 % above a 1.5 mm-cell tune at 2.44 GHz and
++1.6 % above a 0.5 mm-cell tune at 5.5 GHz; the polish grids the gate's way
+(SR-2206) and the residual is under 1 %. Sub-GHz the λ/30 background mis-reads an
+868 MHz resonance by ~2.3 % (SR-1127), and a board tuned on it read −4.65 /
+−5.48 dB in band on the gate against a −6 dB bar. The dielectric models agree
+on tan δ across an antenna's window but not on the answer: 4 points of η_rad
+and 0.30 dB of realized gain apart on the SR-744 fold (SR-1183). The gate: a
+60 × 34 mm 2-layer tag at 2.45 GHz meshes to ~9 M cells and solves in an hour
+or two at the 90 k-step cap; the conductor model is ~8× smaller an effect than
+the laminate (0.08 dB in band, 3.85 points of η_rad on the SR-744 fold, SR-1345).
+Case E of the eval (LoRa 915, 6-limb fold on 60 × 90 mm): −10.21 dB at f0 with
+R = 94.6 Ω, −10 dB band 906.1–929.6 MHz, 902–906 MHz uncovered (SR-2192).
+
+## 7. Where the detail is
+
+`design/openems_583_ifa_generator_2026-07-31.md` (IFA generator),
+`design/openems_583_antenna_keepout_rules_2026-07-31.md` (static rules),
+`design/openems_744_meander_closeout_2026-08-23.md` (meander),
+`design/openems_837_feed_tap_2026-08-05.md` (tap),
+`design/openems_1127_rig_calibration_2026-08-23.md` (rig calibration),
+`design/openems_767_antenna_gate_2026-08-22.md` (gate),
+`design/openems_2223_chip_antenna_surrogate_2026-10-24.md` (chip surrogate),
+`design/openems_2192_band_coverage_2026-10-26.md` (band coverage, the R
+tolerance and the series-reactance sweep); the eval itself is summarised on
+tracking issue SR-2201.

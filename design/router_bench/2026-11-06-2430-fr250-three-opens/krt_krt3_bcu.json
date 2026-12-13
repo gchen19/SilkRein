@@ -1,0 +1,18 @@
+{
+ "krt_ok": true,
+ "secs": 15.7,
+ "closed": [
+  "/MCU_Touch_Display_GDEY0213B74-T11/MCU_RESET",
+  "/MCU_Touch_Display_GDEY0213B74-T11/SWDIO",
+  "DISPLAY_RESET"
+ ],
+ "adopted": false,
+ "fr_unconnected": 114,
+ "finished_unrouted": 116,
+ "errors_added_by_type": {
+  "starved_thermal": 4
+ },
+ "rolled_back_nets": [],
+ "rolled_back_closures": [],
+ "rejected_reason": "finish leaves 116 unconnected, Freerouting 114 \u2014 it routes no more"
+}

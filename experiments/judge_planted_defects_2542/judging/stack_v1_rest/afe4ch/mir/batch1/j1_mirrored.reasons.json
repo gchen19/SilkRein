@@ -1,0 +1,18 @@
+{
+ "b1_pair_01": "Both sides show the same placement, routing and vias, with no meaningful electrical or manufacturability difference between them.",
+ "b1_pair_02": "The two boards are nearly identical in placement and routing. LEFT runs the +5V supply on B.Cu (from the host connector to the regulator) as a wide trace, while RIGHT uses a thin signal-width trace there, so LEFT has the better power path.",
+ "b1_pair_03": "The two layouts look identical in placement, routing, vias and pours, so neither has a meaningful electrical, manufacturability or craft advantage.",
+ "b1_pair_04": "Placement and signal routing are identical on both boards. LEFT has ground pours on F.Cu and B.Cu that tie together the GND pads and the stitching-via field. RIGHT has no pour, so its many vias connect to nothing and the GND returns look unrouted or isolated.",
+ "b1_pair_05": "Both sides show the same placement, routing, via use and silkscreen, with no meaningful electrical or manufacturability difference between them.",
+ "b1_pair_06": "The two boards look identical in placement, routing, vias and silkscreen; no meaningful difference in manufacturability, electrical layout or craft is visible.",
+ "b1_pair_07": "The layouts are nearly identical, but RIGHT places C10, the ADS1115 decoupling cap, right beside U2's supply pins. LEFT parks C10 far away at the bottom of the board on a long track.",
+ "b1_pair_08": "RIGHT places the C10 decoupling cap right beside the ADS1115 supply pins, so it needs only short, simple connections. LEFT puts C10 off to the side and reaches it with extra vias and a diagonal bottom-layer detour, so RIGHT has the shorter return path and less clutter.",
+ "b1_pair_09": "The two layouts are nearly identical. The difference is near bottom-left on the AIN4/GND-side track, where RIGHT adds a short F.Cu\u2013B.Cu via hop with several unnecessary vias and LEFT routes the track cleanly without them.",
+ "b1_pair_10": "RIGHT places the ADS1115 decoupling cap (C10) right beside U2's supply pins. LEFT puts it far down the board and reaches it with a long diagonal bottom-layer track, which weakens decoupling and adds extra routing.",
+ "b1_pair_11": "RIGHT places the analog input header J1 on the board edge with clean, direct traces. LEFT sets J1 inboard and has odd AIN traces that run past it toward the edge and look like dangling stubs.",
+ "b1_pair_12": "RIGHT is missing the AIN4 route from J1 to the input network. LEFT carries it on a top-layer track plus a short bottom-layer jumper, while RIGHT leaves that net unrouted. Otherwise the two layouts are essentially identical.",
+ "b1_pair_13": "Both boards are otherwise identical. RIGHT routes the long bottom net by hopping back and forth between F.Cu and B.Cu through about a dozen needless vias, while LEFT runs it as one clean F.Cu track.",
+ "b1_pair_14": "RIGHT moves C10 (100nF) to the far bottom-right corner, away from its IC, and reaches it with a long diagonal bottom-layer track. LEFT keeps C10 tight beside the ADS1115/U2 supply pins.",
+ "b1_pair_15": "Both layouts have the same placement and routing, with no obvious electrical or manufacturability difference. RIGHT routes the J1 analog-input and bottom-layer tracks with 45\u00b0 bends where LEFT uses orthogonal jogs, which gives it slightly better craft.",
+ "b1_pair_16": "The two layouts look effectively identical, and I could not find a meaningful difference. Placement, routing, vias, regulator and decoupling arrangement, connector positions and bottom-layer tracks all appear the same on both sides."
+}

@@ -1,0 +1,8 @@
+{
+ "b1_pair_01": "RIGHT has rotated GPIO0\u201315 net labels piled diagonally across the J3 wires, many overlapping labels (USB_CONN_* at U4 and U1, BOOTSEL/QSPI_SS on R6, CC1/CC2 on R2/R3, RUN/R8) and scattered LEDs/regulator/SWD, while LEFT keeps a readable left-to-right flow with only minor overlaps (+3V3+3V3, USB_CONN_DP at U4).",
+ "b1_pair_02": "The two drawings appear identical in placement, labelling, and routing, including the same minor text overlaps (e.g. USB_CONN_DP near U4 and the stray 100nF/+3V3 labels), so neither communicates the circuit better.",
+ "b1_pair_03": "The two drawings are essentially identical in placement, labeling, and wiring; any differences are too minor to affect readability.",
+ "b1_pair_04": "RIGHT scatters parts across a huge sheet with many long diagonal wires crossing the page (misleading/hard to trace connectivity) and stray components, while LEFT keeps compact recognizable blocks (USB, RP2040, op-amp stages, power) with short local connections.",
+ "b1_pair_05": "LEFT repeats several text collisions (each BAT54S value over its COM pin text, AIN_F labels and ADC labels over R refs, R18-R20 values over SDA/SCL/ALERT) and relies on net labels for short feedback hops, while RIGHT wires the clamp diodes and feedback directly, keeps the ADC/host/regulator blocks compact and has only minor overlaps (R17/C12 values, J1/J2 flag text).",
+ "b1_pair_06": "Both drawings are essentially identical in layout, labeling, and the same minor flaws (e.g., R18's 4.7k value crowding C10, cramped pull-up labels), so neither communicates the circuit better."
+}

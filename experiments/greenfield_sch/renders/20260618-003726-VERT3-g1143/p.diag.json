@@ -1,0 +1,585 @@
+{
+  "lex": [
+    10,
+    10,
+    11,
+    10
+  ],
+  "violations": [
+    {
+      "tier": "lethal",
+      "kind": "wire_through_foreign_pin",
+      "items": [
+        "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0",
+        "728a7180-be0a-508c-80a2-de56eb53f07d/pintip/1"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        184.15,
+        91.44
+      ],
+      "description": "wire '' passes through pin 'C1.2' interior (foreign net)"
+    },
+    {
+      "tier": "lethal",
+      "kind": "wire_through_foreign_pin",
+      "items": [
+        "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0",
+        "2720196b-2ace-5299-944a-fa55719fe79b/pwrpin"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        184.15,
+        91.44
+      ],
+      "description": "wire '' passes through pin '#PWR_GND.1' interior (foreign net)"
+    },
+    {
+      "tier": "lethal",
+      "kind": "wire_through_foreign_pin",
+      "items": [
+        "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0",
+        "8a014343-54bd-53ca-bc88-db9d018f13d4/pwrpin"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        184.15,
+        91.44
+      ],
+      "description": "wire '' passes through pin '#PWR_GND.1' interior (foreign net)"
+    },
+    {
+      "tier": "lethal",
+      "kind": "wire_through_foreign_pin",
+      "items": [
+        "7f0bd4f7-4b48-5a83-ab55-2d738288bb3e/0",
+        "ffb0705a-a2d3-5640-8cd9-c718028d1788/pintip/1"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        184.15,
+        118.11
+      ],
+      "description": "wire '' passes through pin 'R1.2' interior (foreign net)"
+    },
+    {
+      "tier": "lethal",
+      "kind": "wire_through_foreign_pin",
+      "items": [
+        "7f0bd4f7-4b48-5a83-ab55-2d738288bb3e/0",
+        "dc720f16-e785-5a2f-b76b-511603a8368c/pintip/0"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        184.15,
+        120.64999999999999
+      ],
+      "description": "wire '' passes through pin 'R2.1' interior (foreign net)"
+    },
+    {
+      "tier": "lethal",
+      "kind": "wire_through_foreign_pin",
+      "items": [
+        "7f0bd4f7-4b48-5a83-ab55-2d738288bb3e/0",
+        "3b56e354-bd68-5da3-883c-afcb49d3bae5/pwrpin"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        184.15,
+        120.65
+      ],
+      "description": "wire '' passes through pin '#PWR_+3V3.1' interior (foreign net)"
+    },
+    {
+      "tier": "lethal",
+      "kind": "wire_through_body",
+      "items": [
+        "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3",
+        "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0"
+      ],
+      "overlap_area_mm2": 0.1524,
+      "location": [
+        184.15,
+        97.79
+      ],
+      "description": "wire '' crosses body 'Device:C' interior (0.15 mm\u00b2)"
+    },
+    {
+      "tier": "lethal",
+      "kind": "power_glyph_on_body",
+      "items": [
+        "ad51d1ec-1eed-5ddd-ab9f-50a73a24d2b4",
+        "f92a8978-b1a9-522a-bcc0-8dfba2aadc78"
+      ],
+      "overlap_area_mm2": 6.1935,
+      "location": [
+        184.15,
+        107.95
+      ],
+      "description": "power_symbol '+3V3' glyph overlaps body 'Device:C' (6.19 mm\u00b2) \u2014 reads as the rail bonded to the part"
+    },
+    {
+      "tier": "lethal",
+      "kind": "power_glyph_on_body",
+      "items": [
+        "ad51d1ec-1eed-5ddd-ab9f-50a73a24d2b4",
+        "df114934-954f-5734-a69d-026d3e373a15"
+      ],
+      "overlap_area_mm2": 3.8239,
+      "location": [
+        184.15,
+        108.08099999999999
+      ],
+      "description": "power_symbol '+3V3' glyph overlaps body 'Device:C' (3.82 mm\u00b2) \u2014 reads as the rail bonded to the part"
+    },
+    {
+      "tier": "lethal",
+      "kind": "inter_net_wire_overlap",
+      "items": [
+        "a5c56e29-d85a-5dbb-864f-268b1baaecba/0",
+        "7f0bd4f7-4b48-5a83-ab55-2d738288bb3e/0"
+      ],
+      "overlap_area_mm2": 0.254,
+      "location": [
+        184.15,
+        116.84
+      ],
+      "description": "different-net wires drawn collinearly on top of each other (reads as a short \u2014 no junction)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "2720196b-2ace-5299-944a-fa55719fe79b",
+        "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0"
+      ],
+      "overlap_area_mm2": 0.4,
+      "location": [
+        184.15,
+        93.44
+      ],
+      "description": "wire '' runs 3.40 mm through power symbol 'GND' glyph body (penetrates 3.40 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "2720196b-2ace-5299-944a-fa55719fe79b",
+        "102c152c-c20f-5d01-a356-45a7248717c9/0"
+      ],
+      "overlap_area_mm2": 0.146,
+      "location": [
+        184.15,
+        94.71000000000001
+      ],
+      "description": "wire '' runs 0.86 mm through power symbol 'GND' glyph body (penetrates 3.40 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "8a014343-54bd-53ca-bc88-db9d018f13d4",
+        "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0"
+      ],
+      "overlap_area_mm2": 0.304,
+      "location": [
+        184.15,
+        89.91999999999999
+      ],
+      "description": "wire '' runs 3.04 mm through power symbol 'GND' glyph body (penetrates 3.04 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "c0ff540a-21fd-59f6-8bfa-90a3ce50e897",
+        "f6b49a21-a2da-5f21-bf7e-dd434f32a480/0"
+      ],
+      "overlap_area_mm2": 0.13,
+      "location": [
+        183.5,
+        102.87
+      ],
+      "description": "wire '' runs 1.30 mm through power symbol 'GND' glyph body (penetrates 1.27 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "c0ff540a-21fd-59f6-8bfa-90a3ce50e897",
+        "bcb3b984-bf35-5f5f-aca9-2220748f4482/0"
+      ],
+      "overlap_area_mm2": 0.127,
+      "location": [
+        184.15,
+        103.505
+      ],
+      "description": "wire '' runs 1.27 mm through power symbol 'GND' glyph body (penetrates 2.54 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "5b700fff-1a0a-56f4-99c3-b46e764117f5",
+        "db058b31-8470-55b2-bab4-d9bfed019fb6/0"
+      ],
+      "overlap_area_mm2": 0.13,
+      "location": [
+        183.5,
+        113.03
+      ],
+      "description": "wire '' runs 1.30 mm through power symbol 'GND' glyph body (penetrates 1.27 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "5b700fff-1a0a-56f4-99c3-b46e764117f5",
+        "a5c56e29-d85a-5dbb-864f-268b1baaecba/0"
+      ],
+      "overlap_area_mm2": 0.273,
+      "location": [
+        184.15,
+        114.39500000000001
+      ],
+      "description": "wire '' runs 2.13 mm through power symbol 'GND' glyph body (penetrates 3.40 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "3b56e354-bd68-5da3-883c-afcb49d3bae5",
+        "a5c56e29-d85a-5dbb-864f-268b1baaecba/0"
+      ],
+      "overlap_area_mm2": 0.2984,
+      "location": [
+        184.15,
+        116.618
+      ],
+      "description": "wire '' runs 0.86 mm through power symbol '+3V3' glyph body (penetrates 3.40 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "wire_through_own_power_body",
+      "items": [
+        "3b56e354-bd68-5da3-883c-afcb49d3bae5",
+        "7f0bd4f7-4b48-5a83-ab55-2d738288bb3e/0"
+      ],
+      "overlap_area_mm2": 0.508,
+      "location": [
+        184.15,
+        118.11
+      ],
+      "description": "wire '' runs 3.40 mm through power symbol '+3V3' glyph body (penetrates 3.40 mm into the body; a wire may only touch the anchor, approach from the pin side)"
+    },
+    {
+      "tier": "hard",
+      "kind": "dense_anchor_cluster",
+      "items": [
+        "f92a8978-b1a9-522a-bcc0-8dfba2aadc78",
+        "df114934-954f-5734-a69d-026d3e373a15",
+        "3b56e354-bd68-5da3-883c-afcb49d3bae5"
+      ],
+      "overlap_area_mm2": 0.0,
+      "location": [
+        184.15,
+        113.877
+      ],
+      "description": "3 power_symbol '+3V3' anchors chain-clustered within 15 mm of (184.2, 113.9) \u2014 visually stacked (cluster 0.0\u00d710.2 mm)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/1",
+        "3152b2c3-a8f7-566a-85d2-b3bb272c9f24/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        126.6825,
+        102.87
+      ],
+      "description": "wire '' crosses pin_text 'REGN' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/8",
+        "8ec5d9fa-4610-562f-aa63-a7e17b818554/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        126.6825,
+        120.65
+      ],
+      "description": "wire '' crosses pin_text 'SYS' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9",
+        "d5cc3821-8bde-5e8f-a8e5-fb872bdeb9c7/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        173.0375,
+        100.33
+      ],
+      "description": "wire '' crosses pin_text 'VBUS' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/9",
+        "40fe480a-7896-55da-937f-540666ffee93/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        173.0375,
+        100.33
+      ],
+      "description": "wire '' crosses pin_text 'VBUS' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/10",
+        "f6b49a21-a2da-5f21-bf7e-dd434f32a480/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        173.0375,
+        102.87
+      ],
+      "description": "wire '' crosses pin_text 'PMID' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14",
+        "db058b31-8470-55b2-bab4-d9bfed019fb6/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        173.0375,
+        113.03
+      ],
+      "description": "wire '' crosses pin_text 'SCL' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "label_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/14",
+        "bf1779e4-5e23-5196-89b7-e884f9c53d54"
+      ],
+      "overlap_area_mm2": 2.9839,
+      "location": [
+        171.76749999999998,
+        112.8649
+      ],
+      "description": "label 'SCL' overlaps pin_text 'SCL' (2.98 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "wire_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/15",
+        "48e107fc-4afd-50d2-93a0-ca84692274bf/0"
+      ],
+      "overlap_area_mm2": 0.0635,
+      "location": [
+        173.0375,
+        115.57
+      ],
+      "description": "wire '' crosses pin_text 'SDA' (0.06 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "label_over_pin_text",
+      "items": [
+        "db9a02d1-06ed-5875-af5e-991a4975f2d8/pin/15",
+        "96e58d58-7e40-578c-b7f3-9e8ecec0e6d1"
+      ],
+      "overlap_area_mm2": 2.9839,
+      "location": [
+        171.76749999999998,
+        115.4049
+      ],
+      "description": "label 'SDA' overlaps pin_text 'SDA' (2.98 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "inter_net_label_overlap",
+      "items": [
+        "c0ff540a-21fd-59f6-8bfa-90a3ce50e897",
+        "f92a8978-b1a9-522a-bcc0-8dfba2aadc78"
+      ],
+      "overlap_area_mm2": 1.6484,
+      "location": [
+        184.15,
+        105.28299999999999
+      ],
+      "description": "power_symbol 'GND' overlaps power_symbol '+3V3' (different nets, 1.65 mm\u00b2)"
+    },
+    {
+      "tier": "soft",
+      "kind": "inter_net_label_overlap",
+      "items": [
+        "5b700fff-1a0a-56f4-99c3-b46e764117f5",
+        "3b56e354-bd68-5da3-883c-afcb49d3bae5"
+      ],
+      "overlap_area_mm2": 1.6484,
+      "location": [
+        184.15,
+        115.44300000000001
+      ],
+      "description": "power_symbol 'GND' overlaps power_symbol '+3V3' (different nets, 1.65 mm\u00b2)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "728a7180-be0a-508c-80a2-de56eb53f07d",
+        "d1cc3c8f-291c-5b1f-a991-95aa3b11c9f2/0"
+      ],
+      "overlap_area_mm2": 0.1524,
+      "location": [
+        184.15,
+        87.63
+      ],
+      "description": "wire '' is body 'Device:C's own wiring (structural \u2014 endpoint at one of its pins)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "3c29cbca-7e59-5cf1-8d79-df0aea10dcf3",
+        "102c152c-c20f-5d01-a356-45a7248717c9/0"
+      ],
+      "overlap_area_mm2": 0.1524,
+      "location": [
+        184.15,
+        97.79
+      ],
+      "description": "wire '' is body 'Device:C's own wiring (structural \u2014 endpoint at one of its pins)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "ffb0705a-a2d3-5640-8cd9-c718028d1788",
+        "5b700fff-1a0a-56f4-99c3-b46e764117f5"
+      ],
+      "overlap_area_mm2": 8.128,
+      "location": [
+        184.15,
+        113.76
+      ],
+      "description": "power_symbol 'GND' on body 'Device:R' pin axis (structural \u2014 power pin labeling)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "ffb0705a-a2d3-5640-8cd9-c718028d1788",
+        "3b56e354-bd68-5da3-883c-afcb49d3bae5"
+      ],
+      "overlap_area_mm2": 3.4828,
+      "location": [
+        184.15,
+        115.983
+      ],
+      "description": "power_symbol '+3V3' on body 'Device:R' pin axis (structural \u2014 power pin labeling)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "ffb0705a-a2d3-5640-8cd9-c718028d1788",
+        "db058b31-8470-55b2-bab4-d9bfed019fb6/0"
+      ],
+      "overlap_area_mm2": 0.1016,
+      "location": [
+        183.642,
+        113.03
+      ],
+      "description": "wire '' is body 'Device:R's own wiring (structural \u2014 endpoint at one of its pins)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "ffb0705a-a2d3-5640-8cd9-c718028d1788",
+        "a5c56e29-d85a-5dbb-864f-268b1baaecba/0"
+      ],
+      "overlap_area_mm2": 0.381,
+      "location": [
+        184.15,
+        114.935
+      ],
+      "description": "wire '' is body 'Device:R's own wiring (structural \u2014 endpoint at one of its pins)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "ffb0705a-a2d3-5640-8cd9-c718028d1788",
+        "48e107fc-4afd-50d2-93a0-ca84692274bf/0"
+      ],
+      "overlap_area_mm2": 0.1016,
+      "location": [
+        183.642,
+        115.57
+      ],
+      "description": "wire '' is body 'Device:R's own wiring (structural \u2014 endpoint at one of its pins)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "ffb0705a-a2d3-5640-8cd9-c718028d1788",
+        "7f0bd4f7-4b48-5a83-ab55-2d738288bb3e/0"
+      ],
+      "overlap_area_mm2": 0.127,
+      "location": [
+        184.15,
+        116.205
+      ],
+      "description": "wire '' is body 'Device:R's own wiring (structural \u2014 endpoint at one of its pins)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "structural_pin_label",
+      "items": [
+        "dc720f16-e785-5a2f-b76b-511603a8368c",
+        "7f0bd4f7-4b48-5a83-ab55-2d738288bb3e/0"
+      ],
+      "overlap_area_mm2": 0.508,
+      "location": [
+        184.15,
+        124.46
+      ],
+      "description": "wire '' is body 'Device:R's own wiring (structural \u2014 endpoint at one of its pins)"
+    },
+    {
+      "tier": "cosmetic",
+      "kind": "same_net_power_symbol_overlap",
+      "items": [
+        "f92a8978-b1a9-522a-bcc0-8dfba2aadc78",
+        "df114934-954f-5734-a69d-026d3e373a15"
+      ],
+      "overlap_area_mm2": 9.2112,
+      "location": [
+        184.15,
+        108.97
+      ],
+      "description": "two power_symbols on net '+3V3' overlap (9.21 mm\u00b2)"
+    }
+  ]
+}

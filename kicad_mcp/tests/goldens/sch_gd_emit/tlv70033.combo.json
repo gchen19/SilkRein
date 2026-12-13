@@ -1,0 +1,7 @@
+{
+  "combo": {
+    "connection_aware_orient": true,
+    "connector_ic_compact": true,
+    "port_labels": true
+  }
+}

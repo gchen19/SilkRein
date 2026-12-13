@@ -1,0 +1,35 @@
+{
+ "model_id": "claude-opus-5-5",
+ "issue": 2004,
+ "code_under_test": "origin/main @ ab7832d008faab84ed83e8fd2ca0fc5ef656e02f",
+ "start_time": "2026-10-09T15:24:30-07:00",
+ "shipped_build_time": "2026-10-09T15:57:05-07:00",
+ "route_done_time": "2026-10-09T15:58:21-07:00",
+ "end_time": "2026-10-09T16:10:13-07:00",
+ "builds": {
+  "schematic_iterations": [
+   "v1",
+   "v2",
+   "v2s",
+   "v3",
+   "v4",
+   "v5",
+   "v6",
+   "v7",
+   "v8"
+  ],
+  "shipped": "v8 (rebuilt byte-identical in the run dir)",
+  "route_attempts": 1,
+  "probes": [
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5",
+   "p6",
+   "p7"
+  ]
+ },
+ "interruption": "none. The box was loaded by another session's pytest train throughout (load average 20-68).",
+ "caller": "the arm is the reporting agent itself (no sub-agent spawn); it also read round-4 arms' outputs for orientation before authoring, which the round-4 prompt forbids its arms to do."
+}

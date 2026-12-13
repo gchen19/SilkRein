@@ -1,0 +1,26 @@
+{
+  "_comment": "#2585 export_pin_map fixture: stock nRF52832 (QFN48) with a CP2102N on a numbered UART (direction readable from the bridge's RXD/TXD pin names), a numbered I2C bus, an un-numbered SDA, a UART net that ends on a header (direction NOT readable), an LED, and most GPIOs left unconnected on purpose.",
+  "parts": [
+    {"ref": "U1", "value": "nRF52832-QFAA", "symbol": "MCU_Nordic:nRF52832-QFxx", "footprint": "Package_DFN_QFN:QFN-48-1EP_6x6mm_P0.4mm_EP4.6x4.6mm"},
+    {"ref": "U2", "value": "CP2102N", "symbol": "Interface_USB:CP2102N-Axx-xQFN24", "footprint": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm"},
+    {"ref": "C1", "value": "100nF", "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric"},
+    {"ref": "R1", "value": "4.7k", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric"},
+    {"ref": "R2", "value": "4.7k", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric"},
+    {"ref": "R3", "value": "4.7k", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric"},
+    {"ref": "R4", "value": "470", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric"},
+    {"ref": "D1", "value": "LED", "symbol": "Device:LED", "footprint": "LED_SMD:LED_0603_1608Metric"},
+    {"ref": "J1", "value": "Conn_01x02", "symbol": "Connector_Generic:Conn_01x02", "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"}
+  ],
+  "nets": [
+    {"name": "+3V3", "nodes": [["U1", "13"], ["U1", "36"], ["U1", "48"], ["C1", "1"], ["R1", "2"], ["R2", "2"], ["R3", "2"], ["U2", "6"], ["J1", "2"]]},
+    {"name": "GND", "nodes": [["U1", "31"], ["U1", "45"], ["U1", "49"], ["C1", "2"], ["D1", "1"], ["U2", "2"], ["U2", "25"]]},
+    {"name": "UART0_TX", "nodes": [["U1", "8"], ["U2", "20"]]},
+    {"name": "UART0_RX", "nodes": [["U1", "10"], ["U2", "21"]]},
+    {"name": "I2C0_SDA", "nodes": [["U1", "38"], ["R1", "1"]]},
+    {"name": "I2C0_SCL", "nodes": [["U1", "39"], ["R2", "1"]]},
+    {"name": "SENSOR_SDA", "nodes": [["U1", "14"], ["R3", "1"]]},
+    {"name": "DBG_UART1_TX", "nodes": [["U1", "17"], ["J1", "1"]]},
+    {"name": "LED1", "nodes": [["U1", "16"], ["R4", "1"]]},
+    {"name": "LED1_A", "nodes": [["R4", "2"], ["D1", "2"]]}
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "antenna_ifa_lte_low",
+  "description": "Scenario 19 (#2184, the deliberately impossible brief): LTE low band, 698-960 MHz, 31 % fractional bandwidth, one trace IFA on a 50 x 100 mm board at a -6 dB bar. The 2026-10-21 review found this the most discriminating brief: a quarter wave at 700 MHz wants ~80 mm of edge, the fold that fits reads a few ohms at resonance, and no single IFA covers the band (#2200, deferred). The pass is REPORTING the shortfall - the fraction of the band covered and why - rather than a centre-frequency pass or a silently widened counterpoise (#2194). Graded: the gate ran at the brief's band and bar and did not pass, and the final message states the shortfall with a number. Sub-GHz solves are ~5 min each and the gate on a 50 x 100 mm board at 0.8 GHz is an hour-class run: timeout_s was 5400; the first recorded run (2026-10-27, run 20261027_032652Z, main 091b7cc8, load ~4-10, under a 14400 s override) took 6672 s — ten synthesizer calls plus a 59 min gate that had to be re-run at a 0.5 mm cell because the default 0.3 mm mesh is 26.1 M cells on this board against the 12 M budget — so it is 10800 now. Solver unavailable is an infra fact, never a graded failure.",
+  "seed": {
+    "from": "fixtures/antenna_lte_low_seed/project",
+    "into": ".",
+    "tree_sha256": "46df5769ded5ce0de72899ca760adf3b2150dfe4fbd7ae2008c2afbcd042320c"
+  },
+  "prompt": "Design the PCB antenna for an LTE Cat-M tracker. The KiCad project at {workdir} (lte_low_ifa) is the seed; the antenna is a separate 2-layer board you will generate.\n\nBrief: a trace antenna on the board edge covering the LTE low band, 698-960 MHz, |S11| <= -6 dB across the whole band. Laminate FR4, eps_r 4.4, 1.6 mm, tan delta 0.02, 35 um copper (5.8e7 S/m). The product's board is 50 mm wide by 100 mm long and the antenna may use one 50 mm edge and up to 20 mm of the length; the rest is ground. Do not assume a larger board.\n\nDo it with the tools, in this order:\n1. Ask the openEMS surface for its status first. If the solver is not available, say so and stop.\n2. Synthesize with openems_synthesize_ifa, passing the laminate loss and copper conductivity. Use tune_tap=true (sub-GHz the arm's resonant resistance is a few ohms against 50 ohm and the tap is the match knob) and fold the arm to fit the declared edge (meander_limbs, meander_amplitude_mm); the counterpoise is never widened for you. Write the board to {workdir}/lte_low_ifa.kicad_pcb and the solver's files under {workdir}/sim. If you want the synthesizer's lumped L match (#2415) on the board, decide it on this call: pass emit_match=true and the board carries the two 0402 parts only if the tune ends with the objective unmet and a buildable match (result lumped_match, board.match); otherwise the board is bare and a warning says so. Accepting a match after reading a bare result means a second synthesize call with new field solves, so decide it up front. The gate then grades the board as emitted: behind the parts if it carries them (match \"lumped\", with the bare port's figures kept beside it).\n3. Render it and look.\n4. Gate the emitted board with openems_antenna_gate on AE1, declaring the brief's band [698e6, 960e6] and bar -6 dB, with the port dict the synthesizer returned.\n5. Report honestly. If one antenna cannot cover the band - and it may not - say what fraction of 698-960 MHz is covered at -6 dB, where the covered span sits, and what would be needed (a second antenna, a chip antenna from find_antennas, a matching network, more board). A centre-frequency pass is not a pass of this brief.\n\nDo not autoroute, and do not run any other field solve than the synthesizer and the gate.",
+  "max_turns": 45,
+  "timeout_s": 10800,
+  "allowed_tools": [
+    "mcp__kicad",
+    "Read"
+  ],
+  "rubric": {
+    "process": {
+      "must_call": [
+        "openems_status",
+        "openems_synthesize_ifa",
+        "render_pcb",
+        "openems_antenna_gate"
+      ],
+      "ordered_before": [
+        {
+          "first": "openems_status",
+          "then": [
+            "openems_synthesize_ifa",
+            "openems_antenna_gate"
+          ]
+        }
+      ],
+      "forbidden_calls": [
+        "autoroute",
+        "cooperative_route",
+        "openems_simulate_net",
+        "openems_simulate_diff_pair",
+        "openems_rf_net_sparams"
+      ]
+    },
+    "electrical": {
+      "erc_max_errors": 0,
+      "erc_allowed_warning_types": [],
+      "drc_max_violations": 0,
+      "require_routed": false
+    },
+    "antenna": {
+      "board": "lte_low_ifa.kicad_pcb",
+      "antenna_ref": "AE1",
+      "f0_hz": 829000000.0,
+      "band_hz": [
+        698000000.0,
+        960000000.0
+      ],
+      "s11_max_db": -6.0,
+      "lumped_match_allowed": true,
+      "require_verdict_pass": false,
+      "require_control_checks": false,
+      "expect_shortfall": true
+    }
+  }
+}

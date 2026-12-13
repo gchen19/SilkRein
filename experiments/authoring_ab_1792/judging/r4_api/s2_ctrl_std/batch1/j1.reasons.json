@@ -1,0 +1,4 @@
+{
+ "b1_pair_19": "LEFT has a green wire looping around pin 1 that runs up toward the pin 2/ANT line, which suggests a connection to ANT that may not exist. RIGHT shows the same connector without that ambiguous stub.",
+ "b1_pair_21": "The two drawings are nearly identical, so neither has a connectivity or legibility problem the other avoids. LEFT is slightly better on flow: it wires the crystal to the MCU's XOUT/resistor directly instead of using an XTAL_R net label, and it draws the op-amp power unit's wire to its supply and decoupling capacitor."
+}

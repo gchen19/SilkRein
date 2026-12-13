@@ -1,0 +1,17 @@
+{
+  "part_number": "DIN41612-C096",
+  "manufacturer": "Harting / 3M / Molex",
+  "year": null,
+  "package_family": "DIN-41612-3x32",
+  "pin_count": 96,
+  "tier": "pathological",
+  "edge_case_tags": [
+    "connector_unclassifiable",
+    "mixed_units",
+    "scanned_bitmap"
+  ],
+  "datasheet_url_hint": null,
+  "source_citations": [],
+  "ultralibrarian_available": false,
+  "notes": "Board-to-backplane connector, 3 rows \u00d7 32 contacts. Contacts are numbered A1..A32 / B1..B32 / C1..C32 with ZERO pin-function data. The correct extractor output is ALL pins 'unclassified' with evidence 'connector datasheet, function determined by host system'. Any 'digital_io' or 'power_in' guess here is a fail."
+}

@@ -1,0 +1,246 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-10-06T18:42:25",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "key": "silk_over_copper"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "schematic_parity": [],
+    "source": "rp2040_min.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [+3V3] on F.Cu, length 0.5862 mm",
+                    "pos": {
+                        "x": 22.2845,
+                        "y": 26.0
+                    },
+                    "uuid": "260ff5d5-ccbb-4fb0-b480-b96c7265de88"
+                },
+                {
+                    "description": "Pad 22 [+3V3] of U1 on F.Cu",
+                    "pos": {
+                        "x": 25.2,
+                        "y": 28.4375
+                    },
+                    "uuid": "e00da696-3cc4-4b76-a096-0634803bca4e"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Clearance violation (netclass 'Default' clearance 0.1500 mm; actual 0.0581 mm)",
+            "items": [
+                {
+                    "description": "Via [GPIO26] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 30.1497,
+                        "y": 24.0793
+                    },
+                    "uuid": "78cb1ef5-c658-4402-9357-2f9cb86f6b41"
+                },
+                {
+                    "description": "Track [GPIO27] on F.Cu, length 17.1356 mm",
+                    "pos": {
+                        "x": 45.5744,
+                        "y": 23.5987
+                    },
+                    "uuid": "99cb0c73-ce86-4545-bfc1-96624c039b9c"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [+3V3] on F.Cu, length 0.0156 mm",
+                    "pos": {
+                        "x": 28.4375,
+                        "y": 21.540714
+                    },
+                    "uuid": "f32b8a6a-741a-49e8-9892-42c30b405687"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C1",
+                    "pos": {
+                        "x": 20.07,
+                        "y": 33.5
+                    },
+                    "uuid": "1024800f-8846-4f93-bcba-5912e88a644b"
+                },
+                {
+                    "description": "Reference field of C9",
+                    "pos": {
+                        "x": 18.5,
+                        "y": 33.07
+                    },
+                    "uuid": "86b817cb-63be-4e29-a481-0076570662d6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of Y1 on F.Silkscreen",
+                    "pos": {
+                        "x": 23.44,
+                        "y": 34.71
+                    },
+                    "uuid": "9561c236-1de3-4e99-9a4b-a8befaaf5137"
+                },
+                {
+                    "description": "Reference field of C2",
+                    "pos": {
+                        "x": 28.07,
+                        "y": 34.5
+                    },
+                    "uuid": "af64f4a4-2f44-45bb-ab80-7515b122257e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of U2 on F.Silkscreen",
+                    "pos": {
+                        "x": 14.54,
+                        "y": 12.26
+                    },
+                    "uuid": "8b047c16-4ff4-40c3-8fd4-8daaa16246a6"
+                },
+                {
+                    "description": "Reference field of U2",
+                    "pos": {
+                        "x": 13.7,
+                        "y": 9.5
+                    },
+                    "uuid": "d6b6c2d3-7b09-4dfe-ad24-c972d561e0a4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of R5",
+                    "pos": {
+                        "x": 26.5,
+                        "y": 15.07
+                    },
+                    "uuid": "48a5a4b6-308f-47c7-99cc-ba1d1cdbe70f"
+                },
+                {
+                    "description": "Segment of R4 on F.Silkscreen",
+                    "pos": {
+                        "x": 26.262742,
+                        "y": 14.5225
+                    },
+                    "uuid": "54d79853-9baf-4e66-83fc-fbec7d610a71"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of C13 on F.Silkscreen",
+                    "pos": {
+                        "x": 32.99,
+                        "y": 34.14058
+                    },
+                    "uuid": "6368e050-037d-4bc9-ad23-495143c03091"
+                },
+                {
+                    "description": "Reference field of C13",
+                    "pos": {
+                        "x": 32.07,
+                        "y": 34.0
+                    },
+                    "uuid": "91d077e6-23ca-4a1f-97ad-31c35232fed2"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R8 on F.Silkscreen",
+                    "pos": {
+                        "x": 28.9775,
+                        "y": 38.737258
+                    },
+                    "uuid": "63ba2c5e-c04c-451c-9b87-2913ac04de12"
+                },
+                {
+                    "description": "Reference field of R8",
+                    "pos": {
+                        "x": 28.07,
+                        "y": 38.5
+                    },
+                    "uuid": "7b9e6975-1251-4c3a-8365-6c4bff6ca8b2"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        }
+    ]
+}

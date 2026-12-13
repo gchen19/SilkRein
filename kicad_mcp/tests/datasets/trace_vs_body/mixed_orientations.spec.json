@@ -1,0 +1,14 @@
+{
+  "_comment": "Toy A8 — Decoupler-chain shape with U1 rotated 90°. Same audit bars as A4 (decoupler_chain) but exercises pin-outward + body bbox math at non-zero rotation. After 90° rotation, U1's column of 14 pins runs horizontally (pin 1 to pin 14 span ~33 mm in x; pins at x=83.82..116.84) and the body extends from x=82.55 to x=118.11. Caps placed at x=78/124 so they sit OUTSIDE U1's rotated body x range — sharing x with a rotated chip's pin columns crowds the cap's rail glyphs into the chip's pin_text bboxes and double-stacks the cap's GND rail with U1's +3V3 rail at the same column. The fixture's purpose is exercising body bbox math under rotation, not stress-testing close-pitch placement (the decoupler_chain layout already covers that). Failure mode: if the rotation transform is wrong, the trace solver routes wires through the actual rendered body and the audit's body × wire_segment bar trips.",
+  "parts": [
+    { "ref": "U1", "value": "REG_A", "footprint": "SOIC-14", "at_mm": [101.60, 76.20], "rotation_deg": 90 },
+    { "ref": "C1", "value": "100n",  "footprint": "0603",    "at_mm": [78.74,  60.96] },
+    { "ref": "C2", "value": "100n",  "footprint": "0603",    "at_mm": [124.46, 60.96] },
+    { "ref": "C3", "value": "100n",  "footprint": "0603",    "at_mm": [78.74,  91.44] },
+    { "ref": "C4", "value": "100n",  "footprint": "0603",    "at_mm": [124.46, 91.44] }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["U1", "1"], ["U1", "14"], ["C1", "1"], ["C2", "1"], ["C3", "1"], ["C4", "1"]] },
+    { "name": "GND",  "nodes": [["U1", "7"], ["C1", "2"], ["C2", "2"], ["C3", "2"], ["C4", "2"]] }
+  ]
+}

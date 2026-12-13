@@ -1,0 +1,301 @@
+|************************************************************************
+| Hand-written IBIS model for kicad_mcp's parser / derivation tests (#2593).
+| NOT a vendor model and not a model of any real part: the tables are
+| invented, chosen so the load-line arithmetic can be done by hand.
+|************************************************************************
+[IBIS Ver]      3.2
+[File Name]     hw_cmos33.ibs
+[File Rev]      1.0
+[Date]          2026-11-10
+[Source]        Hand-written for kicad_mcp tests; no silicon, no SPICE deck.
+[Notes]         Invented 3.3 V CMOS I/O. Pull-up / pull-down tables are
+                piecewise linear with round numbers on purpose.
+[Disclaimer]    Test data only. Do not use for design.
+[Copyright]     Released with the kicad_mcp test suite.
+|
+[Component]     HW_CMOS33
+[Manufacturer]  kicad_mcp tests
+[Package]
+| variable       typ        min        max
+R_pkg          120.0m     80.0m      160.0m
+L_pkg          2.5nH      1.5nH      3.5nH
+C_pkg          0.40pF     0.30pF     0.50pF
+|
+[Pin]  signal_name  model_name   R_pin   L_pin    C_pin
+1      VDD          POWER        100m    2.0nH    0.35pF
+2      GND          GND          100m    2.0nH    0.35pF
+3      DOUT         io_sel       110m    2.2nH    0.38pF
+4      DIN          IN33         NA      NA       0.30pF
+5      SPARE        NC
+6      CLK_P        io_sel       110m    2.2nH    0.38pF
+7      CLK_N        io_sel       110m    2.2nH    0.38pF
+|
+[Diff Pin]  inv_pin  vdiff  tdelay_typ  tdelay_min  tdelay_max
+6           7        200mV  0ns         NA          NA
+|
+[Model Selector]  io_sel
+IO33_8MA   "8 mA drive (default)"
+IO33_4MA   "4 mA drive"
+|
+[Model]         IO33_8MA
+Model_type      I/O
+Polarity        Non-Inverting
+Enable          Active-High
+Vinl = 0.8V
+Vinh = 2.0V
+Vmeas = 1.65V
+Cref = 15pF
+Rref = 1M
+Vref = 0V
+C_comp          2.5pF      2.0pF      3.2pF
+|
+[Model Spec]
+Vinl                 0.8      0.7      0.9
+Vinh                 2.0      1.9      2.1
+S_overshoot_high     3.9      3.6      4.2
+|
+[Temperature Range]     25       85       -40
+[Voltage Range]         3.3V     3.0V     3.6V
+[Pullup Reference]      3.3V     3.0V     3.6V
+[Pulldown Reference]    0V       0V       0V
+[POWER Clamp Reference] 3.3V     3.0V     3.6V
+[GND Clamp Reference]   0V       0V       0V
+|
+[Pulldown]
+|  Voltage    I(typ)      I(min)      I(max)
+   -3.30   -110.0000mA   -82.5000mA  -143.0000mA
+    0.00      0.0000mA     0.0000mA  0.0000mA
+    0.50     22.0000mA    16.5000mA  28.6000mA
+    1.00     40.0000mA    30.0000mA  52.0000mA
+    1.50     52.0000mA    39.0000mA  67.6000mA
+    2.00     60.0000mA    45.0000mA  78.0000mA
+    2.50     64.0000mA    48.0000mA  83.2000mA
+    3.30     68.0000mA    51.0000mA  88.4000mA
+    6.60     74.0000mA    55.5000mA  96.2000mA
+|
+[Pullup]
+|  Voltage    I(typ)      I(min)      I(max)
+   -3.30    120.0000mA    90.0000mA  156.0000mA
+    0.00      0.0000mA     0.0000mA  0.0000mA
+    0.50    -20.0000mA   -15.0000mA  -26.0000mA
+    1.00    -36.0000mA   -27.0000mA  -46.8000mA
+    1.50    -48.0000mA   -36.0000mA  -62.4000mA
+    2.00    -56.0000mA   -42.0000mA  -72.8000mA
+    2.50    -60.0000mA   -45.0000mA  -78.0000mA
+    2.90    -62.0000mA   -46.5000mA  NA
+    3.30    -64.0000mA   -48.0000mA  -83.2000mA
+    6.60    -70.0000mA   -52.5000mA  -104.6500mA
+|
+[GND Clamp]
+|  Voltage    I(typ)      I(min)      I(max)
+   -3.30   -500.0000mA  -500.0000mA  -500.0000mA
+   -0.70    -10.0000mA   -10.0000mA  -10.0000mA
+   -0.40      0.0000mA     0.0000mA  0.0000mA
+    0.00      0.0000mA     0.0000mA  0.0000mA
+    6.60      0.0000mA     0.0000mA  0.0000mA
+|
+[POWER Clamp]
+|  Voltage    I(typ)      I(min)      I(max)
+   -3.30    500.0000mA   500.0000mA  500.0000mA
+   -0.70     10.0000mA    10.0000mA  10.0000mA
+   -0.40      0.0000mA     0.0000mA  0.0000mA
+    0.00      0.0000mA     0.0000mA  0.0000mA
+    3.30      0.0000mA     0.0000mA  0.0000mA
+|
+[Ramp]
+| variable      typ                 min                 max
+dV/dt_r   1.2436/0.225n   0.9947/0.300n   1.4991/0.170n
+dV/dt_f   1.2982/0.240n   1.0421/0.320n   1.5600/0.180n
+R_load = 50
+|
+[Rising Waveform]
+R_fixture = 50
+V_fixture = 0.0
+C_fixture = 0pF
+| time         V(typ)      V(min)      V(max)
+  0.0ns   0.0000V   0.0000V   0.0000V
+  0.1ns   0.0000V   0.0000V   0.0000V
+  0.2ns   0.1036V   0.0829V   0.1249V
+  0.3ns   0.5182V   0.4145V   0.6246V
+  0.4ns   1.1400V   0.9118V   1.3741V
+  0.5ns   1.6582V   1.3263V   1.9987V
+  0.6ns   1.9276V   1.5418V   2.3235V
+  0.8ns   2.0520V   1.6413V   2.4735V
+  1.0ns   2.0727V   1.6579V   2.4984V
+|
+[Rising Waveform]
+R_fixture = 50
+V_fixture = 3.3
+V_fixture_min = 3.0
+V_fixture_max = 3.6
+| time         V(typ)      V(min)      V(max)
+  0.0ns   1.1364V   1.2632V   1.0000V
+  0.1ns   1.1364V   1.2632V   1.0000V
+  0.2ns   1.2445V   1.3500V   1.1300V
+  0.3ns   1.6773V   1.6974V   1.6500V
+  0.4ns   2.3264V   2.2184V   2.4300V
+  0.5ns   2.8673V   2.6526V   3.0800V
+  0.6ns   3.1485V   2.8784V   3.4180V
+  0.8ns   3.2784V   2.9826V   3.5740V
+  1.0ns   3.3000V   3.0000V   3.6000V
+|
+[Falling Waveform]
+R_fixture = 50
+V_fixture = 3.3
+V_fixture_min = 3.0
+V_fixture_max = 3.6
+| time         V(typ)      V(min)      V(max)
+  0.0ns   3.3000V   3.0000V   3.6000V
+  0.1ns   3.3000V   3.0000V   3.6000V
+  0.2ns   3.1918V   2.9132V   3.4700V
+  0.3ns   2.7591V   2.5658V   2.9500V
+  0.4ns   2.1100V   2.0447V   2.1700V
+  0.5ns   1.5691V   1.6105V   1.5200V
+  0.6ns   1.2878V   1.3847V   1.1820V
+  0.8ns   1.1580V   1.2805V   1.0260V
+  1.0ns   1.1364V   1.2632V   1.0000V
+|
+[Model]         IO33_4MA
+Model_type      I/O
+Polarity        Non-Inverting
+Enable          Active-High
+Vinl = 0.8V
+Vinh = 2.0V
+Vmeas = 1.65V
+Cref = 15pF
+Rref = 1M
+Vref = 0V
+C_comp          2.4pF      1.9pF      3.1pF
+|
+[Model Spec]
+Vinl                 0.8      0.7      0.9
+Vinh                 2.0      1.9      2.1
+S_overshoot_high     3.9      3.6      4.2
+|
+[Temperature Range]     25       85       -40
+[Voltage Range]         3.3V     3.0V     3.6V
+[Pullup Reference]      3.3V     3.0V     3.6V
+[Pulldown Reference]    0V       0V       0V
+[POWER Clamp Reference] 3.3V     3.0V     3.6V
+[GND Clamp Reference]   0V       0V       0V
+|
+[Pulldown]
+|  Voltage    I(typ)      I(min)      I(max)
+   -3.30    -55.0000mA   -41.2500mA  -71.5000mA
+    0.00      0.0000mA     0.0000mA  0.0000mA
+    0.50     11.0000mA     8.2500mA  14.3000mA
+    1.00     20.0000mA    15.0000mA  26.0000mA
+    1.50     26.0000mA    19.5000mA  33.8000mA
+    2.00     30.0000mA    22.5000mA  39.0000mA
+    2.50     32.0000mA    24.0000mA  41.6000mA
+    3.30     34.0000mA    25.5000mA  44.2000mA
+    6.60     37.0000mA    27.7500mA  48.1000mA
+|
+[Pullup]
+|  Voltage    I(typ)      I(min)      I(max)
+   -3.30     60.0000mA    45.0000mA  78.0000mA
+    0.00      0.0000mA     0.0000mA  0.0000mA
+    0.50    -10.0000mA    -7.5000mA  -13.0000mA
+    1.00    -18.0000mA   -13.5000mA  -23.4000mA
+    1.50    -24.0000mA   -18.0000mA  -31.2000mA
+    2.00    -28.0000mA   -21.0000mA  -36.4000mA
+    2.50    -30.0000mA   -22.5000mA  -39.0000mA
+    2.90    -31.0000mA   -23.2500mA  NA
+    3.30    -32.0000mA   -24.0000mA  -41.6000mA
+    6.60    -35.0000mA   -26.2500mA  -52.3250mA
+|
+[GND Clamp]
+|  Voltage    I(typ)      I(min)      I(max)
+   -3.30   -500.0000mA  -500.0000mA  -500.0000mA
+   -0.70    -10.0000mA   -10.0000mA  -10.0000mA
+   -0.40      0.0000mA     0.0000mA  0.0000mA
+    0.00      0.0000mA     0.0000mA  0.0000mA
+    6.60      0.0000mA     0.0000mA  0.0000mA
+|
+[POWER Clamp]
+|  Voltage    I(typ)      I(min)      I(max)
+   -3.30    500.0000mA   500.0000mA  500.0000mA
+   -0.70     10.0000mA    10.0000mA  10.0000mA
+   -0.40      0.0000mA     0.0000mA  0.0000mA
+    0.00      0.0000mA     0.0000mA  0.0000mA
+    3.30      0.0000mA     0.0000mA  0.0000mA
+|
+[Ramp]
+| variable      typ                 min                 max
+dV/dt_r   0.8229/0.450n   0.6231/0.600n   1.0468/0.340n
+dV/dt_f   0.8657/0.480n   0.6577/0.640n   1.0982/0.360n
+R_load = 50
+|
+[Rising Waveform]
+R_fixture = 50
+V_fixture = 0.0
+C_fixture = 0pF
+| time         V(typ)      V(min)      V(max)
+  0.0ns   0.0000V   0.0000V   0.0000V
+  0.1ns   0.0000V   0.0000V   0.0000V
+  0.2ns   0.0686V   0.0519V   0.0872V
+  0.3ns   0.3429V   0.2596V   0.4362V
+  0.4ns   0.7543V   0.5712V   0.9596V
+  0.5ns   1.0971V   0.8308V   1.3958V
+  0.6ns   1.2754V   0.9658V   1.6226V
+  0.8ns   1.3577V   1.0281V   1.7273V
+  1.0ns   1.3714V   1.0385V   1.7447V
+|
+[Rising Waveform]
+R_fixture = 50
+V_fixture = 3.3
+V_fixture_min = 3.0
+V_fixture_max = 3.6
+| time         V(typ)      V(min)      V(max)
+  0.0ns   1.8571V   1.9038V   1.7697V
+  0.1ns   1.8571V   1.9038V   1.7697V
+  0.2ns   1.9293V   1.9587V   1.8612V
+  0.3ns   2.2179V   2.1779V   2.2273V
+  0.4ns   2.6507V   2.5067V   2.7764V
+  0.5ns   3.0114V   2.7808V   3.2339V
+  0.6ns   3.1990V   2.9233V   3.4719V
+  0.8ns   3.2856V   2.9890V   3.5817V
+  1.0ns   3.3000V   3.0000V   3.6000V
+|
+[Falling Waveform]
+R_fixture = 50
+V_fixture = 3.3
+V_fixture_min = 3.0
+V_fixture_max = 3.6
+| time         V(typ)      V(min)      V(max)
+  0.0ns   3.3000V   3.0000V   3.6000V
+  0.1ns   3.3000V   3.0000V   3.6000V
+  0.2ns   3.2279V   2.9452V   3.5085V
+  0.3ns   2.9393V   2.7260V   3.1424V
+  0.4ns   2.5064V   2.3971V   2.5934V
+  0.5ns   2.1457V   2.1231V   2.1358V
+  0.6ns   1.9581V   1.9806V   1.8979V
+  0.8ns   1.8716V   1.9148V   1.7880V
+  1.0ns   1.8571V   1.9038V   1.7697V
+|
+[Model]         IN33
+Model_type      Input
+Vinl = 0.8V
+Vinh = 2.0V
+C_comp          3.0pF      2.4pF      3.9pF
+|
+[Temperature Range]     25       85       -40
+[Voltage Range]         3.3V     3.0V     3.6V
+|
+[GND Clamp]
+|  Voltage    I(typ)      I(min)      I(max)
+   -3.30   -500.0000mA  -500.0000mA  -500.0000mA
+   -0.70    -10.0000mA   -10.0000mA  -10.0000mA
+   -0.40      0.0000mA     0.0000mA  0.0000mA
+    0.00      0.0000mA     0.0000mA  0.0000mA
+    6.60      0.0000mA     0.0000mA  0.0000mA
+|
+[POWER Clamp]
+|  Voltage    I(typ)      I(min)      I(max)
+   -3.30    500.0000mA   500.0000mA  500.0000mA
+   -0.70     10.0000mA    10.0000mA  10.0000mA
+   -0.40      0.0000mA     0.0000mA  0.0000mA
+    0.00      0.0000mA     0.0000mA  0.0000mA
+    3.30      0.0000mA     0.0000mA  0.0000mA
+|
+[End]

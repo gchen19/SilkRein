@@ -1,0 +1,36 @@
+{
+  "_comment": "Standalone high-side P-MOSFET switch (research note motif #2, the inversion of mosfet_low_side_switch). A logic-level gate-drive port GATE_DRV drives Q1 through the gate series-R Rg; the pull-UP Rpu (gate->+12V source rail) holds the P-FET OFF when the driver is hi-Z. Q1 switches a GROUNDED load RL (so the load stays referenced to GND) from the +12V rail: source UP to +12V, drain DOWN to the load, load's far side to GND. This INVERTS the low-side idiom (source->GND there, source->+V here) — getting source-up wrong reads as a broken low-side switch, so the recognizer keys on source-on-rail. Unlike mosfet_gate_drive the gate is driven by a PORT label, not a >=3-pin IC pin, so the lane_arbiter gate-drive detector does NOT fire — this is the standalone Tier-A case. Real symbols (NOT Conn_01x03 stand-ins): Device:Q_PMOS letter pads G/S/D; the emitter resolves terminals by NET ROLE, never pad string. Idiomatic: Q1 vertical, source UP to the +12V rail, drain DOWN to the grounded load, gate from the RIGHT through Rg (the body is flipped source-up so the gate pin lands on the right), Rpu pull-up rising to the rail.",
+  "_lib_symbols": {},
+  "parts": [
+    { "ref": "Q1", "value": "AO3401A",
+      "symbol": "Device:Q_PMOS", "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "subsystem": "switch", "sheet": "main",
+      "at_mm": [120.0, 100.0],
+      "purpose": "High-side P-MOSFET switch. Terminals resolved by net role: source->+12V rail (high-side), drain->load->GND, gate<-Rg. Pads are letters G/S/D." },
+
+    { "ref": "Rg", "value": "100",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "switch", "sheet": "main",
+      "at_mm": [136.0, 100.0], "rotation_deg": 90.0,
+      "purpose": "Gate series resistor: GATE_DRV port -> Rg -> Q1 gate. Damps gate ringing." },
+
+    { "ref": "Rpu", "value": "100k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "subsystem": "switch", "sheet": "main",
+      "at_mm": [126.0, 88.0], "rotation_deg": 0.0,
+      "purpose": "Gate pull-up: Q1 gate -> +12V (source rail). Holds the P-FET OFF when the driver is hi-Z (gate parked at source potential)." },
+
+    { "ref": "RL", "value": "1k",
+      "symbol": "Device:R", "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "subsystem": "switch", "sheet": "main",
+      "at_mm": [118.0, 112.0], "rotation_deg": 0.0,
+      "purpose": "Grounded load (resistive / LED / relay): Q1 drain -> RL -> GND. Q1 sources it from +12V when driven on." }
+  ],
+  "nets": [
+    { "name": "GATE_DRV", "nodes": [["Rg", "1"]], "driver": "Rg/1" },
+    { "name": "GATE",     "nodes": [["Rg", "2"], ["Q1", "G"], ["Rpu", "1"]] },
+    { "name": "DRAIN",    "nodes": [["Q1", "D"], ["RL", "1"]] },
+    { "name": "+12V",     "nodes": [["Q1", "S"], ["Rpu", "2"]] },
+    { "name": "GND",      "nodes": [["RL", "2"]] }
+  ]
+}

@@ -1,0 +1,11 @@
+include README.md
+include pyproject.toml
+
+# Keep the sdist lean: dev-only trees never ship.
+prune tests
+prune scratch
+prune renders
+
+global-exclude *.pyc
+global-exclude *.pyo
+global-exclude __pycache__

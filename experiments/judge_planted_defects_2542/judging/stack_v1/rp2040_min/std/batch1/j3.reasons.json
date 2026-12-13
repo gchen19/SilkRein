@@ -1,0 +1,10 @@
+{
+ "b1_pair_01": "Both sides show the same placement and essentially identical F.Cu and B.Cu routing (same tracks, vias, pours and silkscreen); no meaningful difference is visible.",
+ "b1_pair_02": "Both are the same otherwise-identical RP2040 layout, but RIGHT places the 100nF decoupling cap (C15) right beside the IC supply rail with a short connection, whereas LEFT strands it far up near the regulator and reaches it with a long, kinked zig-zag trace on B.Cu plus extra vias \u2014 worse decoupling and sloppier craft.",
+ "b1_pair_03": "RIGHT adds the missing top-layer track that actually connects the RUN button (SW2) to the circuit, whereas LEFT leaves SW2's pads unrouted; otherwise the layouts are identical, so RIGHT is the complete, buildable one.",
+ "b1_pair_04": "Both layouts are essentially identical in placement, top/bottom routing, decoupling, and header connections; no meaningful difference is visible.",
+ "b1_pair_05": "Both layouts appear essentially identical in placement, routing on F.Cu and B.Cu, via usage and pours; no meaningful difference in function, electrical quality or craft is visible.",
+ "b1_pair_06": "Both layouts appear identical in placement, routing on F.Cu and B.Cu, and pours; no discernible difference in connectivity, decoupling, or craft.",
+ "b1_pair_07": "Both layouts appear identical in placement, top and bottom routing, vias and pours \u2014 no discernible difference in function, electrical quality or craft.",
+ "b1_pair_08": "Placement and routing are identical; RIGHT adds a bottom-side ground pour that gives the RP2040 and USB a far more solid, low-impedance ground return than LEFT's few discrete ground traces, with no new defects introduced."
+}

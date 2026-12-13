@@ -1,0 +1,16 @@
+{
+  "_comment": "Toy A6 — One SOIC-14 IC + six 0402 decouplers packed at 2-grid pitch (5.08 mm). All caps share +3V3/GND with U1's two rail pins. U1 sits to the LEFT of the cap row (not below it) so U1's rail-symbol x doesn't collide with any cap's x — the prior layout (U1 directly below the cap row) had U1.pin1's +3V3 rail symbol landing AT C2.x, so C2's GND-stub wire passed through U1.pin1's symbol anchor (cross-net bond GND→+3V3). The dense-cap test still applies: cap bodies are 4.064 mm wide at 5.08 mm pitch, so the inter-cap gap is only 1.016 mm — the solver must NOT try to route rail trunks between caps.",
+  "parts": [
+    { "ref": "U1", "value": "DENSE_IC", "footprint": "SOIC-14", "at_mm": [60.96, 81.28] },
+    { "ref": "C1", "value": "100n", "footprint": "0402", "at_mm": [88.90,  60.96] },
+    { "ref": "C2", "value": "100n", "footprint": "0402", "at_mm": [93.98,  60.96] },
+    { "ref": "C3", "value": "100n", "footprint": "0402", "at_mm": [99.06,  60.96] },
+    { "ref": "C4", "value": "100n", "footprint": "0402", "at_mm": [104.14, 60.96] },
+    { "ref": "C5", "value": "100n", "footprint": "0402", "at_mm": [109.22, 60.96] },
+    { "ref": "C6", "value": "100n", "footprint": "0402", "at_mm": [114.30, 60.96] }
+  ],
+  "nets": [
+    { "name": "+3V3", "nodes": [["U1", "1"], ["U1", "14"], ["C1", "1"], ["C2", "1"], ["C3", "1"], ["C4", "1"], ["C5", "1"], ["C6", "1"]] },
+    { "name": "GND",  "nodes": [["U1", "7"], ["C1", "2"], ["C2", "2"], ["C3", "2"], ["C4", "2"], ["C5", "2"], ["C6", "2"]] }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "cap_usd": 5.0,
+  "total_usd": 3.5245,
+  "calls": [
+    {
+      "part": "STM32L412T8",
+      "usd": 0.5412,
+      "usage": {
+        "input_tokens": 50182,
+        "output_tokens": 11243,
+        "cache_creation_input_tokens": 1473,
+        "cache_read_input_tokens": 0
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "part": "STM32L431CC",
+      "usd": 0.503,
+      "usage": {
+        "input_tokens": 60834,
+        "output_tokens": 7924,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 1473
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "part": "STM32F407VET6",
+      "usd": 0.8882,
+      "usage": {
+        "input_tokens": 81065,
+        "output_tokens": 19286,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 1473
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "part": "RP2040 (eyeball, pages forced)",
+      "usd": 0.2629,
+      "usage": {
+        "input_tokens": 11876,
+        "output_tokens": 7774,
+        "cache_creation_input_tokens": 1473,
+        "cache_read_input_tokens": 0
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "part": "STM32L412T8",
+      "usd": 0.7638,
+      "usage": {
+        "input_tokens": 55021,
+        "output_tokens": 19011,
+        "cache_creation_input_tokens": 2149,
+        "cache_read_input_tokens": 0
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "part": "STM32L431CC",
+      "usd": 0.5654,
+      "usage": {
+        "input_tokens": 67269,
+        "output_tokens": 8625,
+        "cache_creation_input_tokens": 2149,
+        "cache_read_input_tokens": 0
+      },
+      "ok": true,
+      "error": null
+    }
+  ]
+}

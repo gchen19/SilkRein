@@ -1,0 +1,299 @@
+{
+  "ok": true,
+  "error": null,
+  "model": "claude-opus-5-5",
+  "changed_fields": [],
+  "claimed_changes": [],
+  "notes": "Page 16 N drawing confirms 0.100 in (2.54 mm) pitch, 0.300 in (7.62 mm) row spacing at gauge plane, body width 0.240-0.260 in (nominal 6.35 mm) and 14-pin length 0.745-0.775 in (nominal ~19.305 mm). No N-package land pattern is printed; pad diameter 1.6 mm, drill 1.0 mm and square pin-1 pad come from the J0014A CDIP example board layout (page 13) and could not be verified for the N package specifically. Height left null (only 0.200 in / 5.08 mm max given).",
+  "input_tokens": 36384,
+  "output_tokens": 2031,
+  "cache_read_tokens": 5128,
+  "cache_creation_tokens": 0,
+  "wall_seconds": 15.51,
+  "extraction": {
+    "part_number": "SN7400N",
+    "package_family": "DIP-14",
+    "pin_count": 14,
+    "body_mm": {
+      "width": 6.35,
+      "length": 19.305,
+      "height": null
+    },
+    "pitch_mm": 2.54,
+    "pads": [
+      {
+        "number": "1",
+        "position_mm": [
+          -3.81,
+          -7.62
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "rect",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "2",
+        "position_mm": [
+          -3.81,
+          -5.08
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "3",
+        "position_mm": [
+          -3.81,
+          -2.54
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "4",
+        "position_mm": [
+          -3.81,
+          0.0
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "5",
+        "position_mm": [
+          -3.81,
+          2.54
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "6",
+        "position_mm": [
+          -3.81,
+          5.08
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "7",
+        "position_mm": [
+          -3.81,
+          7.62
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "8",
+        "position_mm": [
+          3.81,
+          7.62
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "9",
+        "position_mm": [
+          3.81,
+          5.08
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "10",
+        "position_mm": [
+          3.81,
+          2.54
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "11",
+        "position_mm": [
+          3.81,
+          0.0
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "12",
+        "position_mm": [
+          3.81,
+          -2.54
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "13",
+        "position_mm": [
+          3.81,
+          -5.08
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      },
+      {
+        "number": "14",
+        "position_mm": [
+          3.81,
+          -7.62
+        ],
+        "size_mm": [
+          1.6,
+          1.6
+        ],
+        "shape": "circle",
+        "drill_mm": 1.0
+      }
+    ],
+    "exposed_pad": null,
+    "ball_grid": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "1A",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "2",
+        "name": "1B",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "3",
+        "name": "1Y",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "4",
+        "name": "2A",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "5",
+        "name": "2B",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "6",
+        "name": "2Y",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "7",
+        "name": "GND",
+        "function": "ground",
+        "confidence": "high"
+      },
+      {
+        "number": "8",
+        "name": "3Y",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "9",
+        "name": "3B",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "10",
+        "name": "3A",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "11",
+        "name": "4Y",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "12",
+        "name": "4B",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "13",
+        "name": "4A",
+        "function": "digital_io",
+        "confidence": "high"
+      },
+      {
+        "number": "14",
+        "name": "VCC",
+        "function": "power_in",
+        "confidence": "high"
+      }
+    ],
+    "source_page": 16,
+    "overall_confidence": "low",
+    "notes": "N package (PDIP-14, R-PDIP-T14, MS-001 AA). Datasheet gives only the mechanical drawing for N (page 16): 2.54 mm pitch, 0.300 in (7.62 mm) row spacing, body 0.240-0.260 in wide, 0.745-0.775 in long (nominal used). No N land pattern is printed; pad 1.6 mm / drill 1.0 mm taken from the J0014A CDIP-14 example board layout (page 13, same 0.300 in row spacing), with square pin-1 pad per that drawing. Lead width 0.38-0.53 mm, so a 0.8 mm drill would also be acceptable."
+  }
+}

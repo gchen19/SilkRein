@@ -1,0 +1,34 @@
+[
+ {
+  "circuit": "afe4ch",
+  "modality": "pcb",
+  "left": "A",
+  "right": "D2",
+  "control": false,
+  "pair": "pair_02",
+  "votes": [
+   "D2",
+   "D2",
+   "D2"
+  ],
+  "judges": "D2",
+  "fab_veto_winner": null,
+  "final": "D2"
+ },
+ {
+  "circuit": "rp2040_min",
+  "modality": "pcb",
+  "left": "A",
+  "right": "D2",
+  "control": false,
+  "pair": "pair_04",
+  "votes": [
+   "A",
+   "A",
+   "A"
+  ],
+  "judges": "A",
+  "fab_veto_winner": null,
+  "final": "A"
+ }
+]

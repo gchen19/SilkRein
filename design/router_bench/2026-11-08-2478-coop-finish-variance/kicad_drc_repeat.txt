@@ -1,0 +1,8 @@
+kicad-cli pcb drc, three times, same bytes (before_b2/fin.coopcount.kicad_pcb, refilled), 2026-11-08.
+columns: n_unconnected  md5(unconnected items in report order)  md5(sorted)  n_violations  md5(violations in order)  md5(sorted)
+51 d2d52e47 d47ca623 167 c545d13b 5969489f
+51 854629da d09090fa 167 a828680a 5969489f
+51 d2d52e47 d47ca623 167 95670b18 5969489f
+Counts are stable; the unconnected items KiCad names (which pad/track anchors each open) and the
+order of both lists are not. KRT's plane-finalize oracle (kicad_oracle.py) turns unconnected_items
+into repair links in report order, endpoints included.

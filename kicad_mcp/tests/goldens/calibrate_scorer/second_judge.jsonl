@@ -1,0 +1,100 @@
+{"key": "5ad4276992c17a04", "readable": "yes", "tier": "none", "reason": "label text clear of connector body; only wire crosses edge"}
+{"key": "b5c9602d3f7ce0bf", "readable": "yes", "tier": "none", "reason": "label outside body, pin name inside; no contact"}
+{"key": "60203f094c9f11c8", "readable": "yes", "tier": "none", "reason": "free text below GND glyph with gap"}
+{"key": "8b83c5b1c9ed2424", "readable": "no", "tier": "hard", "reason": "rotated label INT jammed on resistor body edge and pin stub"}
+{"key": "686323583f825d3f", "readable": "yes", "tier": "none", "reason": "hidden pin name; glyph stem meets pin line legitimately"}
+{"key": "1d403db78e80240f", "readable": "no", "tier": "hard", "reason": "label VIN text over value LT8640S text"}
+{"key": "128d8b77f832c967", "readable": "yes", "tier": "none", "reason": "label text clear of connector body"}
+{"key": "971cd92a9b99b1fa", "readable": "yes", "tier": "soft", "reason": "label COMP last letter crosses body edge"}
+{"key": "91fc5921c7645b95", "readable": "yes", "tier": "none", "reason": "label text clear of connector body"}
+{"key": "43b8648f079296ba", "readable": "yes", "tier": "soft", "reason": "value texts crowd and touch"}
+{"key": "4e5a8282dadf920a", "readable": "no", "tier": "hard", "reason": "label FB printed over value 100k"}
+{"key": "5a6c3fe7e8a63d44", "readable": "yes", "tier": "none", "reason": "power flag clear of opamp body"}
+{"key": "8c396a5a0cbacb49", "readable": "yes", "tier": "soft", "reason": "label VOUT2 abuts inductor pin end"}
+{"key": "aba789bdf899a379", "readable": "yes", "tier": "soft", "reason": "flag stem lands on VCC arrow glyph"}
+{"key": "2a6f0c58b7c77702", "readable": "yes", "tier": "none", "reason": "power flag clear of label text"}
+{"key": "3ef8da19d8743380", "readable": "yes", "tier": "none", "reason": "rotated label clear of LED ink"}
+{"key": "244b52b75ac521bb", "readable": "yes", "tier": "none", "reason": "power flag clear of label text"}
+{"key": "0932e0af8586c68b", "readable": "yes", "tier": "none", "reason": "power flag clear of label text"}
+{"key": "57363c82a8774ce9", "readable": "yes", "tier": "none", "reason": "GND glyph above label with gap"}
+{"key": "3e48d4768337bc9e", "readable": "yes", "tier": "none", "reason": "label text clear of connector body"}
+{"key": "766ac3e7e420110c", "readable": "yes", "tier": "soft", "reason": "label VOUT1 T1 over body edge"}
+{"key": "3c442f801065580e", "readable": "yes", "tier": "cosmetic", "reason": "stacked same-net VCC glyphs coincide"}
+{"key": "6ac2e17fe24ce1e4", "readable": "no", "tier": "lethal", "reason": "GND glyph over VIN label on VIN pin"}
+{"key": "cf398f99b3da01a9", "readable": "yes", "tier": "soft", "reason": "pin names merge into '->' arrow"}
+{"key": "ab58db4f1aed41f4", "readable": "yes", "tier": "soft", "reason": "reference L2 touches value 100uF"}
+{"key": "49dd36018ceb2e32", "readable": "yes", "tier": "cosmetic", "reason": "pin name tip grazes body edge"}
+{"key": "84c59051b75cd23a", "readable": "yes", "tier": "none", "reason": "pin name clear of body edge"}
+{"key": "0319bffdcb63186e", "readable": "yes", "tier": "none", "reason": "pin name inside body, glyph outside"}
+{"key": "b1f19cd903ad1d32", "readable": "yes", "tier": "none", "reason": "pin name inside body, glyph below"}
+{"key": "af42093f7396fbed", "readable": "yes", "tier": "soft", "reason": "stacked GND glyphs apex to stem"}
+{"key": "8bab4cb9a5008b3d", "readable": "yes", "tier": "none", "reason": "GND glyph clear of LED arrows"}
+{"key": "41f3ee7513005e6b", "readable": "yes", "tier": "soft", "reason": "label BST1 '1' on body edge"}
+{"key": "61d52aeaa54b0bd2", "readable": "yes", "tier": "soft", "reason": "label BST1 '1' on body edge"}
+{"key": "1045f0f7e62fd167", "readable": "no", "tier": "lethal", "reason": "SW label jammed into GND glyphs, reads tied to GND"}
+{"key": "619e7166261530ca", "readable": "yes", "tier": "none", "reason": "pin names separated"}
+{"key": "a966ca57c3bdbe54", "readable": "yes", "tier": "none", "reason": "label text clear of connector body"}
+{"key": "e931f16b168e3d2c", "readable": "yes", "tier": "none", "reason": "pin name clear of body edge"}
+{"key": "6da6bcbddb4e3d7f", "readable": "yes", "tier": "none", "reason": "pin name inside body, flag above"}
+{"key": "e9de8e88b1b88042", "readable": "yes", "tier": "none", "reason": "GND glyph clear of LED arrows"}
+{"key": "f19c1e573665c328", "readable": "yes", "tier": "none", "reason": "pin name clear of body edge"}
+{"key": "802048cd19bc166e", "readable": "yes", "tier": "none", "reason": "value text above flag with gap"}
+{"key": "b919861ca7f4d738", "readable": "yes", "tier": "none", "reason": "GND glyph clear of label text"}
+{"key": "b8e9f1a61bd3a3db", "readable": "yes", "tier": "none", "reason": "GND glyph clear of label text"}
+{"key": "8f022f7ddbc412f4", "readable": "yes", "tier": "none", "reason": "label text clear of connector body"}
+{"key": "dcc271f346752c6d", "readable": "yes", "tier": "none", "reason": "pin name clear of body edge"}
+{"key": "87b525c26a939f6b", "readable": "yes", "tier": "none", "reason": "pin name clear of body edge"}
+{"key": "813ec14dd4e4ce75", "readable": "yes", "tier": "none", "reason": "reference text far from pin name"}
+{"key": "909fdc8b53d436fd", "readable": "yes", "tier": "none", "reason": "GND glyphs do not touch each other"}
+{"key": "a5b73629e5f74848", "readable": "yes", "tier": "none", "reason": "reference text clear of GND glyph"}
+{"key": "25a870c81cfc1366", "readable": "yes", "tier": "none", "reason": "+3V3 glyph clear of GND glyph"}
+{"key": "0a35a901d29f3733", "readable": "yes", "tier": "none", "reason": "label text outside connector body; boxes only"}
+{"key": "cc8a48b6cea13de9", "readable": "yes", "tier": "none", "reason": "V- text clear of diamond glyph"}
+{"key": "ca8e1faf57a6c0a3", "readable": "no", "tier": "hard", "reason": "reference R1 printed over value GREEN"}
+{"key": "14089913182f5656", "readable": "no", "tier": "hard", "reason": "net label text drawn inside body over pin names"}
+{"key": "3d46bd8f177e8415", "readable": "yes", "tier": "none", "reason": "GND triangle clear of VOUT label text"}
+{"key": "41b17a8960e43ce6", "readable": "yes", "tier": "soft", "reason": "VPULL label runs into C4 reference"}
+{"key": "571eee12a47b5344", "readable": "yes", "tier": "none", "reason": "label clear of pin name inside body"}
+{"key": "b95adfc6823771ec", "readable": "yes", "tier": "none", "reason": "GND glyph clear of P5 pin name"}
+{"key": "fb4bb53b10bd24e9", "readable": "yes", "tier": "none", "reason": "pin name inside body clear of outline"}
+{"key": "fb2237895665fdfc", "readable": "yes", "tier": "hard", "reason": "value 3.32k printed over capacitor plates"}
+{"key": "dc2134da644d1360", "readable": "yes", "tier": "none", "reason": "+3V3 glyph clear of frame lines; no text ink"}
+{"key": "02a85e208914fb19", "readable": "yes", "tier": "none", "reason": "glyph clear of VOUT4 pin name characters"}
+{"key": "f5eaeb449588422a", "readable": "yes", "tier": "soft", "reason": "pin names '-' and 'V-' abut, read as arrow"}
+{"key": "7094727464f5dcb2", "readable": "no", "tier": "hard", "reason": "value 4.7uH printed over VOUT1 label"}
+{"key": "df2b415a4210a3eb", "readable": "no", "tier": "hard", "reason": "V- label text printed over V- diamond glyph"}
+{"key": "335a98ed09a6ab58", "readable": "yes", "tier": "soft", "reason": "U1A reference touches VIN3 label"}
+{"key": "fd2718481e74dc60", "readable": "yes", "tier": "none", "reason": "label clear of pin name inside body"}
+{"key": "f822276982989c11", "readable": "yes", "tier": "none", "reason": "label outside body, pin name inside"}
+{"key": "364281553f6abd22", "readable": "yes", "tier": "soft", "reason": "two same-net +3V3 glyphs superimposed"}
+{"key": "451046e2fe2fa6b3", "readable": "no", "tier": "hard", "reason": "VOUT4 label printed over VOUT4 pin name"}
+{"key": "2bd2a47390bf1a09", "readable": "yes", "tier": "none", "reason": "label text outside connector body; boxes only"}
+{"key": "11533fb6fa96074b", "readable": "no", "tier": "hard", "reason": "VOUT2 label printed over VOUT2 pin name"}
+{"key": "030c59c30b218d31", "readable": "yes", "tier": "none", "reason": "IN_P label text clear of diamond glyph"}
+{"key": "b0afccbfd248d81b", "readable": "yes", "tier": "none", "reason": "V2 glyph clear of resistor body"}
+{"key": "ac4d110e877998a7", "readable": "yes", "tier": "none", "reason": "two GND glyphs separated"}
+{"key": "840a4fac12cec2de", "readable": "yes", "tier": "soft", "reason": "pin names '-' and 'V-' abut, read as arrow"}
+{"key": "b7e94b79154d07ab", "readable": "no", "tier": "lethal", "reason": "VIN2 label printed over VOUT3 pin name"}
+{"key": "024f98c6ee68f25c", "readable": "yes", "tier": "none", "reason": "pin names '+' and 'V+' separated"}
+{"key": "c47f3170de36b537", "readable": "yes", "tier": "cosmetic", "reason": "value text baseline grazes frame line"}
+{"key": "81b067edb800f760", "readable": "no", "tier": "hard", "reason": "two VOUT2 labels overprint at '2'/'V'"}
+{"key": "f9b2426e21f44528", "readable": "yes", "tier": "none", "reason": "label text outside connector body; boxes only"}
+{"key": "89d5c440e4f4e46a", "readable": "no", "tier": "hard", "reason": "VOUT3 label printed over VOUT3 pin name"}
+{"key": "9869dd7586662e27", "readable": "yes", "tier": "none", "reason": "label clear of pin name inside body"}
+{"key": "5d791856fe6271a4", "readable": "yes", "tier": "none", "reason": "LL1 and DRVL1 labels separated"}
+{"key": "445473cbf8306cf6", "readable": "yes", "tier": "none", "reason": "label text outside connector body; boxes only"}
+{"key": "7dfe6a19ad306bfa", "readable": "yes", "tier": "none", "reason": "R3 reference clear of GND triangle"}
+{"key": "d7ce73938da50f3d", "readable": "yes", "tier": "none", "reason": "GATE label clear of resistor body"}
+{"key": "1331685b2cb83718", "readable": "yes", "tier": "none", "reason": "no value text ink visible; frame lines only"}
+{"key": "f00d656ccbfda19a", "readable": "yes", "tier": "none", "reason": "label text outside connector body; boxes only"}
+{"key": "f61dd87e09624f2b", "readable": "no", "tier": "hard", "reason": "value 10k printed over GND triangle"}
+{"key": "08f4b80bcac0c54e", "readable": "yes", "tier": "none", "reason": "V- glyph on pin stem, clear of body outline"}
+{"key": "0bbb7cc88429ddd8", "readable": "yes", "tier": "hard", "reason": "VOUT label 'T' printed over connector body edge"}
+{"key": "2e5e14786f61667e", "readable": "yes", "tier": "soft", "reason": "GND glyph stem touches value 100k"}
+{"key": "872003e05c614de5", "readable": "no", "tier": "hard", "reason": "values 100k and 1uF overprinted"}
+{"key": "f548d69a737162ce", "readable": "no", "tier": "hard", "reason": "FB label printed over value 100k"}
+{"key": "14e6a5064528b2fb", "readable": "yes", "tier": "none", "reason": "LOAD label clear of LED arrows"}
+{"key": "0f81b7a2dff40adb", "readable": "no", "tier": "hard", "reason": "value 4.7uH printed over N_COMP2 label"}
+{"key": "b40c088fa659d4f4", "readable": "no", "tier": "lethal", "reason": "power glyph touches pin 5 line and covers pin 6 number"}
+{"key": "7cbd0a9ee5cc06c4", "readable": "yes", "tier": "none", "reason": "label text outside connector body; boxes only"}
+{"key": "d0f2a59b3e265df4", "readable": "yes", "tier": "soft", "reason": "two FSW labels abut at right angle"}

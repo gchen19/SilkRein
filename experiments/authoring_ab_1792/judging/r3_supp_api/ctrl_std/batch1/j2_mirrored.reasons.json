@@ -1,0 +1,6 @@
+{
+ "b1_pair_04": "In RIGHT the ANT label sits directly above the end of the pin 1 wire stub, so it reads as belonging to pin 1. In LEFT the label is offset well past the stub and level with pin 2, so it looks attached to the wrong pin.",
+ "b1_pair_06": "The LEFT and RIGHT layouts look identical across all layers: same placement, routing, and copper pours. I can't see any real difference in manufacturability or electrical quality.",
+ "b1_pair_08": "The two drawings appear identical in placement, wiring, and label positions, with the same cluttered overlaps around U3/U2/J2 and the same long V+ wire, so neither communicates the circuit better.",
+ "b1_pair_19": "The two layouts are nearly identical in placement, routing, vias, and silkscreen. Differences are only a few pixels in component positions, such as R12/R16 and C10, and the placement density and routing quality are the same, so neither is clearly better."
+}

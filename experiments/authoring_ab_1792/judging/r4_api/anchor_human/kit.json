@@ -1,0 +1,82 @@
+{
+ "order": [
+  "b1_pair_14",
+  "b1_pair_13",
+  "b1_pair_10",
+  "b2_pair_12",
+  "b2_pair_20",
+  "b1_pair_18",
+  "b2_pair_06",
+  "b2_pair_08",
+  "b2_pair_03",
+  "b2_pair_22",
+  "b2_pair_04",
+  "b1_pair_01",
+  "b1_pair_22",
+  "b1_pair_11",
+  "b2_pair_01",
+  "b2_pair_13",
+  "b1_pair_09",
+  "b1_pair_03",
+  "b2_pair_10",
+  "b2_pair_09",
+  "b1_pair_19",
+  "b1_pair_17"
+ ],
+ "modality": {
+  "b1_pair_14": "schematic",
+  "b1_pair_13": "pcb",
+  "b1_pair_10": "pcb",
+  "b2_pair_12": "pcb",
+  "b2_pair_20": "pcb",
+  "b1_pair_18": "pcb",
+  "b2_pair_06": "schematic",
+  "b2_pair_08": "pcb",
+  "b2_pair_03": "pcb",
+  "b2_pair_22": "pcb",
+  "b2_pair_04": "schematic",
+  "b1_pair_01": "pcb",
+  "b1_pair_22": "schematic",
+  "b1_pair_11": "pcb",
+  "b2_pair_01": "pcb",
+  "b2_pair_13": "pcb",
+  "b1_pair_09": "pcb",
+  "b1_pair_03": "schematic",
+  "b2_pair_10": "pcb",
+  "b2_pair_09": "schematic",
+  "b1_pair_19": "schematic",
+  "b1_pair_17": "schematic"
+ },
+ "why": {
+  "disagree_opus_vs_haiku": [
+   "b1_pair_03",
+   "b1_pair_18",
+   "b1_pair_22",
+   "b2_pair_01",
+   "b2_pair_03",
+   "b2_pair_08",
+   "b2_pair_09",
+   "b2_pair_10",
+   "b2_pair_12"
+  ],
+  "panel_tie": [
+   "b1_pair_10",
+   "b2_pair_04",
+   "b2_pair_06",
+   "b2_pair_13",
+   "b2_pair_20"
+  ],
+  "agreed_sample": [
+   "b1_pair_09",
+   "b1_pair_11",
+   "b1_pair_13",
+   "b1_pair_14",
+   "b1_pair_17",
+   "b2_pair_22"
+  ],
+  "identical_controls": [
+   "b1_pair_01",
+   "b1_pair_19"
+  ]
+ }
+}

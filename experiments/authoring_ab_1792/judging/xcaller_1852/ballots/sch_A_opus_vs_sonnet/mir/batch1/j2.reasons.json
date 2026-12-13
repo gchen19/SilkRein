@@ -1,0 +1,6 @@
+{
+ "b1_pair_01": "The two drawings appear essentially identical in placement, wiring, labels and block organisation; I can't see any meaningful difference in connectivity, text legibility or flow.",
+ "b1_pair_02": "LEFT groups each channel compactly with its clamp, filter, gain stage and anti-alias RC, and uses short net labels for the ADC, pull-ups, supply and LDO blocks. RIGHT has D2-D5 clamp diodes drawn overlapping C1/C3/C5/C7 with crowded text, which makes connectivity ambiguous. RIGHT also runs long wires across the page to the ADC, and the U1E op-amp supply symbol sits detached at the top right.",
+ "b1_pair_03": "The two drawings look essentially identical in placement, wiring, labels and text. The only visible difference is a slight horizontal offset in the right-hand copy, which does not change how clearly either one communicates the circuit.",
+ "b1_pair_04": "LEFT is cleaner: functional blocks are separated with legible text, and the decoupling capacitors, crystal and LED sit in their usual forms. RIGHT has overlapping text (the crystal's C2 and Y1 labels, D1 and GREEN, and the MCU bypass note running into parts), vertical net labels cutting through the ESD area, and the same crowding around the SW1 and SW2 buttons. This makes its connectivity harder to read."
+}

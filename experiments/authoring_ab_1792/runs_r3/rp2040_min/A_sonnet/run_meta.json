@@ -1,0 +1,2 @@
+{"model":"claude-sonnet-5-5","start":"2026-09-29T09:07:47-07:00","end":"2026-09-29T12:16:00-07:00",
+ "interruptions":["Run interrupted once by an API rate limit mid-session (during PCB routing); resumed from files on disk after the limit reset. Wall-clock end time therefore includes the pause."]}

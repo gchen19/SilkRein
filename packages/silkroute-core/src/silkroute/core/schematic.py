@@ -1,0 +1,116 @@
+"""Schematic → JSON via kicad-cli netlist export.
+
+The KiCad XML netlist is the authoritative source for connectivity: it's what
+ends up on the PCB and survives hierarchical sheets, buses, and global labels.
+Parsing .kicad_sch files directly can miss cross-sheet nets.
+"""
+from __future__ import annotations
+
+import tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Optional
+
+from .cli import KiCadCli
+
+
+def describe_project(
+    project_path: Path | str,
+    cli: Optional[KiCadCli] = None,
+) -> dict:
+    """Produce a JSON-friendly description of the schematic: sheets, components, nets."""
+    cli = cli or KiCadCli()
+    project = Path(project_path)
+
+    if project.suffix == ".kicad_pro":
+        root_sch = project.with_suffix(".kicad_sch")
+    elif project.suffix == ".kicad_sch":
+        root_sch = project
+    else:
+        raise ValueError(
+            f"Expected .kicad_pro or .kicad_sch path, got {project.suffix}"
+        )
+    if not root_sch.exists():
+        raise FileNotFoundError(f"Root schematic not found: {root_sch}")
+
+    with tempfile.TemporaryDirectory() as td:
+        netlist_path = Path(td) / "netlist.xml"
+        res = cli.export_netlist(root_sch, netlist_path, fmt="kicadxml")
+        if not res.ok or not netlist_path.exists():
+            raise RuntimeError(
+                f"netlist export failed (rc={res.returncode}): {res.stderr or res.stdout}"
+            )
+        return parse_kicad_netlist_xml(netlist_path, source=root_sch)
+
+
+def parse_kicad_netlist_xml(xml_path: Path | str, source: Path | str | None = None) -> dict:
+    tree = ET.parse(str(xml_path))
+    root = tree.getroot()
+
+    design = root.find("design")
+    sheets: list[dict] = []
+    if design is not None:
+        for sheet in design.findall("sheet"):
+            title_block = sheet.find("title_block")
+            sheets.append({
+                "number": sheet.get("number"),
+                "name": sheet.get("name"),
+                "tstamps": sheet.get("tstamps"),
+                "title": _text(title_block.find("title")) if title_block is not None else None,
+            })
+
+    components: list[dict] = []
+    for comp in root.findall(".//components/comp"):
+        sheetpath = comp.find("sheetpath")
+        libsource = comp.find("libsource")
+        components.append({
+            "ref": comp.get("ref"),
+            "value": _text(comp.find("value")),
+            "footprint": _text(comp.find("footprint")),
+            "datasheet": _text(comp.find("datasheet")),
+            "description": _text(comp.find("description")),
+            # Library-qualified symbol id ("Device:R") when the netlist carries
+            # it — lets analysis classify parts by SYMBOL instead of guessing
+            # from the refdes prefix. Additive; None on older exports.
+            "lib_id": (f"{libsource.get('lib')}:{libsource.get('part')}"
+                       if libsource is not None and libsource.get("part")
+                       else None),
+            "sheet": sheetpath.get("names") if sheetpath is not None else None,
+            "properties": {
+                p.get("name"): p.get("value") for p in comp.findall("property")
+            },
+        })
+
+    nets: list[dict] = []
+    for net in root.findall(".//nets/net"):
+        nodes = [
+            {
+                "ref": n.get("ref"),
+                "pin": n.get("pin"),
+                "pinfunction": n.get("pinfunction"),
+                "pintype": n.get("pintype"),
+            }
+            for n in net.findall("node")
+        ]
+        nets.append({
+            "code": net.get("code"),
+            "name": net.get("name"),
+            "nodes": nodes,
+        })
+
+    return {
+        "source": str(source) if source else None,
+        "sheets": sheets,
+        "components": components,
+        "nets": nets,
+        "summary": {
+            "sheets": len(sheets),
+            "components": len(components),
+            "nets": len(nets),
+            "pins": sum(len(n["nodes"]) for n in nets),
+        },
+    }
+
+
+def _text(el) -> str | None:
+    return el.text if el is not None else None

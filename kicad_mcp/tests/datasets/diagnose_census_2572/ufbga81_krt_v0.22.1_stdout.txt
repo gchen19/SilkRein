@@ -1,0 +1,82 @@
+Routing 32 single-ended net(s)...
+[1/32] Routing VDDA (id=3)
+[2/32] Routing PB9 (id=20)
+[3/32 (1 failed)] Routing PD1 (id=21)
+[4/32 (2 failed)] Routing PB8 (id=16)
+[5/32 (2 failed)] Routing PA5 (id=22)
+[6/32 (3 failed)] Routing PB13 (id=23)
+[7/32 (4 failed)] Routing NRST (id=13)
+[8/32 (4 failed)] Routing PE8 (id=28)
+[9/32 (5 failed)] Routing PB0 (id=32)
+[10/32 (6 failed)] Routing OSC_IN (id=14)
+[11/32 (7 failed)] Routing PC12 (id=17)
+[12/32 (7 failed)] Routing PD3 (id=29)
+[13/32 (8 failed)] Routing PA1 (id=30)
+[14/32 (9 failed)] Routing OSC_OUT (id=15)
+[15/32 (9 failed)] Routing PC5 (id=27)
+[16/32 (10 failed)] Routing PC8 (id=24)
+[17/32 (11 failed)] Routing USB_DP (id=9)
+[18/32 (12 failed)] Routing USB_DM (id=10)
+[19/32 (12 failed)] Routing SWDIO (id=11)
+[20/32 (12 failed)] Routing PD12 (id=18)
+[21/32 (12 failed)] Routing PC7 (id=31)
+[22/32 (13 failed)] Routing PB14 (id=19)
+[23/32 (13 failed)] Routing +3V3 (id=1)
+[24/32 (13 failed)] Routing GND (id=2)
+[25/32 (13 failed)] Routing PD2 (id=26)
+[26/32 (14 failed)] Routing PE3 (id=25)
+[27/32 (15 failed)] Routing SWCLK (id=12)
+[28/32 (16 failed)] Routing USB_CONN_DP (id=5)
+[29/32 (16 failed)] Routing CC2 (id=8)
+[30/32 (16 failed)] Routing CC1 (id=7)
+[31/32 (16 failed)] Routing VBUS (id=4)
+[32/32 (16 failed)] Routing USB_CONN_DM (id=6)
+Routing complete
+JSON_SUMMARY: {"routed_single": ["VDDA", "PD1", "PB8", "PB13", "NRST", "PC12", "OSC_OUT", "USB_DM", "SWDIO", "PD12", "PB14", "PE3", "USB_CONN_DP", "CC2", "CC1"], "failed_single": ["PB9", "PA5", "PE8", "PB0", "OSC_IN", "PD3", "PA1", "PC5", "PC8", "USB_DP", "PC7", "PD2", "SWCLK"], "open_single": [], "failed_multipoint": [{"net_name": "+3V3", "failed_pads": [{"component_ref": "U1", "pad_number": "?", "x": 150.0, "y": 97.42}, {"component_ref": "U1", "pad_number": "?", "x": 148.0, "y": 97.92}, {"component_ref": "U1", "pad_number": "?", "x": 148.0, "y": 99.42}, {"component_ref": "U1", "pad_number": "?", "x": 150.0, "y": 99.42}]}, {"net_name": "GND", "failed_pads": [{"component_ref": "U1", "pad_number": "?", "x": 148.5, "y": 97.92}, {"component_ref": "U1", "pad_number": "?", "x": 149.5, "y": 97.92}, {"component_ref": "U1", "pad_number": "?", "x": 148.5, "y": 98.92}, {"component_ref": "U1", "pad_number": "?", "x": 149.5, "y": 98.92}, {"component_ref": "U1", "pad_number": "?", "x": 147.5, "y": 99.42}]}, {"net_name": "VBUS", "failed_pads": [{"component_ref": "?", "pad_number": "?", "x": 141.5, "y": 106.95}]}, {"net_name": "USB_CONN_DM", "failed_pads": [{"component_ref": "?", "pad_number": "?", "x": 149.95000000000002, "y": 105.95}]}], "multipoint_nets": 8, "multipoint_pads_connected": 72, "multipoint_pads_total": 81, "successful": 15, "failed": 17, "scope": "run"}
+Plane finalize (#562): repairing 2 zone net(s) in-run (rip authority over blockers): +3V3, GND
+Routing disconnected plane regions
+    (#517 ordering: immediate reconnect of 1 ripped net(s): PE3)
+Routing 1 single-ended net(s)...
+[1/1] Routing PE3 (id=25)
+Routing complete
+JSON_SUMMARY: {"routed_single": ["PE3"], "failed_single": [], "open_single": [], "failed_multipoint": [], "multipoint_nets": 0, "multipoint_pads_connected": 0, "multipoint_pads_total": 0, "successful": 1, "failed": 0, "scope": "run"}
+Final reconciliation: retrying 15 incomplete/custody net(s) against the finished board: PB9, PA5, PE8, PB0, OSC_IN, PD3, PA1, PC5, PC8, USB_DP, PC7, PD2, SWCLK, VBUS, USB_CONN_DM
+Skipping 2 already-routed net(s): Already fully connected
+  VBUS: Already fully connected
+  USB_CONN_DM: Already fully connected
+Routing 13 single-ended net(s)...
+[1/13] Routing PB9 (id=20)
+[2/13 (1 failed)] Routing PA5 (id=22)
+[3/13 (2 failed)] Routing PC8 (id=24)
+[4/13 (3 failed)] Routing PC7 (id=31)
+[5/13 (4 failed)] Routing PB0 (id=32)
+[6/13 (5 failed)] Routing OSC_IN (id=14)
+[7/13 (5 failed)] Routing PD3 (id=29)
+[8/13 (6 failed)] Routing PA1 (id=30)
+[9/13 (7 failed)] Routing USB_DP (id=9)
+[10/13 (8 failed)] Routing SWCLK (id=12)
+[11/13 (9 failed)] Routing PD2 (id=26)
+[12/13 (10 failed)] Routing PC5 (id=27)
+[13/13 (11 failed)] Routing PE8 (id=28)
+Routing complete
+JSON_SUMMARY: {"routed_single": ["OSC_IN"], "failed_single": ["PB9", "PA5", "PC8", "PC7", "PB0", "PD3", "PA1", "USB_DP", "SWCLK", "PD2", "PC5", "PE8"], "open_single": [], "failed_multipoint": [], "multipoint_nets": 1, "multipoint_pads_connected": 3, "multipoint_pads_total": 3, "successful": 1, "failed": 12, "scope": "reconciliation-subset"}
+Skipping 3 already-routed net(s): Already fully connected
+  OSC_IN: Already fully connected
+  VBUS: Already fully connected
+  USB_CONN_DM: Already fully connected
+Routing 12 single-ended net(s)...
+[1/12] Routing PB9 (id=20)
+[2/12 (1 failed)] Routing PA5 (id=22)
+[3/12 (2 failed)] Routing PD2 (id=26)
+[4/12 (3 failed)] Routing PE8 (id=28)
+[5/12 (4 failed)] Routing PB0 (id=32)
+[6/12 (5 failed)] Routing PC8 (id=24)
+[7/12 (6 failed)] Routing USB_DP (id=9)
+[8/12 (7 failed)] Routing PD3 (id=29)
+[9/12 (8 failed)] Routing PA1 (id=30)
+[10/12 (9 failed)] Routing PC5 (id=27)
+[11/12 (10 failed)] Routing SWCLK (id=12)
+[12/12 (11 failed)] Routing PC7 (id=31)
+Routing complete
+JSON_SUMMARY: {"routed_single": [], "failed_single": ["PB9", "PA5", "PD2", "PE8", "PB0", "PC8", "USB_DP", "PD3", "PA1", "PC5", "SWCLK", "PC7"], "open_single": [], "failed_multipoint": [], "multipoint_nets": 0, "multipoint_pads_connected": 0, "multipoint_pads_total": 0, "successful": 0, "failed": 12, "scope": "reconciliation-subset"}
+Note: the JSON_SUMMARY above covers only the reconciliation subset (it carries scope="reconciliation-subset"); the run's full tally is the earlier JSON_SUMMARY, the one with scope="run", plus these recoveries. Never scrape the LAST JSON_SUMMARY of a route log -- count them, or read the scope.

@@ -1,0 +1,18 @@
+{
+ "kind": "single",
+ "knobs": {
+  "direction_aware_labels": true,
+  "honor_spec_positions": true,
+  "strict_footprints": false,
+  "use_bus_recognition": true,
+  "use_cluster_architecture": false,
+  "use_cluster_local_routing": false,
+  "use_iterative_emit_refinement": false,
+  "use_keepout_aware_power_placement": true,
+  "use_trace_optimizer": true,
+  "use_trace_solver": true
+ },
+ "project_name": "decoupler_pulls_to_chip",
+ "spec": "datasets/placement_optimization/decoupler_pulls_to_chip.spec.json",
+ "spec_sha256": "0e589fa4631591bbfa9915aabe46673cb9a230fae6db6da24c44bee0a6128bd8"
+}

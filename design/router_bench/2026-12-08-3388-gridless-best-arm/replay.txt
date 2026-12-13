@@ -1,0 +1,59 @@
+| board | freerouting | krt | trouting | gridless |
+|---|---|---|---|---|
+| ams1117 | 0u/0e 2v 14.21 | 0u/0e 2v 14.23 | 0u/0e 3v 13.32 | 0u/0e 2v 15.8 |
+| lm2662 | 0u/0e 2v 23 | 0u/0e 2v 23.24 | 0u/0e 4v 17.39 | 0u/0e 2v 20.29 |
+| lmr33630 | 0u/0e 15v 39.54 | 0u/0e 15v 44.6 | 0u/0e 15v 40.1 | 0u/0e 23v 39.22 |
+| max38641 | 0u/0e 6v 21.7 | 0u/0e 7v 36.41 | 0u/0e 9v 13.99 | 0u/0e 13v 11.8 |
+| tps25810 | 0u/0e 6v 28.62 | 0u/0e 8v 25.08 | 0u/0e 6v 21.05 | 0u/0e 5v 36.76 |
+| tps61235 | 2u/0e 8v 52.77 | 0u/0e 10v 53.07 | 0u/0e 12v 39.86 | 0u/2e 15v 74.72 |
+| bq25622 | 2u/0e 12v 59.5 | 1u/0e 16v 41.86 | 2u/0e 16v 30.94 | 1u/5e 24v 45.68 |
+| adp5052 | 3u/0e 54v 172.56 | 2u/16e 63v 161.27 | 0u/0e 61v 169.13 | 0u/1e 72v 153.03 |
+| tps65263 | 2u/0e 60v 275.21 | 4u/3e 60v 255.57 | 1u/0e 66v 213.08 | 0u/32e (1 short) 83v 317.13 |
+| tps546c23 | 2u/0e 24v 143.25 | 0u/8e 25v 166.44 | 2u/0e 31v 113.58 | 0u/29e (2 short) 36v 116.2 |
+| solar_charger | 121u/16e 1v 406.22 | 14u/81e 316v 2364.03 | 0u/0e 242v 1935.52 pl7 | 5u/288e (10 short) 236v 1863.71 |
+
+### ordering: current (unc, errs)
+| board | shipped (FR, KRT, Trouting) | + GridLess | no Trouting (FR, KRT) | no Trouting + GridLess |
+|---|---|---|---|---|
+| ams1117 | freerouting | freerouting | freerouting | freerouting |
+| lm2662 | freerouting | gridless | freerouting | gridless |
+| lmr33630 | freerouting | freerouting | freerouting | freerouting |
+| max38641 | freerouting | freerouting | freerouting | freerouting |
+| tps25810 | trouting | gridless | freerouting | gridless |
+| tps61235 | krt | krt | krt | krt |
+| bq25622 | krt | krt | krt | krt |
+| adp5052 | trouting | trouting | freerouting | freerouting |
+| tps65263 | trouting | trouting | freerouting | freerouting |
+| tps546c23 | freerouting | freerouting | freerouting | freerouting |
+| solar_charger | trouting | trouting | krt | gridless |
+
+### ordering: shorts first
+| board | shipped (FR, KRT, Trouting) | + GridLess | no Trouting (FR, KRT) | no Trouting + GridLess |
+|---|---|---|---|---|
+| ams1117 | freerouting | freerouting | freerouting | freerouting |
+| lm2662 | freerouting | gridless | freerouting | gridless |
+| lmr33630 | freerouting | freerouting | freerouting | freerouting |
+| max38641 | freerouting | freerouting | freerouting | freerouting |
+| tps25810 | trouting | gridless | freerouting | gridless |
+| tps61235 | krt | krt | krt | krt |
+| bq25622 | krt | krt | krt | krt |
+| adp5052 | trouting | trouting | freerouting | freerouting |
+| tps65263 | trouting | trouting | freerouting | freerouting |
+| tps546c23 | freerouting | freerouting | freerouting | freerouting |
+| solar_charger | trouting | trouting | krt | krt |
+
+### ordering: errors first
+| board | shipped (FR, KRT, Trouting) | + GridLess | no Trouting (FR, KRT) | no Trouting + GridLess |
+|---|---|---|---|---|
+| ams1117 | freerouting | freerouting | freerouting | freerouting |
+| lm2662 | freerouting | gridless | freerouting | gridless |
+| lmr33630 | freerouting | freerouting | freerouting | freerouting |
+| max38641 | freerouting | freerouting | freerouting | freerouting |
+| tps25810 | trouting | gridless | freerouting | gridless |
+| tps61235 | krt | krt | krt | krt |
+| bq25622 | krt | krt | krt | krt |
+| adp5052 | trouting | trouting | freerouting | freerouting |
+| tps65263 | trouting | trouting | freerouting | freerouting |
+| tps546c23 | freerouting | freerouting | freerouting | freerouting |
+| solar_charger | trouting | trouting | freerouting | freerouting |
+

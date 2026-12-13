@@ -1,0 +1,16 @@
+{
+ "b1_pair_01": "I could not find any meaningful difference between the two layouts. Placement, routing on F.Cu and B.Cu, vias and silkscreen look identical on both sides.",
+ "b1_pair_02": "Placement and routing are essentially identical, but LEFT runs the power nets (regulator VBUS/3V3 feeds on F.Cu and the supply trunk on B.Cu) as wide tracks, where RIGHT uses thin signal-width traces.",
+ "b1_pair_03": "Both layouts look essentially identical in placement, routing and layer use; there is no meaningful difference in manufacturability, electrical quality or craft.",
+ "b1_pair_04": "Both layouts share the same placement and look equally complete. LEFT routes the power and signal tracks with 45\u00b0 bends, notably the thick B.Cu supply trace and the top-left F.Cu header route. RIGHT uses more orthogonal jogs and longer detours on these same routes.",
+ "b1_pair_05": "The two layouts look the same in placement, routing on F.Cu and B.Cu, and ground pour, so there is no meaningful difference to choose between.",
+ "b1_pair_06": "RIGHT moves decoupling cap C15 up and away from the RP2040, where its pads have no tracks and look unrouted. LEFT keeps C15 in the cluster at the IC supply pins, connected.",
+ "b1_pair_07": "The two layouts are nearly identical, but RIGHT finishes the routing more cleanly. Its SWD (J2) pin and SW2 connections run as direct tracks. LEFT leaves dangling stubs and extra via hops near J2 and SW2, and one of them looks like it may be an unrouted connection.",
+ "b1_pair_08": "RIGHT moves a 100nF decoupling cap (C15) away to the bottom-left below the flash. It is fed by a long diagonal bottom-layer track, which worsens decoupling and adds stray routing. LEFT keeps the layout tighter.",
+ "b1_pair_09": "The boards are identical except for the J2 SWD header. RIGHT puts it on the board edge and routes it directly on B.Cu. LEFT places it inboard, so its traces detour out to vias near the edge and double back.",
+ "b1_pair_10": "Placement and connectivity are essentially the same on both boards. LEFT routes its power and signal tracks with cleaner 45\u00b0 bends, while RIGHT has more orthogonal jogs and detours on both F.Cu and B.Cu, for example near the header and the left B.Cu power track.",
+ "b1_pair_11": "The two layouts are almost identical. Near SW2/RUN, the left board routes through extra short via hops and bottom-layer stubs, while the right connects the switch directly on top copper with fewer vias, which is slightly cleaner.",
+ "b1_pair_12": "Both boards look essentially identical: same placement, routing, decoupling, crystal placement and connector positions. Any differences near the decoupling caps by the RP2040 are minor and could not be clearly resolved, so neither layout shows a meaningful advantage.",
+ "b1_pair_13": "LEFT keeps the 12 MHz crystal and its load caps tight beside the RP2040. RIGHT moves Y1 to the far bottom-right corner near SW2, so its clock traces become long and route across the board.",
+ "b1_pair_14": "The boards are nearly identical, but LEFT's B.Cu has an odd wedge of copper and a pour void near the USB/power trace. RIGHT routes that net as a clean, narrow track, so it has the tidier bottom layer and ground pour."
+}

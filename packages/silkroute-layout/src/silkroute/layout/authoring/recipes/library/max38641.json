@@ -1,0 +1,57 @@
+{
+  "_status": "AUTO-EXTRACTED 2026-06-21 — a datasheet->recipe extraction (recipes.recipe_extractor), NOT hand-transcribed. Item 6 of design/greenfield/kickoffs/6_datasheet_nogold_recipe.md: extend the no-gold corpus by one part. A blind agent-as-VLM read of solar_charger/Components/max38640-max38643.pdf (ADI/Maxim 19-100410 Rev 11, 8/24), CONFIRMED against the eval-kit reference MAXESSENTIAL02EP.pdf (Essential Analog Efficient Power Toolkit, MAX38640A section p8-11). NO sibling recipe + NO gold board existed before this -> bind + held-out validation only (NO true epsilon). See tests/max38641_build.py. Binds 0-unresolved.",
+  "_comment": "MAX38641 — Tiny 1.8-5.5V input, 330nA Iq nanoPower SYNCHRONOUS BUCK, 6-pin (uDFN ELT / WLP ENT), no exposed pad, single GND pin. The u4 cluster part in solar_charger. MAX38641 = the 350mA-load / 500mA-peak family member (MAX38640=175mA, MAX38641/42=350mA, MAX38643=700mA); 2.2uH inductor. A-suffix: RSEL programs VOUT (0.5-5V) + input UVLO via a resistor to GND (Table 1); B-suffix: VOUT preprogrammed, RSEL = NC. For a buck the high-di/dt loop is the INPUT loop (Cin -> IN -> internal HS FET -> LX -> internal LS FET -> GND -> back to Cin), so hot_loop = VIN/GND. OUT (pin 5) is the output-voltage SENSE/feedback input.",
+  "name": "MAX38641 nanoPower synchronous buck (stand-alone)",
+  "part_match": { "value_regex": "MAX3864[0-3]" },
+  "_provenance": {
+    "datasheet_pdf": "solar_charger/Components/max38640-max38643.pdf, ADI/Maxim 19-100410 Rev 11 (8/24)",
+    "pin_descriptions_p12": "6 uDFN ELT (the LT+ package, pin numbers used here): 1=IN, 2=LX, 3=GND, 4=RSEL/NC, 5=OUT, 6=EN. 6 WLP ENT (BGA sibling): A1=IN, A2=LX, A3=GND, B1=EN, B2=OUT, B3=RSEL. IN='Regulator Supply Input ... bypass with a ceramic capacitor from IN to GND'; LX='Switching Node. Connect an inductor between LX and the regulator output'; GND='Ground'; RSEL='Output Voltage Select Input. Connect a resistor from RSEL to GND to program the output voltage and IN undervoltage threshold' (A-versions; NC on B-versions); OUT='Output Voltage Sense Input. Connect to the load ...'; EN='Enable Input'.",
+    "typical_operating_circuit_p1": "CIN 10uF (IN->GND), L 2.2uH (LX->OUT), COUT 22uF (OUT->GND), RSEL 768k (RSEL->GND, = 1.8V default), EN driven.",
+    "applications_p16": "Inductor Selection Table 2: MAX38641/MAX38642 -> 2.2uH (500mA peak). Input Capacitor: 'For MAX38641-MAX38643 applications, using a 22uF ceramic input capacitor is recommended.' Output Capacitor: '22uF ceramic capacitor is recommended for most ... applications. In case of low VOUT target levels when using the MAX38641/MAX38642, two 22uF output capacitors are recommended.'",
+    "layout_guidelines_p17": "PCB Layout and Routing (TEXT only; main datasheet prints NO placement figure, defers to the eval kit): 'The input capacitor (CIN) should be placed as close as possible to the IC pins IN and GND. Connect the inductor, CIN, and output capacitor (COUT) as close together as possible, and keep their traces short, direct, and wide. Connect the ... GND pins under the IC and directly to the ground of COUT. Keep noisy traces, such as the LX node, as short as possible. ... The OUT trace should also be routed away from noisy traces such as the LX line or other external noise sources.'",
+    "eval_kit_confirmation": "Essential Analog Efficient Power Toolkit (MAXESSENTIAL02EP, ADI 319-100891 Rev 1, 3/22), MAX38640A section p8-11 — same 6-pin nanoPower-buck silicon family. CONFIRMS the mechanical read: schematic p9 wires A1=IN/A2=LX/A3=GND/B1=EN/B2=OUT/B3=RSEL (= the uDFN map above); BOM p8 lists C1=10uF CIN, C2=22uF COUT, L1=2.2uH, R4=768k RSEL (1.8V). Sides NOT lifted from it: it is a SIBLING ('40) eval board in a fixed orientation cluttered with a voltage-SELECT resistor matrix + EN-config resistors a minimal app omits, and figure sides do not transfer across siblings (c23<->c25, 3/15)."
+  },
+  "pin_map": {
+    "VIN": "1", "SW": "2", "GND": "3", "RSEL": "4", "VOUT": "5", "EN": "6",
+    "LX": "2"
+  },
+  "_pin_map_note": "uDFN ELT numbering (1..6). SW is the datasheet's LX switching node (alias LX=2 recorded). VOUT is mapped to the OUT pin (5), which is the output-voltage SENSE input. Single GND pin (3); no exposed pad on the 6-lead package (the layout text's 'GND pins' is generic — this package has one). EN (6) is the enable input. Confirmed against the eval-kit schematic (MAXESSENTIAL02EP p9).",
+  "companions": [
+    { "net_role": "VIN",  "role": "decouple", "max_dist_mm": 1.0, "gnd_stitch": true },
+    { "net_role": "SW",   "role": "inductor", "max_dist_mm": 2.0 },
+    { "net_role": "VOUT", "role": "output",   "max_dist_mm": 1.5, "gnd_stitch": true },
+    { "net_role": "VOUT", "role": "bulk",     "max_dist_mm": 2.5, "gnd_stitch": true },
+    { "net_role": "RSEL", "role": "resistor", "max_dist_mm": 2.0 }
+  ],
+  "_companions_note": "CIN (22uF ceramic for '41) 'as close as possible to IN and GND' (p17). Inductor 2.2uH LX->OUT, LX node kept short. COUT 22uF at OUT (output + bulk: two 22uF recommended for low VOUT on the '41, p16), GND tied to COUT ground. RSEL programming resistor RSEL->GND sets VOUT + input UVLO (Table 1). NO side_hints: the datasheet prints no placement figure and the eval board is a sibling in a fixed orientation -> figure-gate strips sides (figure_type='none').",
+  "hot_loop": ["VIN", "GND"],
+  "_hot_loop_note": "The INPUT commutation loop CIN -> IN -> internal HS FET -> LX -> internal LS FET -> GND -> back to CIN (p17 'large peak currents', 'voltage gradients in the ground plane'). For a buck the high-di/dt path is on the INPUT side; named VIN+GND (binder aliases GND to the IC ground net).",
+  "wide_nets": [
+    { "net_role": "VOUT", "current_a": 0.35 },
+    { "net_role": "SW",   "current_a": 0.5 }
+  ],
+  "_wide_nets_note": "MAX38641 load current 350mA (Benefits/General Description p1); peak-current limit 500mA (Inductor Selection Table 2 p16). VOUT carries the load (0.35A), SW/LX the peak (0.5A). Input RMS not stated -> VIN omitted. Feeds the IPC-2221 conductor-width check.",
+  "keepout": { "aggressor": "SW", "victims": ["VOUT", "RSEL"] },
+  "_keepout_note": "p17: 'keep noisy traces, such as the LX node, as short as possible'; 'the OUT trace should ... be routed away from noisy traces such as the LX line'. LX (the SW node) is the aggressor; OUT (the output-voltage sense/feedback path) and RSEL (the high-Z programming tap) are the victims.",
+  "pours": [
+    { "net_role": "GND", "shape": "plane" }
+  ],
+  "_pours_note": "p17: minimize 'voltage gradients in the ground plane to avoid instability and regulation errors' + connect GND directly to the ground of COUT -> a solid GND plane/pour.",
+  "layout_considerations": [
+    { "rule": 1, "type": "decouple", "net_role": "VIN", "role": "decouple", "max_dist_mm": 1.0,
+      "cite": "MAX38641 p17 PCB Layout and Routing — 'The input capacitor (CIN) should be placed as close as possible to the IC pins IN and GND.'" },
+    { "rule": 2, "type": "loop_min", "nets": ["VIN", "GND"],
+      "cite": "MAX38641 p17 — for a buck the high-di/dt loop is the INPUT loop (CIN -> IN -> HS/LS FET -> GND); CIN tight to IN/GND minimises it and the EMI the section warns about." },
+    { "rule": 3, "type": "path_short", "nets": ["VOUT"],
+      "cite": "MAX38641 p17 — 'Connect the inductor, CIN, and output capacitor (COUT) as close together as possible, and keep their traces short, direct, and wide.'" },
+    { "rule": 4, "type": "node_min", "net": "SW",
+      "cite": "MAX38641 p17 — 'Keep noisy traces, such as the LX node, as short as possible.'" },
+    { "rule": 5, "type": "isolation", "sensitive": "VOUT", "noisy": "SW", "min_clearance_mm": 1.0,
+      "cite": "MAX38641 p17 — 'The OUT pin should be connected to the output capacitor and this trace should be routed away from the main power path between the inductor and COUT. The OUT trace should also be routed away from noisy traces such as the LX line.' OUT (pin 5) = the output-voltage SENSE/feedback input." },
+    { "rule": 6, "type": "isolation", "sensitive": "RSEL", "noisy": "SW", "min_clearance_mm": 1.0,
+      "cite": "MAX38641 p17 — the high-impedance RSEL programming tap is a victim of the LX node alongside OUT (keepout aggressor SW -> victims VOUT/RSEL)." },
+    { "rule": 7, "type": "plane", "net": "GND",
+      "cite": "MAX38641 p17 — 'Connect the GND pins under the IC and directly to the ground of COUT.' + minimise 'voltage gradients in the ground plane' -> a solid GND plane." }
+  ],
+  "_layout_considerations_note": "Hand-transcribed from the p17 'PCB Layout and Routing' TEXT (the main datasheet prints NO placement figure, so the written guidelines — not a figure — are the scoring ground truth). The OUT SENSE pin (pin 5) is modelled as its own concern (rule 5): electrically it IS the VOUT node (no series element in the typical app), so it cannot be a separate KiCad net, but its trace must Kelvin-tap COUT and stay off BOTH the inductor->COUT power path AND the LX line. The role-based isolation scorer grades VOUT<->SW pad clearance (the placement proxy the SW->VOUT keepout also enforces); the OUT-pin-specific 'away from the power path' is a routing-star property verified on the routed board (OUT taps the In2 VOUT plane on the IC side, separate from the inductor->COUT leg), not a placement-clearance metric."
+}

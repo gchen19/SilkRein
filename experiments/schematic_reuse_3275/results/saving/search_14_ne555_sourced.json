@@ -1,0 +1,22 @@
+{
+ "run": "wide_panel_3209_opus_run/main/runs/20261204T123145Z/ne555_sourced.t0/ne555_sourced/20261204_130647Z_claude-opus-5-5_0a53dcb9e_7s4ttqq9",
+ "scenario": "ne555_sourced",
+ "arm": "search",
+ "calls": [
+  {
+   "n": 0,
+   "eval_s": 17.1,
+   "eval_ok": true,
+   "eval_passes": 12,
+   "ok": true,
+   "error": null,
+   "how": "searched",
+   "sheets": null,
+   "reused_1231": null,
+   "passes": 12,
+   "cpu_s": 49.1,
+   "wall_s": 51.3,
+   "load": 33.3
+  }
+ ]
+}

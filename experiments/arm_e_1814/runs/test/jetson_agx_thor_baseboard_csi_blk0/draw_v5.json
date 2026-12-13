@@ -1,0 +1,136 @@
+{
+ "roles": {
+  "C155": "filter"
+ },
+ "draw": [
+  {
+   "place": "R162",
+   "relative_to": "U43",
+   "side": "left",
+   "gap_mm": 5.08,
+   "align": "pin:U43.20=R162.1",
+   "rotation": 180
+  },
+  {
+   "place": "R163",
+   "relative_to": "U43",
+   "side": "left",
+   "gap_mm": 5.08,
+   "align": "pin:U43.7=R163.1",
+   "rotation": 180
+  },
+  {
+   "anchor": "U43.21",
+   "chain": [
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "shunt_down": "C155",
+     "drop_mm": 5.08
+    }
+   ]
+  },
+  {
+   "anchor": "U43.24",
+   "chain": [
+    {
+     "gap_mm": 5.08
+    },
+    {
+     "shunt_up": "R167",
+     "drop_mm": 5.08
+    }
+   ]
+  },
+  {
+   "anchor": "U43.22",
+   "chain": [
+    {
+     "gap_mm": 15.24
+    },
+    {
+     "branch": [
+      [
+       {
+        "series": "R159",
+        "gap_mm": 2.54,
+        "mirror": "y"
+       }
+      ],
+      [
+       {
+        "shunt_down": "R160",
+        "drop_mm": 5.08
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "place": "TP21",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 20.32,
+   "align": "pin:U43.10=TP21.1",
+   "rotation": 0
+  },
+  {
+   "place": "TP22",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 5.08,
+   "align": "pin:U43.11=TP22.1",
+   "rotation": 270
+  },
+  {
+   "place": "TP23",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 20.32,
+   "align": "pin:U43.12=TP23.1",
+   "rotation": 0
+  },
+  {
+   "place": "TP24",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 5.08,
+   "align": "pin:U43.13=TP24.1",
+   "rotation": 270
+  },
+  {
+   "place": "TP25",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 20.32,
+   "align": "pin:U43.14=TP25.1",
+   "rotation": 0
+  },
+  {
+   "place": "TP26",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 5.08,
+   "align": "pin:U43.15=TP26.1",
+   "rotation": 270
+  },
+  {
+   "place": "TP27",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 20.32,
+   "align": "pin:U43.16=TP27.1",
+   "rotation": 0
+  },
+  {
+   "place": "TP28",
+   "relative_to": "U43",
+   "side": "right",
+   "gap_mm": 5.08,
+   "align": "pin:U43.17=TP28.1",
+   "rotation": 270
+  }
+ ]
+}
