@@ -395,12 +395,27 @@ KNOWN_LETHAL_CARRIERS: dict[str, str] = {
 }
 
 
+def _scored_lex(fx: str, combo: dict):
+    """``shipped_lex`` of ``fx``, or the emit's own error when it cannot score.
+
+    ``shipped_lex`` returns None on ANY failure, so a fixture whose vendor symbol
+    this checkout does not redistribute (bq25622, tps25810, tps56a37, tps61235 cite
+    Ultra Librarian exports, THIRD_PARTY_NOTICES.md) read as "could not score".
+    Re-emitting raises the ``SymbolNotFound``, which ``conftest`` turns into a skip
+    where the file is withheld (#131); any other cause fails with its traceback."""
+    spec = load_spec(fx)
+    lex = shipped_lex(spec, combo)
+    if lex is None:
+        gh.emit_shipped(spec, combo)
+    return lex
+
+
 @pytest.mark.parametrize("fx", ALL_FIXTURES)
 def test_corpus_lethal_hard_floor(fx):
     if fx in KNOWN_LETHAL_CARRIERS:
         pytest.xfail(f"named work item: {KNOWN_LETHAL_CARRIERS[fx]}")
     combo = json.loads((gh.GOLDEN_DIR / f"{fx}.combo.json").read_text())["combo"]
-    lex = shipped_lex(load_spec(fx), combo)
+    lex = _scored_lex(fx, combo)
     assert lex is not None, f"{fx}: emit failed to serialize/score"
     assert lex[:2] == (0, 0), (
         f"{fx}: production emit ships lethal/HARD {lex[:2]} (full lex {lex}) — "
@@ -1001,7 +1016,7 @@ def test_corpus_soft_cosmetic_floor(fx):
         f"record one (run scripts/soft_cosmetic_floor_1261.py) so it cannot "
         f"drift unmeasured, which is the hole this gate closes")
     combo = json.loads((gh.GOLDEN_DIR / f"{fx}.combo.json").read_text())["combo"]
-    lex = shipped_lex(load_spec(fx), combo)
+    lex = _scored_lex(fx, combo)
     assert lex is not None, f"{fx}: shipped_lex could not score the emit"
     obs = (lex[2], lex[3])
 

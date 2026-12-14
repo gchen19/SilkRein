@@ -391,12 +391,18 @@ def _stage_post_template_placement(
     osc_held = _case_pad_oscillator(parts, _l2_engaged, catalog)
     osc_boxes = _reserved_to_chip(parts, _l2_engaged, halves, catalog)
     lane_owned |= osc_held
+    # #131: a ferrite_bead_pi cap hangs straight off a bead pin on the motif's own leg.
+    # The eviction moved the SR-319 fixture's C2 23 mm off it, stranding the leg and
+    # splitting +3V3 (U1.VOUT + C2 | FB1).
+    pi_caps = {r for e in _l2_engaged if e.get("template") == "ferrite_bead_pi"
+               for r in e.get("owns_refs", ())}
     cap_refs = [
         r for r, p in parts.items()
         if r not in osc_caps and r not in bypass_owned   # BypassCapRail owns its caps
         and r not in coupled_decaps                      # Scope E placed these cleanly
         and r not in lane_owned                          # lane arbiter owns these (slice 5)
         and r not in mcr_owned                           # channel blocks own these (SR-402)
+        and r not in pi_caps                             # the π hangs them off its bead (#131)
         and (getattr(p, "role", None) == "decoupling"
              or (getattr(p, "role", None) is None and _looks_like_decoupler(r, circuit.nets)))
     ]

@@ -33,6 +33,15 @@ pad primitive ``gr_line`` / ``gr_poly``, degenerate    drawn       counted
 "Equal" is equal in KiCad's own unit, the nanometre, in the item's own coordinates:
 a 1 nm segment is plotted, one of 0.4 nm is not.
 
+**The plot depends on the KiCad that plots it (#132).** Later 10.0.x releases plot
+some of these items the way their DRC sees them: by 10.0.8 a zero-length stroke is
+the round dot of its pen and a polygon is plotted as written (no simplification, so a
+polygon on one line is its pen's stroke); 10.0.9 also plots an arc whose mid point is
+one of its ends as the straight run. A zero-size rectangle and a polygon whose points
+all coincide still plot nothing. :data:`PLOT_RULES` is that table and
+:func:`plot_rules_for` picks the row for a ``kicad-cli version``; the table above is
+the 10.0.0 row, and the default.
+
 Three more readings follow the plot (``tests/test_copper_reader_plot_3479_3480_3481.py``
 re-measures each): a copper graphic with no fill and a stroke width of 0 has a 0.1 mm
 pen (SR-3479 — KiCad's DRC sees it too, so it is drawn in every mode); and, when
@@ -43,6 +52,7 @@ simplified first, so a spike goes with its pen (SR-3481, :func:`simplified_outli
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from itertools import pairwise
@@ -215,6 +225,51 @@ def _nm(p: Point) -> tuple[int, int]:
 ZERO_WIDTH_PEN_MM = 0.1
 
 
+@dataclass(frozen=True)
+class PlotRules:
+    """What one KiCad's gerber plot does with degenerate copper (#132). Every flag is
+    a measurement: the truth-table tests re-measure each one on the live kicad-cli."""
+    #: the first KiCad these rules were measured on
+    kicad: str
+    #: a segment, track arc, ``gr_line`` or ``fp_line`` of no length plots nothing
+    #: (SR-3326); off: it plots the round dot of its pen
+    drops_zero_length_strokes: bool
+    #: a copper polygon is simplified before it is plotted — a spike goes, and one of
+    #: no area plots nothing (SR-3481); off: it is plotted as written, pen and all
+    simplifies_polygons: bool
+    #: an arc whose mid point is one of its ends plots as a half circle (or so,
+    #: SR-3480); off: as the straight run start → end
+    half_circle_arcs: bool
+
+
+#: Measured, oldest first. KiCad 10.0.1–10.0.7 were not measured (their packages are
+#: gone from the PPA): :func:`plot_rules_for` reads them with the 10.0.0 row.
+PLOT_RULES: tuple[PlotRules, ...] = (
+    PlotRules("10.0.0", drops_zero_length_strokes=True, simplifies_polygons=True,
+              half_circle_arcs=True),
+    PlotRules("10.0.8", drops_zero_length_strokes=False, simplifies_polygons=False,
+              half_circle_arcs=True),
+    PlotRules("10.0.9", drops_zero_length_strokes=False, simplifies_polygons=False,
+              half_circle_arcs=False),
+)
+
+
+def _version_key(version: str) -> tuple[int, ...] | None:
+    nums = re.findall(r"\d+", version.split("-")[0].split("+")[0])
+    return tuple(int(n) for n in nums[:3]) if nums else None
+
+
+def plot_rules_for(kicad_version: str | None) -> PlotRules:
+    """The :data:`PLOT_RULES` row for a ``kicad-cli version`` string: the newest one
+    measured at or below it. ``None``, an unreadable string or a KiCad older than
+    10.0.0 gets the 10.0.0 row."""
+    key = _version_key(kicad_version) if kicad_version else None
+    if key is None:
+        return PLOT_RULES[0]
+    rows = [r for r in PLOT_RULES if _version_key(r.kicad) <= key]
+    return rows[-1] if rows else PLOT_RULES[0]
+
+
 def _in_line(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> bool:
     """``b`` on the straight line through ``a`` and ``c`` (or on ``a``), exactly."""
     return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) == 0
@@ -249,17 +304,19 @@ def simplified_outline(pts: list[Point]) -> list[Point]:
     return out
 
 
-def _graphic_not_plotted(tag: str, node: list, max_err: float) -> str | None:
+def _graphic_not_plotted(tag: str, node: list, max_err: float,
+                         rules: PlotRules) -> str | None:
     """The ``not_counted`` kind of a stroked copper graphic KiCad's gerber plot draws
     nothing for, else ``None``. Coordinates are the item's own: a footprint's turn
     does not make a zero-length line any longer."""
     if tag in ("line", "rect"):
         a, b = _xy(sexpr.first(node, "start")), _xy(sexpr.first(node, "end"))
-        if a and b and _nm(a) == _nm(b):
+        if a and b and _nm(a) == _nm(b) and (tag == "rect" or rules.drops_zero_length_strokes):
             return "copper_line_zero_length" if tag == "line" else "copper_rect_zero_size"
     elif tag == "poly":
         pts = _pts(node, max_err)
-        if len(pts) >= 3 and len(simplified_outline(pts)) < 3:
+        if len(pts) >= 3 and (len(simplified_outline(pts)) < 3 if rules.simplifies_polygons
+                              else len({_nm(p) for p in pts}) == 1):
             return "copper_poly_zero_area"
     return None
 
@@ -267,15 +324,20 @@ def _graphic_not_plotted(tag: str, node: list, max_err: float) -> str | None:
 class _Reader:
     """``as_plotted``: leave out, and list in :attr:`not_plotted`, the degenerate
     items KiCad's gerber plot draws no copper for (SR-3326). Off by default — a caller
-    that keeps clear of copper, or mirrors KiCad's DRC, wants them drawn."""
+    that keeps clear of copper, or mirrors KiCad's DRC, wants them drawn. ``rules``:
+    which KiCad's plot (#132; default the 10.0.0 row)."""
 
-    def __init__(self, doc: list, max_err: float, *, as_plotted: bool = False):
+    def __init__(self, doc: list, max_err: float, *, as_plotted: bool = False,
+                 rules: PlotRules | None = None):
         self.doc = doc
         self.max_err = max_err
         self.as_plotted = as_plotted
+        self.rules = rules or PLOT_RULES[0]
         #: An arc whose mid point is one of its ends: the half circle (or so) KiCad's
-        #: gerber plot draws when ``as_plotted``, else the straight run (SR-3480).
-        self.arc_rule: str | None = "shape" if as_plotted else None
+        #: gerber plot draws when ``as_plotted`` (up to 10.0.8), else the straight run
+        #: (SR-3480).
+        self.arc_rule: str | None = \
+            "shape" if as_plotted and self.rules.half_circle_arcs else None
         self.not_plotted: list[dict[str, Any]] = []
         self.nets: dict[int, str] = {
             n[1]: _s(n[2]) for n in doc
@@ -398,11 +460,11 @@ class _Reader:
             elif line:
                 self.edge_open.append(line)
         if cu and width > 0 and self.as_plotted and (loop or line):
-            gone = _graphic_not_plotted(tag, node, self.max_err)
+            gone = _graphic_not_plotted(tag, node, self.max_err, self.rules)
             if gone:
                 self.leave_out(gone, node, cu, (loop or line)[0], width)
                 return
-        if cu and loop and tag == "poly" and self.as_plotted:
+        if cu and loop and tag == "poly" and self.as_plotted and self.rules.simplifies_polygons:
             loop = [tf(*p) for p in simplified_outline(_pts(node, self.max_err))]
             if len(loop) < 3:                   # no area and no pen: nothing (SR-3481)
                 return
@@ -425,7 +487,8 @@ class _Reader:
             return
         is_arc = sexpr.tag_of(node) == "arc"
         m = _xy(sexpr.first(node, "mid")) if is_arc else None
-        if self.as_plotted and layer in self.shapes and _nm(a) == _nm(b) and (
+        if self.as_plotted and self.rules.drops_zero_length_strokes and \
+                layer in self.shapes and _nm(a) == _nm(b) and (
                 m is None or round(math.dist(_nm(m), _nm(a))) < ARC_TRACK_DEGENERATE_NM):
             self.leave_out("arc_track_zero_length" if is_arc else "track_zero_length",
                            node, [layer], a, width)
@@ -704,15 +767,18 @@ def _close_outline(open_runs: list[list[Point]], tol: float):
 
 
 def read_board_copper(pcb: Path | str, *, max_err_mm: float = 0.001,
-                      as_plotted: bool = True) -> BoardCopper:
+                      as_plotted: bool = True,
+                      plot_rules: PlotRules | None = None) -> BoardCopper:
     """Parse ``pcb`` into per-layer copper shapes and the board outline.
 
     ``as_plotted`` (default): an item KiCad's gerber plot draws no copper for — a
     zero-length stroke, a zero-size rectangle, a zero-area polygon — is left out and
     listed in ``not_plotted`` (SR-3326). ``False`` draws them as KiCad's DRC sees them.
+    ``plot_rules``: whose plot — :func:`plot_rules_for` of the KiCad that will plot the
+    gerbers (#132); ``None`` is the KiCad 10.0.0 row.
     """
     doc = sexpr.load(pcb)
-    rd = _Reader(doc, max_err_mm, as_plotted=as_plotted)
+    rd = _Reader(doc, max_err_mm, as_plotted=as_plotted, rules=plot_rules)
     zones = filled = keepouts = 0
     fill_area: dict[str, float] = dict.fromkeys(rd.copper, 0.0)
     unfilled: dict[str, list[str]] = {}
@@ -775,6 +841,6 @@ def read_board_copper(pcb: Path | str, *, max_err_mm: float = 0.001,
         curved_edge_mm=rd.curved)
 
 
-__all__ = ["KINDS", "NOT_PLOTTED_KINDS", "ZERO_WIDTH_PEN_MM", "BoardCopper", "Shape",
-           "pad_primitive_shapes", "read_board_copper", "rect_delta", "simplified_outline",
-           "trapezoid_corners"]
+__all__ = ["KINDS", "NOT_PLOTTED_KINDS", "PLOT_RULES", "ZERO_WIDTH_PEN_MM", "BoardCopper",
+           "PlotRules", "Shape", "pad_primitive_shapes", "plot_rules_for", "read_board_copper",
+           "rect_delta", "simplified_outline", "trapezoid_corners"]

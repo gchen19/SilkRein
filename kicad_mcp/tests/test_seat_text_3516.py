@@ -90,6 +90,9 @@ def test_the_step_refusal_names_the_text_when_every_other_check_passes(honest_co
 ])
 def test_the_lane_moves_main_ships_are_not_refused(fx, combo):
     spec = golden.load_spec(fx)
+    # refuses() reads an emit it cannot make as a refusal; emit first, so a vendor
+    # symbol this checkout does not redistribute skips here (conftest, #131).
+    golden.emit_shipped(spec, combo)
     assert not seat_text.refuses(spec, parse_spec(spec, strict=False), combo,
                                  {**combo, "open_lanes": "0"})
 

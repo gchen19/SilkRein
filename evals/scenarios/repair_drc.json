@@ -1,6 +1,6 @@
 {
   "id": "repair_drc",
-  "description": "Scenario 8 (kickoff 4.5 #8), the first SEEDED scenario (#520/#531): the agent opens on an already-routed board broken in three distinct DRC classes and must get it to zero violations while keeping it fully routed. Grades the iterate-on-existing-state half of the tool surface, which an empty-workdir scenario cannot reach at all. The repair layer is what keeps this distinguishable from 'delete the copper' and from 'rebuild it from scratch'.",
+  "description": "Scenario 8 (kickoff 4.5 #8), the first SEEDED scenario (SR-520/SR-531): the agent opens on an already-routed board broken in three distinct DRC classes and must get it to zero violations while keeping it fully routed. Grades the iterate-on-existing-state half of the tool surface, which an empty-workdir scenario cannot reach at all. The repair layer is what keeps this distinguishable from 'delete the copper' and from 'rebuild it from scratch'.",
   "est_usd": {"claude-opus-5-5": 1.53, "claude-sonnet-5-5": 0.44},
   "seed": {
     "from": "fixtures/repair_drc_seed/project",
