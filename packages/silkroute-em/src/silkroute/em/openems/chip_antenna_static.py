@@ -275,6 +275,23 @@ def _chip_from_pads(pads: dict, feed_num: str, antenna_ref: str, fp_found: bool,
     return {"centre": centre, "axis": "y", "feed_dir": 1 if dy > 0 else -1}, pads_bbox
 
 
+def _copper_area(pcb_path: Path, bbox) -> tuple:
+    """``(edge clearance, the board outline inset by it)`` — where KiCad's
+    filler can put pour copper (issue #85, SR-3396's class in the analysis).
+
+    A pour whose outline runs to Edge.Cuts is filled ``min_copper_edge_clearance``
+    short of it (the sibling ``.kicad_pro``'s value, else KiCad's 0.5 mm), so
+    the reduced plane is clipped here, not at the outline: a plane clipped at
+    the outline is 0.5 mm per side wider than the copper the fab makes.
+    ``(clearance, None)`` when the board has no outline."""
+    from .ifa_geometry import board_edge_clearance_mm
+    c = board_edge_clearance_mm(pcb_path)
+    if bbox is None:
+        return c, None
+    inner = _rect(bbox[0] + c, bbox[1] + c, bbox[2] - c, bbox[3] - c)
+    return c, (inner if inner[2] > inner[0] and inner[3] > inner[1] else None)
+
+
 def chip_board_facts(pcb_path: Path | str, antenna_ref: str, entry: Any, *,
                      reference_nets: tuple = ("GND",)) -> dict:
     """Everything the static rules and the board reduction read off the file,
@@ -306,13 +323,16 @@ def chip_board_facts(pcb_path: Path | str, antenna_ref: str, entry: Any, *,
         clearance_layers.update(ly for ly in k.layers if ly in pcb["copper_layers"])
     gnd_zones = [z for z in pcb.get("zones", [])
                  if pcb["net_names"].get(z.net_id) in reference_nets]
+    edge_c, copper_area = _copper_area(pcb_path, bbox)
     gnd_by_layer: dict[str, list] = {}
     for z in gnd_zones:
         zb = _bbox_of_points(z.outline)
         if zb is None:
             continue
-        if bbox is not None:
-            zb = _intersect(zb, bbox) or zb
+        if copper_area is not None:
+            zb = _intersect(zb, copper_area)
+            if zb is None:          # all of it inside the edge band: no fill
+                continue
         for ly in z.layers:
             if ly in pcb["copper_layers"]:
                 gnd_by_layer.setdefault(ly, []).append(zb)
@@ -335,6 +355,7 @@ def chip_board_facts(pcb_path: Path | str, antenna_ref: str, entry: Any, *,
         "keepouts_covering": len(covering),
         "copper_layers": list(pcb["copper_layers"]),
         "ground_by_layer": gnd_by_layer,
+        "edge_clearance_mm": edge_c,
         "ground_vias": gnd_vias,
         "chain": chain,
         "tracks": [t for t in pcb["tracks"]
@@ -616,7 +637,8 @@ def board_geometry_from_pcb(pcb_path: Path | str, antenna_ref: str, entry: Any,
     """The user's board as :func:`~.chip_antenna.evb_geometry`'s shape.
 
     Reduction, stated plainly: the two OUTER copper layers' reference-net pour
-    outlines (clipped to the board outline) minus every copperpour keepout
+    outlines (clipped to the board outline inset by its copper-to-edge
+    clearance, issue #85 — where KiCad's filler stops) minus every copperpour keepout
     become axis-aligned rectangles; the chip is where its pads are; the
     substrate is the stackup's total dielectric (a 4-layer board is modelled
     as its outer planes at full thickness — inner planes are not drawn);
@@ -671,6 +693,10 @@ def board_geometry_from_pcb(pcb_path: Path | str, antenna_ref: str, entry: Any,
                            f"no stitching walls; the EVB has a via fence")
     assumptions.append("pour outlines (not fills) minus copperpour keepouts, as "
                        "axis-aligned rectangles; other copper and components not drawn")
+    if f.get("edge_clearance_mm") is not None:
+        assumptions.append(
+            f"pours clipped {f['edge_clearance_mm']:g} mm inside the board outline "
+            f"(the copper-to-edge clearance KiCad's filler keeps), not at Edge.Cuts")
     return {
         "label": f"{Path(str(f['pcb'])).name}:{antenna_ref}",
         "source": "pcb",
@@ -680,6 +706,7 @@ def board_geometry_from_pcb(pcb_path: Path | str, antenna_ref: str, entry: Any,
         "loss_tangent": float(tan_d) if tan_d else None,
         "copper_mm": COPPER_MM,
         "ground_top": top, "ground_bottom": bot,
+        "ground_inset_mm": f.get("edge_clearance_mm"),
         "stitch_walls": stitch,
         "chip": dict(f["chip"]),
         "clearance": f.get("clearance"),

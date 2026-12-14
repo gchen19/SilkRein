@@ -215,11 +215,33 @@ def test_board_geometry_reduction_names_what_it_substitutes(tmp_path):
     g = board_geometry_from_pcb(b["path"], "AE1", MPN)
     assert g["board"] == [0.0, 0.0, 50.0, 30.0]
     assert g["h_mm"] == 1.0 and g["eps_r"] == 4.4 and g["loss_tangent"] == 0.02
-    assert sorted(g["ground_top"]) == [[0.0, 0.0, 46.0, 30.0], [46.0, 0.0, 50.0, 23.5]]
+    # issue #85: the planes stop KiCad's 0.5 mm edge clearance short of the
+    # outline (they were [0, 0, 46, 30] + [46, 0, 50, 23.5], i.e. the pour's
+    # outline, 0.5 mm per side wider than the copper the filler makes)
+    assert sorted(g["ground_top"]) == [[0.5, 0.5, 46.0, 29.5], [46.0, 0.5, 49.5, 23.5]]
+    assert g["ground_bottom"] == g["ground_top"]
+    assert g["ground_inset_mm"] == 0.5
+    assert any("0.5 mm inside the board outline" in a for a in g["assumptions"])
     assert g["chip"] == b["chip"]
     assert g["stitch_walls"] is False and any("no stitching walls" in a for a in g["assumptions"])
     lay = surrogate_layout(MPN, g, PARAMS)
     assert lay["port_at"][1] == pytest.approx(23.5 - 4.0)
+
+
+def test_board_reduction_insets_the_planes_by_the_projects_edge_clearance(tmp_path):
+    """Issue #85: the inset is the project's ``min_copper_edge_clearance`` when
+    the ``.kicad_pro`` beside the board states one — what DRC and the filler
+    use — and a plane side that does not reach the edge (the keepout's) does
+    not move."""
+    import json as _json
+    b = emit_chip_antenna_board(MPN, tmp_path / "chip.kicad_pcb", board_mm=(50.0, 30.0),
+                                gnd_vias=2)
+    (tmp_path / "chip.kicad_pro").write_text(_json.dumps(
+        {"board": {"design_settings": {"rules": {"min_copper_edge_clearance": 0.3}}}}))
+    g = board_geometry_from_pcb(b["path"], "AE1", MPN)
+    assert g["ground_inset_mm"] == 0.3
+    assert sorted(g["ground_top"]) == [[0.3, 0.3, 46.0, 29.7], [46.0, 0.3, 49.7, 23.5]]
+    assert g["board"] == [0.0, 0.0, 50.0, 30.0]          # the laminate is not inset
 
 
 # --- the solve stage, solver mocked ----------------------------------------------

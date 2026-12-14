@@ -80,7 +80,7 @@ __all__ = [
     "envelope_check",
     "crosstalk_calibration_report", "SHIPPED_FIT_MEAN_ABS_REL_ERR",
     "MEASURED_NEXT_FLOOR_LIN", "MEASURED_NEXT_FLOOR_STRIPLINE_LIN",
-    "NEXT_FLOOR_MIN_RATIO",
+    "NEXT_FLOOR_MIN_RATIO", "EDGE_CLEARANCE_MM",
     "SHIPPED_FIT_LOO_MEAN_ABS_REL_ERR",
 ]
 
@@ -193,9 +193,62 @@ NEXT_FLOOR_MIN_RATIO = 10.0
 #: range; grading it against none at all is what SR-590 found (below).
 MEASURED_NEXT_FLOOR_STRIPLINE_LIN = 2.818e-5   # 10 ** (-91 / 20)
 
+#: How far outside the ground pours the board outline is drawn, mm (issue #85,
+#: the SR-3330 fix copied). Both fixtures used to pour GND flush with Edge.Cuts:
+#: a ``copper_edge_clearance`` error on every board under KiCad's default
+#: 0.5 mm rule, and a refill pulled the pour back. The pours keep their size
+#: and their place relative to the traces; the outline grows around them, and
+#: everything is shifted by this much so the outline starts at the origin.
+#: The solve does not move: the coupled-line extractor takes its substrate
+#: extent from the pours' outlines, never from Edge.Cuts.
+EDGE_CLEARANCE_MM = 0.5
+
+#: The settings a current KiCad writes for a solid pour (the SR-3330 /
+#: SR-3396 set). Without ``filled_areas_thickness no`` KiCad 10 reads the
+#: stored fill as a legacy stroked one ("Legacy zone fill strategy is not
+#: supported anymore") and grows it by ``min_thickness / 2``.
+_ZONE_SETTINGS = (
+    "\t\t(connect_pads (clearance 0.5))",
+    "\t\t(min_thickness 0.25)",
+    "\t\t(filled_areas_thickness no)",
+    "\t\t(fill yes (thermal_gap 0.5) (thermal_bridge_width 0.5))",
+)
+
 
 def _u(tag: str) -> str:
     return str(uuid.uuid5(_NS, tag))
+
+
+def _gnd_pour(layer: str, uuid_: str, pour_l: float, pour_w: float) -> str:
+    """A GND zone on ``layer`` whose outline and stored fill are the pour
+    rectangle, :data:`EDGE_CLEARANCE_MM` in from the outline on every side,
+    with the zone settings KiCad itself writes (issue #85)."""
+    c = EDGE_CLEARANCE_MM
+    x1, y1 = round(pour_l + c, 6), round(pour_w + c, 6)
+    pts = f"(xy {c} {c}) (xy {x1} {c}) (xy {x1} {y1}) (xy {c} {y1})"
+    return "\n".join([
+        f'\t(zone (net 3) (net_name "GND") (layer "{layer}")',
+        f'\t\t(uuid "{uuid_}")',
+        "\t\t(hatch edge 0.5)",
+        *_ZONE_SETTINGS,
+        f"\t\t(polygon (pts {pts}))",
+        f'\t\t(filled_polygon (layer "{layer}") (pts {pts})))',
+    ])
+
+
+def _outline(pour_l: float, pour_w: float, u) -> list[str]:
+    """Edge.Cuts: the pour rectangle grown by :data:`EDGE_CLEARANCE_MM` on
+    every side, its low corner at the origin."""
+    ol = round(pour_l + 2 * EDGE_CLEARANCE_MM, 6)
+    ow = round(pour_w + 2 * EDGE_CLEARANCE_MM, 6)
+
+    def edge(ax, ay, bx, by, tag):
+        return (f'\t(gr_line (start {ax} {ay}) (end {bx} {by}) '
+                f'(stroke (width 0.1) (type solid)) (layer "Edge.Cuts") '
+                f'(uuid "{u(tag)}"))')
+
+    return [edge(0, 0, ol, 0, "edge-top"), edge(ol, 0, ol, ow, "edge-right"),
+            edge(ol, ow, 0, ow, "edge-bottom"), edge(0, ow, 0, 0, "edge-left")]
 
 
 def emit_coupled_pair_pcb(
@@ -224,6 +277,16 @@ def emit_coupled_pair_pcb(
     UUIDs are uuid5-seeded from the geometry, so identical parameters produce
     identical bytes.
 
+    The board passes KiCad's DRC as written and after a refill (issue #85,
+    SR-3330's fix): the pour is ``(length_mm + 2·margin_mm) × board_w_mm``,
+    Edge.Cuts is :data:`EDGE_CLEARANCE_MM` outside it on every side with its
+    low corner at the origin (so the board is 1 mm longer and wider than the
+    pour, and every coordinate is shifted by 0.5 mm), and the zone carries
+    the settings KiCad writes. The pour keeps its size and its place relative
+    to the traces, which is all the solve reads. What DRC still says is the
+    ``isolated_copper`` warning (nothing on the board ties the pour to a pad)
+    and ``lib_footprint_issues`` for the ``kicad_mcp:Port`` library.
+
     Solder mask (SR-3500): ``solder_mask``, else the published coat of
     ``fab_profile``, is declared on ``F.Mask`` / ``B.Mask`` of the stackup, so
     a board export draws it (:mod:`.mask_coat`); with neither — or
@@ -241,28 +304,28 @@ def emit_coupled_pair_pcb(
     if board_w_mm < 2.0 * (w + gap) + 2.0:
         raise ValueError("board_w_mm too narrow for the trace pair + margin")
 
-    yA = board_w_mm / 2.0 - (w + gap) / 2.0
-    yB = yA + w + gap
-    x0, x1 = margin_mm, margin_mm + length_mm
+    # The pour is (c, c)..(board_l + c, board_w_mm + c); the outline is
+    # EDGE_CLEARANCE_MM outside it (issue #85).
+    c = EDGE_CLEARANCE_MM
+    yA = round(c + board_w_mm / 2.0 - (w + gap) / 2.0, 6)
+    yB = round(yA + w + gap, 6)
+    x0, x1 = round(c + margin_mm, 6), round(c + margin_mm + length_mm, 6)
 
     seed = f"w{w:.4f}-s{gap:.4f}-h{h:.4f}-e{eps_r:.3f}-l{length_mm:.3f}"
 
     def u(tag: str) -> str:
         return _u(seed + "/" + tag)
 
-    def edge(ax, ay, bx, by, tag):
-        return (
-            f'\t(gr_line (start {ax} {ay}) (end {bx} {by}) '
-            f'(stroke (width 0.1) (type solid)) (layer "Edge.Cuts") '
-            f'(uuid "{u(tag)}"))'
-        )
-
     def port_fp(ref, x, y, net_id, net_name):
+        # The two lines' ports are w + gap apart: each reference goes on its
+        # own line's outer side, the value on F.Fab, or the four fields
+        # overlap pairwise (4 ``silk_overlap`` warnings, issue #85).
+        side = -1.5 if net_id == 1 else 1.5
         return (
             f'\t(footprint "kicad_mcp:Port" (layer "F.Cu") (at {x} {y})\n'
             f'\t\t(uuid "{u("fp-" + ref)}")\n'
-            f'\t\t(property "Reference" "{ref}" (at 0 -1.5 0) (layer "F.SilkS"))\n'
-            f'\t\t(property "Value" "PORT" (at 0 1.5 0) (layer "F.SilkS"))\n'
+            f'\t\t(property "Reference" "{ref}" (at 0 {side} 0) (layer "F.SilkS"))\n'
+            f'\t\t(property "Value" "PORT" (at 0 {-side} 0) (layer "F.Fab") (hide yes))\n'
             f'\t\t(pad "1" smd rect (at 0 0) (size {w} {w}) '
             f'(layers "F.Cu" "F.Mask") (net {net_id} "{net_name}") '
             f'(uuid "{u("pad-" + ref)}")))'
@@ -305,17 +368,8 @@ def emit_coupled_pair_pcb(
         f'(layer "F.Cu") (net 1) (uuid "{u("trace-DP")}"))',
         f'\t(segment (start {x0} {yB}) (end {x1} {yB}) (width {w}) '
         f'(layer "F.Cu") (net 2) (uuid "{u("trace-DN")}"))',
-        '\t(zone (net 3) (net_name "GND") (layer "B.Cu")',
-        f'\t\t(uuid "{u("gnd-zone")}")',
-        "\t\t(hatch edge 0.5)",
-        "\t\t(polygon (pts "
-        f"(xy 0 0) (xy {board_l} 0) (xy {board_l} {board_w_mm}) (xy 0 {board_w_mm})))",
-        "\t\t(filled_polygon (layer \"B.Cu\") (pts "
-        f"(xy 0 0) (xy {board_l} 0) (xy {board_l} {board_w_mm}) (xy 0 {board_w_mm}))))",
-        edge(0, 0, board_l, 0, "edge-top"),
-        edge(board_l, 0, board_l, board_w_mm, "edge-right"),
-        edge(board_l, board_w_mm, 0, board_w_mm, "edge-bottom"),
-        edge(0, board_w_mm, 0, 0, "edge-left"),
+        _gnd_pour("B.Cu", u("gnd-zone"), board_l, board_w_mm),
+        *_outline(board_l, board_w_mm, u),
         ")",
     ]
     out = Path(out_path)
@@ -341,9 +395,18 @@ def emit_coupled_stripline_pcb(
 
     The stripline sibling of :func:`emit_coupled_pair_pcb`: the same two
     x-propagating DP/DN traces, but buried on ``In1.Cu`` midway between two
-    ground pours on F.Cu and B.Cu, with ``b_mm`` the plane-to-plane separation
-    (each dielectric half is ``b_mm/2``, so the strip is centred — the
-    *symmetric* stripline the IPC-2141A form assumes).
+    ground pours on F.Cu and In2.Cu, with ``b_mm`` the plane-to-plane
+    separation (each dielectric half is ``b_mm/2``, so the strip is centred —
+    the *symmetric* stripline the IPC-2141A form assumes).
+
+    The board is FOUR copper layers (issue #85): KiCad loads only an even
+    copper count, and the three-layer board this wrote before (planes on F.Cu
+    and B.Cu) was "Failed to load board" in kicad-cli 10. The lower plane is
+    on In2.Cu, with a ``b_mm/2`` backing core and an empty B.Cu below it; the
+    solve reads the planes nearest the strip, so ``b`` and the strip height
+    are what they were. The pours and Edge.Cuts follow
+    :func:`emit_coupled_pair_pcb` (outline :data:`EDGE_CLEARANCE_MM` outside
+    the pours, KiCad's zone settings).
 
     ``b_mm`` is the separation the coupling model takes, i.e. the ratio that
     matters is ``s/b``.  Note the trap this fixture is shaped to avoid:
@@ -365,42 +428,26 @@ def emit_coupled_stripline_pcb(
         raise ValueError(msg)
 
     half = b / 2.0
-    yA = board_w_mm / 2.0 - (w + gap) / 2.0
-    yB = yA + w + gap
-    x0, x1 = margin_mm, margin_mm + length_mm
+    c = EDGE_CLEARANCE_MM
+    yA = round(c + board_w_mm / 2.0 - (w + gap) / 2.0, 6)
+    yB = round(yA + w + gap, 6)
+    x0, x1 = round(c + margin_mm, 6), round(c + margin_mm + length_mm, 6)
 
     seed = f"sl/w{w:.4f}-s{gap:.4f}-b{b:.4f}-e{eps_r:.3f}-l{length_mm:.3f}"
 
     def u(tag: str) -> str:
         return _u(seed + "/" + tag)
 
-    def edge(ax, ay, bx, by, tag):
-        return (
-            f'\t(gr_line (start {ax} {ay}) (end {bx} {by}) '
-            f'(stroke (width 0.1) (type solid)) (layer "Edge.Cuts") '
-            f'(uuid "{u(tag)}"))'
-        )
-
-    def pour(layer: str, tag: str):
-        pts = (f"(xy 0 0) (xy {board_l} 0) (xy {board_l} {board_w_mm}) "
-               f"(xy 0 {board_w_mm})")
-        return (
-            f'\t(zone (net 3) (net_name "GND") (layer "{layer}")\n'
-            f'\t\t(uuid "{u(tag)}")\n'
-            f"\t\t(hatch edge 0.5)\n"
-            f"\t\t(polygon (pts {pts}))\n"
-            f'\t\t(filled_polygon (layer "{layer}") (pts {pts})))'
-        )
-
     lines = [
         "(kicad_pcb",
         "\t(version 20241229)",
         '\t(generator "kicad_mcp_iss609_stripline")',
-        f"\t(general (thickness {b + 3 * copper_mm:.3f}))",
+        f"\t(general (thickness {b + half + 4 * copper_mm:.3f}))",
         '\t(paper "A4")',
         "\t(layers",
         '\t\t(0 "F.Cu" signal)',
         '\t\t(1 "In1.Cu" signal)',
+        '\t\t(2 "In2.Cu" signal)',
         '\t\t(31 "B.Cu" signal)',
         '\t\t(36 "B.SilkS" user "B.Silkscreen")',
         '\t\t(37 "F.SilkS" user "F.Silkscreen")',
@@ -418,6 +465,13 @@ def emit_coupled_stripline_pcb(
         dielectric_layer_sexpr("dielectric 2", thickness_mm=half,
                                epsilon_r=eps_r, loss_tangent=loss_tangent,
                                material=material),
+        f'\t\t\t(layer "In2.Cu" (type "copper") (thickness {copper_mm}))',
+        # Below the stripline's lower plane: no field reaches it (the solve
+        # closes the box with PEC at both planes), it only makes the copper
+        # count even (issue #85).
+        dielectric_layer_sexpr("dielectric 3", thickness_mm=half,
+                               epsilon_r=eps_r, loss_tangent=loss_tangent,
+                               material=material),
         f'\t\t\t(layer "B.Cu" (type "copper") (thickness {copper_mm}))',
         "\t\t)",
         "\t)",
@@ -429,12 +483,11 @@ def emit_coupled_stripline_pcb(
          f'(layer "In1.Cu") (net 1) (uuid "{u("trace-DP")}"))'),
         (f'\t(segment (start {x0} {yB}) (end {x1} {yB}) (width {w}) '
          f'(layer "In1.Cu") (net 2) (uuid "{u("trace-DN")}"))'),
-        pour("F.Cu", "gnd-zone-top"),
-        pour("B.Cu", "gnd-zone-bot"),
-        edge(0, 0, board_l, 0, "edge-top"),
-        edge(board_l, 0, board_l, board_w_mm, "edge-right"),
-        edge(board_l, board_w_mm, 0, board_w_mm, "edge-bottom"),
-        edge(0, board_w_mm, 0, 0, "edge-left"),
+        _gnd_pour("F.Cu", u("gnd-zone-top"), board_l, board_w_mm),
+        # "gnd-zone-bot" keeps its uuid seed: it is the same plane, now on
+        # In2.Cu rather than B.Cu.
+        _gnd_pour("In2.Cu", u("gnd-zone-bot"), board_l, board_w_mm),
+        *_outline(board_l, board_w_mm, u),
         ")",
     ]
     out = Path(out_path)
