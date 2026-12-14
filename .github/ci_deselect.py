@@ -1809,8 +1809,6 @@ KICAD_DRIFT_DESELECT: dict[str, str] = {
         "stock kicad-symbols TL431DBZ gained a polyline",
     "tests/test_golden_harness.py::test_selection_golden_slow[tl431_shunt_ref]":
         "stock kicad-symbols TL431DBZ gained a polyline",
-    "tests/test_kicad_builtin_derived_3093.py::test_kicad_loads_it_and_draws_the_same":
-        "kicad-cli sym export svg on a derived library",
     "tests/test_mask_openings_3150.py::test_the_openings_are_the_apertures_of_kicads_own_mask_gerber":
         "KiCad's mask gerber apertures differ",
     "tests/test_openems_3396_counterpoise_inset.py::test_the_emitted_board_is_drc_clean_stored_and_refilled[bare]":
