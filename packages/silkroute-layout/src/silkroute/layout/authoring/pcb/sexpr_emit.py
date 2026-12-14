@@ -11,6 +11,7 @@ from typing import Optional
 from silkroute.core import sexpr
 from silkroute.core.authoring.pcb.spec_model import PartSpec
 from silkroute.parts.authoring import library_footprint as _library_footprint
+from silkroute.parts.authoring.pcb import text_angle as _text_angle
 from silkroute.parts.authoring.pcb.footprint_registry import (
     catalog_entry,
     footprint_namespace_for,
@@ -216,6 +217,10 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
     # Back-layer text must be mirrored (KiCad reads it through the board) — else
     # DRC flags ``nonmirrored_text_on_back_layer``.
     justify = " (justify mirror)" if part.layer.startswith("B.") else ""
+    # #112: a text's angle in a board file is absolute (SR-3556), so the
+    # Reference / Value turn with the part, as a library part's do and as the
+    # silk text models (``silk_labels._ref_text_box``, ``silk_ladder``) assume.
+    text_ang = _catalog_text_angle(brot, back=part.layer.startswith("B."))
 
     # Optional per-pad metadata for non-SMD pads (SR-314/SR-320). Absent for every
     # historical all-SMD catalog family ⇒ ``_emit_pad`` keeps the byte-identical
@@ -260,13 +265,13 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
 		(at {at_str})
 		(attr {cat["attr"]}{" dnp" if getattr(part, "dnp", False) else ""})
 		(property "Reference" "{_escape(part.ref)}"
-			(at {'0 -1.5' if ref_at is None else f'{ref_at[0]:g} {ref_at[1]:g}'} 0)
+			(at {'0 -1.5' if ref_at is None else f'{ref_at[0]:g} {ref_at[1]:g}'} {text_ang})
 			(layer "{silk_layer}")
 			(uuid "{ref_uuid}")
 			(effects (font (size 1 1) (thickness 0.15)){justify})
 		)
 		(property "Value" "{_escape(part.value)}"
-			(at 0 1.5 0)
+			(at 0 1.5 {text_ang})
 			(layer "{fab_layer}")
 			(uuid "{val_uuid}")
 			(effects (font (size 1 1) (thickness 0.15)){justify})
@@ -274,6 +279,20 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
 {chr(10).join(pad_blocks)}{_courtyard_block(part)}{_fab_block(part, brot)}
 		(embedded_fonts no){model_block}
 	)"""
+
+
+def _catalog_text_angle(brot: float, *, back: bool) -> str:
+    """The angle a catalog part's Reference / Value is stored at (#112).
+
+    The emitter's text is at angle 0 in the footprint's own frame, so it is
+    stored the way SR-3556 measured pcbnew storing a library text at angle 0:
+    front ``r``; back ``180 + r`` (the flip's ``180 - 0``), then folded by 180
+    because KiCad keeps the text upright. The fold's justification swap is a
+    no-op here: the text is centred (``justify mirror`` only). Written as
+    pcbnew writes it, ``0`` included, so an unrotated part is unchanged."""
+    node = sexpr.loads(f'(property "Reference" "" (at 0 0 {180 if back else 0}))')
+    _text_angle.store_text_angle(node, float(brot or 0.0), back=back)
+    return f"{_text_angle.text_angle(sexpr.first(node, 'at')):g}"
 
 
 def _courtyard_block(part: PartSpec) -> str:
