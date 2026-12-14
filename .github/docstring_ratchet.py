@@ -48,7 +48,7 @@ WARNING = "⚠"
 # here may not grow past its number; raise a number only on purpose, with the
 # reason in the PR.
 OVER_BUDGET: dict[str, int] = {
-    "build_project": 27206,
+    "build_project": 27314,   # #132: +108 = its 54 refs rewritten #N -> SR-N (2 chars each) by the public export
     "autoroute": 15301,
     "openems_synthesize_ifa": 6402,   # SR-2626: +1 line, antenna_depth_max_mm
     "place_board": 5613,

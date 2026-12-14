@@ -9,7 +9,13 @@ lists it in ``not_plotted``.
 Which items those are is not a rule to reason out — a graphic arc that is just as
 degenerate IS plotted as the dot — so ``_TRUTH`` below is a table of what KiCad 10.0.0
 plots, and ``test_kicad_gerber_plot_agrees_with_the_truth_table`` re-measures every
-row against a live ``kicad-cli`` plot. Every board is 20 × 20 mm with the one item on
+row against a live ``kicad-cli`` plot.
+
+The plot is the installed KiCad's (#132): by 10.0.8 it draws a zero-length stroke as
+its pen's dot and a polygon on one line as its pen's stroke, as the DRC does.
+``_PLOTTED_SINCE`` lists those rows by the first measured KiCad that plots them; the
+reader takes the matching ``PLOT_RULES`` row, and both halves are asserted for every
+row of that table whatever KiCad is installed. Every board is 20 × 20 mm with the one item on
 F.Cu, so the gerber's percentage is the item's area. The expected areas are closed
 forms of a 2 mm pen: put down once it is π mm², along 4 mm it is 8 + π.
 """
@@ -24,8 +30,16 @@ from pathlib import Path
 import pytest
 from silkroute.core import sexpr
 
+from kicad_mcp.cli import KiCadCli
 from kicad_mcp.copper_balance import copper_balance_report
-from kicad_mcp.copper_geometry import NOT_PLOTTED_KINDS, _Reader, read_board_copper
+from kicad_mcp.copper_geometry import (
+    NOT_PLOTTED_KINDS,
+    PLOT_RULES,
+    PlotRules,
+    _Reader,
+    plot_rules_for,
+    read_board_copper,
+)
 
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
 needs_gerbonara = pytest.mark.skipif(importlib.util.find_spec("gerbonara") is None,
@@ -137,18 +151,71 @@ _TRUTH: dict[str, tuple[str, str | None, float]] = {
 }
 _LEFT_OUT = sorted(k for k, v in _TRUTH.items() if v[1])
 
+#: The rows a later KiCad's gerber DOES plot (#132), by the first measured KiCad that
+#: plots them: ``case`` → (``not_counted`` kind, area). A zero-size rectangle and a
+#: polygon whose points all coincide still plot nothing on 10.0.9.
+_PLOTTED_SINCE: dict[str, dict[str, tuple[str | None, float]]] = {
+    "10.0.8": {
+        "segment_zero_length": (None, _DOT),
+        "segment_0.4nm": (None, _DOT),
+        "arc_track_start_mid_end_equal": (None, _DOT),
+        "arc_track_closed_mid_9nm": (None, _DOT),
+        "gr_line_zero_length": (None, _DOT),
+        "fp_line_zero_length_turned_footprint": (None, _DOT),
+        "gr_poly_on_one_line": (None, _LINE),
+        # the pen along -2.3 .. 2.1: 4.4 mm
+        "fp_poly_on_one_line_turned_footprint": (None, 2 * 4.4 + math.pi),
+    },
+}
+
+
+def _expected(case: str, rules: PlotRules) -> tuple[str | None, float]:
+    _body, kind, want = _TRUTH[case]
+    for row in PLOT_RULES[:PLOT_RULES.index(rules) + 1]:
+        kind, want = _PLOTTED_SINCE.get(row.kicad, {}).get(case, (kind, want))
+    return kind, want
+
+
+def _installed_rules() -> PlotRules:
+    """The rules the report picks on this box (the 10.0.0 row without kicad-cli)."""
+    try:
+        return plot_rules_for(KiCadCli().version())
+    except OSError:
+        return PLOT_RULES[0]
+
 
 def test_the_table_has_both_halves_and_every_kind():
     assert {v[1] for v in _TRUTH.values() if v[1]} == set(NOT_PLOTTED_KINDS)
     assert len(_LEFT_OUT) == 11 and len(_TRUTH) - len(_LEFT_OUT) == 11
+    assert set(_PLOTTED_SINCE) <= {r.kicad for r in PLOT_RULES}
+    assert all(set(rows) <= set(_LEFT_OUT) for rows in _PLOTTED_SINCE.values())
+    newest = {c: _expected(c, PLOT_RULES[-1])[0] for c in _LEFT_OUT}
+    assert {k for k in newest.values() if k} == {"copper_rect_zero_size",
+                                                 "copper_poly_zero_area"}
+    assert sum(1 for k in newest.values() if k) == 3
 
 
+def test_plot_rules_follow_the_kicad_version():
+    assert plot_rules_for("10.0.0").kicad == "10.0.0"
+    assert plot_rules_for("10.0.7").kicad == "10.0.0"        # not measured: the old row
+    assert plot_rules_for("10.0.8").kicad == "10.0.8"
+    assert plot_rules_for("10.0.9").kicad == "10.0.9"
+    assert plot_rules_for("10.0.12-1.fc43").kicad == "10.0.9"
+    assert plot_rules_for("10.99.0-123-gabcdef").kicad == "10.0.9"
+    for old in (None, "", "9.0.8", "not a version"):
+        assert plot_rules_for(old) is PLOT_RULES[0]
+
+
+@pytest.mark.parametrize("rules", PLOT_RULES, ids=lambda r: r.kicad)
 @pytest.mark.parametrize("case", sorted(_TRUTH))
-def test_reader_follows_the_truth_table(tmp_path, case):
-    """The geometry route alone, so the table is pinned where kicad-cli is absent."""
-    body, kind, want = _TRUTH[case]
+def test_reader_follows_the_truth_table(tmp_path, case, rules):
+    """The geometry route alone, for every KiCad in the table, so each reading is
+    pinned whatever kicad-cli is installed (or none)."""
+    body = _TRUTH[case][0]
+    kind, want = _expected(case, rules)
     r = copper_balance_report(_board(tmp_path, body, case), zone_fill="stored",
-                              cross_check=False, resolution_mm=0.01)
+                              cross_check=False, resolution_mm=0.01, kicad_version=rules.kicad)
+    assert r["method"]["plot_rules"] == {"kicad": rules.kicad, "rules_measured_on": rules.kicad}
     assert r["ok"], r
     assert r["layers"]["F.Cu"]["copper_mm2"] == pytest.approx(want, rel=5e-3, abs=1e-9)
     assert r["not_counted"] == ({kind: 1} if kind else {})
@@ -163,10 +230,14 @@ def test_kicad_gerber_plot_agrees_with_the_truth_table(tmp_path, case):
     """The table against the tool it describes: kicad-cli plots the board, the plot is
     rasterised, and its copper must be the table's — nothing for the left-out rows.
     Before SR-3326 every left-out row read π (or 8 + π) here against a gerber of 0, and
-    the cross-check said DISAGREE (0.79 percentage points for the dot, tolerance 0.5)."""
-    body, kind, want = _TRUTH[case]
+    the cross-check said DISAGREE (0.79 percentage points for the dot, tolerance 0.5).
+    The row is the installed KiCad's (#132)."""
+    rules = _installed_rules()
+    body = _TRUTH[case][0]
+    kind, want = _expected(case, rules)
     r = copper_balance_report(_board(tmp_path, body, case), zone_fill="stored",
                               resolution_mm=0.02)
+    assert r["method"]["plot_rules"]["rules_measured_on"] == rules.kicad
     g = r["cross_check"]["gerber"]
     assert g["checked"], g
     f_cu = g["layers"]["F.Cu"]
@@ -218,7 +289,8 @@ def test_a_left_out_item_is_listed_with_enough_to_find_it(tmp_path):
     assert by_kind["copper_rect_zero_size"]["at_mm"] == [115.0, 116.0]
     assert by_kind["copper_poly_zero_area"]["at_mm"] == [112.0, 103.0]
 
-    r = copper_balance_report(pcb, zone_fill="stored", cross_check=False)
+    r = copper_balance_report(pcb, zone_fill="stored", cross_check=False,
+                              kicad_version="10.0.0")
     assert r["not_plotted"] == bc.not_plotted
     assert r["not_counted"] == bc.not_counted
     # only the real track: 16 mm of a 1 mm pen
@@ -230,11 +302,20 @@ def test_a_left_out_item_is_listed_with_enough_to_find_it(tmp_path):
     # the other warning is for what could not be drawn exactly, which is not this
     assert not any("not every copper item is drawn exactly" in w for w in r["warnings"])
 
+    # 10.0.8 on plots the strokes and the polygon on one line (#132): the rectangle is
+    # left out alone, and the rest is counted as KiCad's DRC sees it
+    later = read_board_copper(pcb, plot_rules=plot_rules_for("10.0.9"))
+    assert later.not_counted == {"copper_rect_zero_size": 1}
+    assert [n["kind"] for n in later.not_plotted] == ["copper_rect_zero_size"]
+    assert later.shapes["B.Cu"]["tracks"] == read_board_copper(
+        pcb, as_plotted=False).shapes["B.Cu"]["tracks"]
+
 
 def test_inexact_and_left_out_items_are_warned_about_separately(tmp_path):
     body = (_seg(_P) + '\n(gr_text "X" (at 105 105) (layer "F.Cu") '
             '(effects (font (size 1 1) (thickness 0.15))))')
-    r = copper_balance_report(_board(tmp_path, body), zone_fill="stored", cross_check=False)
+    r = copper_balance_report(_board(tmp_path, body), zone_fill="stored", cross_check=False,
+                              kicad_version="10.0.0")
     assert r["not_counted"] == {"copper_text": 1, "track_zero_length": 1}
     inexact = [w for w in r["warnings"] if "not every copper item is drawn exactly" in w]
     assert len(inexact) == 1 and "copper_text x1" in inexact[0]
@@ -250,12 +331,17 @@ def test_a_board_without_such_items_reports_an_empty_list(tmp_path):
 
 
 def test_registered_tool_lists_the_left_out_item(tmp_path):
+    """Through the MCP tool, which reads the board as the installed KiCad plots it."""
     from kicad_mcp import server
 
     out = asyncio.run(server.mcp._tool_manager.call_tool(
         "copper_balance_report",
         {"pcb": str(_board(tmp_path, _seg(_P))), "zone_fill": "stored",
          "cross_check": False}))
+    if not _installed_rules().drops_zero_length_strokes:     # 10.0.8 on: the dot
+        assert out["not_counted"] == {} and out["not_plotted"] == []
+        assert out["layers"]["F.Cu"]["copper_mm2"] == pytest.approx(_DOT, rel=5e-3)
+        return
     assert out["not_counted"] == {"track_zero_length": 1}
     assert out["not_plotted"] == [{
         "kind": "track_zero_length", "item": "segment", "layers": ["F.Cu"],

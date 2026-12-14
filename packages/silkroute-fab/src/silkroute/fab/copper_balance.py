@@ -19,7 +19,10 @@ takes the union on a bitmap clipped to the board outline
 **The gerber is what is manufactured (SR-3326).** A zero-length track or line, a
 zero-size rectangle and a zero-area polygon are copper to KiCad's DRC and board
 statistics, but its gerber plot draws nothing for them. They are left out of every
-figure here and listed, one record each, in ``not_plotted``.
+figure here and listed, one record each, in ``not_plotted``. Which items those are
+depends on the KiCad that plots (#132): the report reads the board with the
+``PLOT_RULES`` row of the installed kicad-cli (``method.plot_rules``) — on 10.0.8 and
+later a zero-length stroke is plotted, as its pen's dot, and so it is counted.
 
 **Zone fills.** A zone with no stored fill is NOT copper on a film until something
 fills it, and a stored fill can be stale. By default the report refills a temporary
@@ -51,6 +54,8 @@ from silkroute.core.copper_geometry import (
     KINDS,
     NOT_PLOTTED_KINDS,
     BoardCopper,
+    PlotRules,
+    plot_rules_for,
     read_board_copper,
 )
 from silkroute.core.copper_raster import Raster, cell_sums, shoelace
@@ -412,15 +417,29 @@ def _refusal(pcb: Path, zone_fill: str, thresholds: dict | None, cell_mm: float)
     return {"ok": False, **err} if err else None
 
 
+def _plot_rules(kicad_version: str | None, cli) -> tuple[PlotRules, str | None]:
+    """The plot rules for ``kicad_version``, else for the installed kicad-cli (#132).
+    Returns them with the version they were picked for (``None``: not known)."""
+    if kicad_version is None:
+        try:
+            if cli is None:
+                from silkroute.core.cli import KiCadCli
+                cli = KiCadCli()
+            kicad_version = cli.version() or None
+        except TOOL_FAILURES:       # no kicad-cli: the default row, and the report says so
+            kicad_version = None
+    return plot_rules_for(kicad_version), kicad_version
+
+
 def _resolve_fills(pcb: Path, stored: BoardCopper, zone_fill: str, work: Path, cli,
-                   warns: list[str]) -> tuple[Path, BoardCopper, dict]:
+                   warns: list[str], rules: PlotRules) -> tuple[Path, BoardCopper, dict]:
     """Pick the board that is measured — a refilled copy, or ``pcb`` as stored."""
     measured_path, measured = pcb, stored
     refill_rec: dict[str, Any] = {"refilled": False, "reason": "zone_fill='stored'"}
     if zone_fill == "refill" and stored.zones:
         copy, refill_rec = _refilled_copy(pcb, work, cli, warns)
         if copy is not None:
-            measured_path, measured = copy, read_board_copper(copy)
+            measured_path, measured = copy, read_board_copper(copy, plot_rules=rules)
         else:
             warns.append("zones could not be refilled "
                          f"({refill_rec.get('reason')}); the STORED fill is measured")
@@ -583,13 +602,15 @@ def copper_balance_report(
     cross_check: bool = True,
     sparsest: int = 5,
     cli=None,
+    kicad_version: str | None = None,
 ) -> dict:
     """Per-layer copper density, mirrored-pair imbalance and a sparse-region map.
 
     ``zone_fill``: ``"refill"`` (default) measures a refilled temporary copy;
     ``"stored"`` measures the fill stored in the file and counts an unfilled zone as
     no copper (and says so). ``thresholds`` overrides :data:`DEFAULT_THRESHOLDS`.
-    Read-only: ``pcb`` is never written.
+    ``kicad_version``: whose gerber plot to read the board as (#132); ``None`` asks
+    the installed kicad-cli. Read-only: ``pcb`` is never written.
     """
     pcb = Path(pcb)
     refusal = _refusal(pcb, zone_fill, thresholds, cell_mm)
@@ -597,7 +618,8 @@ def copper_balance_report(
         return refusal
     limits = {**DEFAULT_THRESHOLDS, **(thresholds or {})}
     warns: list[str] = []
-    stored = read_board_copper(pcb)
+    rules, plot_for = _plot_rules(kicad_version, cli)
+    stored = read_board_copper(pcb, plot_rules=rules)
     if not stored.copper_layers:
         return {"ok": False, "error": "no_copper_layers", "pcb": str(pcb)}
     if stored.outline_bbox is None:
@@ -610,7 +632,8 @@ def copper_balance_report(
 
     with tempfile.TemporaryDirectory(prefix="copper_balance_") as tmp:
         work = Path(tmp)
-        measured_path, measured, fills = _resolve_fills(pcb, stored, zone_fill, work, cli, warns)
+        measured_path, measured, fills = _resolve_fills(pcb, stored, zone_fill, work, cli,
+                                                        warns, rules)
         raster, coarsened = _frame(measured, resolution_mm)
         if coarsened:
             warns.append(f"board too large for {resolution_mm or DEFAULT_RESOLUTION_MM} mm "
@@ -651,6 +674,7 @@ def copper_balance_report(
             "resolution_mm": round(raster.px, 5),
             "cell_mm": round(cell_px * raster.px, 4),
             "denominator": "board area inside Edge.Cuts (cut-outs excluded)",
+            "plot_rules": {"kicad": plot_for, "rules_measured_on": rules.kicad},
         },
         "fills": fills,
         "layers": m["layers"],

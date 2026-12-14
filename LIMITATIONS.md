@@ -1704,7 +1704,11 @@ We adopted the direct-emit path. Much cleaner surface.
   stay valid across a patch
   upgrade. The version gate `test_netlist_equivalence._KICAD_CLI_SERIES` pins the
   `10.0.` prefix, not a single patch — bump it only on a new MINOR/MAJOR
-  (`10.1.` / `11.`), which CAN drift format + netlist semantics. To validate a
+  (`10.1.` / `11.`), which CAN drift format + netlist semantics. **The gerber
+  plot and the board re-save are not stable across the series (#132):** 10.0.8
+  and 10.0.9 plot degenerate copper differently from 10.0.0 and re-save a
+  stackup paste entry as a dielectric — see `copper_balance_report` and the
+  solder-mask section below. To validate a
   side-by-side install without touching the shared `kicad-cli` symlink, extract
   its AppImage and point `$KICAD_BIN` at it (honored by both `cli.KiCadCli` and
   the sch_gd netlist verifier); e.g. `KICAD_BIN=.../kicad-10.0.4/squashfs-root/usr/bin/kicad-cli`.
@@ -3746,6 +3750,19 @@ flow depends on them, neither is a gate.
   on SR-3151: it stays in the string). "Between traces" is read as the
   over-laminate figure. `kicad-cli pcb upgrade --force` — KiCad re-saving the
   file — keeps the string.
+- **A KiCad 10.0.8+ re-save turns this repo's stackup paste entries into
+  "dielectrics" (#132).** The emitted board's layer table has no `F.Paste` /
+  `B.Paste` while its `(stackup)` names them; KiCad 10.0.0 saves them back as
+  they are, but 10.0.8 and 10.0.9 write each one as `(layer "dielectric N"`
+  `(type "Top Solder Paste") (thickness 0) (material "FR4") (epsilon_r 4.5)`
+  `(loss_tangent 0.02))`. The mask strings survive the save. The stackup reader
+  takes a layer whose `type` is a solder paste or a silk screen as what the type
+  says, whatever its name, so such a file reads the same stack as before (it
+  had two phantom zero-thickness dielectrics outside the copper, and the outer
+  layers were no longer the copper the mask rides on). A board KiCad itself
+  made (solar_charger, whose layer table has the paste layers) keeps its paste
+  entries on 10.0.9. Not changed: the emitter still omits the paste layers from
+  the layer table.
 - **A board whose mask `material` is edited in KiCad loses the second figure,
   and the readers now say so (SR-3151).** KiCad shows that string in Board Setup;
   picking one of its own materials ("Dry Film", "Epoxy", "Liquid Ink") or
@@ -4715,6 +4732,30 @@ What this does not cover:
   with `(fill no)` (plotted unfilled, read filled), and a `gr_arc` whose
   three distinct points are on one line (plotted as a G02 arc whose centre is
   clamped at 2³¹ nm, read as the straight run) — see SR-3627.
+- **What the plot draws depends on the KiCad that plots it (#132).** The two
+  entries above are KiCad 10.0.0's plot. Measured on the PPA's 10.0.8 and 10.0.9
+  (the hosted CI runners have 10.0.9) with the same one-item boards: **by
+  10.0.8** a `segment`, track `arc`, `gr_line` or `fp_line` of no length is
+  plotted as its pen's round dot, and a copper polygon is plotted as written —
+  no simplification, so a spike is plotted, a polygon on one line is its pen's
+  stroke, and `a → b → c → b` is the pen along its two runs; **10.0.9** also
+  plots an arc whose mid point is one of its ends as the straight run start →
+  end (10.0.8 still drew the half circle). A `gr_rect` / `fp_rect` whose start
+  is its end and a polygon whose points all coincide still plot nothing. Every
+  changed row now plots what KiCad's DRC reads (`as_plotted=False`), to within
+  the raster. The reader keeps a table of this, `copper_geometry.PLOT_RULES`
+  (one row per measured KiCad), and `copper_balance_report` reads the board with
+  the row for the installed `kicad-cli version` — the newest row at or below it
+  — and says which in `method.plot_rules` (`kicad`, `rules_measured_on`). So on
+  10.0.8+ a zero-length track is copper in the report, as it is on the film.
+  **Blind spots:** 10.0.1–10.0.7 were not measured (the PPA no longer serves
+  their packages) and are read with the 10.0.0 row, so one of them that already
+  plots the dot under-counts it; with no `kicad-cli` the 10.0.0 row is used;
+  and the fab plots with whatever KiCad exported the gerbers, which need not be
+  the one installed where the report runs. `read_board_copper` alone defaults
+  to the 10.0.0 row (`plot_rules=` picks another). Both truth-table tests
+  assert every row of the table on the reader whatever KiCad is installed, and
+  the live-plot half against the installed KiCad's row.
 - **An arc whose start equals its end is the whole circle on the diameter
   start–mid (SR-3325)** — what KiCad 10.0.0 plots for a `gr_arc`, an `fp_arc`
   and an arc track, fills for such an arc inside a polygon, and takes as a

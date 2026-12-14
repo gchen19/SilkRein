@@ -5,7 +5,7 @@
   ],
   "base_fixture_sha256": {
     "i2c_pullup_pair": "97ea71f0e7654dd06db6be461922ca28bcc8ac9dc9141a38fba07c3f8df9591a",
-    "ldo_3v3_board": "d4b1c36d9cda4835a756a239e4e08b9f438ba7dcdb595beb197ac320b41ed21e",
+    "ldo_3v3_board": "06af66a10763fa21b4923cb69b0c6013dc3121d13f6a443c70fc59a4d72d6163",
     "led_single_source": "92d1b0f3c9d96d10d6cfffbf721ae998c37ccd05a32790319c49b119ace58574",
     "lmr33630": "b63019437a73d0045e47934ad43da324ae13ffd4640a682f15a1c44f30aad3df",
     "regulator_with_fb_and_indicator": "e0d67fae9a132655fdc40cefbd0a87893acad7a4c3d5113fa39a15277e2a15f2",

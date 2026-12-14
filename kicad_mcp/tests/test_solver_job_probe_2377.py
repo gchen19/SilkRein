@@ -157,6 +157,12 @@ def test_the_gate_train_probes_the_solver_job(tmp_path):
 
 
 def test_the_workflow_step_holds_the_lock_the_probe_reads():
+    # The lock is a contract with the self-hosted nightly, which shares a box
+    # with local work. A tree without that workflow (the public one: its
+    # nightly is the hosted ``heavy.yml``, alone on its runner) has no step to
+    # hold the lock, so there is nothing to check (#132).
+    if not WORKFLOW.exists():
+        pytest.skip(f"no self-hosted nightly workflow in this tree ({WORKFLOW.name})")
     text = WORKFLOW.read_text()
     step = text[text.index("- name: Run the openEMS solver tier"):]
     step = step[:step.index("\n      - name:") if "\n      - name:" in step else None]

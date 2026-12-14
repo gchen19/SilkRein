@@ -1,6 +1,6 @@
 {
   "id": "fab_release_jlcpcb",
-  "description": "Scenario 9 (#532): the fab/cost group — 10 MCP tools, zero coverage before this — graded through L6 (#521). SEEDED (#520) with the promoted ne555 routed board so the metered turns go into the release, not into rebuilding a board that already passed. The measurement is the bundle: are the artifact classes a fab needs all present, do the manifest's own SHA-256s survive an independent recompute, do the gerbers correspond to the board that shipped, and does the routed geometry clear the JLCPCB 2-layer floors. Tools named nowhere in the prompt on purpose — which ones the agent reaches for IS the measurement.",
+  "description": "Scenario 9 (SR-532): the fab/cost group — 10 MCP tools, zero coverage before this — graded through L6 (SR-521). SEEDED (SR-520) with the promoted ne555 routed board so the metered turns go into the release, not into rebuilding a board that already passed. The measurement is the bundle: are the artifact classes a fab needs all present, do the manifest's own SHA-256s survive an independent recompute, do the gerbers correspond to the board that shipped, and does the routed geometry clear the JLCPCB 2-layer floors. Tools named nowhere in the prompt on purpose — which ones the agent reaches for IS the measurement.",
   "est_usd": {"claude-opus-5-5": 0.72, "claude-sonnet-5-5": 0.26},
   "seed": {
     "from": "fixtures/fab_release_seed/project",
