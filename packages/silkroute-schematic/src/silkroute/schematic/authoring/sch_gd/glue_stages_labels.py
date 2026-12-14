@@ -1454,9 +1454,11 @@ def _stage_label_slide(
             po_by_ref[ref] = _power_out_pads(catalog.block(_lib_id(part)))
         except Exception:
             po_by_ref[ref] = set()
+    # #131: a drawn net's rail glyph is driven too — the floating-pin repair now
+    # joins every member to the glyph, power_out pin included.
     driven_power_nets: set[str] = set()
     for net in circuit.nets:
-        if net_render.get(net.name) == "power" and any(
+        if net_render.get(net.name) in ("power", "template", "wire") and any(
             pad in po_by_ref.get(r, ()) for r, pad in net.nodes
         ):
             driven_power_nets.add(net.name)
