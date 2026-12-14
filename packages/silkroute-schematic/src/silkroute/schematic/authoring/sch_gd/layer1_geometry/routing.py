@@ -844,10 +844,17 @@ def _repair_floating_pins(
             groups.setdefault(comp(p), []).append(p)
         if not groups:
             continue                            # every member name-connected (power net)
-        real = [c for c in groups if c is not None]
-        if None not in groups and len(real) <= 1:
+        # #131: a component joins the net's name only if it carries it.
+        # Looked up, not added: a label point must not become a repair target.
+        named_comps = list(dict.fromkeys(
+            find(K(q)) if K(q) in coord else
+            next((find(K(a)) for a, b in segs if _on_seg(q, a, b)), None)
+            for q in ([ps.at for ps in geometry.power_symbols if ps.net == net.name]
+                      + [lb.at for lb in geometry.labels if lb.net == net.name])))
+        named_comps = [c for c in named_comps if c is not None]
+        anchor, stray_comps, rescued = repair_route.pick_anchor(groups, named_comps)
+        if anchor is None and None not in groups:
             continue                            # single wire component — fully connected
-        anchor = max(real, key=lambda c: len(groups[c])) if real else None
         if anchor is None:                      # no wire component: anchor the first stray
             first = groups[None][0]
             anchor = find(add(first))
@@ -881,7 +888,7 @@ def _repair_floating_pins(
                     pin_tips, own, pin_outward, ref_bboxes)
         # Connect one representative of each non-anchor wire component + EVERY
         # truly-floating member (comp None) to the anchor network.
-        strays = [pts[0] for c, pts in groups.items() if c is not None and c != anchor]
+        strays = [groups[c][0] for c in stray_comps]
         strays += list(groups.get(None, []))
         existing = [(w.a, w.b) for w in geometry.wires]
         foreign_wires = [(w.a, w.b) for w in geometry.wires if _wire_ident(w) != net.name]
@@ -910,7 +917,9 @@ def _repair_floating_pins(
                 chain = [ps.at] + list(ps.stub) + ([ps.sym_at] if ps.sym_at is not None else [])
                 foreign_segs += [(a, b, ps.net) for a, b in zip(chain, chain[1:])]
             best = repair_route.choose_repair_route(
-                m, anchor_pts, obstacles, bodies=bodies, stub_keepouts=stub_keepouts,
+                m, repair_route.open_nodes(anchor_pts, geometry.wires, geometry.power_symbols,
+                                           pin_tips) if rescued else anchor_pts,
+                obstacles, bodies=bodies, stub_keepouts=stub_keepouts,
                 foreign_segs=foreign_segs, foreign_wires=foreign_wires,
                 existing=existing, net_name=net.name, diag=diag)
             if best is None:

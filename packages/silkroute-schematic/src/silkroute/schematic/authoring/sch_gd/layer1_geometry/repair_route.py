@@ -31,6 +31,8 @@ Steps 3 and 4 are recorded as ``repair_member_body_fallback``.
 """
 from __future__ import annotations
 
+from itertools import pairwise
+
 from ...sch.cross_cluster import segment_enters_bbox_interior
 from .._util import _segs_cross, _segs_overlap_collinear, _snap_grid
 
@@ -193,3 +195,59 @@ def choose_repair_route(m: _XY, anchor_pts, obstacles, *, bodies, stub_keepouts,
 def _margin() -> float:
     from .routing import _PIN_KEEPOUT_MM
     return _PIN_KEEPOUT_MM
+
+
+def pick_anchor(groups: dict, named_comps: list) -> tuple:
+    """``(anchor, stray_components, rescued)`` for one net of the stray-pin repair (#131).
+
+    ``groups`` maps each wire component of the net's un-named members to those
+    members' points (``None`` = members on no wire at all); ``named_comps`` are
+    the components that carry the net's own name — a same-net power glyph or
+    label sits on them — in first-seen order.
+
+    The original rule: the largest wire component is the anchor, or the first
+    floating member's own point (``anchor is None``, the caller makes it). It
+    stands whenever it already anchors on a named component, or the net has
+    none. Otherwise it would join the strays to an island the name never
+    reaches — a name joins only what touches it — so the anchor becomes a named
+    component and every un-named one is a stray (``rescued``). #131: the SR-319
+    fixture's ``ferrite_bead_pi`` put the +3V3 glyph on FB1.1, the decap
+    eviction moved C2 off the motif's leg, and U1.5 + C2.1 were wired to each
+    other alone: +3V3 split in two on every KiCad.
+
+    Returns ``(None, [], False)`` when nothing needs joining."""
+    real = [c for c in groups if c is not None]
+    named = set(named_comps)
+    unnamed = [c for c in real if c not in named]
+    old = max(real, key=lambda c: len(groups[c])) if real else None
+    if not named or old in named:
+        if None not in groups and len(real) <= 1:
+            return None, [], False
+        return old, [c for c in real if c != old], False
+    if not unnamed and None not in groups:
+        return None, [], False
+    held = [c for c in real if c in named]
+    anchor = max(held, key=lambda c: len(groups[c])) if held else named_comps[0]
+    return anchor, unnamed, True
+
+
+def open_nodes(anchor_pts, wires, power_symbols, pin_tips) -> list:
+    """The anchor points a rescued repair (:func:`pick_anchor`) may end on: no
+    point where one more branch draws a dot-less tee or cross — a pin or glyph
+    with a wire already on it, or three branches. All of ``anchor_pts`` when
+    none is open."""
+    def key(p):
+        return (round(p[0], 3), round(p[1], 3))
+    ends: dict = {}
+    for w in wires:
+        for p in (w.a, w.b):
+            ends[key(p)] = ends.get(key(p), 0) + 1
+    for ps in power_symbols:
+        for a, b in pairwise([ps.at, *ps.stub]):
+            for p in (a, b):
+                ends[key(p)] = ends.get(key(p), 0) + 1
+    pins = {key(p) for p in pin_tips.values()} | {key(ps.at) for ps in power_symbols}
+    keep = [p for p in anchor_pts
+            if ends.get(key(p), 0) + (key(p) in pins) <= 1
+            or (ends.get(key(p), 0) == 2 and key(p) not in pins)]
+    return keep or list(anchor_pts)
