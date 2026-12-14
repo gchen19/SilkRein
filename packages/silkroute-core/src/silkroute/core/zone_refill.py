@@ -16,10 +16,13 @@ board. Pass ``refill_zones=False`` there to ship the stored fill unchanged.
 """
 from __future__ import annotations
 
+import math
 import re
 import tempfile
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 #: Below these a layer counts as unchanged. KiCad's filler is not bit-reproducible
 #: (SR-873): five back-to-back refills of solar_charger's L1 pour alternate between
@@ -96,8 +99,95 @@ def copper_gerbers(gerber_dir: Path) -> dict[str, Path]:
     return out
 
 
-def compare_copper(stored_dir: Path, refilled_dir: Path) -> dict:
-    """Layer-by-layer comparison of two plots of the same board."""
+#: Raster cell for :func:`region_moved_copper`. A 0.5 mm pour-edge move along 40 mm
+#: reads 20 mm² either way; the 0.0005 mm the refill moves an IFA counterpoise's
+#: sides (SR-3396) flips no cell centre (the phase keeps centres off round mm).
+REGION_CELL_MM = 0.05
+_RASTER_PHASE = 0.37
+
+
+def region_polygons(gerber: Path) -> list[tuple[np.ndarray, bool]]:
+    """Every ``Region`` of one gerber as ``(points (n, 2), dark)`` in BOARD mm.
+
+    KiCad plots at the absolute origin with gerber Y up, so board ``y`` is
+    gerber ``-y`` (``export_gerbers`` passes no ``--use-drill-file-origin``)."""
+    from silkroute.core.gerber_text import open_gerber
+
+    out: list[tuple[np.ndarray, bool]] = []
+    for o in open_gerber(gerber).objects:
+        if type(o).__name__ != "Region":
+            continue
+        pts = list(o.outline)
+        if len(pts) < 3:
+            continue
+        k = _scale(o)
+        arr = np.array([(float(x) * k, -float(y) * k) for x, y in pts])
+        out.append((arr, bool(getattr(o, "polarity_dark", True))))
+    return out
+
+
+def _raster(polys: list[tuple[np.ndarray, bool]], box, cell: float) -> np.ndarray:
+    """Even-odd scanline raster of ``polys`` (in plot order, clear regions erase)
+    over ``box`` = ``[x0, y0, x1, y1]`` board mm, sampled at cell centres."""
+    x0, y0, x1, y1 = box
+    nx = max(1, math.ceil((x1 - x0) / cell))
+    ny = max(1, math.ceil((y1 - y0) / cell))
+    xs = x0 + (np.arange(nx) + _RASTER_PHASE) * cell
+    ys = y0 + (np.arange(ny) + _RASTER_PHASE) * cell
+    grid = np.zeros((ny, nx), dtype=bool)
+    for pts, dark in polys:
+        lo, hi = pts.min(axis=0), pts.max(axis=0)
+        if hi[0] < x0 or lo[0] > x1 or hi[1] < y0 or lo[1] > y1:
+            continue
+        a, b = pts, np.roll(pts, -1, axis=0)
+        mask = np.zeros_like(grid)
+        for r in np.nonzero((ys >= lo[1]) & (ys <= hi[1]))[0]:
+            y = ys[r]
+            cross = (a[:, 1] > y) != (b[:, 1] > y)
+            if not cross.any():
+                continue
+            ax, ay, bx, by = a[cross, 0], a[cross, 1], b[cross, 0], b[cross, 1]
+            xi = np.sort(ax + (y - ay) * (bx - ax) / (by - ay))
+            mask[r] = np.searchsorted(xi, xs) % 2 == 1
+        grid = (grid | mask) if dark else (grid & ~mask)
+    return grid
+
+
+def region_moved_copper(stored: Path, refilled: Path, box, *,
+                        cell_mm: float = REGION_CELL_MM) -> dict:
+    """Pour copper that differs between two plots of one layer inside ``box``
+    (``[x0, y0, x1, y1]`` board mm): ``moved_mm2`` is the area covered in one plot
+    and not the other (``added_mm2`` + ``removed_mm2``), not the net change, so a
+    pour that shifts sideways reads as moved. Regions only — pads and tracks are
+    flashes and draws, which a refill does not move."""
+    a, b = region_polygons(stored), region_polygons(refilled)
+    every = [p for p, _ in a + b]
+    if not every:
+        return {"box_mm": list(box), "moved_mm2": 0.0, "added_mm2": 0.0,
+                "removed_mm2": 0.0, "stored_mm2": 0.0, "cell_mm": cell_mm}
+    lo = np.min([p.min(axis=0) for p in every], axis=0)
+    hi = np.max([p.max(axis=0) for p in every], axis=0)
+    clip = [max(box[0], lo[0]), max(box[1], lo[1]), min(box[2], hi[0]), min(box[3], hi[1])]
+    if clip[0] >= clip[2] or clip[1] >= clip[3]:
+        ga = gb = np.zeros((1, 1), dtype=bool)
+    else:
+        ga, gb = _raster(a, clip, cell_mm), _raster(b, clip, cell_mm)
+    c2 = cell_mm * cell_mm
+    added = float(np.count_nonzero(gb & ~ga)) * c2
+    removed = float(np.count_nonzero(ga & ~gb)) * c2
+    return {"box_mm": [round(float(v), 4) for v in box],
+            "moved_mm2": round(added + removed, 3), "added_mm2": round(added, 3),
+            "removed_mm2": round(removed, 3),
+            "stored_mm2": round(float(np.count_nonzero(ga)) * c2, 3), "cell_mm": cell_mm}
+
+
+def compare_copper(stored_dir: Path, refilled_dir: Path,
+                   regions: dict[str, list] | None = None) -> dict:
+    """Layer-by-layer comparison of two plots of the same board.
+
+    ``regions`` (``{label: [x0, y0, x1, y1]}``, board mm) adds, on every CHANGED
+    layer plotted on both sides, ``layers[name]["regions"][label]`` =
+    :func:`region_moved_copper` — where on the board the refill moved copper."""
     stored, refilled = copper_gerbers(stored_dir), copper_gerbers(refilled_dir)
     layers: dict[str, Any] = {}
     changed: list[str] = []
@@ -125,16 +215,22 @@ def compare_copper(stored_dir: Path, refilled_dir: Path) -> dict:
                         "extent_growth_mm": grow, "changed": diff}
         if diff:
             changed.append(name)
+            if regions:
+                layers[name]["regions"] = {
+                    label: region_moved_copper(stored[name], refilled[name], box)
+                    for label, box in regions.items()}
     return {"changed": bool(changed), "changed_layers": changed, "layers": layers}
 
 
-def refill_delta(cli, pcb: Path | str, refilled_dir: Path) -> dict:
+def refill_delta(cli, pcb: Path | str, refilled_dir: Path,
+                 regions: dict[str, list] | None = None) -> dict:
     """Plot ``pcb`` without the refill and compare it with ``refilled_dir``.
 
     ``stored_fill_present`` is false for a board none of whose zones carry a stored
     fill (every board SilkRoute emits before an editor touches it): there the refill
     is what puts the pours on the films at all. :func:`refill_warning` applies the
     same rule per layer — a layer whose stored plot has no pours is not warned about.
+    ``regions`` is passed to :func:`compare_copper`.
     """
     text = Path(pcb).read_text(errors="replace")
     zones = len(re.findall(r"\(zone\b", text))
@@ -143,7 +239,7 @@ def refill_delta(cli, pcb: Path | str, refilled_dir: Path) -> dict:
         res = cli.export_gerbers(pcb, Path(tmp), check_zones=False)
         if not res.ok:
             return {"checked": False, "reason": f"stored-fill plot failed: {res.stderr[-300:]}"}
-        cmp = compare_copper(Path(tmp), Path(refilled_dir))
+        cmp = compare_copper(Path(tmp), Path(refilled_dir), regions)
     return {"checked": True, "zones": zones, "stored_fill_present": stored_fill, **cmp}
 
 
@@ -172,5 +268,6 @@ def refill_warning(delta: dict | None, board: str) -> str | None:
             "another tool or person), re-export with refill_zones=False.")
 
 
-__all__ = ["AREA_TOL_MM2", "AREA_TOL_REL", "EXTENT_TOL_MM", "compare_copper", "copper_gerbers",
-           "copper_layer_metrics", "refill_delta", "refill_warning"]
+__all__ = ["AREA_TOL_MM2", "AREA_TOL_REL", "EXTENT_TOL_MM", "REGION_CELL_MM", "compare_copper",
+           "copper_gerbers", "copper_layer_metrics", "refill_delta", "refill_warning",
+           "region_moved_copper", "region_polygons"]

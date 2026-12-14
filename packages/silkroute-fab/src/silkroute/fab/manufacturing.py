@@ -116,7 +116,9 @@ class FabPackage:
     drc: dict | None = None
     # What the plot-time zone refill changed versus the fill stored in the board
     # (SR-2309) — :func:`kicad_mcp.zone_refill.refill_delta`, or the reason it was
-    # not measured. Always set by ``export_fab_package``.
+    # not measured. Always set by ``export_fab_package``. ``antennas`` (#84) is
+    # there when a verdict sidecar sits beside the board: whose solve region the
+    # refill moved copper in (:mod:`silkroute.fab.fab_antenna_refill`).
     zone_refill: dict | None = None
     # SR-2588 — per-kind file checks of the opt-in IPC-D-356 / IPC-2581 / ODB++
     # exports (:mod:`kicad_mcp.fab_interchange`). ``None`` unless asked for.
@@ -208,8 +210,14 @@ def _check_zone_refill(pkg: FabPackage, cli: KiCadCli, pcb: Path,
         pkg.zone_refill = {"refill_zones": True, "checked": False,
                            "reason": "gerbonara is not installed"}
         return
+    from silkroute.fab import fab_antenna_refill
+
+    antennas = fab_antenna_refill.antenna_regions(pcb)   # #84: fresh verdicts beside the board
+    regions = antennas["regions"]
     try:
-        delta = zone_refill.refill_delta(cli, pcb, gerber_dir)
+        delta = zone_refill.refill_delta(
+            cli, pcb, gerber_dir,
+            regions={ref: r["bbox_mm"] for ref, r in regions.items()} or None)
     except Exception as exc:  # diagnostics never sink an export
         delta = unrun(exc, expected=TOOL_FAILURES, what="plot-time refill comparison",
                       limit=None, reason=f"refill comparison failed: {exc}")
@@ -218,6 +226,10 @@ def _check_zone_refill(pkg: FabPackage, cli: KiCadCli, pcb: Path,
     warning = zone_refill.refill_warning(delta, pcb.name)
     if warning:
         pkg.warnings.append(warning)
+    if antennas["sidecar"]:
+        found = fab_antenna_refill.antenna_refill_findings(delta, regions)
+        pkg.zone_refill["antennas"] = {**antennas, "findings": found}
+        pkg.warnings += [fab_antenna_refill.antenna_refill_warning(r, pcb.name) for r in found]
 
 
 # --- project resolution -----------------------------------------------------
