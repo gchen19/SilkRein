@@ -15,7 +15,6 @@ from silkroute.authoring.authoring.authored_split_gate import (
     check_auto_split,
     gate_authored_splits,
 )
-from silkroute.authoring.authoring.board_load_check import with_board_load
 from silkroute.authoring.authoring.board_verdict_first import (
     board_only_refusal,
     outline_error_first,
@@ -48,6 +47,7 @@ from silkroute.authoring.authoring.project_builder_stages import (
     refusal_with_context,
     sheets_work_bound,
 )
+from silkroute.core.board_load_check import with_board_load
 from silkroute.layout.authoring.pcb_writer import CircuitSpec
 from silkroute.parts.authoring.symbol_text import symbol_snapshot
 
