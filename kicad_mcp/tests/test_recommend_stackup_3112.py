@@ -319,7 +319,8 @@ def test_tool_is_registered_grouped_and_its_description_fits():
     tool = {t.name: t for t in asyncio.run(server.mcp.list_tools())}["recommend_stackup"]
     assert len(tool.description) <= 2000            # the client cuts at 2048 (SR-2196)
     assert set(tool.inputSchema["properties"]) == {
-        "spec", "fab_profile", "quantity", "board_size_mm", "allowed_temp_rise_c", "checks"}
+        "spec", "fab_profile", "quantity", "board_size_mm", "allowed_temp_rise_c", "checks",
+        "max_rows"}                                     # #165
     assert tool.inputSchema["required"] == ["spec"]
     groups = json.loads((REPO / "evals" / "tool_groups.json").read_text())["groups"]
     assert "recommend_stackup" in groups["fab"]["tools"]

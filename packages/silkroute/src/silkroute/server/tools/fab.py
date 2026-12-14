@@ -23,6 +23,7 @@ from silkroute.server.mcp_app import (
     mcp,
     queries,
 )
+from silkroute.server.result_detail import summarize_stackup
 
 
 def _nets_not_readable(exc: Exception, pcb: str) -> dict:
@@ -86,16 +87,16 @@ def recommend_stackup(
     board_size_mm: list[float] | None = None,
     allowed_temp_rise_c: float = 10.0,
     checks: bool = True,
+    max_rows: int = 0,
 ) -> dict:
     """Which of the fab's published stackups suit this spec, ranked, with reasons (SR-3112).
 
     Read-only. Holds every stackup the fab of ``fab_profile`` (default: the
-    ``spec``'s) publishes against what the ``spec`` asks. Returns
-    ``candidates`` in rank order; ``ranking_rule`` states the order. Per candidate: ``name``,
+    ``spec``'s) publishes against what the ``spec`` asks. Returns ranked
+    ``candidates``; ``ranking_rule`` states the order. Per candidate: ``name``,
     ``fab_profile``, ``layers``, ``fab_default`` (false = select it when
-    ordering), ``layer_roles``, ``satisfies`` / ``does_not_satisfy`` (a
-    sentence per check), ``cost_delta`` and ``spec_patch`` (the ``board`` keys
-    that select it).
+    ordering), ``layer_roles``, ``satisfies`` / ``does_not_satisfy``,
+    ``cost_delta`` and ``spec_patch`` (``board`` keys selecting it).
 
     ``checks`` (per candidate, each ``status`` + ``detail``):
 
@@ -115,11 +116,11 @@ def recommend_stackup(
     * ``antenna_substrate`` - a footprint's reference substrate against
       the candidate's.
 
-    ``derived``: what was read from the spec; ``not_derived``: each input
-    it lacks. The cost delta needs
-    ``board.size_mm`` or ``board_size_mm=[w, h]``; ``quantity`` is the volume.
-    ``checks=False`` drops the per-check blocks. ``ok: False`` + ``reason``
-    for an unknown profile or one whose fab publishes no stackup.
+    ``derived``: read from the spec; ``not_derived``: each input it lacks. The
+    cost delta needs ``board.size_mm`` or ``board_size_mm=[w, h]``; ``quantity``
+    is the volume. ``checks=False`` drops the per-check blocks; ``max_rows=N``
+    keeps N candidates, the rest as ``also_ranked`` rows. ``ok: False`` +
+    ``reason``: unknown profile, or a fab that publishes none.
     """
     from silkroute.authoring.authoring.stackup_recommend import recommend_stackup as _recommend
     res = _recommend(spec, fab_profile, quantity=quantity, board_size_mm=board_size_mm,
@@ -127,7 +128,7 @@ def recommend_stackup(
     if not checks:
         for cand in res.get("candidates", ()):
             cand.pop("checks", None)
-    return res
+    return summarize_stackup(res, max_rows)
 
 
 @mcp.tool()

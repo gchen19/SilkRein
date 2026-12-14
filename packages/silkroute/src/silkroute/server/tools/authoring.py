@@ -20,6 +20,7 @@ from silkroute.server.mcp_app import (
     schematic_inspect,
     schematic_refine,
 )
+from silkroute.server.result_detail import finish_build
 
 
 @mcp.tool()
@@ -556,9 +557,10 @@ def build_project(
     strict_footprints: bool = True,
     schematic: bool = True,
     # SR-1637: four-side IC symbols for strip-placeholder ICs. OPT-IN (None = spec key, else off).
-    synth_ic_symbols: bool | None = None,
+    synth_ic_symbols: bool | None = None, max_rows: int = 0,
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
+    ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
@@ -620,8 +622,8 @@ def build_project(
     resolve — or would collide with existing geometry — declines LOUDLY and emits nothing.
     Read ``result["draw"]`` after every build with ``draw`` (SR-1854): per-entry ``decision``
     and ``rationale``, ``retracted`` (with the causing entry), ``drift`` (posed parts moved on
-    the EMITTED sheet); any decline or drift also adds a ``draw:`` warning. Grammar, guarantees,
-    the ``draw_ab`` ruler and the measured sonde_u example: ``docs/draw_grammar.md``.
+    the EMITTED sheet); any decline or drift also adds a ``draw:`` warning. Grammar and
+    guarantees: ``docs/draw_grammar.md``.
 
     ``synth_ic_symbols`` (SR-1637, ``sch_gd`` only, OPT-IN, default ``None`` = off): an IC
     with no real symbol (no ``symbol``, footprint-only, or an explicit
@@ -794,7 +796,7 @@ def build_project(
     moves, never seconds) with the best state so far.
 
     The result includes ``lethal_wire_on_pin`` — a list of any wires raking a
-    multi-pin IC's pin stub (the "wires on pins" defect) in the emitted sheets.
+    multi-pin IC's pin stub in the emitted sheets.
     On ``sch_gd`` this REFUSES by default; pass
     ``strict_wire_on_pin=False`` for the report-only behaviour. On ``legacy`` it
     is FLAGGED, and ``strict_wire_on_pin=True`` opts into refusing. A refusal is a
@@ -1083,9 +1085,7 @@ def build_project(
             )
         except EmitBlockRefusal as exc:     # SR-2570: the refusal is data, not a traceback
             result = exc.as_result()
-    if isinstance(result, dict):
-        result.update(_build_cost(_time.perf_counter() - _t0, _stats))
-    return result
+    return finish_build(result, _time.perf_counter() - _t0, _stats, _build_cost, max_rows)
 
 
 def _build_cost(seconds: float, stats: dict) -> dict:

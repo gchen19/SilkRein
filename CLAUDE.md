@@ -185,7 +185,12 @@ state instead of dumping whole-board listings.
 - **Close phases cleanly** before moving on. Ship tractable sub-phases; mark
   research-grade ones DEFERRED with design notes in `PHASES.md`.
 - **Keep verbosity high** in uncertain phases. Return counts and full lists
-  until a subsystem has earned the right to be summarized.
+  until a subsystem has earned the right to be summarized. A large result is
+  cut by the caller, not the tool: `max_rows=N` (default 0 = complete) on
+  `autoroute`, `verify`, `build_project`, `recommend_stackup`,
+  `analyze_all_power_rails_tool` and the two `report_*` tools returns counts,
+  the first N rows and `full_report`, the file that holds the rest (#165,
+  `server/result_detail.py`). A new tool with long lists takes the same knob.
 - **Prefer emitting files directly over asking KiCad to do something.** KiCad
   10 has no schematic IPC, no netlist import, and pcbnew SWIG is deprecated.
   The S-expr format is our stable interface (see atopile/faebryk prior art).

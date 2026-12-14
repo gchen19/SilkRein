@@ -42,6 +42,7 @@ from silkroute.server.mcp_app import (
     segment_currents,
     simulation,
 )
+from silkroute.server.result_detail import dedupe_power_rails, summarize_power_rails
 
 
 @mcp.tool()
@@ -350,6 +351,7 @@ def analyze_all_power_rails_tool(
     include_zones: bool = True,
     zone_resolution_mm: float = 1.0,
     coupled: bool = False,
+    max_rows: int = 0,
 ) -> dict:
     """Phase 7b — batch analyze_pdn across every rail in ``currents``.
 
@@ -368,13 +370,20 @@ def analyze_all_power_rails_tool(
     expand to several rails because the pattern resolves against the board.
     Discovery failures land as ``ok: False`` rail entries so
     ``all_within_budget`` goes False instead of a rail silently disappearing.
-    ``currents`` wins on any net both reach.
+    ``currents`` wins on any net both reach. What was found (pads, sinks, load
+    components) is in ``discovery[].rails[]``, one entry per ``net`` (#165: no
+    longer repeated under each ``rails[]`` entry).
 
     Returns ``{ok, pcb, rails: [per-rail report], all_within_budget,
     worst: {net, ref, pad, voltage_drop_mv}}``. Copper per layer comes from the
     board stackup unless ``copper_thickness_m`` is given (``stackup_source``).
+
+    ``max_rows`` (#165, default 0 = complete): ``> 0`` cuts ``rails[].paths``,
+    each ``path_segments`` and the discovered ``pads`` to that many rows, names
+    what was cut in ``truncated`` / ``omitted``, and writes the complete result
+    to ``<board stem>.pdn.json`` (``full_report``). ``worst`` is never cut.
     """
-    return analyze_all_power_rails(
+    return summarize_power_rails(dedupe_power_rails(analyze_all_power_rails(
         pcb_path, currents, discover=discover,
         rail_voltages=rail_voltages,
         max_drop_pct=max_drop_pct,
@@ -383,7 +392,7 @@ def analyze_all_power_rails_tool(
         include_zones=include_zones,
         zone_resolution_mm=zone_resolution_mm,
         coupled=coupled,
-    )
+    )), max_rows, pcb_path)
 
 
 @mcp.tool()
