@@ -301,7 +301,8 @@ def analyze_pdn_tool(
     ``{"net_pattern": "(?i)^/?\\+?3v3$", "total_current_a": 0.5}`` and the
     rail's load pads are found on the board, with the stated total split across
     them, for when you don't know the refdes/pad names. Keys: ``net_pattern``
-    (regex, ``re.search``), ``total_current_a`` **or** ``per_load_current_a``, optional
+    (regex, ``re.search``, or the net's own name: ``+3V3``), ``total_current_a`` **or**
+    ``per_load_current_a``, optional
     ``current_hints`` (``{refdes-or-value regex: amps}``), ``strategy``
     (``"consumers"``, the default — every pad whose schematic pin is annotated
     ``power_in``, so bypass caps / series inductors / sense resistors / test

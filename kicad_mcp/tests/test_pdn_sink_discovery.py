@@ -14,6 +14,8 @@ exist there and none of them exist on a fixture you would think to write.
 """
 from __future__ import annotations
 
+import asyncio
+import json
 from pathlib import Path
 
 import pytest
@@ -22,6 +24,7 @@ from kicad_mcp.analysis.pdn import analyze_all_power_rails, analyze_pdn
 from kicad_mcp.analysis.pdn_sinks import (
     _assign_currents,
     _refdes_prefix,
+    _resolve_net_pattern,
     _resolve_nets,
     discover_rail_sinks,
 )
@@ -505,3 +508,113 @@ def test_all_power_rails_explicit_currents_win_over_discovery(tmp_path):
     assert len([r for r in got["rails"] if r.get("net") == "VOUT"]) == 1
     dropped = got["discovery"][0]["rails"][0]["warnings"]
     assert any("explicit sinks win" in w for w in dropped)
+
+
+# --- #160: a net's own name is a usable pattern ------------------------------
+
+
+def _plus_rail_board(path: Path) -> Path:
+    """`+3V3`, `+5V` and two `VDD*` rails, each a source and one connector."""
+    rows = [("+3V3", 0.0), ("+5V", 5.0), ("VDD_A", 10.0), ("VDD_B", 15.0)]
+    pads, tracks = [], []
+    for i, (net, y) in enumerate(rows, start=1):
+        pads += [(f"U{i}", "REG", "1", 0.0, y, net),
+                 (f"J{i}", "CONN", "1", 20.0, y, net)]
+        tracks.append((0.0, y, 20.0, y, net))
+    return _pdn_board(path, pads=pads, tracks=tracks)
+
+
+def _call(tool: str, args: dict) -> dict:
+    import kicad_mcp.server as S
+    res = asyncio.run(S.mcp._tool_manager.call_tool(tool, args))
+    if not isinstance(res, dict):                     # content-block form
+        res = json.loads(res[0].text)
+    return res
+
+
+def test_resolve_net_pattern_modes():
+    names = ["+3V3", "+3V3_AUX", "+5V", "/power/+1V8", "A+B", "AB", "VOUT",
+             "VOUT2"]
+    # not a regex, and a net: that net only — not +3V3_AUX
+    got, mode, err = _resolve_net_pattern("+3V3", names)
+    assert (got, mode) == (["+3V3"], "exact_name") and "nothing to repeat" in err
+    # not a regex, not a whole net name: literal text, re.search
+    assert _resolve_net_pattern("+1V8", names)[:2] == (
+        ["/power/+1V8"], "literal")
+    # a regex whose own reading misses the net it spells: the net
+    assert _resolve_net_pattern("/power/+1V8", names) == (
+        ["/power/+1V8"], "exact_name", None)
+    assert _resolve_net_pattern("A+B", names) == (["A+B"], "exact_name", None)
+    # every pattern that compiled and matched before keeps re.search semantics
+    assert _resolve_net_pattern("VOUT", names) == (
+        ["VOUT", "VOUT2"], "regex", None)
+    assert _resolve_net_pattern(r"^\+3V3$", names) == (["+3V3"], "regex", None)
+    # neither
+    got, mode, err = _resolve_net_pattern("VDD(", names)
+    assert got == [] and mode == "literal" and err
+
+
+def test_hint_that_is_not_a_regex_is_read_literally():
+    """`current_hints` keys take the same reading: a value such as `C++` or a
+    `+`-leading name must not raise out of the current assignment."""
+    by_ref, _w, err = _assign_currents(
+        [("U1", ["1"]), ("U2", ["1"])], {"U1": "+AMP", "U2": "MCU"},
+        total_current_a=1.0, per_load_current_a=None,
+        current_hints={"+AMP": 0.75}, distribution="per_component")
+    assert err is None
+    assert by_ref == pytest.approx({"U1": 0.75, "U2": 0.25})
+
+
+@pytest.mark.parametrize("pattern,nets,mode", [
+    ("+3V3", ["+3V3"], "exact_name"),
+    ("+5V", ["+5V"], "exact_name"),
+    ("VDD.*", ["VDD_A", "VDD_B"], "regex"),
+])
+def test_all_power_rails_tool_takes_a_rail_name_or_a_pattern(
+        tmp_path, pattern, nets, mode):
+    """Through the MCP tool: the issue's repro returned `error_type:
+    internal` / "nothing to repeat at position 0" for `+3V3`."""
+    pcb = _plus_rail_board(tmp_path / "b.kicad_pcb")
+    got = _call("analyze_all_power_rails_tool", {
+        "pcb_path": str(pcb),
+        "discover": {"net_pattern": pattern, "total_current_a": 0.3,
+                     "strategy": "worst_case_pad"}})
+    assert got["ok"], got
+    assert "error_type" not in got
+    assert [r["net"] for r in got["rails"]] == nets
+    assert all(r["ok"] for r in got["rails"])
+    assert all(r["worst"]["voltage_drop_mv"] > 0 for r in got["rails"])
+
+
+def test_analyze_pdn_tool_takes_an_unescaped_plus_rail(tmp_path):
+    pcb = _plus_rail_board(tmp_path / "b.kicad_pcb")
+    got = _call("analyze_pdn_tool", {
+        "pcb_path": str(pcb),
+        "discover": {"net_pattern": "+3V3", "total_current_a": 0.3,
+                     "strategy": "worst_case_pad"}})
+    assert got["ok"], got
+    assert got["net"] == "+3V3"
+    assert got["discovery"]["pattern_mode"] == "exact_name"
+
+
+@pytest.mark.parametrize("tool", ["analyze_all_power_rails_tool",
+                                  "analyze_pdn_tool"])
+def test_invalid_pattern_is_a_clean_refusal_through_the_tool(tmp_path, tool):
+    """Neither a regex nor a net: `ok: false` with a reason naming the
+    pattern and the board's nets — not `error_type: "internal"`."""
+    pcb = _plus_rail_board(tmp_path / "b.kicad_pcb")
+    got = _call(tool, {
+        "pcb_path": str(pcb),
+        "discover": {"net_pattern": "VDD(", "total_current_a": 0.3}})
+    assert got.get("error_type") != "internal", got
+    if tool == "analyze_pdn_tool":
+        assert not got["ok"]
+        error = got["error"]
+    else:
+        assert not got["all_within_budget"]
+        failed = [r for r in got["rails"] if not r["ok"]]
+        assert len(failed) == len(got["rails"]) == 1
+        error = failed[0]["error"]
+    assert "'VDD('" in error
+    assert "not a valid regular expression" in error
+    assert "+3V3" in error and "VDD_A" in error

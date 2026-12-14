@@ -186,15 +186,65 @@ def _net_graph(pcb_path: Path):
         return graph
 
 
+def _compile_or_literal(pattern: str) -> tuple[re.Pattern, str | None]:
+    """``pattern`` as a regex, or — when it is not one — as the literal text.
+
+    Returns ``(compiled, regex_error)``; ``regex_error`` is None for a valid
+    regex. ``+3V3`` is the commonest rail name there is and not a regex
+    ("nothing to repeat"), so a string that does not compile is read as the
+    text the caller typed (``re.escape``) rather than raised (#160).
+    """
+    try:
+        return re.compile(pattern), None
+    except re.error as exc:
+        return re.compile(re.escape(pattern)), str(exc)
+
+
+def _resolve_net_pattern(
+    pattern: str, names: list[str],
+) -> tuple[list[str], str, str | None]:
+    """Caller pattern → ``(net names, mode, regex_error)``.
+
+    ``mode`` says how the pattern was read:
+
+    * ``"regex"`` — it compiles and matches by ``re.search``, exactly as
+      ``evals/grade.py::_resolve_nets`` does (author flags like ``(?i)``
+      apply). This is every pattern that worked before #160, unchanged —
+      ``VOUT`` still matches ``VOUT`` *and* ``VOUT2``.
+    * ``"exact_name"`` — the string IS a net name on the board and its regex
+      reading does not match that name: either it is not a regex at all
+      (``+3V3``) or the metacharacters in it mean something else
+      (``/power/+3V3`` reads as "one or more slashes"). The caller named a
+      net; that net alone is returned.
+    * ``"literal"`` — not a regex and not a whole net name: the escaped text
+      is searched for, so ``+3V3`` still finds ``/power/+3V3``.
+
+    ``regex_error`` is the ``re.error`` text when the pattern did not compile
+    (modes ``exact_name`` / ``literal``), else None. An empty list with a
+    ``regex_error`` is the "neither a pattern nor a net" case the caller
+    reports.
+    """
+    rx, regex_error = _compile_or_literal(pattern)
+    if regex_error is None:
+        matched = [n for n in names if rx.search(n)]
+        if pattern in names and pattern not in matched:
+            return [pattern], "exact_name", None
+        return matched, "regex", None
+    if pattern in names:
+        return [pattern], "exact_name", regex_error
+    return [n for n in names if rx.search(n)], "literal", regex_error
+
+
 def _resolve_nets(pattern: str, names: list[str]) -> list[str]:
     """Rubric/caller pattern → actual net names, ``re.search`` semantics.
 
-    Mirrors ``evals/grade.py::_resolve_nets`` exactly (author-supplied inline
-    flags like ``(?i)`` apply) so a pattern that works for the ampacity
-    assertions works here.
+    A valid regex resolves as ``evals/grade.py::_resolve_nets`` does
+    (author-supplied inline flags like ``(?i)`` apply), so a pattern that
+    works for the ampacity assertions works here. A net's own name that is
+    not a regex (``+3V3``) resolves to that net instead of raising — see
+    ``_resolve_net_pattern`` for the three reading modes.
     """
-    rx = re.compile(pattern)
-    return [n for n in names if rx.search(n)]
+    return _resolve_net_pattern(pattern, names)[0]
 
 
 def _rail_source(
@@ -330,7 +380,7 @@ def _assign_currents(
     hinted: dict[str, float] = {}
     if current_hints:
         for pattern, amps in current_hints.items():
-            rx = re.compile(pattern)
+            rx, _not_a_regex = _compile_or_literal(pattern)
             for ref, _pads in loads:
                 if ref in hinted:
                     continue
@@ -612,6 +662,7 @@ def discover_rail_sinks(
         "ok": bool,
         "net_pattern": str, "strategy": str, "distribution": str,
         "matched_nets": [...],          # patterns resolve by re.search
+        "pattern_mode": "regex" | "exact_name" | "literal",   # #160
         "board_nets": [...],            # always, so a no-match error is usable
         "rails": [{
            "net": str, "rail_voltage_v": float, "max_drop_pct": float,
@@ -654,16 +705,22 @@ def discover_rail_sinks(
     parsed = _parse_pcb(pcb_path)
     board_nets = sorted(parsed["net_names"].values())
     id_of = {name: nid for nid, name in parsed["net_names"].items()}
-    matched = _resolve_nets(net_pattern, board_nets)
+    matched, mode, regex_error = _resolve_net_pattern(net_pattern, board_nets)
     out["matched_nets"] = matched
+    out["pattern_mode"] = mode
     out["board_nets"] = board_nets
     if not matched:
         out["ok"] = False
+        not_regex = (
+            f" It is not a valid regular expression either ({regex_error}), "
+            f"so it was searched for as literal text."
+            if regex_error else "")
         out["errors"].append(
             f"net pattern {net_pattern!r} matched none of the "
             f"{len(board_nets)} nets on {pcb_path.name} — a rail that is not "
             f"on the board cannot be analyzed, and reporting it as within "
-            f"budget would be a vacuous pass. Board nets: {board_nets}"
+            f"budget would be a vacuous pass.{not_regex} "
+            f"Board nets: {board_nets}"
         )
         out["error"] = out["errors"][0]
         return out
