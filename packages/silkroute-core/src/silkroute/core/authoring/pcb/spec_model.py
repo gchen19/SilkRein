@@ -383,6 +383,14 @@ class NetSpec:
     map to KiCad's ``input``/``output``/``bidirectional``/``tri_state``
     shapes respectively. Single-sheet ``(label …)`` ignores the field.
 
+    ``direction_by_sheet`` (#155) is the same statement per sheet: the spec
+    writes ``"direction": {"mcu": "out", "sensor": "in"}`` and the parser
+    files it here, leaving ``direction`` ``None``. One value per net gave the
+    master's sheet and the slave's the same ``(shape output)``. A sheet the
+    mapping leaves out falls back to ``driver``, then (hierarchical nets) to
+    the pin types, then ``bidirectional`` — ``sch/port_direction.py`` has the
+    order. A flat, one-sheet build has no ports and ignores it.
+
     ``purpose`` (Phase 4c-annotate, R21) is free-form agent-readable
     context for the connection: what it carries, why it exists, what
     drives it, what consumes it. Round-trips as a HIDDEN
@@ -441,6 +449,7 @@ class NetSpec:
     nodes: list[tuple[str, str]] = field(default_factory=list)
     net_style: Optional[str] = None  # auto | global | hierarchical | local
     direction: Optional[str] = None  # in | out | bidir | tri
+    direction_by_sheet: dict[str, str] = field(default_factory=dict)  # {sheet: in|out|bidir|tri}
     purpose: Optional[str] = None
     show_purpose: bool = False
     length_class: Optional[str] = None  # short | matched | long_ok

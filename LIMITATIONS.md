@@ -1740,6 +1740,20 @@ We adopted the direct-emit path. Much cleaner surface.
 - **Schematic and PCB coordinates are independent.** `build_project` emits both but they don't share placement. 4b-2 will align them so moving R1 in the sch moves R1 in the pcb.
 - **No power symbols.** VIN/GND should arguably be `power:GND` / `power:VCC` symbols in the schematic, not bare labels. Adds the `(power global)` classification and lets ERC drive-detect them correctly. Ship in 4b-2.
 - **No hierarchical sheets.** All parts in one flat sheet. For anything beyond ~20 parts this looks terrible. 4b-3 introduces one child sheet per classified subsystem.
+- **Port direction is per sheet since #155 (`sch/port_direction.py`), and KiCad
+  does not check it.** A cross-sheet net's port takes, in this order: a
+  per-sheet `"direction": {"mcu": "out", "sensor": "in"}`; the `driver`'s sheet
+  (`output` there, `input` elsewhere); the one-value `"direction": "out"`,
+  which is still the SAME shape on every sheet; for a hierarchical net with no
+  direction, the pin types (one sheet holds every output pin, every other sheet
+  an input pin, nothing bidirectional); else `bidirectional`.
+  `sub_sheets[*].pin_sources` says which rule spoke. Pin types rarely decide
+  for MCU buses — a GPIO is `bidirectional` in the stock libraries — so I2C or
+  SPI from an MCU needs the mapping or a `driver`. KiCad 10.0.0's ERC accepts
+  a sheet pin whose shape differs from its hierarchical label's and an `input`
+  port on the driving sheet alike (measured, every severity on): a clean ERC
+  says nothing about the directions drawn. Global nets with no direction are
+  not derived and stay `bidirectional`.
 - **No edit preservation.** 4b-1 / 4b-2 regen overwrote everything; 4b-4 adds the sidecar `.kicad_mcp.lock.json` and preserves manually-moved part positions across rebuilds (see the 4b-4 section below).
 - **`build_project` multi-unit placement (spec path) — DONE (SR-229).** A
   multi-unit part is spec'd as one entry PER UNIT sharing a ref, each with an
