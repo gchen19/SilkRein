@@ -183,8 +183,10 @@ LEDGER = {
     "lmr33630":  _R(((0, 4), (0, 0)),  L.GUARD,      ((0, 6),  (0, 5)),  False),
     # SR-3369: GUARD -> ACCEPT. The only declining dimension was candidate-frame
     # overlay (0 -> 1); the lever's `overlay_final_frame` re-judges it on the
-    # final frame, 0 -> 0. The trigger never asks here (`FOLD`), so no pick moves.
-    "lt8640":    _R(((0, 2), (0, 0)),  L.ACCEPT,     ((0, 11), (0, 6)),  False),
+    # final frame, 0 -> 0. #129: ships False -> True — with
+    # annotation_over_annotation HARD the pick is {decap_anchor, fb_divider,
+    # open_lanes, pin_anchor} (blind-judged for the new sheet).
+    "lt8640":    _R(((0, 2), (0, 0)),  L.ACCEPT,     ((0, 11), (0, 6)),  True),
     "lt8640s":   _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 9),  (0, 10)), False),
     # SR-3166: `on` (1,0) -> (0,0), eyeball (1,5) -> (0,3). The tap ran through C4,
     # a VOUT bypass cap centred on the FB row; `lane_open` steps it off the row.
@@ -279,12 +281,14 @@ FOLD = {
     "lmr33630": ((
         _E(L.NO_TRIGGER, ("connection_aware_orient", "pin_anchor"), (0, 0), None),
     ), False),
-    # SR-3535: the composed pick at rank 16 no longer carries `port_labels` (the
-    # registry adds it later; the returned combo still does). Still never asked.
+    # #129: asked now, and picked. With annotation_over_annotation HARD the
+    # composed pick at rank 16 is no longer (0, 0): the {decap_anchor,
+    # pin_anchor} seed accepts (0,1) -> (0,0) and the returned combo carries
+    # the lever (blind-judged for the new sheet).
     "lt8640": ((
-        _E(L.NO_TRIGGER, ("decap_anchor", "lane_arbiter", "pin_anchor"),
-           (0, 0), None),
-    ), False),
+        _E(L.ACCEPT, ("decap_anchor", "pin_anchor"), (0, 1), (0, 0)),
+        _E(L.NO_GAIN, ("connection_aware_orient", "pin_anchor"), (0, 1), (0, 2)),
+    ), True),
     "lt8640s": ((
         _E(L.NO_TRIGGER, ("pin_anchor", "port_labels"), (0, 0), None),
     ), False),

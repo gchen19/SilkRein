@@ -1,8 +1,8 @@
 {
   "combo": {
     "decap_anchor": true,
-    "lane_arbiter": true,
-    "pin_anchor": true,
-    "port_labels": true
+    "fb_divider": true,
+    "open_lanes": "0",
+    "pin_anchor": true
   }
 }

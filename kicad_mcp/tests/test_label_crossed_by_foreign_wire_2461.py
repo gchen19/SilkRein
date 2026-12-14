@@ -69,15 +69,9 @@ _KNOWN: frozenset[tuple[str, str, tuple[float, float]]] = frozenset({
     ("indicator_not_anchored", "DOUT", (137.16, 114.3)),
     # (lt3045 VIN, the SR-2839 trade, left with SR-3437: the side comb gives C1 a
     # slot of its own and PGFB's run no longer passes its VIN label.)
-    # SR-2857 — the one entry ADDED since the census, deliberately. C3's GND glyph
-    # sits on an L-stub whose vertical leg rises through this label's text. Until
-    # SR-2857 the pierce refine turned that glyph to rot 270, the ship frame then
-    # drew it at the stub's corner, ON the label (LETHAL ``power_glyph_on_label``),
-    # and the leg was gone. The refine may no longer put a glyph on a label; it
-    # takes rot 180 and the leg stays. LETHAL 1 -> 0 for this SOFT; blind judge
-    # head in both orders. The leg is there before the refine runs, so no gate on
-    # that pass can refuse it; whoever shortens the stub removes this entry.
-    ("lt8640", "VIN", (137.16, 87.63)),
+    # (lt8640 VIN, the SR-2857 entry, left with #129: the re-pick
+    # {decap_anchor, fb_divider, open_lanes, pin_anchor} draws no stub leg
+    # through the label.)
     ("ltm4644", "VOUT3", (113.03, 118.11)),
     ("ltm4644", "VOUT3", (113.03, 120.65)),
     ("tps546c25", "VPULL", (127.0, 133.35)),
