@@ -3318,6 +3318,29 @@ what it is.
 
 ---
 
+## A footprint's own NPTH pegs get a relaxed hole clearance, per reference (#100)
+
+kicad-cli 10.0.9 reports the stock GCT USB4105 USB-C footprint's GND pads
+(A1/B12, A12/B1) 0.1944 mm from its own locating pegs against the board's
+0.25 mm hole clearance; 10.0.0 does not, and the footprint file is the same in
+both. The spacing is the vendor's land pattern, so `build_pcb`, `build_project`
+and `ensure_project_file` add one `.kicad_dru` rule per footprint that carries
+both NPTH holes and copper pads, `hole_clearance (min 0.15mm)` between that
+footprint's own items and its own NPTH holes
+(`authoring/own_npth_rule.py`).
+
+- **Per reference, by name.** A KiCad rule cannot compare two items' parents:
+  `A.Parent.Reference == B.Parent.Reference` and
+  `A.memberOfFootprint(B.Parent.Reference)` parse on 10.0.9 and match nothing. A
+  part renamed after the build keeps a rule that names its old reference;
+  rebuild, or rename the rule.
+- **Routers do not read it.** As with the via-hole rule, they hold the board's
+  rule, which only leaves more room.
+- Another footprint's pad, a track or a via next to the peg is still held to
+  the board rule; the 0.15 mm floor still fails a pad moved onto its own peg.
+
+---
+
 ## `diagnose_routability` — what the probe can and cannot locate (SR-2041)
 
 Each failed net carries `failed_pads`, `stuck_at`, `blocking_objects` (pad /

@@ -1792,19 +1792,9 @@ def _missing_golden_fixtures() -> list[str]:
 KICAD_PINNED = "10.0.0"
 KICAD_DRIFT_DESELECT: dict[str, str] = {
     "tests/test_antenna_keepout_stale_fill_3224.py::test_asset_tag_saved_board_is_drc_clean_without_a_refill":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_bga_layers_routed_2995.py::test_a_routed_lfbga100_closes_every_field_net_on_the_two_layers_estimated":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_bga_layers_routed_3014.py::test_every_bga216_signal_leaves_the_field_on_two_layers":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_bga_layers_routed_3014.py::test_the_best_two_layer_board_is_one_off_field_leg_short":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_check_placement_1892.py::test_agent_board_is_legal_under_kicad_drc":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_check_placement_1892.py::test_drc_agrees_and_is_not_repeated":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
+        "keep-out zone blocks the exempt net (items_not_allowed)",
     "tests/test_corpus_reference_drc.py::test_reference_board_matches_its_declared_drc_state[lt8640s/good_placement]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
+        "keep-out zone blocks the exempt net (items_not_allowed)",
     "tests/test_golden_harness.py::test_emit_golden_fast[tl431_shunt_ref]":
         "stock kicad-symbols TL431DBZ gained a polyline",
     "tests/test_golden_harness.py::test_selection_golden_slow[tl431_shunt_ref]":
@@ -1812,25 +1802,15 @@ KICAD_DRIFT_DESELECT: dict[str, str] = {
     "tests/test_mask_openings_3150.py::test_the_openings_are_the_apertures_of_kicads_own_mask_gerber":
         "KiCad's mask gerber apertures differ",
     "tests/test_openems_3396_counterpoise_inset.py::test_the_emitted_board_is_drc_clean_stored_and_refilled[bare]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
+        "keep-out zone blocks the exempt net (items_not_allowed)",
     "tests/test_openems_3396_counterpoise_inset.py::test_the_emitted_board_is_drc_clean_stored_and_refilled[lumped_match]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
+        "keep-out zone blocks the exempt net (items_not_allowed)",
     "tests/test_openems_3396_counterpoise_inset.py::test_the_pre_fix_emission_is_the_control":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_outline_fit_1899.py::test_rp2040_min_64_by_36_has_no_pre_routing_drc_error":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_pin_order_1917.py::test_build_project_reports_the_arrangement_and_is_drc_clean":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_planted_defects_2542.py::test_manifest_drc_matches_a_remeasure[daq_node-signal_on_plane__4_tracks]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_planted_defects_2542.py::test_manifest_drc_matches_a_remeasure[rp2040_min-power_narrowed__one_net]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
+        "keep-out zone blocks the exempt net (items_not_allowed)",
     "tests/test_rail_value_slot_2387.py::test_no_rail_name_touches_other_text_or_a_no_connect[flasher_astable]":
         "sch export svg text extents",
     "tests/test_rename_power_net_2659.py::test_custom_rail_and_ground_round_trip":
         "netlist pin count 60 vs 61",
-    "tests/test_usb_c_16p_land_3051.py::test_a_board_with_real_usb_nets_has_no_short[16P]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
 }
 
 

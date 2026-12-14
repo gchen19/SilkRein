@@ -931,8 +931,22 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
                           identity)
     note_bga_escape(pcb_result, pcb_path, circuit)        # SR-2550: reads the final board
     note_stackup_decision(pcb_result, pcb_path, circuit)  # SR-3112: reads it too
+    dru_path = _merge_own_npth_rules(pcb_path, pcb_result, dru_path)  # #100
     return _BoardResult(pro_result=pro_result, pcb_result=pcb_result, dru_path=dru_path,
                         xtalk_report=_xtalk_report, net_names=_names)
+
+
+def _merge_own_npth_rules(pcb_path, pcb_result: dict, dru_path):
+    """#100: relax ``hole_clearance`` between a footprint's copper and its own NPTH
+    pegs (see :mod:`silkroute.core.authoring.own_npth_rule`). Records the merge in
+    ``pcb_result["own_npth_rules"]``; returns the ``.kicad_dru`` path, which this
+    may have created."""
+    from silkroute.core.authoring.own_npth_rule import merge_own_npth_rules
+    merged = merge_own_npth_rules(Path(pcb_path))
+    if merged is None:
+        return dru_path
+    pcb_result["own_npth_rules"] = merged
+    return dru_path or Path(merged["dru"])
 
 
 def _scan_and_grade(opts: _BuildOptions, out: Path, iso_topology, iso_ruleset, iso_superseded,

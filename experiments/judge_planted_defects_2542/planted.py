@@ -96,6 +96,11 @@ def measure(text: str, name: str, pro: Path, workdir: Path) -> dict:
     pcb = workdir / f"{name}.kicad_pcb"
     pcb.write_text(text)
     shutil.copy(pro, workdir / f"{name}.kicad_pro")
+    # #100: grade with the own-NPTH-peg rule a build emits today. These bases
+    # predate it and carry no .kicad_dru; KiCad 10.0.9 reports the stock USB-C
+    # footprint's own GND pads 0.194 mm from its own pegs without it.
+    from silkroute.core.authoring.own_npth_rule import merge_own_npth_rules
+    merge_own_npth_rules(pcb)
     rep = workdir / "drc.json"
     rep.unlink(missing_ok=True)
     r = subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "--severity-all", "--refill-zones",
