@@ -1461,28 +1461,26 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
   A `$SILKROUTE_ROUTERS` router that writes only at the end needs its own
   `deadline_headroom_s`. The default is 0, which leaves the plain 80 % rule.
-- **Trouting's plane layers are its own guess, and only a shim corrects them
-  (SR-3323).**
-  - `Board.find_planes` (pin `f8c9a95`) gives each big-pour net the LOWEST
+- **Trouting's plane layers are its own guess unless they are named
+  (SR-3323, SR-147).**
+  - Left to itself, `Board.find_planes` gives each big-pour net the LOWEST
     layer within 10 % of its biggest pour. That layer is B.Cu on 8 of the 11
     bench boards, including solar_charger.
   - So `--plane-cost 1000` priced the bottom routing layer, and 374-413
     signal segments (about 950 mm, 46 nets) went through solar_charger's
     In1/In2.
-  - `trouting_planes_shim.py` replaces that layer set with
-    `detect_plane_layers` by monkeypatching `Board.find_planes`. It exits 3
-    when the hook is missing.
-  - Upstream `main` is still `f8c9a95` (v0.4.9, read 2026-12-08) and has no
-    option that names the planes.
+  - The adapter passes `--plane-layers` with the layers `detect_plane_layers`
+    finds (Trouting 0.5.1, upstream TommyHolt/trouting#5). Until SR-147 a
+    shim monkeypatched `Board.find_planes` to the same effect. Only the
+    layers' price changes: which net taps which pour is still Trouting's
+    own reading.
   - A KiCad no-tracks rule area is no substitute. Trouting folds it into the
     distance field its via check reads on every layer, so a whole-layer one
     would also forbid every through via (read from the code, not run).
-  - A draft upstream issue asking for `--plane-layers` is in the SR-3388
-    record. Whether to post it is the user's decision.
-- **`allow_plane_layer_routing` cannot steer the external routers.** Only the
-  shim and `best`'s plane veto act on them:
-  - **Trouting:** the flag only switches the shim's pricing off. Planes are
-    priced (`--plane-cost 1000`), never forbidden.
+- **`allow_plane_layer_routing` cannot steer the external routers.** Only
+  Trouting's `--plane-layers` and `best`'s plane veto act on them:
+  - **Trouting:** the flag only names no plane layers, so none is priced.
+    Planes are priced (`--plane-cost 1000`), never forbidden.
   - **GridLess:** has no layer option at all. It put 0 segments on a plane
     layer on all 11 boards, by its own behaviour.
   - **Topola:** is handed the same SR-1824 per-class `use_layer` DSN

@@ -53,7 +53,7 @@ USER_SPECS_ENV = "SILKROUTE_ROUTERS"
 #: Trouting commit ``.github/provision_trouting.py`` installs: the one benched in
 #: ``design/router_bench/2026-12-06-3283-external-routers.md``. Bump it with a
 #: re-bench, not on its own.
-PINNED_TROUTING_COMMIT = "f8c9a95432c1908f9938d7aab6b3019983b5a3c9"
+PINNED_TROUTING_COMMIT = "f9c630f2bf95f21476fbf63c7ea54aecf137564a"  # 0.5.1 (SR-147)
 PINNED_TROUTING_URL = "https://github.com/TommyHolt/trouting.git"
 #: where the provisioner installs (``$TROUTING_HOME`` overrides it there)
 TROUTING_HOME_DEFAULT = "~/.local/opt/trouting"
@@ -521,27 +521,25 @@ def _topola_finish(ses: Path, stats: dict) -> None:
 
 
 # --------------------------------------------------------------------------
-# Trouting's hook: its plane layers are its own guess, not the board's (SR-3323)
+# Trouting's hook: name the board's plane layers (SR-3323, SR-147)
 # --------------------------------------------------------------------------
 
-#: the launcher that hands Trouting SilkRoute's plane layers (see its docstring)
-TROUTING_SHIM = Path(__file__).with_name("trouting_planes_shim.py")
-
-
 def _trouting_prepare(pcb: Path, workdir: Path, options: dict) -> dict:
-    """``{shim, plane_layers}`` for the Trouting argv (SR-3323).
+    """``{plane_layers}`` for Trouting's ``--plane-layers`` (SR-3323).
 
-    ``--plane-cost 1000`` prices Trouting's OWN plane layers — one per poured
-    net, the lowest within 10 % of its biggest pour — and on solar_charger that
-    is ``B.Cu`` (GND pours every layer), so its inner planes took 374-413 signal
-    segments. The shim prices the layers :func:`.plane_layers.detect_plane_layers`
-    names instead: the SR-1824 rule Freerouting and KRT are held to. With
-    ``allow_plane_layer_routing`` no layer is priced."""
+    Left to itself, ``--plane-cost 1000`` prices Trouting's OWN guess of the
+    plane layers — one per poured net, the lowest within 10 % of its biggest
+    pour — and on solar_charger that is ``B.Cu`` (GND pours every layer), so its
+    inner planes took 374-413 signal segments. ``--plane-layers`` (Trouting
+    0.5.1, upstream TommyHolt/trouting#5) names the layers
+    :func:`.plane_layers.detect_plane_layers` finds instead: the SR-1824 rule
+    Freerouting and KRT are held to. With ``allow_plane_layer_routing`` it names
+    none, so no layer is priced."""
     layers: list[str] = []
     if not options.get("allow_plane_layer_routing"):
         from .plane_layers import detect_plane_layers
         layers = list(detect_plane_layers(pcb).get("layers") or [])
-    return {"shim": str(TROUTING_SHIM), "plane_layers": ",".join(layers)}
+    return {"plane_layers": ",".join(layers)}
 
 
 # --------------------------------------------------------------------------
@@ -571,9 +569,9 @@ BUILTIN_SPECS: tuple[RouterSpec, ...] = (
         notes="gridless topological router, reads .kicad_pro net classes; cargo build --release"),
     RouterSpec(
         name="trouting", kind="kicad_pcb",
-        argv=("{python}", "{shim}", "{exe}", "--silkroute-plane-layers", "{plane_layers}",
-              "{input}", "-o", "{output}", "--keep-tracks",
-              "--no-suggest", "--plane-cost", "1000", "--jobs", "{jobs}",
+        argv=("{python}", "{exe}", "{input}", "-o", "{output}", "--keep-tracks",
+              "--no-suggest", "--plane-cost", "1000", "--plane-layers", "{plane_layers}",
+              "--jobs", "{jobs}",
               "--tries", "{tries}", "--max-minutes", "{minutes}"),
         prepare=_trouting_prepare,
         # SR-3324: writes only at the very end, ~90 s past --max-minutes on

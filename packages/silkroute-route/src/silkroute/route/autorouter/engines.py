@@ -88,8 +88,8 @@ ENGINES = ("freerouting", "krt", "krt_guarded", "krt_then_fr", "best")
 #: 43 vs 53 mm). It costs 5 s on a small board and 2.5-10 min on 4 cores on a
 #: 30+ part one, so it is the slowest arm; where it is not installed
 #: (``.github/provision_trouting.py``) the census row is ``unavailable`` in ms.
-#: SR-3323: it runs through ``trouting_planes_shim.py`` so ``--plane-cost`` prices the
-#: board's plane layers, not Trouting's own guess (B.Cu on 8 of the 11 bench boards).
+#: SR-3323: ``--plane-layers`` (SR-147) makes ``--plane-cost`` price the board's
+#: plane layers, not Trouting's own guess (B.Cu on 8 of the 11 bench boards).
 #: ``gridless`` is NOT a default (SR-3388, design/router_bench/2026-12-08-3388-gridless-best-arm.md):
 #: it clears the zero-error bar on lm2662 and tps25810, but only on tie-breakers
 #: (2.7 mm less track; one via less for 15.7 mm more), costs up to 470 s on
