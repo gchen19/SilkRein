@@ -434,4 +434,8 @@ def test_live_coarse_solve_has_zero_fallback_and_the_control_does_not(
     assert c["engine_health"]["conductor_fallback"]["lines"] > 0
     assert c["engine_health"]["healthy"] is not True
     assert c["loss_model"]["copper"].startswith("PEC (engine fell back")
-    assert any("SR-1613" in w for w in c["warnings"])
+    # The issue-number scrub took the tag out of runtime strings (the other
+    # asserts here were flipped then); the fallback warning itself is the point.
+    assert any(w.startswith("conductor model: openEMS graded") and "as PEC" in w
+               for w in c["warnings"]), c["warnings"]
+    assert not any("SR-1613" in w for w in c["warnings"])
