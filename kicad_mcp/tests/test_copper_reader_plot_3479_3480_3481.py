@@ -25,6 +25,13 @@ a live ``kicad-cli`` plot. Areas are closed forms where the shape has one, else 
 measured gerber area (rasterised at 0.01 mm). The arc rows that need a direction put a
 filled 20 × 10 mm "cover" over the half of the board one bulge would land in, so the
 two directions differ by 1.5π − π/4 mm².
+
+Later KiCads plot some rows the way their DRC reads them (#132): 10.0.8 no longer
+simplifies a polygon (the spike is plotted, and a point list that encloses nothing is
+its pen's stroke) and plots a width-0 line of no length as its 0.1 mm dot; 10.0.9 also
+plots an arc whose mid point is an end as the straight run. ``_CHANGED_IN`` lists those
+rows by the first measured KiCad that plots them so; the reader takes the matching
+``PLOT_RULES`` row, and every row of that table is asserted whatever KiCad is installed.
 """
 from __future__ import annotations
 
@@ -36,9 +43,13 @@ from pathlib import Path
 import pytest
 from silkroute.core.arc_geometry import arc_circle, plotted_arc_circle
 
+from kicad_mcp.cli import KiCadCli
 from kicad_mcp.copper_balance import copper_balance_report
 from kicad_mcp.copper_geometry import (
+    PLOT_RULES,
     ZERO_WIDTH_PEN_MM,
+    PlotRules,
+    plot_rules_for,
     read_board_copper,
     simplified_outline,
 )
@@ -219,12 +230,69 @@ _TRUTH: dict[str, tuple[str, str | None, float]] = {
 }
 
 
+_SPIKE_PLOTTED = 22.184                 # measured: the square, its pen and the spike's
+_STRAIGHT = 200.0 + 1.5 + math.pi / 8   # 1 mm pen along the 3 mm run, half under the cover
+
+#: The rows a later KiCad plots differently (#132), by the first measured KiCad that
+#: does: ``case`` → (``not_counted`` kind, area). Each is what KiCad's DRC reads.
+_CHANGED_IN: dict[str, dict[str, tuple[str | None, float]]] = {
+    "10.0.8": {
+        "w0_gr_line_zero_length": (None, _PEN_DOT),
+        "gr_poly_spike": (None, _SPIKE_PLOTTED),
+        "fp_poly_spike_turned_footprint": (None, _SPIKE_PLOTTED),
+        "gr_poly_spike_no_fill": (None, _SPIKE_PLOTTED - 3.5 ** 2),
+        # a → b → c → b: no fill to speak of, and the pen along the two runs (measured)
+        "gr_poly_no_area_off_one_line": (None, 4.184),
+    },
+    "10.0.9": {
+        "track_arc_mid_is_start": (None, 6.0 + math.pi),
+        "track_arc_mid_is_end": (None, 6.0 + math.pi),
+        "gr_arc_mid_is_start": (None, 6.0 + math.pi),
+        **dict.fromkeys(("gr_arc_mid_is_start_side", "gr_arc_mid_is_end_side",
+                         "gr_arc_reversed_side", "gr_arc_vertical_side",
+                         "track_arc_mid_is_start_side", "track_arc_reversed_side",
+                         "track_arc_vertical_side", "fp_arc_mid_is_start_side"),
+                        (None, _STRAIGHT)),
+        "fp_arc_mid_is_start_turned_footprint": (None, 200.48),     # measured
+        **dict.fromkeys(("gr_arc_mid_is_start_diagonal", "gr_arc_mid_is_end_diagonal",
+                         "track_arc_mid_is_end_diagonal"), (None, 5.0 + math.pi / 4)),
+    },
+}
+
+
+def _expected(case: str, rules: PlotRules) -> tuple[str | None, float]:
+    _body, kind, want = _TRUTH[case]
+    for row in PLOT_RULES[:PLOT_RULES.index(rules) + 1]:
+        kind, want = _CHANGED_IN.get(row.kicad, {}).get(case, (kind, want))
+    return kind, want
+
+
+def _installed_rules() -> PlotRules:
+    """The rules the report picks on this box (the 10.0.0 row without kicad-cli)."""
+    try:
+        return plot_rules_for(KiCadCli().version())
+    except OSError:
+        return PLOT_RULES[0]
+
+
+def test_every_changed_row_is_a_row_and_changes():
+    assert set(_CHANGED_IN) <= {r.kicad for r in PLOT_RULES}
+    for rows in _CHANGED_IN.values():
+        assert set(rows) <= set(_TRUTH)
+    for i, rules in enumerate(PLOT_RULES[1:], 1):
+        for case in _CHANGED_IN.get(rules.kicad, {}):
+            assert _expected(case, rules) != _expected(case, PLOT_RULES[i - 1]), case
+
+
+@pytest.mark.parametrize("rules", PLOT_RULES, ids=lambda r: r.kicad)
 @pytest.mark.parametrize("case", sorted(_TRUTH))
-def test_reader_follows_the_truth_table(tmp_path, case):
-    """The geometry route alone, so the table is pinned where kicad-cli is absent."""
-    body, kind, want = _TRUTH[case]
+def test_reader_follows_the_truth_table(tmp_path, case, rules):
+    """The geometry route alone, for every KiCad in the table, so each reading is
+    pinned whatever kicad-cli is installed (or none)."""
+    body = _TRUTH[case][0]
+    kind, want = _expected(case, rules)
     r = copper_balance_report(_board(tmp_path, body, case), zone_fill="stored",
-                              cross_check=False, resolution_mm=0.01)
+                              cross_check=False, resolution_mm=0.01, kicad_version=rules.kicad)
     assert r["ok"], r
     assert r["layers"]["F.Cu"]["copper_mm2"] == pytest.approx(want, rel=6e-3, abs=2e-3)
     assert r["not_counted"] == ({kind: 1} if kind else {})
@@ -237,10 +305,14 @@ def test_reader_follows_the_truth_table(tmp_path, case):
 def test_kicad_gerber_plot_agrees_with_the_truth_table(tmp_path, case):
     """Every row against a live kicad-cli plot, rasterised on the report's grid.
     Before the fix the width-0 rows read 0 against a gerber of 0.4-1.8 mm², the
-    half circles 9.14 against 12.57, and the spike 22.18 against 20.20."""
-    body, _kind, want = _TRUTH[case]
+    half circles 9.14 against 12.57, and the spike 22.18 against 20.20. The row is the
+    installed KiCad's (#132)."""
+    rules = _installed_rules()
+    body = _TRUTH[case][0]
+    _kind, want = _expected(case, rules)
     r = copper_balance_report(_board(tmp_path, body, case), zone_fill="stored",
                               resolution_mm=0.01)
+    assert r["method"]["plot_rules"]["rules_measured_on"] == rules.kicad
     g = r["cross_check"]["gerber"]
     assert g["checked"], g
     f_cu = g["layers"]["F.Cu"]

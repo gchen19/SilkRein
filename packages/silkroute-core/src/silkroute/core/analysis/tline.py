@@ -886,6 +886,12 @@ def stackup_from_doc(doc: list) -> list[StackLayer]:
             if found is not None:
                 masks[name] = found
             continue
+        if "solder paste" in type_s or "silk screen" in type_s:
+            # #132: a board whose layer table lacks the paste layer its stackup names
+            # comes back from a KiCad 10.0.8+ save with that entry renamed
+            # "dielectric N", given (thickness 0) (material "FR4") (epsilon_r 4.5),
+            # and still typed "Top Solder Paste". The type says what it is.
+            continue
         if name.endswith(".Cu"):
             kind = "copper"
         elif eps is not None or type_s in ("prepreg", "core") or "dielectric" in name.lower():

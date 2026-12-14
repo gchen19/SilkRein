@@ -317,6 +317,26 @@ def test_no_tracked_board_warns():
 
 # --- KiCad's own save keeps the figure ---------------------------------------------
 
+def test_a_paste_entry_renamed_dielectric_is_still_paste(jlc_board, tmp_path):
+    """#132: KiCad 10.0.8+ resaves this board's stackup paste entries (the layer table
+    has no paste layer) as ``"dielectric N"`` with a thickness of 0, FR4 and εr 4.5,
+    still typed "… Solder Paste". Read by name they were two phantom dielectrics on
+    the outside of the stack, and the outer layers stopped being the copper."""
+    shape = ('(layer "dielectric {n}"\n\t\t\t\t(type "{side} Solder Paste")\n'
+             '\t\t\t\t(thickness 0)\n\t\t\t\t(material "FR4")\n\t\t\t\t(epsilon_r 4.5)\n'
+             '\t\t\t\t(loss_tangent 0.02)')
+    resaved = _edited(
+        jlc_board, tmp_path,
+        ('(layer "F.Paste"\n\t\t\t\t(type "Top Solder Paste")',
+         shape.format(n=1, side="Top"), 1),
+        ('(layer "B.Paste"\n\t\t\t\t(type "Bottom Solder Paste")',
+         shape.format(n=5, side="Bottom"), 1))
+    assert resaved.read_text().count("(thickness 0)") == 2
+    assert parse_stackup(resaved) == parse_stackup(jlc_board)
+    assert _masks(resaved) == (JLC, JLC)
+    assert mask_warnings(parse_stackup(resaved)) == []
+
+
 @needs_kicad
 def test_a_kicad_resave_keeps_the_second_thickness(jlc_board, tmp_path):
     saved = _edited(jlc_board, tmp_path)
