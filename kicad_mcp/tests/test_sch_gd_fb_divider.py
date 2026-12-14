@@ -26,6 +26,7 @@ import pytest
 
 from kicad_mcp.authoring.sch_gd.verification import golden
 from tests import _lever_ledger as L
+from tests import _withheld_data
 
 # Measured: 18 instances across 11 fixtures.
 EXPECTED = {
@@ -180,12 +181,18 @@ LEDGER = {
     # SR-3441: ships True -> False. The side comb is kept on the selector's pick
     # before its ladder ({connection_aware_orient, pin_anchor}) and hangs R1 and
     # R2 on the FB pin itself, so the SR-599 guard's fb_divider is never reached.
-    "lmr33630":  _R(((0, 4), (0, 0)),  L.GUARD,      ((0, 6),  (0, 5)),  False),
+    # SR-3383 (`wire_through_lead`, a wire across a small part's lead, priced
+    # HARD): eyeball {} (0,6) -> (0,8), two of them; {fb_divider} has none.
+    "lmr33630":  _R(((0, 4), (0, 0)),  L.GUARD,      ((0, 8),  (0, 5)),  False),
     # SR-3369: GUARD -> ACCEPT. The only declining dimension was candidate-frame
     # overlay (0 -> 1); the lever's `overlay_final_frame` re-judges it on the
     # final frame, 0 -> 0. The trigger never asks here (`FOLD`), so no pick moves.
-    "lt8640":    _R(((0, 2), (0, 0)),  L.ACCEPT,     ((0, 11), (0, 6)),  False),
-    "lt8640s":   _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 9),  (0, 10)), False),
+    # SR-3383: eyeball (0,11) -> (0,12) and (0,6) -> (0,7), one `wire_through_lead`
+    # in each arm.
+    "lt8640":    _R(((0, 2), (0, 0)),  L.ACCEPT,     ((0, 12), (0, 7)),  False),
+    # SR-3383: eyeball (0,9) -> (0,10) and (0,10) -> (0,11), one `wire_through_lead`
+    # in each arm.
+    "lt8640s":   _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 10), (0, 11)), False),
     # SR-3166: `on` (1,0) -> (0,0), eyeball (1,5) -> (0,3). The tap ran through C4,
     # a VOUT bypass cap centred on the FB row; `lane_open` steps it off the row.
     "regulator_with_fb_and_indicator":
@@ -207,7 +214,9 @@ LEDGER = {
     # (1,17) -> (3,17). Still NO_GAIN, and it leaves `LENSES_DISAGREE` (the
     # eyeball lens reads the pose as worse now too). The shipped sheet is
     # untouched: the pick composes the pose with `pin_anchor`.
-    "tps7h4012": _R(((1, 0), (3, 0)),  L.NO_GAIN,    ((1, 20), (3, 17)), True),
+    # SR-3383: eyeball {fb_divider} (3,17) -> (3,19), two `wire_through_lead`s on
+    # the lone pose; {} has none.
+    "tps7h4012": _R(((1, 0), (3, 0)),  L.NO_GAIN,    ((1, 20), (3, 19)), True),
 }
 # SR-3138 — what the lane arrangement did to these rows. They judge the lever
 # ALONE against `{}`, a build with no `pin_anchor` and no decap anchoring, which
@@ -254,7 +263,8 @@ LENSES_DISAGREE = {"lmr33630", "regulator_with_fb_and_indicator"}
 # lenses. The hold stays declared as the backstop and no longer decides a row.
 SHIPPED = {
     # SR-3138: `{fb_divider}` ships (0,0) / (0,2); was (0,3) / (0,4).
-    "lmr33630": (((0, 1), (0, 0)), ((0, 6), (0, 2))),
+    # SR-3383: the `{}` sheet's ink lens (0,6) -> (0,8), two `wire_through_lead`s.
+    "lmr33630": (((0, 1), (0, 0)), ((0, 8), (0, 2))),
 }
 
 # Multi-channel PMICs (>1 recognized divider). Posing each channel independently
@@ -410,7 +420,12 @@ def test_shipped_lethal_hold_keeps_the_pick_when_a_side_is_unmeasurable(monkeypa
 @pytest.mark.parametrize("fx", sorted(FOLD))
 def test_what_the_real_fold_asks_of_the_lever(fx):
     """`select_lever_combo_registry` itself, with the lever swapped for a
-    recording proxy — the questions it was asked, and whether it was picked."""
+    recording proxy — the questions it was asked, and whether it was picked.
+
+    tps56a37 and tps61235 cite vendor symbols the public repository leaves out
+    (SR-3571); without them every build fails and the fold, which treats a
+    failed build as "no candidate", asks nothing — so the test skips there."""
+    _withheld_data.require_spec(golden.load_spec(fx))
     events, combo = L.fold_events(fx, "fb_divider")
     assert (events, bool(combo.get("fb_divider"))) == FOLD[fx], (
         f"{fx}: the fold now asks {events} and returns {sorted(combo)}")
