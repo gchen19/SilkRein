@@ -36,17 +36,10 @@ from .ifa_laws import (
     _tap_law,
     _usable_points,
 )
-from .ifa_lumped_match import apply_lumped_match, verify_lumped_match
-from .ifa_search import (
-    _advance_search,
-    _height_control,
-    _record_height_verdict,
-)
+from .ifa_lumped_match import apply_lumped_match, real_part_kw, verify_lumped_match
+from .ifa_search import _advance_search, _height_control, _record_height_verdict
 from .ifa_sim import carry_mask_basis, simulate_ifa
-from .ifa_tap_floor import (
-    arm_floor_mm,
-    arm_floor_why,
-)
+from .ifa_tap_floor import arm_floor_mm, arm_floor_why
 from .ifa_tap_reach import apply_tap_reach
 from .workdir import refusal_of
 
@@ -795,6 +788,7 @@ def tune_ifa(
     x_tol_ohm: float = X_TOL_OHM_DEFAULT,
     lumped_match: bool = True,
     verify_match: bool = False,
+    parts_model: str = "ideal",
     **kw,
 ) -> dict:
     """**The actual generator**: measure the resonance, correct the arm, repeat.
@@ -970,8 +964,11 @@ def tune_ifa(
     figures, ``gap_db_at_f0`` and ``matched_verified`` says whether it
     passed. The elements stay at the port's reference plane rather than in
     the field solution — SR-2251 measured an in-FDTD 3.1 nH element reading as
-    a wire on 0.30 mm cells.
+    a wire on 0.30 mm cells. ``parts_model="typical_0402"`` (#82) adds
+    ``lumped_match.real_part``: the pick graded with real 0402 parts, beside
+    the ideal grade (report-only).
     """
+    real_part = real_part_kw(parts_model, kw)     # #82: refused before any solve
     height = kw.get("height_mm", 5.0)
     height_ctl = _height_control(
         tune_height=tune_height, tune_tap=tune_tap, height=height,
@@ -1046,7 +1043,7 @@ def tune_ifa(
     apply_tap_reach(result, kw)   # SR-2381: the fold bounded the tap
     if lumped_match:              # SR-2415: the second match knob, arithmetic
         apply_lumped_match(result, f0_hz=f0_hz, band_hz=band, bar_db=bar,
-                           x_tol_ohm=x_tol_ohm)
+                           x_tol_ohm=x_tol_ohm, **real_part)
         if verify_match:
             vm = verdict_mesh_for(f0_hz)
             verify_lumped_match(

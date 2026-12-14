@@ -52,6 +52,7 @@ from silkroute.core.authoring.mask_default import board_bare_warnings
 
 from .farfield import _im_z_crossings, _resonance_candidates
 from .ifa_coverage import band_coverage
+from .ifa_real_part import check_parts_model
 
 #: The usual pass bar for a small PCB antenna: |S11| ≤ −6 dB (VSWR 3:1, 75 %
 #: of power accepted) across the band. A spec may ask for −10 dB.
@@ -633,6 +634,23 @@ def _rule_reasons(rules: dict) -> list[str]:
     return out
 
 
+def _pad_stack(pcb_path, signal_layer: str, parts_model: str) -> tuple | None:
+    """``(eps_r, h_mm)`` under the match's pads (#82), read only when used."""
+    if parts_model == "ideal":
+        return None
+    from .run_board import _dielectric_gap
+    return _dielectric_gap(pcb_path, signal_layer)
+
+
+def _real_part_warning(lumped: dict | None) -> list:
+    """#82: one warning naming a REAL-PART SENSITIVE match, else none."""
+    rp = ((lumped or {}).get("block") or {}).get("real_part") or {}
+    if not rp.get("sensitive"):
+        return []
+    return [(f"REAL-PART SENSITIVE ({rp['parts_model']}, report-only — the verdict "
+             f"is the ideal grade): {'; '.join(rp['triggers'])}")]
+
+
 def antenna_gate(
     pcb_path: Path | str,
     *,
@@ -650,6 +668,7 @@ def antenna_gate(
     write_verdict: bool = True,
     sim_dir: str | None = None,
     matching: Any = "board",
+    parts_model: str = "ideal",
     **recipe,
 ) -> dict:
     """Run the whole loop on one antenna and return the verdict.
@@ -669,6 +688,10 @@ def antenna_gate(
     figures and ``bare`` keeps the raw port's; a string like
     ``"1.5 nH series, 0.33 pF shunt"`` (source → antenna) applies that;
     ``None`` grades the bare feed. A bare board reports ``match: "none"``.
+    ``parts_model="typical_0402"`` (#82) grades that match again with real
+    0402 parts and the board's pads beside it (``lumped_match.real_part``,
+    report-only: ``passed`` stays the ideal grade; a warning names a
+    ``REAL-PART SENSITIVE`` match).
     """
     pcb_path = Path(pcb_path)
     band = list(band_hz) if band_hz else default_band_hz(f0_hz)
@@ -684,6 +707,8 @@ def antenna_gate(
         "antenna_ref": antenna_ref,
         "f0_hz": f0_hz,
         "band_hz": band,
+        # #82: refused here, before any solve, when it names no model.
+        "parts_model": check_parts_model(parts_model),
         "thresholds": {"s11_max_db": s11_max_db,
                        "resonance_tol_pct": resonance_tol_pct},
         "rules": {name: {k: r.get(k) for k in ("status", "cite")}
@@ -765,7 +790,8 @@ def antenna_gate(
     lumped = gate_match_view(pcb_path, antenna_ref, matching, zf, f0_hz=f0_hz,
                              band_hz=band, z0=z0, s11_max_db=s11_max_db,
                              resonance_tol_pct=resonance_tol_pct,
-                             bare_verdict=verdict)
+                             bare_verdict=verdict, parts_model=parts_model,
+                             stack=_pad_stack(pcb_path, signal_layer, parts_model))
     if lumped:
         verdict = lumped["verdict"]
     health = sim.get("engine_health") or {}
@@ -776,7 +802,7 @@ def antenna_gate(
     dropped_reasons, dropped_notes = _dropped_copper(
         health, pcb_path, antenna_ref, matched=bool(lumped))
     reasons += dropped_reasons
-    report["warnings"] += dropped_notes
+    report["warnings"] += dropped_notes + _real_part_warning(lumped)
     reasons += verdict["reasons"]
     # What the refusal is ABOUT (SR-1095): every reason a rig reason → the
     # measurement is void and must be repeated; any antenna/rule reason →
