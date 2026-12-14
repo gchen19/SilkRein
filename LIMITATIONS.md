@@ -1826,6 +1826,25 @@ We adopted the direct-emit path. Much cleaner surface.
   `CircuitSpec.metadata` / `.annotations` from `_build_sch_via_sch_gd`; the
   corpus/golden emit deliberately does NOT pass them, which is what keeps the
   emit goldens byte-identical.
+- **The root page of a build with `net_style: "hierarchical"` nets (#153,
+  `sch/root_wires.py`).** Sheets that share a net face each other: up to four
+  sheets sit in one row, each sheet pin is on the box edge that faces the net's
+  other sheets, and the boxes leave spec order when another order draws fewer
+  wire segments (`root_sheet.reordered`). What is left:
+  - **The name flag stays.** Each hierarchical net still carries one
+    `global_label` on the root (SR-1997), now hung on a stub beside its wire
+    rather than on a sheet pin. KiCad names a net that has only sheet pins and
+    hierarchical labels by sheet path (`/sheet_a/SIG_AB`); the board carries
+    the bare spec name, so without the flag every pad of the net is a
+    `net_conflict` under `--schematic-parity`. `bare_sheet_local_net_names=False`
+    draws no flag and reports the names as `renamed`.
+  - Two sheets in one column (five sheets or more) are joined by a C-shaped
+    wire on one side of both; a sheet two columns from a net's trunk reaches it
+    over a band above row 0. `root_sheet.wire_crossings` lists every crossing
+    that remains, `root_sheet.flags_on_wire` the nets whose flag found no free
+    place and sits on its wire.
+  - More than six authored sheets are not reordered (720 orders are tried at
+    most), and a sheet never gets two pins for one net.
 
 ## Phase 4b-4 edit-preserving regeneration
 

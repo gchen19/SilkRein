@@ -1103,6 +1103,7 @@ def _multi_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         # label policy decisions when use_trace_solver=True.
         # Empty list under default-off.
         "root_rail_decisions": multi_result.get("root_rail_decisions", []),
+        "root_sheet": multi_result.get("root_sheet", {}),      # #153
         # Re-surface the full sub_sheets info dict (with role
         # metadata + lock paths) at the top level — convenient for
         # callers walking sub-sheet outputs without dropping into
