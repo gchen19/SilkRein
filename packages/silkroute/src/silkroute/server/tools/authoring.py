@@ -643,7 +643,10 @@ def build_project(
     ``global_label`` (the scorer's pick, or a new one at a pin tip) and reports
     it in ``one_global_label`` (``sub_sheets[*]`` on a hierarchy). ``"all"``
     (or ``True``) promotes every label (measurably worse legibility); ``False``
-    leaves the names disagreeing.
+    leaves the names disagreeing. ``"follow"`` (#159, opt-in) draws no flag and
+    renames the BOARD instead: such a net is ``/sheet/NAME`` (plain labels) or
+    ``Net-(D1-A)`` (bare wire) in both files, listed in
+    ``netlist_partition.auto_names_followed`` (``why``) — look it up by ``board_net``.
 
     ``bare_sheet_local_net_names`` (SR-545, default on) keeps net names
     identical on both sides of a multi-sheet build: a net that lives on one

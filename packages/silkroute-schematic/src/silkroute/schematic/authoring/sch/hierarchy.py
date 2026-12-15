@@ -729,20 +729,22 @@ def sheet_local_nets_to_promote(circuit, *, use_trace_solver: bool,
     return out
 
 
-#: SR-2434: the values ``single_sheet_global_labels`` takes, on any build.
-_PROMOTION_MODES = (False, True, "one", "all")
+#: SR-2434: the values ``single_sheet_global_labels`` takes, on any build. #159:
+#: ``"follow"`` draws the sheet as ``False`` does; the board then takes its names.
+_PROMOTION_MODES = (False, True, "one", "all", "follow")
 
 
 def sheet_local_promotion_mode(single_sheet_global_labels) -> str | bool:
     """``"one"`` / ``"all"`` / ``False`` for a ``single_sheet_global_labels`` value
-    (``True`` is ``"all"``); anything else is refused, as the single sheet refuses it."""
+    (``True`` is ``"all"``, ``"follow"`` is ``False``: no flag is drawn); anything
+    else is refused, as the single sheet refuses it."""
     if single_sheet_global_labels not in _PROMOTION_MODES:
-        msg = ("single_sheet_global_labels must be 'one', 'all' (or True) or False; got "
-               f"{single_sheet_global_labels!r}")
+        msg = ("single_sheet_global_labels must be 'one', 'all' (or True), 'follow' or "
+               f"False; got {single_sheet_global_labels!r}")
         raise ValueError(msg)
     if single_sheet_global_labels is True:
         return "all"
-    return single_sheet_global_labels
+    return False if single_sheet_global_labels == "follow" else single_sheet_global_labels
 
 
 def one_global_nets_for_sheet(circuit: CircuitSpec, one_label_nets: set[str],

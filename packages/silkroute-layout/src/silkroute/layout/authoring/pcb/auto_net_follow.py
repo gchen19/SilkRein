@@ -44,19 +44,26 @@ def is_auto_name(name: str) -> bool:
     return bool(_AUTO_NAME.match(name or ""))
 
 
-def auto_name_moves(pads: list[dict], pin_nets: dict) -> dict[str, str]:
+def _both_auto(board_name: str, schematic_name: str) -> bool:
+    return is_auto_name(board_name) and is_auto_name(schematic_name)
+
+
+def auto_name_moves(pads: list[dict], pin_nets: dict, accept=None) -> dict[str, str]:
     """``{board net: schematic net}`` for the nets the module docstring's rule
     follows. ``pads`` is ``board_schematic_sync._pad_nets``'s list, ``pin_nets``
-    ``{(ref, pin): schematic net name}`` spelled as the board stores names."""
+    ``{(ref, pin): schematic net name}`` spelled as the board stores names.
+    ``accept(board name, schematic name)`` replaces the two auto-name clauses of
+    the rule (#159, ``sheet_name_follow``); the other two always hold."""
     from .board_schematic_sync import _whole_net_moves
-    moves = {b: s for b, s in _whole_net_moves(pads, pin_nets).items()
-             if is_auto_name(b) and is_auto_name(s)}
+    accept = accept or _both_auto
+    moves = {b: s for b, s in _whole_net_moves(pads, pin_nets).items() if accept(b, s)}
     on_board = {p["net"] for p in pads if p["net"]}
     taken = Counter(moves.values())
     return {b: s for b, s in moves.items() if s not in on_board and taken[s] == 1}
 
 
-def follow_auto_named_nets(pcb_text: str, pin_nets: dict) -> tuple[str, list[dict]]:
+def follow_auto_named_nets(pcb_text: str, pin_nets: dict,
+                           accept=None) -> tuple[str, list[dict]]:
     """Rename each board net the rule follows, copper and zones with it.
 
     ``pin_nets`` is the schematic's ``{(ref, pin): net name}`` as the XML netlist
@@ -65,11 +72,13 @@ def follow_auto_named_nets(pcb_text: str, pin_nets: dict) -> tuple[str, list[dic
     (and the board until now) had, the name the board carries after, the XML
     spelling of that name (they differ only by ``{slash}``, see
     ``board_schematic_sync._as_board_stores``) and how many pads moved.
-    ``text is pcb_text`` when nothing is followed."""
+    ``text is pcb_text`` when nothing is followed. ``accept`` is
+    :func:`auto_name_moves`'s."""
     from .board_schematic_sync import _apply_whole_net_moves, _as_board_stores, _pad_nets
     pads = _pad_nets(pcb_text)
     xml_of = {_as_board_stores(n): n for n in set(pin_nets.values())}
-    moves = auto_name_moves(pads, {pin: _as_board_stores(n) for pin, n in pin_nets.items()})
+    moves = auto_name_moves(pads, {pin: _as_board_stores(n) for pin, n in pin_nets.items()},
+                            accept)
     if not moves:
         return pcb_text, []
     count = Counter(p["net"] for p in pads)
