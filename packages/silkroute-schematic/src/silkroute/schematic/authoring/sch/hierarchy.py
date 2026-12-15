@@ -11,7 +11,6 @@ labels, per-sheet layout tuning, extractor support.
 from __future__ import annotations
 
 import warnings as _warnings
-from itertools import pairwise
 from pathlib import Path
 from typing import Optional
 
@@ -28,18 +27,16 @@ from ..trace_solver.label_placement import (
     _try_directions,
 )
 from ..trace_solver.mst_pair_solver import _is_power_net
-from .constants import KICAD_SCH_FORMAT_VERSION, PLACEMENT_GRID, WIRE_GRID
-from .emit import emit_global_label, emit_label, emit_wire_segment, escape
-from .geometry import snap
+from .constants import KICAD_SCH_FORMAT_VERSION
+from .emit import emit_global_label, emit_junction, emit_label, emit_wire_segment, escape
 from .partition import categorize_sheet
 from .power_symbols import power_symbol_for
 from .root_layout import (
     CAPTION_FONT_MM,
     order_sub_sheets,
-    pin_y,
     plan_root_layout,
-    route_root_wire,
 )
+from .root_wires import plan_root_wires, root_label_anchor
 from .uuids import (
     deterministic_uuid,
     sheet_file_uuid,
@@ -357,31 +354,31 @@ def _cross_sheet_pwr_flag_overrides(
 def _emit_root_sheet_block(
     sheet_name: str, sheet_filename: str,
     *, at: tuple[float, float], size: tuple[float, float],
-    instance_uuid: str, pins: list[tuple[str, str, int]],
+    instance_uuid: str, pins: list[tuple[str, str, str, tuple[float, float]]],
     project_name: str, root_uuid: str, page: int,
 ) -> str:
     """One ``(sheet …)`` block on the root ``.kicad_sch``.
 
-    ``pins`` = ``[(net_name, shape, index)]`` — one per cross-sheet net on
-    this sub-sheet. Pin positions land on the right edge of the box,
-    spaced by 2× wire grid so adjacent labels don't overlap.
+    ``pins`` = ``[(net_name, shape, side, (x, y))]`` — one per hierarchical
+    net on this sub-sheet, on the box's ``"left"`` or ``"right"`` edge at the
+    point :mod:`.root_wires` planned (#153; every pin used to sit on the right
+    edge). The pin's name is printed inside the box either way.
     """
     x, y = at
     w, h = size
-    right_edge = x + w
     sheet_name_anchor_y = y - 0.7116
     sheet_file_anchor_y = y + h + 0.2166
     pin_lines: list[str] = []
-    for name, shape, i in pins:
-        pin_y = snap(y + PLACEMENT_GRID + i * 2 * WIRE_GRID, WIRE_GRID)
+    for name, shape, side, (pin_x, pin_y) in pins:
         pin_uuid = deterministic_uuid(
             f"sheetpin/{project_name}/{sheet_name}/{name}"
         )
+        angle, justify = (0, "right") if side == "right" else (180, "left")
         pin_lines.append(
             f'\t\t(pin "{escape(name)}" {shape}\n'
-            f"\t\t\t(at {right_edge:.4f} {pin_y:.4f} 0)\n"
+            f"\t\t\t(at {pin_x:.4f} {pin_y:.4f} {angle})\n"
             f'\t\t\t(uuid "{pin_uuid}")\n'
-            f"\t\t\t(effects (font (size 1.27 1.27)) (justify right))\n"
+            f"\t\t\t(effects (font (size 1.27 1.27)) (justify {justify}))\n"
             f"\t\t)"
         )
     pins_str = "\n".join(pin_lines)
@@ -459,6 +456,12 @@ def _build_root_sch(
     follow that order (root = 1). The old 3×2 category-slot grammar on A3 is
     gone: it categorised every auto-split page on its own and stacked them.
 
+    #153: a root with hierarchical pins is planned by :mod:`.root_wires`
+    instead — up to four sheets in one row, each pin on the box edge that
+    faces the net's other sheets, the boxes reordered when that draws fewer
+    wire segments, and the SR-1997 name flag hung on a stub beside its wire
+    rather than on a sheet pin. A root with no hierarchical pin is unchanged.
+
     Phase 4d-trace-tighten-4: when ``use_trace_solver=True``, the
     per-rail root-sheet label emission consults
     :class:`LabelPolicy` per cross-sheet rail. Power rails resolve to
@@ -487,24 +490,22 @@ def _build_root_sch(
     — for a caller who asked for sheet-path names.
 
     Returns ``{ok, path, bytes, sheet_uuid, sub_sheet_count, rail_decisions,
-    paper, pages: {sheet_name: page_number}}``.
+    paper, order, reordered, wire_crossings, flags_on_wire,
+    pages: {sheet_name: page_number}}``.
     """
     out = Path(out_path)
 
-    # Per-net pin slot for hierarchical pins: slot = row on the box's right
-    # edge = lane in the gutter. With the R9 default (globals) this is empty
-    # and the root carries neither pins nor wires.
+    # Hierarchical pins: with the R9 default (globals) there are none and the
+    # root carries neither pins nor wires. With some, :mod:`.root_wires` (#153)
+    # decides the grid, the edge each pin sits on and the wires between them.
     all_net_names = sorted({
         name for sub in sub_sheets for (name, _shape) in sub.get("pins", [])
     })
-    slot_for_net: dict[str, int] = {
-        name: idx for idx, name in enumerate(all_net_names)
-    }
-
     ordered = order_sub_sheets(sub_sheets)
-    layout = plan_root_layout(ordered, lane_count=len(all_net_names))
+    wire_plan = (plan_root_wires(ordered, flags=bare_net_names and not use_trace_solver)
+                 if all_net_names else None)
+    layout = wire_plan["layout"] if wire_plan else plan_root_layout(ordered)
     boxes: list[dict] = layout["boxes"]
-    box_by_name = {b["name"]: b for b in boxes}
 
     sheet_blocks: list[str] = []
     caption_lines: list[str] = []
@@ -513,7 +514,8 @@ def _build_root_sch(
         page = i + 2
         pages[b["name"]] = page
         pin_entries = [
-            (name, shape, slot_for_net[name]) for (name, shape) in b.get("pins", [])
+            (name, shape, *wire_plan["pins"][b["name"]][name])
+            for (name, shape) in b.get("pins", [])
         ]
         sheet_blocks.append(_emit_root_sheet_block(
             b["name"], b["filename"],
@@ -529,10 +531,9 @@ def _build_root_sch(
                 text, at, project_name=project_name, sheet_name=b["name"], line=k,
             ))
 
-    # Cross-sheet wires + labels on the root, for hierarchical_label nets.
-    # For each net, connect each adjacent pair of sub-sheet pins (in page
-    # order) with an orthogonal route through the gutter / bus band
-    # (SR-2435; was one straight, usually diagonal, segment). With the R9
+    # Cross-sheet wires + labels on the root, for hierarchical_label nets:
+    # the segments and junctions :mod:`.root_wires` planned (#153; SR-2435 drew
+    # a pin-to-pin chain through the gutter right of each box). With the R9
     # default (globals) this loop is a no-op.
     #
     # Phase 4d-trace-tighten-4: with ``use_trace_solver=True``, per-rail
@@ -564,33 +565,23 @@ def _build_root_sch(
         return emit_global_label(text, pos, uid, shape="bidirectional",
                                  justify=justify)
 
-    # Two adjacent pairs share a pin (A→B, B→C), and both routes start with
-    # B's stub — emit each segment once, whichever way it was walked.
-    drawn: set[frozenset] = set()
     for net_name in all_net_names:
-        lane = slot_for_net[net_name]
-        boxes_with_net = [
-            b for b in boxes if any(n == net_name for (n, _s) in b.get("pins", []))
-        ]
-        positions = [
-            (b["at"][0] + b["box_w"], pin_y(b["at"][1], lane)) for b in boxes_with_net
-        ]
-        # Cross-sheet rail wires are connectivity hints, independent of
-        # the label-emission decision. Keep them under both solver-on
-        # and solver-off (preserves R9-style hierarchical visualization).
-        for (b1, b2) in pairwise(boxes_with_net):
-            for (p1, p2) in route_root_wire(layout, b1, b2, lane):
-                key = frozenset((p1, p2))
-                if key in drawn:
-                    continue
-                drawn.add(key)
-                wire_lines.append(emit_wire_segment(
-                    p1, p2,
-                    deterministic_uuid(f"rootwire/{project_name}/{net_name}/"
-                                       f"{p1[0]:.4f},{p1[1]:.4f}"),
-                ))
-        if not positions:
+        segments = wire_plan["wires"][net_name]
+        # Cross-sheet rail wires are connectivity, independent of the
+        # label-emission decision: drawn under both solver-on and solver-off.
+        wire_lines.extend(
+            emit_wire_segment(p1, p2, deterministic_uuid(
+                f"rootwire/{project_name}/{net_name}/"
+                f"{p1[0]:.4f},{p1[1]:.4f}/{p2[0]:.4f},{p2[1]:.4f}"))
+            for (p1, p2) in segments)
+        wire_lines.extend(
+            emit_junction(p, deterministic_uuid(
+                f"rootjunction/{project_name}/{net_name}/{p[0]:.4f},{p[1]:.4f}"))
+            for p in wire_plan["junctions"][net_name])
+        if not segments:
             continue
+        flag = wire_plan["flags"].get(net_name)
+        positions = [flag["at"] if flag else root_label_anchor(segments)]
 
         if use_trace_solver:
             # Per-rail policy: power → no label, signal → SINGLE_LABEL.
@@ -674,6 +665,15 @@ def _build_root_sch(
         "sub_sheet_count": len(sub_sheets),
         "rail_decisions": rail_decisions,
         "paper": layout["paper"],
+        # #153: what the root's wires look like — the order the boxes were
+        # drawn in (``reordered`` when it left spec order to shorten wires),
+        # every crossing of two nets' wires, and the nets whose name flag
+        # found no free place and sits on its wire.
+        "order": [b["name"] for b in boxes],
+        "reordered": bool(wire_plan and wire_plan["reordered"]),
+        "wire_crossings": wire_plan["crossings"] if wire_plan else [],
+        "flags_on_wire": sorted(n for n, f in (wire_plan["flags"] if wire_plan else {}).items()
+                                if not f["hung"]),
         "pages": pages,
     }
 
@@ -1158,6 +1158,9 @@ def build_multi_sheet_project(
         # introspect what the solver picked. Empty list when
         # ``use_trace_solver=False`` (legacy path unchanged).
         "root_rail_decisions": root_result.get("rail_decisions", []),
+        # #153: the root page as drawn (see ``_build_root_sch``).
+        "root_sheet": {k: root_result[k] for k in (
+            "paper", "order", "reordered", "wire_crossings", "flags_on_wire")},
         # SR-2432: the per-sheet ``draw`` reports merged into one block in the
         # spec's own index space, each row tagged ``sheet``, plus the entries
         # the partition declined. Absent when the spec has no ``draw``.
