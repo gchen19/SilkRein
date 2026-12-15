@@ -1,5 +1,6 @@
 {
   "combo": {
+    "connection_aware_orient": true,
     "pin_anchor": true
   }
 }

@@ -787,7 +787,10 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # power_glyph_on_label is gone and the turned glyph's stub runs under that
     # label's text (SOFT label_over_foreign_wire). Cosmetic 8 -> 7 was already so
     # on main; the row was not being read.
-    "lt8640": (3, 7),
+    # #129: (3, 7) -> (4, 9), a re-pick bought on the HARD tier — eye lex
+    # (0, 5, 4, 7) -> (0, 2, 4, 9) once annotation_over_annotation priced HARD;
+    # blind-judged for the new sheet (Opus, both orders).
+    "lt8640": (4, 9),
     # SR-2461: -1 cosmetic, INTVCC walked off BST's wire (was (3, 12), SR-2104)
     # SR-3292: trunk pass, blind-judged 9-0-1
     "lt8640s": (3, 9),
