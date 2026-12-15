@@ -65,6 +65,17 @@ RIG = {"f_max_hz": 10e9, "n_freq": 1001, "nr_timesteps": 10000,
        "excitation_multiple": 8, "boundary": "PML_8",
        "loss_tangent": "stackup", "df_f0_hz": F0_HZ}
 
+# What RIG read on 2026-12-15 (#185) with the x/y air widened to fit the PML:
+# simulate_ports now treats air_margin_mm (5 mm) as a floor under PML_N and
+# widens it to 9 background cells, 12.86 mm, because the 8 outermost x/y cells
+# were 5.40-5.50 mm deep and reached into the board. 828 000 cells on the
+# fixture (was 720 090), 787 920-848 400 on the moved boxes. One solve each
+# under the solver lock, on a loaded box (1-min load 9-15; 120-154 s engine).
+# Every run DECAYED (-40.0..-40.8 dB at 17 292-17 947 steps). The notch stayed
+# in its bin, 2.4859 GHz (-0.56 %), on all four boxes; depth 27.36 / 27.36 /
+# 27.39 / 27.86 dB (fixture / pour in 0.5 / outline out 0.5 / out 1.0; was
+# 27.42 / 27.37 / 27.36 / 27.42), max |S21| -0.26..-0.28 dB.
+#
 # What RIG read on 2026-12-14 (#103) on simulate_ports' new default box (6 mm
 # of z air each side, was 2 mm / 0.5 mm) with the run sized to the excitation
 # (6 050 steps, budget 8x = 48 400; the end criterion stopped every run at
@@ -105,8 +116,10 @@ RIG = {"f_max_hz": 10e9, "n_freq": 1001, "nr_timesteps": 10000,
 #       (moved boxes 42.65 / 42.95 / 43.00 dB)
 #   SR-3160 board, lossy (SR-3367)             2.4859 GHz -0.56 %  29.46 dB
 #       (moved boxes 29.37 / 29.44 / 29.44 dB)
-#   6 mm z box, run sized to the pulse (#103)  2.4859 GHz -0.56 %  27.42 dB  <- MEASURED
+#   6 mm z box, run sized to the pulse (#103)  2.4859 GHz -0.56 %  27.42 dB
 #       (moved boxes 27.37 / 27.36 / 27.42 dB)
+#   x/y air widened to fit the PML (#185)      2.4859 GHz -0.56 %  27.36 dB  <- MEASURED
+#       (moved boxes 27.36 / 27.39 / 27.86 dB)
 # Lossless vs lossy on the SR-3160 board: the same bin on all four boxes; the
 # loss takes 13.3-13.6 dB off the depth and moves max |S21| from -0.012 to
 # -0.333 dB. Every row but the two lossy ones is lossless (run_two_port
@@ -124,16 +137,16 @@ RIG = {"f_max_hz": 10e9, "n_freq": 1001, "nr_timesteps": 10000,
 # grid. Re-measure and update when RIG, the mesher or the synthesis changes;
 # the solver-tier test is what reads the live board.
 MEASURED = {
-    "fixture": {"notch_hz": 2.4859e9, "notch_err_pct": -0.56, "depth_db": 27.42,
-                "verdict": "decayed", "tail_slope_db": -12.07,
-                "max_s21_db": -0.277, "max_s11_db": -0.644},
+    "fixture": {"notch_hz": 2.4859e9, "notch_err_pct": -0.56, "depth_db": 27.36,
+                "verdict": "decayed", "tail_slope_db": -7.52,
+                "max_s21_db": -0.281, "max_s11_db": -0.646},
     "moved_boxes": {
-        "pour_in_0p5": {"notch_hz": 2.4859e9, "depth_db": 27.37,
-                        "verdict": "decayed", "tail_slope_db": -11.3},
-        "outline_out_0p5": {"notch_hz": 2.4859e9, "depth_db": 27.36,
-                            "verdict": "decayed", "tail_slope_db": -12.49},
-        "outline_out_1p0": {"notch_hz": 2.4859e9, "depth_db": 27.42,
-                            "verdict": "decayed", "tail_slope_db": -10.02},
+        "pour_in_0p5": {"notch_hz": 2.4859e9, "depth_db": 27.36,
+                        "verdict": "decayed", "tail_slope_db": -9.32},
+        "outline_out_0p5": {"notch_hz": 2.4859e9, "depth_db": 27.39,
+                            "verdict": "decayed", "tail_slope_db": -10.33},
+        "outline_out_1p0": {"notch_hz": 2.4859e9, "depth_db": 27.86,
+                            "verdict": "decayed", "tail_slope_db": -7.74},
     },
 }
 
