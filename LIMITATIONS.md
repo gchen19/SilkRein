@@ -1625,6 +1625,17 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 - **`diff_boards` is structural-only.** It compares footprint placements, track tuples, via tuples. Per-net connectivity changes that happen to leave the same track set (edge case: two nets swapped under the same track pattern) won't register. Net-level diffs belong in a follow-up if needed.
 - **`diff_boards` match-by-reference.** A footprint renamed from R29 → R99 shows as `removed: R29, added: R99` rather than `renamed`. No KIID-level matching because `.kicad_pcb` files keep footprint UUIDs in the `(uuid ...)` sub-node and we don't parse that yet. Adding UUID match is cheap if the "renamed vs replaced" distinction turns out to matter.
 
+### `schematic_to_spec` — an existing schematic as a spec (#157)
+
+- **`nets_from="kicad"` (default) is KiCad's netlist, so it needs kicad-cli** and carries nothing the netlist does not: no coordinates, no `net_style` / `direction`, no intent properties, no notes or graphics. Measured on 11 hierarchical KiCad demos (2 to 73 sheet instances, up to 3 levels, 3,738 parts): parts and net partition equal KiCad's on 11/11 (`experiments/hier_corpus_157/results.md`).
+- **`nets_from="drawing"` (`extract_spec` / `extract_multi_sheet_spec`) is NOT exact on human-drawn projects**: 0 of 16 demos (11 hierarchical, 5 flat) matched KiCad's netlist. It reads no buses or bus entries and no `(mirror …)`; it unions wire END points only; it walks the root's own sheets and no deeper; it joins sheets by net name, not through sheet pins; a sheet file drawn several times yields one set of references; a multi-unit part is one entry per placed unit with no `unit`. It round-trips sheets this project emitted, which is what it was written for. The tool returns `netlist_check` and a warning either way — read it.
+- **A legacy KiCad 5 `.sch` is refused**, not converted: kicad-cli 10 exports a netlist with zero components for one (SR-2296). Save it in KiCad 6+ first.
+- **`sheet` is one flat name.** A nested instance `/a/b/` becomes `a__b`: `build_project` writes one sheet file per name and does not nest, so a rebuilt project is one level deep whatever the original was. A sheet file drawn N times becomes N sheets.
+- **Net names are KiCad's with the leading `/` dropped** (`/CH1/IN` → `CH1/IN`) unless that collides. A one-pin `unconnected-(…)` or `Net-(…)` net is dropped; a one-pin NAMED net is kept (an interface pin).
+- **`_lib_symbols` comes from the sheets' embedded libraries by text scan**, which reads the tab-indented format KiCad 8+ writes. A sheet saved by KiCad 6/7 yields none and its symbols are listed in `_meta.missing_symbols`. A symbol saved under a `lib_name` gets the id `<lib>:<lib_name>`; an id two sheets embed differently is listed in `_meta.symbol_conflicts` and the first copy is kept (3 on vme-wren).
+- **The spec is not a build.** Footprints are named, not carried: `build_project(schematic=False)` accepted 1 of the 11 corpus specs, the rest stopped at `FootprintResolutionError` on a project-local footprint library or a no-pad footprint (mounting hole, fiducial). No full schematic build of a corpus spec has been run.
+- **Inline results stop at 256 kB**; a larger spec needs `out_path` (jetson-agx-thor-baseboard is 1.6 MB with its symbols).
+
 ### `diff_schematics` (SR-2581)
 
 - **Nets come from kicad-cli, parts and positions from the files.** `nets` is the two `kicad-cli sch export netlist` runs compared pin by pin; with no kicad-cli (or `nets=False`) it is `checked: false` and `electrical_change` is `None` unless a part change already decides it. Two exports cost ~2.5 s on solar_charger.
@@ -1808,6 +1819,22 @@ We adopted the direct-emit path. Much cleaner surface.
   passes of the 9-part 555 took 2.6 s each against 20 s priced), so a tight
   budget leaves them out. Predicted against measured:
   `experiments/lever_budget_3277/RESULTS.md`.
+- **The board placer clusters by `subsystem`, then `role`; by function only on
+  request (#162).** A spec that tags `role` and `sheet` but no `subsystem` gets
+  one block of resistors and one of decouplers, and a spec with no tags gets one
+  `misc` block: a pull-up or an LED's resistor lands wherever the pack puts it,
+  and a `decouples` cap past 3 mm is a `decouplers_far` warning only. Two
+  opt-in `placement_prefs` keys change that, cascade arm only:
+  `group_by: "function"` (cluster by `subsystem` / `sheet`, else by
+  connectivity; groups ordered along the power flow; a two-pin part seated at
+  the hub pin its non-rail net reaches; `placement.function_groups`) and
+  `reseat_decouplers: true` (a far cap moved to the nearest legal pose inside
+  the bound, or `placement.decoupler_reseat.blocked` names what is in the way;
+  nothing else is moved to make room). They are not defaults: on a spec with no
+  `sheet` / `subsystem` the inferred groups make a larger board (one rectangle
+  per group, `inter_cluster_gap_mm` apart), connectors are put on their edges
+  without regard to the group they serve, a second part on an already-served
+  pin stays in the pack, and no routed comparison has been run.
 - **Spec `annotations` use a PAGE-ABSOLUTE `at_mm`, on BOTH engines (SR-685).**
   A free-text callout is emitted at the sheet coordinate the spec names — it
   does not follow "the circuit", because neither placer honours the spec's part

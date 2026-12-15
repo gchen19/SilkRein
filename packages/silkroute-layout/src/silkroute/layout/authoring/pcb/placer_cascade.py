@@ -63,6 +63,7 @@ from .placer_constraints import (
     _resolve_constraints,
 )
 from .placer_envelope_guard import resolve_envelope_overlaps
+from .placer_function_groups import cascade_reseat, function_grouping, snap_followers
 from .placer_global import (
     _global_connector_edges,
     _global_place_adaptive,
@@ -711,14 +712,17 @@ class _CascadePass:
             clusters, order, decoupled = {}, [], []
         else:
             # B + C: cluster interior parts and pack each into a rectangle.
-            clusters = _group_clusters(interior)
+            by_function = function_grouping(circuit, interior)   # #162, opt-in
+            self.function_groups = by_function and by_function.report
+            clusters = by_function.clusters if by_function else _group_clusters(interior)
             # SR-1013: connected-net count per ref, for the connectivity-ordered pack
             # keys. Computed once; the default "height" key never reads it.
             _degree: dict[str, int] = {}
             for _n in circuit.nets:
                 for (_r, _pad) in _n.nodes:
                     _degree[_r] = _degree.get(_r, 0) + 1
-            order = _cluster_order(clusters, circuit.nets, _cluster_of(clusters))
+            order = by_function.order if by_function else _cluster_order(
+                clusters, circuit.nets, _cluster_of(clusters))
             pack = partial(_pack_interior, clusters=clusters, order=order,
                            box_half=box_half, degree=_degree, flow_rank=flow_rank)
             packed, cl_origins, interior_dims = pack(cfg)
@@ -780,6 +784,11 @@ class _CascadePass:
                 parts, by_ref, positions, rotations, half, cfg, skip=anchored | seated,
                 outline=expl, inset_mm=cfg.edge_anchor_inset_mm,
                 box_half=box_half, offsets=offsets)
+            if by_function:   # #162: a follower beside the pin it serves
+                snap_followers(by_function, by_ref, positions, rotations, half, cfg,
+                               skip=anchored | seated | frozenset(decoupled), outline=expl,
+                               inset_mm=cfg.edge_anchor_inset_mm, box_half=box_half,
+                               offsets=offsets)
         self.fd_report, self.positions, self.clusters = fd_report, positions, clusters
         self.order, self.decoupled = order, decoupled
 
@@ -1256,6 +1265,9 @@ class _CascadePass:
             report["envelope_notes"] = self.envelope_notes
         if self.keepout_report:
             report["footprint_keepouts"] = self.keepout_report    # SR-3528
+        for key in ("function_groups", "decoupler_reseat"):   # #162: only when asked for
+            if getattr(self, key, None):
+                report[key] = getattr(self, key)
         if getattr(self, "snap_repairs", None):
             # SR-2136: present only when the grid snap rounded parts into each
             # other and had to step them back out.
@@ -1440,6 +1452,7 @@ def place_board(
             p.outline_refine()
             p.resnap()
             p.guards()
+            cascade_reseat(p)   # #162: opt-in; before the guard that has the last word
             cascade_guard(p)    # SR-3528: last, on the sides and poses that ship
             placement, done = _keep_or_fall_back(placement, p.result(), run_cfg, p.expl)
             if done:
