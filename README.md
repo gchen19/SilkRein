@@ -21,6 +21,39 @@ every step about structured verification deltas instead of raw file diffs.
 > working agreement. Open work is tracked as labelled GitHub issues (see
 > [Contributing](#contributing)).
 
+### See it work
+
+Two toy problems, each recorded live against the MCP server over stdio. Every
+tool call, argument and number on screen is what `kicad_mcp` returned on
+KiCad 10.0.9; playback is sped up. Each links to its MP4, and the call-by-call
+transcripts and recording scripts are in [`docs/demos/`](docs/demos/).
+
+**A 9 V LED blinker, from one prompt to a fab package.** A 555 astable is sized
+from a template (1.92 Hz), the agent adds an LED and a battery header, and the
+first `build_project` **refuses**: the template's coordinates would leave 24 pads
+off the 40 × 30 mm board, which DRC alone would not catch. Rebuilt with the
+board placer: ERC 0, DRC 0, the drawn netlist matches the spec pin for pin;
+Freerouting takes it from 17 unconnected to 0, and `export_fab_package` ships
+gerbers, drill, BOM, P&P and STEP with KiCad's DRC re-run first.
+([MP4](docs/demos/blinker/blinker.mp4) ·
+[transcript](docs/demos/blinker/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/blinker/blinker.mp4"><img src="docs/demos/blinker/blinker.gif" alt="An agent driving kicad_mcp: a 555 LED blinker is sized, refused for parts off the board, placed, checked, autorouted to zero unconnected and exported as a fab package" width="800"></a>
+</p>
+
+**A filter held to its Bode mask.** The spec: at most 3 dB down at 1 kHz, at
+least 40 dB down at 5 kHz, ±5 V rails. The agent's 2nd-order Sallen-Key is
+built, and ngspice runs on the *built schematic*: −28.2 dB at 5 kHz, a fail.
+`decide_architecture` derives order 3, and `synthesize_design` sizes, builds,
+ERC-checks and simulates it in one call: corner 993 Hz, −42.2 dB at 5 kHz, mask
+passed. ([MP4](docs/demos/filter/filter.mp4) ·
+[transcript](docs/demos/filter/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/filter/filter.mp4"><img src="docs/demos/filter/filter.gif" alt="An agent driving kicad_mcp: a 2nd-order filter fails its Bode mask in ngspice, the architect derives order 3, and the rebuilt filter passes" width="800"></a>
+</p>
+
 ---
 
 ## Why this exists
