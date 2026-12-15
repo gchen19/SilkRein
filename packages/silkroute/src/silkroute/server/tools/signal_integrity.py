@@ -300,8 +300,9 @@ def analyze_pdn_tool(
     ``discover`` (SR-653) is the alternative to naming sinks: pass
     ``{"net_pattern": "(?i)^/?\\+?3v3$", "total_current_a": 0.5}`` and the
     rail's load pads are found on the board, with the stated total split across
-    them, for when you don't know the refdes/pad names. Keys: ``net_pattern``
-    (regex, ``re.search``, or the net's own name: ``+3V3``), ``total_current_a`` **or**
+    them. Keys: ``net_pattern``
+    (a net's exact name wins, else regex ``re.search``;
+    ``pattern_mode: "regex"`` forces regex), ``total_current_a`` **or**
     ``per_load_current_a``, optional
     ``current_hints`` (``{refdes-or-value regex: amps}``), ``strategy``
     (``"consumers"``, the default — every pad whose schematic pin is annotated

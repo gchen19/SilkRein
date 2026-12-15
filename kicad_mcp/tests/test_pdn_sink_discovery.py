@@ -436,7 +436,7 @@ def test_analyze_pdn_discover_refuses_an_ambiguous_pattern(tmp_path):
               ("U2", "REG", "1", 0.0, 5.0, "VOUT2"),
               ("J2", "CONN", "1", 20.0, 5.0, "VOUT2")],
         tracks=[(0.0, 0.0, 20.0, 0.0), (0.0, 5.0, 20.0, 5.0, "VOUT2")])
-    got = analyze_pdn(pcb, discover={"net_pattern": "VOUT",
+    got = analyze_pdn(pcb, discover={"net_pattern": "VOUT.*",
                                      "total_current_a": 1.0})
     assert not got["ok"]
     assert "analyzes one rail" in got["error"]
@@ -536,8 +536,8 @@ def test_resolve_net_pattern_modes():
     names = ["+3V3", "+3V3_AUX", "+5V", "/power/+1V8", "A+B", "AB", "VOUT",
              "VOUT2"]
     # not a regex, and a net: that net only — not +3V3_AUX
-    got, mode, err = _resolve_net_pattern("+3V3", names)
-    assert (got, mode) == (["+3V3"], "exact_name") and "nothing to repeat" in err
+    assert _resolve_net_pattern("+3V3", names) == (
+        ["+3V3"], "exact_name", None)
     # not a regex, not a whole net name: literal text, re.search
     assert _resolve_net_pattern("+1V8", names)[:2] == (
         ["/power/+1V8"], "literal")
@@ -545,13 +545,102 @@ def test_resolve_net_pattern_modes():
     assert _resolve_net_pattern("/power/+1V8", names) == (
         ["/power/+1V8"], "exact_name", None)
     assert _resolve_net_pattern("A+B", names) == (["A+B"], "exact_name", None)
-    # every pattern that compiled and matched before keeps re.search semantics
+    # a net's own name wins over its regex reading when no mode is given
     assert _resolve_net_pattern("VOUT", names) == (
+        ["VOUT"], "exact_name", None)
+    # ... and a string that is no net's whole name keeps re.search semantics
+    assert _resolve_net_pattern("VOU", names) == (
         ["VOUT", "VOUT2"], "regex", None)
     assert _resolve_net_pattern(r"^\+3V3$", names) == (["+3V3"], "regex", None)
     # neither
     got, mode, err = _resolve_net_pattern("VDD(", names)
     assert got == [] and mode == "literal" and err
+
+
+def test_resolve_net_pattern_explicit_modes():
+    names = ["+3V3", "+3V3_AUX", "/power/+3V3", "VOUT", "VOUT_FB"]
+    assert _resolve_net_pattern("VOUT", names, "regex") == (
+        ["VOUT", "VOUT_FB"], "regex", None)
+    assert _resolve_net_pattern("VOUT", names, "exact_name") == (
+        ["VOUT"], "exact_name", None)
+    assert _resolve_net_pattern("VOUT", names, "literal") == (
+        ["VOUT", "VOUT_FB"], "literal", None)
+    # literal is a substring search even when the string is a net's name
+    assert _resolve_net_pattern("+3V3", names, "literal") == (
+        ["+3V3", "+3V3_AUX", "/power/+3V3"], "literal", None)
+    # exact_name never widens: a fragment of a name is no net
+    assert _resolve_net_pattern("VOU", names, "exact_name") == (
+        [], "exact_name", None)
+    # an explicit regex that does not compile is not quietly read as text
+    got, mode, err = _resolve_net_pattern("+3V3", names, "regex")
+    assert got == [] and mode == "regex" and "nothing to repeat" in err
+
+
+def _vout_and_feedback_board(path: Path) -> Path:
+    """`VOUT` and `VOUT_FB`: the rail and a net whose name starts with it."""
+    return _pdn_board(
+        path,
+        pads=[("U1", "REG", "1", 0.0, 0.0, "VOUT"),
+              ("J1", "CONN", "1", 20.0, 0.0, "VOUT"),
+              ("U2", "REG", "1", 0.0, 5.0, "VOUT_FB"),
+              ("J2", "CONN", "1", 20.0, 5.0, "VOUT_FB")],
+        tracks=[(0.0, 0.0, 20.0, 0.0), (0.0, 5.0, 20.0, 5.0, "VOUT_FB")])
+
+
+def test_exact_net_name_wins_over_the_regex_reading(tmp_path):
+    """`VOUT` on a board with `VOUT` and `VOUT_FB` is `VOUT`, not an
+    ambiguity (#160, owner decision): the caller typed a net's name."""
+    pcb = _vout_and_feedback_board(tmp_path / "b.kicad_pcb")
+    spec = {"net_pattern": "VOUT", "total_current_a": 1.0,
+            "strategy": "worst_case_pad"}
+    got = analyze_pdn(pcb, discover=spec)
+    assert got["ok"], got
+    assert got["net"] == "VOUT"
+    assert got["discovery"]["matched_nets"] == ["VOUT"]
+    assert got["discovery"]["pattern_mode"] == "exact_name"
+    batch = analyze_all_power_rails(pcb, {}, discover=spec)
+    assert [r["net"] for r in batch["rails"]] == ["VOUT"]
+
+
+def test_explicit_regex_mode_still_matches_both(tmp_path):
+    """`pattern_mode="regex"` is the way to ask for every net the name
+    matches: the batch analyzes both, the one-rail entry point refuses."""
+    pcb = _vout_and_feedback_board(tmp_path / "b.kicad_pcb")
+    spec = {"net_pattern": "VOUT", "pattern_mode": "regex",
+            "total_current_a": 1.0, "strategy": "worst_case_pad"}
+    found = discover_rail_sinks(pcb, "VOUT", pattern_mode="regex",
+                                total_current_a=1.0,
+                                strategy="worst_case_pad")
+    assert found["matched_nets"] == ["VOUT", "VOUT_FB"]
+    assert found["pattern_mode"] == "regex"
+    batch = analyze_all_power_rails(pcb, {}, discover=spec)
+    assert [r["net"] for r in batch["rails"]] == ["VOUT", "VOUT_FB"]
+    one = analyze_pdn(pcb, discover=spec)
+    assert not one["ok"]
+    assert "analyzes one rail" in one["error"]
+    assert "VOUT_FB" in one["error"]
+
+
+def test_explicit_regex_mode_through_the_tool(tmp_path):
+    pcb = _vout_and_feedback_board(tmp_path / "b.kicad_pcb")
+    base = {"net_pattern": "VOUT", "total_current_a": 1.0,
+            "strategy": "worst_case_pad"}
+    auto = _call("analyze_all_power_rails_tool", {
+        "pcb_path": str(pcb), "discover": base})
+    assert [r["net"] for r in auto["rails"]] == ["VOUT"]
+    both = _call("analyze_all_power_rails_tool", {
+        "pcb_path": str(pcb), "discover": {**base, "pattern_mode": "regex"}})
+    assert [r["net"] for r in both["rails"]] == ["VOUT", "VOUT_FB"]
+
+
+def test_unknown_pattern_mode_is_refused(tmp_path):
+    pcb = _vout_and_feedback_board(tmp_path / "b.kicad_pcb")
+    got = analyze_pdn(pcb, discover={
+        "net_pattern": "VOUT", "pattern_mode": "glob",
+        "total_current_a": 1.0})
+    assert not got["ok"]
+    assert "unknown pattern_mode 'glob'" in got["error"]
+    assert "exact_name" in got["error"]
 
 
 def test_hint_that_is_not_a_regex_is_read_literally():
