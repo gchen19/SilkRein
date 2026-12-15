@@ -659,11 +659,12 @@ def build_general_mesh(
     each side, so a ``PML_8`` absorber stays out of a thin board. The summary's
     ``z_air_mm`` says what the box was given and whether it was the default.
 
-    **x/y air (#185, prototype):** ``xy_absorber_cells > 0`` widens the x/y air
-    to at least :func:`~.absorber.min_xy_air_mm` of those cells at the
-    background pitch, so an absorber that deep stays off the outline; the
-    summary's ``xy_air_mm`` then says what was asked and what was given. ``0``
-    (the default) keeps ``air_margin_mm`` as given.
+    **x/y air (#185):** ``xy_absorber_cells > 0`` widens the x/y air to at
+    least :func:`~.absorber.min_xy_air_mm` of those cells at the background
+    pitch, so an absorber that deep stays off the outline; the summary's
+    ``xy_air_mm`` then says what was asked and what was given.
+    :func:`~.run_ports.simulate_ports` passes its ``PML_N`` depth here; ``0``
+    (this function's default, and MUR's) keeps ``air_margin_mm`` as given.
 
     Honest about its limits: graded thirds-rule + λ/N is a *reasonable default*,
     not a guarantee — dense / multi-GHz boards still need ``extra_lines``.

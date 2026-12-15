@@ -9,7 +9,9 @@ and the notch read 6.4 points away from the same board in 6 mm of air.
 
 :func:`absorber_report` measures every face on a finished mesh;
 :func:`absorber_refusal` turns a z face whose absorber is deeper than its air
-into the structured refusal the solver entry points return. ``MUR`` is a
+into the structured refusal the solver entry points return. In x and y the
+mesher widens the air instead (#185, :data:`XY_POLICY`): ``air_margin_mm`` is
+a floor, raised to :func:`min_xy_air_mm` when the absorber would not fit. ``MUR`` is a
 one-cell boundary condition on the wall, not an absorbing volume, so it has no
 depth to compare.
 """
@@ -21,17 +23,20 @@ import re
 #: absorber that ends exactly on the copper is not inside it.
 _TOL_MM = 1e-6
 
-#: The faces the refusal grades. x/y are reported, not refused: #103 ruled on
-#: the z box, where the board's ground plane and laminate are within a few
-#: cells of the wall.
+#: The faces the refusal always grades: #103 ruled on the z box, where the
+#: board's ground plane and laminate are within a few cells of the wall. x/y
+#: follow :data:`XY_POLICY`.
 REFUSED_AXES = ("z",)
 
 #: What :func:`~.run_ports.simulate_ports` does about an x/y absorber deeper
-#: than ``air_margin_mm`` (#185, a prototype; the choice is not made yet):
-#: ``"report"`` (today: reported in ``mesh.absorber``, solved anyway),
-#: ``"refuse"`` (refused as a z face is) or ``"widen"`` (the mesher widens the
-#: x/y air to :func:`min_xy_air_mm`). Read at call time, so an A/B can set it.
-XY_POLICY = "report"
+#: than ``air_margin_mm`` (#185): ``"widen"`` (the default: the mesher widens
+#: the x/y air to at least :func:`min_xy_air_mm`, so the absorber ends a whole
+#: background cell outside the outline), ``"refuse"`` (refused as a z face is)
+#: or ``"report"`` (before #185: reported in ``mesh.absorber`` and solved with
+#: the absorber over the board's edge). Read at call time, so an A/B can set
+#: it. On the stub-notch rig (PML_8, 5 mm asked) the 8 outermost cells were
+#: 5.4-5.5 mm deep; widened to 12.86 mm the notch stayed in its bin.
+XY_POLICY = "widen"
 XY_POLICIES = ("report", "refuse", "widen")
 _BAD_POLICY = f"XY_POLICY must be one of {XY_POLICIES}"
 

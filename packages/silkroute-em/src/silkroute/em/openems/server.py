@@ -270,7 +270,8 @@ def openems_simulate(
 
     ``boundary`` defaults to ``"MUR"`` — the full-board copper reaches the
     air-box walls and PML goes unstable where metal crosses it; pick ``"PML_8"``
-    only for radiating structures (with ``air_margin_mm`` ≫ 8 cells).
+    only for radiating structures (with ``air_margin_mm`` ≫ 8 cells; under
+    PML it is a floor, widened to fit the absorber plus one cell, #185).
     ``mesh_override={"x": [...], "y": [...], "z": [...]}`` forces extra mesh lines
     for dense / multi-GHz boards the auto-mesher can't resolve alone — the
     documented escape hatch (port auto-placement + robust auto-mesh are deferred).

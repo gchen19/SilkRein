@@ -1,11 +1,11 @@
-"""#185 — the x/y absorber against ``air_margin_mm``: the two prototype
-policies, neither of them the default yet.
+"""#185 — the x/y absorber against ``air_margin_mm``: widened by default,
+refused or merely reported on request.
 
 On the stub-notch gate's rig (``PML_8``, ``air_margin_mm`` 5.0) the outermost
 8 x/y cells are 5.40-5.50 mm deep, so the absorber reaches 0.4-0.5 mm into the
 board. ``XY_POLICY = "refuse"`` refuses that box as #103 refuses a z face;
-``"widen"`` has the mesher widen the x/y air until the absorber fits. The
-default stays ``"report"``. The pure parts run without an engine; the
+``"widen"`` (the default) has the mesher widen the x/y air until the absorber
+fits; ``"report"`` is the behaviour before #185. The pure parts run without an engine; the
 setup-only tests need the bindings but never timestep.
 """
 from __future__ import annotations
@@ -16,11 +16,11 @@ from tests.conftest import requires_openems_bindings
 from tests.test_openems_absorber_103 import _lines, _prepare
 
 
-def test_the_default_policy_is_still_report():
+def test_the_default_policy_is_widen():
     from silkroute.em.openems import absorber
 
-    assert absorber.XY_POLICY == "report"
-    assert absorber.xy_policy() == "report"
+    assert absorber.XY_POLICY == "widen"
+    assert absorber.xy_policy() == "widen"
 
 
 def test_an_unknown_policy_is_an_error(monkeypatch):
@@ -66,8 +66,11 @@ def test_only_refuse_refuses_an_x_face(monkeypatch, policy):
 
 
 @requires_openems_bindings
-def test_report_leaves_the_stub_notch_mesh_as_it_was():
-    """Setup only. The default policy meshes the gate's box as #103 did."""
+def test_report_leaves_the_stub_notch_mesh_as_it_was(monkeypatch):
+    """Setup only. ``"report"`` meshes the gate's box as #103 did."""
+    from silkroute.em.openems import absorber
+
+    monkeypatch.setattr(absorber, "XY_POLICY", "report")
     prep = _prepare()
     ms = prep["mesh_summary"]
     assert prep["ok"] and "xy_air_mm" not in ms
@@ -89,11 +92,9 @@ def test_refuse_refuses_the_stub_notch_gate_box(monkeypatch):
 
 
 @requires_openems_bindings
-def test_widen_puts_the_stub_notch_absorber_in_air(monkeypatch):
-    """Setup only. 9 background cells (1.4292 mm) of x/y air: no face inside."""
-    from silkroute.em.openems import absorber
-
-    monkeypatch.setattr(absorber, "XY_POLICY", "widen")
+def test_widen_puts_the_stub_notch_absorber_in_air():
+    """Setup only, the default policy. 9 background cells (1.4292 mm) of x/y
+    air: no face inside."""
     prep = _prepare()
     assert prep["ok"], prep.get("error")
     ms = prep["mesh_summary"]
