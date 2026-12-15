@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 3.13,
+ "fixture": "ferrite_bead_pi",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 68.07080078125,
+ "passes": 8,
+ "sha": "fec034222bb3a8559902057ad55b74ae9fff1f62abf2ca4d32fbc1128b1cf206",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 4.49
+}

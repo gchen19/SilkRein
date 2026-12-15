@@ -1,0 +1,20 @@
+{
+ "combo": {
+  "connection_aware_orient": true,
+  "label_outward_justify": true,
+  "pin_anchor": true,
+  "port_labels": true
+ },
+ "cpu_s": 75.34,
+ "fixture": "bus_with_third_consumer",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 68.07080078125,
+ "passes": 30,
+ "sha": "8bed236cee8bd234a02c4c536d807f9d2b05b90d7550fe01b578f86d2d2f4508",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 106.5
+}
