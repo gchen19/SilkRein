@@ -441,13 +441,13 @@ def test_the_scorer_and_the_selector_never_import_the_reporter():
 
     from silkroute.authoring.authoring import authored_split_gate
     assert "composition=False" in inspect.getsource(authored_split_gate.label_collisions)
-    from pathlib import Path
+    from tests.util.product_tree import product_files
 
-    import kicad_mcp
-    root = Path(kicad_mcp.__file__).resolve().parents[2]
+    files = product_files()
+    # the sweep must be reading the moved tree, or it passes on nothing
+    assert any(k.endswith("sch/composition_report.py") for k in files), len(files)
     users = []
-    for p in list((root / "packages").rglob("*.py")) + list(
-            (root / "kicad_mcp" / "kicad_mcp").rglob("*.py")):
+    for p in files.values():
         if p.name in ("composition_report.py", "composition_sheet.py"):
             continue
         txt = p.read_text()
@@ -498,3 +498,34 @@ def test_a_canonical_golden_with_uuid_placeholders_is_readable(tmp_path):
     canon.write_text(re.sub(r'\(uuid "[^"]+"\)', '(uuid "<UUID>")', txt))
     rep = CR.composition_report(canon)
     assert rep["counts"]["pullup_detached"] == 1
+
+
+# ------------------------------------------- the census names its populations
+
+def _census_script():
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parent.parent / "scripts" / "composition_census.py"
+    spec = importlib.util.spec_from_file_location("_composition_census_158", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_the_census_counts_good_placement_as_generated_output():
+    """Owner decision on #158: the ``good_placement.kicad_sch`` sheets are
+    generated output; ``hand_wired`` is the only human reference. Every stock
+    group is classified, and the table prints the classification."""
+    cc = _census_script()
+    groups = cc.stock_groups()
+    assert set(groups) == set(cc.POPULATION)
+    assert cc.POPULATION["good_placement"] == cc.GENERATED
+    assert [g for g, p in cc.POPULATION.items() if p == cc.HUMAN] == ["hand_wired"]
+    assert groups["good_placement"] and groups["hand_wired"]
+    assert not set(groups["good_placement"]) & set(groups["hand_wired"])
+    empty = dict.fromkeys(CR.KINDS, 0)
+    res = {"good_placement": {"sheets": 0, "counts": empty, "examined": empty,
+                              "sheets_hit": empty,
+                              "population": cc.POPULATION["good_placement"]}}
+    row = cc.table(res).splitlines()[2]
+    assert row.startswith("| good_placement | generated output |"), row

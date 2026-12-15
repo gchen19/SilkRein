@@ -49,8 +49,11 @@ Why report-only: a human ballot found that readers did not see most of what a
 legibility ruler scored, and a floor built on such a ruler had to ship OFF
 (``experiments/authoring_ab_1792/RESULTS_SALIENCE_3584.md``). Hand-drawn
 references are the control here: a detector that fires on them as often as on
-emitted sheets measures a drawing convention, not a defect — see the census in
-the PR that added this module before giving any of these a tier.
+emitted sheets measures a drawing convention, not a defect. The control is the
+``hand_wired.kicad_sch`` fixtures only; a fixture's ``good_placement.kicad_sch``
+is generated output (``scripts/composition_census.py`` labels each group). The
+detectors stay report-only until a blind-judge round and a human ballot back a
+tier for one of them; neither has been run.
 """
 from __future__ import annotations
 
