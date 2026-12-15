@@ -95,7 +95,8 @@ def _stamp(entry: dict) -> tuple:
 def back_entry(entry: dict) -> dict:
     """``entry`` with its geometry as the board file stores it for a back-side
     part: pad centres, pad drill offsets, custom-pad primitives and drawn boxes
-    with ``y`` negated, off-axis pad angles negated. Pad sizes are unchanged (a 90° pad is still a 90° pad).
+    with ``y`` negated, off-axis pad angles negated. Pad sizes are unchanged
+    (a 90° pad is still a 90° pad).
 
     Cached per entry object and rebuilt when a value is replaced, so a
     re-registered footprint (SR-3056) is never served stale.

@@ -20,14 +20,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from silkroute.parts.authoring.pcb.custom_pad import KEY
+from silkroute.parts.authoring.pcb.pad_offsets import local_shape_offset
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring import build_pcb
 from kicad_mcp.authoring.footprint_resolver import footprint_to_catalog_entry
 from kicad_mcp.authoring.pcb_writer import FOOTPRINT_CATALOG, register_footprint
 from kicad_mcp.footprints.parse import parse_kicad_mod
-from silkroute.parts.authoring.pcb.custom_pad import KEY
-from silkroute.parts.authoring.pcb.pad_offsets import local_shape_offset
 from tests import _withheld_data
 
 # Pad 2: a comb polygon + a rect + a disc, drawn at a pad angle of 90°.
@@ -43,7 +43,8 @@ _MOD = """\
 	(pad "2" smd custom (at 0.5 -0.5 90) (size 0.2 0.2) (layers "F.Cu" "F.Paste" "F.Mask")
 		(options (clearance outline) (anchor rect))
 		(primitives
-			(gr_poly (pts (xy -0.8 0.3) (xy 0.8 0.3) (xy 0.8 -0.3) (xy 0.4 -0.3) (xy 0.4 0) (xy -0.8 0))
+			(gr_poly (pts (xy -0.8 0.3) (xy 0.8 0.3) (xy 0.8 -0.3) (xy 0.4 -0.3)
+				(xy 0.4 0) (xy -0.8 0))
 				(width 0) (fill yes))
 			(gr_rect (start -0.2 0.3) (end 0.2 0.6) (width 0) (fill yes))
 			(gr_circle (center 0.6 -0.35) (end 0.7 -0.35) (width 0) (fill yes))
@@ -158,7 +159,7 @@ def test_entry_carries_rows_and_turns_own_angle_into_points(lib):
     assert (x, y) == (0.5, -0.5)
     assert "(anchor rect)" in options
     node = sexpr.loads(prims)
-    first = [(p[1], p[2]) for p in sexpr.first(node[1], "pts")[1:]][0]
+    first = next((p[1], p[2]) for p in sexpr.first(node[1], "pts")[1:])
     # (-0.8, 0.3) at a 90° pad: R(-90)·p = (y, -x).
     assert first == pytest.approx((0.3, 0.8))
     # Pad 3's legacy polygon gets an explicit fill; pad 4's 30° rect is a polygon.
@@ -171,7 +172,7 @@ def test_entry_carries_rows_and_turns_own_angle_into_points(lib):
 
 def test_plain_footprint_is_unchanged(tmp_path):
     mod = tmp_path / "Plain.kicad_mod"
-    mod.write_text(re.sub(r'\t\(pad "[234]".*?\n\t\)\n', "", _MOD, flags=re.S))
+    mod.write_text(re.sub(r'\t\(pad "[234]".*?\n\t\)\n', "", _MOD, flags=re.DOTALL))
     entry, warnings = footprint_to_catalog_entry(parse_kicad_mod(mod))
     assert KEY not in entry and warnings == []
     register_footprint("Plain183", entry)
