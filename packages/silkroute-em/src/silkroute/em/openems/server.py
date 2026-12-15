@@ -283,9 +283,9 @@ def openems_simulate(
       makes the antenna radiate is filled with plane and the radiator is shorted
       out. The default path warns when it skips a keepout; do not ignore it.
     * ``boundary="PML_8"`` with ``air_margin_mm`` **and** ``z_air_above_mm`` /
-      ``z_air_below_mm`` ≥ λ₀/4 — 30 mm at 2.45 GHz. The z defaults are ~5 mm
-      above and ~1 mm below the copper (0.008 λ), i.e. an absorbing boundary
-      sitting on the ground plane; ``air_margin_mm`` only ever controlled x/y.
+      ``z_air_below_mm`` ≥ λ₀/4 — 30 mm at 2.45 GHz. The z defaults are a
+      guided-line box (at least 6 mm each side, #103), far inside the reactive
+      near field; ``air_margin_mm`` only ever controlled x/y.
     * ``resolution_mm`` + ``min_gap_mm`` — a whole board at λ/50 with no CFL
       floor meshes to tens of millions of cells. Measured on a 60 × 34 mm
       2-layer tag: ``resolution_mm=0.30, min_gap_mm=0.10`` → 3.7 M cells
@@ -1005,7 +1005,8 @@ def openems_antenna_setup_check(
       the run returns a *negative* radiated power. Pass ``resolution_mm`` or
       only the first requirement is checked.
     * ``z_air_above_mm`` / ``z_air_below_mm`` — ``air_margin_mm`` has never
-      controlled z. Set them, or z keeps ~5 mm above and ~1 mm below the copper.
+      controlled z. Set them, or z keeps the guided-line default (at least
+      6 mm each side, #103).
     * ``end_criteria`` — a resonant antenna rings down slowly; 1e-4 truncates
       into the tail.
 

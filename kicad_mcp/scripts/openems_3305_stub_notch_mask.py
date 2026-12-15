@@ -11,7 +11,9 @@ a mask on both faces adds are such a change — MEASURED here: the BARE fixture
 with only those two lines forced (no mask drawn) ends at 0 dB of its peak
 energy with S21 up to +6.5 dB, and with the mask drawn the tail rises 55.8 dB.
 With the absorber clear of the board the same boards decay to -40 dB in under
-20000 steps. ``--gate-rig`` runs the gate's box anyway.
+20000 steps. ``--gate-rig`` runs the gate's box anyway. Since #103 that is
+``simulate_ports``' default, at least 6 mm each side, so the two are the same
+box; the old 2 mm / 0.5 mm box is refused (``absorber_exceeds_air``).
 
 Three boards, one rig, one after the other:
 
@@ -67,7 +69,7 @@ def main() -> None:
     ap.add_argument("--only", action="append",
                     choices=("bare", "bare_under_mask", "masked"))
     ap.add_argument("--gate-rig", action="store_true",
-                    help="the gate's own air box (see the module docstring)")
+                    help="the gate's own air box (since #103 the default, 6 mm)")
     args = ap.parse_args()
     from silkroute.authoring.authoring.distributed_elements import (
         emit_microstrip_board,
