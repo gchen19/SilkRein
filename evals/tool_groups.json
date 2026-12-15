@@ -241,6 +241,7 @@
         "route_length_matched",
         "route_planes",
         "route_through_waypoints",
+        "route_with_intent",
         "router_backends",
         "stitch_planes",
         "strip_tracks_and_vias"

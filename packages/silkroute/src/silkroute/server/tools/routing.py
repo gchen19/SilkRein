@@ -1132,6 +1132,41 @@ def autoroute(
 
 
 @mcp.tool()
+def route_with_intent(
+    pcb_path: str,
+    intent: dict | str,
+    engine: str = "freerouting",
+    out_pcb: str | None = None,
+    timeout_s: float = 600.0,
+    verify: bool = True,
+    cooperative: bool = True,
+    route_nets: list[str] | None = None,
+    best_arms: list[str] | None = None,
+    allow_plane_layer_routing: bool = False,
+) -> dict:
+    """``autoroute`` under a typed routing intent (#142): net classes (width,
+    clearance, via, layers, priority), diff pairs, length-match groups,
+    corridor / keep-out polygons (hard, or soft with a cost), a net-order hint,
+    objective weights and protected nets. Schema: ``silkroute.route.intent``.
+
+    Returns ``autoroute``'s result for ``engine`` (DRC delta, ``drc_clean``)
+    plus ``intent_applied`` (per target, read back), ``intent_ignored`` (every
+    field an arm cannot express, with the reason — never dropped silently) and
+    ``intent_compiled`` (KRT soft-cost fields: compiled, not yet consumed).
+    The input board is untouched; it is staged with the intent's net classes
+    beside the routed board. An invalid intent returns ``error:
+    "invalid_intent"`` with structured ``errors`` and routes nothing."""
+    from silkroute.route.autorouter.orchestrator import default_routed_path
+    from silkroute.route.autorouter.route_verdict import stamp_clean_verdict
+    from silkroute.route.intent_route import route_with_intent as _route_with_intent
+    return stamp_clean_verdict(_route_with_intent(
+        pcb_path, intent, route_fn=autoroute, engine=engine, out_pcb=out_pcb,
+        best_arms=best_arms, default_out=default_routed_path, timeout_s=timeout_s,
+        verify=verify, cooperative=cooperative, route_nets=route_nets,
+        allow_plane_layer_routing=allow_plane_layer_routing))
+
+
+@mcp.tool()
 def fanout(
     pcb_path: str,
     out_pcb: str | None = None,

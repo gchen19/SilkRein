@@ -190,6 +190,10 @@ class _AutoroutePass:
         # 1a. SR-2684: fold pcbnew's ``<image>::N`` copies of one footprint (a
         # courtyard outline exports rotation-dependent) back into one image.
         _dsn.fold_split_dsn_images(dsn_path)
+        # #142: a route_with_intent call's DSN compile; a no-op outside one.
+        from ..intent_dsn import apply_active_intent_dsn
+
+        apply_active_intent_dsn(dsn_path)
         # 1a'. Safety margin on the routing-side clearances: Freerouting's
         # internal rounding can land copper a couple of µm inside KiCad's
         # netclass clearance (TPS25810: 0.1476 mm vs 0.15 mm rule → 4
