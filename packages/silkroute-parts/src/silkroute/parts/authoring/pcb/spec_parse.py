@@ -16,6 +16,7 @@ from silkroute.core.authoring.pcb.spec_model import (
     CRITICALITY_ENUM,
     DENSITY_ENUM,
     EDGE_ENUM,
+    GROUP_BY_ENUM,
     LENGTH_CLASS_ENUM,
     NET_DIRECTION_ENUM,
     NET_STYLE_ENUM,
@@ -882,7 +883,24 @@ def _parse_placement_prefs(raw, part_refs: "set[str]") -> "Optional[PlacementPre
         silk_room=silk_room,
         edge_connectors=edge_connectors,
         keep_together=keep_together,
+        **_parse_grouping_prefs(raw),
     )
+
+
+def _parse_grouping_prefs(raw: dict) -> dict:
+    """#162: the opt-in ``group_by`` / ``reseat_decouplers`` keys of a
+    ``placement_prefs`` block, validated."""
+    group_by = raw.get("group_by")
+    reseat = raw.get("reseat_decouplers", False)
+    bad = None
+    if group_by is not None and group_by not in GROUP_BY_ENUM:
+        bad = (f"placement_prefs.group_by {group_by!r} not in GROUP_BY_ENUM "
+               f"(accepted: {sorted(GROUP_BY_ENUM)})")
+    elif type(reseat) is not bool:
+        bad = f"placement_prefs.reseat_decouplers must be a boolean, got {reseat!r}"
+    if bad:
+        raise ValueError(bad)
+    return {"group_by": group_by, "reseat_decouplers": reseat}
 
 
 def multi_unit_refs(parts: "list[PartSpec]") -> set[str]:

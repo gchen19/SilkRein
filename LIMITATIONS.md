@@ -1807,6 +1807,22 @@ We adopted the direct-emit path. Much cleaner surface.
   passes of the 9-part 555 took 2.6 s each against 20 s priced), so a tight
   budget leaves them out. Predicted against measured:
   `experiments/lever_budget_3277/RESULTS.md`.
+- **The board placer clusters by `subsystem`, then `role`; by function only on
+  request (#162).** A spec that tags `role` and `sheet` but no `subsystem` gets
+  one block of resistors and one of decouplers, and a spec with no tags gets one
+  `misc` block: a pull-up or an LED's resistor lands wherever the pack puts it,
+  and a `decouples` cap past 3 mm is a `decouplers_far` warning only. Two
+  opt-in `placement_prefs` keys change that, cascade arm only:
+  `group_by: "function"` (cluster by `subsystem` / `sheet`, else by
+  connectivity; groups ordered along the power flow; a two-pin part seated at
+  the hub pin its non-rail net reaches; `placement.function_groups`) and
+  `reseat_decouplers: true` (a far cap moved to the nearest legal pose inside
+  the bound, or `placement.decoupler_reseat.blocked` names what is in the way;
+  nothing else is moved to make room). They are not defaults: on a spec with no
+  `sheet` / `subsystem` the inferred groups make a larger board (one rectangle
+  per group, `inter_cluster_gap_mm` apart), connectors are put on their edges
+  without regard to the group they serve, a second part on an already-served
+  pin stays in the pack, and no routed comparison has been run.
 - **Spec `annotations` use a PAGE-ABSOLUTE `at_mm`, on BOTH engines (SR-685).**
   A free-text callout is emitted at the sheet coordinate the spec names — it
   does not follow "the circuit", because neither placer honours the spec's part
