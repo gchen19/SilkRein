@@ -10,6 +10,10 @@ repository; the public snapshot leaves them out.
 A test that reads one of them must SKIP where it is absent, not fail. Two ways:
 
 * ``require(path, ...)`` at the top of the test, when the test knows its file;
+* ``require_spec(spec)``, when the test builds a corpus fixture whose parts cite
+  a withheld vendor symbol. Some build paths turn the lookup
+  failure into a quiet "no answer" (a fold that asks nothing, an emit that
+  scores ``None``), so the hook below never sees an exception to convert;
 * the ``conftest.py`` hook, which turns a failure whose cause is a
   ``FileNotFoundError`` for a path matching ``WITHHELD`` into a skip. That
   covers a test that opens the file several calls down. A file that is present
@@ -138,6 +142,23 @@ def require(*paths: Path) -> None:
     missing = [Path(p).name for p in paths if not Path(p).exists()]
     if missing:
         pytest.skip(f"{REASON}: {', '.join(missing)}")
+
+
+def missing_for_spec(spec: dict) -> list[str]:
+    """The withheld vendor symbol libraries ``spec``'s parts cite that this
+    checkout lacks, by their ``WITHHELD_NAMES`` stem. Symbols only: a schematic
+    build needs every symbol, while a missing footprint (lt8640's, lt8640s's)
+    still builds the sheet."""
+    cited = {str(part.get("symbol") or "").partition(":")[0]
+             for part in spec.get("parts", [])}
+    return sorted(n for n in cited if n in WITHHELD_NAMES and not _present(n))
+
+
+def require_spec(spec: dict) -> None:
+    """Skip the calling test when ``spec`` cites a withheld file this checkout lacks."""
+    missing = missing_for_spec(spec)
+    if missing:
+        pytest.skip(f"{REASON}: {', '.join(Path(WITHHELD_NAMES[n]).name for n in missing)}")
 
 
 def missing_withheld(exc: BaseException | None) -> str | None:
