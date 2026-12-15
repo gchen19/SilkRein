@@ -2587,6 +2587,14 @@ linking requirement → check → evidence. What it cannot do:
   `drc.report.unconnected_items.len() == 0` against "DRC shall be clean" proves
   zero unconnected items, not zero violations. The field and `pass_when` are
   in the file and in every export so a reviewer can see what was claimed.
+- **`.len()` counts the rows in the result it was handed, and `verify` cuts
+  its lists to 5 rows by default (#165).** `drc.report.violations.len()` on a
+  default `verify` result is at most 5, with no warning from
+  `record_trace_check`; a `.len() == 0` verdict is still right, any other
+  count is not. Record `drc.report.counts.violations.total` (the count taken
+  before the cut), or call `verify` with `max_rows=0` and record that as the
+  check's parameters. The result's `truncated` block names every list that
+  was cut.
 - **Stale covers the design since SR-2644, as far as the check named it.**
   The report re-hashes the evidence files (and every file a recorded fab
   `manifest.json` lists) and, per check, the design files recorded with it

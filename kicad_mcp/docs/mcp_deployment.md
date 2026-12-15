@@ -141,8 +141,18 @@ is in every profile but `sourcing`.
 ## Result size: `max_rows` on the tools with long lists (#165)
 
 A tool profile cuts what the server sends on every turn; `max_rows` cuts what one call
-returns. A large result is cut by the caller, not by the tool: `max_rows` defaults to `0`,
-which returns the complete result, and `max_rows=N` returns the summary form.
+returns. `max_rows=0` returns the complete result and `max_rows=N` returns the summary
+form. The default is `0` on every tool but one:
+
+**`verify` defaults to `max_rows=5`.** A call that does not name the knob gets the summary
+form: 5 rows of each list, `report.counts` for the totals, and in `full_report` the
+`.erc.json` / `.drc.json` files that hold every row. Pass `max_rows=0` for both reports
+complete in the result. It is the one tool whose full report is on disk whatever the
+caller asks, and 5 is the cap its size was measured at: 21.6 KB complete, 5.6 KB capped,
+on the 17-part board of `tests/fixtures/payload_165`. Count rows with `counts`
+(`drc.report.counts.unconnected_items.total`), never with the length of a list that
+`truncated` names: `record_trace_check`'s `….len()` on a capped `verify` result counts
+the rows returned, at most 5.
 
 | tool | summary form | `full_report` |
 |---|---|---|
@@ -170,4 +180,5 @@ bytes. `scripts/measure_tool_payloads.py` measures the five tools on one board, 
 
 **Adding a tool with long lists.** Give it the same knob with the same meaning
 (`max_rows: int = 0`, complete by default) and say what it cuts in the tool's docstring,
-inside the first 2000 characters, which is what a client delivers.
+inside the first 2000 characters, which is what a client delivers. A capped default is a
+decision per tool, recorded here and in `test_verify_is_the_only_registered_tool_capped_by_default`.

@@ -6,7 +6,8 @@ every unconnected item with its pads and uuids, both DRC reports of a route,
 per-segment copper paths, ten full stackup candidates, per-sheet diagnostics.
 
 The knob is ``max_rows``, the one ``report_board_craft`` and
-``report_bga_escape`` already have, with their meaning: ``0`` (the default)
+``report_bga_escape`` already have, with their meaning: ``0`` (the default
+of every tool but ``verify``, whose default is ``VERIFY_DEFAULT_ROWS``)
 returns the complete result, unchanged; ``max_rows > 0`` returns the summary
 form. In the summary form of every tool:
 
@@ -40,6 +41,12 @@ from pathlib import Path
 
 #: the name of the knob, on every tool that has a summary form
 KNOB = "max_rows"
+
+#: ``verify`` alone returns the summary form by default (owner decision on
+#: #165): its full reports are files kicad-cli writes anyway. 5 is the cap
+#: PR #177 measured (21.6 KB -> 5.6 KB on the 17-part fixture). Every other
+#: tool defaults to 0, the complete result.
+VERIFY_DEFAULT_ROWS = 5
 
 _NET_IN_ITEM = re.compile(r"\[([^\]]+)\]")
 _REPORT_LISTS = ("violations", "unconnected_items", "schematic_parity")
