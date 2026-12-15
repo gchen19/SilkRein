@@ -1,0 +1,224 @@
+{
+ "issue": 157,
+ "project": "tiny_tapeout",
+ "root": "tiny_tapeout/tinytapeout-demo.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "(C) 2023 Pat Deegan, Psychogenic Technologies",
+ "licence": "Apache-2.0 (demo LICENSE.txt)",
+ "redistributable": true,
+ "split": "test",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "tinytapeout-demo.kicad_sch",
+   "parts": 125,
+   "file_sha256": "232f8236bc89eed24f7b89509ea422347994ca8e576524f0229e2bd1eca5093d"
+  },
+  {
+   "path": "/RP2040/",
+   "depth": 1,
+   "file": "rp2040.kicad_sch",
+   "parts": 25,
+   "file_sha256": "ee88a17d35fb54070d9c0e38af0d4a656d52f3703559944c1261e1037c577aef"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": false,
+    "kicad": 150,
+    "spec": 150,
+    "missing_in_spec": 0,
+    "missing_sample": [],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 2,
+    "duplicate_sample": [
+     "J4",
+     "U4"
+    ]
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 108,
+    "spec": 87,
+    "identical": 53,
+    "spec_shorts": 17,
+    "shorts_sample": [
+     {
+      "spec_net": "+3V3",
+      "n_kicad_nets": 14,
+      "kicad_nets": [
+       "+3V3",
+       "in1",
+       "in3",
+       "in5",
+       "in7",
+       "out3"
+      ]
+     },
+     {
+      "spec_net": "GND",
+      "n_kicad_nets": 3,
+      "kicad_nets": [
+       "GND",
+       "HK_SCK",
+       "in0"
+      ]
+     },
+     {
+      "spec_net": "HK_SDI",
+      "n_kicad_nets": 4,
+      "kicad_nets": [
+       "HK_SDI",
+       "HK_SDO",
+       "ctrl_sel_inc",
+       "~{ctrl_sel_rst}"
+      ]
+     },
+     {
+      "spec_net": "SDI{slash}out0",
+      "n_kicad_nets": 4,
+      "kicad_nets": [
+       "SDI/out0",
+       "SDO/out1",
+       "cinc/out3",
+       "~{crst}/out2"
+      ]
+     },
+     {
+      "spec_net": "in1",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "+3V3",
+       "in1"
+      ]
+     },
+     {
+      "spec_net": "in2",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "+1V8",
+       "in2"
+      ]
+     }
+    ],
+    "spec_opens": 55,
+    "opens_sample": [
+     {
+      "kicad_net": "+1V8",
+      "n_spec_nets": 2,
+      "pins": [
+       "C11.1",
+       "C13.1",
+       "C20.2",
+       "C21.2",
+       "C22.2",
+       "C24.2"
+      ]
+     },
+     {
+      "kicad_net": "+3V3",
+      "n_spec_nets": 19,
+      "pins": [
+       "C1.1",
+       "C10.1",
+       "C12.1",
+       "C14.1",
+       "C15.2",
+       "C16.2"
+      ]
+     },
+     {
+      "kicad_net": "+5V",
+      "n_spec_nets": 2,
+      "pins": [
+       "C6.1",
+       "F1.2",
+       "J1.2",
+       "J9.23",
+       "R15.1",
+       "U2.3"
+      ]
+     },
+     {
+      "kicad_net": "/RP2040/QSPI_CLK",
+      "n_spec_nets": 3,
+      "pins": [
+       "J11.3",
+       "R34.2",
+       "U5.6",
+       "U6.52"
+      ]
+     },
+     {
+      "kicad_net": "/RP2040/QSPI_SD0",
+      "n_spec_nets": 2,
+      "pins": [
+       "J11.4",
+       "R39.2",
+       "U5.5",
+       "U6.53"
+      ]
+     },
+     {
+      "kicad_net": "/RP2040/QSPI_SD1",
+      "n_spec_nets": 2,
+      "pins": [
+       "J11.5",
+       "R40.2",
+       "U5.2",
+       "U6.55"
+      ]
+     }
+    ],
+    "pins_missing": 0,
+    "pins_missing_sample": [],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 0
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 150,
+   "spec": 150,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 108,
+   "spec": 108,
+   "identical": 108,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [],
+ "board_build": {
+  "accepted": false,
+  "seconds": 0.9,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'Fiducial:Fiducial_1mm_Mask2mm'. Tried: <dir>/Fiducial_1mm_Mask2mm.kicad_mod (parsed but has no numbered pads) Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .prett"
+ },
+ "spec_sha256": "b536267b79a4159dfa831b5b3354d13846e060e1596418bcd91b2a481db6d095"
+}

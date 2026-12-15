@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from silkroute.authoring.authoring.board_load_check import with_board_load
+from silkroute.core.board_load_check import with_board_load
 from silkroute.schematic import schematic_edit
 from silkroute.server.mcp_app import (
     _build_pcb,

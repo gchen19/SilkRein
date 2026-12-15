@@ -35,7 +35,8 @@ REPO = Path(__file__).resolve().parents[2]
 _SPECS = REPO / "experiments" / "authoring_ab_1792" / "specs"
 _BGA = Path(__file__).resolve().parent / "datasets" / "bga_2549"
 NOTE = "STACKUP_ORDER_NOTE.txt"
-_REFUSALS = {"below_width_floor", "outside_model_range", "unreachable", "no_geometry"}
+_REFUSALS = {"below_width_floor", "outside_model_range", "unreachable", "no_geometry",
+             "above_practical_width"}
 _fixtures = pytest.mark.skipif(not _stock(),
                                reason="KiCad stock libraries / kicad-cli not installed")
 
@@ -159,8 +160,12 @@ def test_a_50_ohm_target_gets_a_width_or_a_named_refusal_on_every_candidate():
             "fab_stackup": c["name"], "controlled_impedance": True,
             "impedance_solve": "width", "impedance_targets": targets}, validate_fab=False)
         (want,) = solve_impedance_widths(board)["targets"]
-        assert (t["status"], t["width_mm"], t["achieved_z0_ohm"]) == (
-            want["status"], want["width_mm"], want["achieved_z0_ohm"])
+        if t["status"] == "above_practical_width":      # #164: the recommender's own
+            assert want["status"] == "solved"
+            assert t["required_width_mm"] == want["width_mm"] > t["width_ceiling_mm"]
+        else:
+            assert (t["status"], t["width_mm"], t["achieved_z0_ohm"]) == (
+                want["status"], want["width_mm"], want["achieved_z0_ohm"])
         if t["feasible"]:
             assert t["status"] == "solved" and t["width_mm"] >= t["width_floor_mm"]
             assert check["status"] == "met" and f"{t['width_mm']:g} mm" in check["detail"]

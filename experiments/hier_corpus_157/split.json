@@ -1,0 +1,21 @@
+{
+ "issue": 157,
+ "recorded": "2026-12-14, before any spec in corpus/ was built, rendered or scored",
+ "rule": "A project that has a TEST fixture in experiments/sealed_large_1777/manifest.json is TEST here: a whole-project emit of it draws that sealed sheet, so it can never be a DEV build. A project with no sealed TEST fixture is DEV. No randomness: the split follows from the SR-1777 manifest.",
+ "caveat": "TEST is clean at the whole-project level (no whole-project spec of these was ever built). Some single sheets of jetson-agx-thor-baseboard, openair-max, tiny_tapeout and vme-wren are SR-1777 DEV fixtures and were rendered and judged on their own.",
+ "dev": [
+  "complex_hierarchy",
+  "kit-dev-coldfire-xilinx_5213",
+  "multichannel",
+  "pic_programmer"
+ ],
+ "test": [
+  "cm5_minima",
+  "jetson-agx-thor-baseboard",
+  "openair-max",
+  "royalblue54L_feather",
+  "tiny_tapeout",
+  "video",
+  "vme-wren"
+ ]
+}

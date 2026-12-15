@@ -214,6 +214,8 @@ def plan_test_points(
 
     The inserted pads carry their net but no copper to it — that is what a
     pre-route test point is; re-run the autorouter so the ratsnest stubs close.
+    With ``out_pcb``, ``board_load`` is KiCad's load of the written board; a
+    refused one is ``ok: False`` (#107).
     """
     try:
         if out_pcb is None:
@@ -483,7 +485,7 @@ def panelize_board(pcb: str, out_pcb: str, panel: dict,
     ``board_load`` is KiCad's answer to loading the panel that was written; a
     panel KiCad refuses is ``ok: False`` with a ``reason`` (SR-3518).
     """
-    from silkroute.authoring.authoring.board_load_check import with_board_load
+    from silkroute.core.board_load_check import with_board_load
     from silkroute.fab.authoring.panelize import panelize as _panelize
     try:
         return with_board_load(_panelize(pcb, out_pcb, panel, fab_profile=fab_profile), out_pcb)
