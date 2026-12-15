@@ -54,6 +54,7 @@ from silkroute.analysis.analysis.impedance import (
 from silkroute.core import sexpr
 from silkroute.core.analysis.mask_material import mask_warning_keys, mask_warning_messages
 from silkroute.core.authoring.impedance_width import dru_layer_clause
+from silkroute.core.board_load_check import with_board_load
 from silkroute.core.unrun_check import check_error_warnings, mark
 
 #: The common TDR coupon line length (IPC-2221 type-Z coupons run 150 mm / 6 in).
@@ -796,7 +797,8 @@ def emit_impedance_coupons(
             **ver,
         })
     all_ok = all(bool(r["within_tolerance"]) for r in rows if r["target_declared"])
-    return {
+    # #107: KiCad's own answer to loading the coupon it is handed back.
+    return with_board_load({
         "ok": True,
         "pcb": str(source),
         "coupon_pcb": str(out),
@@ -821,7 +823,7 @@ def emit_impedance_coupons(
                   "reason": "standalone coupon; to put the same coupon on a panel rail "
                             "pass panelize_board(panel={…, 'coupons': {…}})"},
         "warnings": warns,
-    }
+    }, out)
 
 
 __all__ = ["DEFAULT_DRILL_MM", "DEFAULT_LENGTH_MM", "DEFAULT_PAD_MM", "DEFAULT_PROBE_PITCH_MM",

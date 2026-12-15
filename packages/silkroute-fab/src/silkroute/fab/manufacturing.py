@@ -321,6 +321,7 @@ def _export_panel(
     of ``panelize`` and is recorded as an export error rather than sinking the
     rest of the bundle: the single-board artifacts are still worth having.
     """
+    from silkroute.core.board_load_check import with_board_load
     from silkroute.fab.authoring.panelize import panelize
 
     panel_dir = out / "panel"
@@ -331,6 +332,11 @@ def _export_panel(
     except (TypeError, ValueError, FileNotFoundError) as exc:
         pkg.errors.append(f"panelize: {exc}")
         return
+    # #107: KiCad's own answer to loading the panel, as panelize_board gives it.
+    with_board_load(pkg.panel, panel_pcb)
+    load = pkg.panel["board_load"]
+    if load.get("checked") and not load["ok"]:
+        pkg.errors.append(f"panel: KiCad cannot load {panel_pcb.name} ({load['message']})")
     pkg.warnings.extend(f"panel: {w}" for w in pkg.panel.get("warnings", ()))
     _record(pkg, panel_pcb, "panel")
 
