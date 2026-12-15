@@ -135,6 +135,16 @@ Options, from least to most change:
   (sensor_node 4 → 11). SR-1797 measured it worse on 17 of 21 sheets, which is why
   `"one"` replaced it.
 
+## The sheets
+
+`"one"` on the left, `"follow"` on the right (`design/internal_net_flags_159/`).
+
+| | `"one"` (default) | `"follow"` |
+|---|---|---|
+| sensor_node `power` | ![](internal_net_flags_159/sensor_node_power_one.png) | ![](internal_net_flags_159/sensor_node_power_follow.png) |
+| sensor_node `mcu` | ![](internal_net_flags_159/sensor_node_mcu_one.png) | ![](internal_net_flags_159/sensor_node_mcu_follow.png) |
+| rp2040_flash_gpio `gpio_headers` | ![](internal_net_flags_159/rp2040_gpio_headers_one.png) | ![](internal_net_flags_159/rp2040_gpio_headers_follow.png) |
+
 ## Blind judge: `"one"` (base) against `"follow"` (head)
 
 The `judge-schematic` per-PR protocol on the sub-sheets of the seven builds above whose
