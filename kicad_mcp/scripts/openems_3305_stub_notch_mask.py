@@ -69,7 +69,7 @@ def main() -> None:
     ap.add_argument("--only", action="append",
                     choices=("bare", "bare_under_mask", "masked"))
     ap.add_argument("--gate-rig", action="store_true",
-                    help="the gate's own air box (since #103 the default, 6 mm)")
+                    help="the gate's own air box (now the default, 6 mm)")
     args = ap.parse_args()
     from silkroute.authoring.authoring.distributed_elements import (
         emit_microstrip_board,

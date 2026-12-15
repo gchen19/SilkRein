@@ -76,6 +76,8 @@ def absorber_refusal(report: dict) -> dict | None:
         f"{'below' if face.endswith('_lo') else 'above'} the board: "
         f"{report['cells']}-cell absorber {f['depth_mm']:g} mm deep in "
         f"{f['air_mm']:g} mm of air" for face, f in sorted(bad.items()))
+    # #103: on the stub-notch fixture the old 2 / 0.5 mm box put the PML over
+    # the laminate, and the run was still ringing at -27 dB after 30k steps.
     return {
         "ok": False,
         "refused": "absorber_exceeds_air",
@@ -83,8 +85,8 @@ def absorber_refusal(report: dict) -> dict | None:
             f"the {report['boundary']} absorber is deeper than the air it is "
             f"given ({where}), so it lies over the board's own copper and "
             "laminate and absorbs the guided field it is meant to leave alone "
-            "(#103: on the stub-notch fixture such a run never decayed and "
-            "read the notch 6.4 points off). Give it more air: "
-            "z_air_above_mm / z_air_below_mm at least the depth shown"),
+            "(on a stub-notch test board such a run never decayed). Give it "
+            "more air: z_air_above_mm / z_air_below_mm at least the depth "
+            "shown"),
         "absorber": report,
     }
