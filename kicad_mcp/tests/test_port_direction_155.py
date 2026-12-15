@@ -23,6 +23,7 @@ that the directions are right; the shape assertions do that.
 from __future__ import annotations
 
 import copy
+import json
 import re
 import shutil
 from pathlib import Path
@@ -276,3 +277,51 @@ def test_a_global_net_with_no_direction_stays_bidirectional(tmp_path):
         assert re.findall(r'\(global_label "LINK"\n\t\t\(shape (\w+)\)', text) == [
             "bidirectional"], sub["name"]
         assert sub["pins"] == [] and sub["pin_sources"] == {}
+
+
+# --- rule 4 on a committed spec -------------------------------------------------
+
+_FIXTURE = Path(__file__).parent / "data" / "port_direction_155" / "pin_type_ports.spec.json"
+
+
+def _shapes(res: dict, net: str) -> dict:
+    """``{sheet: (hierarchical-label shapes in the sub-sheet, root pin shapes)}``,
+    read from the emitted files; every label and every pin, not a set."""
+    root = Path(res["files"]["sch"]).read_text()
+    label = re.compile(rf'\(hierarchical_label "{net}"\s+\(shape (\w+)\)')
+    out = {}
+    for sub in res["sub_sheets"]:
+        block = root[root.index(f'"Sheetname" "{sub["name"]}"'):]
+        block = block[:block.index("(instances")]
+        out[sub["name"]] = (label.findall(Path(sub["path"]).read_text()),
+                            re.findall(rf'\(pin "{net}" (\w+)', block))
+    return out
+
+
+@_needs_cli
+def test_committed_spec_draws_ports_from_pin_types(tmp_path):
+    """Rule 4 on a spec in git: CLK is hierarchical, has no ``direction`` and no
+    ``driver``; ``driver`` holds its one output pin (U1/4), ``fanout`` two input
+    pins (U2/2, U3/2). KiCad's ERC does not check a port's direction, so the
+    shapes are read off the files."""
+    spec = json.loads(_FIXTURE.read_text())
+    clk = next(n for n in spec["nets"] if n["name"] == "CLK")
+    assert clk.get("net_style") == "hierarchical", "control: the fixture's net is hierarchical"
+    assert "direction" not in clk and "driver" not in clk, "control: only pin types decide"
+
+    res = build_project(spec, tmp_path, project_name="pin_type_ports", preserve_edits=False)
+    assert res["ok"] and res["netlist_partition"]["ok"] is True
+
+    shapes = _shapes(res, "CLK")
+    assert set(shapes) == {"driver", "fanout"}
+    labels, pins = shapes["driver"]
+    assert labels and set(labels) == {"output"} and pins == ["output"]
+    labels, pins = shapes["fanout"]
+    assert labels and set(labels) == {"input"} and pins == ["input"]
+
+    by_name = {s["name"]: s for s in res["sub_sheets"]}
+    assert by_name["driver"]["pins"] == [("CLK", "output")]
+    assert by_name["fanout"]["pins"] == [("CLK", "input")]
+    assert by_name["driver"]["pin_sources"] == {"CLK": "pin_types"}
+    assert by_name["fanout"]["pin_sources"] == {"CLK": "pin_types"}
+    assert _erc(res, tmp_path) == []
