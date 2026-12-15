@@ -49,6 +49,7 @@ import pytest
 
 from kicad_mcp.authoring.sch_gd import registry as reg
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
+from tests import _withheld_data
 from tests.util.rebind import rebind_everywhere
 
 # --- the predicate ----------------------------------------------------------
@@ -476,6 +477,9 @@ def test_no_recorded_combo_leaves_a_cleaner_candidate_on_the_table(fx):
     from kicad_mcp.authoring.sch_gd.verification.invariants import load_spec
 
     spec = load_spec(fx)
+    # tps61235 cites a vendor symbol the public repository leaves out (SR-3571):
+    # its emit fails and scores None, which would read as a harness error.
+    _withheld_data.require_spec(spec)
     recorded = json.loads((gh.GOLDEN_DIR / f"{fx}.combo.json").read_text())["combo"]
     got = reg._final_frame_lethal_kinds(spec, recorded)
     base = reg._final_frame_lethal_kinds(spec, {})

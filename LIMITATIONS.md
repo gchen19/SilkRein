@@ -3987,6 +3987,8 @@ flow depends on them, neither is a gate.
   solved under the mask notches 1.8 % ABOVE the bare pair — the solve corrects
   for the closed-form shift and the rig shows 57 % of it. That residual is
   what a masked design reads high on these rigs; it is not a gate window.
+  A masked bandpass field-solved on such a rig sits inside it (63 %, #108;
+  the bandpass entry below).
   On an IFA (`openems_3305_ifa_mask.py`: FR4 4.4, 0.8 mm, an 18 mm arm, not
   tuned) the coat lowers the resonance 1.50 % on the tuner's own mesh (2.9449
   -> 2.9008 GHz), 1.74 % on the gate's mesh (2.9547 -> 2.9032 GHz), and the
@@ -4067,7 +4069,7 @@ flow depends on them, neither is a gate.
   0.127 mm. With no declared mask and no `fab_profile` that publishes a coat,
   every section is bare copper, as before.
 - **A bandpass's coupled sections are solved under a declared solder mask, and
-  no masked bandpass is field-solved (SR-3497).** Where the stackup declares a
+  no masked bandpass is gated; one is field-solved as a report (SR-3497, #108).** Where the stackup declares a
   mask, or the request's `fab_profile` publishes one (SR-3500), and it is inside
   the mask model's range, each section's width and gap are the ones that give
   Z0e / Z0o on the MASKED mode impedances (`line_models.solve_microstrip_pair(mask=)`:
@@ -4094,7 +4096,20 @@ flow depends on them, neither is a gate.
   whole filter of that 2-layer / 4-layer matrix changed between drawn and
   refused. *Not done / blind spots:* (1) no masked bandpass is FDTD-gated —
   the committed fixture declares no mask and no `fab_profile`, so its board,
-  its record and its gate are byte-identical; (2) the dispersion law of the
+  its record and its gate are byte-identical. One was field-solved as a
+  report (#108, `kicad_mcp/scripts/openems_108_masked_bandpass_ab.py`, the
+  SR-3157 rig: MUR, λ/50, the coat one 0.035 mm effective-medium cell per
+  face, 6 mm of air under the board and 15.3 mm over it). Centre error: the
+  bare board -2.54 %, the bare-solved copper under the coat ("A") -3.05 %,
+  the copper solved under the coat ("B") -2.15 %; 3 dB fractional bandwidth
+  0.1186 / 0.1192 / 0.1184. Every run decayed (no rising tail) and reads
+  within 0.03 point of a first run on a 3.06 mm-below box. A -> B moves +0.90
+  point, as the dispersive model predicts (+0.90); bare -> A moves -0.51
+  against the model's -0.80 — 63 %, inside the 57-66 % a one-foil-cell rig
+  sees (SR-3305 entry). So B reads 0.39 point above the bare board where the
+  model expects +0.10: accepted as that rig's foil-cell limit, not a gate
+  window. |S11| reads up to +0.06 dB below 1.25 GHz on the bare board too: a
+  property of the rig, not of the mask; (2) the dispersion law of the
   `verification` block (SR-3393) is fitted to a line with no mask and is applied
   to the masked static permittivities as it is to a thick strip's
   (`dispersion.not_modelled` names the mask); (3) the masked mode

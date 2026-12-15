@@ -78,6 +78,7 @@ from silkroute.core.authoring.board_spec import (
     resolve_test_profile,
 )
 from silkroute.core.authoring.sch.net_roles import is_ground_net, is_power_net
+from silkroute.core.board_load_check import with_board_load
 from silkroute.core.drc import carry_project
 from silkroute.core.pad_rect import file_pad_rect, pad_shape_offset
 
@@ -994,7 +995,8 @@ def insert_test_points(
          "ratsnest picks them up and the router closes them; re-run the "
          "autorouter (or route the stubs) before ordering"),
     ]
-    return out
+    # #107: KiCad's own answer to loading the board it is handed back.
+    return with_board_load(out, dst)
 
 
 __all__ = [
