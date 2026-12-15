@@ -62,6 +62,8 @@ class _RecipePlan:
     #: board tail can fall back to per-cap return vias when the stitch grid has
     #: a single GND pour to work with (``return_vias=None``, the default).
     gnd_stitch_bounds: object = None
+    #: #163 — the ground-pour decision (``ground_pour_default``), for the board tail.
+    ground_pour: object = None
     report: dict = field(default_factory=dict)
     objective_warnings: list = field(default_factory=list)
 

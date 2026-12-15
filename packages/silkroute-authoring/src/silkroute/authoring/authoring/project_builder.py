@@ -19,6 +19,8 @@ from silkroute.authoring.authoring.board_verdict_first import (
     board_only_refusal,
     outline_error_first,
 )
+from silkroute.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
+from silkroute.authoring.authoring.ground_pour_default import with_default_pour_spec
 from silkroute.authoring.authoring.project_builder_options import (
     _OPTION_NAMES,
     _BuildOptions,
@@ -121,7 +123,7 @@ def build_project(
     infer_decouples: "bool | None" = None,
     infer_connectors: "bool | None" = None,
     center_on_page: bool = True,
-    generate_pours: bool = False,
+    generate_pours: bool | None = None,
     pour_clearance_mm: float = 0.5,
     pour_thermal: bool = True,
     pour_power_planes: bool = False,
@@ -192,7 +194,9 @@ def build_project(
     lever_budget_warnings = multi_unit_warnings + lever_budget_warnings
     opts, circuit, iso_topology, iso_ruleset = _parse_and_gate(opts, spec)
     lever_budget_warnings = lever_budget_warnings + _sheet_only_gate_warnings(opts, circuit)
+    opts, pour_decision = resolve_ground_pour(opts, circuit, iso_topology)   # #163
     opts, recipes = _compile_layout_recipes(opts, circuit)
+    recipes = with_default_pour_spec(opts, recipes, pour_decision)
     rules = _project_rules(opts, out_dir, circuit, iso_ruleset, recipes.width_overrides)
     split_mode = check_auto_split(opts.auto_split)
     # SR-2460: the author's own partition, read before the planner rewrites it.

@@ -65,7 +65,7 @@ def board_pcb_kwargs(opts, recipes, no_connect) -> dict:
         "refine": opts.refine_board,
         "placer": _with_placer_overrides(opts.placer, opts.placer_overrides),
         "infer_decouples": opts.infer_decouples, "infer_connectors": opts.infer_connectors,
-        "center_on_page": opts.center_on_page, "generate_pours": opts.generate_pours,
+        "center_on_page": opts.center_on_page, "generate_pours": bool(opts.generate_pours),
         "pour_clearance_mm": opts.pour_clearance_mm, "pour_thermal": opts.pour_thermal,
         "pour_power_planes": opts.pour_power_planes, "pour_style": opts.pour_style,
         "generate_stitching": opts.generate_stitching,

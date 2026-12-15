@@ -129,6 +129,17 @@ class _BuildOptions:
     Measurement
     behind the ``None`` default: ``design/sch_gd_708_enrollment_2026-08-23.md``.
 
+    ``generate_pours`` (#163) is ``None`` by default: a 2-layer board then gets its
+    ground net poured on B.Cu, a board with more layers gets no pour. ``True`` pours
+    the ground plane(s) on any layer count, ``False`` pours nothing; the spec's
+    ``board.ground_pour`` says the same from inside the spec and loses to the
+    keyword. The result's ``ground_pour`` block reports what the written board
+    carries: ``added``, ``net``, ``layer``, ``source``, ``reason`` and, for a
+    default pour, ``opt_out``. A spec with no ground net, or with isolation domains,
+    is left alone and says so; of several ground nets only the one with the most
+    pads is poured and the rest are named in a warning
+    (:mod:`.ground_pour_default`).
+
     ``pour_clearance_mm`` / ``pour_thermal`` / ``pour_style`` (SR-495) are the
     remaining :func:`~kicad_mcp.authoring.pcb_writer.build_pcb` pour knobs, now
     reachable from the one-call path (they default to ``build_pcb``'s own
@@ -572,7 +583,7 @@ class _BuildOptions:
     infer_decouples: "bool | None" = None
     infer_connectors: "bool | None" = None
     center_on_page: bool = True
-    generate_pours: bool = False
+    generate_pours: bool | None = None
     pour_clearance_mm: float = 0.5
     pour_thermal: bool = True
     pour_power_planes: bool = False

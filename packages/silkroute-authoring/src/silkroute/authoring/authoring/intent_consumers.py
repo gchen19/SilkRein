@@ -57,6 +57,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'BoardSpec.fab_profile': ['mcp', 'other', 'pcb', 'quote', 'stackup'],
     'BoardSpec.fab_stackup': ['quote', 'stackup'],
     'BoardSpec.fiducials': ['other', 'pcb', 'proj', 'stackup'],
+    # #163: read by authoring.ground_pour_default.decide before the board is written.
+    'BoardSpec.ground_pour': ['pcb'],
     'BoardSpec.impedance_solve': ['pcb', 'proj', 'route', 'stackup'],
     'BoardSpec.impedance_targets': ['analysis', 'other', 'pcb', 'route', 'stackup'],
     'BoardSpec.inner_copper_weight_oz': ['quote', 'stackup'],
