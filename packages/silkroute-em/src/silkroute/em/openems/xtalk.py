@@ -178,6 +178,16 @@ SHIPPED_FIT_LOO_MEAN_ABS_REL_ERR = 0.2026
 #: above this floor, so their k is inflated by somewhere between ~1 % (if the
 #: floor adds in power) and ~15 % (if coherently). Points at s/h ≤ 2 are ≥10×
 #: clear.
+#:
+#: Re-measured for issue #85 (2026-12-14), when the fixture's outline moved
+#: 0.5 mm outside its pour, on the old and the new board, same code, the
+#: floor control (w 0.2, s 2.0, h 0.2) twice each: old 0.003711 / 0.003468,
+#: new 0.003468 / 0.003581 (−48.6 to −49.2 dB, reciprocity 1.0–1.8 dB — a
+#: noise reading). The baseline anchor (w = s = h = 0.2) read 0.098969 /
+#: 0.098981 old and 0.100473 / 0.098969 new (recorded: 0.100081). Identical
+#: readings across the two boards; the spread is run to run (openEMS checks
+#: its end criterion on a wall-clock interval, so the stopping timestep moves
+#: with machine load). The constant is inside that ±3.5 % spread and is kept.
 MEASURED_NEXT_FLOOR_LIN = 0.003549
 
 #: How far above :data:`MEASURED_NEXT_FLOOR_LIN` a point must sit to be treated
@@ -191,6 +201,12 @@ NEXT_FLOOR_MIN_RATIO = 10.0
 #: :data:`MEASURED_NEXT_FLOOR_LIN` records both). Grading a stripline point
 #: against the microstrip floor would throw away four decades of real dynamic
 #: range; grading it against none at all is what SR-590 found (below).
+#:
+#: Issue #85 re-measured the floor control (w 0.2, s 2.4, b 0.4) when the board
+#: gained an In2.Cu plane (KiCad loads only an even copper count): −113.4 dB on
+#: the old board, −114.0 dB on the new, both far under this conservative
+#: −91 dB (the SR-590 grid's own control read −103 dB). The anchor (w 0.2,
+#: s 0.2, b 0.4) read 0.040851 on both boards — bit-identical. Kept.
 MEASURED_NEXT_FLOOR_STRIPLINE_LIN = 2.818e-5   # 10 ** (-91 / 20)
 
 #: How far outside the ground pours the board outline is drawn, mm (issue #85,
