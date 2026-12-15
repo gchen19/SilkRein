@@ -1,0 +1,242 @@
+{
+ "issue": 157,
+ "project": "video",
+ "root": "video/video.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "the KiCad project",
+ "licence": "CC BY-SA 4.0 (KiCad LICENSE.README)",
+ "redistributable": true,
+ "split": "test",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "video.kicad_sch",
+   "parts": 5,
+   "file_sha256": "4d3ced775e49f56704b036bf56b9bf90d3d403b29bc9434eca47a8f18bea5ce1"
+  },
+  {
+   "path": "/buspci.sch/",
+   "depth": 1,
+   "file": "bus_pci.kicad_sch",
+   "parts": 33,
+   "file_sha256": "0110ee91bd8eb39ba7c4d08703bca193f72337b25928ad2babc86dc3c54d1cde"
+  },
+  {
+   "path": "/graphic/",
+   "depth": 1,
+   "file": "graphic.kicad_sch",
+   "parts": 34,
+   "file_sha256": "c09706718277aefb6d9b1ea49825237d026191e6d91d44c7e75aa0eba682900d"
+  },
+  {
+   "path": "/ESVIDEO-RVB/",
+   "depth": 1,
+   "file": "esvideo.kicad_sch",
+   "parts": 29,
+   "file_sha256": "b736ce2d5a17fa94fcd64c656435031730b3b8524342dd4e1d19a917adbd1d6f"
+  },
+  {
+   "path": "/pal-ntsc.sch/",
+   "depth": 1,
+   "file": "pal-ntsc.kicad_sch",
+   "parts": 36,
+   "file_sha256": "970c766b745d299ca0b47b05a51baf628bf114a6bfe007736beb7ccd0548fd09"
+  },
+  {
+   "path": "/RAMS/",
+   "depth": 1,
+   "file": "rams.kicad_sch",
+   "parts": 8,
+   "file_sha256": "40a46f70b6731962a4afa5858b54d3bbf55ac3e4b1a95c7c905b698ae99eb0e3"
+  },
+  {
+   "path": "/muxdata/",
+   "depth": 1,
+   "file": "muxdata.kicad_sch",
+   "parts": 5,
+   "file_sha256": "9b757497857c061632fd09cc3d0a236843c1c164f0b864a78b22c88c1fd96a58"
+  },
+  {
+   "path": "/modul/",
+   "depth": 1,
+   "file": "modul.kicad_sch",
+   "parts": 39,
+   "file_sha256": "59f6d8152af769371bd35a08dc11c1bdf9c3b4e56ab079f389a0584d1a4574c7"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": true,
+    "kicad": 189,
+    "spec": 189,
+    "missing_in_spec": 0,
+    "missing_sample": [],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 0,
+    "duplicate_sample": []
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 371,
+    "spec": 190,
+    "identical": 108,
+    "spec_shorts": 5,
+    "shorts_sample": [
+     {
+      "spec_net": "GND",
+      "n_kicad_nets": 5,
+      "kicad_nets": [
+       "/C_OUT",
+       "/GREEN_OUT",
+       "/RED_OUT",
+       "/Y_OUT",
+       "GND"
+      ]
+     },
+     {
+      "spec_net": "VCC",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "+5V",
+       "/pal-ntsc.sch/C-VIDEO"
+      ]
+     },
+     {
+      "spec_net": "BLUE",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/BLUE_OUT",
+       "/RED_OUT"
+      ]
+     },
+     {
+      "spec_net": "Net-(D3-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "+5V",
+       "/pal-ntsc.sch/C-VIDEO"
+      ]
+     },
+     {
+      "spec_net": "RED",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/BLUE_OUT",
+       "/RED_OUT"
+      ]
+     }
+    ],
+    "spec_opens": 263,
+    "opens_sample": [
+     {
+      "kicad_net": "+5V",
+      "n_spec_nets": 8,
+      "pins": [
+       "BUS1.A10",
+       "BUS1.A16",
+       "BUS1.A5",
+       "BUS1.A59",
+       "BUS1.A61",
+       "BUS1.A62"
+      ]
+     },
+     {
+      "kicad_net": "//PCRD",
+      "n_spec_nets": 2,
+      "pins": [
+       "RR3.7",
+       "U11.72",
+       "U23.46",
+       "U24.133"
+      ]
+     },
+     {
+      "kicad_net": "//PCWR",
+      "n_spec_nets": 2,
+      "pins": [
+       "RR3.5",
+       "U11.74",
+       "U23.47",
+       "U24.132"
+      ]
+     },
+     {
+      "kicad_net": "/ADR2",
+      "n_spec_nets": 3,
+      "pins": [
+       "U11.68",
+       "U23.48",
+       "U24.137"
+      ]
+     },
+     {
+      "kicad_net": "/ADR3",
+      "n_spec_nets": 3,
+      "pins": [
+       "U11.67",
+       "U23.44",
+       "U24.138"
+      ]
+     },
+     {
+      "kicad_net": "/ADR4",
+      "n_spec_nets": 3,
+      "pins": [
+       "U11.66",
+       "U23.43",
+       "U24.139"
+      ]
+     }
+    ],
+    "pins_missing": 0,
+    "pins_missing_sample": [],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 0
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 189,
+   "spec": 189,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 371,
+   "spec": 371,
+   "identical": 371,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [],
+ "board_build": {
+  "accepted": false,
+  "seconds": 1.0,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset14.56mm_Housed_MountingHolesOffset15.98mm'. Tried: <dir>/DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset14.56mm_Housed_MountingHolesOffset15.98mm.kicad_mod Check the L"
+ },
+ "spec_sha256": "4c421b5f2d4d4395a974328d668e4ba9f347e1281a0da53ba41ee0ee18027732"
+}
