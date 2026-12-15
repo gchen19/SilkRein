@@ -1775,7 +1775,7 @@
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "VCC"
-			(at 188.9760 101.7165 0)
+			(at 188.9760 101.4665 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(pin "1" (uuid "<UUID>"))

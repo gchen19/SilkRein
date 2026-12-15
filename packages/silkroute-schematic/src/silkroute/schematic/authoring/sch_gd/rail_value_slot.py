@@ -85,7 +85,9 @@ def _frame(net: str, rot: int, lib: str) -> tuple[_XY, _XY]:
 def slot_candidates(net: str, sym: _XY, rot: int, lib: str) -> list[list[_XY]]:
     """Text centres in preference TIERS: above the tip (SR-2310's slot); above the
     tip but slid to one side, so the name still caps its arrow while leaving
-    room on the other; beside the arrowhead on either side."""
+    room on the other; slid one :data:`CLEAR_MM` further (#100: on KiCad 10.0.9
+    a pin number sits 0.1 mm closer than the slid slot allows); beside the
+    arrowhead on either side."""
     (ex, ey), (nx, ny) = _frame(net, rot, lib)
     ax, ay = power_value_text_anchor(net, sym, rot, lib_id=lib)
     x0, y0, x1, y1 = value_ink(net, (0.0, 0.0), rot)
@@ -95,6 +97,8 @@ def slot_candidates(net: str, sym: _XY, rot: int, lib: str) -> list[list[_XY]]:
     return [
         [(ax, ay)],
         [(ax + nx * s * slide, ay + ny * s * slide) for s in (1.0, -1.0)],
+        [(ax + nx * s * (slide + CLEAR_MM), ay + ny * s * (slide + CLEAR_MM))
+         for s in (1.0, -1.0)],
         [(sym[0] + ex * _SIDE_ALONG + nx * s * lat, sym[1] + ey * _SIDE_ALONG + ny * s * lat)
          for s in (1.0, -1.0)],
     ]
@@ -206,6 +210,10 @@ def part_field_ink(lines: Iterable[str]) -> list[_BBox]:
 #: Measured on the SVG oracle (flasher_astable, debug_header_updi3): 0.89 mm on
 #: every pin. Per character the drawn span is ~1.31 mm, the band 1.27 mm.
 _PIN_NUM_OFFSET, _PIN_NUM_CHAR, _PIN_NUM_H = 0.89, 1.31, 1.27
+#: KiCad 10.0.9 draws every pin number 0.1016 mm (4 mil) further out than that
+#: (0.991 mm; 10.0.0 and 10.0.4 at 0.889, #100). The box spans both, so a name
+#: placed here clears the number whichever KiCad draws the sheet.
+_PIN_NUM_DRIFT = 0.1016
 
 
 def numbers_hidden_libs(lines: Iterable[str]) -> set[str]:
@@ -254,10 +262,12 @@ def pin_number_ink(parts: dict, catalog, hidden: set[str]) -> list[_BBox]:
             half = len(str(pad)) * _PIN_NUM_CHAR / 2.0
             if abs(ty - ry) < 1e-6:             # horizontal pin: number above it
                 cy = my - _PIN_NUM_OFFSET
-                out.append((mx - half, cy - _PIN_NUM_H / 2, mx + half, cy + _PIN_NUM_H / 2))
+                out.append((mx - half, cy - _PIN_NUM_H / 2 - _PIN_NUM_DRIFT,
+                            mx + half, cy + _PIN_NUM_H / 2))
             else:                               # vertical pin: number to its left
                 cx = mx - _PIN_NUM_OFFSET
-                out.append((cx - _PIN_NUM_H / 2, my - half, cx + _PIN_NUM_H / 2, my + half))
+                out.append((cx - _PIN_NUM_H / 2 - _PIN_NUM_DRIFT, my - half,
+                            cx + _PIN_NUM_H / 2, my + half))
     return out
 
 

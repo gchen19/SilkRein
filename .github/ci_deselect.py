@@ -1788,30 +1788,11 @@ def _missing_golden_fixtures() -> list[str]:
 # ubuntu:24.04 + PPA container and pass on the 10.0.0 box. Emitted only when
 # kicad-cli reports a version other than KICAD_PINNED, so the pinned gate still
 # runs them. Each one is a real finding against current KiCad; remove its entry
-# when it is fixed.
+# when it is fixed. Empty since #100: every id was fixed and re-measured on
+# 10.0.0, 10.0.4 (official AppImage) and 10.0.9. Keep the mechanism for the
+# next release.
 KICAD_PINNED = "10.0.0"
-KICAD_DRIFT_DESELECT: dict[str, str] = {
-    "tests/test_antenna_keepout_stale_fill_3224.py::test_asset_tag_saved_board_is_drc_clean_without_a_refill":
-        "keep-out zone blocks the exempt net (items_not_allowed)",
-    "tests/test_corpus_reference_drc.py::test_reference_board_matches_its_declared_drc_state[lt8640s/good_placement]":
-        "keep-out zone blocks the exempt net (items_not_allowed)",
-    "tests/test_golden_harness.py::test_emit_golden_fast[tl431_shunt_ref]":
-        "stock kicad-symbols TL431DBZ gained a polyline",
-    "tests/test_golden_harness.py::test_selection_golden_slow[tl431_shunt_ref]":
-        "stock kicad-symbols TL431DBZ gained a polyline",
-    "tests/test_mask_openings_3150.py::test_the_openings_are_the_apertures_of_kicads_own_mask_gerber":
-        "KiCad's mask gerber apertures differ",
-    "tests/test_openems_3396_counterpoise_inset.py::test_the_emitted_board_is_drc_clean_stored_and_refilled[bare]":
-        "keep-out zone blocks the exempt net (items_not_allowed)",
-    "tests/test_openems_3396_counterpoise_inset.py::test_the_emitted_board_is_drc_clean_stored_and_refilled[lumped_match]":
-        "keep-out zone blocks the exempt net (items_not_allowed)",
-    "tests/test_openems_3396_counterpoise_inset.py::test_the_pre_fix_emission_is_the_control":
-        "keep-out zone blocks the exempt net (items_not_allowed)",
-    "tests/test_rail_value_slot_2387.py::test_no_rail_name_touches_other_text_or_a_no_connect[flasher_astable]":
-        "sch export svg text extents",
-    "tests/test_rename_power_net_2659.py::test_custom_rail_and_ground_round_trip":
-        "netlist pin count 60 vs 61",
-}
+KICAD_DRIFT_DESELECT: dict[str, str] = {}
 
 
 def kicad_cli_version() -> str | None:

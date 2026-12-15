@@ -14,7 +14,9 @@ gerber, see ``tests/test_mask_openings_3150.py``):
   inside a footprint — with their stroke width and their fill;
 * a pad that lists the mask layer, grown by its ``solder_mask_margin`` (pad,
   else footprint, else the board's ``pad_to_mask_clearance``; KiCad applies no
-  margin to a pad with no copper layer);
+  margin to a pad with no copper layer). A roundrect's grown corner depends on
+  the KiCad that plots it (#100): the reader takes the installed kicad-cli's
+  ``PLOT_RULES`` row unless it is handed one;
 * a track that lists the mask layer itself (``(layers "F.Cu" "F.Mask")``, with
   its ``solder_mask_margin``) — KiCad 9's own way to expose a trace;
 * the stored fill of a zone on a mask layer.
@@ -53,6 +55,7 @@ from itertools import pairwise
 
 from .. import sexpr
 from ..arc_geometry import arc_circle
+from ..copper_geometry import PlotRules, installed_plot_rules
 from .pdn_parse import _extract_net_id, _net_tables, _num, _parse_at, _rotate, _Track
 
 #: Geometric tolerance of every length here, mm.
@@ -270,9 +273,11 @@ def _margin_of(node: list) -> float | None:
     return None
 
 
-def _pad_opening(pad: list, world, margin: float, net_id, copper) -> tuple[_Opening, bool]:
+def _pad_opening(pad: list, world, margin: float, net_id, copper, *,
+                 offset_roundrect: bool = True) -> tuple[_Opening, bool]:
     """``(the aperture, approximated?)`` of one pad: its shape grown by
-    ``margin`` the way KiCad plots it (a rectangle grows round corners)."""
+    ``margin`` the way KiCad plots it (a rectangle grows round corners).
+    ``offset_roundrect`` is :attr:`PlotRules.offsets_roundrect_mask` (#100)."""
     shape = sexpr._sym(pad[3]) if len(pad) > 3 else "rect"
     size = sexpr.first(pad, "size")
     sx, sy = (_num(size[1]), _num(size[2])) if size and len(size) >= 3 else (0.0, 0.0)
@@ -289,7 +294,8 @@ def _pad_opening(pad: list, world, margin: float, net_id, copper) -> tuple[_Open
     elif shape == "roundrect":
         ratio = _num(sexpr.value_of(pad, "roundrect_rratio", 0.25))
         gx, gy = sx + 2 * margin, sy + 2 * margin
-        r = max(0.0, ratio * min(gx, gy))
+        r = max(0.0, ratio * min(sx, sy) + margin if offset_roundrect
+                else ratio * min(gx, gy))
         hx, hy = gx / 2.0 - r, gy / 2.0 - r
     else:                                  # rect, and the anchor of the rest
         grow = min(margin, 0.0)            # a negative margin shrinks the box
@@ -377,11 +383,15 @@ def _read_graphics(node: list, prefix: str, place, out: MaskOpenings) -> None:
             out.add(side, _graphic(child, tag[len(prefix):], margin, place))
 
 
-def read_mask_openings(doc: list, name_to_id: dict[str, int] | None = None
-                       ) -> MaskOpenings:
+def read_mask_openings(doc: list, name_to_id: dict[str, int] | None = None,
+                       rules: PlotRules | None = None) -> MaskOpenings:
     """Every mask opening of a parsed ``.kicad_pcb`` (see the module docstring
     for what is read and what is counted in ``not_read``). ``name_to_id`` is
-    the board's net table when the caller already has it."""
+    the board's net table when the caller already has it. ``rules`` is the
+    KiCad whose plot is read (:data:`~silkroute.core.copper_geometry.PLOT_RULES`;
+    default: the installed kicad-cli's row)."""
+    if rules is None:
+        rules = installed_plot_rules()
     out = MaskOpenings()
     if name_to_id is None:
         _, name_to_id = _net_tables(doc)
@@ -389,14 +399,15 @@ def read_mask_openings(doc: list, name_to_id: dict[str, int] | None = None
     board_margin = _num(sexpr.value_of(setup, "pad_to_mask_clearance", 0.0) or 0.0)
 
     _read_graphics(doc, "gr_", lambda p: p, out)
-    _read_footprints(doc, name_to_id, board_margin, out)
+    _read_footprints(doc, name_to_id, board_margin, out,
+                     offset_roundrect=rules.offsets_roundrect_mask)
     _read_tracks(doc, out)
     _read_zones(doc, out)
     return out
 
 
 def _read_footprints(doc: list, name_to_id: dict[str, int], board_margin: float,
-                     out: MaskOpenings) -> None:
+                     out: MaskOpenings, *, offset_roundrect: bool = True) -> None:
     """Footprint graphics on a mask layer, and every pad aperture."""
     for fp in doc:
         if not isinstance(fp, list) or sexpr.tag_of(fp) != "footprint":
@@ -424,7 +435,8 @@ def _read_footprints(doc: list, name_to_id: dict[str, int], board_margin: float,
             px, py, _ = _parse_at(pad)
             opening, approx = _pad_opening(
                 pad, place((px, py)), margin,
-                _extract_net_id(pad, name_to_id) if copper else None, copper)
+                _extract_net_id(pad, name_to_id) if copper else None, copper,
+                offset_roundrect=offset_roundrect)
             if approx:
                 out._count(out.approximated, f"pad_{sexpr._sym(pad[3])}")
             for side in sides:

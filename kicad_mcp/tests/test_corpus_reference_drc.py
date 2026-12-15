@@ -77,12 +77,14 @@ _REFERENCE_DRC: dict[str, dict] = {
         {"errors": {}, "warnings": {}, "unconnected": 33},
     "lt8640/good_placement_wip":
         {"errors": {}, "warnings": {}, "unconnected": 33},
-    # 26 GND stitching vias landing on one layer only + 4 silk pairs; the
+    # 25 (was 26) GND stitching vias landing on one layer only + 4 silk pairs; the
     # only two scaffolds carrying substantial warning counts. Unconnected was
     # 66 / 40 until SR-3435: kicad-cli lists 6 unconnected items on each board
     # twice, byte-identical, and the DRC parse now collapses the repeats.
+    # #100: 25 since the stitch via at (148.5, 107.5) went. It sat inside
+    # switcher_ko_L1 (vias not_allowed): KiCad 10.0.4 on reports it, 10.0.0 did not.
     "lt8640s/good_placement":
-        {"errors": {}, "warnings": {"silk_overlap": 4, "via_dangling": 26},
+        {"errors": {}, "warnings": {"silk_overlap": 4, "via_dangling": 25},
          "unconnected": 60},
     "lt8640s/good_placement_wip":
         {"errors": {}, "warnings": {}, "unconnected": 34},

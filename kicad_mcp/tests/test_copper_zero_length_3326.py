@@ -11,7 +11,7 @@ degenerate IS plotted as the dot — so ``_TRUTH`` below is a table of what KiCa
 plots, and ``test_kicad_gerber_plot_agrees_with_the_truth_table`` re-measures every
 row against a live ``kicad-cli`` plot.
 
-The plot is the installed KiCad's (#132): by 10.0.8 it draws a zero-length stroke as
+The plot is the installed KiCad's (#132): by 10.0.4 it draws a zero-length stroke as
 its pen's dot and a polygon on one line as its pen's stroke, as the DRC does.
 ``_PLOTTED_SINCE`` lists those rows by the first measured KiCad that plots them; the
 reader takes the matching ``PLOT_RULES`` row, and both halves are asserted for every
@@ -155,7 +155,7 @@ _LEFT_OUT = sorted(k for k, v in _TRUTH.items() if v[1])
 #: plots them: ``case`` → (``not_counted`` kind, area). A zero-size rectangle and a
 #: polygon whose points all coincide still plot nothing on 10.0.9.
 _PLOTTED_SINCE: dict[str, dict[str, tuple[str | None, float]]] = {
-    "10.0.8": {
+    "10.0.4": {  # and 10.0.8, measured the same
         "segment_zero_length": (None, _DOT),
         "segment_0.4nm": (None, _DOT),
         "arc_track_start_mid_end_equal": (None, _DOT),
@@ -197,8 +197,9 @@ def test_the_table_has_both_halves_and_every_kind():
 
 def test_plot_rules_follow_the_kicad_version():
     assert plot_rules_for("10.0.0").kicad == "10.0.0"
-    assert plot_rules_for("10.0.7").kicad == "10.0.0"        # not measured: the old row
-    assert plot_rules_for("10.0.8").kicad == "10.0.8"
+    assert plot_rules_for("10.0.3").kicad == "10.0.0"        # not measured: the old row
+    assert plot_rules_for("10.0.4").kicad == "10.0.4"
+    assert plot_rules_for("10.0.8").kicad == "10.0.4"        # measured: plots as 10.0.4
     assert plot_rules_for("10.0.9").kicad == "10.0.9"
     assert plot_rules_for("10.0.12-1.fc43").kicad == "10.0.9"
     assert plot_rules_for("10.99.0-123-gabcdef").kicad == "10.0.9"
@@ -302,7 +303,7 @@ def test_a_left_out_item_is_listed_with_enough_to_find_it(tmp_path):
     # the other warning is for what could not be drawn exactly, which is not this
     assert not any("not every copper item is drawn exactly" in w for w in r["warnings"])
 
-    # 10.0.8 on plots the strokes and the polygon on one line (#132): the rectangle is
+    # 10.0.4 on plots the strokes and the polygon on one line (#132): the rectangle is
     # left out alone, and the rest is counted as KiCad's DRC sees it
     later = read_board_copper(pcb, plot_rules=plot_rules_for("10.0.9"))
     assert later.not_counted == {"copper_rect_zero_size": 1}
@@ -338,7 +339,7 @@ def test_registered_tool_lists_the_left_out_item(tmp_path):
         "copper_balance_report",
         {"pcb": str(_board(tmp_path, _seg(_P))), "zone_fill": "stored",
          "cross_check": False}))
-    if not _installed_rules().drops_zero_length_strokes:     # 10.0.8 on: the dot
+    if not _installed_rules().drops_zero_length_strokes:     # 10.0.4 on: the dot
         assert out["not_counted"] == {} and out["not_plotted"] == []
         assert out["layers"]["F.Cu"]["copper_mm2"] == pytest.approx(_DOT, rel=5e-3)
         return

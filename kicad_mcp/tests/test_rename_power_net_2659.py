@@ -77,6 +77,9 @@ def _err(d: Path, old: str, new: str, nets=None, **kw) -> str:
     return str(ei.value)
 
 
+_NAME_COLLISION = "same_local_global_label"
+
+
 def _one_rename(r: dict, before: str, after: str) -> None:
     assert r["ok"], r.get("error")
     d = r["netlist_delta"]
@@ -84,9 +87,21 @@ def _one_rename(r: dict, before: str, after: str) -> None:
     assert d["nets_added"] == d["nets_removed"] == []
     assert d["components_added"] == d["components_removed"] == []
     e = r["erc_delta"]
-    assert e["after_count"] == e["before_count"] and e["added"] == e["removed"] == []
+    # KiCad 10.0.9 (not 10.0.0 or 10.0.4) also reports a local label that shares a power
+    # net's name anywhere in the project (#100): solar_charger has a dangling
+    # label 'GND'. Renaming GND away resolves that collision and renaming back
+    # recreates it, so it is a real ERC change: set it aside, keep the rest exact.
+    def collision(v: dict) -> bool:
+        return v["type"] == _NAME_COLLISION and any(
+            f"Label '{n}'" in str(i) for i in v["items"] for n in (before, after))
+    added = [v for v in e["added"] if not collision(v)]
+    removed = [v for v in e["removed"] if not collision(v)]
+    assert added == removed == []
+    shift = (len(e["added"]) - len(added)) - (len(e["removed"]) - len(removed))
+    assert e["after_count"] == e["before_count"] + shift
     assert e["errors_after"] == e["errors_before"]
-    assert {t: v for t, v in e["by_type"].items() if v[0] != v[1]} == {}
+    changed = {t: v for t, v in e["by_type"].items() if v[0] != v[1]}
+    assert set(changed) <= {_NAME_COLLISION}, changed
 
 
 # --- pure: refusals and staging (no kicad-cli) ---------------------------------------

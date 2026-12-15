@@ -651,3 +651,23 @@ def test_the_openings_are_the_apertures_of_kicads_own_mask_gerber(tmp_path):
             assert got == pytest.approx(5.0, abs=TOL_MM) and want - got > 1.5
             continue
         assert got == pytest.approx(want, abs=0.15), (track, got, want)
+
+
+def test_a_roundrect_aperture_follows_the_plotting_kicad():
+    """#100: a 2 x 1 roundrect (rratio 0.25) grown by 0.15 mm. KiCad 10.0.0 plots
+    the corner recomputed from the grown size (0.25 * 1.3 = 0.325 mm); 10.0.4 on
+    offsets the pad (0.25 + 0.15 = 0.40 mm). The outer box is 2.3 x 1.3 in both.
+    Measured from each release's own F.Mask aperture (``%ADD…RoundRect``)."""
+    from silkroute.core.copper_geometry import plot_rules_for
+
+    doc = sexpr.loads(
+        '(kicad_pcb (footprint "x:y" (layer "F.Cu") (at 0 0) (solder_mask_margin 0.15)'
+        ' (pad "3" smd roundrect (at 0 0) (size 2 1) (layers "F.Cu" "F.Mask")'
+        ' (roundrect_rratio 0.25))))')
+    for kicad, radius in (("10.0.0", 0.325), ("10.0.4", 0.40), ("10.0.9", 0.40)):
+        (o,) = read_mask_openings(doc, rules=plot_rules_for(kicad)).by_side["F.Mask"]
+        assert o.hw == pytest.approx(radius), kicad
+        xs = [p[0] for p in o.rings[0]]
+        ys = [p[1] for p in o.rings[0]]
+        assert max(xs) + o.hw == pytest.approx(1.15), kicad
+        assert max(ys) + o.hw == pytest.approx(0.65), kicad

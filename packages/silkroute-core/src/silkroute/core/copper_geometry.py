@@ -34,7 +34,7 @@ pad primitive ``gr_line`` / ``gr_poly``, degenerate    drawn       counted
 a 1 nm segment is plotted, one of 0.4 nm is not.
 
 **The plot depends on the KiCad that plots it (#132).** Later 10.0.x releases plot
-some of these items the way their DRC sees them: by 10.0.8 a zero-length stroke is
+some of these items the way their DRC sees them: by 10.0.4 a zero-length stroke is
 the round dot of its pen and a polygon is plotted as written (no simplification, so a
 polygon on one line is its pen's stroke); 10.0.9 also plots an arc whose mid point is
 one of its ends as the straight run. A zero-size rectangle and a polygon whose points
@@ -51,7 +51,9 @@ simplified first, so a spike goes with its pen (SR-3481, :func:`simplified_outli
 """
 from __future__ import annotations
 
+import functools
 import math
+import os
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -240,14 +242,20 @@ class PlotRules:
     #: an arc whose mid point is one of its ends plots as a half circle (or so,
     #: SR-3480); off: as the straight run start → end
     half_circle_arcs: bool
+    #: a roundrect pad's mask aperture is the pad offset by its margin: corner radius
+    #: ``rratio * min(w, h) + margin`` (#100); off: the corner is recomputed from the
+    #: grown size, ``rratio * min(w + 2m, h + 2m)`` — a squarer corner
+    offsets_roundrect_mask: bool = True
 
 
-#: Measured, oldest first. KiCad 10.0.1–10.0.7 were not measured (their packages are
-#: gone from the PPA): :func:`plot_rules_for` reads them with the 10.0.0 row.
+#: Measured, oldest first. The 10.0.4 row was measured on 10.0.4 (official AppImage)
+#: and again on 10.0.8 (PPA), which plots the same. KiCad 10.0.1–10.0.3 and
+#: 10.0.5–10.0.7 were not measured: :func:`plot_rules_for` reads each with the newest
+#: row at or below it.
 PLOT_RULES: tuple[PlotRules, ...] = (
     PlotRules("10.0.0", drops_zero_length_strokes=True, simplifies_polygons=True,
-              half_circle_arcs=True),
-    PlotRules("10.0.8", drops_zero_length_strokes=False, simplifies_polygons=False,
+              half_circle_arcs=True, offsets_roundrect_mask=False),
+    PlotRules("10.0.4", drops_zero_length_strokes=False, simplifies_polygons=False,
               half_circle_arcs=True),
     PlotRules("10.0.9", drops_zero_length_strokes=False, simplifies_polygons=False,
               half_circle_arcs=False),
@@ -268,6 +276,23 @@ def plot_rules_for(kicad_version: str | None) -> PlotRules:
         return PLOT_RULES[0]
     rows = [r for r in PLOT_RULES if _version_key(r.kicad) <= key]
     return rows[-1] if rows else PLOT_RULES[0]
+
+
+@functools.lru_cache(maxsize=8)
+def _installed_version(kicad_bin: str | None, path: str | None) -> str | None:
+    from .cli import KiCadCli
+    from .unrun_check import TOOL_FAILURES
+    try:
+        return KiCadCli().version() or None
+    except TOOL_FAILURES:     # no kicad-cli, or one that will not run: the 10.0.0 row
+        return None
+
+
+def installed_plot_rules() -> PlotRules:
+    """The :data:`PLOT_RULES` row of the installed kicad-cli (``$KICAD_BIN``, else the
+    one on ``PATH``), asked once per process and binary; the 10.0.0 row without one."""
+    return plot_rules_for(_installed_version(os.environ.get("KICAD_BIN"),
+                                             os.environ.get("PATH")))
 
 
 def _in_line(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> bool:
