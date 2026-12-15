@@ -267,9 +267,14 @@ def test_fdtd_reproduces_cavity_modes(expected):
     # n_peaks a couple above n_check: the weakly-coupled (2,0) peak can sit below
     # a spurious in-band peak in |Z|, so keep enough peaks that compare_modes'
     # nearest-match still has the true pole to match (the runner uses the same).
+    # #103: a closed resonator under MUR, meant to ring, kept off the 6 mm
+    # default box so the air box's own spurious modes do not enter the peak
+    # list (on 6/6 mm the (2,0) match fell to a 2.07 GHz air-box peak, 27 %
+    # off). This is the box the gate was recorded on: 2 mm above, 0.5 mm below.
     run = run_cavity_point(BOARD, port_at_mm=port_at, f_max_hz=4e9, n_freq=1001,
                            n_peaks=n_check + 2,
-                           search_lo_hz=1.0e9, search_hi_hz=3.1e9)
+                           search_lo_hz=1.0e9, search_hi_hz=3.1e9,
+                           z_air_above_mm=2.0, z_air_below_mm=0.5)
     assert run["ok"], run.get("error")
     verdict = compare_modes(run["peak_freqs_hz"], modes,
                             within_pct=within, n_check=n_check)
