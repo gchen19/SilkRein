@@ -41,7 +41,10 @@ rail is excluded, and the exclusions are the interesting part:
 * **Test points, fiducials, and mounting pads** are not loads.
 * The rail's own **source pad** is never a sink.
 
-When the board has no sibling schematic to annotate — a bare ``.kicad_pcb``
+The schematic is the same-stem ``.kicad_sch`` beside the board's project; for
+the ``<stem>.routed.kicad_pcb`` that ``autoroute`` writes it is the origin's
+``<stem>.kicad_sch`` (``core.schematic.origin_schematic``), reported as
+``schematic``. When the board has no schematic to annotate — a bare ``.kicad_pcb``
 handed to the analyzer — the fallback is a refdes-prefix rule
 (:data:`LOAD_REF_PREFIXES`: ICs and connectors/headers, which is where power
 actually leaves a rail). It is strictly weaker than the pin annotation, so it
@@ -186,6 +189,35 @@ def _net_graph(pcb_path: Path):
         return graph
 
 
+def _power_tree_gap(pcb_path: Path) -> str:
+    """Why the power tree could not source a rail of this board — naming the
+    file that is actually missing, not every file that might be (#161)."""
+    from silkroute.core.schematic import origin_schematic, schematic_candidates
+
+    from .pdn import _project_companion_path
+    pro = _project_companion_path(pcb_path)
+    if pro is None:
+        return (f"no {pcb_path.with_suffix('.kicad_pro').name} beside the "
+                f"board, so there is no project to read a schematic through")
+    sch = origin_schematic(pro)
+    if sch is None:
+        names = " or ".join(c.name for c in schematic_candidates(pro))
+        return (f"{pro.name} is there but its schematic is not (looked for "
+                f"{names} beside it)")
+    return (f"the netlist of {sch.name} could not be read, or it puts no "
+            f"regulator output / connector / battery pad on the rail")
+
+
+def _schematic_used(pcb_path: Path) -> str | None:
+    """The schematic discovery annotates the board from, or ``None``."""
+    from silkroute.core.schematic import origin_schematic
+
+    from .pdn import _project_companion_path
+    pro = _project_companion_path(pcb_path)
+    sch = origin_schematic(pro) if pro is not None else None
+    return str(sch) if sch is not None else None
+
+
 def _resolve_nets(pattern: str, names: list[str]) -> list[str]:
     """Rubric/caller pattern → actual net names, ``re.search`` semantics.
 
@@ -235,8 +267,7 @@ def _rail_source(
             warnings.append(
                 f"source for {net!r} guessed from the PCB alone as {ref}.{pad} "
                 f"(refdes prefix {prefix!r}) — 12a's power tree could not "
-                f"resolve it (no sibling .kicad_pro/.kicad_sch, or no "
-                f"regulator output / connector / battery pad on the rail). "
+                f"resolve it: {_power_tree_gap(Path(pcb_path))}. "
                 f"Pass source={{ref, pad}} to pin it down."
             )
             return ((ref, pad), "refdes_prefix", warnings)
@@ -613,6 +644,8 @@ def discover_rail_sinks(
         "net_pattern": str, "strategy": str, "distribution": str,
         "matched_nets": [...],          # patterns resolve by re.search
         "board_nets": [...],            # always, so a no-match error is usable
+        "schematic": str | None,        # the sheet the pins were read from;
+                                        # a routed board's is its origin's (#161)
         "rails": [{
            "net": str, "rail_voltage_v": float, "max_drop_pct": float,
            "source": {"ref", "pad", "method"} | None,
@@ -642,6 +675,7 @@ def discover_rail_sinks(
         "ok": True, "net_pattern": net_pattern, "strategy": strategy,
         "distribution": distribution, "matched_nets": [], "board_nets": [],
         "rails": [], "errors": [], "error": None,
+        "schematic": _schematic_used(pcb_path),
     }
     if strategy not in ("consumers", "worst_case_pad"):
         out["ok"] = False
