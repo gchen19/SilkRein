@@ -164,13 +164,15 @@ def test_slot_degrades_and_bridge_recovers():
 
     # Measured, slot / bridged:
     #   2026-07-31 (SR-727, PML_8 at 5 mm of x/y air)     14.513 / 2.388
+    #   2026-12-15, #103's 6 mm z box, 5 mm x/y           10.829 / 2.704
     #   2026-12-15 (#185, x/y air widened to 12.86 mm)   10.841 / 2.704
-    # #185: the PML_8 absorber had been 4.90-5.10 mm deep in 5 mm of x/y
-    # air, over the board's edge. In the widened box all three boards decay
-    # (solid 14 016, slot 26 572, bridged 23 994 steps, -40.0..-40.9 dB);
-    # the budgets below were sized on the old box's tails and are kept.
-    # The 2026-07-31 row is on an older tree too, so not all of the move
-    # is #185's.
+    # The move is the tree's since 2026-07-31, #103's z box among it, not
+    # #185's: on the #103 box all three boards already decay (solid 13 140,
+    # slot 28 908, bridged 23 808 steps) and widening the x/y air (the PML_8
+    # had been 4.90-5.10 mm deep in 5 mm, over the board's edge) moves the
+    # slot by +0.012 dB and the bridged board by nothing (solid 14 016, slot
+    # 26 572, bridged 23 994 steps). The budgets below were sized on the old
+    # box's tails and are kept.
     slot_excess = excess_at_10g(slot)
     bridged_excess = excess_at_10g(bridged)
     # The slot heavily degrades transmission, and the bridge recovers most of it.
