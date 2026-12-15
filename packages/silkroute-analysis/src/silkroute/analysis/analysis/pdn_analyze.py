@@ -312,7 +312,9 @@ def analyze_pdn(
     carries a ``discovery`` block with the full per-pad classification. Because
     this entry point analyzes exactly one rail, a pattern matching more than
     one net is an error naming the matches — batch that through
-    :func:`analyze_all_power_rails`. Passing ``load`` behaves exactly as
+    :func:`analyze_all_power_rails`. A ``net_pattern`` that is a net's own
+    name is that net alone (``VOUT`` beside ``VOUT_FB`` is not ambiguous)
+    unless ``pattern_mode="regex"`` is passed. Passing ``load`` behaves exactly as
     before, byte for byte.
     """
     if discover is not None:
