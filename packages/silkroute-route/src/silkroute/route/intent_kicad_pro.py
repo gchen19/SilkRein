@@ -9,10 +9,16 @@ classes there:
 
 * **net class** → a ``net_settings.classes`` entry with the fields the intent
   sets (``track_width``, ``clearance``, ``via_diameter``, ``via_drill``) and a
-  ``netclass_patterns`` entry per net and per pattern. A field the intent
-  leaves unset is not written, so KiCad's class composition takes it from the
-  net's other classes. Intent classes take KiCad precedence over the board's
-  own (``priority`` 0..k-1; the board's non-Default classes move down by k).
+  ``netclass_patterns`` entry per net and per pattern. The entry is
+  **complete**: a field the intent leaves unset is copied from the class the
+  board already gives those nets (an exact pattern shared by all of them), else
+  from Default. A board's exact pattern that puts an intent net in another class
+  is removed (``applied.replaced_patterns``). KiCad 10 measured on a converted
+  board that names every net under Default: a partial entry, or a net matching
+  both Default and the intent class, resolves to Default's width. Intent classes
+  take KiCad precedence over the board's own (``priority`` 0..k-1; the board's
+  non-Default classes move down by k). A board's *wildcard* pattern that also
+  matches an intent net is left in place.
 * **diff pair** → a class ``dp_<name>`` with ``diff_pair_width`` /
   ``diff_pair_gap`` (and ``track_width`` = the pair width) for its two nets.
 
@@ -33,9 +39,8 @@ DEFAULT_PRIORITY = 2147483647
 # Fields of a KiCad class an intent writes, by intent attribute.
 _CLASS_FIELDS = (("track_width_mm", "track_width"), ("clearance_mm", "clearance"),
                  ("via_diameter_mm", "via_diameter"), ("via_drill_mm", "via_drill"))
-# Non-routing fields copied from Default so a new class is complete.
-_COSMETIC = ("microvia_diameter", "microvia_drill", "wire_width", "bus_width",
-             "line_style", "pcb_color", "schematic_color")
+# Fields not to copy from a base class into a new intent class.
+_NOT_COPIED = ("name", "priority")
 
 # What each engine does NOT take from a .kicad_pro that the intent wrote there.
 READER_DIFF_PAIRS = {
@@ -122,13 +127,16 @@ def compile_intent_kicad_pro(intent: RoutingIntent, pro: dict, *,
     for c in classes:
         if c.get("name") != "Default" and c.get("name") not in names:
             c["priority"] = int(c.get("priority") or 0) + shift
-    applied: dict = {"classes": {}, "patterns": []}
+    applied: dict = {"classes": {}, "patterns": [], "replaced_patterns": []}
     for prio, (name, vals, members) in enumerate(planned):
         entry = next((c for c in classes if c.get("name") == name), None)
         if entry is None:
-            entry = {"name": name, **{k: default[k] for k in _COSMETIC if k in default}}
+            base = _base_class(classes, patterns, members, default)
+            entry = {"name": name, **{k: v for k, v in copy.deepcopy(base).items()
+                                      if k not in _NOT_COPIED}}
             classes.append(entry)
         entry.update(vals)
+        patterns = _drop_exact_patterns(patterns, members, name, applied)
         if name != "Default":
             entry["priority"] = prio
         applied["classes"][name] = dict(vals)
@@ -139,6 +147,33 @@ def compile_intent_kicad_pro(intent: RoutingIntent, pro: dict, *,
             applied["patterns"].append(row)
     ns["netclass_patterns"] = patterns
     return KiCadProIntent(new, applied), out
+
+
+def _base_class(classes: list[dict], patterns: list[dict], members: list[str],
+                default: dict) -> dict:
+    """The class to fill a new intent class's unset fields from: the board class
+    every member is already assigned to by an exact pattern, else Default."""
+    owners = {row.get("netclass") for m in members for row in patterns
+              if row.get("pattern") == m}
+    if len(owners) == 1:
+        (owner,) = owners
+        found = next((c for c in classes if c.get("name") == owner), None)
+        if found is not None and all(any(row.get("pattern") == m for row in patterns)
+                                     for m in members):
+            return found
+    return default
+
+
+def _drop_exact_patterns(patterns: list[dict], members: list[str], name: str,
+                         applied: dict) -> list[dict]:
+    """Remove a board pattern that names a member exactly but another class."""
+    kept = []
+    for row in patterns:
+        if row.get("pattern") in members and row.get("netclass") != name:
+            applied["replaced_patterns"].append(dict(row))
+        else:
+            kept.append(row)
+    return kept
 
 
 def read_intent_kicad_pro(pro: dict, names: list[str]) -> dict:

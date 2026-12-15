@@ -229,13 +229,17 @@ def test_kicad_pro_round_trip():
     back = read_intent_kicad_pro(compiled.pro, ["pwr", "sig", "dp_led", "Power"])
     assert back["classes"]["pwr"] == {"track_width": 0.5, "clearance": 0.2,
                                       "via_diameter": 0.8, "via_drill": 0.4}
-    assert back["classes"]["sig"] == {"clearance": 0.25}    # unset fields not written
+    # unset fields are filled from the base class (Default here), never left out
+    assert back["classes"]["sig"] == {"clearance": 0.25, "track_width": 0.2,
+                                      "via_diameter": 0.6, "via_drill": 0.3}
     assert back["classes"]["dp_led"] == {"track_width": 0.3, "diff_pair_width": 0.3,
-                                         "diff_pair_gap": 0.15}
+                                         "diff_pair_gap": 0.15, "clearance": 0.15,
+                                         "via_diameter": 0.6, "via_drill": 0.3}
     assert back["members"]["pwr"] == ["VBUS", "3V3"]
     assert back["members"]["sig"] == ["V*D"]
     assert back["members"]["dp_led"] == ["GP", "LEDK"]
-    assert back["members"]["Power"] == ["VBUS"]             # the board's own kept
+    assert "Power" not in back["members"]                   # exact VBUS→Power replaced
+    assert compiled.applied["replaced_patterns"] == [{"pattern": "VBUS", "netclass": "Power"}]
     prio = {c["name"]: c["priority"] for c in compiled.pro["net_settings"]["classes"]}
     # intent classes outrank the board's own; Default stays last
     assert prio == {"Default": 2147483647, "Power": 3, "pwr": 0, "sig": 1, "dp_led": 2}
@@ -254,6 +258,33 @@ def test_kicad_pro_ignored_depends_on_the_reader(reader, dp_ignored):
     assert bool(dp) is dp_ignored
     if dp:
         assert dp[0]["target"] == f"kicad_pro:{reader}"
+
+
+def test_kicad_pro_beats_a_board_that_names_every_net_under_default():
+    # KiCad 5 boards converted by KiCad 10 assign every net to Default by an
+    # exact pattern. Measured with KiCad 10: a net matching both Default and an
+    # intent class, or a partial intent class, resolves to Default's width.
+    pro = {"net_settings": {
+        "classes": [{"name": "Default", "clearance": 0.254, "track_width": 0.3,
+                     "via_diameter": 0.889, "via_drill": 0.635, "priority": -1}],
+        "netclass_patterns": [{"netclass": "Default", "pattern": "SIG"},
+                              {"netclass": "Default", "pattern": "GND"}]}}
+    it = _intent({"net_classes": [{"name": "wide", "nets": ["SIG"], "track_width_mm": 0.5}]})
+    compiled, _ = compile_intent_kicad_pro(it, pro)
+    ns = compiled.pro["net_settings"]
+    assert ns["netclass_patterns"] == [{"netclass": "Default", "pattern": "GND"},
+                                       {"netclass": "wide", "pattern": "SIG"}]
+    wide = next(c for c in ns["classes"] if c["name"] == "wide")
+    assert {k: wide[k] for k in ("track_width", "clearance", "via_diameter", "via_drill")} == {
+        "track_width": 0.5, "clearance": 0.254, "via_diameter": 0.889, "via_drill": 0.635}
+    assert wide["priority"] == 0
+
+
+def test_kicad_pro_fills_unset_fields_from_the_class_the_nets_had():
+    it = _intent({"net_classes": [{"name": "c", "nets": ["VBUS"], "clearance_mm": 0.3}]})
+    compiled, _ = compile_intent_kicad_pro(it, PRO)
+    c = next(c for c in compiled.pro["net_settings"]["classes"] if c["name"] == "c")
+    assert (c["track_width"], c["clearance"]) == (0.4, 0.3)     # Power's width kept
 
 
 def test_kicad_pro_unknown_board_net_is_named():
