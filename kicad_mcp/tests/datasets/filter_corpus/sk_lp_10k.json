@@ -170,7 +170,7 @@
           "name": "kicad_builtin_opamp",
           "pins": "3=in+ 2=in- 8=vcc 4=vee 1=out"
         },
-        "symbol": "Connector_Generic:Conn_01x08",
+        "symbol": "Amplifier_Operational:LM358",
         "value": "OPAMP"
       },
       {
@@ -226,7 +226,7 @@
           "name": "kicad_builtin_opamp",
           "pins": "3=in+ 2=in- 8=vcc 4=vee 1=out"
         },
-        "symbol": "Connector_Generic:Conn_01x08",
+        "symbol": "Amplifier_Operational:LM358",
         "value": "OPAMP"
       },
       {

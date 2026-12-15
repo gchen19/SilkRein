@@ -10,6 +10,16 @@ from silkroute.analysis.authoring.filter_synth_values import (
 
 # --- circuit-spec / SPICE emission ---------------------------------------------
 
+# The synthesizers' generic op-amp (#191). A stock op-amp symbol, not the
+# ``Connector_Generic:Conn_01x08`` fallback ``DEFAULT_SYMBOL_FOR_FOOTPRINT``
+# gives an SOIC-8 of unknown function: the Layer-2 op-amp recognizers read pin
+# NAMES and TYPES (``+``/``-`` inputs, ``output``, ``power_in``), which a
+# connector's eight passive pins do not have, so with it no op-amp motif can
+# fire. LM358 gate A has the pinout every emitter here wires (1=OUT, 2=-IN,
+# 3=+IN, 4=V-, 8=V+; the supply is the symbol's power unit), the same symbol the
+# hand-authored op-amp references use, so nets and ``_OPAMP_SPICE`` are unchanged.
+GENERIC_OPAMP_SYMBOL = "Amplifier_Operational:LM358"
+
 _OPAMP_SPICE = {
     "device": "SUBCKT",
     "name": "kicad_builtin_opamp",
@@ -139,7 +149,7 @@ def _active_circuit_spec(stages: list) -> dict:
         u_idx += 1
         u = f"U{u_idx}"
         parts.append({"ref": u, "value": "OPAMP",
-                      "symbol": "Connector_Generic:Conn_01x08",
+                      "symbol": GENERIC_OPAMP_SYMBOL,
                       "footprint": "SOIC-8", "at_mm": [x, 60.0],
                       "spice": dict(_OPAMP_SPICE)})
         x += 14.0

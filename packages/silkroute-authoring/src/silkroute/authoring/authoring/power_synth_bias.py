@@ -7,6 +7,7 @@ from __future__ import annotations
 import math
 import re
 
+from silkroute.authoring.authoring.filter_synth_emit import GENERIC_OPAMP_SYMBOL
 from silkroute.authoring.authoring.power_synth_policy import (
     BIAS_DECOUPLE_CORNER_HZ,
     BIAS_DIVIDER_TOTAL_OHMS,
@@ -145,11 +146,10 @@ def bias_subcircuit_spec(rail: dict, *, opamp_value: str = "LM358") -> dict:
 
     Buffered: the divider sets ``<name>_SET`` and a unity-gain op-amp
     (OUT tied to −IN, +IN on the divider node, supplied from the parent
-    rail) drives the ``<name>`` net, plus a V+ bypass cap. The op-amp part
-    follows the repo's connector-as-IC convention (``Conn_01x08`` placeholder
-    with LM358 pinout: 1=OUT, 2=−IN, 3=+IN, 4=V−, 8=V+) — the same shape the
-    hand-authored op-amp references use, so the schematic path renders it
-    idiomatically.
+    rail) drives the ``<name>`` net, plus a V+ bypass cap. The op-amp part is
+    the synthesizers' generic op-amp, ``Amplifier_Operational:LM358`` gate A
+    (1=OUT, 2=−IN, 3=+IN, 4=V−, 8=V+), the same symbol the hand-authored
+    op-amp references use, so the op-amp motifs can recognize it (#191).
 
     Values are the descriptor's policy-exact numbers, not E-series parts —
     snapping to purchasable values is SR-89's job (``triage_parts``), and a
@@ -208,7 +208,7 @@ def bias_subcircuit_spec(rail: dict, *, opamp_value: str = "LM358") -> dict:
         parts += [
             {
                 "ref": u, "value": opamp_value,
-                "symbol": "Connector_Generic:Conn_01x08", "footprint": "SOIC-8",
+                "symbol": GENERIC_OPAMP_SYMBOL, "footprint": "SOIC-8",
                 "subsystem": "bias", "sheet": "main",
                 "purpose": (f"Unity-gain buffer for the {name} bias node: "
                             "consumer draw exceeds the divider's stiffness "
