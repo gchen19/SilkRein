@@ -427,6 +427,9 @@ EM_F_READ_HZ = (100e6, 200e6, 300e6, 500e6)
 #: inductance is read far below f_max where the pulse still has energy.
 EM_F_MAX_HZ = 10e9
 EM_TIMESTEPS = 140_000
+#: lambda/10 at 10 GHz is lambda/50 at 2 GHz: the read band (<= 0.5 GHz) is
+#: still over-resolved, and the mesh is ~0.4 M cells instead of ~7 M.
+EM_LAMBDA_FRAC = 10
 
 
 def em_board(case, pl, out: Path) -> Path:
@@ -511,18 +514,24 @@ def em_region(pcb: Path, refs, margin_mm: float = 2.0) -> tuple:
     return (min(xs) - margin_mm, min(ys) - margin_mm, max(xs) + margin_mm, max(ys) + margin_mm)
 
 
-def em_solve(pcb: Path, sim_dir: Path) -> dict:
-    """One solve: the port at the IC's VIN pin to the nearest GND plane."""
+def em_solve(pcb: Path, sim_dir: Path, port_min_mm: float | None = None) -> dict:
+    """One solve: the port at the IC's VIN pin to the nearest GND plane.
+
+    ``port_min_mm`` floors the port width. The tps56a37 VIN pad is a custom
+    comb pad that the catalog path emits as its 5 um anchor (#183), so the
+    default port is that wide; the floor is the sensitivity check on it."""
     from silkroute.em.openems.run_ports import simulate_ports
     pin = _file_pad_geom(pcb, *EM_PIN)
     ref_layer = "In2.Cu" if pin["layer"] == "B.Cu" else "In1.Cu"
     narrow_x = pin["w_world_x"] <= pin["h_world_y"]
-    port = {"at": list(pin["at"]), "width_mm": min(pin["w_world_x"], pin["h_world_y"]),
+    width = min(pin["w_world_x"], pin["h_world_y"])
+    port = {"at": list(pin["at"]), "width_mm": max(width, port_min_mm or 0.0),
             "axis": "x" if narrow_x else "y", "signal_layer": pin["layer"],
             "ref_layer": ref_layer, "z0": 50.0}
     region = em_region(pcb, {EM_PIN[0], *EM_LOOP_CAPS})
     res = simulate_ports(pcb, [port], signal_layer=pin["layer"], ref_layer=ref_layer,
                          f_max_hz=EM_F_MAX_HZ, f_min_hz=10e6, n_freq=1000, region_mm=region,
+                         lambda_frac=EM_LAMBDA_FRAC,
                          stitch_crop_nets=["GND"], nr_timesteps=EM_TIMESTEPS,
                          excitation_multiple=4.0, end_criteria=1e-4, sim_dir=str(sim_dir))
     out = {"ok": res.get("ok"), "port": port, "region_mm": [round(v, 3) for v in region],
@@ -541,7 +550,7 @@ def em_solve(pcb: Path, sim_dir: Path) -> dict:
     return out
 
 
-def run_em(fp_dir: Path, out: Path, arms, stage: str) -> dict:
+def run_em(fp_dir: Path, out: Path, arms, stage: str, port_min_mm: float | None = None) -> dict:
     """``stage``: ``route`` (emit + route + strap, no solver) or ``solve`` (one
     solve per arm, in turn — the caller holds the box's one-solve rule)."""
     case = case_tps(fp_dir, True)
@@ -564,7 +573,8 @@ def run_em(fp_dir: Path, out: Path, arms, stage: str) -> dict:
                            "rulers": {k: v for k, v in measure(case, pl, arm).items()
                                       if k not in ("positions", "anchors")}}
         else:
-            result[arm] = em_solve(routed, d / "sim")
+            tag = f"_port{port_min_mm:g}" if port_min_mm else ""
+            result[arm] = em_solve(routed, d / f"sim{tag}", port_min_mm)
         print(arm, json.dumps(result[arm], default=str)[:1500], flush=True)
     return result
 
@@ -574,6 +584,8 @@ def main(argv=None) -> int:
     ap.add_argument("--em", type=Path, help="EM reading work dir (tps56a37, trial on)")
     ap.add_argument("--em-arms", default="A,arm1")
     ap.add_argument("--em-stage", choices=("route", "solve"), default="route")
+    ap.add_argument("--em-port-min-mm", type=float, default=None,
+                    help="floor the EM port width (sensitivity check, see em_solve)")
     ap.add_argument("--json", type=Path)
     ap.add_argument("--emit-dir", type=Path, help="emit every arm's .kicad_pcb here")
     ap.add_argument("--grade", action="store_true", help="recipe grader on tps56a37")
@@ -584,7 +596,8 @@ def main(argv=None) -> int:
     ap.add_argument("--only", choices=("3513", "tps"), default=None)
     a = ap.parse_args(argv)
     if a.em:
-        res = run_em(a.tps_footprints, a.em, a.em_arms.split(","), a.em_stage)
+        res = run_em(a.tps_footprints, a.em, a.em_arms.split(","), a.em_stage,
+                     a.em_port_min_mm)
         if a.json:
             a.json.write_text(json.dumps(res, indent=1, default=str))
         return 0
