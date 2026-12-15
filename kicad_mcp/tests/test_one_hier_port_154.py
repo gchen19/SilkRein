@@ -7,8 +7,8 @@ and every label of a hierarchical net was drawn as a port.
 
 ``data/hier_154/sensor_six_ports.kicad_sch`` is that sensor sheet as ``main`` emitted
 it (the pass's input), so the pass is tested on it without a build;
-``data/hier_154/sensor_node.spec.json`` is the spec, built end to end in the ``slow``
-test.
+the spec itself (``fixtures/placement_162/sensor_node.spec.json``, already in the tree
+for #162) is built end to end in the ``slow`` test.
 """
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ from silkroute.schematic.authoring.sch import one_hier_port as ohp
 
 _DATA = Path(__file__).parent / "data" / "hier_154"
 _SIX = _DATA / "sensor_six_ports.kicad_sch"
+_SPEC = Path(__file__).parent / "fixtures" / "placement_162" / "sensor_node.spec.json"
 _needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None,
                                 reason="kicad-cli not installed")
 _KIND = re.compile(r'^\t\((label|global_label|hierarchical_label) "([^"]+)"', re.MULTILINE)
@@ -194,7 +195,7 @@ def test_sensor_node_builds_with_one_port_per_net_per_sheet(tmp_path):
     and ERC has no error on the project. ``slow``: three sch_gd sub-sheets and a
     board, minutes on a loaded box."""
     from kicad_mcp.authoring import build_project
-    spec = json.loads((_DATA / "sensor_node.spec.json").read_text())
+    spec = json.loads(_SPEC.read_text())
     res = build_project(spec, tmp_path, project_name="sensor_node", preserve_edits=False)
     assert res["ok"] is True
     part = res["netlist_partition"]
