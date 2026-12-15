@@ -85,6 +85,36 @@ def test_a_demotion_keeps_the_anchor_and_changes_only_the_kind():
     assert out.count("\t(wire\n") == text.count("\t(wire\n")
 
 
+def test_a_raised_label_is_counted_and_stays_raised():
+    """SR-3146 writes a raised label as ``(justify left bottom)``. Such a port is one
+    of the net's ports, and demoted it is still raised."""
+    raised = _label("N", "input", 60.0, 40.0, "b").replace("(justify left)",
+                                                           "(justify left bottom)")
+    text = _sheet(_label("N", "input", 20.0, 60.0, "a"), raised)
+    assert len(ohp._ports(text)["N"]) == 2
+    out = ohp._demoted(text, "N", "a")
+    assert _kinds(out) == {"N": ["hierarchical_label", "label"]}
+    assert '(label "N"\n\t\t(at 60.0000 40.0000 0)\n' in out
+    assert "(justify left bottom)" in out
+
+
+def test_a_port_the_pass_cannot_read_is_named(tmp_path):
+    """A block not in the emitter's form (here a different font size) is not demoted,
+    and the net is named in ``kept`` rather than silently left with two ports."""
+    odd = _label("N", "input", 60.0, 40.0, "b").replace("1.27 1.27", "2 2")
+    text = _sheet(_label("N", "input", 20.0, 60.0, "a"), odd)
+    assert ohp._unread(text, {"N"}) == [
+        {"net": "N", "labels": 2,
+         "why": "a hierarchical_label block is not in the emitter's form and was not read"}]
+    assert ohp._unread(text, {"OTHER"}) == []
+    sch = tmp_path / "s.kicad_sch"
+    sch.write_text(text)
+    report = ohp.one_port_per_net(sch, {"N": "input"})
+    assert report["ports"] == [] and [k["net"] for k in report["kept"]] == ["N"]
+    assert sch.read_text() == text
+    assert ohp._unread(_SIX.read_text(), {"SDA", "SCL"}) == []
+
+
 def test_a_sheet_with_one_port_per_net_is_not_touched(tmp_path):
     """No net has two: no report, and the file is byte-identical (no scoring, no
     kicad-cli — this is every sub-sheet the corpus had before #154)."""

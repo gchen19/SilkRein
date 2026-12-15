@@ -57,7 +57,8 @@ _HIER = re.compile(
     r'\t\(hierarchical_label "((?:[^"\\]|\\.)*)"\n'
     r"\t\t\(shape (\w+)\)\n"
     r"\t\t\(at ([-\d.]+) ([-\d.]+) (-?\d+)\)\n"
-    r"\t\t\(effects \(font \(size 1\.27 1\.27\)\) \(justify (\w+)\)\)\n"
+    # ``bottom``: a label raised off its wire (SR-3146); a plain label carries it too.
+    r"\t\t\(effects \(font \(size 1\.27 1\.27\)\) \(justify (\w+(?: bottom)?)\)\)\n"
     r'\t\t\(uuid "([^"]+)"\)\n'
     r"\t\)\n")
 _SYMBOL_AT = re.compile(r'^\t\(symbol\n\t\t\(lib_id "[^"]*"\)\n\t\t\(at ([-\d.]+) ([-\d.]+)',
@@ -116,6 +117,19 @@ def _demoted(text: str, name: str, keep_uuid: str) -> str:
     return _HIER.sub(plain, text)
 
 
+def _unread(text: str, wanted: set) -> list[dict]:
+    """``kept`` rows for the nets of ``wanted`` that still have several ports because a
+    ``hierarchical_label`` block is not in the emitter's form (a hand edit kept by the
+    lock, say), so :data:`_HIER` did not read it and nothing demoted it."""
+    raw: dict[str, int] = {}
+    for m in re.finditer(r'^\t\(hierarchical_label "((?:[^"\\]|\\.)*)"', text, re.MULTILINE):
+        raw[_unescape(m.group(1))] = raw.get(_unescape(m.group(1)), 0) + 1
+    read = {n: len(b) for n, b in _ports(text).items()}
+    return [{"net": n, "labels": c, "why": "a hierarchical_label block is not in the "
+             "emitter's form and was not read"}
+            for n, c in sorted(raw.items()) if n in wanted and c > 1 and read.get(n, 0) < c]
+
+
 def _choose(text: str, name: str, blocks: list[re.Match], order: list[int], cur: tuple,
             scratch: Path, score_kw: tuple) -> tuple[tuple, str, re.Match] | None:
     """``(lex, text, port)`` for ``name``: the first preferred port whose demotions do
@@ -142,7 +156,8 @@ def one_port_per_net(sch_path: Path | str, nets, *, lens: str = "eyeball") -> di
     Returns ``{ports, kept, lex_before, lex_after, lens, guard}``: ``ports`` is
     ``[{net, side, at, shape, demoted}]`` — the port kept, the edge it was chosen for
     and how many labels became plain; ``kept`` is ``[{net, labels, why}]`` for a net
-    that still has several ports. ``guard`` is ``passed``, ``unverified`` (kicad-cli
+    that still has several ports (also the only content when its extra ports are
+    blocks this pass cannot read). ``guard`` is ``passed``, ``unverified`` (kicad-cli
     could not produce a netlist; the demotion stays) or ``failed`` — then the sheet is
     put back, ``reverted`` is true, ``guard_nets`` names the nets KiCad saw change and
     every net is in ``kept``."""
@@ -152,7 +167,8 @@ def one_port_per_net(sch_path: Path | str, nets, *, lens: str = "eyeball") -> di
     wanted = set(nets or ())
     several = {n: b for n, b in _ports(text).items() if n in wanted and len(b) > 1}
     if not several:
-        return None
+        unread = _unread(text, wanted)
+        return {"ports": [], "kept": unread, "lens": lens} if unread else None
     score_kw = tuple({**_lens_kwargs(ln, detect_net_merge=True, detect_annotation_stack=False),
                       **REPORT_ONLY_KWARGS}
                      for ln in dict.fromkeys((lens, "production")))
@@ -179,6 +195,7 @@ def one_port_per_net(sch_path: Path | str, nets, *, lens: str = "eyeball") -> di
                 "at": [float(port.group(3)), float(port.group(4))],
                 "demoted": len(blocks) - 1})
         report["lex_after"] = list(cur)
+    report["kept"] += _unread(text, wanted)
     if not report["ports"]:
         return report
     sch_path.write_text(text)
