@@ -1101,7 +1101,7 @@ def build_multi_sheet_project(
             # SR-2434: the one-global-label report of THIS sheet (``"one"`` mode
             # with a promoted net on the sheet); absent otherwise, as on the
             # single-sheet result.
-            **_when_present(sub_result, "one_global_label", "lock_yielded_to_spec",
+            **_when_present(sub_result, "one_global_label", "one_hier_port", "lock_yielded_to_spec",
                             "bus_runs", "lock_nudged"),  # SR-3278, SR-3663
             # SR-2432: this sheet's ``draw`` report (indices into ITS slice, whose
             # spec indices are ``draw_indices``); ``None`` when no entry names a
