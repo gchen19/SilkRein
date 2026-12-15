@@ -11,7 +11,7 @@ from typing import Optional
 
 import numpy as np
 
-from .absorber import absorber_refusal, absorber_report
+from .absorber import absorber_cells, absorber_refusal, absorber_report, xy_policy
 from .conductor_model import effective_loss_model, fallback_warnings, sheet_census
 from .debye import tan_delta_profile
 from .export import export_to_csxcad
@@ -307,6 +307,8 @@ def _prepare_sim(
             max_cells=max_cells,
             z_air_above_mm=z_air_above_mm, z_air_below_mm=z_air_below_mm,
             edge_displaced_out=edge_displaced,
+            xy_absorber_cells=(absorber_cells(boundary)
+                               if xy_policy() == "widen" else 0),
         )
     except MeshBudgetError as exc:
         return {"ok": False, "error": str(exc),

@@ -26,6 +26,37 @@ _TOL_MM = 1e-6
 #: cells of the wall.
 REFUSED_AXES = ("z",)
 
+#: What :func:`~.run_ports.simulate_ports` does about an x/y absorber deeper
+#: than ``air_margin_mm`` (#185, a prototype; the choice is not made yet):
+#: ``"report"`` (today: reported in ``mesh.absorber``, solved anyway),
+#: ``"refuse"`` (refused as a z face is) or ``"widen"`` (the mesher widens the
+#: x/y air to :func:`min_xy_air_mm`). Read at call time, so an A/B can set it.
+XY_POLICY = "report"
+XY_POLICIES = ("report", "refuse", "widen")
+_BAD_POLICY = f"XY_POLICY must be one of {XY_POLICIES}"
+
+#: Clear air cells left between the absorber and the board edge when the x/y
+#: air is widened (#185): the absorber's inner face then sits a whole
+#: background cell outside the outline, not on it.
+XY_STANDOFF_CELLS = 1
+
+
+def xy_policy() -> str:
+    """:data:`XY_POLICY`, checked."""
+    if XY_POLICY not in XY_POLICIES:
+        raise ValueError(_BAD_POLICY)
+    return XY_POLICY
+
+
+def min_xy_air_mm(cells: int, res_bg_mm: float) -> float:
+    """The least x/y air that holds a ``cells``-deep absorber clear of the
+    board (#185). The outermost cells are background cells, at most
+    ``res_bg_mm`` wide, so ``cells`` of them are at most ``cells * res_bg_mm``
+    deep; :data:`XY_STANDOFF_CELLS` more keep the absorber off the outline."""
+    if cells <= 0:
+        return 0.0
+    return (cells + XY_STANDOFF_CELLS) * float(res_bg_mm)
+
 
 def absorber_cells(boundary: str) -> int:
     """Cells of absorber on each face for an open ``boundary`` (``"PML_8"`` ->
@@ -64,20 +95,32 @@ def absorber_report(lines: dict, extent: dict, boundary: str) -> dict:
     return {"boundary": str(boundary), "cells": n, "faces": faces}
 
 
-def absorber_refusal(report: dict) -> dict | None:
-    """The structured refusal for an absorber deeper than the z air it is
-    given, else ``None``. The message states each offending face's absorber
-    depth and air."""
+def _where(face: str) -> str:
+    if face.startswith("z"):
+        return "below the board" if face.endswith("_lo") else "above the board"
+    return f"{face} of the board"
+
+
+def absorber_refusal(report: dict, axes: tuple | None = None) -> dict | None:
+    """The structured refusal for an absorber deeper than the air it is
+    given on one of ``axes`` (default :data:`REFUSED_AXES`, plus x and y
+    under ``XY_POLICY = "refuse"``), else ``None``. The message states each
+    offending face's absorber depth and air."""
+    if axes is None:
+        axes = REFUSED_AXES + (("x", "y") if xy_policy() == "refuse" else ())
     bad = {face: f for face, f in report["faces"].items()
-           if f["inside_board"] and face.split("_")[0] in REFUSED_AXES}
+           if f["inside_board"] and face.split("_")[0] in axes}
     if not bad:
         return None
     where = "; ".join(
-        f"{'below' if face.endswith('_lo') else 'above'} the board: "
+        f"{_where(face)}: "
         f"{report['cells']}-cell absorber {f['depth_mm']:g} mm deep in "
         f"{f['air_mm']:g} mm of air" for face, f in sorted(bad.items()))
     # #103: on the stub-notch fixture the old 2 / 0.5 mm box put the PML over
     # the laminate, and the run was still ringing at -27 dB after 30k steps.
+    knobs = ("z_air_above_mm / z_air_below_mm" if all(
+        f.startswith("z") for f in bad) else
+        "air_margin_mm (x/y) or z_air_above_mm / z_air_below_mm (z)")
     return {
         "ok": False,
         "refused": "absorber_exceeds_air",
@@ -86,7 +129,6 @@ def absorber_refusal(report: dict) -> dict | None:
             f"given ({where}), so it lies over the board's own copper and "
             "laminate and absorbs the guided field it is meant to leave alone "
             "(on a stub-notch test board such a run never decayed). Give it "
-            "more air: z_air_above_mm / z_air_below_mm at least the depth "
-            "shown"),
+            f"more air: {knobs} at least the depth shown"),
         "absorber": report,
     }
