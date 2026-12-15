@@ -29,6 +29,39 @@ import json
 from pathlib import Path
 from typing import Any
 
+#: #186: item kinds a router lays. ``items[*].description`` starts with one of
+#: these ("Track [GND] on F.Cu, …", "Via [RX] on F.Cu - B.Cu"); pads read
+#: "Pad 1 […] of U2", "PTH pad 12 […] of J1", "NPTH pad of J4".
+ROUTED_COPPER_ITEMS = ("Track", "Arc", "Via")
+
+
+def is_pad_only_mask_bridge(v: dict) -> bool:
+    """#186: a ``solder_mask_bridge`` whose shared opening holds only pads.
+
+    That is a footprint / mask-margin property no router causes or can fix, so
+    routing verdicts read it as a WARNING. A bridge that exposes routed copper
+    (a track, arc or via of another net in a pad's opening) stays an ERROR:
+    solder can short it at assembly. Classified on ``items[*].description`` —
+    the top-level ``description`` is the rule's message and never names an item
+    kind."""
+    if v.get("type") != "solder_mask_bridge":
+        return False
+    return not any(str(it.get("description", "")).startswith(ROUTED_COPPER_ITEMS)
+                   for it in v.get("items") or [])
+
+
+def is_routing_error(v: dict) -> bool:
+    """Whether a kicad-cli DRC violation counts as an ERROR in a routing verdict:
+    ``severity`` error (the default when absent), minus pad-only mask bridges."""
+    return str(v.get("severity", "error")) == "error" and not is_pad_only_mask_bridge(v)
+
+
+def pad_only_mask_bridges(report: dict | None) -> int:
+    """How many ERROR-severity pad-only mask bridges :func:`is_routing_error`
+    demoted in ``report`` — reported beside the verdict, never dropped."""
+    return sum(1 for v in ((report or {}).get("violations") or [])
+               if str(v.get("severity", "error")) == "error" and is_pad_only_mask_bridge(v))
+
 
 def not_clean_reasons(errors_by_type: dict | None, unconnected: int | None) -> list[str]:
     """Why a graded board is not ``drc_clean`` — ``[]`` exactly when it is."""
@@ -91,7 +124,10 @@ def netclass_floor_check(pcb: Path | str) -> dict:
         return out
     if not isinstance(doc, dict):
         return out
-    from silkroute.core.netclass_floors import clamp_netclass_to_floors, project_netclass_floors
+    from silkroute.core.netclass_floors import (
+        clamp_netclass_to_floors,
+        project_netclass_floors,
+    )
     floors = project_netclass_floors(doc)
     out["checked"] = True
     by_class: dict[str, list[str]] = {}

@@ -41,6 +41,7 @@ from typing import Any
 from silkroute.core.analysis.pdn_parse import _loads_board_text, _net_ref_tokens, _net_tables
 
 from .plane_layers import _zone_net
+from .route_verdict import is_routing_error
 from .tools import _block_net_name, _top_level_strippable_tag
 
 #: The env KRT runs the confirming route under: no per-net rescue, so a trace
@@ -206,7 +207,7 @@ def stripped_drc(board: Path, cli) -> dict:
             open_[m.group(1)] += 1
     errors = [(v.get("type"), tuple(sorted(it.get("description", "")
                                            for it in v.get("items") or [])))
-              for v in report.get("violations") or [] if v.get("severity") == "error"]
+              for v in report.get("violations") or [] if is_routing_error(v)]
     return {"open": dict(open_), "errors": errors, "ran": bool(report)}
 
 

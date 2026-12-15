@@ -71,19 +71,21 @@ def hybrid_engines() -> tuple[str, ...]:
 
 
 def _error_keys(report: dict | None) -> set[tuple]:
+    from .route_verdict import is_routing_error  # #186: pad-only mask bridges are warnings
     return {(v.get("type"), tuple(sorted(str(i.get("description", ""))
                                          for i in v.get("items") or [])))
             for v in (report or {}).get("violations") or []
-            if str(v.get("severity", "error")) == "error"}
+            if is_routing_error(v)}
 
 
 def new_error_nets(before: dict | None, after: dict | None) -> list[str]:
     """Nets named by an ERROR violation of ``after`` that ``before`` (the
     input board's report) does not have. Sorted."""
+    from .route_verdict import is_routing_error
     old = _error_keys(before)
     nets: set[str] = set()
     for v in (after or {}).get("violations") or []:
-        if str(v.get("severity", "error")) != "error":
+        if not is_routing_error(v):
             continue
         key = (v.get("type"), tuple(sorted(str(i.get("description", ""))
                                            for i in v.get("items") or [])))

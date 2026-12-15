@@ -69,6 +69,7 @@ from .orchestrator import (
     keep_route_artifacts,
 )
 from .routability import KiCadRoutingToolsBackend
+from .route_verdict import is_routing_error
 
 ENGINES = ("freerouting", "krt", "krt_guarded", "krt_then_fr", "best")
 #: What ``best`` runs unless told otherwise. ``krt_then_fr`` joined in SR-1527,
@@ -254,7 +255,7 @@ def m5_key(result: dict) -> M5Key | None:
         unconnected = len(after.get("unconnected_items", []) or [])
     errors = sum((result.get("drc_errors_by_type") or {}).values()) if result.get(
         "drc_errors_by_type") is not None else sum(
-        1 for v in after.get("violations", []) if v.get("severity") == "error")
+        1 for v in after.get("violations", []) if is_routing_error(v))
     vias, track = result.get("vias"), result.get("track_mm")
     if vias is None or track is None:
         out = result.get("pcb_out")

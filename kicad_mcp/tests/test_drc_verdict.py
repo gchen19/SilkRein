@@ -14,7 +14,8 @@ def _rep(errors: dict[str, int], unconnected: int = 0, warnings: dict[str, int] 
 def test_clean_route_is_clean():
     v = drc_verdict(_rep({}, 26), _rep({}, 0, warnings={"via_dangling": 15}), {"adopted": True})
     assert v["result"] == {"drc_errors_by_type": {}, "drc_errors_added_by_type": {},
-                           "unconnected_after": 0, "drc_clean": True}
+                           "unconnected_after": 0, "drc_clean": True,
+                           "mask_bridge_pad_only": 0}
     assert v["adopted_with_violations"] is None and v["reason"] is None and v["warning"] is None
 
 
