@@ -75,16 +75,18 @@ _NEAR_MM = 12.7
 _DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 #: The value recorded when the search ran and kept nothing.
 NONE_KEPT = "0"
-#: #93 corpus A/B switch, OFF by default; OFF is the search unchanged. ON: a
-#: search whose first round starts from the same seed and the same targeted
-#: nets as an earlier search of the same spec in this process takes that
-#: search's first-round "no net comes off labels" verdicts instead of building
-#: those seeds again (each still counts against the trial budget). The trial
-#: builds differ in the levers the ladder added, so this can change what is
-#: kept: turning it on is a selection change, held under SR-1817.
-SKIP_PRIOR_REFUSED = os.environ.get("SILKROUTE_93_SKIP_PRIOR") == "1"
+#: #93: ON by default. A search whose first round starts from the same seed
+#: and the same targeted nets as an earlier search of the same spec in this
+#: process takes that search's first-round "no net comes off labels" verdicts
+#: instead of building those seeds again (each still counts against the trial
+#: budget). In practice that is ``after_rescue``'s second search, run after the
+#: legibility ladder added levers. The trial builds differ in those levers, so
+#: this can change what is kept; the corpus A/B on #93 changed no sheet and saved
+#: 281 passes (connector_constrained #1: 693 -> 439). A selection change under
+#: SR-1817. ``SILKROUTE_93_SKIP_PRIOR=0`` restores the old search.
+SKIP_PRIOR_REFUSED = os.environ.get("SILKROUTE_93_SKIP_PRIOR", "1") != "0"
 #: ``(spec key, start seed, targeted nets)`` -> seeds a first round refused
-#: with "no net comes off labels" (filled only while the switch is on).
+#: with "no net comes off labels" (filled only while the skip is on).
 _FIRST_ROUND_REFUSED: dict = {}
 #: SR-3496 A/B switch. ``True``: a step may not give up the rail wire of a part
 #: it does not move for a glyph (:func:`splits_a_bystander_rail`). ``False``:

@@ -1,6 +1,6 @@
 """#93 (after SR-3463) — one routine emit-golden fixture under PRODUCTION selection, in a fresh process.
 
-    SILKROUTE_93_SKIP_PRIOR=1 PYTHONPATH=<tree>/kicad_mcp <venv>/python golden_one.py FIX OUTDIR
+    SILKROUTE_93_SKIP_PRIOR=0|1 PYTHONPATH=<tree>/kicad_mcp <venv>/python golden_one.py FIX OUTDIR
 
 ``golden.select_combo`` (registry pick, #102 ladder, ``open_lanes.after_rescue``, ship
 guard: what a bare ``run_on_spec`` ships) then ``golden.emit_shipped``. Writes

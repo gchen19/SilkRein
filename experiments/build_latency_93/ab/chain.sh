@@ -8,7 +8,7 @@ set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 tree=$(cd "$1" && pwd); root=$2
 mkdir -p "$root"
-env -u SILKROUTE_93_SKIP_PRIOR "$HERE/run.sh" base "$tree" "$root" all all
+SILKROUTE_93_SKIP_PRIOR=0 "$HERE/run.sh" base "$tree" "$root" all all
 "$tree/kicad_mcp/.venv/bin/python" - "$root" <<'PY'
 import glob, json, os, sys
 root = sys.argv[1]

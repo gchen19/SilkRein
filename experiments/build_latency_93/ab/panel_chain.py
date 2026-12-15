@@ -1,7 +1,7 @@
 """#93 (after SR-3463) — one SR-3260 eval-panel chain (``experiments/build_latency_3260/cases``), in a
 fresh process and one fresh out_dir, like ``replay.py``.
 
-    SILKROUTE_93_SKIP_PRIOR=1 PYTHONPATH=<tree>/kicad_mcp <venv>/python panel_chain.py CASE OUTDIR
+    SILKROUTE_93_SKIP_PRIOR=0|1 PYTHONPATH=<tree>/kicad_mcp <venv>/python panel_chain.py CASE OUTDIR
 
 Per build: ``_run_once`` passes, CPU s, the selected combo, the sha256 of every
 emitted ``.kicad_sch`` and ``.kicad_pcb`` (copied to ``OUTDIR/sch/<CASE>_<n>/``), and the open-lanes

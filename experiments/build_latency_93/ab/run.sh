@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #93 corpus A/B (the SR-3463 method) — one variant over the routine emit goldens and/or the SR-3260 panel chains.
 #   run.sh <label> <tree> <out_root> [golden_list|-] [panel_list|-]
-# The variant comes from the environment (SILKROUTE_93_SKIP_PRIOR=1). A list is a file of
+# The variant comes from the environment (SILKROUTE_93_SKIP_PRIOR=0 or 1; unset = the default, ON). A list is a file of
 # fixture / case names, one per line; "all" = every routine fixture / every case; "-" = skip.
 # Ends with the line "OL93_DONE <label>".
 set -u
