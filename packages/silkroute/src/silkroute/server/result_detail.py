@@ -28,6 +28,8 @@ A warning, a verdict or a count is never cut.
 Two blocks were the same object emitted twice. ``dedupe_power_rails`` and
 ``dedupe_build`` take the second copy out of the tool result whatever
 ``max_rows`` is; each says where the kept copy is.
+
+The per-tool table for a caller is in ``kicad_mcp/docs/mcp_deployment.md``.
 """
 from __future__ import annotations
 
