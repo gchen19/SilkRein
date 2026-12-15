@@ -142,3 +142,56 @@ def test_no_clean_pass_table_without_a_corpus(tmp_path):
     rows = [{"board": "bq", "event": "built", "baseline": {}},
             {"board": "bq", "engine": "fr", "ok": True, "unconnected": 0}]
     assert router_bench.clean_pass_table(rows) == []
+
+
+def _bridge(*items: str) -> dict:
+    return {"type": "solder_mask_bridge", "severity": "error",
+            "description": "Front solder mask aperture bridges items with different nets",
+            "items": [{"description": d} for d in items]}
+
+
+@pytest.mark.parametrize(("items", "is_error"), [
+    (("Pad 1 [/TDI] of U2 on B.Cu", "Pad 2 [N2] of U2 on B.Cu"), False),
+    (("PTH pad 3 [A] of Q1", "PTH pad 2 [B] of Q1"), False),
+    (("NPTH pad of J4", "NPTH pad of J5"), False),
+    (("Track [GND] on F.Cu, length 1.9 mm", "PTH pad 12 [N] of J1"), True),
+    (("Arc [GND] on F.Cu, length 0.3 mm", "Pad 1 [N] of C1 on F.Cu"), True),
+    (("Via [RX] on F.Cu - B.Cu", "Pad 2 [TX] of J1 on B.Cu"), True),
+])
+def test_mask_bridge_is_an_error_only_with_routed_copper(items, is_error):
+    """User policy (#141): pad-only bridges are warnings; another net's track,
+    arc or via exposed in a pad's opening is an assembly short, so an error."""
+    assert router_bench.mask_bridge_is_error(_bridge(*items)) is is_error
+
+
+def test_census_demotes_pad_only_bridges():
+    rep = {"unconnected_items": [],
+           "violations": [_bridge("Pad 1 [A] of U1 on F.Cu", "Pad 2 [B] of U1 on F.Cu"),
+                          _bridge("Track [A] on F.Cu, length 1 mm", "Pad 2 [B] of U1 on F.Cu"),
+                          {"type": "clearance", "severity": "error", "items": []},
+                          {"type": "silk_overlap", "severity": "warning", "items": []}]}
+    c = router_bench.census(rep)
+    assert c["drc_errors"] == 2 and c["mask_bridge_pad_only"] == 1
+    assert c["drc_kinds"] == {"solder_mask_bridge": 1, "clearance": 1}
+
+
+def test_regrade_rescores_from_saved_reports(tmp_path):
+    work = tmp_path / "work"
+    (work / "bq").mkdir(parents=True)
+    pad = _bridge("Pad 1 [A] of U1 on F.Cu", "Pad 2 [B] of U1 on F.Cu")
+    trk = _bridge("Track [A] on F.Cu, length 1 mm", "Pad 2 [B] of U1 on F.Cu")
+    (work / "bq" / "pre.drc.json").write_text(json.dumps({"violations": [pad]}))
+    (work / "bq" / "fr.rep0.drc.json").write_text(json.dumps({"violations": [pad, pad, trk]}))
+    rows = tmp_path / "rows.jsonl"
+    rows.write_text("\n".join(json.dumps(r) for r in [
+        {"board": "bq", "event": "built", "baseline": {"drc_errors": 1, "unconnected": 0}},
+        {"board": "bq", "engine": "fr", "rep": 0, "ok": True, "unconnected": 0,
+         "drc_errors": 3, "net_new_errors": 2},
+        {"board": "bq", "engine": "krt", "rep": 0, "ok": True, "unconnected": 0},
+    ]) + "\n")
+    out = tmp_path / "re.jsonl"
+    assert router_bench.regrade(rows, work, out) == 0
+    built, fr, krt = (json.loads(ln) for ln in out.read_text().splitlines())
+    assert built["baseline"]["drc_errors"] == 0
+    assert (fr["drc_errors"], fr["net_new_errors"], fr["mask_bridge_pad_only"]) == (1, 1, 2)
+    assert krt["regrade_missing"] is True

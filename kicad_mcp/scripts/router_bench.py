@@ -126,11 +126,34 @@ def _copy_pair(src: Path, dst: Path) -> None:
         shutil.copy(pro, dst.with_suffix(".kicad_pro"))
 
 
-def _drc_census(cli: KiCadCli, pcb: Path, rules_from) -> dict:
-    rep = cli.drc(pcb, report_path=pcb.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=rules_from).report or {}
+#: #141: the copper a router lays. A mask aperture that exposes one of these
+#: next to another net's pad is a manufacturing short risk.
+ROUTED_COPPER = ("Track", "Arc", "Via")
+
+
+def mask_bridge_is_error(v: dict) -> bool:
+    """#141 policy for ``solder_mask_bridge``: a WARNING when the aperture holds
+    only pads (a footprint / mask-margin property, no router involved), an ERROR
+    when one of the bridged items is routed copper — a track, arc or via of
+    another net exposed in a pad's opening, which solder can short at assembly.
+    Classified on ``items[*].description`` (the top-level ``description`` is only
+    the rule's message and never names the item kind)."""
+    return any(str(it.get("description", "")).startswith(ROUTED_COPPER)
+               for it in v.get("items", []) or [])
+
+
+def census(rep: dict) -> dict:
+    """Unconnected + ERROR census of a ``kicad-cli pcb drc`` JSON report, with
+    pad-only solder-mask bridges demoted to warnings (:func:`mask_bridge_is_error`)."""
     unc = rep.get("unconnected_items", []) or []
-    errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
+    errs, pad_bridges = [], 0
+    for v in rep.get("violations", []) or []:
+        if v.get("severity") != "error":
+            continue
+        if v.get("type") == "solder_mask_bridge" and not mask_bridge_is_error(v):
+            pad_bridges += 1
+            continue
+        errs.append(v)
     kinds: dict[str, int] = {}
     for v in errs:
         kinds[str(v.get("type"))] = kinds.get(str(v.get("type")), 0) + 1
@@ -140,7 +163,14 @@ def _drc_census(cli: KiCadCli, pcb: Path, rules_from) -> dict:
             d = it.get("description", "")
             nets.add(d.split("[", 1)[1].split("]", 1)[0] if "[" in d else "?")
     return {"unconnected": len(unc), "drc_errors": len(errs), "drc_kinds": kinds,
+            "mask_bridge_pad_only": pad_bridges,
             "floor": len(unc) + len(errs), "unc_nets": sorted(nets)[:12]}
+
+
+def _drc_census(cli: KiCadCli, pcb: Path, rules_from) -> dict:
+    rep = cli.drc(pcb, report_path=pcb.with_suffix(".drc.json"),
+                  schematic_parity=False, rules_from=rules_from).report or {}
+    return census(rep)
 
 
 def build_pre(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
@@ -683,6 +713,43 @@ def report(paths: list[Path]) -> int:
     return 0
 
 
+def _board_dir(work: Path, board: str) -> Path:
+    return work / board.removeprefix(corpus.PREFIX)
+
+
+def regrade(rows_path: Path, work: Path, out: Path) -> int:
+    """#141: re-score saved rows from the DRC reports the run left in ``work``
+    (``pre.drc.json``, ``<engine>.rep<n>.drc.json``, the corpus reference's
+    ``board.drc.json``) under the current :func:`census` — a grading change
+    without a re-route. A row whose report is missing is kept and marked."""
+    rows = [json.loads(ln) for ln in rows_path.read_text().splitlines() if ln.strip()]
+    base: dict[str, dict] = {}
+
+    def load(path: Path) -> dict | None:
+        return census(json.loads(path.read_text())) if path.exists() else None
+
+    with out.open("w") as fh:
+        for r in rows:
+            b = r.get("board")
+            if r.get("event") == "built":
+                bdir = _board_dir(work, b)
+                r["baseline"] = load(bdir / "pre.drc.json") or r["baseline"]
+                if b.startswith(corpus.PREFIX):
+                    ref = load(corpus.converted_dir(b) / "board.drc.json")
+                    r["reference"] = ref or r.get("reference")
+                base[b] = r["baseline"]
+            elif "engine" in r and r.get("ok"):
+                g = load(_board_dir(work, b) / f"{r['engine']}.rep{r['rep']}.drc.json")
+                if g is None:
+                    r["regrade_missing"] = True
+                else:
+                    r.update(g)
+                    r["net_new_errors"] = g["drc_errors"] - base[b]["drc_errors"]
+                    r["net_new_floor"] = g["unconnected"] + r["net_new_errors"]
+            fh.write(json.dumps(r, default=str) + "\n")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -700,6 +767,10 @@ def main(argv=None) -> int:
     r.add_argument("--reuse-pre", action="store_true")
     r.add_argument("--krt-dir", type=Path, default=None)
     r.add_argument("--fr-jar", type=Path, default=None)
+    g = sub.add_parser("regrade", help="re-score rows from the run's saved DRC reports")
+    g.add_argument("rows", type=Path)
+    g.add_argument("--work", type=Path, required=True)
+    g.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("report", help="markdown table from JSONL rows")
     p.add_argument("rows", nargs="+", type=Path)
     a = ap.parse_args(argv)
@@ -710,6 +781,8 @@ def main(argv=None) -> int:
         if not a.boards:
             ap.error("name boards, or pass --corpus")
         return run(a)
+    if a.cmd == "regrade":
+        return regrade(a.rows, a.work, a.out)
     return report(a.rows)
 
 
