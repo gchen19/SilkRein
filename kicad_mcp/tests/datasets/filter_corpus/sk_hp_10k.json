@@ -6,7 +6,7 @@
         "nodes": [
           [
             "U1",
-            "8"
+            "7"
           ]
         ]
       },
@@ -75,7 +75,7 @@
           ],
           [
             "U1",
-            "1"
+            "6"
           ]
         ]
       },
@@ -101,9 +101,9 @@
           "device": "SUBCKT",
           "library": "kicad_builtin",
           "name": "kicad_builtin_opamp",
-          "pins": "3=in+ 2=in- 8=vcc 4=vee 1=out"
+          "pins": "3=in+ 2=in- 7=vcc 4=vee 6=out"
         },
-        "symbol": "Amplifier_Operational:LM358",
+        "symbol": "Amplifier_Operational:OPA197xD",
         "value": "OPAMP"
       },
       {

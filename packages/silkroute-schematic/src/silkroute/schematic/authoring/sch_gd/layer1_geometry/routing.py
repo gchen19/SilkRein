@@ -877,7 +877,7 @@ def _repair_floating_pins(
         obstacles = [bb for r, bb in ref_bboxes.items()
                      if r not in member_refs or r in small_2pin]
         bodies = repair_route.member_bodies(member_refs, ref_bboxes, small_2pin)
-        stub_keepouts = []
+        stub_keepouts, stub_segs = [], []
         if avoid_foreign_pins:
             own = {(r, pad) for r, pad, _ in members}
             obstacles += [(xy[0] - _PIN_KEEPOUT_MM, xy[1] - _PIN_KEEPOUT_MM,
@@ -885,6 +885,8 @@ def _repair_floating_pins(
                           for key, xy in pin_tips.items() if key not in own]
             if pin_outward is not None and bodies:
                 stub_keepouts = repair_route.foreign_stub_keepouts(
+                    pin_tips, own, pin_outward, ref_bboxes)
+                stub_segs = repair_route.foreign_stub_segments(
                     pin_tips, own, pin_outward, ref_bboxes)
         # Connect one representative of each non-anchor wire component + EVERY
         # truly-floating member (comp None) to the anchor network.
@@ -919,7 +921,7 @@ def _repair_floating_pins(
             best = repair_route.choose_repair_route(
                 m, repair_route.open_nodes(anchor_pts, geometry.wires, geometry.power_symbols,
                                            pin_tips) if rescued else anchor_pts,
-                obstacles, bodies=bodies, stub_keepouts=stub_keepouts,
+                obstacles, bodies=bodies, stub_keepouts=stub_keepouts, stub_segs=stub_segs,
                 foreign_segs=foreign_segs, foreign_wires=foreign_wires,
                 existing=existing, net_name=net.name, diag=diag)
             if best is None:

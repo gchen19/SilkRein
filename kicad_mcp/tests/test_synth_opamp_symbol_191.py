@@ -8,12 +8,14 @@ motif could fire on a synthesized design (an order-2 Sallen-Key was misread as
 an ``rc_lowpass`` anchored on the op-amp). These tests pin the contract, not the
 symbol name: every pin an emitter wires on an op-amp resolves to the op-amp role
 its SPICE map gives it, and the Sallen-Key recognizer fires on a synthesized
-Sallen-Key.
+Sallen-Key. The filter's op-amp is a single-unit symbol: a dual left half
+placed fails ERC-clean with ``missing_unit`` / ``missing_input_pin``.
 """
 from __future__ import annotations
 
 import pytest
 from silkroute.authoring.authoring.filter_synth_emit import GENERIC_OPAMP_SYMBOL
+from silkroute.authoring.authoring.power_synth_bias import BIAS_OPAMP_SYMBOL
 
 from kicad_mcp.authoring.sch.symbol_catalog import SymbolCatalog
 from kicad_mcp.authoring.symbol_lib import SymbolNotFound
@@ -21,7 +23,8 @@ from kicad_mcp.authoring.symbol_lib import SymbolNotFound
 
 def _lib_present() -> bool:
     try:
-        SymbolCatalog().ensure(GENERIC_OPAMP_SYMBOL)
+        for lib_id in (GENERIC_OPAMP_SYMBOL, BIAS_OPAMP_SYMBOL):
+            SymbolCatalog().ensure(lib_id)
     except SymbolNotFound:
         return False
     return True
@@ -77,6 +80,13 @@ def test_filter_opamps_have_opamp_pin_roles(name):
         assert _wired_pads(spec, part["ref"]) <= set(port_of), (name, part["ref"])
 
 
+def test_filter_opamp_is_single_unit():
+    """A multi-unit op-amp leaves an unused gate, which ERC warns about."""
+    catalog = SymbolCatalog()
+    catalog.ensure(GENERIC_OPAMP_SYMBOL)
+    assert not catalog.is_multi_unit(GENERIC_OPAMP_SYMBOL)
+
+
 def test_buffered_bias_opamp_has_opamp_pin_roles():
     from kicad_mcp.authoring.power_synthesis import bias_subcircuit_spec, synthesize_power_tree
     parts = [{"ref": "U9", "value": "OPA333", "supply_spec": {"rails": [{
@@ -87,7 +97,7 @@ def test_buffered_bias_opamp_has_opamp_pin_roles():
     assert rail["bias_network"]["buffer_required"]
     frag = bias_subcircuit_spec(rail)
     (u,) = [p for p in frag["parts"] if p["ref"].startswith("U_")]
-    assert u["symbol"] == GENERIC_OPAMP_SYMBOL
+    assert u["symbol"] == BIAS_OPAMP_SYMBOL
     roles = {pad: _opamp_role(u["symbol"], pad) for pad in _wired_pads(frag, u["ref"])}
     assert roles == {"1": "out", "2": "in-", "3": "in+", "4": "vneg", "8": "vpos"}
 
@@ -117,4 +127,4 @@ def test_sallen_key_motif_fires_on_synthesized_filter():
     matches = OpampSallenKeyPrimitive().detect(ctx)
     assert [m.anchor.ref for m in matches] == ["U1"]
     m = matches[0]
-    assert (m.meta["out_pad"], m.meta["inn_pad"], m.meta["inp_pad"]) == ("1", "2", "3")
+    assert (m.meta["out_pad"], m.meta["inn_pad"], m.meta["inp_pad"]) == ("6", "2", "3")

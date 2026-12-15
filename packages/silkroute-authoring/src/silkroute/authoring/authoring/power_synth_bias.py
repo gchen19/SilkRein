@@ -7,7 +7,6 @@ from __future__ import annotations
 import math
 import re
 
-from silkroute.authoring.authoring.filter_synth_emit import GENERIC_OPAMP_SYMBOL
 from silkroute.authoring.authoring.power_synth_policy import (
     BIAS_DECOUPLE_CORNER_HZ,
     BIAS_DIVIDER_TOTAL_OHMS,
@@ -109,6 +108,13 @@ def _bias_network(
         "rationale": rationale,
     }
 
+# The buffered bias rail's op-amp symbol (#191). Its value defaults to LM358,
+# so the symbol is LM358 too: gate A carries the buffer (1=OUT, 2=-IN, 3=+IN,
+# 4=V-, 8=V+) and the unused gate B shows as ERC ``missing_unit`` /
+# ``missing_input_pin`` warnings, as on the hand-authored LM358 references. The
+# filter synthesizers use a single op-amp instead (``GENERIC_OPAMP_SYMBOL``).
+BIAS_OPAMP_SYMBOL = "Amplifier_Operational:LM358"
+
 
 # --- bias sub-circuit emission (SR-100: descriptor → build_project parts) -----
 
@@ -147,9 +153,9 @@ def bias_subcircuit_spec(rail: dict, *, opamp_value: str = "LM358") -> dict:
     Buffered: the divider sets ``<name>_SET`` and a unity-gain op-amp
     (OUT tied to −IN, +IN on the divider node, supplied from the parent
     rail) drives the ``<name>`` net, plus a V+ bypass cap. The op-amp part is
-    the synthesizers' generic op-amp, ``Amplifier_Operational:LM358`` gate A
-    (1=OUT, 2=−IN, 3=+IN, 4=V−, 8=V+), the same symbol the hand-authored
-    op-amp references use, so the op-amp motifs can recognize it (#191).
+    ``Amplifier_Operational:LM358`` gate A (1=OUT, 2=−IN, 3=+IN, 4=V−, 8=V+),
+    matching its default value and the hand-authored op-amp references, so
+    the op-amp motifs can recognize it (#191).
 
     Values are the descriptor's policy-exact numbers, not E-series parts —
     snapping to purchasable values is SR-89's job (``triage_parts``), and a
@@ -208,7 +214,7 @@ def bias_subcircuit_spec(rail: dict, *, opamp_value: str = "LM358") -> dict:
         parts += [
             {
                 "ref": u, "value": opamp_value,
-                "symbol": GENERIC_OPAMP_SYMBOL, "footprint": "SOIC-8",
+                "symbol": BIAS_OPAMP_SYMBOL, "footprint": "SOIC-8",
                 "subsystem": "bias", "sheet": "main",
                 "purpose": (f"Unity-gain buffer for the {name} bias node: "
                             "consumer draw exceeds the divider's stiffness "
