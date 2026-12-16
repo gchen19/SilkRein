@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "power_avoid_wires": true
+ },
+ "cpu_s": 14.86,
+ "fixture": "crystal_load_caps",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 75.71875,
+ "passes": 13,
+ "sha": "61d342b4b6875a4ffa0440c060dacbf01227b38a616ea7e2f91806b5f72591d3",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 20.53
+}

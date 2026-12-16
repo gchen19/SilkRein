@@ -1,0 +1,19 @@
+{
+ "combo": {
+  "connection_aware_orient": true,
+  "connector_ic_compact": true,
+  "port_labels": true
+ },
+ "cpu_s": 24.95,
+ "fixture": "tlv70033",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 105.822265625,
+ "passes": 42,
+ "sha": "18b9900520ec6c58233faab38fe71ad8bf2101792c44c17f8a33ca94e3138ff6",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 37.57
+}

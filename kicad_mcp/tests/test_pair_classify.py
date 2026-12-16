@@ -148,7 +148,7 @@ def test_annotation_stack_opt_in():
     b = _ob(Kind.FREE_TEXT, (1, 0, 7, 2), name="[Value] 100nF", uuid="c5/prop/Value")
     assert _run(a, b) is None
     on = PairContext(cosmetic_area_threshold_mm2=0.5, detect_annotation_stack=True)
-    assert _run(a, b, on)[:2] == (Tier.SOFT, ViolationKind.ANNOTATION_OVER_ANNOTATION)
+    assert _run(a, b, on)[:2] == (Tier.HARD, ViolationKind.ANNOTATION_OVER_ANNOTATION)  # #129
 
 
 def test_label_over_annotation_bbox_frame_is_hard():
@@ -341,7 +341,7 @@ def test_caption_stack_edge_overlap_stays_soft():
     band = _overlap_area(a.glyph_ink_bbox, b.glyph_ink_bbox)
     assert 0.0233 < band < 0.5, band      # between the two SR-1813 thresholds
     assert _run(a, b, _INK_STACK)[:2] == (
-        Tier.SOFT, ViolationKind.ANNOTATION_OVER_ANNOTATION)
+        Tier.HARD, ViolationKind.ANNOTATION_OVER_ANNOTATION)  # #129: was SOFT
 
 
 def test_caption_stack_padding_only_is_cosmetic():
@@ -355,15 +355,36 @@ def test_caption_stack_padding_only_is_cosmetic():
                                           ViolationKind.SUB_THRESHOLD_GRAZE)
 
 
-def test_caption_stack_off_the_ink_frame_is_byte_identical_soft():
+def test_caption_stack_off_the_ink_frame_keeps_the_kind():
     """The emission-deciding frames all pin ``ink_overlaps=False``; there the
-    stack must still be the SOFT kind it has always been, on the frame zone."""
+    stack must still be the kind it has always been, on the frame zone — HARD
+    since #129 (it was SOFT), the same tier as on the ink frame."""
     a = _caption((0, 0, 6, 2), (0.5, 0.1, 5.5, 1.8), name="[Reference] C4",
                  uuid="c4/prop/Reference")
     b = _caption((1, 0, 7, 2), (1.5, 0.1, 6.5, 1.8), name="[Value] 100k",
                  uuid="r1/prop/Value")
     off = PairContext(cosmetic_area_threshold_mm2=0.5, detect_annotation_stack=True)
-    assert _run(a, b, off)[:2] == (Tier.SOFT, ViolationKind.ANNOTATION_OVER_ANNOTATION)
+    assert _run(a, b, off)[:2] == (Tier.HARD, ViolationKind.ANNOTATION_OVER_ANNOTATION)
+
+
+def test_caption_on_a_text_box_frame_stays_soft_off_the_ink_frame():
+    """#129: off the ink frame a ``(text_box …)`` is priced on its whole
+    bordered frame, so a caption inside a subsystem frame reads as a stack with
+    no ink touching (SR-1802; diff_pair_mirror's 'driver' title vs Cdrv). That
+    case keeps the old SOFT — HARD there re-picked diff_pair_mirror into a
+    worse sheet. On the ink frame the frame is measured by its text block."""
+    title = Obstacle(uuid="tb-driver", kind=Kind.FREE_TEXT, name="driver",
+                     anchor=(0, 0), bbox=(0, 0, 20, 10),
+                     ink_bbox=(0, 0, 6, 2))
+    cap = _caption((2, 3, 8, 5), (2.5, 3.1, 7.5, 4.8), name="[Reference] Cdrv",
+                   uuid="cdrv/prop/Reference")
+    off = PairContext(cosmetic_area_threshold_mm2=0.5, detect_annotation_stack=True)
+    assert _run(title, cap, off)[:2] == (Tier.SOFT,
+                                         ViolationKind.ANNOTATION_OVER_ANNOTATION)
+    assert _run(cap, title, off)[:2] == (Tier.SOFT,
+                                         ViolationKind.ANNOTATION_OVER_ANNOTATION)
+    # on the ink frame the title's text block (0..6 x 0..2) misses the caption
+    assert _run(title, cap, _INK_STACK)[1] is not ViolationKind.ANNOTATION_OVER_ANNOTATION
 
 
 def test_the_new_kind_is_tiered_and_in_neither_gate_set():
@@ -381,6 +402,7 @@ def test_the_new_kind_is_tiered_and_in_neither_gate_set():
     assert KIND_TIER[k] == "hard"
     assert k not in LEGIBILITY_KINDS
     assert k not in RESCUE_KINDS
-    # and the kind it was split from keeps its own tier and its rescue seat
-    assert KIND_TIER["annotation_over_annotation"] == "soft"
+    # and the kind it was split from keeps its rescue seat; #129 raised its
+    # tier to the same HARD
+    assert KIND_TIER["annotation_over_annotation"] == "hard"
     assert "annotation_over_annotation" in RESCUE_KINDS

@@ -1,0 +1,18 @@
+{
+ "combo": {
+  "label_outward_justify": true,
+  "port_labels": true
+ },
+ "cpu_s": 93.16,
+ "fixture": "bq25622",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 73.3974609375,
+ "passes": 24,
+ "sha": "472e51b82e0dc83ccdc2b5b32bd7183db4e29482dad03502d9c32038f1e7e6bd",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 126.8
+}

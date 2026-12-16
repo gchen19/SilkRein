@@ -89,9 +89,14 @@ def test_via_fence_fdtd_shifts_modes(expected):
     f10 = baseline[0]["f_hz"]
     f01 = baseline[1]["f_hz"]
 
+    # #103: a closed resonator under MUR, meant to ring, kept off the 6 mm
+    # default box so the air box's own spurious modes do not enter the peak
+    # list (on 6/6 mm the lowest peak was a 2.03 GHz one, under 1.05 x f01).
+    # This is the box the study was recorded on: 2 mm above, 0.5 mm below.
     run = run_cavity_point(BOARD, port_at_mm=port_at, f_max_hz=4e9, n_freq=1001,
                            n_peaks=6, lambda_frac=55, nr_timesteps=120_000,
-                           search_lo_hz=1.0e9, search_hi_hz=3.4e9)
+                           search_lo_hz=1.0e9, search_hi_hz=3.4e9,
+                           z_air_above_mm=2.0, z_air_below_mm=0.5)
     assert run["ok"], run.get("error")
     peaks = run["peak_freqs_hz"]
     assert peaks, "no |Z_in| peaks found in the [1, 4] GHz search band"

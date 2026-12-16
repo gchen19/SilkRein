@@ -653,13 +653,14 @@ def test_label_over_component_annotation_is_hard():
     assert score.hard[0].kind == ViolationKind.LABEL_OVER_ANNOTATION
 
 
-def test_annotation_over_annotation_is_soft_and_opt_in():
+def test_annotation_over_annotation_is_hard_and_opt_in():
     """Two pieces of fixed annotation text overlapping — a part's Reference
     stacked on its Value (the "C5"+"100nF" → "C00nF" merge) or a subsystem-box
-    title crashing a part's refdes. Neither can move, so it degrades readability:
-    SOFT. OPT-IN via ``detect_annotation_stack`` (the ``detect_net_merge`` idiom)
-    so the score-gated refine passes — which serialize with destack OFF — don't
-    chase the transient symbol-default stack."""
+    title crashing a part's refdes. Neither can move: HARD since #129 (it was
+    SOFT; the SR-3598 human ballot saw the kind on 3 of 3 pairs). OPT-IN via
+    ``detect_annotation_stack`` (the ``detect_net_merge`` idiom) so the
+    score-gated refine passes — which serialize with destack OFF — don't chase
+    the transient symbol-default stack."""
     from kicad_mcp.authoring.sch.obstacle_pool import Obstacle, Mutability
     ref = Obstacle(
         uuid="sym-C5/prop/reference", kind=Kind.FREE_TEXT, name="[Reference] C5",
@@ -673,16 +674,16 @@ def test_annotation_over_annotation_is_soft_and_opt_in():
     off = score_pool(_pool(ref, val))
     assert not any(
         v.kind == ViolationKind.ANNOTATION_OVER_ANNOTATION for v in off.all())
-    # Opt-in ON: surfaced as a single SOFT annotation_over_annotation.
+    # Opt-in ON: surfaced as a single HARD annotation_over_annotation.
     on = score_pool(_pool(ref, val), detect_annotation_stack=True)
-    assert len(on.soft) == 1
-    assert on.soft[0].kind == ViolationKind.ANNOTATION_OVER_ANNOTATION
-    assert on.lethal == [] and on.hard == []
+    assert len(on.hard) == 1
+    assert on.hard[0].kind == ViolationKind.ANNOTATION_OVER_ANNOTATION
+    assert on.lethal == [] and on.soft == []
 
 
 def test_annotation_over_annotation_subthreshold_graze_is_cosmetic():
     """A sub-0.5 mm² annotation-text touch is COSMETIC (the area demotion every
-    text kind shares), not SOFT — even with the kind enabled."""
+    text kind shares), not HARD — even with the kind enabled."""
     from kicad_mcp.authoring.sch.obstacle_pool import Obstacle, Mutability
     a = Obstacle(
         uuid="sym-A/prop/reference", kind=Kind.FREE_TEXT, name="[Reference] R1",
@@ -694,7 +695,7 @@ def test_annotation_over_annotation_subthreshold_graze_is_cosmetic():
         mutability=Mutability.FULLY_MUTABLE)
     on = score_pool(_pool(a, b), detect_annotation_stack=True)
     assert not any(
-        v.kind == ViolationKind.ANNOTATION_OVER_ANNOTATION for v in on.soft)
+        v.kind == ViolationKind.ANNOTATION_OVER_ANNOTATION for v in on.all())
     assert any(v.kind == ViolationKind.SUB_THRESHOLD_GRAZE for v in on.cosmetic)
 
 

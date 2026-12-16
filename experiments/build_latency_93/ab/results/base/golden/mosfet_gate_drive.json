@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "port_labels": true
+ },
+ "cpu_s": 15.9,
+ "fixture": "mosfet_gate_drive",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 58.79443359375,
+ "passes": 10,
+ "sha": "d6102c3b097417f48b0d4560ca6fa9ed91e4fab9d324624f502399f704fc7621",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 18.4
+}

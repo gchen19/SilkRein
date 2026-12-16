@@ -578,6 +578,20 @@ def _annotation_ink_zone(free: Obstacle) -> tuple[float, float, float, float]:
 # score-gated refine passes serialize with destack OFF and would otherwise
 # chase the transient symbol-default stack the final emit splits; only the
 # public consumers (schematic_inspect, the annotation-stack gate test) opt in.
+#: #129 — a caption printed on another caption (below the merged-token
+#: line): HARD, was SOFT. The SR-3598 human ballot saw it on 3 of 3 pairs.
+#: ``legibility_floor.KIND_TIER`` and the SR-1464 self-stack repair
+#: (``serialize_annotations``) read this tier. Re-picks: lt8640 and
+#: opamp_noninverting, off real Reference-on-Value stacks; judged head on both.
+ANNOTATION_OVER_ANNOTATION_TIER = Tier.HARD
+#: #129 — except off the ink frame against a ``(text_box …)`` FRAME
+#: (``ink_bbox`` set): its keepout is the whole box, so a caption inside a
+#: subsystem frame reads as a stack with no ink touching (SR-1802). HARD there
+#: re-picked diff_pair_mirror off its 'driver' title vs Cdrv (6.73 mm² of bbox,
+#: none of ink) into a sheet a reader scores worse (ink (0,1,1,5) -> (0,3,2,2)).
+ANNOTATION_OVER_FRAME_BBOX_TIER = Tier.SOFT
+
+
 def _free_text_x_free_text(a: Obstacle, b: Obstacle, overlap_area: float,
                            ctx: PairContext) -> Verdict:
     cosmetic_area_threshold_mm2 = ctx.cosmetic_area_threshold_mm2
@@ -621,15 +635,17 @@ def _free_text_x_free_text(a: Obstacle, b: Obstacle, overlap_area: float,
             )
         if area < _CAPTION_GLYPH_IN_BODY_HARD_MM2:
             return _cosmetic_graze(a, b, area)
+        # #129: HARD, not SOFT — see ``ANNOTATION_OVER_ANNOTATION_TIER``.
         return (
-            Tier.SOFT,
+            ANNOTATION_OVER_ANNOTATION_TIER,
             ViolationKind.ANNOTATION_OVER_ANNOTATION,
             f"annotation '{a.name}' overlaps annotation '{b.name}' ({band})",
         )
     if area < cosmetic_area_threshold_mm2:
         return _cosmetic_graze(a, b, area)
+    framed = a.ink_bbox is not None or b.ink_bbox is not None  # #129
     return (
-        Tier.SOFT,
+        ANNOTATION_OVER_FRAME_BBOX_TIER if framed else ANNOTATION_OVER_ANNOTATION_TIER,
         ViolationKind.ANNOTATION_OVER_ANNOTATION,
         f"annotation '{a.name}' overlaps annotation '{b.name}' "
         f"({area:.2f} mm²)",

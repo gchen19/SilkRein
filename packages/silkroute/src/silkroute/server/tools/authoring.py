@@ -20,6 +20,7 @@ from silkroute.server.mcp_app import (
     schematic_inspect,
     schematic_refine,
 )
+from silkroute.server.result_detail import finish_build
 
 
 @mcp.tool()
@@ -556,9 +557,10 @@ def build_project(
     strict_footprints: bool = True,
     schematic: bool = True,
     # SR-1637: four-side IC symbols for strip-placeholder ICs. OPT-IN (None = spec key, else off).
-    synth_ic_symbols: bool | None = None,
+    synth_ic_symbols: bool | None = None, max_rows: int = 0,
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
+    ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
@@ -622,8 +624,8 @@ def build_project(
     resolve — or would collide with existing geometry — declines LOUDLY and emits nothing.
     Read ``result["draw"]`` after every build with ``draw`` (SR-1854): per-entry ``decision``
     and ``rationale``, ``retracted`` (with the causing entry), ``drift`` (posed parts moved on
-    the EMITTED sheet); any decline or drift also adds a ``draw:`` warning. Grammar, guarantees,
-    the ``draw_ab`` ruler and the measured sonde_u example: ``docs/draw_grammar.md``.
+    the EMITTED sheet); any decline or drift also adds a ``draw:`` warning. Grammar and
+    guarantees: ``docs/draw_grammar.md``.
 
     ``synth_ic_symbols`` (SR-1637, ``sch_gd`` only, OPT-IN, default ``None`` = off): an IC
     with no real symbol (no ``symbol``, footprint-only, or an explicit
@@ -637,15 +639,15 @@ def build_project(
     ANCHORS on is kept on the left/right side (a chain needs a horizontal pin).
     ``result["synth_ic_symbols"]`` lists the ICs that were redrawn.
 
-    ``single_sheet_global_labels`` (SR-1277/SR-1797, default ``"one"``, per sheet
-    since SR-2434) makes each sheet name its nets the way the PCB does: KiCad
-    qualifies a local label as ``/VIN`` and names an unlabelled wire
-    ``Net-(U1-SW)`` while the pad carries ``VIN`` / ``SW`` — each a
-    ``--schematic-parity`` item. ``"one"`` turns ONE label per net into a
-    ``global_label`` (the scorer's pick, or a new one at a pin tip) and reports
-    it in ``one_global_label`` (``sub_sheets[*]`` on a hierarchy). ``"all"``
-    (or ``True``) promotes every label (measurably worse legibility); ``False``
-    leaves the names disagreeing.
+    ``single_sheet_global_labels`` (SR-1797, default ``"one"``, per sheet)
+    makes each sheet name its nets as the PCB does: KiCad names a local
+    label ``/VIN`` and a bare wire ``Net-(U1-SW)`` while the pad carries
+    ``VIN`` / ``SW``. ``"one"`` turns ONE label per net into a
+    ``global_label``, reported in ``one_global_label`` (``sub_sheets[*]`` on a
+    hierarchy). ``"all"`` / ``True`` promotes every label; ``False``
+    leaves the names disagreeing. ``"follow"`` (#159, opt-in) draws
+    no flag and renames the BOARD instead (``/sheet/NAME`` or ``Net-(D1-A)``),
+    listed in ``netlist_partition.auto_names_followed``.
 
     ``bare_sheet_local_net_names`` (SR-545, default on) keeps net names
     identical on both sides of a multi-sheet build: a net that lives on one
@@ -796,7 +798,7 @@ def build_project(
     moves, never seconds) with the best state so far.
 
     The result includes ``lethal_wire_on_pin`` — a list of any wires raking a
-    multi-pin IC's pin stub (the "wires on pins" defect) in the emitted sheets.
+    multi-pin IC's pin stub in the emitted sheets.
     On ``sch_gd`` this REFUSES by default; pass
     ``strict_wire_on_pin=False`` for the report-only behaviour. On ``legacy`` it
     is FLAGGED, and ``strict_wire_on_pin=True`` opts into refusing. A refusal is a
@@ -1083,9 +1085,7 @@ def build_project(
             )
         except EmitBlockRefusal as exc:     # SR-2570: the refusal is data, not a traceback
             result = exc.as_result()
-    if isinstance(result, dict):
-        result.update(_build_cost(_time.perf_counter() - _t0, _stats))
-    return result
+    return finish_build(result, _time.perf_counter() - _t0, _stats, _build_cost, max_rows)
 
 
 def _build_cost(seconds: float, stats: dict) -> dict:

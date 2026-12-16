@@ -162,8 +162,19 @@ def test_slot_degrades_and_bridge_recovers():
         return compare_insertion_loss(
             solid, disc, spot_freqs_hz=[10e9])["spots"][0]["excess_loss_db"]
 
-    slot_excess = excess_at_10g(slot)          # measured 14.513 (2026-07-31)
-    bridged_excess = excess_at_10g(bridged)    # measured  2.388
+    # Measured, slot / bridged:
+    #   2026-07-31 (SR-727, PML_8 at 5 mm of x/y air)     14.513 / 2.388
+    #   2026-12-15, #103's 6 mm z box, 5 mm x/y           10.829 / 2.704
+    #   2026-12-15 (#185, x/y air widened to 12.86 mm)   10.841 / 2.704
+    # The move is the tree's since 2026-07-31, #103's z box among it, not
+    # #185's: on the #103 box all three boards already decay (solid 13 140,
+    # slot 28 908, bridged 23 808 steps) and widening the x/y air (the PML_8
+    # had been 4.90-5.10 mm deep in 5 mm, over the board's edge) moves the
+    # slot by +0.012 dB and the bridged board by nothing (solid 14 016, slot
+    # 26 572, bridged 23 994 steps). The budgets below were sized on the old
+    # box's tails and are kept.
+    slot_excess = excess_at_10g(slot)
+    bridged_excess = excess_at_10g(bridged)
     # The slot heavily degrades transmission, and the bridge recovers most of it.
     assert slot_excess > 5.0, slot_excess
     assert bridged_excess < slot_excess / 2.0, (bridged_excess, slot_excess)

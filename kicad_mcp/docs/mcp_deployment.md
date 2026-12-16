@@ -137,3 +137,37 @@ both take it; `interactive_ipc` holds the read-only board queries (`board_summar
 `describe_net`, `describe_region`, `find_footprints`) along with the live-editor
 mutations, so only `layout` has them; and `verification` (`verify`, the renders, `export`)
 is in every profile but `sourcing`.
+
+## Result size: `max_rows` on the tools with long lists (#165)
+
+A tool profile cuts what the server sends on every turn; `max_rows` cuts what one call
+returns. A large result is cut by the caller, not by the tool: `max_rows` defaults to `0`,
+which returns the complete result, and `max_rows=N` returns the summary form.
+
+| tool | summary form | `full_report` |
+|---|---|---|
+| `verify` | violation / unconnected / parity lists cut, `report.counts` added | the `.erc.json` / `.drc.json` kicad-cli writes |
+| `autoroute` | `drc_before` / `drc_after` as `counts` + N rows, router log cut to its tail | `<routed stem>.autoroute.json` |
+| `build_project` | ref lists and `lethal_*.items` cut; `placement` and per-sheet search diagnostics omitted | `<out_dir>/<project>.build_result.json` |
+| `analyze_all_power_rails_tool` | `rails[].paths`, each `path_segments` and the discovered `pads` cut | `<board stem>.pdn.json` |
+| `recommend_stackup` | N candidates whole, the rest one row each in `also_ranked` | none (`{}`): it has nowhere to write, call again with `max_rows=0` |
+| `report_board_craft`, `report_bga_escape` | each list cut | none: `truncated` holds the counts |
+
+In the summary form of the first five:
+
+* each list in the table is cut to its first N rows, and `truncated` maps its path to the
+  number it held;
+* a DRC / ERC report gains `counts`: totals by type, severity and net, taken before the cut;
+* a block that explains a verdict but is not one is left out and named in `omitted`
+  (`a[].b` means that key of every item);
+* `full_report` maps a label to the JSON file that holds everything, or to
+  `{"not_written": reason}` where the directory cannot be written.
+
+A warning, a verdict or a count is never cut. The code is
+`packages/silkroute/src/silkroute/server/result_detail.py`; its module docstring is the
+contract, and `tests/test_tool_payload_size_165.py` holds each summary under a ceiling in
+bytes. `scripts/measure_tool_payloads.py` measures the five tools on one board, in both forms.
+
+**Adding a tool with long lists.** Give it the same knob with the same meaning
+(`max_rows: int = 0`, complete by default) and say what it cuts in the tool's docstring,
+inside the first 2000 characters, which is what a client delivers.
