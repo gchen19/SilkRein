@@ -36,6 +36,8 @@ stands on top of its body: the MFB band-pass's C4 was joined to OUT straight
 across U2's V+ stub. Such a pick is replaced by a stub-clear, body-clear route
 that crosses no different-net wire, else the stray is labelled. Recorded as
 ``repair_pin_stub_fallback``. A pick that rakes nothing is shipped as before.
+Like the SR-2124 member-body repair, only the SHIPPED build applies this rule;
+every other build counts the raking picks (see :func:`choose_repair_route`).
 """
 from __future__ import annotations
 
@@ -175,13 +177,27 @@ def best_route(m: _XY, anchor_pts, obstacles, *, foreign_segs, existing, net_nam
 
 def choose_repair_route(m: _XY, anchor_pts, obstacles, *, bodies, stub_keepouts,
                         foreign_segs, foreign_wires, existing, net_name, diag=None,
-                        stub_segs=()):
+                        stub_segs=(), stub_rule=True, report=None):
     """The route the repair ships for stray ``m`` as ``(pts, tgt)``, or
     ``None`` to connect it by name — see the module docstring for the order.
     ``obstacles`` is the pre-SR-2101 set (foreign bodies, small same-net 2-pin
     bodies, foreign pin tips); ``bodies`` the grown member bodies;
     ``foreign_wires`` the existing different-net wire segments; ``stub_segs``
-    the foreign pins' drawn stubs (:func:`foreign_stub_segments`)."""
+    the foreign pins' drawn stubs (:func:`foreign_stub_segments`).
+
+    ``stub_rule=False`` (#191) is every build but the shipped one: the pick is
+    the pre-#191 one and a pick that rakes a stub is only COUNTED, in
+    ``report["stub_pending"]``, so ``selection.ship_build`` rebuilds the chosen
+    combo with the rule on. No lever candidate, rescue or selector frame sees the
+    rule, so the combo a design ships under is unchanged."""
+    if not stub_rule:
+        route = choose_repair_route(
+            m, anchor_pts, obstacles, bodies=bodies, stub_keepouts=stub_keepouts,
+            foreign_segs=foreign_segs, foreign_wires=foreign_wires, existing=existing,
+            net_name=net_name, diag=diag)
+        if route is not None and report is not None and _crosses_any(route[0], stub_segs):
+            report["stub_pending"] = report.get("stub_pending", 0) + 1
+        return route
     kw = {"foreign_segs": foreign_segs, "existing": existing,
           "net_name": net_name, "diag": diag}
     strict = []
