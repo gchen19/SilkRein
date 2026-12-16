@@ -199,6 +199,7 @@ def test_lt8640_gives_up_a_port_name_only_for_a_hard(monkeypatch):
     assert diag is not None and tuple(diag[:2]) == (0, 0), diag   # no LETHAL, no HARD
     if dropped:
         named = {**combo, "port_labels": True}
-        ink, ink_named = ship_guard.shipped_ink_lex(spec, combo), ship_guard.shipped_ink_lex(spec, named)
+        ink = ship_guard.shipped_ink_lex(spec, combo)
+        ink_named = ship_guard.shipped_ink_lex(spec, named)
         assert ink is not None and ink_named is not None
         assert tuple(ink_named[:2]) > tuple(ink[:2]), (ink, ink_named)
