@@ -201,3 +201,27 @@ def test_looks_like_opamp_ignores_other_ics():
     class P:
         value, spice, purpose = "NE555", None, "astable timer"
     assert looks_like_opamp(P()) is None
+
+
+def test_a_motif_owning_the_opamp_poses_it_even_when_anchored_elsewhere():
+    """instrumentation_amp is anchored on U1 and owns U2's stage too."""
+    parts, nets = _sk_lp()
+    a = _audit(parts, nets, [_eng("instrumentation_amp", "U9",
+                                  ["U1", "R1", "R2", "C1", "C2"], ["A1", "B1", "OUT"])])
+    assert "opamp_unposed" not in _kinds(a)
+
+
+def test_recognizer_only_motif_is_not_an_empty_engagement():
+    parts, nets = _sk_lp()
+    a = _audit(parts, nets, [
+        _eng("opamp_sallen_key", "U1", ["U1", "R1", "R2", "C1", "C2"], ["A1", "B1", "OUT"]),
+        _eng("i2c_pullup_pair", "U1", [])])
+    assert "empty_engagement" not in _kinds(a)
+
+
+def test_supply_named_net_is_a_rail_without_an_opamp_pin_on_it():
+    """A V+ bypass cap is a bypass cap even when the op-amp symbol is opaque."""
+    parts, nets = _ne555()
+    nets["V+"] = nets.pop("VCC")
+    a = _audit(parts, nets, [_eng("decoupler", "C3", ["C3"])])
+    assert "decoupler_on_signal_cap" not in _kinds(a)

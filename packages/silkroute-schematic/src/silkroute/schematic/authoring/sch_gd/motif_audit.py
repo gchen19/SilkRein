@@ -77,6 +77,11 @@ _OPAMP_VALUE_RE = re.compile(
     r"^(OPAMP|OP-?AMP|LM358|LM2904|LM324|LM2902|LM741|LM833|LM4562|TL0[678]\d|"
     r"NE5532|NE5534|OPA\d|MCP60\d|MCP61\d|AD8\d|AD86\d|LMV3\d|TLV\d|TLC27\d|"
     r"TSV\d|LT1\d|LT6\d|ADA4\d)", re.IGNORECASE)
+#: Net names that are supply rails whatever symbol sits on them.
+_SUPPLY_NAME_RE = re.compile(
+    r"^(V[+-]$|[+-]\d+(\.\d+)?V\d*$|\+?V(CC|DD|EE|SS|BAT)([_.]?\w*)?$)", re.IGNORECASE)
+#: Motifs documented as recognizer-only: an empty emission is their design.
+_RECOGNIZER_ONLY = frozenset({"i2c_pullup_pair"})
 _OPAMP_WORDS_RE = re.compile(r"\bop-?amp\b|operational amplifier", re.IGNORECASE)
 
 
@@ -175,7 +180,7 @@ class _Netlist:
 
     def is_rail(self, net: str) -> bool:
         return (_is_ground(net) or net in self.supply_nets
-                or self._psf(net) is not None)
+                or self._psf(net) is not None or bool(_SUPPLY_NAME_RE.match(net)))
 
     def other_end(self, ref: str, net: str) -> str | None:
         ends = [n for (r, _p), n in self.net_of.items() if r == ref]
@@ -284,7 +289,11 @@ def audit_layer2(circuit, catalog, engaged: Iterable[dict]) -> dict:
             net = stage_network(nl, ref, gate)
             anchors = [e for e in engaged if e.get("anchor_ref") == ref
                        and (e.get("anchor_pad") in (None, *gate.values()))]
-            op_motif = next((e for e in anchors if is_opamp_motif(e["template"])), None)
+            # A multi-op-amp motif (instrumentation_amp) is anchored on one gate
+            # and owns the others: owning the op-amp poses its stage too.
+            op_motif = next((e for e in anchors if is_opamp_motif(e["template"])), None) \
+                or next((e for e in engaged if is_opamp_motif(e["template"])
+                         and ref in e.get("owns_refs", ())), None)
             stage = {"ref": ref, "out_pad": gate["out"], **net,
                      "motif": op_motif["template"] if op_motif else None}
             stages.append(stage)
@@ -335,7 +344,8 @@ def audit_layer2(circuit, catalog, engaged: Iterable[dict]) -> dict:
                  "placed no part, handled no net and wired no pin",
                  motif=e["template"], anchor=e.get("anchor_ref"))
         for e in engaged
-        if not (e.get("owns_refs") or e.get("owns_nets") or e.get("wired_pins")
+        if e["template"] not in _RECOGNIZER_ONLY
+        and not (e.get("owns_refs") or e.get("owns_nets") or e.get("wired_pins")
                 or e.get("holds_refs")))
     for ref, temps in sorted(owner.items()):
         if len(temps) > 1:
@@ -388,12 +398,12 @@ def _decoupler_on_signal(nl: _Netlist, engaged: list) -> list[dict]:
             supply = [n for n in nets if nl.is_rail(n) and not _is_ground(n)]
             if supply:
                 continue
-            # A cap whose only other node is one IC pin (a 555's CV, a
+            # A cap whose node reaches only IC / connector pins (a 555's CV, a
             # reference's NR pin) is pin-local: the decoupler's pose suits it.
-            # One whose node reaches another part is a filter node.
+            # One whose node reaches another passive is a filter node.
             sig = [n for n in nets if not nl.is_rail(n)]
             others = {r for n in sig for r, _p in nl.nodes.get(n, []) if r != ref}
-            pin_local = len(others) <= 1 and not (others & set(nl.passive))
+            pin_local = not (others & set(nl.passive))
             out.append(_finding(
                 "decoupler_on_signal_cap", "warning" if pin_local else "error", ref,
                 f"{e['template']} took {ref}, whose nets {sorted(nets)} carry no "
