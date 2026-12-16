@@ -88,10 +88,6 @@ Test harnesses alone can't detect upside-down voltage dividers.
 ### Routing + Fab (Phases 5, 6b): autoroute → ship
 
 `build_project` emits an unrouted PCB with a bounding-box Edge.Cuts outline.
-A 2-layer board also carries a GND pour outline on `B.Cu` by default (#163):
-the result's `ground_pour` says net, layer and why; `board.ground_pour: false`
-or `generate_pours=False` opts out, and boards with more layers get no pour
-unless asked.
 From there:
 
 1. `autoroute(pcb, options)` — runs Freerouting headlessly and returns a DRC delta +
