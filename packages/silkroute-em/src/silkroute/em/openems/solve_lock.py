@@ -33,6 +33,7 @@ that, all process-local and importable without the engine bindings:
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import functools
 import os
 import re
@@ -44,8 +45,8 @@ from pathlib import Path
 
 from silkroute.core import inflight
 
-__all__ = ["ABORT_FILE", "SolveAborted", "engine_run", "one_solve_at_a_time",
-           "progress_sample", "request_abort", "snapshot"]
+__all__ = ["ABORT_FILE", "SolveAborted", "SolveBusy", "engine_run",
+           "one_solve_at_a_time", "progress_sample", "request_abort", "snapshot"]
 
 #: The file openEMS polls for in its working directory (``CheckAbortCond``).
 ABORT_FILE = "ABORT"
@@ -53,6 +54,11 @@ ABORT_FILE = "ABORT"
 _LOCK = threading.Lock()
 # The one record of the solve in progress (``None`` when idle), behind _LOCK.
 _STATE: dict = {"active": None}
+# The record THIS call holds (set by :func:`one_solve_at_a_time` around the
+# tool body), so :func:`engine_run` can tell its own call's record from
+# another call's (issue #235).
+_HELD: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
+    "silkroute_openems_held_solve", default=None)
 
 # "[@    16m43s] Timestep:        18928 || Speed:  100.3 MC/s (…"
 _PROGRESS_RE = re.compile(
@@ -65,6 +71,11 @@ _LOG_TAIL_BYTES = 8192
 class SolveAborted(RuntimeError):
     """The client cancelled this call; the engine was stopped (or never
     started) on purpose, and there is no result worth post-processing."""
+
+
+class SolveBusy(RuntimeError):
+    """Another call holds the solve slot; this one did not start the engine
+    beside it (issue #235). The message is the decorator's ``busy`` text."""
 
 
 def _now_iso() -> str:
@@ -112,20 +123,26 @@ def _busy_message(busy: dict) -> str:
             f"and retry when it is null.")
 
 
-def one_solve_at_a_time(fn: Callable) -> Callable:
+def one_solve_at_a_time(fn: Callable, *, tool: str | None = None) -> Callable:
     """Serialise the engine-running tools: the second concurrent call is told
     ``busy`` instead of starting a solve beside the first. The wrapped tool
     keeps its name, docstring and signature (FastMCP reads the schema off
-    ``__wrapped__``)."""
+    ``__wrapped__``). ``tool`` names the slot's holder when ``fn`` is not the
+    tool itself — a tool whose only *one* stage solves wraps that stage's
+    callee at call time (``openems_chip_antenna_check``, issue #235)."""
+    name = tool or fn.__name__
+
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
-        rec, busy = _acquire(fn.__name__)
+        rec, busy = _acquire(name)
         if busy is not None:
             return {"ok": False, "error": _busy_message(busy), "busy": busy}
         _wire_token(rec)
+        held = _HELD.set(rec)
         try:
             return fn(*args, **kwargs)
         finally:
+            _HELD.reset(held)
             _release(rec)
 
     wrapper.one_solve_at_a_time = True  # type: ignore[attr-defined]
@@ -135,8 +152,8 @@ def one_solve_at_a_time(fn: Callable) -> Callable:
 def _wire_token(rec: dict) -> None:
     """Connect the in-flight MCP token (if this runs under one) to ``rec``:
     client cancel → :func:`request_abort` on *this* record, heartbeat →
-    :func:`progress_sample`. Under a tool without the decorator (a static
-    check whose ``stage="solve"`` reaches the engine) :func:`engine_run`
+    :func:`progress_sample`. Under a caller without the decorator (a script, or
+    a tool path that reaches the engine unserialised) :func:`engine_run`
     does this for its transient record, so no engine run is unreachable."""
     token = inflight.current()
     if token is not None:
@@ -159,7 +176,10 @@ def engine_run(sim_dir: str | Path, *, log_path: str | Path | None = None,
     Under a tool call the active record is updated in place; a direct library
     caller (the test suite, a script) gets a transient record so
     ``openems_status`` still sees the solve. Raises :class:`SolveAborted`
-    rather than starting when the call has already been cancelled.
+    rather than starting when the call has already been cancelled, and
+    :class:`SolveBusy` when the active record belongs to another call — it
+    used to adopt that record, run a second engine beside the first and then
+    blank the first's ``sim_dir`` (issue #235).
     """
     sim_dir = Path(sim_dir)
     with _LOCK:
@@ -167,6 +187,8 @@ def engine_run(sim_dir: str | Path, *, log_path: str | Path | None = None,
         transient = rec is None
         if transient:
             rec = _STATE["active"] = _new_record(_caller_name())
+        elif rec is not _HELD.get():
+            raise SolveBusy(_busy_message(_public(rec)))
     if transient:
         # Outside _LOCK: a token that is ALREADY cancelled runs the hook at
         # once, and the hook (request_abort) takes _LOCK itself.

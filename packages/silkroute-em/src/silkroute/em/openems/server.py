@@ -1505,8 +1505,8 @@ def openems_chip_antenna_check(
     match: the deltas measure what the ground plane does. The final
     matching values come from a VNA sweep.
 
-    ⚠ A solve is 3–10 min on the gate mesh; openEMS is single-tenant on
-    the box. A client abort returns an error at once but the solve runs on
+    ⚠ A solve is 3–10 min on the gate mesh; one at a time (else ``busy``,
+    #235). A client abort returns an error at once but the solve runs on
     in the background and its result is dropped (SR-2191/SR-2202).
 
     ``stage="rules"`` (default, no solver, ~1 s): the footprint's copperpour
@@ -1533,20 +1533,19 @@ def openems_chip_antenna_check(
     for a solve, ``{params, calibration, geometry, user, evb, delta_vs_evb,
     loss_model, caveats}``.
     """
-    from .chip_antenna_static import evaluate_chip_antenna
+    from .chip_antenna_static import evaluate_chip_antenna as run
     if stage == "solve":
         avail = OpenEMSBackend().available()
         if not avail["available"]:
             return {"ok": False, "error": avail["reason"]}
+        run = one_solve_at_a_time(run, tool="openems_chip_antenna_check")
     try:
-        return evaluate_chip_antenna(
-            pcb_path, mpn, antenna_ref, stage=stage,
-            reference_nets=tuple(reference_nets or ("GND",)),
-            reference=reference, sim_dir=sim_dir,
+        return run(
+            pcb_path, mpn, antenna_ref, stage=stage, reference=reference, sim_dir=sim_dir,
+            reference_nets=tuple(reference_nets or ("GND",)), matching=matching,
             nr_timesteps=nr_timesteps, end_criteria=end_criteria,
             loss_tangent=loss_tangent, dielectric_model=dielectric_model,
-            copper_conductivity_s_per_m=copper_conductivity_s_per_m,
-            matching=matching)
+            copper_conductivity_s_per_m=copper_conductivity_s_per_m)
     except (ValueError, RuntimeError, OSError) as exc:
         return {"ok": False, "error": str(exc)}
 
