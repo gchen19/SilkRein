@@ -7,7 +7,8 @@ it to OUT with a horizontal wire straight across U2's V+ stub, and
 ``build_project`` refused the sheet (``strict_wire_on_pin``). The repair already
 replaced a pick that cut a member body (SR-2101); a pick that rakes a foreign
 stub now falls back the same way: a stub-clear route crossing no other net, else
-a net label.
+a net label. Only the shipped build applies it; every other build counts the
+rake, so lever selection (and every selection golden) is unchanged.
 """
 from __future__ import annotations
 
@@ -66,3 +67,25 @@ def test_a_route_beyond_the_tip_does_not_rake():
         foreign_segs=[], foreign_wires=[], existing=[], net_name="OUT",
         stub_segs=_stub_segs())
     assert route is not None
+
+
+def test_off_the_ship_build_a_raking_pick_is_counted_not_changed():
+    """Every build but the shipped one keeps the pre-#191 pick and counts the
+    rake, so lever selection never sees the rule (``selection.ship_build``
+    rebuilds the chosen combo with it on)."""
+    report: dict = {}
+    route = choose_repair_route(
+        (0.0, -2.54), [(10.16, -2.54)], [], bodies=[], stub_keepouts=[],
+        foreign_segs=[], foreign_wires=[], existing=[], net_name="OUT",
+        stub_segs=_stub_segs(), stub_rule=False, report=report)
+    assert route is not None and route[1] == (10.16, -2.54)
+    assert report == {"stub_pending": 1}
+
+
+def test_off_the_ship_build_a_clean_pick_counts_nothing():
+    report: dict = {}
+    choose_repair_route(
+        (0.0, -5.08), [(10.16, -5.08)], [], bodies=[], stub_keepouts=[],
+        foreign_segs=[], foreign_wires=[], existing=[], net_name="OUT",
+        stub_segs=_stub_segs(), stub_rule=False, report=report)
+    assert report == {}

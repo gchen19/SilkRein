@@ -293,11 +293,15 @@ def _stage_wire_hygiene(
     # drop an intermediate pin) and accounts for the oscillator template routing
     # around the crystal. Must precede the flag de-stack so its added wires are in
     # the geometry the flag placer + score/ERC gate see.
+    _rfp: dict = {}
     _repair_floating_pins(circuit, geometry, pin_xy, router,
                           ref_bboxes=ref_bboxes, pin_tips=pin_tips,
                           avoid_foreign_pins=avoid_foreign_pins,
                           net_render=net_render, small_2pin=frozenset(small_2pin),
-                          pin_outward=pin_outward, diag=diag)
+                          pin_outward=pin_outward, diag=diag,
+                          stub_rule=opts._ship_member_body_repair, report=_rfp)
+    # #191: a repair pick that rakes a foreign stub is fixed on the ship build only.
+    _mbr_pending += _rfp.get("stub_pending", 0)
 
     # (glyph_pierce_refine runs LATER — as the final geometry actor, after the
     # flag de-stack + port labels — so its emit-faithful gate sees the placed
