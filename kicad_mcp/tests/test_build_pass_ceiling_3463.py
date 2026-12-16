@@ -50,8 +50,19 @@ _CASES = _TREE.parent / "experiments" / "build_latency_3260" / "cases"
 #: connector_constrained #1 (710 passes at 32b8f2e20, 1-2 CPU hours) is left out: it
 #: would dominate the weekly lane and runs the same open-lanes search as respin #1.
 #: A deliberate rise re-records the measured count here with its reason (SR-3463).
+#:
+#: Re-recorded (#205, 2026-12-16): respin_change_request #0  126 passes -> 139.
+#: Bisected to SR-3535 (private d01e5ad1c), which turned
+#: ``same_ink.COUNT_ON_DRAWN_LINE`` ON (SR-3165) to buy tps61088's sheet. With
+#: crossings counted on the drawn line, usb_uart's pick now trips the ship guard
+#: (``guarded_fallback`` probes its closures' rescue ladders, ~30 builds), the
+#: open-lanes lane-shift search runs (~26) and the family-rescue guard is armed
+#: (35 of the 64 on its own). No build is repeated: it is search work, not a
+#: cache miss. The sheet does not move (sha256 18d7242fce14e334 at 62 and at
+#: 126); the flag set OFF reads 62 again. 126 on every commit measured from
+#: d01e5ad1c to main a8fb575.
 _CEILINGS: dict[str, dict[int, int]] = {
-    "respin_change_request": {0: 68, 1: 407},
+    "respin_change_request": {0: 139, 1: 407},
     "buck_5v_2a": {0: 113},
 }
 
