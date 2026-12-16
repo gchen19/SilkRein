@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 1058.07,
+ "fixture": "ltm4644",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 48.56591796875,
+ "passes": 29,
+ "sha": "a9e0dd4033e62a3c18ad983e46f5b986c4fc90745e51056bd447956c3956e561",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 1305.18
+}

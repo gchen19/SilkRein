@@ -1,0 +1,18 @@
+{
+ "combo": {
+  "pin_anchor": true,
+  "port_labels": true
+ },
+ "cpu_s": 6.66,
+ "fixture": "led_single_source",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 90.91015625,
+ "passes": 17,
+ "sha": "3a8328aba69ec1c172d90b4954fd596e56b7c22505d19a1f82543a7a399768f7",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 8.81
+}

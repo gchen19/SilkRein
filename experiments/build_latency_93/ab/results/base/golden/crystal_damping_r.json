@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 6.69,
+ "fixture": "crystal_damping_r",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 74.71728515625,
+ "passes": 8,
+ "sha": "af09b08750c5254d2f3b6e0bd50ef9b6c38f8d02158a92e68cf764519cfdf912",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 9.57
+}

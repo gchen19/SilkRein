@@ -1,0 +1,55 @@
+{
+ "builds": [
+  {
+   "combo": {
+    "connection_aware_orient": true,
+    "decap_anchor": true,
+    "label_outward_justify": true,
+    "open_lanes": "0",
+    "pin_anchor": true,
+    "port_labels": true
+   },
+   "cpu_s": 528.74,
+   "error": "",
+   "load": 25.51953125,
+   "n": 0,
+   "ok": true,
+   "passes": 70,
+   "sch": {
+    "usb_uart.kicad_pcb": "97975858431ea4bc20a9a85786b3b8178666528bbd39d0448a632b3c7272c50a",
+    "usb_uart.kicad_sch": "b10905cb27168a4e05225ffd47a99b1bdb7529610968c132b29d68b496cbb2d7"
+   },
+   "trace": [],
+   "wall_s": 535.02
+  },
+  {
+   "combo": {
+    "connection_aware_orient": true,
+    "decap_power_hop": true,
+    "derake_body_ride": true,
+    "interior_pin_labels": true,
+    "label_outward_justify": true,
+    "open_lanes": "0",
+    "port_labels": true,
+    "power_glyph_avoid_pierce": true,
+    "power_glyph_destack": true
+   },
+   "cpu_s": 932.08,
+   "error": "",
+   "load": 28.1552734375,
+   "n": 1,
+   "ok": true,
+   "passes": 76,
+   "sch": {
+    "usb_uart.kicad_pcb": "5eb680795b8a5d88b85ad4f00d1102fc15835361f2b4a53b68719a58f41879dc",
+    "usb_uart.kicad_sch": "7e4df5105894382101888856cd487afa0a7f32eafd76d3a827fd57e824d4774b"
+   },
+   "trace": [],
+   "wall_s": 933.71
+  }
+ ],
+ "case": "connector_elicited",
+ "variant": {
+  "skip_prior": false
+ }
+}
