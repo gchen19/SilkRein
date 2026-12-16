@@ -36,16 +36,27 @@ Two source forms are normalised so KiCad reads the land the source drew:
 A primitive this module does not know is carried as is, its points turned,
 with a warning; a custom pad with no primitives warns that its land is the
 anchor alone.
+
+Readers before the board exists (#192). :func:`copper_shapes` is a row's
+copper as the board will hold it, footprint-local: the anchor (its rectangle
+turned by the entry's ``pad_angles``, or the circle of ``(anchor circle)``)
+plus every primitive, read by the same
+:func:`silkroute.core.copper_geometry.pad_primitive_shapes` the board readers
+(:mod:`silkroute.core.pad_copper`, SR-3462) use. :func:`copper_box` is the
+bounding box of that union, for the readers that can only take a box.
 """
 from __future__ import annotations
 
 import copy
+import functools
 
 import sexpdata
 from silkroute.core import sexpr
+from silkroute.core.copper_geometry import pad_primitive_shapes
 from silkroute.parts.authoring.pcb.pad_offsets import local_shape_offset
 
-__all__ = ["KEY", "custom_pad_row", "flip_rows", "indent", "row_for"]
+__all__ = ["KEY", "copper_box", "copper_shapes", "custom_pad_row", "flip_rows",
+           "indent", "row_for", "shapes_box"]
 
 KEY = "pad_primitives"
 
@@ -155,3 +166,81 @@ def row_for(entry: dict, number: str, pos: tuple[float, float]) -> tuple | None:
 def indent(text: str, level: int) -> str:
     """S-expression ``text`` (from :func:`custom_pad_row`) re-indented to ``level`` tabs."""
     return _dump(sexpr.loads(text), level)
+
+
+@functools.lru_cache(maxsize=1024)
+def _pad_centred(options: str, primitives: str, w: float, h: float,
+                 angle: float) -> tuple:
+    """A row's copper centred on the pad, footprint axes: ``((op, args), ...)``
+    with ``op`` ``circle`` ``(cx, cy, r)`` / ``capsule`` ``(a, b, width)`` /
+    ``poly`` ``(pts,)``. The anchor comes first."""
+    opts = sexpr.loads(options) if options else None
+    anchor = sexpr.value_of(opts, "anchor", "circle") if opts is not None else "circle"
+    if str(sexpr._sym(anchor) or anchor) == "circle":     # pad_copper's reading
+        out = [("circle", (0.0, 0.0, w / 2.0))]
+    else:
+        out = [("poly", ([local_shape_offset(p, angle) for p in (
+            (-w / 2.0, -h / 2.0), (w / 2.0, -h / 2.0),
+            (w / 2.0, h / 2.0), (-w / 2.0, h / 2.0))],))]
+    node = sexpr.loads(f'(pad "x" smd custom (at 0 0) (size {w!r} {h!r}) {primitives})')
+    shapes, _unread = pad_primitive_shapes(node, (0.0, 0.0, 0.0))
+    # A kind the reader does not know is not here; the ingest warned about it.
+    out += [(s.op, s.args) for s in shapes]
+    return tuple(out)
+
+
+def _moved(shape: tuple, dx: float, dy: float) -> tuple:
+    op, args = shape
+    if op == "circle":
+        return op, (args[0] + dx, args[1] + dy, args[2])
+    if op == "capsule":
+        a, b, width = args
+        return op, ((a[0] + dx, a[1] + dy), (b[0] + dx, b[1] + dy), width)
+    return op, ([(x + dx, y + dy) for x, y in args[0]],)
+
+
+def copper_shapes(entry: dict, number, pos, size) -> tuple | None:
+    """The copper of the ``pads`` row ``(number, pos, size)``, footprint-local
+    mm, as ``((op, args), ...)`` (see :func:`_pad_centred`); ``None`` when the
+    row is not a custom pad with primitives. Centred on the pad's COPPER: a
+    drill ``(offset …)`` moves anchor and primitives alike (SR-3503)."""
+    row = row_for(entry, str(number), pos)
+    if row is None:
+        return None
+    from silkroute.parts.authoring.pcb.pad_offsets import shape_offset
+    angles = entry.get("pad_angles") or {}
+    angle = float(angles.get(str(number)) or angles.get(number) or 0.0)
+    dx, dy = shape_offset(entry, number, pos, size)
+    local = _pad_centred(row[2], row[3], float(size[0]), float(size[1]), angle)
+    return tuple(_moved(s, pos[0] + dx, pos[1] + dy) for s in local)
+
+
+def shapes_box(shapes) -> tuple[float, float, float, float]:
+    """``(x0, y0, x1, y1)`` round ``((op, args), ...)`` shapes."""
+    xs: list[float] = []
+    ys: list[float] = []
+    for op, args in shapes:
+        if op == "circle":
+            cx, cy, r = args
+            xs += (cx - r, cx + r)
+            ys += (cy - r, cy + r)
+        elif op == "capsule":
+            a, b, width = args
+            half = width / 2.0
+            xs += (a[0] - half, a[0] + half, b[0] - half, b[0] + half)
+            ys += (a[1] - half, a[1] + half, b[1] - half, b[1] + half)
+        else:
+            xs += [x for x, _y in args[0]]
+            ys += [y for _x, y in args[0]]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def copper_box(entry: dict, number, pos, size) -> tuple | None:
+    """``((cx, cy), (w, h))``: the footprint-local bounding box of a custom
+    pad's anchor and primitives (:func:`copper_shapes`), or ``None`` for a pad
+    that is not one. Already in footprint axes: the pad's own angle is in it."""
+    shapes = copper_shapes(entry, number, pos, size)
+    if shapes is None:
+        return None
+    x0, y0, x1, y1 = shapes_box(shapes)
+    return ((x0 + x1) / 2.0, (y0 + y1) / 2.0), (x1 - x0, y1 - y0)
