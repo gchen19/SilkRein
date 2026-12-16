@@ -2587,14 +2587,25 @@ linking requirement → check → evidence. What it cannot do:
   `drc.report.unconnected_items.len() == 0` against "DRC shall be clean" proves
   zero unconnected items, not zero violations. The field and `pass_when` are
   in the file and in every export so a reviewer can see what was claimed.
-- **`.len()` counts the rows in the result it was handed, and `verify` cuts
-  its lists to 5 rows by default (#165).** `drc.report.violations.len()` on a
-  default `verify` result is at most 5, with no warning from
-  `record_trace_check`; a `.len() == 0` verdict is still right, any other
-  count is not. Record `drc.report.counts.violations.total` (the count taken
-  before the cut), or call `verify` with `max_rows=0` and record that as the
-  check's parameters. The result's `truncated` block names every list that
-  was cut.
+- **`.len()` of a cut list is read from the result's `truncated` block
+  (#208).** `verify` cuts its lists to 5 rows by default (#165), and
+  other tools do under `max_rows`. `drc.report.violations.len()` on such a
+  result records the number `truncated` holds for that list, the count taken
+  before the cut, and `record_trace_check` returns a warning naming the field
+  and the rows the result holds. A list the result did not cut, and a result
+  from `max_rows=0`, are counted by their rows as before. The check is
+  refused, and nothing recorded, where the total cannot be tied to the list:
+  the `truncated` number is not a count of at least the rows present, it
+  disagrees with the report's `counts.<list>.total`, the thing cut is text
+  (`autoroute`'s `backend_result.log`: the marker counts lines, `len()`
+  characters), or a `truncated` key that is not a path into the result ends
+  in the list's name (`report_bga_escape` keys by reference, `U1.rows`).
+  **Not covered:** a field that is not `.len()`. An index past the cut
+  (`….violations.7`) fails as out of range, and a check that reads one row's
+  value says nothing about the rows left out. The saved evidence file is the
+  result as passed, so a count recorded this way is backed by the result's
+  `truncated` block, not by rows in that file; pass the tool's
+  `full_report` file in `artifacts` to keep the rows.
 - **Stale covers the design since SR-2644, as far as the check named it.**
   The report re-hashes the evidence files (and every file a recorded fab
   `manifest.json` lists) and, per check, the design files recorded with it

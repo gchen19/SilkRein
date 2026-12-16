@@ -150,9 +150,16 @@ form: 5 rows of each list, `report.counts` for the totals, and in `full_report` 
 complete in the result. It is the one tool whose full report is on disk whatever the
 caller asks, and 5 is the cap its size was measured at: 21.6 KB complete, 5.6 KB capped,
 on the 17-part board of `tests/fixtures/payload_165`. Count rows with `counts`
-(`drc.report.counts.unconnected_items.total`), never with the length of a list that
-`truncated` names: `record_trace_check`'s `….len()` on a capped `verify` result counts
-the rows returned, at most 5.
+(`drc.report.counts.unconnected_items.total`) or with the number `truncated` holds for
+the list, never with the length of a list that `truncated` names.
+
+`record_trace_check` does that itself (#208): a field ending in `.len()` that points at a
+list `truncated` names records the count before the cut, for any tool's summary form, and
+the call returns a warning naming the field and the rows the result holds. Where that
+count cannot be tied to the list (the marker disagrees with `counts`, the thing cut is
+text, or the marker key is not a path into the result) the check is refused; call the tool
+with `max_rows=0` and record that result. The reader is
+`packages/silkroute-core/src/silkroute/core/result_marker.py`.
 
 | tool | summary form | `full_report` |
 |---|---|---|

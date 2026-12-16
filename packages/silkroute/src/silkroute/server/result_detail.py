@@ -26,6 +26,10 @@ form. In the summary form of every tool:
 
 A warning, a verdict or a count is never cut.
 
+The marker's key and how a reader takes a count from it are in
+``silkroute.core.result_marker``; ``record_trace_check`` reads ``.len()`` of
+a cut list through it (#208).
+
 Two blocks were the same object emitted twice. ``dedupe_power_rails`` and
 ``dedupe_build`` take the second copy out of the tool result whatever
 ``max_rows`` is; each says where the kept copy is.
@@ -38,6 +42,8 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
+
+from silkroute.core.result_marker import TRUNCATED
 
 #: the name of the knob, on every tool that has a summary form
 KNOB = "max_rows"
@@ -169,7 +175,7 @@ def _write_full(result: dict, path: Path) -> dict:
 
 
 def _stamp(out: dict, truncated: dict, omitted: list, full_report: dict) -> dict:
-    out["truncated"] = truncated
+    out[TRUNCATED] = truncated
     out["omitted"] = omitted
     out["full_report"] = full_report
     return out
