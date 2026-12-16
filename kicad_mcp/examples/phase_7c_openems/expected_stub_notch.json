@@ -75,30 +75,30 @@
     "fixture": {
       "notch_hz": 2485900000.0,
       "notch_err_pct": -0.56,
-      "depth_db": 27.42,
+      "depth_db": 27.36,
       "verdict": "decayed",
-      "tail_slope_db": -12.07,
-      "max_s21_db": -0.277,
-      "max_s11_db": -0.644
+      "tail_slope_db": -7.52,
+      "max_s21_db": -0.281,
+      "max_s11_db": -0.646
     },
     "moved_boxes": {
       "pour_in_0p5": {
         "notch_hz": 2485900000.0,
-        "depth_db": 27.37,
+        "depth_db": 27.36,
         "verdict": "decayed",
-        "tail_slope_db": -11.3
+        "tail_slope_db": -9.32
       },
       "outline_out_0p5": {
         "notch_hz": 2485900000.0,
-        "depth_db": 27.36,
+        "depth_db": 27.39,
         "verdict": "decayed",
-        "tail_slope_db": -12.49
+        "tail_slope_db": -10.33
       },
       "outline_out_1p0": {
         "notch_hz": 2485900000.0,
-        "depth_db": 27.42,
+        "depth_db": 27.86,
         "verdict": "decayed",
-        "tail_slope_db": -10.02
+        "tail_slope_db": -7.74
       }
     }
   }

@@ -72,8 +72,16 @@ def test_mur_and_a_clear_pml_are_not_refused():
     assert absorber_refusal(absorber_report(exact, {"z": (0.0, 0.2)}, "PML_8")) is None
 
 
-def test_x_and_y_are_reported_not_refused():
-    from silkroute.em.openems.absorber import absorber_refusal, absorber_report
+def test_x_and_y_are_not_refused_by_default():
+    """#185: an x/y face deeper than its air is not refused by default; the
+    mesher widens the x/y air instead (``tests/test_openems_absorber_xy_185``)."""
+    from silkroute.em.openems.absorber import (
+        XY_POLICY,
+        absorber_refusal,
+        absorber_report,
+    )
+
+    assert XY_POLICY == "widen"
 
     lines = {"x": _lines(-1.0, 1.0, 0.25), "z": _lines(-6.0, 6.2, 0.25)}
     rep = absorber_report(lines, {"x": (-0.5, 0.5), "z": (0.0, 0.2)}, "PML_8")

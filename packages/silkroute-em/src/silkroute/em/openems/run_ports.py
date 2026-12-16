@@ -11,7 +11,7 @@ from typing import Optional
 
 import numpy as np
 
-from .absorber import absorber_refusal, absorber_report
+from .absorber import absorber_cells, absorber_refusal, absorber_report, xy_policy
 from .conductor_model import effective_loss_model, fallback_warnings, sheet_census
 from .debye import tan_delta_profile
 from .export import export_to_csxcad
@@ -307,6 +307,8 @@ def _prepare_sim(
             max_cells=max_cells,
             z_air_above_mm=z_air_above_mm, z_air_below_mm=z_air_below_mm,
             edge_displaced_out=edge_displaced,
+            xy_absorber_cells=(absorber_cells(boundary)
+                               if xy_policy() == "widen" else 0),
         )
     except MeshBudgetError as exc:
         return {"ok": False, "error": str(exc),
@@ -468,6 +470,10 @@ def simulate_ports(
     microstrip's confined fields barely reach the walls anyway. Choose
     ``"PML_8"`` only for genuinely radiating structures, and then give it real
     clearance (``air_margin_mm`` ≫ 8 cells) so no copper enters the PML.
+    Under a ``PML_N`` boundary ``air_margin_mm`` is a floor (#185): the x/y
+    air is widened to at least ``(N + 1)`` background cells
+    (:func:`~.absorber.min_xy_air_mm`) so the absorber stays off the board,
+    and ``mesh.xy_air_mm`` says what was asked and what was given.
 
     Returns ``{ok, n_ports, driven_port, freq_hz, s_db: {"S{i}{d}": [...]},
     s_deg: {...}, z_in_ohm: {re, im}, z_in_freq_ohm: {freq_hz, re, im}, mesh,
@@ -493,7 +499,7 @@ def simulate_ports(
     before the engine starts: ``{ok: False, refused: "absorber_exceeds_air",
     error, absorber, mesh}``, the message stating the absorber's depth and the
     air on each offending face. ``mesh.absorber`` reports every face on a
-    solve that runs (x/y are reported, not refused).
+    solve that runs; x/y air is widened to fit instead (#185, above).
     ``z_in_freq_ohm`` is the
     driven-port input impedance across the **full** (un-strided) frequency grid
     — use it to locate resonant poles (e.g. plane-pair cavity modes); the scalar

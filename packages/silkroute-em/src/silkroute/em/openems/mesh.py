@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .absorber import min_xy_air_mm
 from .mesh_edges import (
     FLOOR_MIN_CELL_FRACTION,
     edges_off_line_report,
@@ -586,6 +587,7 @@ def build_general_mesh(
     raise_on_budget: bool = True,
     edge_priority: bool = True,
     edge_displaced_out: dict | None = None,
+    xy_absorber_cells: int = 0,
 ) -> dict:
     """Mesh an arbitrary exported board: thirds-rule lines on every metal edge,
     a **graded** background fill, fine z through each dielectric, and an air box.
@@ -657,6 +659,13 @@ def build_general_mesh(
     each side, so a ``PML_8`` absorber stays out of a thin board. The summary's
     ``z_air_mm`` says what the box was given and whether it was the default.
 
+    **x/y air (#185):** ``xy_absorber_cells > 0`` widens the x/y air to at
+    least :func:`~.absorber.min_xy_air_mm` of those cells at the background
+    pitch, so an absorber that deep stays off the outline; the summary's
+    ``xy_air_mm`` then says what was asked and what was given.
+    :func:`~.run_ports.simulate_ports` passes its ``PML_N`` depth here; ``0``
+    (this function's default, and MUR's) keeps ``air_margin_mm`` as given.
+
     Honest about its limits: graded thirds-rule + λ/N is a *reasonable default*,
     not a guarantee — dense / multi-GHz boards still need ``extra_lines``.
     """
@@ -685,8 +694,9 @@ def build_general_mesh(
                         axis_edges if edge_priority else {}, fallback))
     mesh.SmoothMeshLines("x", resolution_mm, ratio_fine)
     mesh.SmoothMeshLines("y", resolution_mm, ratio_fine)
-    mesh.AddLine("x", [xmin - air_margin_mm, xmax + air_margin_mm])
-    mesh.AddLine("y", [ymin - air_margin_mm, ymax + air_margin_mm])
+    air_xy = max(air_margin_mm, min_xy_air_mm(xy_absorber_cells, res_bg))
+    mesh.AddLine("x", [xmin - air_xy, xmax + air_xy])
+    mesh.AddLine("y", [ymin - air_xy, ymax + air_xy])
     mesh.SmoothMeshLines("x", res_bg, ratio_bg)
     mesh.SmoothMeshLines("y", res_bg, ratio_bg)
 
@@ -747,8 +757,8 @@ def build_general_mesh(
         "estimated_cells": estimated_cells,
         "budget_exceeded": budget_exceeded,
         "extent_mm": {
-            "x": [xmin - air_margin_mm, xmax + air_margin_mm],
-            "y": [ymin - air_margin_mm, ymax + air_margin_mm],
+            "x": [xmin - air_xy, xmax + air_xy],
+            "y": [ymin - air_xy, ymax + air_xy],
             "z": [round(z_lo - below, 4), round(z_hi + above, 4)],
         },
         # #103: the z air the box was given, and whether it was the default
@@ -756,6 +766,10 @@ def build_general_mesh(
                      "default": {"above": z_air_above_mm is None,
                                  "below": z_air_below_mm is None}},
     }
+    if xy_absorber_cells:            # #185: what x/y was asked and given
+        summary["xy_air_mm"] = {"asked": round(air_margin_mm, 4),
+                                "given": round(air_xy, 4),
+                                "widened": air_xy > air_margin_mm}
     if edge_displaced_out is not None:
         edge_displaced_out.update(displaced)
     if budget_exceeded:

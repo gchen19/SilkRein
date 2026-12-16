@@ -495,7 +495,15 @@ def test_stub_notch_fdtd_frequency(expected):
     ``decayed`` (-40.1..-41.0 dB at 17 161-17 554 steps, tails -10.0..-12.5 dB),
     the notch at 2.4859 GHz (-0.56 %) on all four boxes, 27.36-27.42 dB deep,
     max |S21| -0.28 dB. The notch did not leave its bin; the depth is 2 dB
-    shallower. ``MEASURED`` in the make script is this reading.
+    shallower.
+
+    **The x/y air (#185).** The 8 outermost x/y cells were 5.40-5.50 mm deep
+    in the 5 mm ``air_margin_mm``, so the absorber reached into the board.
+    Under ``PML_N`` ``simulate_ports`` now widens the x/y air to 9 background
+    cells (12.86 mm here; 828 000 cells on the fixture). Solved 2026-12-15, one
+    solve each: every run ``decayed`` (-40.0..-40.8 dB), the notch at 2.4859
+    GHz on all four boxes, 27.36-27.86 dB deep. ``MEASURED`` in the make
+    script is this reading.
 
     **The run is graded before the notch (SR-3352).** The old rig check was
     ``max S <= +0.5 dB`` alone; :func:`grade_notch` now asks
