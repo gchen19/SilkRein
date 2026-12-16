@@ -7,7 +7,7 @@ The handoff from hardware to firmware: which MCU pin does what, and a Zephyr boa
 | Import | `silkroute.firmware` |
 | Layer | L2 |
 | May import | core, parts, schematic |
-| Imported by | authoring and the server |
+| Imported by | the server (the layer table also allows authoring) |
 
 ## Owns
 
