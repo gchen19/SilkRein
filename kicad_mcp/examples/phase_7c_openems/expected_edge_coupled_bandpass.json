@@ -178,10 +178,10 @@
   },
   "measured": {
     "emitted": {
-      "centre_err_pct": -2.52,
-      "bw3_frac": 0.1176,
-      "core_min_return_loss_db": 9.24,
-      "min_il_db": 0.25
+      "centre_err_pct": -2.54,
+      "bw3_frac": 0.1186,
+      "core_min_return_loss_db": 9.32,
+      "min_il_db": 0.26
     },
     "without_open_end_correction": {
       "centre_err_pct": -5.68,
@@ -191,11 +191,11 @@
     }
   },
   "rig_mesh": {
-    "cells": 426300,
+    "cells": 629300,
     "lines": {
       "x": 203,
       "y": 100,
-      "z": 21
+      "z": 31
     }
   }
 }
