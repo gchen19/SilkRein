@@ -825,8 +825,13 @@ def build_project(
     report of which Layer-2 motif recognizers engaged vs. which refs fell back to
     the generic Layer-1 router: ``{"engaged": [{"template", "anchor_ref",
     "owns_refs", "owns_nets"}, ...], "fell_back_to_generic": [refs...],
-    "recognizers_tried": N, "recognizers_fired": N}``. Purely informational — it
-    never changes placement or routing.
+    "recognizers_tried": N, "recognizers_fired": N, "audit": {...}}``. ``audit``
+    (``sch_gd/motif_audit.py``) names wrong or partial claims: an op-amp drawn
+    with an opaque symbol, an op-amp stage posed by the wrong motif or only in
+    part, a filter cap taken as a bypass cap, a motif that drew nothing, a net a
+    motif owns every part of but left to labels — ``audit.ok`` is False on any
+    ``error`` finding. Purely informational — it never changes placement or
+    routing.
 
     **Board configuration (optional).** Add a ``"board"`` key to the
     spec to control the PCB's copper-layer count, stackup, outline, mounting
