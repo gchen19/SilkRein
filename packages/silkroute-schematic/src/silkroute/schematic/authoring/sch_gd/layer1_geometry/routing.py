@@ -721,6 +721,8 @@ def _repair_floating_pins(
     net_render: dict, small_2pin: frozenset = frozenset(),
     pin_outward=None,
     diag: Optional[Diagnostics] = None,
+    stub_rule: bool = True,
+    report: dict | None = None,
 ) -> int:
     """Safety net: guarantee no net-member pin is left electrically floating
     (ERC ``pin_not_connected``). Some upstream actors leave a pin in a different
@@ -922,6 +924,7 @@ def _repair_floating_pins(
                 m, repair_route.open_nodes(anchor_pts, geometry.wires, geometry.power_symbols,
                                            pin_tips) if rescued else anchor_pts,
                 obstacles, bodies=bodies, stub_keepouts=stub_keepouts, stub_segs=stub_segs,
+                stub_rule=stub_rule, report=report,
                 foreign_segs=foreign_segs, foreign_wires=foreign_wires,
                 existing=existing, net_name=net.name, diag=diag)
             if best is None:
