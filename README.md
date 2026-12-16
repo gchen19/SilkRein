@@ -6,16 +6,22 @@
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
-**182 Model Context Protocol tools**. An agent can go from a requirement or a
+**219 Model Context Protocol tools** (release 0.1.0; count from the live server,
+see [below](#what-an-agent-can-do)). An agent can go from a requirement or a
 JSON circuit description (or even a component datasheet) all the way to
 ERC/DRC-clean schematics, placed and autorouted boards, sourced BOMs with live
 stock/price, a board quote, and a manufacturer-ready fab package — reasoning at
 every step about structured verification deltas instead of raw file diffs.
 
-> **Status:** Phases 0–15, 20 and 21 are done; Phase 16 (constraint- and
-> electrically-aware placement), 18 (datasheet-style placement) and 19
-> (KRT-assisted layout closure) are in progress, and the `sch_gd` schematic
-> engine is under active legibility work. See [`PHASES.md`](PHASES.md) for the
+> **Status:** Phases 0–15, 18, 20 and 21 are done (18: the fidelity grader and
+> local pours shipped, P1 was a NO-GO; 20: the JLCPCB live quote is deferred).
+> Phase 16 (constraint- and electrically-aware placement) and 19 (KRT-assisted
+> layout closure) are in progress, and the `sch_gd` schematic engine is under
+> active legibility work. The code split into eleven `silkroute-*` packages
+> (epic SR-3084) is complete: every module now lives under
+> [`packages/`](packages/README.md) with **zero** cross-layer imports, and the
+> old `kicad_mcp.*` import paths are aliases kept until v1.0. How the packages
+> work, stage by stage, is in [`docs/architecture.md`](docs/architecture.md). See [`PHASES.md`](PHASES.md) for the
 > roadmap and per-phase exit criteria, [`LIMITATIONS.md`](LIMITATIONS.md) for
 > known quirks and blind spots, and [`CLAUDE.md`](CLAUDE.md) for the agent
 > working agreement. Open work is tracked as labelled GitHub issues (see
@@ -62,8 +68,8 @@ it ships with the result instead of being summarized away.
 | **Which stackup?** (SR-3112): every stackup the spec's fab publishes, ranked, each with what it satisfies and what it does not — the signal layers an area array needs, a manufacturable width for each single-ended impedance target and a width / gap for each differential one (SR-2555; or the named refusal), plane roles, the trace a declared current needs, an antenna footprint's reference substrate, the cost delta — and the inputs the spec did not carry. `build_project` warns when `board.layers` is unset and 2 layers do not serve a part or net; the build result and the fab bundle say who chose the stackup (`caller` / `recommended` / `default`) and carry the impedance table | `recommend_stackup` (the record in `build_project`, `export_fab_package`) |
 | **Review the routed board by measurement** (SR-2545): nearest decoupling capacitor per IC power pin, track-angle census, vias under parts, fine-pitch escape, signal tracks on plane layers — located rows, no score | `report_board_craft` |
 | **Render & eyeball** | `render_schematic`, `render_pcb`, `render_part`, `render_gerbers`, `export_board_layers_pdf` |
-| **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
-| **Mutate** a live board over IPC, with DRC deltas | `ipc_move_footprint`, `ipc_rotate_footprint`, `ipc_flip_footprint`, `ipc_add_track`, `ipc_add_via`, `ipc_reroute_net`, `ipc_begin_batch`/`ipc_end_batch`/`ipc_rollback_batch` |
+| **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `autorouter_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
+| **Mutate** a live board over IPC, with DRC deltas | `ipc_move_footprint`, `ipc_rotate_footprint`, `ipc_flip_footprint`, `ipc_set_footprint_layer`, `ipc_add_track`, `ipc_add_via`, `ipc_delete_track`, `ipc_delete_via`, `ipc_reroute_net`, `ipc_begin_batch`/`ipc_end_batch`/`ipc_rollback_batch`/`ipc_batch_status`; `ipc_check`, `ipc_list_footprints` to probe the session |
 | **Query** existing state | `find_footprints`, `describe_net`, `describe_region`, `board_summary`, `diff_boards`, `diff_schematics` (electrical vs position-only, per sheet, SR-2581) |
 | **Take an existing project in** (#157): a `.kicad_sch` — one sheet or a whole hierarchy — as the spec `build_project` reads, checked against KiCad's own netlist | `schematic_to_spec` |
 | **Enhanced ERC** (power/enable/boot/voltage/straps) | `analyze_power_tree`, `analyze_enable_tree`, `check_floating_pins`, `check_voltage_mismatch_tool`, `check_pin_voltage_tolerance_tool`, `check_power_cycles_tool`, `check_strap_conflicts_tool`, `check_connector_protection`, `derive_boot_sequence_tool`, `verify_boot_sequence_tool`, `enhanced_erc_report` |
@@ -73,8 +79,8 @@ it ships with the result instead of being summarized away.
 | **Electrical safety** (isolation, derating, spacing) | `check_isolation_topology_tool`, `derive_isolation_rules_tool`, `plan_isolation_layout`, `select_isolation_barrier`, `extract_isolation_ratings`, `check_derating_tool`, `safety_spacing_report` |
 | **Reliability, optional** (SR-2592): MIL-HDBK-217F Notice 2 parts-count failure rate / MTBF with every unrated part named, and an FMEA worksheet skeleton (local effect from the netlist; severity / occurrence / detection left blank). Opt-in, never a gate | `estimate_reliability`, `fmea_skeleton` |
 | **Simulate** (SPICE) | `spice_simulate`, `spice_sweep_parameter`, `spice_monte_carlo`, `spice_worst_case`, `spice_backend_diagnostics` |
-| **Analyze** PDN / SI / thermal | `analyze_pdn_tool`, `analyze_all_power_rails_tool`, `analyze_ac_pdn_tool`, `analyze_impedance_tool`, `analyze_length_match_tool`, `analyze_reflection_tool`, `analyze_ibis_link_tool`, `analyze_ibis_eye_tool`, `describe_ibis_model`, `analyze_reference_plane_continuity_tool`, `analyze_reference_plane_crossings_tool`, `check_ampacity_tool`, `check_via_ampacity_tool`, `segment_currents_tool`, `analyze_thermal_tool`, `rank_thermal_via_arrays_tool`, `derive_layout_rules_tool`, `apply_layout_rules_tool` |
-| **RF / EM** (openEMS FDTD, antennas) | `openems_simulate_net`, `openems_simulate_microstrip`, `openems_simulate_diff_pair`, `openems_rf_net_sparams`, `openems_measure_crosstalk`, `openems_synthesize_ifa`, `openems_antenna_gate`, `openems_status`, `check_rf_structure_layout_tool`, `generate_rf_fence`, `generate_antenna_keepout` |
+| **Analyze** PDN / SI / thermal | `analyze_pdn_tool`, `analyze_all_power_rails_tool`, `analyze_ac_pdn_tool`, `analyze_impedance_tool`, `analyze_length_match_tool`, `analyze_reflection_tool`, `analyze_ibis_link_tool`, `analyze_ibis_eye_tool`, `describe_ibis_model`, `analyze_reference_plane_continuity_tool`, `analyze_reference_plane_crossings_tool`, `check_ampacity_tool`, `check_via_ampacity_tool`, `segment_currents_tool`, `analyze_thermal_tool`, `extract_chip_thermal_data_tool`, `rank_thermal_via_arrays_tool`, `derive_layout_rules_tool`, `apply_layout_rules_tool` |
+| **RF / EM** (openEMS FDTD, antennas) | `openems_simulate`, `openems_simulate_net`, `openems_simulate_microstrip`, `openems_simulate_diff_pair`, `openems_rf_net_sparams`, `openems_measure_crosstalk`, `openems_fit_crosstalk_model`, `openems_emit_coupled_pair`, `openems_emit_coupled_stripline`, `openems_plan_region_mesh`, `openems_export_summary`, `openems_check_connectivity`, `openems_synthesize_ifa`, `openems_chip_antenna_check`, `openems_antenna_gate`, `openems_antenna_setup_check`, `openems_antenna_selftest`, `openems_status`, `check_rf_structure_layout_tool`, `generate_rf_fence`, `generate_antenna_keepout` |
 | **Source** parts — search, triage, live stock/price/lifecycle | `find_parts` (DigiKey), `find_parts_all`, `find_parts_mouser`/`price_bom_mouser`, `resolve_supply` (DigiKey+Mouser+LCSC+JLC), `triage_parts`, `find_wireless_module`, `find_antennas`, `suggest_dev_kit`, `resolve_circuit_mpns`, `resolve_circuit_footprints`, `download_jlc_parts_snapshot`, `fetch_datasheet` |
 | **Generate** parts (footprints/symbols/connectors/3D) | `generate_part`, `generate_part_from_mouser`, `generate_connector`, `generate_footprint_soic/_qfn/_bga/_dip/_twopad`, `extract_datasheet_layout`, `fetch_footprint`, `attach_3d_model`, `find_3d_model` |
 | **Mechanical** (enclosure fit, board outline, 3D) | `check_enclosure_fit`, `enclosure_to_board_outline`, `enclosure_to_solid_spec`, `export_pcb_3d`, `component_heights`, `check_mount_agreement` |
@@ -82,17 +88,24 @@ it ships with the result instead of being summarized away.
 | **Export & inspect** the fab bundle | `export_fab_package`, `export`, `panelize_board`, `generate_impedance_coupons`, `inspect_gerbers`, `diff_gerbers_vs_pcb`, `copper_balance_report`, `add_copper_thieving`, `list_fab_profiles`, `validate_against_fab`, `bom_variants_supported` |
 | **Quote** the board and assembly | `quote_board`, `compare_fab_quotes`, `estimate_pcba_cost`, `estimate_process_cost_delta`, `list_fab_quote_backends` |
 | **Serve** a KiCad HTTP library | `start_library_server`, `stop_library_server` |
+| **Server & environment** | `server_info` (release + per-package versions, tool profile), `kicad_version`, `ensure_project_file` (give a detached board its `.kicad_pro`, SR-2410), `inspect_checkpoint`, `list_footprint_backends`, `list_supply_backends`, `list_corpus_parts`, `list_passive_packages`, `describe_part` |
 
 Tool bodies live in per-domain modules under
 [`packages/silkroute/src/silkroute/server/tools/`](packages/silkroute/src/silkroute/server/tools/)
-(plus the openEMS tools in
+(plus the 18 openEMS tools in
 [`openems/server.py`](packages/silkroute-em/src/silkroute/em/openems/server.py));
 registration is an import side effect of
-[`server.py`](packages/silkroute/src/silkroute/server/server.py). To get the live list, run:
+[`server.py`](packages/silkroute/src/silkroute/server/server.py). The largest tool
+modules are `parts` (23), `signal_integrity` (19), `fab` (18), openEMS (18),
+`analysis` (17), `routing` (16), `ipc` (15) and `placement` (14). To get the live
+list, run:
 
 ```bash
-python -c "import asyncio, kicad_mcp.server as s; print(sorted(t.name for t in asyncio.run(s.mcp.list_tools())))"
+python -c "import asyncio, kicad_mcp.server as s; print(len(asyncio.run(s.mcp.list_tools())))"
 ```
+
+`KICAD_MCP_TOOL_PROFILE` (see [Running the server](#running-the-server)) serves a
+smaller slice of the surface.
 
 ---
 
@@ -112,8 +125,13 @@ When generating a KiCad project from a spec, **three steps run every time, in or
    recognize-then-draw motif templates (decouplers, dividers, RC filters,
    crystals, op-amp stages…), constrained placement, and orthogonal wire
    routing, with a placement-lever selector scored by a separate legibility
-   score. Rebuilds are byte-stable and netlist-equivalence-gated. The old
-   `engine="legacy"` emitter is deprecated and scheduled for deletion.
+   score. Rebuilds are byte-stable and netlist-equivalence-gated: kicad-cli's
+   netlist of the emitted sheet is compared with the spec's nets and returned as
+   `netlist_partition` (a short or an open refuses the build under
+   `strict_net_merge`). A per-sheet `<sheet>.kicad_mcp.reuse.json` cache lets a
+   rebuild whose schematic inputs did not change keep the sheet instead of
+   re-running the lever search. The old `engine="legacy"` emitter was removed
+   (SR-1732) and now raises; `"auto"` and `"sch_gd"` are the same engine.
 2. **`kicad-cli sch erc` / `kicad-cli pcb drc`** (`verify`) — structured
    validation. Zero errors is the minimum bar; `isolated_pin_label` warnings on
    external interface pins are expected. The emitted project ships
@@ -148,11 +166,23 @@ or a fixed `BoardSpec.size_mm`). From there:
    `"freerouting"` (default; the pinned FR 2.5.0 needs Java 25, via `FREEROUTING_JAVA`),
    `"krt"` (KiCadRoutingTools natively, held to the board's rules),
    `"krt_then_fr"` (KRT, then Freerouting finishes around the locked copper;
-   needs a 2.3.0+ jar via `FREEROUTING_JAR`), or `"best"`, which runs every arm
-   on the same board and keeps the winner. A board with zero DRC errors beats
-   any board with errors; ties go to the lowest (unconnected, DRC errors, vias,
-   track length). No engine wins every board. The verdict is always KiCad's own
-   DRC after a zone refill, never a router's self-report.
+   needs a 2.3.0+ jar, which the pinned 2.5.0 is), or `"best"`, which runs
+   several arms on the same board and keeps the winner. A board with zero DRC
+   errors beats any board with errors; ties go to the lowest (unconnected, DRC
+   errors, vias, track length). No engine wins every board. The verdict is
+   always KiCad's own DRC after a zone refill, never a router's self-report.
+   **Any registered external router is an engine too** (SR-3283): the built-in
+   specs `topola` (DSN/SES), `gridless` and `trouting` (`.kicad_pcb`), plus any
+   declared in the JSON file named by `$SILKROUTE_ROUTERS`; they are found
+   through their env vars and never downloaded, and `router_backends` lists
+   them. **Two-stage pipelines** (SR-3389) — `trouting_then_krt`,
+   `trouting_then_fr`, `fr_then_trouting`, `krt_then_trouting`,
+   `gridless_then_fr`, `gridless_then_trouting` — route with A, rip A's error
+   nets and let B finish around A's locked copper. `best` runs
+   `freerouting`, `krt`, `krt_then_fr`, `trouting` and `trouting_then_krt` by
+   default (`DEFAULT_BEST_ARMS` in `autorouter/engines.py`); an arm whose router
+   is not installed reports `unavailable`. Bench records live in
+   `design/router_bench/`.
    `cooperative_route` hands a Freerouting residual to KRT, and
    `route_through_waypoints` steers nets through chosen points. Dense boards
    can hit local minima, so expect partial solutions and iterate per net
@@ -265,7 +295,8 @@ registry order `lcsc → digikey → ultralibrarian`):
 
 The authoring input is a small, declarative JSON contract
 (`PartSpec` / `NetSpec` / `CircuitSpec` in
-[`kicad_mcp/authoring/pcb_writer.py`](kicad_mcp/kicad_mcp/authoring/pcb_writer.py)).
+[`silkroute/core/authoring/pcb/spec_model.py`](packages/silkroute-core/src/silkroute/core/authoring/pcb/spec_model.py),
+re-exported by the `authoring.pcb_writer` facade).
 A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 
 ```json
@@ -321,63 +352,43 @@ placer.
 
 ```
 SilkRoute/
-├── kicad_mcp/                  # the project
-│   ├── kicad_mcp/             # the package
-│   │   ├── server.py          # MCP entry point — imports every tool module
-│   │   ├── mcp_app.py         # FastMCP instance, structured errors, thread
-│   │   │                      #   offload, path confinement, call log
-│   │   ├── tools/             # tool bodies, one module per domain
-│   │   │                      #   (authoring, routing, placement, parts, fab,
-│   │   │                      #   quoting, signal_integrity, analysis, ipc, …)
-│   │   ├── workspace.py       # opt-in filesystem confinement
-│   │   ├── render_dir.py      # render-output path convention
-│   │   ├── cli.py             # kicad-cli wrapper (ERC/DRC/export/render)
-│   │   ├── ipc.py             # IPC mutation tools + batch transactions
-│   │   ├── queries.py         # read surface (find/describe/summary/diff)
-│   │   ├── schematic*.py      # schematic → JSON, inspect, refine
-│   │   ├── rendering.py       # PNG/PDF/SVG rendering
-│   │   ├── sexpr.py           # S-expression parse/emit
-│   │   ├── simulation.py / spice_models.py  # ngspice bridge + models
-│   │   ├── manufacturing.py   # fab export orchestration
-│   │   ├── gerber_inspect.py  # read side of the fab bundle
-│   │   ├── enclosure*.py      # enclosure fit + board-outline + 3D solids
-│   │   ├── analysis/          # enhanced ERC: power/enable/boot tree, PDN,
-│   │   │                      #   AC PDN, impedance, ampacity, length-match,
-│   │   │                      #   reflection, reference-plane continuity
-│   │   ├── authoring/         # spec → bundle: pcb/sch/project writers,
-│   │   │                      #   sch_gd schematic engine, board placer,
-│   │   │                      #   board specs + stackups, design synthesis
-│   │   │                      #   (architect/orchestrator/filter/matching/
-│   │   │                      #   power/digital-path), isolation layout,
-│   │   │                      #   PMARS, MPN + footprint resolvers, lockfile
-│   │   ├── autorouter/        # Freerouting + KiCadRoutingTools cooperative
-│   │   │                      #   backend, DSN, diff-pair/length-match/plane
-│   │   │                      #   routing, routability diagnosis, orchestrator
-│   │   ├── connectors/        # parametric connector generators
-│   │   ├── corpus/            # Phase 10b part corpus
-│   │   ├── datasheets/        # datasheet fetch + per-vendor URL resolvers
-│   │   ├── extraction/        # datasheet → footprint/symbol/circuit (Claude)
-│   │   ├── footprints/        # generators + vendor backends (kicad_builtin,
-│   │   │                      #   LCSC, DigiKey, Ultra Librarian, Mouser;
-│   │   │                      #   SnapEDA retired) + supply/triage/JLC catalog
-│   │   ├── library_server/    # KiCad HTTP library server
-│   │   ├── openems/           # FDTD SI/RF via openEMS: ports, mesh, S-params,
-│   │   │                      #   crosstalk, antennas, Debye models (17 tools)
-│   │   ├── quoting/           # bare-board + PCBA quoting, process cost delta
-│   │   ├── review/            # self-review sub-agent
-│   │   ├── symbols/           # parametric symbol generation + pin banking
-│   │   └── threed/            # 3D model attach + parametric WRL/STEP solids
-│   ├── tests/                 # pytest suite (~700 modules) + datasets/,
+├── packages/                  # the code: eleven silkroute-* distributions (uv workspace)
+│   ├── silkroute-core/        # L0  S-expr I/O, kicad-cli, DRC, IPC, board/schematic
+│   │                          #     reading, the circuit + board spec model, stackups
+│   ├── silkroute-parts/       # L1  footprints, symbols, connectors, 3D, datasheets,
+│   │                          #     LLM part extraction, sourcing + triage, resolvers
+│   ├── silkroute-analysis/    # L1  PDN, enhanced ERC trees, impedance/IBIS, SPICE,
+│   │                          #     layout-rule derivation, thermal, reliability, trace
+│   ├── silkroute-route/       # L1  Freerouting, KRT, external + hybrid routers, fanout,
+│   │                          #     diff pairs, length match, planes, routability
+│   ├── silkroute-schematic/   # L2  sch_gd schematic engine, trace solver, lock file,
+│   │                          #     schematic edit tools
+│   ├── silkroute-layout/      # L2  board emission, board placer, recipes, BGA escape,
+│   │                          #     board craft, schematic↔board sync
+│   ├── silkroute-em/          # L2  openEMS FDTD + antenna synthesis (+ its 18 tools)
+│   ├── silkroute-firmware/    # L2  pin maps, pinmux checks, Zephyr board skeletons
+│   ├── silkroute-fab/         # L2  fab package, gerber inspection, panels, quoting,
+│   │                          #     copper balance/thieving, enclosures
+│   ├── silkroute-authoring/   # L3  build_project and its stages, design synthesis,
+│   │                          #     templates, review sub-agent
+│   └── silkroute/             # L4  the MCP server (the bundle): mcp_app, server,
+│                              #     tools/ (one module per domain), tool profiles
+├── kicad_mcp/                 # the legacy project shell
+│   ├── kicad_mcp/             # one-line aliases from every old module path to its
+│   │                          #   moved module (kept until v1.0) + ci_solver_job
+│   ├── tests/                 # pytest suite (~1,350 test modules) + datasets/,
 │   │                          #   goldens, floors and registry fixtures
-│   ├── scripts/               # gate train, review_board.py, probes/censuses
+│   ├── scripts/               # gate train, review_board.py, layout_ruler_guard.py,
+│   │                          #   probes/censuses
+│   ├── docs/                  # antenna workflow, draw grammar, MCP deployment,
+│   │                          #   writing a vendor plugin
 │   ├── examples/              # per-phase worked examples
 │   ├── renders/               # render outputs: <category>/<YYYY-MM-DD>/<label>/
-│   ├── design/                # package-level design notes
-│   └── pyproject.toml
-├── packages/                  # the silkroute-* packages (uv workspace) the
-│                              #   project is being split into; see packages/README.md
+│   └── pyproject.toml         # the kicad-mcp distribution (console script, extras,
+│                              #   pytest + ruff config)
+├── docs/                      # architecture.md (how the packages work), agent claims
 ├── design/                    # design notes, kickoffs and verdicts per issue
-│                              #   (_archive/ holds historical kickoff notes)
+│                              #   (router_bench/ holds the router bench records)
 ├── evals/                     # end-to-end agent eval harness (model + tools
 │                              #   on natural-language design prompts)
 ├── experiments/               # A/B experiments and their artifacts
@@ -386,7 +397,8 @@ SilkRoute/
 ├── renders/                   # legacy render tree (don't write here)
 ├── references/KiCadRoutingTools/  # KRT cooperative router (git submodule)
 ├── solar_charger/             # 115-part, 4-sheet integration testbed
-├── .github/                   # hosted CI workflow, ratchets, deselect ledger, provisioning
+├── .github/                   # hosted CI workflow, ratchets, deselect ledger,
+│                              #   provisioning (Freerouting, KRT, trouting, ibischk)
 ├── PHASES.md                  # roadmap / status (read first)
 ├── LIMITATIONS.md             # known quirks & blind spots
 ├── CLAUDE.md                  # guide for AI coding agents
@@ -395,11 +407,14 @@ SilkRoute/
 └── THIRD_PARTY_NOTICES.md
 ```
 
-The code has moved out of `kicad_mcp/kicad_mcp/` into eleven separately versioned
-`silkroute-*` packages under `packages/` (epic SR-3084). [`packages/README.md`](packages/README.md)
-says what each package owns, its layer, what it may import and how its version relates
-to the release version; [`packages/VERSIONING.md`](packages/VERSIONING.md) has the bump
-rules. Moved modules stay importable under their `kicad_mcp` names until v1.0.
+Each package keeps its modules at the path they had under `kicad_mcp/kicad_mcp/`,
+below its own `src/silkroute/<name>/` (e.g. `kicad_mcp/authoring/sch_gd/glue.py` is
+now `packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/glue.py`).
+A package may import only the packages below it; `.github/layer_ratchet.py` holds
+that at zero crossings. [`packages/README.md`](packages/README.md) has the layer
+table and versioning rules ([`packages/VERSIONING.md`](packages/VERSIONING.md));
+[`docs/architecture.md`](docs/architecture.md) explains how each package works and
+how they fit together; `layer_ratchet.py --which <module>` names a module's package.
 
 ---
 
@@ -424,6 +439,12 @@ pip install -e .                          # core
 pip install -e ".[ipc,dev]"               # + live-board IPC + pytest/xdist/ruff/mypy
 pip install -e ".[extract,lcsc]"          # + datasheet extraction + LCSC parts
 ```
+
+The two routes differ in one way worth knowing: `uv sync` installs every
+`silkroute-*` package, while `pip install -e kicad_mcp` installs none of them.
+In a source checkout, importing `kicad_mcp` puts `packages/*/src` on `sys.path`
+first, so the server and tests work either way — but `import silkroute.…` on its
+own only works after `uv sync`.
 
 Core dependencies (from [`kicad_mcp/pyproject.toml`](kicad_mcp/pyproject.toml)):
 `mcp` (capped `<2`: the server is built on FastMCP, which mcp 2.x removed),
@@ -452,6 +473,7 @@ Optional extras:
 | Tool | Used for | Notes |
 |---|---|---|
 | **KiCad 10 / `kicad-cli`** | ERC, DRC, render, gerber/drill/STEP/PDF/BOM | required (found via `$KICAD_BIN`, PATH, or standard install paths) |
+| **trouting** (optional) | a default `best` arm, external router | `kicad_mcp/.venv/bin/python .github/provision_trouting.py` (pinned commit + KiCad's Python with its deps under `~/.local/opt/trouting/`); its `best` row reads `unavailable` without it. `topola` / `gridless` are found through their env vars and never downloaded |
 | **Freerouting** (`.jar`) | headless autorouting | `python .github/provision_freerouting.py` downloads the pinned **2.5.0** jar (SHA-256 checked) to `~/.local/opt/freerouting/`; needs **Java 25** (`FREEROUTING_JAVA`); `FREEROUTING_JAR` overrides; `@freerouting` tests skipped by default |
 | **KiCadRoutingTools** (submodule, optional) | KRT routing engine, cooperative routing, routability diagnostics | [`gchen19/KiCadRoutingTools-silkroute`](https://github.com/gchen19/KiCadRoutingTools-silkroute), a fork of [drandyhaas/KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools) (MIT). `git submodule update --init references/KiCadRoutingTools`, then `kicad_mcp/.venv/bin/python .github/provision_krt.py` (links deps, copies or builds the rust `grid_router.so`, verifies with a real route); `KICAD_ROUTING_TOOLS_DIR` to co-develop |
 | **ngspice** | SPICE simulation (Phase 7a) | headless batch mode |
@@ -464,8 +486,9 @@ Optional extras:
 ## Running the server
 
 ```bash
-kicad-mcp                 # console script
-python -m kicad_mcp.server  # or as a module
+kicad-mcp                         # console script (runs silkroute.server.server)
+python -m kicad_mcp.server        # or as a module, from either install
+python -m silkroute.server.server # the new name; needs the uv install (see below)
 ```
 
 Register it with your MCP client (Claude Desktop / Claude Code / etc.) the same
@@ -510,7 +533,7 @@ unmarked and stay in the default suite, skipping when the bindings are missing.
 
 **Schematic-writer changes gate on the canonical train:**
 `kicad_mcp/scripts/sch_gd_gate_train.sh` (run from `kicad_mcp/`). It has three
-tiers: full (~70-80 min: the main group under xdist, the serial scaffold, and
+tiers: full (~60 min wall: the main group under xdist, the serial scaffold, and
 the registry), `fast` (main group only, ~35-45 min) and `smoke` (for low-risk
 changes). Known reds on `main` are deselected through `.github/ci_deselect.py`,
 so GREEN means green.
