@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "filename": "tow_thomas_biquad.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "ec321a73-583e-5d95-8727-877a67d3e7c5",
+      "Root"
+    ]
+  ],
+  "board": {
+    "design_settings": {
+      "rule_severities": {
+        "lib_footprint_issues": "ignore",
+        "silk_over_copper": "ignore"
+      }
+    }
+  },
+  "boards": [],
+  "erc": {
+    "rule_severities": {
+      "lib_symbol_issues": "ignore",
+      "footprint_link_issues": "ignore",
+      "same_local_global_label": "ignore"
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "text_variables": {}
+}

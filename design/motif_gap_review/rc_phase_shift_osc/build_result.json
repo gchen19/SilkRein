@@ -1,0 +1,111 @@
+{
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvn",
+    "owns_refs": [
+     "Cvn"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvp",
+    "owns_refs": [
+     "Cvp"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "opamp_inverting",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R3",
+     "Rf",
+     "U1"
+    ],
+    "owns_nets": [
+     "INV",
+     "VOUT"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [
+   "C1",
+   "C2",
+   "C3",
+   "R1",
+   "R2"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 2
+ },
+ "erc_errors": [],
+ "erc_warnings": [],
+ "refused_under_default_strict_net_merge": null,
+ "netlist_partition": {
+  "ok": true,
+  "checked": true,
+  "merged": [],
+  "split": []
+ },
+ "lethal_totals": {
+  "lethal_net_merge": 0,
+  "lethal_visual_short": 3,
+  "lethal_wire_on_body": 2,
+  "lethal_other": 0
+ },
+ "lethal_items": [
+  {
+   "sheet": "rc_phase_shift_osc.kicad_sch",
+   "kind": "overlay",
+   "violation": "wire_over_power_glyph",
+   "description": "wire '' drawn across power symbol '+12V' glyph (reads as a short \u2014 foreign net, no junction)",
+   "location": [
+    161.29,
+    93.98
+   ]
+  },
+  {
+   "sheet": "rc_phase_shift_osc.kicad_sch",
+   "kind": "crossing",
+   "violation": "inter_net_wire_crossing",
+   "description": "wires cross at (170.18, 91.44) (different nets \u2014 visually busy)",
+   "location": [
+    170.18,
+    91.44
+   ]
+  },
+  {
+   "sheet": "rc_phase_shift_osc.kicad_sch",
+   "kind": "crossing",
+   "violation": "inter_net_wire_crossing",
+   "description": "wires cross at (161.29, 91.44) (different nets \u2014 visually busy)",
+   "location": [
+    161.29,
+    91.44
+   ]
+  },
+  {
+   "sheet": "rc_phase_shift_osc.kicad_sch",
+   "kind": "cross",
+   "violation": "inter_net_wire_crossing",
+   "description": "wires cross at (170.18, 91.44) (different nets \u2014 visually busy)",
+   "location": [
+    170.18,
+    91.44
+   ]
+  },
+  {
+   "sheet": "rc_phase_shift_osc.kicad_sch",
+   "kind": "cross",
+   "violation": "inter_net_wire_crossing",
+   "description": "wires cross at (161.29, 91.44) (different nets \u2014 visually busy)",
+   "location": [
+    161.29,
+    91.44
+   ]
+  }
+ ]
+}
