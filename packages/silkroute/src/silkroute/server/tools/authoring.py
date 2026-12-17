@@ -97,7 +97,11 @@ def build_pcb(
     stitching vias at ``stitch_pitch_mm`` pitch — only where a via joins GND pours on two
     layers; ``result["stitching"]`` reports the vias laid, the ones not laid, and why.
     ``stitch_style="targeted"`` puts them beside capacitor / IC ground pads, then along the
-    pour perimeter, then a sparse fill. ``switcher_keepouts`` emits keep-out rule areas
+    pour perimeter, then a sparse fill. Only GND is stitched, so a 2-layer VCC/GND pair
+    (``pour_specs``) has one GND pour and gets no vias. Stitching is not a power-cavity
+    fix: the grid has no edge row, the targeted perimeter row sits at the stitch pitch, and
+    a GND fence through a VCC plane deletes no VCC/GND cavity mode (#244) — use edge
+    decoupling or an RC edge termination. ``switcher_keepouts`` emits keep-out rule areas
     around switching regulators (``build_project`` writes the companion ``.kicad_dru``
     rules).
 
@@ -892,7 +896,10 @@ def build_project(
     * ``generate_stitching=True`` — a grid of GND stitching vias at
       ``stitch_pitch_mm`` (default 5 mm), clear of courtyards and drills (SR-495).
       ``stitch_style="targeted"`` (SR-1902) instead puts them beside capacitor /
-      IC ground pads, then the pour perimeter, then a sparse fill.
+      IC ground pads, then the pour perimeter, then a sparse fill. Only GND
+      is stitched, and only between two GND pours: a 2-layer VCC/GND pair gets
+      no vias, and no style damps VCC/GND plane cavity modes (#244 — use edge
+      decoupling or an RC edge termination).
     * ``crosstalk_rules=True`` — write aggressor↔victim clearance rules into a
       ``<project>.kicad_dru`` sidecar, with spacing derived from the emitted
       stackup to hold coupling under ``crosstalk_k_target`` (default 0.1).
