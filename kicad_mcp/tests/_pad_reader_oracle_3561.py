@@ -16,13 +16,18 @@ name, so a number here is about the drill offset and nothing else:
   axis-aligned in the footprint frame. ``model_box`` is that box round the
   copper's centre; only :func:`err_pad_rect_world_oblique` compares against the
   turned rectangle;
-* a ``custom`` pad's primitives (SR-3462) — its box is the anchor's.
+* a ``custom`` pad's own shape: since #192 the model reads it as the box of
+  its anchor and primitives in the footprint frame (``copper_pads``), so its
+  file box here is that box too (:func:`custom_rect`, the primitives read by
+  :func:`silkroute.core.pad_copper.file_pad_copper`), at the footprint's angle.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 from silkroute.core import sexpr
+from silkroute.core.copper_raster import rot as _rot
+from silkroute.core.pad_copper import file_pad_copper
 from silkroute.core.pad_rect import (
     PadRect,
     file_pad_rect,
@@ -46,6 +51,7 @@ class FilePad:
     model_box: Box                   # that box with the pad's own angle left out
     oblique: bool                    # the pad is off-axis inside its footprint
     trapezoid: bool                  # it has a ``rect_delta``: the box is its bound
+    custom: bool = False             # a custom pad: ``rect`` is its land's box (#192)
 
     @property
     def box(self) -> Box:
@@ -53,8 +59,8 @@ class FilePad:
 
     @property
     def moved(self) -> bool:
-        return (abs(self.rect.cx - self.hole[0]) > 1e-9
-                or abs(self.rect.cy - self.hole[1]) > 1e-9)
+        return not self.custom and (abs(self.rect.cx - self.hole[0]) > 1e-9
+                                    or abs(self.rect.cy - self.hole[1]) > 1e-9)
 
 
 @dataclass
@@ -104,6 +110,39 @@ def _ref_of(fp) -> str:
                 if len(pr) >= 3 and str(pr[1]) == "Reference")
 
 
+def custom_rect(fp_at, pad, rect: PadRect) -> PadRect | None:
+    """A ``custom`` pad's copper as the model boxes it (#192): the box of its
+    anchor and primitives in the FOOTPRINT frame, at the footprint's angle;
+    ``None`` for any other pad. ``rect`` is its anchor (:func:`file_pad_rect`)."""
+    copper = file_pad_copper(fp_at, pad, rect)
+    if not copper.is_custom:
+        return None
+    fx, fy, frot = fp_at
+    if copper.anchor_circle:
+        pts = [(rect.cx, rect.cy, rect.w / 2.0)]
+    else:
+        pts = []
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            du, dv = _rot(sx * rect.w / 2.0, sy * rect.h / 2.0, -rect.angle_deg)
+            pts.append((rect.cx + du, rect.cy + dv, 0.0))
+    for shape in copper.primitives:
+        if shape.op == "circle":
+            pts.append((shape.args[0], shape.args[1], shape.args[2]))
+        elif shape.op == "capsule":
+            a, b, width = shape.args
+            pts += [(a[0], a[1], width / 2.0), (b[0], b[1], width / 2.0)]
+        else:
+            pts += [(x, y, 0.0) for x, y in shape.args[0]]
+    # into the footprint frame (board = f + _rot(u, -frot)), where the model boxes it
+    local = [(*_rot(x - fx, y - fy, frot), r) for x, y, r in pts]
+    x0 = min(u - r for u, _v, r in local)
+    x1 = max(u + r for u, _v, r in local)
+    y0 = min(v - r for _u, v, r in local)
+    y1 = max(v + r for _u, v, r in local)
+    cx, cy = _rot((x0 + x1) / 2.0, (y0 + y1) / 2.0, -frot)
+    return PadRect(fx + cx, fy + cy, x1 - x0, y1 - y0, frot)
+
+
 def read_file_pads(pcb) -> dict[str, list[FilePad]]:
     """ref → every numbered pad of the emitted board with a positive size."""
     out: dict[str, list[FilePad]] = {}
@@ -123,6 +162,11 @@ def read_file_pads(pcb) -> dict[str, list[FilePad]]:
             hole = file_pad_rect(fp_at, pad_at, wh)
             own = (pad_at[2] - fp_at[2]) % 90.0
             oblique = min(own, 90.0 - own) > 1e-6
+            custom = custom_rect(fp_at, pad, rect)
+            if custom is not None:          # #192: boxed in the footprint frame
+                rows.append(FilePad(str(pad[1]), (hole.cx, hole.cy), custom,
+                                    custom.aabb(), False, False, True))
+                continue
             w, h = trapezoid_bound(wh, delta)
             rows.append(FilePad(
                 str(pad[1]), (hole.cx, hole.cy), rect,
@@ -281,7 +325,9 @@ def err_land_corners(rows) -> float:
     """``board_craft._land_corners`` on the board reader's pads: the local box,
     turned to the board, against the pad's box (quarter turns only — the
     reader keeps an AABB elsewhere). A trapezoid is left out: the board reader
-    sizes it by ``(size)``, without its ``rect_delta`` — not the drill offset."""
+    sizes it by ``(size)``, without its ``rect_delta`` — not the drill offset.
+    So is a custom pad: the board reader reads its anchor, a board-file reader
+    that #192 (the readers BEFORE the board) leaves as it was."""
     from kicad_mcp.authoring.pcb.board_craft import _land_corners
     from kicad_mcp.authoring.pcb.placement_board import read_placed_board as read_board
     worst = 0.0
@@ -299,7 +345,7 @@ def err_land_corners(rows) -> float:
             box = (min(x for x, _ in pts), min(y for _, y in pts),
                    max(x for x, _ in pts), max(y for _, y in pts))
             same = [q for q in r.pads if q.num == pad.num]
-            if any(q.trapezoid for q in same):
+            if any(q.trapezoid or q.custom for q in same):
                 continue
             worst = max(worst, nearest_diff(box, [q.box for q in same]))
     return worst
@@ -381,17 +427,20 @@ def err_bga_lands(rows) -> tuple[float, float]:
     """``bga_escape``: a land's ``edge_gap`` against the distance to the pad's
     box, on the lands of every part the escape reads as an area array — built
     from the circuit and read off the board; ``(0, 0)`` when there is none.
-    Front and back at 0° (a land is footprint-local: ``board = at + local``)."""
+    Front and back at 0° (a land is footprint-local: ``board = at + local``).
+    A custom pad is left out of the board side: the board reader reads its
+    anchor (a board-file reader, not one #192 changed)."""
     from types import SimpleNamespace
 
     from kicad_mcp.authoring.pcb.bga_escape import _arrays_from_board, _arrays_from_circuit
     from kicad_mcp.authoring.pcb.placement_board import read_placed_board
     probes = [(dx * 0.37, dy * 0.37) for dx in range(-9, 10, 3) for dy in range(-9, 10, 3)]
     out = []
-    for arrays_of in (
-            lambda r: _arrays_from_circuit(SimpleNamespace(parts=[r.part], nets=[]), {}),
-            lambda r: [a for a in _arrays_from_board(read_placed_board(r.pcb))
-                       if a.ref == r.part.ref]):
+    for board_side, arrays_of in (
+            (False, lambda r: _arrays_from_circuit(SimpleNamespace(parts=[r.part], nets=[]),
+                                                   {})),
+            (True, lambda r: [a for a in _arrays_from_board(read_placed_board(r.pcb))
+                              if a.ref == r.part.ref])):
         worst = 0.0
         for r in rows:
             if r.rot != 0:
@@ -399,7 +448,7 @@ def err_bga_lands(rows) -> tuple[float, float]:
             for arr in arrays_of(r):
                 for ball in arr.balls:
                     pads = [p for p in r.pads if p.num == ball.num
-                            and not (p.oblique or p.trapezoid)]
+                            and not (p.oblique or p.trapezoid or (board_side and p.custom))]
                     if len(pads) != 1 or ball.round:
                         continue
                     (pad,) = pads

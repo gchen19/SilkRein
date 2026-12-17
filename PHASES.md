@@ -558,7 +558,9 @@ ordered by shippability. Full design: `design/phase16_electrical_placement_kicko
       layer pair) when none is already within `existing_ok_mm`. Standalone
       opt-in callable (post-route ⇒ not in `build_pcb`); reuses `_emit_via`;
       output byte-identical except the appended vias. `test_return_path_via.py`
-      (9). ⚠ v1 uses a fixed +x offset (no obstacle dodge); openEMS field
+      (9). ~~⚠ v1 uses a fixed +x offset (no obstacle dodge)~~ → #243: first
+      legal site of cardinals / diagonals / rings to 2·radius, else `skipped`
+      (`test_return_path_sites_243.py`, DRC-checked); openEMS field
       validation pending.
 - **Methodology (non-negotiable, carried from Phase 15):** validate every
   electrical proxy against its oracle (ρ) before it drives placement — RUDY

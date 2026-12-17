@@ -2370,6 +2370,9 @@ dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pyyaml" },
+    { name = "scipy", version = "1.15.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "sexpdata" },
     { name = "threadpoolctl" },
 ]
@@ -2439,6 +2442,7 @@ requires-dist = [
     { name = "reportlab", marker = "extra == 'dev'", specifier = ">=4.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.16,<0.17" },
     { name = "scikit-learn", marker = "extra == 'embeddings'", specifier = ">=1.3.0" },
+    { name = "scipy", specifier = ">=1.10" },
     { name = "scipy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "sentence-transformers", marker = "extra == 'embeddings'", specifier = ">=3.0.0" },
     { name = "sexpdata", specifier = ">=1.0.0" },
@@ -6163,11 +6167,17 @@ name = "silkroute-analysis"
 version = "0.1.0"
 source = { editable = "packages/silkroute-analysis" }
 dependencies = [
+    { name = "scipy", version = "1.15.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "silkroute-core" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "silkroute-core", editable = "packages/silkroute-core" }]
+requires-dist = [
+    { name = "scipy", specifier = ">=1.10" },
+    { name = "silkroute-core", editable = "packages/silkroute-core" },
+]
 
 [[package]]
 name = "silkroute-authoring"

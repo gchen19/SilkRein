@@ -87,6 +87,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from agent_session import estimate_turn_cost, run_agent, turn_cost
+
 EVALS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = EVALS_DIR.parent
 VENV_PY = REPO_ROOT / "kicad_mcp" / ".venv" / "bin" / "python"
@@ -534,8 +536,7 @@ def _usd_left(max_budget_usd: float | None, turn_meta: list[dict]) -> float | No
     """
     if max_budget_usd is None:
         return None
-    spent = sum((t.get("result") or {}).get("total_cost_usd") or 0.0
-                for t in turn_meta)
+    spent = sum(turn_cost(t) for t in turn_meta)
     return max_budget_usd - spent
 
 
@@ -949,12 +950,10 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
             turn_t0 = time.monotonic()
             with transcript_path.open("a") as transcript:
                 try:
-                    proc = subprocess.run(
+                    # #209: own session; the whole tree is reaped on any exit.
+                    rc, reaped = run_agent(
                         cmd, cwd=workdir, stdout=transcript, stderr=errlog,
                         timeout=turn_budget, env=agent_env)
-                    rc: int | str = proc.returncode
-                except subprocess.TimeoutExpired:
-                    rc = f"timeout({round(turn_budget)}s)"
                 except FileNotFoundError:
                     print("infra error: `claude` CLI not on PATH",
                           file=sys.stderr)
@@ -978,7 +977,10 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
             if turn_result:
                 result_event = turn_result
             entry = {"turn": i, "wall_s": turn_wall, "exit": rc,
-                     "resumed": bool(i), "result": turn_result}
+                     "resumed": bool(i), "result": turn_result, "reaped": reaped}
+            if turn_result.get("total_cost_usd") is None:
+                # #209: a killed CLI reports no cost; the cap must still see it.
+                entry["cost_estimate"] = estimate_turn_cost(events, usd_left)
             # Snapshot BEFORE the next turn overwrites what this one left —
             # including after a failed turn, where the partial state is the
             # most informative artifact the run has. Skipped entirely for
@@ -1009,8 +1011,8 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
     import shutil
     shutil.move(str(live_workdir), str(run_dir / "workdir"))
 
-    costs = [t["result"].get("total_cost_usd") for t in turn_meta
-             if t.get("result", {}).get("total_cost_usd") is not None]
+    costs = [turn_cost(t) for t in turn_meta if "skipped" not in t]
+    estimated = any("cost_estimate" in t for t in turn_meta)
     nturns = [t["result"].get("num_turns") for t in turn_meta
               if t.get("result", {}).get("num_turns") is not None]
     turn_totals = {
@@ -1019,6 +1021,8 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
         # Per-turn cost is what makes the "multi-turn scenarios cost roughly
         # double" claim in SR-518 checkable rather than asserted.
         "total_cost_usd": round(sum(costs), 4) if costs else None,
+        # #209: true when any turn's figure is a transcript/cap estimate.
+        "cost_estimated": estimated,
         "num_turns": sum(nturns) if nturns else None,
     }
 
