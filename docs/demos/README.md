@@ -15,7 +15,7 @@ transcript, reading every number from it.
 | [`pdn_ac/`](pdn_ac/) | An ESP32-C3's 3.3 V rail held to a target impedance: a bulk cap alone and a 100 nF/10 nF mix fail, 1 µF/100 nF passes | `build_project` ×3, `analyze_ac_pdn_tool` ×3, `render_pcb` |
 | [`pdn_dc/`](pdn_dc/) | IR drop on a 5 V LED-strip splitter: 2 layers miss the budget, a +5V plane passes, and the via check finds the input via over its rating | `build_project` ×2, `autoroute` ×2, `render_pcb` ×2, `analyze_pdn_tool` ×2, `check_via_ampacity_tool` |
 | [`antenna/`](antenna/) | A 2.4 GHz inverted-F: the solver setup is checked, the antenna is tuned with losses and solder mask in the model, and the gate solves the emitted board file again for the verdict | `openems_status`, `openems_antenna_setup_check`, `openems_synthesize_ifa`, `render_pcb`, `openems_antenna_gate` |
-| [`return_path/`](return_path/) | One trace over a solid ground, a slotted ground, and the slot with a stitched top pour: S21 to 10 GHz for each | `build_project` ×3, `autoroute` ×3, `render_pcb` ×3, `openems_simulate_net` ×3 |
+| [`return_path/`](return_path/) | One trace over a solid ground, a slotted ground, and the slot under a stitched top pour: 4 mm via pitch leaves notches above 8 GHz, 2.5 mm removes them | `build_project` ×4, `autoroute` ×4, `render_pcb` ×4, `openems_simulate_net` ×4 |
 
 The agent's side of each session (what it adds to the template, how it reacts
 to a refusal or a failed mask) is fixed in the script, so a re-recording
@@ -42,7 +42,7 @@ kicad_mcp/.venv/bin/python docs/demos/record_filter.py    # ~30 s
 kicad_mcp/.venv/bin/python docs/demos/record_pdn_ac.py    # ~1 min, no router
 kicad_mcp/.venv/bin/python docs/demos/record_pdn_dc.py    # ~1 min, Freerouting included
 kicad_mcp/.venv/bin/python docs/demos/record_antenna.py      # ~19 min, two openEMS calls
-kicad_mcp/.venv/bin/python docs/demos/record_return_path.py  # ~46 min, three openEMS calls (one of 30)
+kicad_mcp/.venv/bin/python docs/demos/record_return_path.py  # ~87 min, four openEMS calls (two of 30+)
 kicad_mcp/.venv/bin/python docs/demos/render_demo.py all  # <demo>.gif, .mp4, -poster.png
 ```
 

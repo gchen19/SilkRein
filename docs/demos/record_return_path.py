@@ -5,10 +5,10 @@
 Needs KiCad 10, Java 25 with the pinned Freerouting jar, and openEMS
 (``.github/provision_openems.sh``), on an otherwise idle machine. Writes
 ``docs/demos/return_path/``. One 50-ohm-class trace crosses a 40 x 20 mm board,
-built three times through the MCP: over a solid B.Cu ground, over a ground with
-a 1 x 10 mm slot under the trace (``board.keepouts``), and over the same slot
-with a GND pour on F.Cu stitched to B.Cu on both sides of it
-(``generate_stitching``). Each is routed, DRC-graded and solved full-wave to
+built four times through the MCP: over a solid B.Cu ground, over a ground with
+a 1 x 10 mm slot under the trace (``board.keepouts``), and twice over the same
+slot with a GND pour on F.Cu stitched to B.Cu on both sides of it
+(``generate_stitching``), at 4 mm and then 2.5 mm via pitch. Each is routed, DRC-graded and solved full-wave to
 10 GHz. The slot's shape follows ``examples/phase_7c_openems/make_return_path.py``;
 the board is 0.4 mm thick, the thinnest the fab profile accepts, not 0.27 mm.
 The boundary is PML_8: MUR diverged on the slotted boards
@@ -51,12 +51,13 @@ def spec(keepouts: list[dict]) -> dict:
                  {"name": "GND", "nodes": [["R1", "2"], ["R2", "2"]]}]}
 
 
-# 4 mm pitch keeps the solve near 30 min: each via adds mesh lines. It is too coarse for 10 GHz,
-# and the recording shows it: two notches above 8 GHz. A separate run at 2.5 mm (104 vias, 34 min)
-# had none.
+# At 4 mm the stitched pour still resonates below 10 GHz; 2.5 mm is the retry. Each via adds
+# mesh lines, so the last two solves take over half an hour each.
+STITCH = {"generate_stitching": True}
 BOARDS = [("solid", [], {}),
           ("slot", [SLOT], {}),
-          ("stitched", [SLOT, TRACE_GAP], {"generate_stitching": True, "stitch_pitch_mm": 4})]
+          ("stitched", [SLOT, TRACE_GAP], {**STITCH, "stitch_pitch_mm": 4}),
+          ("stitched_fine", [SLOT, TRACE_GAP], {**STITCH, "stitch_pitch_mm": 2.5})]
 
 
 async def main() -> None:

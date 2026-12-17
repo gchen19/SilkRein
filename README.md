@@ -101,18 +101,19 @@ hand nearby. ([MP4](docs/demos/antenna/antenna.mp4) ·
   <a href="docs/demos/antenna/antenna.mp4"><img src="docs/demos/antenna/antenna.gif" alt="An agent driving kicad_mcp: an inverted-F antenna is tuned with openEMS, rendered, and passes a gate that solves the emitted board file again" width="800"></a>
 </p>
 
-**What a slot in the ground plane costs.** One 0.6 mm trace on 0.33 mm FR4 is
-built, routed and solved to 10 GHz three times with `openems_simulate_net`.
-Cutting a 1 × 10 mm slot in the ground under it costs 11.0 dB at 10 GHz, and
-KiCad's DRC stays clean. Keeping the slot but adding a top ground pour, stitched
-to the bottom one every 4 mm, wins back 8.0 dB at 10 GHz. The sweep shows why
-one frequency is not enough: the stitched board has notches at 8.4 and 9.8 GHz
-that fall below the bare slot, so the fix is good to about 8 GHz. The model is
-bare copper, with no solder mask. ([MP4](docs/demos/return_path/return_path.mp4) ·
+**What a slot in the ground plane costs, and the fix.** One 0.6 mm trace on
+0.33 mm FR4 is built, routed and solved to 10 GHz on four boards with
+`openems_simulate_net`. Cutting a 1 × 10 mm slot in the ground under it costs
+11.0 dB at 10 GHz, and KiCad's DRC stays clean. A top ground pour stitched to
+the bottom one every 4 mm looks like the fix at 10 GHz, but the sweep shows
+notches at 8.4 and 9.8 GHz that fall below the bare slot. Stitching every
+2.5 mm removes them: the board stays within 3 dB of the solid plane to 9.9 GHz
+and wins back 7.6 dB at 10 GHz. The model is bare copper, with no solder mask.
+([MP4](docs/demos/return_path/return_path.mp4) ·
 [transcript](docs/demos/return_path/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/return_path/return_path.mp4"><img src="docs/demos/return_path/return_path.gif" alt="An agent driving kicad_mcp: a trace is solved over a solid ground, a slotted ground, and the slot with a stitched top pour, which recovers most of the loss but leaves two notches above 8 GHz" width="800"></a>
+  <a href="docs/demos/return_path/return_path.mp4"><img src="docs/demos/return_path/return_path.gif" alt="An agent driving kicad_mcp: a trace is solved over a solid ground, a slotted ground, and the slot under a stitched top pour; 4 mm via pitch leaves two notches above 8 GHz, and 2.5 mm removes them" width="800"></a>
 </p>
 
 ---

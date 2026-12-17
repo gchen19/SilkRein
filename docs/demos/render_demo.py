@@ -32,7 +32,7 @@ BG, INK, MUTED, RULE, PANEL = "#F4F2EC", "#1B2621", "#5F6B66", "#D8D4C8", "#FFFF
 LOG_BG, LOG_DIM, LOG_TOOL, LOG_RES = "#16211C", "#8FA39A", "#7ED6A8", "#E8C170"
 ACCENT = "#2E7D57"            # soldermask green: titles and badges
 GOOD, BAD = "#0aac23", "#dc3c3d"  # status palette, always with a ✓ / ✗ and a word
-SERIES = ["#257de0", "#f47230", "#00b894"]   # categorical slots 1, 2 and 3
+SERIES = ["#257de0", "#f47230", "#00b894", "#7a3db8"]   # categorical slots 1 to 4
 FONTS = {"r": "/usr/share/fonts/opentype/inter/Inter-Regular.otf",
          "s": "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf",
          "b": "/usr/share/fonts/opentype/inter/Inter-Bold.otf",
@@ -949,28 +949,37 @@ def antenna() -> Movie:
 def return_path() -> Movie:
     m = Movie("return_path", "live MCP calls  ·  KiCad 10.0.0  ·  openEMS full-wave FDTD")
     c = m.by_n
-    solid, slot, fix = (c[n]["result"] for n in (4, 8, 12))
+    solid, slot, coarse, fix = (c[n]["result"] for n in (4, 8, 12, 16))
     at = lambda r, k="S21": r["s_db"][k][-1]
     f_top = solid["freq_hz"][-1] / 1e9
     cost, left = at(solid) - at(slot), at(solid) - at(fix)
-    from_3db = lambda r: next(f for f, a, b in zip(r["freq_hz"], solid["s_db"]["S21"], r["s_db"]["S21"],
-                                                   strict=True) if a - b >= 3) / 1e9
+    from_3db = lambda r: next((f for f, a, b in zip(r["freq_hz"], solid["s_db"]["S21"], r["s_db"]["S21"],
+                                                    strict=True) if a - b >= 3), solid["freq_hz"][-1]) / 1e9
     f3 = from_3db(slot)
-    # The stitched board's own resonances: every local S21 minimum that falls below the bare slot.
-    sf, ss = fix["s_db"]["S21"], slot["s_db"]["S21"]
-    dips = [(fix["freq_hz"][k] / 1e9, sf[k]) for k in range(1, len(sf) - 1)
-            if sf[k - 1] > sf[k] <= sf[k + 1] and sf[k] < ss[k]]
-    dips = [(f, v) for f, v in dips if f > f3]
-    vias, pitch = c[9]["result"]["stitching"]["vias"], c[9]["args"]["stitch_pitch_mm"]
+
+    def dips(r):
+        """A stitched board's own resonances: local S21 minima that fall below the bare slot."""
+        s, ref = r["s_db"]["S21"], slot["s_db"]["S21"]
+        return [(r["freq_hz"][k] / 1e9, s[k]) for k in range(1, len(s) - 1)
+                if s[k - 1] > s[k] <= s[k + 1] and s[k] < ref[k] and r["freq_hz"][k] / 1e9 > f3]
+
+    notches = dips(coarse)
+    # The story is fail, then fix; a re-recording that says otherwise needs new captions.
+    assert notches, "the first stitched board shows no notch"
+    assert not dips(fix), "the second stitched board still has a notch"
+    assert from_3db(fix) > from_3db(coarse), "the second stitched board is no better than the first"
+    vias = {n: c[n]["result"]["stitching"]["vias"] for n in (9, 13)}
+    pitch = {n: c[n]["args"]["stitch_pitch_mm"] for n in (9, 13)}
     ghz = [f / 1e9 for f in solid["freq_hz"]]
     cur = {k: (label, ghz, r["s_db"]["S21"], col) for k, label, r, col in (
-        ("solid", "solid plane", solid, SERIES[0]), ("slot", "slotted plane", slot, SERIES[1]),
-        ("fix", "slot + stitched pour", fix, SERIES[2]))}
+        ("solid", "solid", solid, SERIES[0]), ("slot", "slot", slot, SERIES[1]),
+        ("coarse", f"stitched, {pitch[9]:g} mm", coarse, SERIES[3]),
+        ("fix", f"stitched, {pitch[13]:g} mm", fix, SERIES[2]))}
     mark = lambda r, col: (f_top, at(r), col, f"{at(r):.1f} dB".replace("-", "−"), False)
     plot = lambda keys, marks: sparam_panel([cur[k] for k in keys], f_ghz=(0, 10), db=(-15, 0),
                                             ticks_ghz=(0, 2, 4, 6, 8, 10), marks=marks,
                                             ylabel="S21 (dB): what reaches the far end")
-    mins = {n: c[n]["elapsed_s"] / 60 for n in (4, 8, 12)}
+    mins = {n: c[n]["elapsed_s"] / 60 for n in (4, 8, 12, 16)}
 
     def short(call):
         a, r, t = call["args"], call["result"], call["tool"]
@@ -978,7 +987,7 @@ def return_path() -> Movie:
             ko = [k["name"] for k in a["spec"]["board"]["keepouts"]]
             what = "solid B.Cu ground" if not ko else "B.Cu ground, 1 × 10 mm slot"
             if a.get("generate_stitching"):
-                what = f"same slot, F.Cu pour, stitch {pitch:g} mm"
+                what = f"same slot, F.Cu pour, stitch {a["stitch_pitch_mm"]:g} mm"
             return (what, "ok" + (f'  ·  {r["stitching"]["vias"]} GND vias' if r.get("stitching") else ""), True)
         if t == "autoroute":
             return ("Freerouting", f'unconnected {r["unconnected_after"]}  ·  DRC clean', r["drc_clean"])
@@ -991,11 +1000,11 @@ def return_path() -> Movie:
 
     img = lambda name: Image.open(m.dir / "renders" / name)
     m.hold(m.card([("What a slot in the ground plane costs", F("b", 42), INK),
-                   ("One fast trace, three ground planes, three full-wave solves", F("r", 25), MUTED)],
+                   ("One fast trace, four boards, four full-wave solves", F("r", 25), MUTED)],
                   sub="Every call and number below is from a real run; playback is sped up."), 3.0)
     m.hold(m.prompt("A 50 Ω trace has to cross a 10 mm slot in the ground plane under it. How much signal "
-                    "does that cost up to 10 GHz, and how much of it does a stitched ground pour on the "
-                    "top layer win back?",
+                    "does that cost up to 10 GHz, and can a ground pour on the top layer, stitched down "
+                    "on both sides of the slot, win it back?",
                     "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
     m.hold(m.frame(4, short, plot(["solid"], [mark(solid, SERIES[0])]), "openems_simulate_net: the reference board",
                    f"First the trace over a solid plane: {abs(at(solid)):.1f} dB of loss at {f_top:.0f} GHz over "
@@ -1011,27 +1020,36 @@ def return_path() -> Movie:
                    cap_color=BAD), 7.0)
     m.hold(m.frame(11, short, stack_panel(("F.Cu: ground pour beside the trace", img("stitched_F_Cu.png")),
                                           ("B.Cu: the same slot", img("stitched_B_Cu.png"))),
-                   "The fix: a top pour, stitched on both sides",
+                   "First fix: a top pour, stitched on both sides",
                    f"The slot stays. generate_pours adds GND on F.Cu, and generate_stitching joins it to B.Cu with "
-                   f"{vias} vias, so the return current can cross the slot on the top layer."), 5.5)
-    m.hold(m.frame(12, short, plot(["solid", "slot", "fix"],
-                   [(f, v, SERIES[2], f"{v:.1f} dB at {f:.1f} GHz".replace("-", "−"), False) for f, v in dips]),
-                   "openems_simulate_net: all three boards",
-                   f"Stitching wins back {cost - left:.1f} of the {cost:.1f} dB at {f_top:.0f} GHz. But with vias "
-                   f"every {pitch:g} mm, notches at {' and '.join(f'{f:.1f}' for f, _ in dips)} GHz fall below the bare "
-                   f"slot: it stays within 3 dB of the solid plane only to {from_3db(fix):.1f} GHz.", cap_color=BAD),
-           7.5, poster=True)
+                   f"{vias[9]} vias, {pitch[9]:g} mm apart, so the return current can cross the slot on the top layer."), 5.5)
+    m.hold(m.frame(12, short, plot(["solid", "slot", "coarse"],
+                   [(f, v, SERIES[3], f"{v:.1f} dB at {f:.1f} GHz".replace("-", "−"), False) for f, v in notches]),
+                   "openems_simulate_net: not fixed yet",
+                   f"Most of the loss at {f_top:.0f} GHz comes back, but the stitched board has notches at "
+                   f"{' and '.join(f'{f:.1f}' for f, _ in notches)} GHz that fall below the bare slot. It is within 3 dB "
+                   f"of the solid plane only to {from_3db(coarse):.1f} GHz.", cap_color=BAD), 7.0)
+    m.hold(m.frame(15, short, stack_panel((f"F.Cu: vias every {pitch[13]:g} mm", img("stitched_fine_F_Cu.png")),
+                                          ("B.Cu: the same slot", img("stitched_fine_B_Cu.png"))),
+                   "Second fix: the same pour, more vias",
+                   f"Only the via pitch changes: {pitch[9]:g} mm becomes {pitch[13]:g} mm, {vias[9]} vias become "
+                   f"{vias[13]}. The idea is to push the pour's resonances out of the band."), 5.5)
+    m.hold(m.frame(16, short, plot(["solid", "slot", "coarse", "fix"], [(f_top, at(fix), SERIES[2], "", False)]),
+                   "openems_simulate_net: all four boards",
+                   f"The notches are gone. The slotted board now stays within 3 dB of the solid plane to "
+                   f"{from_3db(fix):.1f} GHz, and the pour wins back {cost - left:.1f} of the {cost:.1f} dB at {f_top:.0f} GHz.", cap_color=ACCENT), 7.5, poster=True)
 
     base = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(base)
     m.header(d)
-    d.text((W // 2, 96), "One trace, three grounds", font=F("b", 36), fill=INK, anchor="ma")
+    d.text((W // 2, 96), "One trace, four boards", font=F("b", 36), fill=INK, anchor="ma")
     db = lambda v: f"{v:.1f} dB".replace("-", "−")
     low = lambda r: db(min(r["s_db"]["S21"]))
     rows = [("Ground", f"S21 at {f_top:.0f} GHz", f"Lowest S21 to {f_top:.0f} GHz", "3 dB extra loss from"),
             ("solid plane", db(at(solid)), low(solid), "reference"),
             ("1 × 10 mm slot", db(at(slot)), low(slot), f"{f3:.1f} GHz"),
-            ("slot + stitched pour", db(at(fix)), low(fix), f"{from_3db(fix):.1f} GHz")]
+            *((f"slot, stitched every {pitch[k]:g} mm", db(at(r)), low(r), f"{from_3db(r):.1f} GHz")
+              for k, r in ((9, coarse), (13, fix)))]
     y = 180
     for i, row in enumerate(rows):
         for x, v in zip((110, 480, 720, 980), row, strict=True):
@@ -1039,9 +1057,9 @@ def return_path() -> Movie:
         y += 56
         if i == 0:
             d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
-    d.text((W // 2, 440), "0.6 mm trace on 0.33 mm FR4 (εr 4.4, tan δ 0.02)  ·  bare copper, no solder mask in the model",
+    d.text((W // 2, 462), "0.6 mm trace on 0.33 mm FR4 (εr 4.4, tan δ 0.02)  ·  bare copper, no solder mask in the model",
            font=F("r", 19), fill=MUTED, anchor="ma")
-    d.text((W // 2, 472), f"Solve time: {mins[4]:.0f}, {mins[8]:.0f} and {mins[12]:.0f} minutes", font=F("r", 19),
+    d.text((W // 2, 492), f"Solve time: {mins[4]:.0f}, {mins[8]:.0f}, {mins[12]:.0f} and {mins[16]:.0f} minutes", font=F("r", 19),
            fill=MUTED, anchor="ma")
     d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_return_path.py  ·  transcript: docs/demos/return_path/transcript.jsonl",
