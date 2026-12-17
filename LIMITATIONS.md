@@ -208,10 +208,26 @@ is brittle, and what to revisit.
   2.67 GHz = **1.87× f10** (−4 % vs ideal-PEC f11: a finite-pitch wall is
   slightly inductive/leaky). Validated against the unfenced plane pair as a
   same-site A/B control (which re-passes the closed form ≤4.5 %). Caveats:
-  *grounded* cavity (both plates GND) — the live-rail PDN fence (GND ring +
-  antipads through a VCC plane) is a further fixture; magnitudes are
+  *grounded* cavity (both plates GND); magnitudes are
   geometry-specific (demonstration, not a calibrated model); solver-tier gate
   `tests/test_openems_via_fence.py` (`-m openems`, quiet box, ~2 min).
+  **The live-rail case does not inherit that result** (issue #244,
+  `design/openems_live_rail_fence_2026-12-16.md`, `make_live_rail_fence.py`):
+  the same ring passing *through* a VCC plane on its 0.9 mm board-rule
+  anti-pads (2-layer VCC/GND, and the GND/GND/VCC/GND stack
+  `generate_stitching` pours on four layers) **deletes no mode**. f10 stays
+  the fundamental at 0.973× its unfenced control (1.395 vs 1.434 GHz), and
+  f01/f11 move 1.6-2.2 % down. A ring that never touches VCC cannot short
+  the VCC edge, so the power cavity keeps its open-edge ladder. **A perimeter
+  GND fence is not a power-cavity fix** — edge decoupling or an RC edge
+  termination is; `build_pcb` emits no perimeter ring, and should not add one
+  for this reason. Not measured: the fence's other job, containing GND-to-GND
+  parallel-plate fields and edge radiation in a multilayer stack. Gate:
+  `tests/test_openems_live_rail_fence.py` (`-m openems`, two legs). The
+  grounded result re-measured at 180 k timesteps (SR-91's 120 k covers only
+  2.3× the excitation, which the health check now calls `under_integrated`)
+  holds at 2.690 GHz = 1.88× f10. That run also shows a weak 1.96 GHz
+  artefact peak, which would trip SR-91's `min(peaks) > 1.05·f01` gate.
   ~~**Thermal** (via array under an exposed pad — needs the package thermal-pad
   geometry + θ budget) remains deferred, pending its own oracle/inputs.~~ →
   **ORACLE BUILT** 2026-07-26 (issue SR-592,
