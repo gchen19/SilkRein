@@ -698,37 +698,62 @@ def _pdn_build_refined(*, source_pad, **build) -> tuple:
     ``_MIN_ZONE_RESOLUTION_MM``, while the next mesh stays under
     ``_MAX_MESH_NODES`` and the time spent stays under
     ``_ZONE_REFINE_BUDGET_S``. Every refinement is a warning and
-    ``mesh.refined_from_mm``; a terminal still cut off at the floor is a real
-    open as far as this model can see.
+    ``mesh.refined_from_mm``. A terminal still cut off when refining stops is
+    a warning naming why it stopped (``mesh.still_cut_off``): with no island
+    broken apart on the grid, refining cannot help — that is an open in the
+    copper as this model sees it, not a neck.
     """
     t0 = time.monotonic()
     asked = build["zone_resolution_mm"]
+    stop = None
     while True:
         built = _pdn_build_graph(**build)
         _w, graph, zones, mesh_info, has_zone = built
-        step = mesh_info.get("step_mm") or build["zone_resolution_mm"]
-        finer = step / 2.0
         if (not has_zone or mesh_info.get("coarsened")
                 or mesh_info.get("copper_basis") == "outline"
-                or not (mesh_info.get("islands_fragmented")
-                        or mesh_info.get("islands_unmeshed"))
-                or finer < _MIN_ZONE_RESOLUTION_MM - 1e-9
-                or 4 * mesh_info.get("mesh_nodes", 0) > _MAX_MESH_NODES
-                or time.monotonic() - t0 > _ZONE_REFINE_BUDGET_S
                 or not _fill_cut_a_terminal(
                     graph, zones, pads=build["pcb"]["pads"], load=build["load"],
                     source_pad=source_pad, copper_layers=build["copper_layers"],
                     net_id=build["net_id"])):
             break
-        build = {**build, "zone_resolution_mm": finer}
-    if build["zone_resolution_mm"] != asked:
+        stop = _refine_stop_reason(mesh_info, t0)
+        if stop is not None:
+            break
+        build = {**build, "zone_resolution_mm": mesh_info["step_mm"] / 2.0}
+    step = build["zone_resolution_mm"]
+    if step != asked:
         mesh_info["refined_from_mm"] = asked
+    if stop is None and step != asked:
         _w.append(
-            f"pour mesh refined from {asked} mm to {build['zone_resolution_mm']} mm: "
-            f"a fill neck narrower than the step cut a terminal off the source "
-            f"({time.monotonic() - t0:.1f} s spent meshing)."
-        )
+            f"pour mesh refined from {asked} mm to {step} mm: a fill neck "
+            f"narrower than the step cut a terminal off the source "
+            f"({time.monotonic() - t0:.1f} s spent meshing).")
+    elif stop is not None:
+        mesh_info["still_cut_off"] = stop
+        refined = f" (refined from {asked} mm)" if step != asked else ""
+        _w.append(
+            f"a terminal is still cut off the source on the {step} mm mesh"
+            f"{refined}, and refining stopped: {stop}.")
     return built
+
+
+def _refine_stop_reason(mesh_info: dict, t0: float) -> str | None:
+    """Why a mesh with a terminal cut off is not refined further, or ``None``
+    to refine. The first reason means the grid is not what cuts it — the
+    copper is (a real open, or a layer change the model does not see)."""
+    if not (mesh_info.get("islands_fragmented") or mesh_info.get("islands_unmeshed")):
+        return ("no fill island is broken apart on the grid, so a finer mesh "
+                "cannot reconnect it — this looks like a real open in the "
+                "copper, not a resolution artefact")
+    finer = mesh_info["step_mm"] / 2.0
+    tail = " — it may be a neck narrower still, or a real open"
+    if finer < _MIN_ZONE_RESOLUTION_MM - 1e-9:
+        return f"the {_MIN_ZONE_RESOLUTION_MM} mm resolution floor{tail}"
+    if 4 * mesh_info.get("mesh_nodes", 0) > _MAX_MESH_NODES:
+        return f"a finer mesh would pass {_MAX_MESH_NODES} nodes{tail}"
+    if time.monotonic() - t0 > _ZONE_REFINE_BUDGET_S:
+        return f"the {_ZONE_REFINE_BUDGET_S:g} s meshing budget is spent{tail}"
+    return None
 
 
 def _copper_basis_warnings(mesh_info: dict) -> list[str]:
@@ -1044,6 +1069,7 @@ def _pdn_report(
             "layers": mesh_info.get("layers", []),
             "step_mm": mesh_info.get("step_mm"),
             "refined_from_mm": mesh_info.get("refined_from_mm"),
+            "still_cut_off": mesh_info.get("still_cut_off"),
             "coarsened": mesh_info.get("coarsened", False),
             # What was meshed (#238): "filled" copper, the drawn "outline"
             # (an upper bound), or "mixed"; one row per pour-layer.

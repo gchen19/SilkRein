@@ -157,3 +157,17 @@ def test_solar_gnd_solves_uncoarsened_and_refines_a_cut_fill():
     if mesh["step_mm"] < 1.0:
         assert mesh["refined_from_mm"] == 1.0
         assert any("refined from 1.0 mm" in w for w in res["warnings"])
+
+
+def test_a_real_open_is_not_blamed_on_the_grid(tmp_path):
+    """A split fill cuts the sink off with no island broken apart on the grid:
+    refining cannot help, and the warning says so instead of blaming a neck."""
+    from tests.test_pdn_fill_copper_238 import SPLIT_LEFT, SPLIT_RIGHT, _run
+
+    res = _run(tmp_path, "split", [SPLIT_LEFT, SPLIT_RIGHT])
+    assert not res["paths"][0]["reachable"]
+    mesh = res["mesh"]
+    assert mesh["refined_from_mm"] is None and mesh["step_mm"] == 1.0
+    assert "real open" in mesh["still_cut_off"]
+    assert not any("refined from" in w for w in res["warnings"])
+    assert any("still cut off" in w and "real open" in w for w in res["warnings"])
