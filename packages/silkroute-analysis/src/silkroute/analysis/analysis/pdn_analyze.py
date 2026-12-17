@@ -27,6 +27,7 @@ from silkroute.core.analysis.pdn_parse import (
 )
 
 from .pdn_graph import (
+    _add_pad_barrels,
     _add_zones_to_graph,
     _build_graph,
     _drop_floating_islands,
@@ -95,6 +96,8 @@ def segment_currents(
                             copper_thickness_m=copper_thickness_m)
 
     pads = pcb["pads"]
+    _add_pad_barrels(graph, pads.values(), net_id, copper_layers,
+                     zones=zones if include_zones else None)
     source_pad = pads.get((load.source_ref, load.source_pad))
     source_node = (
         _snap_pad_to_graph(source_pad, graph, copper_layers, zones=zones, net_id=net_id)
@@ -654,6 +657,9 @@ def _pdn_build_graph(
             )
         warnings.extend(_copper_basis_warnings(mesh_info))
     has_zone = mesh_info.get("meshed", 0) > 0
+    # #245: a THT pad's barrel joins its layers — before any pad snaps.
+    _add_pad_barrels(graph, pcb["pads"].values(), net_id, copper_layers,
+                     zones=zones if include_zones else None)
 
     if graph.number_of_edges() == 0:
         warnings.append(
@@ -1285,7 +1291,8 @@ def _explain_path(graph: nx.Graph, nodes: list) -> dict:
 
     Pour-mesh edges (``kind="plane"``) are collapsed into a single
     ``plane_edges`` count rather than emitting one zero-information segment per
-    grid hop; ``stitch`` edges (the ~0 Ω pad/via→mesh links) are skipped.
+    grid hop; ``stitch`` edges (the ~0 Ω pad/via→mesh links) and ``pad_barrel`` edges (a
+    THT pad's ~0 Ω layer-to-layer join, #245) are skipped.
     """
     segments = []
     via_count = 0
@@ -1300,7 +1307,7 @@ def _explain_path(graph: nx.Graph, nodes: list) -> dict:
             via_count += 1
         elif kind == "plane":
             plane_edges += 1
-        elif kind == "stitch":
+        elif kind in ("stitch", "pad_barrel"):
             continue
         else:
             total_length += data.get("length_mm", 0.0)
