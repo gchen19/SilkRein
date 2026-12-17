@@ -23,7 +23,7 @@ every step about structured verification deltas instead of raw file diffs.
 
 ### See it work
 
-Two toy problems, each recorded live against the MCP server over stdio. Every
+Four toy problems, each recorded live against the MCP server over stdio. Every
 tool call, argument and number on screen is what `kicad_mcp` returned on
 KiCad 10.0.9; playback is sped up. Each links to its MP4, and the call-by-call
 transcripts and recording scripts are in [`docs/demos/`](docs/demos/).
@@ -52,6 +52,37 @@ passed. ([MP4](docs/demos/filter/filter.mp4) ·
 
 <p align="center">
   <a href="docs/demos/filter/filter.mp4"><img src="docs/demos/filter/filter.gif" alt="An agent driving kicad_mcp: a 2nd-order filter fails its Bode mask in ngspice, the architect derives order 3, and the rebuilt filter passes" width="800"></a>
+</p>
+
+**Decoupling a rail to a target impedance.** An ESP32-C3 pulls 0.5 A bursts
+when its radio transmits; 50 mV of ripple makes Z_target 100 mΩ up to 100 MHz.
+`analyze_ac_pdn_tool` finds the bypass caps on the built board and sweeps
+|Z(f)|. The LDO's 10 µF alone reaches 419 mΩ at 100 MHz. The textbook
+100 nF + 10 nF fixes the high end but rings: an anti-resonance at 11.5 MHz,
+107 mΩ. Adding 1 µF caps between them passes with a 37 mΩ peak. The model is
+lumped: it does not see that the placer left the caps 8–12 mm from the module
+([#242](https://github.com/gchen19/SilkRoute-public/issues/242)).
+([MP4](docs/demos/pdn_ac/pdn_ac.mp4) ·
+[transcript](docs/demos/pdn_ac/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/pdn_ac/pdn_ac.mp4"><img src="docs/demos/pdn_ac/pdn_ac.gif" alt="An agent driving kicad_mcp: an ESP32-C3 rail's impedance is swept three times; a lone bulk cap and a 100 nF/10 nF mix exceed the target, a 1 µF/100 nF mix passes" width="800"></a>
+</p>
+
+**IR drop on a 5 V LED-strip splitter.** Three outputs draw 1 A each, and every
+one must stay within 100 mV of the input. Routed on 2 layers with 0.5 mm power
+tracks, `analyze_pdn_tool` solves all three loads at once: the far outputs drop
+118 mV and 108 mV, and 62 mV of the worst comes from the other outputs' current
+on shared copper. Rebuilt on 4 layers with a +5V plane, the worst is 15 mV. Then
+`check_via_ampacity_tool` finds that the input reaches the plane through one
+0.4 mm via carrying all 3 A, rising +87 °C. The fix moved the bottleneck, and
+no tool adds current-sized vias yet
+([#259](https://github.com/gchen19/SilkRoute-public/issues/259)).
+([MP4](docs/demos/pdn_dc/pdn_dc.mp4) ·
+[transcript](docs/demos/pdn_dc/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/pdn_dc/pdn_dc.mp4"><img src="docs/demos/pdn_dc/pdn_dc.gif" alt="An agent driving kicad_mcp: a routed 2-layer 5 V splitter misses its IR-drop budget, a 4-layer rebuild with a power plane passes, and a via check finds the input via over its current rating" width="800"></a>
 </p>
 
 ---

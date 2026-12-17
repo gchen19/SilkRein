@@ -12,6 +12,8 @@ transcript, reading every number from it.
 |---|---|---|
 | [`blinker/`](blinker/) | A 9 V 555 LED blinker: template sizing, a refused build (pads off the board), the board placer, ERC/DRC, Freerouting, a fab package | `synthesize_from_template`, `build_project` ×2, `verify`, `render_schematic`, `render_pcb` ×2, `autoroute`, `export_fab_package` |
 | [`filter/`](filter/) | A 1 kHz low-pass held to a Bode mask: an order-2 guess fails in ngspice on the built schematic, the architect sizes order 3, which passes | `synthesize_filter`, `build_project`, `spice_simulate` ×2, `decide_architecture`, `synthesize_design`, `render_schematic` |
+| [`pdn_ac/`](pdn_ac/) | An ESP32-C3's 3.3 V rail held to a target impedance: a bulk cap alone and a 100 nF/10 nF mix fail, 1 µF/100 nF passes | `build_project` ×3, `analyze_ac_pdn_tool` ×3, `render_pcb` |
+| [`pdn_dc/`](pdn_dc/) | IR drop on a 5 V LED-strip splitter: 2 layers miss the budget, a +5V plane passes, and the via check finds the input via over its rating | `build_project` ×2, `autoroute` ×2, `render_pcb` ×2, `analyze_pdn_tool` ×2, `check_via_ampacity_tool` |
 
 The agent's side of each session (what it adds to the template, how it reacts
 to a refusal or a failed mask) is fixed in the script, so a re-recording
@@ -23,13 +25,16 @@ returns.
 You need KiCad 10 (`kicad-cli`), and the `kicad_mcp/.venv` from
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md). The blinker also needs Java 25 and
 the pinned Freerouting jar (`kicad_mcp/.venv/bin/python
-.github/provision_freerouting.py`); the filter needs `ngspice`. The renderer
+.github/provision_freerouting.py`); the filter needs `ngspice`; `pdn_dc` needs
+Freerouting too, and both PDN demos build their boards from `pdn_board.py`. The renderer
 needs `ffmpeg` and the Inter and DejaVu Sans Mono fonts (`apt install ffmpeg
 fonts-inter fonts-dejavu-core`).
 
 ```bash
 kicad_mcp/.venv/bin/python docs/demos/record_blinker.py   # ~70 s, Freerouting included
 kicad_mcp/.venv/bin/python docs/demos/record_filter.py    # ~30 s
+kicad_mcp/.venv/bin/python docs/demos/record_pdn_ac.py    # ~1 min, no router
+kicad_mcp/.venv/bin/python docs/demos/record_pdn_dc.py    # ~1 min, Freerouting included
 kicad_mcp/.venv/bin/python docs/demos/render_demo.py all  # <demo>.gif, .mp4, -poster.png
 ```
 

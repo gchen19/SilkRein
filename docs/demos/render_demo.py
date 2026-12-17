@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -31,7 +32,7 @@ BG, INK, MUTED, RULE, PANEL = "#F4F2EC", "#1B2621", "#5F6B66", "#D8D4C8", "#FFFF
 LOG_BG, LOG_DIM, LOG_TOOL, LOG_RES = "#16211C", "#8FA39A", "#7ED6A8", "#E8C170"
 ACCENT = "#2E7D57"            # soldermask green: titles and badges
 GOOD, BAD = "#0aac23", "#dc3c3d"  # status palette, always with a ✓ / ✗ and a word
-SERIES = ["#257de0", "#f47230"]   # categorical slots 1 and 2
+SERIES = ["#257de0", "#f47230", "#00b894"]   # categorical slots 1, 2 and 3
 FONTS = {"r": "/usr/share/fonts/opentype/inter/Inter-Regular.otf",
          "s": "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf",
          "b": "/usr/share/fonts/opentype/inter/Inter-Bold.otf",
@@ -516,7 +517,264 @@ def filter_demo() -> Movie:
     return m
 
 
-DEMOS = {"blinker": blinker, "filter": filter_demo}
+# ---------------------------------------------------------------- demo 3 --
+def zf_panel(curves, z_target, *, f_lo=1e4, f_hi=1e8, z_lo=1e-3, z_hi=1.0, marks=()):
+    """Log-log |Z(f)| plot: the target as a line, the region above it shaded, one line per curve."""
+    lx = lambda v, lo, hi: (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo))
+
+    def draw(d, box, base):
+        x0, y0, x1, y1 = box[0] + 70, box[1] + 10, box[2] - 20, box[3] - 74
+        fx = lambda f: x0 + lx(f, f_lo, f_hi) * (x1 - x0)
+        fy = lambda z: y1 - lx(min(max(z, z_lo), z_hi), z_lo, z_hi) * (y1 - y0)
+        over = Image.new("RGBA", base.size, (0, 0, 0, 0))
+        ImageDraw.Draw(over).rectangle((x0, y0, x1, fy(z_target)), fill=(120, 120, 120, 40))
+        base.paste(Image.alpha_composite(base.convert("RGBA"), over).convert("RGB"))
+        for e in range(4, 9):
+            x = fx(10 ** e)
+            d.line((x, y0, x, y1), fill="#ECEAE4", width=1)
+            d.text((x, y1 + 8), {4: "10 kHz", 5: "100 kHz", 6: "1 MHz", 7: "10 MHz", 8: "100 MHz"}[e],
+                   font=F("r", 14), fill=MUTED, anchor="ma")
+        for e in range(-3, 1):
+            y = fy(10 ** e)
+            d.line((x0, y, x1, y), fill="#ECEAE4", width=1)
+            d.text((x0 - 8, y), {-3: "1 mΩ", -2: "10 mΩ", -1: "100 mΩ", 0: "1 Ω"}[e], font=F("r", 14),
+                   fill=MUTED, anchor="rm")
+        d.line((x0, y1, x1, y1), fill="#B9B5AA", width=1)
+        d.line((x0, fy(z_target), x1, fy(z_target)), fill=INK, width=2)
+        d.text((x0 + 8, fy(z_target) - 22), f"Z_target {z_target * 1e3:.0f} mΩ — must stay below",
+               font=F("s", 14), fill=INK)
+        for i, (label, fr, z, color) in enumerate(curves):
+            pts = [(fx(f), fy(v)) for f, v in zip(fr, z, strict=True) if f_lo <= f <= f_hi]
+            d.line(pts, fill=color, width=3, joint="curve")
+            lxp = x0 + 10 + i * 200
+            d.line((lxp, y1 + 44, lxp + 24, y1 + 44), fill=color, width=3)
+            d.text((lxp + 32, y1 + 36), label, font=F("r", 15), fill=INK)
+        for f, z, color, text, right in marks:
+            px, py = fx(f), fy(z)
+            d.ellipse((px - 6, py - 6, px + 6, py + 6), fill=color, outline=PANEL, width=2)
+            d.text((px - 10 if right else px + 10, py - 26), text, font=F("s", 15), fill=INK,
+                   anchor="ra" if right else "la")
+    return draw
+
+
+def pdn_ac() -> Movie:
+    m = Movie("pdn_ac", "live MCP calls  ·  KiCad 10.0.9  ·  lumped RLC, no field solver")
+    c = m.by_n
+    a1, a2, a3 = c[2]["result"], c[4]["result"], c[6]["result"]
+    zt = a3["z_target_ohm"]
+    ar2 = next(a for a in a2["anti_resonances"] if a["breaches_target"])
+    far = next(w for w in c[5]["result"]["warnings"] if w.startswith("decouplers_far"))
+    dists = [float(v) for v in re.findall(r"->U2\.1 ([\d.]+) mm", far)]
+    names = {2: "10 µF only", 4: "+ 100 nF / 10 nF", 6: "+ 1 µF / 100 nF"}
+    cur = {k: (names[k], c[k]["result"]["freq_hz"], c[k]["result"]["z_ohm"], col)
+           for k, col in ((2, SERIES[1]), (4, SERIES[2]), (6, SERIES[0]))}
+
+    def short(call):
+        a, r, t = call["args"], call["result"], call["tool"]
+        if t == "build_project":
+            n = len([p for p in a["spec"]["parts"] if p["ref"].startswith("C")]) - 1
+            return (f"ESP32-C3 board, {n} cap{'s' if n != 1 else ''} on +3V3", f'ok  ·  {r["part_count"]} parts placed', True)
+        if t == "analyze_ac_pdn_tool":
+            pk = r["peak"]
+            return (f'+3V3  Z_target {r["z_target_ohm"] * 1e3:.0f} mΩ  to 100 MHz',
+                    f'peak {pk["z_ohm"] * 1e3:.0f} mΩ @ {pk["freq_hz"] / 1e6:.1f} MHz', r["within_target"])
+        if t == "render_pcb":
+            return ("placed board", "graded.png", True)
+        return ("", "", True)
+
+    m.hold(m.card([("Decouple a rail to a target impedance", F("b", 42), INK),
+                   ("An ESP32-C3's 3.3 V rail, graded in the frequency domain on the board that was built",
+                    F("r", 25), MUTED)],
+                  sub="Every call and number below is from a real run; playback is sped up."), 3.0)
+    m.hold(m.prompt("The ESP32-C3 on this board pulls 0.5 A bursts when its radio transmits. Keep its 3.3 V "
+                    "rail within 50 mV of ripple up to 100 MHz. Choose the decoupling and check it on the "
+                    "board you build.", "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+    m.hold(m.frame(2, short, zf_panel([cur[2]], zt, marks=[(a1["peak"]["freq_hz"], a1["peak"]["z_ohm"], SERIES[1],
+                   f'{a1["peak"]["z_ohm"] * 1e3:.0f} mΩ', True)]),
+                   "analyze_ac_pdn: the LDO's output cap alone",
+                   f'Z_target = 50 mV / 0.5 A = {zt * 1e3:.0f} mΩ. One 10 µF 0805 goes inductive above its '
+                   f'self-resonance ({a1["branches"]["caps"][0]["srf_hz"] / 1e6:.1f} MHz) and reaches '
+                   f'{a1["peak"]["z_ohm"] * 1e3:.0f} mΩ at 100 MHz, {a1["peak"]["z_ohm"] / zt:.1f}× over.',
+                   cap_color=BAD, verdict=("OVER TARGET", False)), 6.0)
+    m.hold(m.frame(4, short, zf_panel([cur[2], cur[4]], zt, marks=[(ar2["freq_hz"], ar2["z_ohm"], SERIES[2],
+                   f'{ar2["z_ohm"] * 1e3:.0f} mΩ @ {ar2["freq_hz"] / 1e6:.1f} MHz', False)]),
+                   "Attempt 2: the textbook 100 nF + 10 nF",
+                   "The high end is fixed, but the 10 µF cap's inductance now rings against the 100 nF caps: "
+                   f'an anti-resonance at {ar2["freq_hz"] / 1e6:.1f} MHz, {ar2["z_ohm"] * 1e3:.0f} mΩ, just over '
+                   "the line. More caps is not the same as the right caps.",
+                   cap_color=BAD, verdict=("ANTI-RESONANCE", False)), 7.0)
+    m.hold(m.frame(6, short, zf_panel([cur[2], cur[4], cur[6]], zt), "Attempt 3: fill the gap with 1 µF",
+                   "Three 1 µF caps (self-resonant near 8 MHz) bridge the 10 µF and the 100 nF, so no two "
+                   f'neighbours ring. Peak {a3["peak"]["z_ohm"] * 1e3:.0f} mΩ, {a3["margin"]:.1f}× under the target '
+                   "across the band.", verdict=("WITHIN TARGET", True)), 7.0, poster=True)
+    m.hold(m.frame(7, short, Image.open(m.dir / "renders" / "graded.png"), "render_pcb: what the check cannot see",
+                   f"build_project warns the placer left these caps {min(dists):.0f}–{max(dists):.0f} mm from U2's "
+                   "3V3 pin. The model sees values and packages, not distance (issue #242): move them in before "
+                   "trusting the pass."), 6.5)
+
+    base = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(base)
+    m.header(d)
+    d.text((W // 2, 96), "Three builds, one rail that holds", font=F("b", 36), fill=INK, anchor="ma")
+    rows = [("Decoupling on +3V3 (with the 10 µF)", "Worst |Z| (target 100 mΩ)", "Verdict")]
+    for k in (2, 4, 6):
+        r = c[k]["result"]
+        rows.append((names[k], f'{r["peak"]["z_ohm"] * 1e3:.0f} mΩ @ {r["peak"]["freq_hz"] / 1e6:.1f} MHz',
+                     "pass" if r["within_target"] else "fail"))
+    y = 180
+    for i, row in enumerate(rows):
+        for x, v in zip((120, 560, 1000), row, strict=True):
+            col = MUTED if i == 0 else (BAD if v == "fail" else GOOD if v == "pass" else INK)
+            v = {"fail": "✗ fail", "pass": "✓ pass"}.get(v, v)
+            d.text((x, y), v, font=F("s" if i == 0 else "r", 18 if i == 0 else 24), fill=col)
+        y += 56
+        if i == 0:
+            d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
+    d.text((W // 2, 450), "Lumped R-L-C per cap from package defaults; valid below the plane cavity modes; "
+           "blind to placement (#242)", font=F("r", 18), fill=MUTED, anchor="ma")
+    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 590), "Reproduce: docs/demos/record_pdn_ac.py  ·  transcript: docs/demos/pdn_ac/transcript.jsonl",
+           font=F("r", 17), fill=MUTED, anchor="ma")
+    m.hold(base, 6.0)
+    return m
+
+
+# ---------------------------------------------------------------- demo 4 --
+def drop_panel(groups, budget_mv, *, top_mv=140.0):
+    """Grouped bars: per-output drop for each build, the budget as a line."""
+    def draw(d, box, _base):
+        x0, y0, x1, y1 = box[0] + 70, box[1] + 16, box[2] - 20, box[3] - 74
+        fy = lambda v: y1 - min(v, top_mv) / top_mv * (y1 - y0)
+        for v in range(0, int(top_mv) + 1, 20):
+            d.line((x0, fy(v), x1, fy(v)), fill="#ECEAE4", width=1)
+            d.text((x0 - 8, fy(v)), f"{v} mV", font=F("r", 14), fill=MUTED, anchor="rm")
+        d.line((x0, y1, x1, y1), fill="#B9B5AA", width=1)
+        refs = [ref for ref, _ in groups[0][1]]
+        slot = (x1 - x0) / len(refs)
+        bw = min(48, slot / (len(groups) + 1.2))
+        for j, ref in enumerate(refs):
+            cx = x0 + slot * (j + 0.5)
+            d.text((cx, y1 + 8), ref, font=F("s", 15), fill=INK, anchor="ma")
+            for g, (label, vals, color) in enumerate(groups):
+                v = dict(vals)[ref]
+                bx = cx - (len(groups) * bw + (len(groups) - 1) * 2) / 2 + g * (bw + 2)
+                d.rounded_rectangle((bx, fy(v), bx + bw, y1), 4, fill=color, corners=(True, True, False, False))
+                d.text((bx + bw / 2, fy(v) - 20), f"{v:.0f}", font=F("s", 14), fill=INK, anchor="ma")
+        d.line((x0, fy(budget_mv), x1, fy(budget_mv)), fill=INK, width=2)
+        lb = x0 + 10 + len(groups) * 190
+        d.line((lb, y1 + 45, lb + 24, y1 + 45), fill=INK, width=2)
+        d.text((lb + 32, y1 + 36), f"budget {budget_mv:.0f} mV (2 %)", font=F("r", 15), fill=INK)
+        for g, (label, _vals, color) in enumerate(groups):
+            lxp = x0 + 10 + g * 190
+            d.rounded_rectangle((lxp, y1 + 38, lxp + 18, y1 + 52), 3, fill=color)
+            d.text((lxp + 26, y1 + 36), label, font=F("r", 15), fill=INK)
+    return draw
+
+
+def pdn_dc() -> Movie:
+    m = Movie("pdn_dc", "live MCP calls  ·  KiCad 10.0.9  ·  Freerouting 2.5.0")
+    c = m.by_n
+    d2, d4, via = c[4]["result"], c[8]["result"], c[9]["result"]
+    budget = d2["budget_drop_mv"]
+    drops = lambda r: [(p["sink"]["ref"], p["voltage_drop_mv"]) for p in r["paths"]]
+    g2 = ("2 layers, 0.5 mm", drops(d2), SERIES[1])
+    g4 = ("4 layers + plane", drops(d4), SERIES[0])
+    worst2, worst4 = d2["worst"], d4["worst"]
+    p2 = {p["sink"]["ref"]: p for p in d2["paths"]}
+    hot = via["worst"]
+    vias = via["nets"][0]["vias"]
+    cool = max(v["temp_rise_c"] for v in vias if v["within_budget"])
+    fails2 = [ref for ref, v in drops(d2) if v > budget]
+
+    def short(call):
+        a, r, t = call["args"], call["result"], call["tool"]
+        if t == "build_project":
+            n = a["spec"]["board"]["layers"]
+            return (f"{n} layers" + (", +5V plane" if n == 4 else ""), f'ok  ·  {r["part_count"]} parts placed', True)
+        if t == "autoroute":
+            u = r["drc_delta"]["by_kind"]["unconnected_items"]
+            return ("Freerouting", f'unconnected {u["before_count"]} → {u["after_count"]}', True)
+        if t == "render_pcb":
+            return ("routed, per_layer", "png", True)
+        if t == "analyze_pdn_tool":
+            w = r["worst"]
+            return ("+5V, 3 × 1 A, coupled", f'worst {w["ref"]} {w["voltage_drop_mv"]:.0f} mV', r["all_within_budget"])
+        if t == "check_via_ampacity_tool":
+            w = r["worst"]
+            return ("+5V vias, same loads", f'{w["current_a"]:.0f} A in one via: +{w["temp_rise_c"]:.0f} °C', False)
+        return ("", "", True)
+
+    img = lambda name: Image.open(m.dir / "renders" / name)
+    m.hold(m.card([("Find the IR drop before the board does", F("b", 42), INK),
+                   ("A 5 V LED-strip splitter, routed, then graded with a DC solve of its real copper",
+                    F("r", 25), MUTED)],
+                  sub="Every call and number below is from a real run; playback is sped up."), 3.0)
+    m.hold(m.prompt("A 5 V LED-strip splitter: one input, three strip outputs drawing 1 A each. Keep every "
+                    "output within 2 % (100 mV) of the input on the board itself, and route it.",
+                    "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+    m.hold(m.frame(3, short, img("two.png"), "build_project → autoroute → render_pcb",
+                   "Two layers. build_project put +5V in its HighCurrent_Power class (0.5 mm tracks) and "
+                   "Freerouting connected everything. Connected is not the same as delivered."), 4.5)
+    m.hold(m.frame(4, short, drop_panel([g2], budget), "analyze_pdn: all three outputs drawing at once",
+                   f'{" and ".join(fails2)} miss: {worst2["voltage_drop_mv"]:.0f} mV at {worst2["ref"]}, over a '
+                   f'{p2[worst2["ref"]]["path_length_mm"]:.0f} mm path. {p2[worst2["ref"]]["coupling_mv"]:.0f} mV of '
+                   "that is the other outputs' current on the shared copper, which a one-sink check would miss.",
+                   cap_color=BAD, verdict=("OVER BUDGET", False)), 7.0)
+    m.hold(m.frame(7, short, img("four_In2_Cu.png"), "Rebuilt on 4 layers: In2.Cu is a +5V plane",
+                   "The agent rebuilds with generate_pours and pour_power_planes: GND on In1.Cu, +5V on "
+                   "In2.Cu, and routes again. Each connector now drops through a via to the plane."), 4.5)
+    m.hold(m.frame(8, short, drop_panel([g2, g4], budget), "analyze_pdn: the same loads on the plane",
+                   f'Worst {worst4["voltage_drop_mv"]:.0f} mV, from {worst2["voltage_drop_mv"]:.0f}. The solver meshes '
+                   "the plane and solves 2-D current spreading. It meshes the pour outline, not the filled copper "
+                   "(issue #238), so read this as a floor.", verdict=("WITHIN BUDGET", True)), 7.0, poster=True)
+
+    def via_panel(d, box, _base):
+        y = box[1] + 8
+        rows = [(f'via at ({hot["at_mm"][0]:.1f}, {hot["at_mm"][1]:.1f}) mm  — J1 input', BAD),
+                (f'drill {hot["drill_mm"]} mm, current {hot["current_a"]:.1f} A', None),
+                (f'{hot["current_density_a_per_mm2"]:.0f} A/mm² in the barrel', None),
+                (f'temperature rise +{hot["temp_rise_c"]:.0f} °C  (budget +{via["allowed_temp_rise_c"]:.0f} °C)', BAD),
+                ("", None),
+                (f"each output's via at 1 A: +{cool:.0f} °C  ✓", ACCENT), ("", None),
+                ("No tool adds a current-sized via array yet:", MUTED), ("issue #259.", MUTED)]
+        for text, col in rows:
+            d.text((box[0] + 12, y), text, font=F("m", 17), fill=col or INK)
+            y += 34
+
+    m.hold(m.frame(9, short, via_panel, "check_via_ampacity: where the current went",
+                   f'The plane passes, so the agent checks what now carries the current. J1 reaches the plane through '
+                   f'one 0.4 mm via: all {hot["current_a"]:.0f} A, +{hot["temp_rise_c"]:.0f} °C (IPC-2221). The fix '
+                   "moved the bottleneck; the next step is more vias.",
+                   cap_color=BAD, verdict=("VIA OVER RATING", False)), 7.5)
+
+    base = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(base)
+    m.header(d)
+    d.text((W // 2, 96), "Two builds, three checks", font=F("b", 36), fill=INK, anchor="ma")
+    rows = [("Build", "Check", "Result", "Verdict"),
+            ("2 layers", "analyze_pdn", f'worst {worst2["voltage_drop_mv"]:.0f} mV', "fail"),
+            ("4 layers + plane", "analyze_pdn", f'worst {worst4["voltage_drop_mv"]:.0f} mV', "pass"),
+            ("4 layers + plane", "check_via_ampacity", f'J1 via +{hot["temp_rise_c"]:.0f} °C', "fail")]
+    y = 180
+    for i, row in enumerate(rows):
+        for x, v in zip((110, 400, 720, 1010), row, strict=True):
+            col = MUTED if i == 0 else (BAD if v == "fail" else GOOD if v == "pass" else INK)
+            v = {"fail": "✗ fail", "pass": "✓ pass"}.get(v, v)
+            mono = i and x == 400
+            d.text((x, y), v, font=F("s" if i == 0 else ("m" if mono else "r"), 18 if i == 0 else 22), fill=col)
+        y += 56
+        if i == 0:
+            d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
+    d.text((W // 2, 450), "Budget 100 mV (2 % of 5 V)  ·  3 A total  ·  via budget +10 °C",
+           font=F("r", 19), fill=MUTED, anchor="ma")
+    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 590), "Reproduce: docs/demos/record_pdn_dc.py  ·  transcript: docs/demos/pdn_dc/transcript.jsonl",
+           font=F("r", 17), fill=MUTED, anchor="ma")
+    m.hold(base, 6.0)
+    return m
+
+
+DEMOS = {"blinker": blinker, "filter": filter_demo, "pdn_ac": pdn_ac, "pdn_dc": pdn_dc}
 
 if __name__ == "__main__":
     which = sys.argv[1] if len(sys.argv) > 1 else "all"
