@@ -43,6 +43,7 @@ from silkroute.parts.authoring.pcb.back_side import (
     mirror_points,
     mirror_rects,
 )
+from silkroute.parts.authoring.pcb.custom_pad import copper_box
 from silkroute.parts.authoring.pcb.footprint_graphics import (
     _graphic_layer,
     _graphic_local_points,
@@ -400,7 +401,7 @@ def _drawn_extent_corner_points(footprint_key: str) -> list[tuple[float, float]]
             # What the envelope already reaches without the courtyard.
             bx = [p[0] for p in pts]
             by = [p[1] for p in pts]
-            for (_num, (px, py), (pw, ph)) in cat["pads"]:
+            for (_num, (px, py), (pw, ph)) in copper_pads(cat):   # #192: a custom land
                 bx.extend((px - pw / 2, px + pw / 2))
                 by.extend((py - ph / 2, py + ph / 2))
             m = _DRAWN_COURTYARD_MATERIAL_MM
@@ -856,7 +857,11 @@ def pad_rect_world(footprint, pad_num: str | int,
     SR-3561: a pad drawn off-axis inside its footprint (the entry's
     ``pad_angles``) is the box of the turned rectangle, at ``rot_deg`` plus its
     own angle — the angle the emitter writes on the pad, and the rule of
-    :func:`.stitching._circuit_pad_boxes`. Mirrored for a back-side PART."""
+    :func:`.stitching._circuit_pad_boxes`. Mirrored for a back-side PART.
+
+    #192: a ``custom`` pad is the bounding box of its anchor and primitives
+    (:func:`.custom_pad.copper_box`; a box is what this returns), moved with
+    ``center`` as the pad's position moves."""
     if isinstance(footprint, str):
         cat = FOOTPRINT_CATALOG.get(footprint)
     else:       # the entry in the part's stored frame, as pad_world_positions reads it
@@ -868,6 +873,12 @@ def pad_rect_world(footprint, pad_num: str | int,
         return None
     (px, py), (pw, ph) = hit
     cx, cy = center
+    box = copper_box(cat, str(pad_num), (px, py), (pw, ph)) \
+        if cat.get("pad_primitives") else None
+    if box is not None:
+        (bx, by), (bw, bh) = box
+        ox, oy = _rotate2(bx - px, by - py, rot_deg)
+        return _rect_aabb(cx + ox, cy + oy, bw, bh, rot_deg)
     if cat.get("pad_shape_offsets"):
         dx, dy = shape_offset(cat, pad_num, (px, py), (pw, ph))
         ox, oy = _rotate2(dx, dy, rot_deg)

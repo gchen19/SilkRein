@@ -30,6 +30,9 @@ dependencies = [
     "KicadModTree>=1.1.2",
     "networkx>=3.0",
     "numpy>=1.24",
+    # The PDN solve is scipy.sparse (#239): a runtime dependency now, not only
+    # the `dev` extra's CI-parity pin below.
+    "scipy>=1.10",
     # The line models (`silkroute.core.analysis.line_models`) hold every dense
     # solve to one BLAS thread through threadpoolctl (SR-3148): on a busy
     # multi-core box OpenBLAS otherwise fans a 100-400 unknown solve out over

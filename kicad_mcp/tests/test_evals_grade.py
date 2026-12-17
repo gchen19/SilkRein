@@ -982,27 +982,21 @@ def _stub_agent_run(monkeypatch, run_scenario, init_tools: list[str],
     """Replace the `claude` invocation with one that writes a canned session.
 
     Everything else (git rev, pgrep) still runs for real, so the wiring under
-    test is the driver's, not the stub's.
+    test is the driver's, not the stub's. The seam is ``run_agent`` (#209),
+    which owns the agent's process session.
     """
-    import subprocess as sp
-
-    real = sp.run
-
-    def fake(cmd, *args, **kwargs):
-        if not (cmd and cmd[0] == "claude"):
-            return real(cmd, *args, **kwargs)
+    def fake(cmd, *, stdout, **kwargs):
         recorder.append(list(cmd))
-        out = kwargs["stdout"]
         for ev in ({"type": "system", "subtype": "init",
                     "tools": init_tools, "session_id": "s1"},
                    {"type": "result", "subtype": "success", "is_error": False,
                     "num_turns": 1, "total_cost_usd": 0.01,
                     "duration_ms": 10, "session_id": "s1"}):
-            out.write(json.dumps(ev) + "\n")
-        out.flush()
-        return sp.CompletedProcess(cmd, 0)
+            stdout.write(json.dumps(ev) + "\n")
+        stdout.flush()
+        return 0, {"terminated": [], "killed": []}
 
-    monkeypatch.setattr(sp, "run", fake)
+    monkeypatch.setattr(run_scenario, "run_agent", fake)
 
 
 def _run_with_stub_agent(tmp_path: Path, monkeypatch, init_tools: list[str]):
@@ -1345,7 +1339,8 @@ def test_two_turn_run_resumes_the_session(tmp_path: Path, monkeypatch):
 
     meta = json.loads((run_dir / "meta.json").read_text())
     assert meta["turn_totals"] == {"turns_run": 2, "turns_declared": 2,
-                                   "total_cost_usd": 3.0, "num_turns": 3}
+                                   "total_cost_usd": 3.0, "num_turns": 3,
+                                   "cost_estimated": False}
     assert [t["turn"] for t in meta["turns"]] == [0, 1]
     assert meta["dialogue_topics"] is None
 
