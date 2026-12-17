@@ -93,7 +93,7 @@ def _sweep_result(z_of, f0, loss_model=None):
     out = {"ok": True, "z_in_freq_ohm": {"freq_hz": list(f),
                                          "re": list(z.real),
                                          "im": list(z.imag)},
-           "engine_health": {"verdict": "decayed", "healthy": True},
+           "engine_health": {"parsed": True, "verdict": "decayed", "healthy": True},
            "timestep_budget": None, "mesh": {"estimated_cells": 1},
            "warnings": [], "sim_path": "/x"}
     if loss_model is not None:

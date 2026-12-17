@@ -4374,8 +4374,26 @@ flow depends on them, neither is a gate.
   declare Df 0.02, still solves lossless; (5) the bandpass gate keeps MUR:
   its three solves here (pour in, outline out, the flush fixture) all
   ended `ringing` within 0.17 dB, at -9..-10 dB of energy, but nothing was
-  done to make that rig robust to a moved box; (6) the other solver gates
-  that check only passivity were not audited.
+  done to make that rig robust to a moved box; (6) since #257 every solver
+  gate does the same, and the rule is product code
+  (`silkroute.em.openems.run_health.run_misses`; the test helper calls it):
+  passivity of whatever S-parameters the result keeps (`s_db`, `s11_db` /
+  `s21_db`, the coupled-line four-port, a sweep maximum, `s11_lin`), a NaN
+  sample read as divergence, and the engine trace. The product gates apply it
+  too: `antenna_gate` and the chip-antenna solve stage refused only
+  `healthy is False` before (a matched antenna on a run whose energy rose
+  30 dB passed); the dipole, patch and `simulate_ifa` controls lead
+  `control.checks` with `run_health`; `simulate_microstrip`'s `within_5pct`
+  needs a run with no `agreement.run_health` reasons; `run_calibration_point`
+  carries `engine_health`. `tests/test_openems_gate_health_257.py` lists every
+  `openems`-marked test and fails on one that reaches no health check
+  (8 exempt: setup-only, a log-mechanism run, the SR-3160 probe rig with its
+  own decay check). The three cavity gates (`run_cavity_point`) are graded as
+  resonators: no passivity ceiling and no `ended_at_peak` refusal, since a
+  closed plane pair is meant to ring; their tails were never recorded, so a
+  plane-pair tail over 18 dB would now fail them. `health_verdict` (what
+  `rf_net_sparams` reports as `health.trusted`) still reads `undersampled` /
+  `coverage_unknown` as flags, not refusals.
 - **In an openEMS rig, two primitives that share an edge can disagree about it
   in the last bit, and one of them then loses a row of PEC edges (SR-3335).** A
   track's corner is `y0 + w / 2` in floating point; a polygon's vertex is the

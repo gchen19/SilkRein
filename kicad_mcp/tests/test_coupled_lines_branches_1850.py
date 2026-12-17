@@ -20,6 +20,7 @@ import numpy as np
 import pytest
 
 from kicad_mcp.openems import run_coupled
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 from tests.test_openems_diff import COUPLED_LINES
 
@@ -58,6 +59,7 @@ def test_a_failed_line_re_reference_drops_only_the_line_referenced_result(monkey
         raise np.linalg.LinAlgError("singular")
     monkeypatch.setattr(run_coupled, "renormalize_sparams", singular)
     r = run_coupled.simulate_coupled_lines(COUPLED_LINES, **_KW)
+    assert_run_healthy(r)                       # #257: grade the run first
     assert r["ok"] and r["line"] and r["line"]["z0_ohm"] > 0
     assert r["s4_line_db"] is None and r["line_reference_ohm"] is None
     assert r["validation"]["reciprocal_lt_1dB"]          # the 50-ohm result stands
@@ -77,5 +79,6 @@ def test_underivable_line_metrics_skip_the_re_reference(monkeypatch):
         return real(self, sim_path, freq, ref_impedance, *a, **k)
     monkeypatch.setattr(oe_ports.MSLPort, "CalcPort", calc)
     r = run_coupled.simulate_coupled_lines(COUPLED_LINES, **_KW)
+    assert_run_healthy(r)                       # #257: grade the run first
     assert r["ok"] and r["line"] is None
     assert r["s4_line_db"] is None and r["line_reference_ohm"] is None
