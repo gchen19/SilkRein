@@ -119,6 +119,9 @@ def test_the_rig_solves_the_declared_laminate(expected, monkeypatch):
     assert seen["loss_tangent"] == "stackup"
     assert seen["df_f0_hz"] == 2.5e9
     assert seen["dielectric_model"] == "constant_kappa"
+    # #103: the run is sized to the excitation, and the box is the default
+    assert seen["excitation_multiple"] == 8
+    assert "z_air_above_mm" not in seen and "z_air_below_mm" not in seen
     # and a caller that names no loss still gets the lossless default
     seen.clear()
     run_two_port(BOARD, port_a_mm=p1, port_b_mm=p2)
@@ -148,8 +151,12 @@ def test_stub_notch_meshes():
 #: sweep's centre, 5 GHz, and constant-κ rolls tan δ as 1/f, which would solve
 #: Df 0.04 at the notch). Held equal to the make script's ``RIG`` (and so to
 #: ``expected["rig"]``) by ``test_expected_matches_fresh_synthesis``.
-RIG = {"f_max_hz": 10e9, "n_freq": 1001, "nr_timesteps": 30000,
-       "boundary": "PML_8", "loss_tangent": "stackup", "df_f0_hz": 2.5e9}
+#: #103: the box is ``simulate_ports``' default (at least 6 mm of z air each
+#: side) and the budget is sized to the excitation (``excitation_multiple``),
+#: not a fixed 30 000 steps.
+RIG = {"f_max_hz": 10e9, "n_freq": 1001, "nr_timesteps": 10000,
+       "excitation_multiple": 8, "boundary": "PML_8",
+       "loss_tangent": "stackup", "df_f0_hz": 2.5e9}
 
 
 def read_notch(result: dict, f0_hz: float) -> dict:
@@ -474,8 +481,29 @@ def test_stub_notch_fdtd_frequency(expected):
     -0.33 dB, tails -1.83..+1.03 dB. The notch frequency did not move; the
     depth is ~13.4 dB shallower than lossless and still clears 15 dB by
     14.4 dB. (On the SR-3330 board before SR-3414 and SR-3160 the same lossy rig
-    read 2.5255 GHz and 31.03-31.23 dB.) ``MEASURED`` in the make script is
-    this reading.
+    read 2.5255 GHz and 31.03-31.23 dB.) That was the reading until #103.
+
+    **The box (#103).** Until #103 ``simulate_ports`` gave this board 2 mm of
+    air above and 0.5 mm below, and the ``PML_8`` absorber (5.7 mm of graded
+    cells on the 6 mm box, 0.87 mm under the board on the old one) reached
+    through the ground plane, the laminate and the trace: every run above
+    rang at -25..-30 dB and never decayed. The default is now at least 6 mm
+    each side, a box whose absorber is deeper than its z air is refused, and
+    the rig sizes its run to the excitation (6 050 steps, ``excitation_multiple``
+    8) instead of a fixed 30 000. Solved 2026-12-14, one solve each under the
+    box's shared solver lock: 720 090 cells on the fixture, every run
+    ``decayed`` (-40.1..-41.0 dB at 17 161-17 554 steps, tails -10.0..-12.5 dB),
+    the notch at 2.4859 GHz (-0.56 %) on all four boxes, 27.36-27.42 dB deep,
+    max |S21| -0.28 dB. The notch did not leave its bin; the depth is 2 dB
+    shallower.
+
+    **The x/y air (#185).** The 8 outermost x/y cells were 5.40-5.50 mm deep
+    in the 5 mm ``air_margin_mm``, so the absorber reached into the board.
+    Under ``PML_N`` ``simulate_ports`` now widens the x/y air to 9 background
+    cells (12.86 mm here; 828 000 cells on the fixture). Solved 2026-12-15, one
+    solve each: every run ``decayed`` (-40.0..-40.8 dB), the notch at 2.4859
+    GHz on all four boxes, 27.36-27.86 dB deep. ``MEASURED`` in the make
+    script is this reading.
 
     **The run is graded before the notch (SR-3352).** The old rig check was
     ``max S <= +0.5 dB`` alone; :func:`grade_notch` now asks

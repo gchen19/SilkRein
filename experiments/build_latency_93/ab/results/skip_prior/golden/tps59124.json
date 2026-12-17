@@ -1,0 +1,339 @@
+{
+ "combo": {
+  "derake_body_ride": true,
+  "open_lanes": "0"
+ },
+ "cpu_s": 6687.21,
+ "fixture": "tps59124",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 18.49072265625,
+ "passes": 221,
+ "sha": "b90da936c355dafa7b26d95ae4fe184b5bae5e345a7133b84e50bf4efc6a7cd0",
+ "trace": [
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "R7:2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "draws a wire through a part's lead",
+   "seed": "R7:-2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "R7:0,2.54"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "puts another net on labels",
+   "seed": "R7:0,-2.54"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "C7:2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "C7:-2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "C7:0,2.54"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "C7:0,-2.54"
+  },
+  {
+   "net": "EN2",
+   "outcome": "kept",
+   "seed": "R9:2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "R7:2.54,0;R9:2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "R7:-2.54,0;R9:2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "R7:0,2.54;R9:2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "R7:0,-2.54;R9:2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "C7:2.54,0;R9:2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "C7:-2.54,0;R9:2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "C7:0,2.54;R9:2.54,0"
+  },
+  {
+   "net": "DRVL2",
+   "outcome": "no net comes off labels",
+   "seed": "C7:0,-2.54;R9:2.54,0"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "R9:5.08,0"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "0"
+  },
+  {
+   "net": "EN2",
+   "outcome": "draws a wire crossing",
+   "seed": "R9:2.54,2.54"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "R9:2.54,-2.54"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "C6:2.54,0;R9:2.54,0"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "C6:-2.54,0;R9:2.54,0"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "C6:0,2.54;R9:2.54,0"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "C6:0,-2.54;R9:2.54,0"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q3:2.54,0;R9:2.54,0"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q3:-2.54,0;R9:2.54,0"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q3:0,2.54;R9:2.54,0"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q3:0,-2.54;R9:2.54,0"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q2:2.54,0;R9:2.54,0"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q2:-2.54,0;R9:2.54,0"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q2:0,2.54;R9:2.54,0"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "no net comes off labels",
+   "seed": "Q2:2.54,0"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "no net comes off labels",
+   "seed": "Q2:-2.54,0"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "no net comes off labels",
+   "seed": "Q2:0,2.54"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "no net comes off labels",
+   "seed": "Q2:0,-2.54"
+  },
+  {
+   "net": "EN2",
+   "outcome": "draws a wire crossing",
+   "seed": "R9:2.54,0"
+  },
+  {
+   "net": "EN2",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R9:-2.54,0"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "R9:0,2.54"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "R9:0,-2.54"
+  },
+  {
+   "net": "EN2",
+   "outcome": "drops a port name or the legibility floor",
+   "seed": "C6:2.54,0"
+  },
+  {
+   "net": "EN2",
+   "outcome": "drops a port name or the legibility floor",
+   "seed": "C6:-2.54,0"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "C6:0,2.54"
+  },
+  {
+   "net": "EN2",
+   "outcome": "no net comes off labels",
+   "seed": "C6:0,-2.54"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q3:2.54,0"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q3:-2.54,0"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q3:0,2.54"
+  },
+  {
+   "net": "DRVH2",
+   "outcome": "no net comes off labels",
+   "seed": "Q3:0,-2.54"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "puts another net on labels",
+   "seed": "Q2:-5.08,68.58"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "wire-on family rises",
+   "seed": "Q2:-5.08,66.04"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "puts another net on labels",
+   "seed": "Q2:-5.08,71.12"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "puts another net on labels",
+   "seed": "Q2:-10.16,68.58"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "wire-on family rises",
+   "seed": "Q2:-10.16,66.04"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "puts another net on labels",
+   "seed": "Q2:-10.16,71.12"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "puts another net on labels",
+   "seed": "Q2:-15.24,68.58"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "Q2:-15.24,66.04"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "puts another net on labels",
+   "seed": "Q2:-15.24,71.12"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "puts another net on labels",
+   "seed": "Q2:-20.32,68.58"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "no net comes off labels",
+   "seed": "Q2:-20.32,66.04"
+  },
+  {
+   "net": "DRVL1",
+   "outcome": "puts another net on labels",
+   "seed": "Q2:-20.32,71.12"
+  },
+  {
+   "net": "EN2",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R9:12.7,-11.43"
+  },
+  {
+   "net": "EN2",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R9:12.7,-13.97"
+  },
+  {
+   "net": "EN2",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R9:12.7,-8.89"
+  },
+  {
+   "net": "EN2",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R9:7.62,-11.43"
+  }
+ ],
+ "variant": {
+  "skip_prior": true
+ },
+ "wall_s": 6733.42
+}

@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 6.83,
+ "fixture": "opamp_sallen_key",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 73.63037109375,
+ "passes": 12,
+ "sha": "73641a62b557a0acb5def60b0a4e3ab8c06a64e55c77161c84e993c82f597a5a",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 8.54
+}

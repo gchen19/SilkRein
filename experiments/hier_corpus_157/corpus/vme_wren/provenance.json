@@ -1,0 +1,732 @@
+{
+ "issue": 157,
+ "project": "vme-wren",
+ "root": "vme-wren/vme-wren.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "CERN (BE-CEM)",
+ "licence": "CC BY-SA 4.0 (KiCad LICENSE.README)",
+ "redistributable": true,
+ "split": "test",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "vme-wren.kicad_sch",
+   "parts": 24,
+   "file_sha256": "4cc3e74f2e47304bd3b360b18bab55d378573bc491b4f210aebe533890aa3dcb"
+  },
+  {
+   "path": "/fpga/",
+   "depth": 1,
+   "file": "fpga.kicad_sch",
+   "parts": 0,
+   "file_sha256": "931ec5588e9b3135149cff29c885f8a98a83ad4820b2e361466e58aa20acedb6"
+  },
+  {
+   "path": "/fpga/fpga-hp-banks/",
+   "depth": 2,
+   "file": "fpga-hp-banks.kicad_sch",
+   "parts": 25,
+   "file_sha256": "d8ff041ed2987a3c0719bf5cdc7d67b2597bcc4a0a864041585c9afd0613a91b"
+  },
+  {
+   "path": "/fpga/fpga-hd-banks/",
+   "depth": 2,
+   "file": "fpga-hd-banks.kicad_sch",
+   "parts": 1,
+   "file_sha256": "afa21638aa44735987e97d5648b5c0f3452b72dfcd5119338fa95e22f41c146b"
+  },
+  {
+   "path": "/fpga/fpga-mio/",
+   "depth": 2,
+   "file": "fpga-mio.kicad_sch",
+   "parts": 0,
+   "file_sha256": "c9bf69883fdce135b4363717b306bc956d121d7907d6b7ec2ff5283b8939bbe6"
+  },
+  {
+   "path": "/fpga/fpga-mgts/",
+   "depth": 2,
+   "file": "fpga-mgts.kicad_sch",
+   "parts": 33,
+   "file_sha256": "d391e2243f610983130ecc88d25336424ab6fe462d86e9915857b0666bd559a4"
+  },
+  {
+   "path": "/fpga/fpga-mgts/fpga-mgts-power/",
+   "depth": 3,
+   "file": "fpga-mgts-power.kicad_sch",
+   "parts": 12,
+   "file_sha256": "2c7cab85da7cdde39f6c576b477ea6558e2146196ebcbd788b305b5cf534175c"
+  },
+  {
+   "path": "/fpga/fpga-ps-ddr/",
+   "depth": 2,
+   "file": "fpga-ps-ddr.kicad_sch",
+   "parts": 1,
+   "file_sha256": "845bfa141acd4dc2a5489aee8a74976d6a45c5f5e0106da21272d4d6b4cdf1bc"
+  },
+  {
+   "path": "/fpga/fpga-config/",
+   "depth": 2,
+   "file": "fpga-config.kicad_sch",
+   "parts": 40,
+   "file_sha256": "387cf92f575f78afa6f9310e9b753bfeb17388ebbb86c4360c1a206dfcd6934e"
+  },
+  {
+   "path": "/fpga/fpga-power/",
+   "depth": 2,
+   "file": "fpga-power.kicad_sch",
+   "parts": 48,
+   "file_sha256": "3e1619fbf0f05668aa2dac6632f4972604baae9ec1509f56e934dbc17f30c706"
+  },
+  {
+   "path": "/fpga/fpga-power/fpga-power-gnd/",
+   "depth": 3,
+   "file": "fpga-power-gnd.kicad_sch",
+   "parts": 1,
+   "file_sha256": "0543b36e5888e5e17b448554ab3946a658c842ba75915aa705c73dc9ede9885c"
+  },
+  {
+   "path": "/clocks/",
+   "depth": 1,
+   "file": "clocks.kicad_sch",
+   "parts": 74,
+   "file_sha256": "4942247e550814ae0add0aa80864956bfd35470b8e9774ee4e99fc31d655c948"
+  },
+  {
+   "path": "/ddr4-ps/",
+   "depth": 1,
+   "file": "ddr4-ps.kicad_sch",
+   "parts": 72,
+   "file_sha256": "000b342b036d7e7731871ca1ddebc71dc00e64afefac3ac4c383ccc24fa6ef97"
+  },
+  {
+   "path": "/flash/",
+   "depth": 1,
+   "file": "flash.kicad_sch",
+   "parts": 16,
+   "file_sha256": "fb8f40e676e37069e98b8dffef303148288b556705f0203472f609116f47fb82"
+  },
+  {
+   "path": "/vme_interface/vme_buffers_addr/",
+   "depth": 2,
+   "file": "vme_buffers_addr.kicad_sch",
+   "parts": 34,
+   "file_sha256": "23e26501427cee90be09e9b3afdf4ff105cc3e940771234f907a876970e509fe"
+  },
+  {
+   "path": "/vme_interface/vme_buffers_data/",
+   "depth": 2,
+   "file": "vme_buffers_data.kicad_sch",
+   "parts": 31,
+   "file_sha256": "81a8d975deb066e345074573611a569f6f533cd5fd04a941ad2ea57b92a5d8d7"
+  },
+  {
+   "path": "/vme_interface/vme_p1_p2/",
+   "depth": 2,
+   "file": "vme_p1_p2.kicad_sch",
+   "parts": 14,
+   "file_sha256": "6f4886c6231b918824beebef23cd056c584a49f29b5ae997411a321d07f35362"
+  },
+  {
+   "path": "/vme_interface/vme_p0/",
+   "depth": 2,
+   "file": "vme_p0.kicad_sch",
+   "parts": 1,
+   "file_sha256": "9752e91a609c1476780fe0d6260e5c91c1ed7be2233c637fac8ccdbb94f0750f"
+  },
+  {
+   "path": "/io_drivers_fp/bank1/",
+   "depth": 2,
+   "file": "io_driver_8x.kicad_sch",
+   "parts": 7,
+   "file_sha256": "201f060bfe9a65a8cf9346c391e630d5bd12cf552ad0a7f2c33efba0e34e5a16"
+  },
+  {
+   "path": "/user_interface/",
+   "depth": 1,
+   "file": "user_interface.kicad_sch",
+   "parts": 15,
+   "file_sha256": "62a121ea4587a7783e2dff9591dbabd65921dceea904923f05e687c073db2720"
+  },
+  {
+   "path": "/SFP0/",
+   "depth": 1,
+   "file": "sfp+.kicad_sch",
+   "parts": 27,
+   "file_sha256": "e4cfcb9cff297a9724b064bd8a1f722bdc8b6438c071cf720bc97ba25c8ef6cf"
+  },
+  {
+   "path": "/io_drivers_fp/bank0/io01/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank0/io34/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/power-supply-1/",
+   "depth": 1,
+   "file": "power-supply-1.kicad_sch",
+   "parts": 57,
+   "file_sha256": "c201f38f7619cc4c3a1e56e46128d3fe746660f56aa87a05c99d457923ab391d"
+  },
+  {
+   "path": "/power-supply-2/",
+   "depth": 1,
+   "file": "power-supply-2.kicad_sch",
+   "parts": 40,
+   "file_sha256": "356ae56e243f8d8cce7a8bda7aec21bd0a02a32f288429334f73a2688bb1725e"
+  },
+  {
+   "path": "/vme_interface/",
+   "depth": 1,
+   "file": "vme_interface.kicad_sch",
+   "parts": 50,
+   "file_sha256": "6ad4226e2520ee2da04631af3b87a6a5f3864fe381399e7ed395611b29b9f495"
+  },
+  {
+   "path": "/power-supply-3/",
+   "depth": 1,
+   "file": "power-supply-3.kicad_sch",
+   "parts": 41,
+   "file_sha256": "3875c3e16e03872be6095b8137a85fc94992e3207ad31cd6dea425954ade9c93"
+  },
+  {
+   "path": "/vme_interface/vme_buffers_aux/",
+   "depth": 2,
+   "file": "vme_buffers_aux.kicad_sch",
+   "parts": 27,
+   "file_sha256": "db54a9ab8f1dab24ac72e5c1db199f2e52e8d423a4f180b7b5b59508f90c592c"
+  },
+  {
+   "path": "/vme_interface/vme_buffers_userio_p2/",
+   "depth": 2,
+   "file": "vme_buffers_userio_p2.kicad_sch",
+   "parts": 10,
+   "file_sha256": "e1d4d19d3cdf5d81ab42ccc919154bfdd99f328cf6b6294765df0ee3e3fbb58b"
+  },
+  {
+   "path": "/vme_interface/vme_buffers_p0_hwbyte/",
+   "depth": 2,
+   "file": "vme_buffers_p0_hwbyte.kicad_sch",
+   "parts": 46,
+   "file_sha256": "609845f4c59160015ab194e0667d6a5e1abeae0a1fb484e16c1a3c00ff0cf05c"
+  },
+  {
+   "path": "/io_drivers_fp/bank0/io56/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank0/io78/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank1/io78/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/",
+   "depth": 1,
+   "file": "io_driver_32x.kicad_sch",
+   "parts": 3,
+   "file_sha256": "52c56ff5652a366599669ac28a67f0a8eee7c560fb8ca57a25136b30a8f13b18"
+  },
+  {
+   "path": "/io_drivers_fp/bank0/",
+   "depth": 2,
+   "file": "io_driver_8x.kicad_sch",
+   "parts": 7,
+   "file_sha256": "201f060bfe9a65a8cf9346c391e630d5bd12cf552ad0a7f2c33efba0e34e5a16"
+  },
+  {
+   "path": "/io_drivers_fp/bank1/io01/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank1/io34/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank1/io56/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank2/",
+   "depth": 2,
+   "file": "io_driver_8x.kicad_sch",
+   "parts": 7,
+   "file_sha256": "201f060bfe9a65a8cf9346c391e630d5bd12cf552ad0a7f2c33efba0e34e5a16"
+  },
+  {
+   "path": "/io_drivers_fp/bank2/io34/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank2/io56/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank2/io01/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank2/io78/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank3/",
+   "depth": 2,
+   "file": "io_driver_8x.kicad_sch",
+   "parts": 7,
+   "file_sha256": "201f060bfe9a65a8cf9346c391e630d5bd12cf552ad0a7f2c33efba0e34e5a16"
+  },
+  {
+   "path": "/io_drivers_fp/bank3/io01/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank3/io56/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank3/io78/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/io_drivers_fp/bank3/io34/",
+   "depth": 3,
+   "file": "io_driver.kicad_sch",
+   "parts": 31,
+   "file_sha256": "22a6b1929bdec15eacf91cb064ef4dba2c5cc555de64d6b2b639816f78c32034"
+  },
+  {
+   "path": "/SFP1/",
+   "depth": 1,
+   "file": "sfp+.kicad_sch",
+   "parts": 27,
+   "file_sha256": "e4cfcb9cff297a9724b064bd8a1f722bdc8b6438c071cf720bc97ba25c8ef6cf"
+  },
+  {
+   "path": "/io_drivers_pp/bank0/out01/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/slow_gpio/",
+   "depth": 1,
+   "file": "slow_gpio.kicad_sch",
+   "parts": 11,
+   "file_sha256": "61d7229a38ee677a0d49bee45c77ed86d26836b26646d017c5715ea45cf148a4"
+  },
+  {
+   "path": "/io_drivers_pp/bank0/out23/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/pcie_connector/",
+   "depth": 1,
+   "file": "pcie_connector.kicad_sch",
+   "parts": 6,
+   "file_sha256": "d1504d7659d6786019033753c8190ecdedcc6c875640f76bc6264ca00c31e73f"
+  },
+  {
+   "path": "/io_drivers_pp/",
+   "depth": 1,
+   "file": "pp_driver_32x.kicad_sch",
+   "parts": 1,
+   "file_sha256": "4616b90ca042cc85326be17f8ab8330aaa06938bcea79591862bb86085803573"
+  },
+  {
+   "path": "/io_drivers_pp/bank1/",
+   "depth": 2,
+   "file": "pp_driver_8x.kicad_sch",
+   "parts": 3,
+   "file_sha256": "11569225b001676b85498528a9accbdef4b815618fdcf8c6ffc9306c6ef2628c"
+  },
+  {
+   "path": "/io_drivers_pp/bank0/",
+   "depth": 2,
+   "file": "pp_driver_8x.kicad_sch",
+   "parts": 3,
+   "file_sha256": "11569225b001676b85498528a9accbdef4b815618fdcf8c6ffc9306c6ef2628c"
+  },
+  {
+   "path": "/io_drivers_pp/bank0/out45/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank0/out67/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank1/out23/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank1/out45/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank1/out67/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank1/out01/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank2/",
+   "depth": 2,
+   "file": "pp_driver_8x.kicad_sch",
+   "parts": 3,
+   "file_sha256": "11569225b001676b85498528a9accbdef4b815618fdcf8c6ffc9306c6ef2628c"
+  },
+  {
+   "path": "/io_drivers_pp/bank2/out23/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank2/out01/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank2/out67/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank2/out45/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank3/",
+   "depth": 2,
+   "file": "pp_driver_8x.kicad_sch",
+   "parts": 3,
+   "file_sha256": "11569225b001676b85498528a9accbdef4b815618fdcf8c6ffc9306c6ef2628c"
+  },
+  {
+   "path": "/io_drivers_pp/bank3/out67/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank3/out45/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank3/out01/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/io_drivers_pp/bank3/out23/",
+   "depth": 3,
+   "file": "pp_driver_2x.kicad_sch",
+   "parts": 11,
+   "file_sha256": "3c9b4de2c97d4bef8a0ec40d6004e857999f89120db2e5449ce2dc021e727919"
+  },
+  {
+   "path": "/fp_connectors/",
+   "depth": 1,
+   "file": "fp_connectors.kicad_sch",
+   "parts": 7,
+   "file_sha256": "7f5d60fcebe3752ba2975724b60f31e050164ef43287943eb68a345edfc5d2e6"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": false,
+    "kicad": 1507,
+    "spec": 444,
+    "missing_in_spec": 1063,
+    "missing_sample": [
+     "C100",
+     "C101",
+     "C104",
+     "C105",
+     "C106",
+     "C107"
+    ],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 31,
+    "duplicate_sample": [
+     "C10",
+     "C102",
+     "C103",
+     "C11",
+     "C12",
+     "C13"
+    ]
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 1307,
+    "spec": 188,
+    "identical": 75,
+    "spec_shorts": 9,
+    "shorts_sample": [
+     {
+      "spec_net": "GND",
+      "n_kicad_nets": 4,
+      "kicad_nets": [
+       "/I2C.SCL",
+       "/I2C.SDA",
+       "GND",
+       "Net-(IC30-EN_A)"
+      ]
+     },
+     {
+      "spec_net": "5VREG",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/power-supply-3/5VPG",
+       "5VREG"
+      ]
+     },
+     {
+      "spec_net": "IOEXP_D",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/IOEXP.GPIO_D",
+       "/IOEXP.VME_D"
+      ]
+     },
+     {
+      "spec_net": "IOEXP_RCLK",
+      "n_kicad_nets": 3,
+      "kicad_nets": [
+       "/IOEXP.FPIO_RCLK",
+       "/IOEXP.GPIO_RCLK",
+       "/IOEXP.VME_RCLK"
+      ]
+     },
+     {
+      "spec_net": "IOEXP_SCLK",
+      "n_kicad_nets": 3,
+      "kicad_nets": [
+       "/IOEXP.FPIO_SCLK",
+       "/IOEXP.GPIO_SCLK",
+       "/IOEXP.VME_SCLK"
+      ]
+     },
+     {
+      "spec_net": "Net-(IC20-Pad3)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(IC20A-1Y)",
+       "Net-(IC20B-2Y)"
+      ]
+     }
+    ],
+    "spec_opens": 110,
+    "opens_sample": [
+     {
+      "kicad_net": "/DDR4-PS.A0",
+      "n_spec_nets": 2,
+      "pins": [
+       "IC13.P3",
+       "IC14.W28",
+       "IC5.P3",
+       "R70.1"
+      ]
+     },
+     {
+      "kicad_net": "/DDR4-PS.A1",
+      "n_spec_nets": 2,
+      "pins": [
+       "IC13.P7",
+       "IC14.Y28",
+       "IC5.P7",
+       "R71.1"
+      ]
+     },
+     {
+      "kicad_net": "/DDR4-PS.A10",
+      "n_spec_nets": 2,
+      "pins": [
+       "IC13.M3",
+       "IC14.AA25",
+       "IC5.M3",
+       "R80.1"
+      ]
+     },
+     {
+      "kicad_net": "/DDR4-PS.A11",
+      "n_spec_nets": 2,
+      "pins": [
+       "IC13.T2",
+       "IC14.AA26",
+       "IC5.T2",
+       "R81.1"
+      ]
+     },
+     {
+      "kicad_net": "/DDR4-PS.A12",
+      "n_spec_nets": 2,
+      "pins": [
+       "IC13.M7",
+       "IC14.AB25",
+       "IC5.M7",
+       "R82.1"
+      ]
+     },
+     {
+      "kicad_net": "/DDR4-PS.A13",
+      "n_spec_nets": 2,
+      "pins": [
+       "IC13.T8",
+       "IC14.AB26",
+       "IC5.T8",
+       "R83.1"
+      ]
+     }
+    ],
+    "pins_missing": 4636,
+    "pins_missing_sample": [
+     "C100.1",
+     "C100.2",
+     "C101.1",
+     "C101.2",
+     "C104.1",
+     "C104.2"
+    ],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 32
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 1507,
+   "spec": 1507,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 1307,
+   "spec": 1307,
+   "identical": 1307,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [
+  "Capacitors THD:CAER_220UF_16V_20%_PANASONIC_16SEPC220MD",
+  "Resistors SMD:R0402_10K_1%_0.0625W_100PPM",
+  "Standard Logic:SN74LVTH125RGY"
+ ],
+ "board_build": {
+  "accepted": false,
+  "seconds": 14.8,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'Pads:MTG270_500'. Tried: <dir>/MTG270_500.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir."
+ },
+ "spec_sha256": "0874abd1f7687dbe6cb73214514c5b4ca8d0dcaeff3a559b6168894005b8366f"
+}

@@ -26,6 +26,7 @@ from silkroute.server.mcp_app import (
     _strip_tracks_and_vias,
     mcp,
 )
+from silkroute.server.result_detail import summarize_autoroute
 
 
 def _stamp_absent_route_nets(res, pcb_path, route_nets):
@@ -757,9 +758,14 @@ def autoroute(
     fanout_options: dict | None = None,
     confirm_pour: bool = False,
     confirm_width_mm: float | None = None,
+    max_rows: int = 0,
 ) -> dict:
     """Route ``pcb_path`` and return a DRC delta — Freerouting by default,
     KiCadRoutingTools or a best-of-both by ``engine``.
+
+    **``max_rows``** (#165, default 0 = complete): ``> 0`` cuts ``drc_before`` /
+    ``drc_after`` to ``counts`` + that many rows and writes the complete result
+    to ``<routed stem>.autoroute.json`` (``full_report``).
 
     **``fanout``** (SR-2551, default off): ``"bga"`` escapes BGA balls first
     (the ``fanout`` tool; ``fanout_options`` = its options), then routes
@@ -778,10 +784,7 @@ def autoroute(
     for every engine and for the cooperative finish. An inner layer (never
     F.Cu/B.Cu) is a plane layer when the board's layer table declares it
     ``power`` or when net-carrying zones on it outline at least 50 % of the
-    Edge.Cuts bounding box — e.g. the In1 GND / In2 power zones
-    ``pour_power_planes`` emits. Before this, routers treated those layers as
-    two more signal layers and cut the pour apart (daq_node: 108 segments on
-    In1/In2, GND plane refilled to 82 unconnected). ``result["plane_layers"]``
+    Edge.Cuts bounding box. ``result["plane_layers"]``
     reports ``layers``, per-layer ``detail`` (reason, nets, coverage),
     ``restricted``, ``segments_added`` and ``signal_segments_on_plane_layers``.
     Pass ``allow_plane_layer_routing=True`` to let routers use those layers
@@ -1050,7 +1053,7 @@ def autoroute(
             fr_version=getattr(backend, "version", None), planner=_escape_planner())
         if staged and isinstance(fanned, dict):
             fanned["design_rules_staged"] = [str(p) for p in staged]
-        return fanned
+        return summarize_autoroute(fanned, max_rows)
     # SR-1903: read BEFORE routing, off the user's own project file (never written).
     floor_check = netclass_floor_check(pcb_path)
     options: dict = {}
@@ -1128,7 +1131,8 @@ def autoroute(
     stamp_netclass_floor_check(result, floor_check)
     if staged and isinstance(result, dict):
         result["design_rules_staged"] = [str(p) for p in staged]
-    return stamp_clean_verdict(_stamp_absent_route_nets(result, pcb_path, route_nets))
+    return summarize_autoroute(
+        stamp_clean_verdict(_stamp_absent_route_nets(result, pcb_path, route_nets)), max_rows)
 
 
 @mcp.tool()

@@ -56,9 +56,45 @@ NOTCH_MIN_DEPTH_DB = 15.0   # below the low-frequency passband |S21|
 # solved on the laminate it declares (SR-3367): until then ``run_two_port``
 # passed no loss on and every run was lossless. tan δ is pinned at F0, where
 # the gate grades, not at the sweep's 5 GHz centre (constant-κ rolls it 1/f).
-RIG = {"f_max_hz": 10e9, "n_freq": 1001, "nr_timesteps": 30000,
-       "boundary": "PML_8", "loss_tangent": "stackup", "df_f0_hz": F0_HZ}
+# #103: the box is simulate_ports' default, at least 6 mm of air above and
+# below (it was 2 mm / 0.5 mm, where the PML_8 absorber reached through the
+# board and the run never decayed), and the run is sized to the excitation:
+# the engine is asked how long its pulse is (6 050 steps on this mesh) and the
+# budget is 8 of them, not a fixed 30 000. The end criterion stops it sooner.
+RIG = {"f_max_hz": 10e9, "n_freq": 1001, "nr_timesteps": 10000,
+       "excitation_multiple": 8, "boundary": "PML_8",
+       "loss_tangent": "stackup", "df_f0_hz": F0_HZ}
 
+# What RIG read on 2026-12-15 (#185) with the x/y air widened to fit the PML:
+# simulate_ports now treats air_margin_mm (5 mm) as a floor under PML_N and
+# widens it to 9 background cells, 12.86 mm, because the 8 outermost x/y cells
+# were 5.40-5.50 mm deep and reached into the board. 828 000 cells on the
+# fixture (was 720 090), 787 920-848 400 on the moved boxes. One solve each
+# under the solver lock, on a loaded box (1-min load 9-15; 120-154 s engine).
+# Every run DECAYED (-40.0..-40.8 dB at 17 292-17 947 steps). The notch stayed
+# in its bin, 2.4859 GHz (-0.56 %), on all four boxes; depth 27.36 / 27.36 /
+# 27.39 / 27.86 dB (fixture / pour in 0.5 / outline out 0.5 / out 1.0; was
+# 27.42 / 27.37 / 27.36 / 27.42), max |S21| -0.26..-0.28 dB.
+#
+# What RIG read on 2026-12-14 (#103) on simulate_ports' new default box (6 mm
+# of z air each side, was 2 mm / 0.5 mm) with the run sized to the excitation
+# (6 050 steps, budget 8x = 48 400; the end criterion stopped every run at
+# 17 161-17 554 steps, -40.1..-41.0 dB). Same board, mesher and laminate as the
+# 2026-12-12 row below; 720 090 cells on the fixture (z 15 -> 30 lines). One
+# solve each, under the box's shared solver lock. Every run DECAYED (tails
+# -10.0..-12.5 dB; on the old box they rang at -25..-30 dB). The notch stayed
+# in its bin, 2.4859 GHz (-0.56 %; a parabola through the minimum puts it at
+# 2.4822-2.4829 GHz), on all four boxes; the depth is 27.36-27.42 dB (was
+# 29.37-29.46) and max |S21| -0.28 dB (was -0.33). Lossless on the same box:
+# the same bin, 37.80 dB deep.
+#
+# The 6.4-point split #103 reported between the two boxes (-0.37 % against
+# -6.79 %) was measured on a tree from before SR-3348, which put each lumped
+# port's faces on their mesh lines (a face one ulp off a line had dropped a
+# column of the excitation). On this tree the two boxes read the same bin: the
+# old rig solved again on 2026-12-14 (the tree before #103) read 2.4859 GHz,
+# 29.46 dB, still ringing at -27.2 dB after 29 393 of its 30 000 steps.
+#
 # What RIG read on 2026-12-12 on the SR-3160 board (the SR-3330 plan with its
 # lines sized for 35 um copper), on the mesher of SR-3414 (every metal edge on a
 # mesh line), with the laminate's declared Df 0.02 pinned at F0 (SR-3367): the
@@ -78,8 +114,12 @@ RIG = {"f_max_hz": 10e9, "n_freq": 1001, "nr_timesteps": 30000,
 #   PML_8, SR-3330 board, SR-3414 mesher       2.5354 GHz +1.42 %  43.00 dB
 #   SR-3160 board (stub 16.7285 mm)          2.4859 GHz -0.56 %  42.80 dB
 #       (moved boxes 42.65 / 42.95 / 43.00 dB)
-#   SR-3160 board, lossy (SR-3367)             2.4859 GHz -0.56 %  29.46 dB  <- MEASURED
+#   SR-3160 board, lossy (SR-3367)             2.4859 GHz -0.56 %  29.46 dB
 #       (moved boxes 29.37 / 29.44 / 29.44 dB)
+#   6 mm z box, run sized to the pulse (#103)  2.4859 GHz -0.56 %  27.42 dB
+#       (moved boxes 27.37 / 27.36 / 27.42 dB)
+#   x/y air widened to fit the PML (#185)      2.4859 GHz -0.56 %  27.36 dB  <- MEASURED
+#       (moved boxes 27.36 / 27.39 / 27.86 dB)
 # Lossless vs lossy on the SR-3160 board: the same bin on all four boxes; the
 # loss takes 13.3-13.6 dB off the depth and moves max |S21| from -0.012 to
 # -0.333 dB. Every row but the two lossy ones is lossless (run_two_port
@@ -97,16 +137,16 @@ RIG = {"f_max_hz": 10e9, "n_freq": 1001, "nr_timesteps": 30000,
 # grid. Re-measure and update when RIG, the mesher or the synthesis changes;
 # the solver-tier test is what reads the live board.
 MEASURED = {
-    "fixture": {"notch_hz": 2.4859e9, "notch_err_pct": -0.56, "depth_db": 29.46,
-                "verdict": "ringing", "tail_slope_db": 0.04,
-                "max_s21_db": -0.333, "max_s11_db": -0.558},
+    "fixture": {"notch_hz": 2.4859e9, "notch_err_pct": -0.56, "depth_db": 27.36,
+                "verdict": "decayed", "tail_slope_db": -7.52,
+                "max_s21_db": -0.281, "max_s11_db": -0.646},
     "moved_boxes": {
-        "pour_in_0p5": {"notch_hz": 2.4859e9, "depth_db": 29.37,
-                        "verdict": "ringing", "tail_slope_db": -1.83},
-        "outline_out_0p5": {"notch_hz": 2.4859e9, "depth_db": 29.44,
-                            "verdict": "rising", "tail_slope_db": 1.03},
-        "outline_out_1p0": {"notch_hz": 2.4859e9, "depth_db": 29.44,
-                            "verdict": "ringing", "tail_slope_db": -1.24},
+        "pour_in_0p5": {"notch_hz": 2.4859e9, "depth_db": 27.36,
+                        "verdict": "decayed", "tail_slope_db": -9.32},
+        "outline_out_0p5": {"notch_hz": 2.4859e9, "depth_db": 27.39,
+                            "verdict": "decayed", "tail_slope_db": -10.33},
+        "outline_out_1p0": {"notch_hz": 2.4859e9, "depth_db": 27.86,
+                            "verdict": "decayed", "tail_slope_db": -7.74},
     },
 }
 

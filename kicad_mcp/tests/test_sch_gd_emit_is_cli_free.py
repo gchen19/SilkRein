@@ -15,19 +15,18 @@ the ERC/DRC gates the agent loop runs after a build), never in the emitter.
 This test pins that boundary: it spies on the one chokepoint every CLI call
 goes through, ``KiCadCli._run``, and asserts the emit makes none.
 
-``opamp_noninverting`` is the fixture the regression was found on — its GND
-rail carries a de-stacked flag, so it exercises the score-gate rather than
+``opamp_noninverting`` is the fixture the regression was found on — under
+``{pin_anchor}`` its GND rail carries a de-stacked flag, so it exercises the score-gate rather than
 skipping it (asserted below, or the test would pass vacuously).
 """
 from __future__ import annotations
-
-import json
 
 import pytest
 
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 
 FIXTURE = "opamp_noninverting"
+PINNED_COMBO = {"pin_anchor": True}
 
 
 @pytest.fixture
@@ -49,7 +48,10 @@ def cli_spy(monkeypatch):
 def test_run_once_never_shells_out_to_kicad_cli(cli_spy):
     from kicad_mcp.authoring.sch_gd.glue import _run_once
 
-    combo = json.loads((gh.GOLDEN_DIR / f"{FIXTURE}.combo.json").read_text())["combo"]
+    # #129: pinned, not read off the combo golden. The recorded pick moved to
+    # {connection_aware_orient, pin_anchor}, which de-stacks no flag; this combo
+    # (the pick before #129) still reaches the de-stack score-gate.
+    combo = PINNED_COMBO
     res = _run_once(gh.load_spec(FIXTURE), **combo)
 
     assert cli_spy == [], f"emit invoked kicad-cli {len(cli_spy)}x: {cli_spy}"

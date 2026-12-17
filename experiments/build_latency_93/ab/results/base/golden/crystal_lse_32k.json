@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 6.23,
+ "fixture": "crystal_lse_32k",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 75.71875,
+ "passes": 7,
+ "sha": "24ca0440e7c2e28d06cad3353fcb04b8c4974c845ffe4acd5bb86bd855a4f885",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 9.85
+}

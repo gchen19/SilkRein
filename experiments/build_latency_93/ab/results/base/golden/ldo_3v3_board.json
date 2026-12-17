@@ -1,0 +1,18 @@
+{
+ "combo": {
+  "decap_power_hop": true,
+  "power_glyph_avoid_pierce": true
+ },
+ "cpu_s": 26.51,
+ "fixture": "ldo_3v3_board",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 100.83544921875,
+ "passes": 12,
+ "sha": "9e956fe1b8c3e4b4c48165ac9433b98c21839d2109a5526b331928ec1fb25b76",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 38.15
+}

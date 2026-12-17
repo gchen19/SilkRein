@@ -186,10 +186,11 @@ LEDGER = {
     "lmr33630":  _R(((0, 4), (0, 0)),  L.GUARD,      ((0, 8),  (0, 5)),  False),
     # SR-3369: GUARD -> ACCEPT. The only declining dimension was candidate-frame
     # overlay (0 -> 1); the lever's `overlay_final_frame` re-judges it on the
-    # final frame, 0 -> 0. The trigger never asks here (`FOLD`), so no pick moves.
-    # SR-3383: eyeball (0,11) -> (0,12) and (0,6) -> (0,7), one `wire_through_lead`
-    # in each arm.
-    "lt8640":    _R(((0, 2), (0, 0)),  L.ACCEPT,     ((0, 12), (0, 7)),  False),
+    # final frame, 0 -> 0. #129: ships False -> True — with
+    # annotation_over_annotation HARD the pick is {decap_anchor, fb_divider,
+    # open_lanes, pin_anchor} (blind-judged for the new sheet).
+    # SR-3383: one `wire_through_lead` in each arm.
+    "lt8640":    _R(((0, 2), (0, 0)),  L.ACCEPT,     ((0, 12), (0, 7)),  True),
     # SR-3383: eyeball (0,9) -> (0,10) and (0,10) -> (0,11), one `wire_through_lead`
     # in each arm.
     "lt8640s":   _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 10), (0, 11)), False),
@@ -216,7 +217,10 @@ LEDGER = {
     # untouched: the pick composes the pose with `pin_anchor`.
     # SR-3383: eyeball {fb_divider} (3,17) -> (3,19), two `wire_through_lead`s on
     # the lone pose; {} has none.
-    "tps7h4012": _R(((1, 0), (3, 0)),  L.NO_GAIN,    ((1, 20), (3, 19)), True),
+    # #129: eyeball (1,20) -> (1,21) and (3,19) -> (3,20), one
+    # `annotation_over_annotation` SOFT -> HARD in each arm. Still worse in both
+    # lenses, so `LENSES_DISAGREE` is unchanged.
+    "tps7h4012": _R(((1, 0), (3, 0)),  L.NO_GAIN,    ((1, 21), (3, 20)), True),
 }
 # SR-3138 — what the lane arrangement did to these rows. They judge the lever
 # ALONE against `{}`, a build with no `pin_anchor` and no decap anchoring, which
@@ -289,12 +293,14 @@ FOLD = {
     "lmr33630": ((
         _E(L.NO_TRIGGER, ("connection_aware_orient", "pin_anchor"), (0, 0), None),
     ), False),
-    # SR-3535: the composed pick at rank 16 no longer carries `port_labels` (the
-    # registry adds it later; the returned combo still does). Still never asked.
+    # #129: asked now, and picked. With annotation_over_annotation HARD the
+    # composed pick at rank 16 is no longer (0, 0): the {decap_anchor,
+    # pin_anchor} seed accepts (0,1) -> (0,0) and the returned combo carries
+    # the lever (blind-judged for the new sheet).
     "lt8640": ((
-        _E(L.NO_TRIGGER, ("decap_anchor", "lane_arbiter", "pin_anchor"),
-           (0, 0), None),
-    ), False),
+        _E(L.ACCEPT, ("decap_anchor", "pin_anchor"), (0, 1), (0, 0)),
+        _E(L.NO_GAIN, ("connection_aware_orient", "pin_anchor"), (0, 1), (0, 2)),
+    ), True),
     "lt8640s": ((
         _E(L.NO_TRIGGER, ("pin_anchor", "port_labels"), (0, 0), None),
     ), False),

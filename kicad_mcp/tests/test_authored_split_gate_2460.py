@@ -77,8 +77,9 @@ def test_which_kinds_are_label_collisions(kind, counted):
 
 def test_label_collisions_counts_the_eyeball_lens_and_skips_cosmetic(monkeypatch):
     asked = {}
-    def fake_report(path, *, lens, resolve_item_names):
+    def fake_report(path, *, lens, resolve_item_names, composition):
         asked.update(lens=lens)
+        assert composition is False      # #158: the build path skips the report-only block
         return {"ok": True, "violations": {
             "lethal": [], "hard": [{"kind": "label_inside_body"}, {"kind": "wire_through_body"}],
             "soft": [{"kind": "label_over_annotation"}, {"kind": "label_over_annotation"}],

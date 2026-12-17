@@ -23,6 +23,7 @@ from silkroute.server.mcp_app import (
     mcp,
     queries,
 )
+from silkroute.server.result_detail import summarize_stackup
 
 
 def _nets_not_readable(exc: Exception, pcb: str) -> dict:
@@ -46,9 +47,48 @@ def _validate_board_file(pcb: str | None, fab_profile: str | None) -> dict:
     if not Path(pcb).is_file():
         return {"ok": False, "error": "pcb_not_found", "pcb": str(pcb)}
     try:
-        return _validate_pcb_against_fab(Path(pcb), fab_profile)
+        res = _validate_pcb_against_fab(Path(pcb), fab_profile)
     except ValueError as exc:      # unknown fab_profile
         return {"ok": False, "error": "bad_fab_profile", "reason": str(exc)}
+    return {**res, "profile_source": "argument"}
+
+
+def _spec_board_profile(board_raw: dict, fab_profile: str | None
+                        ) -> tuple[dict, str, dict | None]:
+    """The ``board`` block to grade, where its profile came from, and a
+    conflict warning (#254).
+
+    A ``fab_profile`` argument wins over the spec's ``board.fab_profile``: the
+    caller asked about that fab. When the two differ the result says so with a
+    ``fab_profile_conflict`` warning rather than grading the spec's fab under
+    the caller's name.
+    """
+    spec_profile = board_raw.get("fab_profile")
+    if fab_profile is None:
+        return board_raw, ("spec" if spec_profile else "default"), None
+    conflict = None
+    if spec_profile and spec_profile != fab_profile:
+        conflict = {
+            "rule": "fab_profile_conflict", "severity": "warning",
+            "spec": spec_profile, "argument": fab_profile,
+            "message": (f"graded against fab_profile={fab_profile!r} (the "
+                        f"argument), not the spec's board.fab_profile="
+                        f"{spec_profile!r}"),
+        }
+    return {**board_raw, "fab_profile": fab_profile}, "argument", conflict
+
+
+def _no_board_block(routed_pcb: str | None, fab_profile: str | None) -> dict:
+    """A spec with no ``board`` block (#254): grade the board file alone when
+    one was given, else say nothing was checked — never a bare pass."""
+    if routed_pcb:
+        res = _validate_board_file(routed_pcb, fab_profile)
+        return {**res, "note": "spec has no 'board' config; validated "
+                               "routed_pcb on its own"}
+    return {"ok": False, "checked": False, "error": "nothing_checked",
+            "profile": None, "violations": [], "warnings": [],
+            "reason": ("spec has no 'board' config and no routed_pcb was "
+                       "given: there is nothing to validate")}
 
 
 @mcp.tool()
@@ -86,16 +126,16 @@ def recommend_stackup(
     board_size_mm: list[float] | None = None,
     allowed_temp_rise_c: float = 10.0,
     checks: bool = True,
+    max_rows: int = 0,
 ) -> dict:
     """Which of the fab's published stackups suit this spec, ranked, with reasons (SR-3112).
 
     Read-only. Holds every stackup the fab of ``fab_profile`` (default: the
-    ``spec``'s) publishes against what the ``spec`` asks. Returns
-    ``candidates`` in rank order; ``ranking_rule`` states the order. Per candidate: ``name``,
+    ``spec``'s) publishes against what the ``spec`` asks. Returns ranked
+    ``candidates``; ``ranking_rule`` states the order. Per candidate: ``name``,
     ``fab_profile``, ``layers``, ``fab_default`` (false = select it when
-    ordering), ``layer_roles``, ``satisfies`` / ``does_not_satisfy`` (a
-    sentence per check), ``cost_delta`` and ``spec_patch`` (the ``board`` keys
-    that select it).
+    ordering), ``layer_roles``, ``satisfies`` / ``does_not_satisfy``,
+    ``cost_delta`` and ``spec_patch`` (``board`` keys selecting it).
 
     ``checks`` (per candidate, each ``status`` + ``detail``):
 
@@ -115,11 +155,11 @@ def recommend_stackup(
     * ``antenna_substrate`` - a footprint's reference substrate against
       the candidate's.
 
-    ``derived``: what was read from the spec; ``not_derived``: each input
-    it lacks. The cost delta needs
-    ``board.size_mm`` or ``board_size_mm=[w, h]``; ``quantity`` is the volume.
-    ``checks=False`` drops the per-check blocks. ``ok: False`` + ``reason``
-    for an unknown profile or one whose fab publishes no stackup.
+    ``derived``: read from the spec; ``not_derived``: each input it lacks. The
+    cost delta needs ``board.size_mm`` or ``board_size_mm=[w, h]``; ``quantity``
+    is the volume. ``checks=False`` drops the per-check blocks; ``max_rows=N``
+    keeps N candidates, the rest as ``also_ranked`` rows. ``ok: False`` +
+    ``reason``: unknown profile, or a fab that publishes none.
     """
     from silkroute.authoring.authoring.stackup_recommend import recommend_stackup as _recommend
     res = _recommend(spec, fab_profile, quantity=quantity, board_size_mm=board_size_mm,
@@ -127,7 +167,7 @@ def recommend_stackup(
     if not checks:
         for cand in res.get("candidates", ()):
             cand.pop("checks", None)
-    return res
+    return summarize_stackup(res, max_rows)
 
 
 @mcp.tool()
@@ -214,6 +254,8 @@ def plan_test_points(
 
     The inserted pads carry their net but no copper to it — that is what a
     pre-route test point is; re-run the autorouter so the ratsnest stubs close.
+    With ``out_pcb``, ``board_load`` is KiCad's load of the written board; a
+    refused one is ``ok: False`` (#107).
     """
     try:
         if out_pcb is None:
@@ -237,6 +279,10 @@ def validate_against_fab(spec: dict | None = None,
                          fab_profile: str | None = None) -> dict:
     """Check a spec's ``board`` config against its fab profile's capabilities.
 
+    #254: a ``fab_profile`` argument overrides ``board.fab_profile`` (warning
+    ``fab_profile_conflict`` if they differ; ``profile_source`` says which). No
+    ``board`` block: ``routed_pcb`` is graded alone, else ``nothing_checked``.
+
     Returns ``{ok, profile, violations[], warnings[], stackup_check}``.
     ``violations`` are hard (a build would be refused — e.g. a 0.1 mm trace
     under a 0.127 mm floor); ``warnings`` are advisory. Pass ``routed_pcb`` to
@@ -258,27 +304,26 @@ def validate_against_fab(spec: dict | None = None,
     inter-pad gap vs the clearance floor; a 01005 under a standard profile
     fails with a pointer to the HDI profiles (SR-371).
 
-    Opt-in reviews, all needing ``routed_pcb``, all off by default because
-    boards built before them fail wholesale:
-    ``check_fiducials`` (SR-760) — three globals, rotation ambiguity, mask
-    encroachment, copper in the contrast annulus, fine-pitch parts with no
-    local fiducial.
-    ``stencil_review`` (SR-763) — SMD pads with no ``*.Paste`` layer (errors),
-    IPC-7525B aperture ratios, window-pane segments for large exposed pads,
-    tombstoning risk on 0402-and-below; full list under ``stencil``.
-    ``check_test_coverage`` (SR-761) — the ``dft_coverage`` report (dark
-    must-cover nets, sub-floor test-point pitch, probe shadowing) under
-    ``test_coverage``.
+    Opt-in reviews, all needing ``routed_pcb``, off by default (older boards
+    fail them wholesale): ``check_fiducials`` (SR-760) — global and local
+    fiducials, mask, contrast annulus; ``stencil_review`` (SR-763) — paste
+    layers, IPC-7525B apertures, window panes, tombstoning (``stencil``);
+    ``check_test_coverage`` (SR-761) — ``dft_coverage`` (``test_coverage``).
     """
     if spec is None:
         return _validate_board_file(routed_pcb, fab_profile)
     board_raw = spec.get("board")
     if board_raw is None:
-        return {"ok": True, "profile": None, "violations": [],
-                "warnings": [], "note": "spec has no 'board' config"}
+        return _no_board_block(routed_pcb, fab_profile)
+    board_raw, source, conflict = _spec_board_profile(board_raw, fab_profile)
     # validate_fab=False so structural parsing succeeds and we *report* the
     # fab violations rather than raising on them.
-    board = _parse_board_spec(board_raw, validate_fab=False)
+    try:
+        board = _parse_board_spec(board_raw, validate_fab=False)
+    except ValueError as exc:
+        if source != "argument":
+            raise
+        return {"ok": False, "error": "bad_fab_profile", "reason": str(exc)}
     # Collect the chip-passive families the parts actually use (SR-352).
     from silkroute.layout.authoring.pcb_writer import supported_passive_packages
     families = {p["key"] for p in supported_passive_packages()}
@@ -286,11 +331,15 @@ def validate_against_fab(spec: dict | None = None,
         str(p.get("footprint")) for p in spec.get("parts", [])
         if isinstance(p, dict) and str(p.get("footprint")) in families
     })
-    return _validate_against_fab(
+    res = _validate_against_fab(
         board, routed_pcb=Path(routed_pcb) if routed_pcb else None,
         passive_packages=passives, check_fiducials=check_fiducials,
         stencil_review=stencil_review,
         check_test_coverage=check_test_coverage, test_method=test_method)
+    res["profile_source"] = source
+    if conflict:
+        res["warnings"].append(conflict)
+    return res
 
 
 @mcp.tool()
@@ -483,7 +532,7 @@ def panelize_board(pcb: str, out_pcb: str, panel: dict,
     ``board_load`` is KiCad's answer to loading the panel that was written; a
     panel KiCad refuses is ``ok: False`` with a ``reason`` (SR-3518).
     """
-    from silkroute.authoring.authoring.board_load_check import with_board_load
+    from silkroute.core.board_load_check import with_board_load
     from silkroute.fab.authoring.panelize import panelize as _panelize
     try:
         return with_board_load(_panelize(pcb, out_pcb, panel, fab_profile=fab_profile), out_pcb)

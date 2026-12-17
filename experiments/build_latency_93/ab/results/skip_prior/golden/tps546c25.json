@@ -1,0 +1,340 @@
+{
+ "combo": {
+  "derake_body_ride": true,
+  "open_lanes": "C11:0,2.54",
+  "port_labels": true
+ },
+ "cpu_s": 8025.93,
+ "fixture": "tps546c25",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 18.40673828125,
+ "passes": 184,
+ "sha": "fb3fec60aec1a0615c977d2d830eee6b6a076cd375affc4c99d655c828d4cc44",
+ "trace": [
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R5:2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R5:-2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R5:0,2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R5:0,-2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R8:2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R8:-2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R8:0,2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R8:0,-2.54"
+  },
+  {
+   "net": "VDRV",
+   "outcome": "no net comes off labels",
+   "seed": "C11:2.54,0"
+  },
+  {
+   "net": "VDRV",
+   "outcome": "gives up another part's rail wire for a glyph",
+   "seed": "C11:-2.54,0"
+  },
+  {
+   "net": "VDRV",
+   "outcome": "kept",
+   "seed": "C11:0,2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R5:2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R5:-2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R5:0,2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R5:0,-2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R8:2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R8:-2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "C11:0,2.54;R8:0,2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R8:0,-2.54"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R6:2.54,0"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R6:-2.54,0"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R6:0,2.54"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R6:0,-2.54"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R1:2.54,0"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R1:-2.54,0"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R1:0,2.54"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R1:0,-2.54"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R2:2.54,0"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R2:-2.54,0"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R2:0,2.54"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R2:0,-2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;C12:2.54,0"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;C12:2.54,0"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;C12:-2.54,0"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;C12:0,2.54"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;C12:0,-2.54"
+  },
+  {
+   "net": "PMB_CLK",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R1:2.54,0"
+  },
+  {
+   "net": "PMB_CLK",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R1:-2.54,0"
+  },
+  {
+   "net": "PMB_CLK",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R1:0,2.54"
+  },
+  {
+   "net": "PMB_CLK",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R1:0,-2.54"
+  },
+  {
+   "net": "PMB_DATA",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R2:2.54,0"
+  },
+  {
+   "net": "PMB_DATA",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R2:-2.54,0"
+  },
+  {
+   "net": "PMB_DATA",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R2:0,2.54"
+  },
+  {
+   "net": "PMB_DATA",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R2:0,-2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R5:2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R5:-2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R5:0,2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R5:0,-2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R8:2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R8:-2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R8:0,2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R8:0,-2.54"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R6:2.54,0"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R6:-2.54,0"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R6:0,2.54"
+  },
+  {
+   "net": "MSEL1",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;R6:0,-2.54"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "puts a power glyph on a part",
+   "seed": "C11:0,2.54;C12:-33.02,24.13"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "puts a power glyph on a part",
+   "seed": "C11:0,2.54;C12:-33.02,21.59"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "C11:0,2.54;C12:-33.02,26.67"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "C11:0,2.54;C12:-38.1,24.13"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "C11:0,2.54;C12:-38.1,21.59"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;C12:-38.1,26.67"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "no net comes off labels",
+   "seed": "C11:0,2.54;C12:-43.18,24.13"
+  },
+  {
+   "net": "PHASE",
+   "outcome": "draws a wire through a part's lead",
+   "seed": "C11:0,2.54;C12:-43.18,21.59"
+  }
+ ],
+ "variant": {
+  "skip_prior": true
+ },
+ "wall_s": 8073.79
+}

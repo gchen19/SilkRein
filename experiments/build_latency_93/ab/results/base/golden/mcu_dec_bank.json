@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "port_labels": true
+ },
+ "cpu_s": 4.2,
+ "fixture": "mcu_dec_bank",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 70.75,
+ "passes": 10,
+ "sha": "e9fa2e1f3c1c4cebfe57ff78ec6b9f9a98c58154f38bd98c780efd8d9ee24026",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 5.64
+}

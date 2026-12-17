@@ -1,0 +1,68 @@
+{
+ "builds": [
+  {
+   "combo": null,
+   "cpu_s": 159.53,
+   "error": "",
+   "load": 26.064453125,
+   "n": 0,
+   "ok": true,
+   "passes": 1,
+   "sch": {
+    "usb_hs.kicad_pcb": "8b0e1ba258c74b61154f25b354eded5f549dc63604f7e04b3d60bac7de120dcf",
+    "usb_hs.kicad_sch": "58be218df8ec27d7b5425b037463d38f50dffb76fa5fa24db76c25ee7898c31c"
+   },
+   "trace": [],
+   "wall_s": 161.41
+  },
+  {
+   "combo": null,
+   "cpu_s": 136.82,
+   "error": "",
+   "load": 24.53759765625,
+   "n": 1,
+   "ok": true,
+   "passes": 1,
+   "sch": {
+    "usb_hs.kicad_pcb": "19cd0dd21cc3ba642601f033e13ff8f207acaa21cca873a1fc713144fa95632c",
+    "usb_hs.kicad_sch": "58be218df8ec27d7b5425b037463d38f50dffb76fa5fa24db76c25ee7898c31c"
+   },
+   "trace": [],
+   "wall_s": 138.19
+  },
+  {
+   "combo": null,
+   "cpu_s": 138.59,
+   "error": "",
+   "load": 26.24951171875,
+   "n": 2,
+   "ok": true,
+   "passes": 1,
+   "sch": {
+    "usb_hs.kicad_pcb": "19cd0dd21cc3ba642601f033e13ff8f207acaa21cca873a1fc713144fa95632c",
+    "usb_hs.kicad_sch": "4b1111f7468d6edb6b16e8e2b5f9392833cae03ba9bc5fe4deb1023d119f64fd"
+   },
+   "trace": [],
+   "wall_s": 139.19
+  },
+  {
+   "combo": {},
+   "cpu_s": 536.14,
+   "error": "",
+   "load": 21.9052734375,
+   "n": 3,
+   "ok": true,
+   "passes": 4,
+   "sch": {
+    "usb_hs.kicad_pcb": "bbe8da46eadec754df1e7c477a573bc421c579e4f63d0897a4efeb6784c489a1",
+    "usb_hs.kicad_sch": "2c920ecbfc68c9ae1104f7aa29e38305881299094e6201fd6b86ee4dcfef09d6"
+   },
+   "trace": [],
+   "wall_s": 537.7
+  }
+ ],
+ "case": "usb_hs_si",
+ "variant": {
+  "skip_prior": false
+ }
+}

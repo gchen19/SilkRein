@@ -24,8 +24,8 @@ plausible number rather than an error:
   principle it rests on does not apply — and the answer is wrong without being
   suspicious. :func:`min_air_margin_mm` derives λ₀/4 from the frequency.
   ``air_margin_mm`` only ever controlled x/y; z needs ``z_air_above_mm`` /
-  ``z_air_below_mm`` too (SR-668), whose defaults are ~5 mm above and ~1 mm below
-  the copper, i.e. an absorbing boundary resting on the ground plane.
+  ``z_air_below_mm`` too (SR-668), whose defaults are a guided-line box (at least 6 mm
+  each side since #103), far inside the reactive near field.
 * **End criteria.** A resonant antenna rings down slowly. ``1e-4`` truncates
   into the tail and biases every frequency-domain quantity; ``1e-5`` with a
   generous timestep budget is the floor.
@@ -228,8 +228,8 @@ def antenna_defaults_check(
         if val is None:
             problems.append(
                 f"{label} not set — air_margin_mm controls x/y ONLY, so z "
-                f"keeps its transmission-line default (~5 mm above, ~1 mm "
-                f"below the copper); set it to >= {need:.1f} mm")
+                f"keeps its transmission-line default (at least 6 mm each "
+                f"side); set it to >= {need:.1f} mm")
         elif val < need:
             problems.append(
                 f"{label}={val:g} is below {need:.1f} mm")

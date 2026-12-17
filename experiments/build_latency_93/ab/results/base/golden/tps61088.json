@@ -1,0 +1,242 @@
+{
+ "combo": {
+  "decap_anchor": true,
+  "derake_body_ride": true,
+  "open_lanes": "R4:-38.1,-33.02",
+  "port_labels": true,
+  "slide_salvage": true
+ },
+ "cpu_s": 1435.89,
+ "fixture": "tps61088",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 51.16015625,
+ "passes": 144,
+ "sha": "56f2801cff6db4e9ecd72149cff6f7eff86b51734a2241f008da06388cc49e25",
+ "trace": [
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:-2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:0,2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:0,-2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "R4:2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "R4:-2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "R4:0,2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "R4:0,-2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:-34.29,5.08"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:-34.29,2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:-34.29,7.62"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:-39.37,2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:-49.53,7.62"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:5.08,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:-5.08,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:0,5.08"
+  },
+  {
+   "net": "FSW",
+   "outcome": "no net comes off labels",
+   "seed": "R4:2.54,0"
+  },
+  {
+   "net": "FSW",
+   "outcome": "no net comes off labels",
+   "seed": "R4:-2.54,0"
+  },
+  {
+   "net": "FSW",
+   "outcome": "no net comes off labels",
+   "seed": "R4:0,2.54"
+  },
+  {
+   "net": "FSW",
+   "outcome": "no net comes off labels",
+   "seed": "R4:0,-2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:-2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:0,2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:0,-2.54"
+  },
+  {
+   "net": "FSW",
+   "outcome": "drops a port name or the legibility floor",
+   "seed": "R4:-33.02,-33.02"
+  },
+  {
+   "net": "FSW",
+   "outcome": "no net comes off labels",
+   "seed": "R4:-33.02,-35.56"
+  },
+  {
+   "net": "FSW",
+   "outcome": "puts the moved part's text on an IC's pin names",
+   "seed": "R4:-33.02,-30.48"
+  },
+  {
+   "net": "FSW",
+   "outcome": "kept",
+   "seed": "R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:2.54,0;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:-2.54,0;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:0,2.54;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:0,-2.54;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:-34.29,5.08;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:-34.29,2.54;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "draws a wire through a part's lead",
+   "seed": "C4:-34.29,7.62;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C4:-39.37,2.54;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:-49.53,7.62;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:5.08,0;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:-5.08,0;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:0,5.08;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:0,-5.08;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:7.62,0;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:-7.62,0;R4:-38.1,-33.02"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C4:0,7.62;R4:-38.1,-33.02"
+  }
+ ],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 1551.59
+}

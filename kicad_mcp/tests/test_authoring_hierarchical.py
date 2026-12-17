@@ -437,11 +437,15 @@ def test_root_hierarchical_wires_are_orthogonal_and_erc_clean(tmp_path: Path):
     assert len(boxes) == 5
     for (x1, y1, x2, y2) in segs:
         for (bx, by, bw, bh) in boxes:
+            # #153: the far edges rounded as the file prints them — 76.2 + 38.1
+            # is 114.30000000000001, and a wire that starts ON that edge is
+            # not inside the box.
+            bx2, by2 = round(bx + bw, 4), round(by + bh, 4)
             if y1 == y2:   # horizontal: inside the box's y span and overlapping its interior in x
-                assert not (by < y1 < by + bh and min(x1, x2) < bx + bw and max(x1, x2) > bx), \
+                assert not (by < y1 < by2 and min(x1, x2) < bx2 and max(x1, x2) > bx), \
                     (x1, y1, x2, y2, (bx, by, bw, bh))
             else:
-                assert not (bx < x1 < bx + bw and min(y1, y2) < by + bh and max(y1, y2) > by), \
+                assert not (bx < x1 < bx2 and min(y1, y2) < by2 and max(y1, y2) > by), \
                     (x1, y1, x2, y2, (bx, by, bw, bh))
     assert "\t(label " not in root_text
     assert root_text.count('(pin "A" bidirectional') == 3

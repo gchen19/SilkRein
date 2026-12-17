@@ -323,6 +323,8 @@ CRITICALITY_ENUM: frozenset[str] = frozenset({"high", "medium", "low"})
 # parse — a typo shouldn't silently fall through to the default placement.
 DENSITY_ENUM: frozenset[str] = frozenset({"compact", "spaced"})
 EDGE_ENUM: frozenset[str] = frozenset({"left", "right", "top", "bottom"})
+# #162: how the board placer clusters the interior. ``role`` is the default.
+GROUP_BY_ENUM: frozenset[str] = frozenset({"role", "function"})
 
 
 @dataclass
@@ -349,11 +351,21 @@ class PlacementPrefs:
       to the ``left`` edge.
     * ``keep_together`` — adjacency groups; each inner list of ≥2 refs is packed
       into one placement cluster (reuses the existing cluster/affinity machinery).
+    * ``group_by`` (#162, opt-in) — ``"function"`` clusters the board's interior
+      by ``subsystem`` / ``sheet``, else by connectivity (a two-pin part goes
+      with the part its non-rail net reaches), and orders the groups along the
+      power flow. ``None`` / ``"role"`` ⇒ the historical ``subsystem``-then-
+      ``role`` clusters.
+    * ``reseat_decouplers`` (#162, opt-in) — a ``decouples`` cap that lands past
+      the far bound is moved to the nearest legal pose inside it, or the
+      placement report says what is in the way.
     """
     density: Optional[str] = None
     silk_room: bool = False
     edge_connectors: list[str] = field(default_factory=list)
     keep_together: list[list[str]] = field(default_factory=list)
+    group_by: str | None = None
+    reseat_decouplers: bool = False
 
 # Multiplier applied to attractive-edge weights for parts with
 # criticality="medium". Picked empirically: 1.5× is enough to visibly
@@ -382,6 +394,14 @@ class NetSpec:
     end of a port pair. Explicit ``"in"``/``"out"``/``"bidir"``/``"tri"``
     map to KiCad's ``input``/``output``/``bidirectional``/``tri_state``
     shapes respectively. Single-sheet ``(label …)`` ignores the field.
+
+    ``direction_by_sheet`` (#155) is the same statement per sheet: the spec
+    writes ``"direction": {"mcu": "out", "sensor": "in"}`` and the parser
+    files it here, leaving ``direction`` ``None``. One value per net gave the
+    master's sheet and the slave's the same ``(shape output)``. A sheet the
+    mapping leaves out falls back to ``driver``, then (hierarchical nets) to
+    the pin types, then ``bidirectional`` — ``sch/port_direction.py`` has the
+    order. A flat, one-sheet build has no ports and ignores it.
 
     ``purpose`` (Phase 4c-annotate, R21) is free-form agent-readable
     context for the connection: what it carries, why it exists, what
@@ -441,6 +461,7 @@ class NetSpec:
     nodes: list[tuple[str, str]] = field(default_factory=list)
     net_style: Optional[str] = None  # auto | global | hierarchical | local
     direction: Optional[str] = None  # in | out | bidir | tri
+    direction_by_sheet: dict[str, str] = field(default_factory=dict)  # {sheet: in|out|bidir|tri}
     purpose: Optional[str] = None
     show_purpose: bool = False
     length_class: Optional[str] = None  # short | matched | long_ok

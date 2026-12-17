@@ -17,7 +17,10 @@ Every check is somebody else's arithmetic, run once per candidate:
   (:mod:`.diff_pair_held`, whose ``rule`` says how the two unknowns are
   chosen). A refusal (``below_width_floor``, ``below_gap_floor``,
   ``outside_model_range``, ``no_geometry`` …) is the candidate's reason, not
-  an error;
+  an error. The solve has a width floor and no ceiling, so a solved
+  single-ended width is also held against :func:`_width_ceiling` here and
+  refused as ``above_practical_width`` when it is wider than anything the
+  net could use (#164: 50 ohm on the 1.6 mm 2-layer stackup is 2.8 mm);
 * ``impedance_control`` — whether the candidate's fab profile tests impedance;
 * ``planes`` — ``assign_planes`` for the layer count (reported, not judged);
 * ``copper`` — the trace width the highest declared ``current_a`` needs on the
@@ -54,6 +57,11 @@ RANKING_RULE = (
 _STACK_KEYS = ("stackup", "fab_stackup", "target_thickness_mm", "copper_weight_oz",
                "inner_copper_weight_oz", "impedance_solve", "stackup_source")
 _OZ_M = 35e-6
+#: #164 — the widest a solved single-ended trace may be when the spec does not
+#: say what the net lands on: this fraction of the board's short side …
+WIDTH_CEILING_BOARD_FRACTION = 0.05
+#: … and this, when the spec fixes no outline either.
+WIDTH_CEILING_DEFAULT_MM = 1.5
 
 
 def _check(status: str, detail: str, **extra) -> dict:
@@ -192,6 +200,75 @@ _TARGET_KEYS = ("net", "z0_ohm", "layer", "kind", "status", "feasible", "width_m
                 "width_floor_mm", "z0_at_floor_ohm", "reason")
 
 
+def _net_lands(ctx: dict, net: str) -> list[tuple[float, str]]:
+    """``[(narrow side mm, "REF.pad")]`` for every pad of ``net`` the spec's
+    footprints resolve, from ``describe_placement_context``'s pad tables."""
+    out = []
+    by_ref = {ref: fp for fp in (ctx.get("footprints") or {}).values()
+              for ref in fp.get("refs") or ()}
+    for ref, pads in (ctx.get("parts") or {}).items():
+        fp = by_ref.get(ref)
+        for pad in [n for n, name in pads.items() if name == net] if fp else ():
+            sizes = [v[2:4] for k, v in (fp.get("pads") or {}).items()
+                     if k.split("#")[0] == str(pad)]
+            for row in fp.get("pad_rows") or ():
+                lo, _, hi = row["pads"].partition("-")
+                if str(pad).isdigit() and int(lo) <= int(pad) <= int(hi):
+                    sizes.append(row["size"])
+            out.extend((float(min(size)), f"{ref}.{pad}") for size in sizes)
+    return out
+
+
+def _width_ceiling(ctx: dict, net: str) -> tuple[float, str, str]:
+    """``(ceiling mm, basis, sentence)`` — the widest usable trace on ``net``.
+
+    Three bases, the first the spec supports:
+
+    * ``widest_pad`` — the spec's parts resolve: the widest land the net
+      reaches, each land measured across its narrow side. A trace wider than
+      that overhangs every pad it has to connect. The NARROWEST land is not
+      the bound: a 0.35 mm line necking into a 0.3 mm QFN land is ordinary
+      routing, and holding it to that would refuse every fine-pitch part;
+    * ``board_fraction`` — no pad of the net resolves but the board has a
+      size: :data:`WIDTH_CEILING_BOARD_FRACTION` of its short side;
+    * ``default`` — neither: :data:`WIDTH_CEILING_DEFAULT_MM`.
+    """
+    lands = _net_lands(ctx, net) if ctx.get("ok") else []
+    if lands:
+        mm, where = max(lands)
+        return mm, "widest_pad", (
+            f"the widest pad of {net} ({where}, {mm:g} mm across; narrowest "
+            f"{min(lands)[0]:g} mm, {len(lands)} pads)")
+    size = (ctx.get("board") or {}).get("size_mm") if ctx.get("ok") else None
+    if size:
+        mm = round(WIDTH_CEILING_BOARD_FRACTION * min(size), 3)
+        return mm, "board_fraction", (
+            f"{100 * WIDTH_CEILING_BOARD_FRACTION:g} % of the board's {min(size):g} mm "
+            f"short side (no pad of {net} resolves from the spec's parts)")
+    return WIDTH_CEILING_DEFAULT_MM, "default", (
+        f"the {WIDTH_CEILING_DEFAULT_MM:g} mm default (the spec gives neither the "
+        f"pads of {net} nor a board size)")
+
+
+def _hold_to_ceiling(row: dict, ctx: dict) -> dict:
+    """``row`` (a solved single-ended target) refused when wider than its ceiling.
+
+    The refusal has ``below_width_floor``'s shape: ``feasible: False``,
+    ``width_mm: None`` and the width the target needs as ``required_width_mm``.
+    """
+    if not row.get("feasible") or row.get("width_mm") is None:
+        return row
+    ceiling, basis, text = _width_ceiling(ctx, str(row["net"]))
+    row = {**row, "width_ceiling_mm": ceiling, "width_ceiling_source": basis}
+    width = row["width_mm"]
+    if width <= ceiling + 1e-9:
+        return row
+    return {**row, "feasible": False, "status": "above_practical_width",
+            "width_mm": None, "required_width_mm": width,
+            "reason": (f"{row['z0_ohm']:g} ohm on {row['layer']} needs a {width:g} mm "
+                       f"trace, wider than {text}")}
+
+
 #: What a differential row keeps of :func:`.diff_pair_held.solve_pair` (SR-2555).
 _PAIR_KEYS = ("status", "feasible", "solved", "width_mm", "gap_mm", "width_source",
               "gap_source", "gap_widened_from_mm", "achieved_ohm", "basis", "error_pct",
@@ -230,7 +307,7 @@ def _pair_text(t: dict) -> str:
 
 
 def _impedance_check(spec: dict, profile_key: str, entry, single: list[dict],
-                     diff: list[dict] = ()) -> dict:
+                     diff: list[dict] = (), ctx: dict | None = None) -> dict:
     if not single and not diff:
         return _check("not_applicable", "the spec declares no single-ended impedance target")
     from silkroute.core.authoring.board_spec_parse import parse_board_spec
@@ -249,7 +326,7 @@ def _impedance_check(spec: dict, profile_key: str, entry, single: list[dict],
     for t in report["targets"]:
         row = {k: t[k] for k in _TARGET_KEYS if k in t}
         row["model"] = (t.get("model") or {}).get("name")
-        targets.append(row)
+        targets.append(_hold_to_ceiling(row, ctx or {}))
     refused = [t for t in targets if not t["feasible"]]
     refused_pairs = [t for t in pairs if not t["feasible"]]
     if refused or refused_pairs:
@@ -479,7 +556,7 @@ def recommend_stackup(spec: dict, fab_profile: str | None = None, *, quantity: i
                                board.get("pours") or [])
         checks = {
             "escape": _escape_check(ctx),
-            "impedance": _impedance_check(spec, prof, entry, single, diff),
+            "impedance": _impedance_check(spec, prof, entry, single, diff, ctx),
             "impedance_control": _control_check(prof, single + diff),
             "planes": planes,
             "copper": _copper_check(entry, current, allowed_temp_rise_c),

@@ -27,6 +27,7 @@ import subprocess
 import warnings
 
 import pytest
+from silkroute.layout.authoring.pcb.pad_pieces import Pieces
 
 from kicad_mcp.authoring.pcb import pad_clash
 from kicad_mcp.authoring.pcb.board_emit import build_pcb
@@ -234,7 +235,8 @@ def test_a_library_pad_drawn_at_an_angle_is_turned():
     assert catalog_entry(part)["pad_angles"] == {"5": 45.0}
     got = _shapes(part)
     assert got["5"] == ((10.0, 10.0, pytest.approx(0.24), pytest.approx(0.24), 45.0), 0.0)
-    assert {core[4] for n, (core, _r) in got.items() if n != "5"} == {0.0}
+    # pads 1-4 are custom: their real copper (#192), not a box
+    assert all(isinstance(core, Pieces) for n, (core, _r) in got.items() if n != "5")
     probe = ((10.3, 10.3, 0.0, 0.0, 0.0), 0.0)
     assert pad_clash.pad_gap(got["5"], probe) == pytest.approx(0.3 * math.sqrt(2) - 0.24)
     assert _aabb_gap(got["5"], probe) < 0
@@ -242,7 +244,7 @@ def test_a_library_pad_drawn_at_an_angle_is_turned():
     spec["parts"][0]["pcb_rotation_deg"] = 45.0
     turned = _shapes(parse_spec(spec).parts[0])
     assert turned["5"] == ((10.0, 10.0, pytest.approx(0.24), pytest.approx(0.24), 0.0), 0.0)
-    assert {core[4] for n, (core, _r) in turned.items() if n != "5"} == {45.0}
+    assert all(isinstance(core, Pieces) for n, (core, _r) in turned.items() if n != "5")
 
 
 def test_pad_shapes_world_takes_a_trial_pose():

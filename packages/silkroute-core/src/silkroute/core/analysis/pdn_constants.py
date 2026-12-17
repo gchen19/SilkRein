@@ -127,18 +127,36 @@ _POS_QUANTUM_MM = 0.001
 # breaks out. 0.5 mm covers every pad pitch we target + router breakout.
 _PAD_SNAP_TOL_MM = 0.5
 
-# Default copper-pour mesh resolution. The zone outline is discretized into a
+# Default copper-pour mesh resolution. The zone's copper (its fills, else its
+# outline — #238) is discretized into a
 # square grid at this spacing; each 4-neighbor edge carries the sheet
 # resistance (the grid constant cancels for a square mesh, so resolution only
 # affects how finely point-contact current-spreading is captured, not the
 # rectangular edge-to-edge answer).
 _DEFAULT_ZONE_RESOLUTION_MM = 1.0
 
-# Cap on mesh nodes per zone-layer. A 70×30 mm plane at 1 mm is ~2100 nodes;
-# the Laplacian pseudoinverse is O(N³), so we coarsen the grid (and warn) once
-# the estimated node count would exceed this, keeping a single analysis well
-# under a second.
-_MAX_MESH_NODES = 2500
+# Cap on mesh nodes across every pour-layer of one net. The solve is a sparse
+# LU now (#239) — measured on solar_charger's 4-layer GND fill: 20.7 k nodes in
+# 0.05 s (the dense solve it replaced took 27 s), 82 k in 0.26 s, 329 k in
+# 0.9 s. What costs at that size is building the networkx graph and meshing the
+# fills (3 s at 82 k, 14 s at 329 k) and its memory, so the cap is set where a
+# solve stays within a few seconds. It was 2,500 under the dense O(N³) solve,
+# which coarsened a multi-layer plane to ~2 mm.
+_MAX_MESH_NODES = 250_000
+
+# Adaptive refinement of a filled-copper mesh (#239): when the grid broke a fill
+# island apart and a terminal reads as cut off, the mesh is rebuilt at half the
+# step — not below this floor, and not once this much time has gone on meshing.
+_MIN_ZONE_RESOLUTION_MM = 0.25
+_ZONE_REFINE_BUDGET_S = 10.0
+
+# How far a track / via / pad may sit from a *filled* pour island and still be
+# tied to it (#238). A thermal-relief via or pad sits in a hole of the fill
+# and reaches the copper through spokes far narrower than the mesh grid: the
+# hole is the default 0.5 mm thermal gap plus slack for the via annulus. A pad
+# adds half its diagonal on top. An outline basis needs no reach — the outline
+# spans every hole — and gets none.
+_FILL_STITCH_TOL_MM = 1.0
 
 # Resistance of the stitch edge that ties a track/via/pad node to the nearest
 # pour-mesh node. Physically this is the thermal-spoke / direct-connect link;

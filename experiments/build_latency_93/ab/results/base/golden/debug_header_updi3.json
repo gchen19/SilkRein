@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 2.5,
+ "fixture": "debug_header_updi3",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 69.21435546875,
+ "passes": 7,
+ "sha": "f044869f0347bbc81d22d8e18ebacd7e58fc60f7b9dfea6e3d6b7c8636cbf5bf",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 3.4
+}
