@@ -44,15 +44,24 @@ is apart (and, for the touching test, called a corner-to-corner graze a
 touch). No committed board sits at such a rotation — the placer tries
 multiples of 90° only — so the change is to specs and sidecars that ask for
 one, and to library pads drawn at an angle (a ``(at x y 45)`` land).
+
+#192: a ``custom`` pad (a catalog or library entry's ``pad_primitives``) is
+its real copper — the anchor and every primitive, as convex pieces
+(:mod:`.pad_pieces`) — not its anchor box, which is a few µm on a comb land,
+nor the bounding box, which would refuse a neighbour in a notch. Its core is a
+:class:`~.pad_pieces.Pieces` and its radius 0; a pair with one is judged by
+:func:`.pad_pieces.pieces_gap`. Every other pair keeps the box arithmetic.
 """
 from __future__ import annotations
 
 import math
 
+from silkroute.parts.authoring.pcb.custom_pad import copper_shapes
 from silkroute.parts.authoring.pcb.footprint_registry import catalog_entry
 from silkroute.parts.authoring.pcb.pad_offsets import copper_pads
 
 from .emit_geom import _effective_pose, _rotate2
+from .pad_pieces import Pieces, box_pieces, pieces_from_shapes, pieces_gap
 
 # Pads are emitted at 4 decimals: below this, two outlines are the same line.
 EPS_MM = 1e-3
@@ -98,7 +107,10 @@ def core_box(cx: float, cy: float, hw: float, hh: float, theta_deg: float) -> tu
 
 def _core(c) -> tuple:
     """A core as :func:`pad_gap` takes it: the oriented 5-tuple, or the
-    axis-aligned world box ``(x0, y0, x1, y1)`` the first SR-2032 round used."""
+    axis-aligned world box ``(x0, y0, x1, y1)`` the first SR-2032 round used;
+    a custom pad's :class:`~.pad_pieces.Pieces` as is."""
+    if isinstance(c, Pieces):
+        return c
     if len(c) == 4:
         x0, y0, x1, y1 = c
         return ((x0 + x1) / 2.0, (y0 + y1) / 2.0, (x1 - x0) / 2.0, (y1 - y0) / 2.0, 0.0)
@@ -109,7 +121,9 @@ def pad_shapes_world(part, at=None, rot=None) -> list[tuple[str, tuple, float]]:
     """``[(pad_name, core, radius)]`` for every catalog pad of ``part`` — the
     pad is ``core`` (:func:`core_box`, degenerate for a round or oval pad)
     grown by ``radius`` all round. At the part's effective pose, or at the
-    ``at`` / ``rot`` a placer is trying (either overrides its half)."""
+    ``at`` / ``rot`` a placer is trying (either overrides its half).
+
+    A custom pad (#192) is its copper as :class:`~.pad_pieces.Pieces`, radius 0."""
     cat = catalog_entry(part)
     meta = cat.get("pad_meta") or {}
     drawn = cat.get("pad_shapes") or {}
@@ -120,8 +134,14 @@ def pad_shapes_world(part, at=None, rot=None) -> list[tuple[str, tuple, float]]:
     if rot is not None:
         prot = float(rot)
     out = []
-    for num, (px, py), (pw, ph) in copper_pads(cat):   # SR-3531: on the copper
+    custom = bool(cat.get("pad_primitives"))
+    for row, (num, (px, py), (pw, ph)) in zip(cat.get("pads") or (), copper_pads(cat),
+                                             strict=True):  # SR-3531: on the copper
         key = str(num)
+        shapes = copper_shapes(cat, *row) if custom else None
+        if shapes is not None:
+            out.append((key, pieces_from_shapes(shapes, _placer(x, y, prot)), 0.0))
+            continue
         r = _corner_radius(pw, ph, meta.get(key) or meta.get(num),
                            drawn.get(key) or drawn.get(num))
         own = angles.get(key) or angles.get(num) or 0.0
@@ -129,6 +149,18 @@ def pad_shapes_world(part, at=None, rot=None) -> list[tuple[str, tuple, float]]:
         out.append((key, core_box(x + wx, y + wy, pw / 2.0 - r, ph / 2.0 - r,
                                   prot + float(own)), r))
     return out
+
+
+def _placer(x: float, y: float, prot: float):
+    """Footprint-local point -> board, for a footprint at ``(x, y, prot)``."""
+    def place(u: float, v: float) -> tuple[float, float]:
+        wx, wy = _rotate2(u, v, prot)
+        return x + wx, y + wy
+    return place
+
+
+def _as_pieces(core, r) -> Pieces:
+    return core if isinstance(core, Pieces) else box_pieces(_corners(core), r)
 
 
 def _axes(theta: float) -> tuple[tuple[float, float], tuple[float, float]]:
@@ -191,6 +223,8 @@ def pad_gap(a, b) -> float:
     on each other read as sharing copper, not as touching."""
     (ca, ra), (cb, rb) = a, b
     ca, cb = _core(ca), _core(cb)
+    if isinstance(ca, Pieces) or isinstance(cb, Pieces):    # #192: a custom pad
+        return pieces_gap(_as_pieces(ca, ra), _as_pieces(cb, rb))
     if ca[4] == 0.0 and cb[4] == 0.0:
         ax0, ay0, ax1, ay1 = ca[0] - ca[2], ca[1] - ca[3], ca[0] + ca[2], ca[1] + ca[3]
         bx0, by0, bx1, by1 = cb[0] - cb[2], cb[1] - cb[3], cb[0] + cb[2], cb[1] + cb[3]

@@ -207,6 +207,20 @@ def _pad_geometry(fp: Footprint) -> tuple[list, dict]:
     return pads, pad_meta
 
 
+def _custom_rows(fp: Footprint) -> dict:
+    """``pad_primitives`` for the numbered custom pads of ``fp`` (#192), as
+    :func:`footprint_resolver.footprint_to_catalog_entry` builds them; its
+    warnings are the catalog path's, the verbatim emit writes the land as is."""
+    from silkroute.parts.authoring.pcb.custom_pad import custom_pad_row
+    out: dict = {}
+    for p in fp.pads:
+        if p.number and p.shape == "custom":
+            row, _warnings = custom_pad_row(p)
+            if row is not None:
+                out.setdefault(p.number, []).append(row)
+    return out
+
+
 def build_catalog_entry(fp_id: str, path: Path) -> dict:
     """Parse ``path`` into a catalog entry that both places and emits verbatim.
 
@@ -229,6 +243,11 @@ def build_catalog_entry(fp_id: str, path: Path) -> dict:
         ``pads`` keeps the pad's POSITION (its hole), and the copper sits
         ``(dx, dy)`` from it, footprint-local. A reader of pad copper iterates
         :func:`.pcb.pad_offsets.copper_pads`. Absent when no pad has one.
+      * ``pad_primitives`` — ``{number: [(x, y, options, primitives), ...]}``
+        for every numbered ``custom`` pad (#192), the rows the catalog path
+        carries (:mod:`.pcb.custom_pad`): ``pads`` holds only the anchor, and
+        the readers before the board exists read the land from these. The
+        verbatim emit does not use them. Absent when no pad is custom.
     """
     # One read: pads and verbatim text must come from the same version of a
     # file that may be rewritten under us (SR-3056).
@@ -238,9 +257,11 @@ def build_catalog_entry(fp_id: str, path: Path) -> dict:
     if not pads:
         raise FootprintResolutionError(fp_id, [f"{path} (parsed but has no numbered pads)"])
     offsets = shape_offsets(fp.pads, pads)
+    primitives = _custom_rows(fp)
     return {
         "pads": pads,
         **({"pad_shape_offsets": offsets} if offsets else {}),
+        **({"pad_primitives": primitives} if primitives else {}),
         "attr": fp.attr or "smd",
         "namespace": fp_id,
         "pad_meta": pad_meta,
