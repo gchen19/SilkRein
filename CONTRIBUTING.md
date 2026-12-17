@@ -109,7 +109,11 @@ CI runs on GitHub-hosted runners (`.github/workflows/ci.yml`):
 - **the ratchets** (below);
 - **`uv lock --check`**: after changing any dependency, run `uv lock` and
   commit the lock file;
-- **pytest** with the default markers, sharded across jobs;
+- **pytest** with the default markers, sharded across jobs. The shards start
+  once lint and the leak scan pass, and are skipped for a PR that changes only
+  documents no test reads (`.github/ci_docs_only.py`). A full run takes about
+  11.5 runner-hours of a small shared pool, so push when the work is ready
+  rather than per commit;
 - **a leak scan** for machine-specific identifiers (hostnames, home
   directories, runner and account names). Keep them out of code, docs, commits
   and issues.
