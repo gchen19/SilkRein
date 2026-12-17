@@ -36,6 +36,10 @@ per-test times measured on the old 24-thread CI box, scaled by
 ``SEED_FACTOR``. A hosted time always wins, so the seed retires itself test by
 test as nightly junit is folded in.
 
+A pull request runs the ``default`` lane cut down to the test files in
+``$CI_ONLY_FILES`` (``ci_pr_scope.py`` picks them, #306), in as few jobs as fit
+``PR_TARGET_MIN``. Unset or empty means the whole lane.
+
 The budget: every job is planned to finish in ``TARGET_MIN`` (a shard can ask
 for less) and ``check``
 fails if one is estimated past ``BUDGET_MIN`` (the cap is 360). A test that
@@ -46,10 +50,11 @@ until it is made cheaper.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import tomllib
@@ -70,6 +75,9 @@ SEED = Path(__file__).resolve().with_name("ci_durations_seed.json")
 # junit replaces the guess.
 SEED_FACTOR = 2.2
 UNTIMED_S = 0.5             # a test no table has a time for (most take < 2 s)
+PR_TARGET_MIN = 30          # a scoped PR run packs its jobs to this
+FILE_S = 10.0               # a file's untimed tests and fixtures, for a scoped plan
+ONLY_ENV = "CI_ONLY_FILES"  # space-separated test files; see ``lane_named``
 WORKERS_PER_JOB = 4         # a public repo's hosted runner has 4 vCPU
 
 # Tests that run over an hour each on a hosted runner (run 48593188373,
@@ -220,6 +228,32 @@ LANES: dict[str, Lane] = {
 }
 
 
+def only_files() -> tuple[str, ...]:
+    return tuple(os.environ.get(ONLY_ENV, "").split())
+
+
+def scoped_parts(lane: Lane, shard: Shard, files: tuple[str, ...]) -> int:
+    """How many jobs ``files`` need, never more than the whole lane gets. From
+    the time tables alone: the plan job that asks has no pytest to collect with."""
+    wanted = set(files)
+    times = {n: t for n, t in load_durations().items()
+             if n.split("::", 1)[0] in wanted and n not in lane.deselect}
+    times.update(dict.fromkeys(files, FILE_S))
+    return min(shard.parts, auto_parts(sorted(times), times, shard.plan_workers(),
+                                       shard.dist, PR_TARGET_MIN))
+
+
+def lane_named(name: str) -> Lane:
+    """The lane, with ``default`` cut to ``$CI_ONLY_FILES`` when that is set.
+    The plan job and every shard resolve it to the same jobs."""
+    lane, files = LANES[name], only_files()
+    if name != "default" or not files:
+        return lane
+    (shard,) = lane.shards
+    return replace(lane, shards=(replace(shard, files=files,
+                                         parts=scoped_parts(lane, shard, files)),))
+
+
 _COLLECTED: dict[tuple, list[str]] = {}
 
 
@@ -365,7 +399,7 @@ def fold_durations(junit_paths: list[str]) -> dict[str, float]:
 
 
 def matrix(lane_name: str) -> dict:
-    lane = LANES[lane_name]
+    lane = lane_named(lane_name)
     return {"include": [
         {"shard": s.name, "part": p, "parts": parts, "dist": s.dist, "workers": s.workers}
         for s in lane.shards
@@ -447,9 +481,11 @@ def main(argv: list[str]) -> int:
         print(plan(argv[1]))
         return 0
     if len(argv) == 4 and argv[0] == "select":
-        lane = LANES[argv[1]]
+        lane = lane_named(argv[1])
         shard = next(s for s in lane.shards if s.name == argv[2])
         ids = part_nodeids(lane, shard, int(argv[3]))
+        if not ids and only_files():    # e.g. every test in the file is ``slow``
+            return 0
         if not ids:
             print(f"::error::{argv[1]}/{argv[2]} part {argv[3]} selects no tests",
                   file=sys.stderr)
