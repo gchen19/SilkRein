@@ -664,8 +664,9 @@ def diff_gerbers_vs_pcb(
 
     Verifies a fab bundle before it ships: does the gerber **copper-layer set**
     match the board's enabled copper layers, does the gerber **board outline**
-    match the board's Edge.Cuts extent (within tolerance), is the **drill count**
-    plausible — plus, if ``manifest`` (a ``manifest.json`` path) is given, a
+    match the board's Edge.Cuts extent (within tolerance), do the **drill hits**
+    equal the board's holes per plating kind and size (a board with holes and
+    no drill file fails) — plus, if ``manifest`` (a ``manifest.json`` path) is given, a
     SHA-256 cross-check that every recorded gerber/drill file still hashes to its
     manifest entry. Returns ``{ok, checks:[{name, ok, detail}], ...}``.
 
