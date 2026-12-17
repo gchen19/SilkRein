@@ -412,7 +412,7 @@ def _keepout_zone(name: str, rect: tuple, layers: list[str], flags: dict, *,
             f"tracks of {open_tracks_for} enter the area, so the zone allows tracks "
             f"and the .kicad_dru rule bars every other net's: KiCad 10.0.4 on holds "
             f"a keep-out zone's own 'tracks not_allowed' against the antenna feed "
-            f"too (#100). A router that reads only the zone (Freerouting) no longer "
+            f"too. A router that reads only the zone (Freerouting) no longer "
             f"sees it as a track keep-out; DRC still does")
     zone = _emit_keepout_zone(
         name,
