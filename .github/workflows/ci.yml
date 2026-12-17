@@ -141,9 +141,11 @@ jobs:
     timeout-minutes: 10
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      docs-only: ${{ steps.docs.outputs.docs-only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          fetch-depth: 2          # the PR merge commit and its base, HEAD^1
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -151,11 +153,23 @@ jobs:
       - id: plan
         # stdlib only: the matrix is the plan's shape, not a collection.
         run: echo "matrix=$(python .github/ci_shards.py matrix default)" >> "$GITHUB_OUTPUT"
+      - id: docs
+        name: Is this PR documentation only?
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          docs=$(python .github/ci_docs_only.py HEAD^1 HEAD)
+          echo "docs-only: $docs"
+          echo "docs-only=$docs" >> "$GITHUB_OUTPUT"
 
   test:
     # The default suite is ~1,300 runner-minutes: one hosted job would hit its
     # cap, so .github/ci_shards.py deals the files over parallel jobs.
-    needs: plan
+    # A run is ~11.5 runner-hours against an account cap of 20 concurrent jobs
+    # (#306), so it starts only once the short gates pass, and not for a PR that
+    # changes only documents no test reads.
+    needs: [plan, lint, leak-gate]
+    if: needs.plan.outputs.docs-only != 'true'
     name: pytest (default ${{ matrix.part }}/${{ matrix.parts }})
     strategy:
       fail-fast: false
@@ -190,13 +204,16 @@ jobs:
   pytest:
     # One stable check name for branch rules, whatever the shard count.
     name: pytest (default markers)
-    needs: test
+    needs: [plan, lint, leak-gate, test]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - env:
           RESULT: ${{ needs.test.result }}
+          GATES: ${{ needs.plan.result }} ${{ needs.lint.result }} ${{ needs.leak-gate.result }}
+          DOCS_ONLY: ${{ needs.plan.outputs.docs-only }}
         run: |
-          echo "shards: $RESULT"
-          [ "$RESULT" = success ]
+          echo "plan, lint, leak gate: $GATES; docs-only: ${DOCS_ONLY:-false}; shards: $RESULT"
+          [ "$GATES" = "success success success" ] || exit 1
+          if [ "$DOCS_ONLY" = true ]; then [ "$RESULT" = skipped ]; else [ "$RESULT" = success ]; fi
