@@ -8,7 +8,7 @@ same 50×30 mm plates, same 0.2 mm FR4 gap under the port, same 38-via ring
 Raw solver output: `kicad_mcp/examples/phase_7c_openems/fdtd_live_rail_fence_result.json`.
 Harness gate:
 `tests/test_openems_live_rail_fence.py::test_live_rail_fence_keeps_the_open_edge_fundamental`
-(`-m openems`, two legs, ~4-10 min each).
+(`-m openems`, two legs: 2L ~3.5 min and 4L ~10 min on a quiet box).
 
 ## Question
 
@@ -97,6 +97,21 @@ Weak peaks nobody claims (2.3-5.5 Ω, about a quarter of the modal ones): 1.23 /
 open-edge or PEC-ring mode of this plate. They are read as air-box and port
 artefacts (#103 found the MUR box adds peaks of its own), not as cavity modes.
 
+**The grounded ring, re-run at 180 k.** SR-91's `via_fence.kicad_pcb` was
+re-solved at the same 180 k timesteps (3.5× its excitation, where SR-91 used
+120 k = 2.3×), so all three fences are compared under one integration rule.
+The SR-91 result holds: nothing resonates near f10, f01 or (2,0), and the
+strongest peak is the f11-class fundamental at **2.6896 GHz** (4.25 Ω, Q ≈ 13).
+That is 0.9 % above SR-91's 2.6662 and **1.88× the control's f10**. Like the
+live-rail legs, it also carries weak artefact peaks (2.1-2.9 Ω): 1.960, 2.190,
+2.424, 3.006 and 3.399 GHz.
+
+| fence | plates the ring shorts | first modal resonance | ÷ control f10 |
+|---|---|---:|---:|
+| grounded (SR-91, re-run 180 k) | GND to GND | 2.6896 GHz (f11-class) | **1.88×** |
+| live rail, 2L | none (GND post in a VCC hole) | 1.3948 GHz (f10) | **0.973×** |
+| live rail, 4L | GND to GND around VCC | 1.3948 GHz (f10) | **0.976×** |
+
 The 120 k fenced runs (2.3× the excitation, `under_integrated`) read f10
 1.3948 / 1.3909 GHz as well. Their (0,1) and (1,1) sat 0.7-2.5 % lower and
 broader, which is the shorter window, so they are recorded but not used.
@@ -155,6 +170,7 @@ control read +2.0 dB on one run and +58 dB on an identical one.
 | 4L control (60 k) | rising | +58.0 (+2.0 on an earlier identical run) | −0.0 dB | +1.12 dB | non-passive; ended at peak |
 | 2L fenced (180 k) | ringing | −1.95 | −8.1 dB | +0.97 dB | non-passive |
 | 4L fenced (180 k) | ringing | +0.40 | −3.9 dB | +0.99 dB | non-passive |
+| grounded fenced (SR-91 board, 180 k) | rising | +1.82 | −10.2 dB | +0.59 dB | non-passive |
 | 2L fenced (120 k) | under_integrated | +0.68 | −5.1 dB | — | (discarded) |
 | 4L fenced (120 k) | under_integrated | +4.56 | −3.7 dB | — | (discarded) |
 
@@ -174,6 +190,16 @@ Read it this way:
   (see the test docstring).
 
 ## Operational notes
+
+0. **SR-91's own gate would fail on a properly integrated run.**
+   `test_via_fence_fdtd_shifts_modes` asserts `min(peaks) > 1.05·f01`
+   (2.50 GHz). The 180 k grounded run passes the physics: no modal peak below
+   2.69 GHz. But its peak list includes the weak 1.960 GHz artefact, which every
+   fenced run here carries (1.96-1.98 GHz on all three) and which the shorter
+   120 k window smears out. The gate holds today because its run is
+   under-integrated. Peak lists need a height floor (this note's gate uses
+   "at least half the tallest peak") before a min-frequency assertion means
+   anything.
 
 1. **Long MUR runs on a lossless cavity diverge.** The 2L control at the fenced
    settings (λ/55, 120 k) diverged: tail +133 dB, `rising`, and the peak list

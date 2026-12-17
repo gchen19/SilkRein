@@ -121,10 +121,9 @@ def test_exporter_carves_every_antipad():
 def test_live_rail_fence_keeps_the_open_edge_fundamental(expected, leg):
     """STUDY GATE (#244): a GND ring that only passes *through* the VCC plane
     cannot hold E_z = 0 at the VCC edge, so the open-edge f10 survives —
-    the opposite of the grounded SR-91 result, where nothing resonated below
-    1.87× f10. The fenced fundamental sits within a few % below f10 (the
-    posts load the VCC edge); the bar is f10 ± 6 %, and nothing in the
-    grounded study's empty band [1.25·f10, …) is required.
+    the opposite of the grounded SR-91 result, where nothing modal resonated
+    below 1.87× f10. The fenced fundamental sits ~2.7 % below f10 (the posts
+    load the VCC edge); the bar is a modal peak within f10 ± 6 %.
 
     Settings are SR-91's fenced ones (f_max 4 GHz, MUR, λ/55, the 2/0.5 mm
     air box) but **180 k** timesteps, not 120 k: the anti-pad gap's fine cells
@@ -151,8 +150,13 @@ def test_live_rail_fence_keeps_the_open_edge_fundamental(expected, leg):
     misses = [m for m in run_health_misses(run["result"])
               if not m.startswith("non-passive S-parameters")]
     assert not misses, (misses, health_record(run["result"]))
-    peaks = run["peak_freqs_hz"]
+    peaks = run["peaks"]
     assert peaks, "no |Z_in| peaks in [1, 3.4] GHz"
-    # The open-edge fundamental is still there (it was deleted on the grounded pair).
-    assert any(abs(p - f10) <= 0.06 * f10 for p in peaks), peaks
-    assert min(peaks) < 1.25 * f10, peaks
+    # The open-edge fundamental is still there (it was deleted on the grounded
+    # pair), and it is a modal peak, not one of the weak 2-3 ohm box/port
+    # artefacts every run carries (1.07 / 1.96 GHz here): at least half the
+    # height of the band's strongest peak (measured 0.72 on 2L, 0.69 on 4L).
+    near = [p for p in peaks if abs(p["f_hz"] - f10) <= 0.06 * f10]
+    assert near, peaks
+    tallest = max(p["z_ohm"] for p in peaks)
+    assert max(p["z_ohm"] for p in near) >= 0.5 * tallest, peaks

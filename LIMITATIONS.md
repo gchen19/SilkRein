@@ -179,7 +179,11 @@ is brittle, and what to revisit.
   termination is; `build_pcb` emits no perimeter ring, and should not add one
   for this reason. Not measured: the fence's other job, containing GND-to-GND
   parallel-plate fields and edge radiation in a multilayer stack. Gate:
-  `tests/test_openems_live_rail_fence.py` (`-m openems`, two legs).
+  `tests/test_openems_live_rail_fence.py` (`-m openems`, two legs). The
+  grounded result re-measured at 180 k timesteps (SR-91's 120 k covers only
+  2.3× the excitation, which the health check now calls `under_integrated`)
+  holds at 2.690 GHz = 1.88× f10. That run also shows a weak 1.96 GHz
+  artefact peak, which would trip SR-91's `min(peaks) > 1.05·f01` gate.
   ~~**Thermal** (via array under an exposed pad — needs the package thermal-pad
   geometry + θ budget) remains deferred, pending its own oracle/inputs.~~ →
   **ORACLE BUILT** 2026-07-26 (issue SR-592,
