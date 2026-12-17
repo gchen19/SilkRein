@@ -16,6 +16,7 @@ import pytest
 from kicad_mcp.openems import ifa_tune as _IFA
 from kicad_mcp.openems.ifa_laws import _joint_cost
 from kicad_mcp.openems.ifa_tune import _arm_loop, tune_ifa
+from tests.util.ifa_edge import no_edge_limit
 from tests.util.rebind import rebind_everywhere
 
 # (arm_mm, feed_frac, detuning_pct, s11_at_f0_db, s11_min_db, r_at_res_ohm, bw_10db_hz)
@@ -66,6 +67,7 @@ def _replay(monkeypatch, rows, *, f0_hz, height_mm):
         return _run(rows[i], f0_hz, height_mm)
 
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
+    no_edge_limit(monkeypatch)   # #116: no copper laid out
     return served
 
 

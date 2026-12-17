@@ -93,6 +93,16 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      the edge the arm runs along) and fold the arm to fit, or raise
      `height_mm`. Sub-GHz the fold that works is on the order of
      60 × 90 mm (SR-744's 868 MHz acceptance: 4 limbs × 8 mm).
+     The longest arm the edge holds is pure geometry, so the tuner knows it
+     before it solves (#116, `arm_max_fit_mm` in every result and refusal):
+     a fold whose limit is below the bracket's shortest arm is refused with
+     zero solves; in the first pass a step past the limit refuses when the
+     law puts the limit more than 10 % above f0, else the limit is solved
+     once; in a later (tap, height, polish) pass the step is clamped and the
+     pass stops there, keeping the tune's best — round 9 D lost a solve
+     1.7 % from f0 when a tap step's arm hit the layout refusal instead.
+     A requested `arm_mm` past the limit is refused unsolved; a synthesized
+     start past it starts at the limit (`start_clamped_to_fit_from_mm`).
      Its three outer sides sit the board's copper-to-edge clearance in from
      the outline (SR-3396: the `out_pcb` project's `min_copper_edge_clearance`,
      else KiCad's 0.5 mm) — solved, stored as the fill and shipped alike, so

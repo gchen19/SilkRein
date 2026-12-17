@@ -18,6 +18,7 @@ import kicad_mcp.openems.ifa_tune as _IFA
 from kicad_mcp.openems.ifa_sim import simulate_ifa
 from kicad_mcp.openems.ifa_tune import _N_BAND_CAP, _SWEEP_DEFAULTS, _sweep_grid, tune_ifa
 from tests.test_openems_ifa import _fake_antenna
+from tests.util.ifa_edge import no_edge_limit
 from tests.util.rebind import rebind_everywhere
 
 F0 = 2.44175e9
@@ -73,6 +74,7 @@ def _replay(monkeypatch, rows):
                               "f_res_from": "s11_minimum"}}
 
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
+    no_edge_limit(monkeypatch)   # #116: no copper laid out
     return calls
 
 
