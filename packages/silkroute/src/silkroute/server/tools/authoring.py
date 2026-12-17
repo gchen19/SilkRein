@@ -94,14 +94,10 @@ def build_pcb(
     clearance, with thermal spokes unless ``pour_thermal=False`` (solid connect). Zones ship
     as outlines and need a refill (``KiCadCli.refill_zones`` / ``export gerbers
     --check-zones``) to materialise copper. ``generate_stitching=True`` adds a grid of GND
-    stitching vias at ``stitch_pitch_mm`` pitch — only where a via joins GND pours on two
-    layers; ``result["stitching"]`` reports the vias laid, the ones not laid, and why.
-    ``stitch_style="targeted"`` puts them beside capacitor / IC ground pads, then along the
-    pour perimeter, then a sparse fill. Only GND is stitched, so a 2-layer VCC/GND pair
-    (``pour_specs``) has one GND pour and gets no vias. Stitching is not a power-cavity
-    fix: the grid has no edge row, the targeted perimeter row sits at the stitch pitch, and
-    a GND fence through a VCC plane deletes no VCC/GND cavity mode (#244) — use edge
-    decoupling or an RC edge termination. ``switcher_keepouts`` emits keep-out rule areas
+    stitching vias at ``stitch_pitch_mm`` pitch where a via joins two GND pours (a 2-layer
+    VCC/GND pair gets none); ``result["stitching"]`` reports what was laid and why not.
+    ``stitch_style="targeted"``: beside cap / IC ground pads, the pour perimeter, then a
+    sparse fill. No style damps VCC/GND cavity modes (#244). ``switcher_keepouts`` emits keep-out rule areas
     around switching regulators (``build_project`` writes the companion ``.kicad_dru``
     rules).
 
@@ -895,11 +891,8 @@ def build_project(
       ground plane. Thermal spokes are for hand-rework and large thermal pads.
     * ``generate_stitching=True`` — a grid of GND stitching vias at
       ``stitch_pitch_mm`` (default 5 mm), clear of courtyards and drills (SR-495).
-      ``stitch_style="targeted"`` (SR-1902) instead puts them beside capacitor /
-      IC ground pads, then the pour perimeter, then a sparse fill. Only GND
-      is stitched, and only between two GND pours: a 2-layer VCC/GND pair gets
-      no vias, and no style damps VCC/GND plane cavity modes (#244 — use edge
-      decoupling or an RC edge termination).
+      ``stitch_style="targeted"`` (SR-1902): by cap / IC ground pads, the pour
+      edge, then sparse. A VCC/GND pair gets none; none damp cavity modes (#244).
     * ``crosstalk_rules=True`` — write aggressor↔victim clearance rules into a
       ``<project>.kicad_dru`` sidecar, with spacing derived from the emitted
       stackup to hold coupling under ``crosstalk_k_target`` (default 0.1).
