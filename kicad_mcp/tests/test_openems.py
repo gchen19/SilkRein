@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from kicad_mcp.openems import OpenEMSBackend, export_to_csxcad
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -136,6 +137,7 @@ def test_microstrip_fdtd_recovers_z0():
     r = simulate_microstrip(MICROSTRIP, f_max_hz=10e9, lambda_frac=50,
                             nr_timesteps=30000, end_criteria=1e-4, n_freq=401)
     assert r["ok"], r.get("error")
+    assert_run_healthy(r)                       # #257: grade the run first
     # FDTD agrees with the IPC-2141 closed form to within a few percent.
     assert r["agreement"]["within_5pct"] is True
     assert 47.0 <= r["z0_ohm"] <= 53.0          # ~50 Ω line
@@ -169,6 +171,7 @@ def test_register_attaches_tools_to_fastmcp():
     group; this one was pure restatement.
     """
     from mcp.server.fastmcp import FastMCP
+
     from kicad_mcp.openems import register
 
     mcp = FastMCP("test-openems")
@@ -217,7 +220,9 @@ def test_tools_degrade_gracefully_without_bindings(monkeypatch):
     monkeypatch so the guarantee holds even on a host that *does* have openEMS."""
     from kicad_mcp.openems import backend as backend_mod
     from kicad_mcp.openems.server import (
-        openems_export_summary, openems_simulate_microstrip, openems_simulate,
+        openems_export_summary,
+        openems_simulate,
+        openems_simulate_microstrip,
         openems_simulate_net,
     )
     monkeypatch.setattr(
@@ -239,6 +244,7 @@ def test_export_summary_tool_serializable():
     """openems_export_summary returns JSON-serializable geometry metadata that
     matches the microstrip board's stackup + copper (the no-solve sanity tool)."""
     import json
+
     from kicad_mcp.openems.server import openems_export_summary
 
     res = openems_export_summary(str(MICROSTRIP))
@@ -263,6 +269,7 @@ def test_simulate_microstrip_tool_recovers_z0():
                                     lambda_frac=50, nr_timesteps=30000,
                                     end_criteria=1e-4, n_freq=401)
     assert r["ok"], r.get("error")
+    assert_run_healthy(r)                       # #257: grade the run first
     assert r["agreement"]["within_5pct"] is True
     assert 47.0 <= r["z0_ohm"] <= 53.0
 
@@ -307,6 +314,7 @@ def test_simulate_ports_reproduces_microstrip_through_line():
     tell the two apart: a pass here is not evidence for either form.
     """
     import json
+
     from kicad_mcp.openems.server import openems_simulate
 
     expected = json.loads((MICROSTRIP.parent / "expected.json").read_text())
@@ -316,6 +324,7 @@ def test_simulate_ports_reproduces_microstrip_through_line():
                          lambda_frac=40, nr_timesteps=30000, end_criteria=1e-4,
                          n_freq=401)
     assert r["ok"], r.get("error")
+    assert_run_healthy(r)                       # #257: grade the run first
     assert r["n_ports"] == 2 and set(r["s_db"]) == {"S11", "S21"}
 
     f = r["freq_hz"]
@@ -366,6 +375,7 @@ def test_simulate_net_named_net_reproduces_through_line():
     form (eps_eff 3.29, 242.012 ps, −87.12°), and the mesh cannot tell it from
     the 35 um form (3.1596, 237.169 ps, −85.381°)."""
     import json
+
     from kicad_mcp.openems.server import openems_simulate_net
 
     expected = json.loads((MICROSTRIP.parent / "expected.json").read_text())
@@ -374,6 +384,7 @@ def test_simulate_net_named_net_reproduces_through_line():
     r = openems_simulate_net(str(MICROSTRIP), "RF", lambda_frac=40,
                              nr_timesteps=30000, n_freq=401)
     assert r["ok"], r.get("error")
+    assert_run_healthy(r)                       # #257: grade the run first
     assert r["signal_net"] == "RF" and r["n_ports"] == 2
     assert len(r["auto_ports"]) == 2
     f = r["freq_hz"]
@@ -393,6 +404,7 @@ def test_simulate_net_full_matrix_is_reciprocal():
     r = simulate_net(MICROSTRIP, "RF", full_matrix=True, lambda_frac=40,
                      nr_timesteps=30000, n_freq=401)
     assert r["ok"], r.get("error")
+    assert_run_healthy(r)                       # #257: grade the run first
     assert set(r["s_db"]) == {"S11", "S21", "S12", "S22"}
     f = r["freq_hz"]
     mid = [i for i, fi in enumerate(f) if 2e9 <= fi <= 8e9]

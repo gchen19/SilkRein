@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from kicad_mcp.analysis.pdn import _Via, _Zone, _parse_pcb
+from kicad_mcp.analysis.pdn import _parse_pcb, _Via, _Zone
 from kicad_mcp.openems.export import (
     _DEFAULT_ANTIPAD_CLEARANCE_MM,
     _DEFAULT_VIA_RADIUS_MM,
@@ -27,6 +27,7 @@ from kicad_mcp.openems.export import (
     _via_barrel_radius_mm,
     _via_radius_mm,
 )
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 #: SR-1177 — the shared bindings gate. This was a module-local
@@ -177,6 +178,7 @@ def test_export_csx_primitives_carry_real_via_radii(tmp_path):
     via's net metal (above the anti-pad priority), anti-pad on the dielectric
     (above the plane-metal priority)."""
     from CSXCAD import CSPrimitives
+
     from kicad_mcp.openems import export_to_csxcad
     from kicad_mcp.openems.export import _PRIO_ANTIPAD, _PRIO_METAL, _PRIO_VIA
 
@@ -243,6 +245,7 @@ def test_via_transition_fdtd_transmits():
     r = simulate_ports(VIA_TRANSITION, ports, f_max_hz=10e9, lambda_frac=50,
                        n_freq=201, end_criteria=1e-4)
     assert r["ok"], f"simulate_ports failed: {r.get('error')}"
+    assert_run_healthy(r)                       # #257: grade the run first
     freq = r["freq_hz"]
     s21 = dict(zip(freq, r["s_db"]["S21"]))
     s11 = dict(zip(freq, r["s_db"]["S11"]))

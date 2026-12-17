@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -98,6 +99,8 @@ def test_via_fence_fdtd_shifts_modes(expected):
                            search_lo_hz=1.0e9, search_hi_hz=3.4e9,
                            z_air_above_mm=2.0, z_air_below_mm=0.5)
     assert run["ok"], run.get("error")
+    # #257: grade the run first — as a resonator (it is meant to ring).
+    assert_run_healthy(run["result"], resonator=True)
     peaks = run["peak_freqs_hz"]
     assert peaks, "no |Z_in| peaks found in the [1, 4] GHz search band"
     # The open-edge fundamental is gone: nothing resonates near (or below) f10.

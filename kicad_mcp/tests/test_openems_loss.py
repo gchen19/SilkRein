@@ -32,6 +32,7 @@ import pytest
 
 from kicad_mcp.openems import export_to_csxcad
 from kicad_mcp.openems.run import _analytic_alpha, simulate_microstrip
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -201,7 +202,7 @@ def test_export_lossy_dielectric():
 @requires_openems
 def test_export_lossless_unchanged():
     """Default export_to_csxcad (no loss params) behaves exactly as before D1."""
-    from CSXCAD.CSProperties import CSPropMetal, CSPropConductingSheet, CSPropMaterial
+    from CSXCAD.CSProperties import CSPropConductingSheet, CSPropMaterial, CSPropMetal
     m = export_to_csxcad(MICROSTRIP)
     assert m.summary["loss_model"]["copper"] == "PEC"
     assert m.summary["loss_model"]["dielectric"] == "lossless"
@@ -249,6 +250,8 @@ def test_lossy_s21_below_lossless():
 
     assert r_ll["ok"], f"lossless run failed: {r_ll.get('error')}"
     assert r_ls["ok"], f"lossy run failed: {r_ls.get('error')}"
+    assert_run_healthy(r_ll)                    # #257: grade both runs first
+    assert_run_healthy(r_ls)
 
     # Build arrays at the same frequencies (both runs use the same f grid)
     s21_ll = np.array(r_ll["s21_db"])
@@ -294,6 +297,8 @@ def test_lossy_s21_increases_with_freq():
     )
 
     assert r_ll["ok"] and r_ls["ok"]
+    assert_run_healthy(r_ll)                    # #257: grade both runs first
+    assert_run_healthy(r_ls)
 
     freqs  = np.array(r_ll["freq_hz"])
     s21_ll = np.array(r_ll["s21_db"])
@@ -354,6 +359,8 @@ def test_lossy_s21_in_analytic_ballpark():
     )
 
     assert r_ll["ok"] and r_ls["ok"]
+    assert_run_healthy(r_ll)                    # #257: grade both runs first
+    assert_run_healthy(r_ls)
 
     freqs  = np.array(r_ll["freq_hz"])
     s21_ll = np.array(r_ll["s21_db"])

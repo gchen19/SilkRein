@@ -24,6 +24,7 @@ import numpy as np
 import pytest
 
 from kicad_mcp.openems import mixed_mode_transform
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -278,6 +279,7 @@ def test_coupled_lines_fdtd_invariants():
     )
 
     assert result["ok"], f"simulate_coupled_lines failed: {result.get('error')}"
+    assert_run_healthy(result)                  # #257: grade the run first
 
     val = result["validation"]
 
