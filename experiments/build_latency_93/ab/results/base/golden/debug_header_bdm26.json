@@ -1,0 +1,18 @@
+{
+ "combo": {
+  "power_glyph_avoid_pierce": true,
+  "power_glyph_destack": true
+ },
+ "cpu_s": 64.16,
+ "fixture": "debug_header_bdm26",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 81.6357421875,
+ "passes": 15,
+ "sha": "5c9d8200baa3cacc6bad2a25dcd3d142a3a183d0e200f6800408750ea2432454",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 87.52
+}

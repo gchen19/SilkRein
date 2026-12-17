@@ -1,0 +1,19 @@
+{
+ "combo": {
+  "connection_aware_orient": true,
+  "fb_divider": true,
+  "pin_anchor": true
+ },
+ "cpu_s": 1708.31,
+ "fixture": "tps7h4012",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 40.1708984375,
+ "passes": 113,
+ "sha": "9e18ef3cca6a51d6d38ca1e6d1a9c21569918d132d032066229f605c1978d2ee",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 1787.78
+}

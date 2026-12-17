@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "decap_anchor": true
+ },
+ "cpu_s": 14.2,
+ "fixture": "qspi_flash_bootsel",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 75.92626953125,
+ "passes": 8,
+ "sha": "dc208809fd7bcc9b040b5613beeec790bc31a3e3175ffaf109617ad98776a283",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 16.5
+}

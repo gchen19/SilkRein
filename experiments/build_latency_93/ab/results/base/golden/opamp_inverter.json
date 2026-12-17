@@ -1,0 +1,18 @@
+{
+ "combo": {
+  "joint_power_annotation": true,
+  "port_labels": true
+ },
+ "cpu_s": 10.12,
+ "fixture": "opamp_inverter",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 64.00927734375,
+ "passes": 9,
+ "sha": "ae8fc9bfba948dbbd3c2c14f215a2ef49aba0b2c4c75c0f22e3fc93e66311d8e",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 13.34
+}

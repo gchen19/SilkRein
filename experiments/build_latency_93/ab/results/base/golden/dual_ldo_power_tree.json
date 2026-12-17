@@ -1,0 +1,19 @@
+{
+ "combo": {
+  "align_decaps": true,
+  "cap_caption_decrowd": true,
+  "decap_anchor": true
+ },
+ "cpu_s": 157.97,
+ "fixture": "dual_ldo_power_tree",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 90.11279296875,
+ "passes": 38,
+ "sha": "62aae40274b52737bf4818e17fb543a61a897a8a0626a1d7ac2c286154e82bf4",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 226.4
+}

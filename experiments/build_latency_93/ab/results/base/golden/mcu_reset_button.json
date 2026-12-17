@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 3.63,
+ "fixture": "mcu_reset_button",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 63.4697265625,
+ "passes": 7,
+ "sha": "ec88e0c7d932ff75b103adcf8da0f38a1a3724e58eef831e03b0160fd82e6d8e",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 4.03
+}

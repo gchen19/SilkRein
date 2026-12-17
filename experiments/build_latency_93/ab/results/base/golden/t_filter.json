@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "port_labels": true
+ },
+ "cpu_s": 3.99,
+ "fixture": "t_filter",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 75.7744140625,
+ "passes": 10,
+ "sha": "6657fb6de487f0c5f1aee76188ae9163bd489de191da0e50c80cddbf0a42211b",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 5.15
+}

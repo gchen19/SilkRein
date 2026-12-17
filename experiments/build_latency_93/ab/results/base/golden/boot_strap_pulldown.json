@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "port_labels": true
+ },
+ "cpu_s": 2.87,
+ "fixture": "boot_strap_pulldown",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 69.27001953125,
+ "passes": 9,
+ "sha": "05f8d842e5be0be17d4eb2f23e08bd91ba8b5b3b6efd8d1da1e7d620c12d1d5b",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 3.49
+}
