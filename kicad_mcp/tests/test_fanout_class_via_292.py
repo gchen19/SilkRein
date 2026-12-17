@@ -98,12 +98,16 @@ def test_a_pass_cap_learned_without_the_flag_does_not_cap_a_run_with_it(tmp_path
 # --------------------------------------------------------------------------
 
 def class_vias(dsn: str) -> dict[str, str]:
-    """``{net: padstack}`` from each DSN class's ``(use_via ...)``."""
+    """``{net: padstack}`` from each DSN class's ``(use_via ...)``, wherever it
+    sits in the class's ``(circuit ...)`` (a 4-layer export puts ``use_layer``
+    first). Net names may be quoted and may then hold parentheses."""
     out: dict[str, str] = {}
-    pat = r"\(class\s+(.*?)\(circuit\s*\(use_via\s+\"?([^\")]+)\"?\)"
-    for m in re.finditer(pat, dsn, re.DOTALL):
-        names = re.findall(r'"[^"]*"|\S+', m.group(1))[1:]
-        out.update({n.strip('"'): m.group(2) for n in names})
+    pat = r'\(class\s+((?:"[^"]*"|[^()"])*)\(circuit((?:\s*\([^()]*\))*)'
+    for m in re.finditer(pat, dsn):
+        via = re.search(r'\(use_via\s+"?([^")]+)"?\)', m.group(2))
+        if via:
+            names = re.findall(r'"[^"]*"|\S+', m.group(1))[1:]
+            out.update({n.strip('"'): via.group(1) for n in names})
     return out
 
 
@@ -126,6 +130,20 @@ def test_the_fixture_has_two_via_classes():
     assert want["GND"] == want["RS485_DE"] == "Via[0-1]_600:300_um"
     # both are on the structure-level list the fallback draws from
     assert re.search(r'\(via "Via\[0-1\]_600:300_um" "Via\[0-1\]_800:400_um"\)', dsn)
+
+
+def test_the_reader_takes_use_via_from_its_own_class():
+    """A class whose circuit starts with ``use_layer`` must not borrow the next
+    class's via."""
+    dsn = ('(class kicad_default A "unconnected-(U1-Pad1)"\n  (circuit\n'
+           '    (use_layer F.Cu B.Cu)\n    (use_via "Via[0-3]_600:300_um")\n  )\n'
+           '  (rule\n    (width 200)\n  )\n)\n'
+           '(class DiffPair_USB USB_DP USB_DM\n  (circuit\n'
+           '    (use_layer F.Cu B.Cu)\n    (use_via "Via[0-3]_560:300_um")\n  )\n)\n'
+           '(class Bare X\n  (rule\n    (width 200)\n  )\n)\n')
+    assert class_vias(dsn) == {
+        "A": "Via[0-3]_600:300_um", "unconnected-(U1-Pad1)": "Via[0-3]_600:300_um",
+        "USB_DP": "Via[0-3]_560:300_um", "USB_DM": "Via[0-3]_560:300_um"}
 
 
 def test_the_reader_names_a_default_via_on_a_class_net():
