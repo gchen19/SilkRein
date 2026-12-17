@@ -951,6 +951,13 @@ def analyze_ac_pdn_tool(
     discovered caps (with self-resonant frequencies), and the within-target
     verdict + margin. A rail that breaches the target tells you to add / move
     decoupling; more caps in parallel measurably lower the peak.
+
+    The lumped plane model holds only below the plane pair's first cavity mode
+    (#240): ``plane_cavity_f10_hz`` / ``plane_cavity_f01_hz`` come from the rail
+    pour's extent and the stack's εr, and sweep points above f10 are flagged
+    ``out_of_model`` (per point, aligned with ``freq_hz``) and left out of
+    ``peak`` / ``within_target`` / ``margin`` / ``anti_resonances`` — field-solve
+    that band with openEMS.
     """
     return analyze_ac_pdn(
         pcb_path, rail,
