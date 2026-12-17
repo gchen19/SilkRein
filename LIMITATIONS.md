@@ -81,9 +81,14 @@ is brittle, and what to revisit.
   pour stitch into it. Any net with a pour switches from shortest-path to
   **effective resistance** (reduced-Laplacian solve), so 2-D current spreading
   combines correctly — solar_charger's +BATT and the 4-layer GND plane now
-  resolve in <0.5 s. The mesh node count is capped at 2500 (numpy dense
-  `O(N³)` solve — scipy-sparse would lift it, #239), which makes large
-  multi-layer planes auto-coarsen with a warning.
+  resolve. **Since #239 the solve is a sparse LU** (`scipy.sparse`, CSC +
+  `splu`, one factorization for every sink): solar_charger's GND fill at
+  0.5 mm (20.7 k nodes) solves in 0.05 s where the dense `np.linalg.solve`
+  took 27 s, agreeing to 3e-10; 82 k nodes in 0.26 s, 329 k in 0.9 s. The node
+  cap went from 2,500 (which coarsened a 4-layer plane to ~2 mm) to 250,000;
+  at that size the networkx graph and the fill meshing are the cost (3 s at
+  82 k, 14 s at 329 k), not the solve. Past the cap the mesh still coarsens
+  with a warning.
   **Since #238 the mesh is the filled copper**, not the zone outline: each
   `filled_polygon` island is meshed on its own (`zone_copper_polygons`), so
   anti-pads, thermal reliefs, clearance moats and splits are voids, and a grid
@@ -103,9 +108,15 @@ is brittle, and what to revisit.
   (`mesh.islands_fragmented`, warned). On solar_charger's 4-layer GND the
   coarsened (~2 mm) mesh and even an uncapped 1 mm mesh leave U1.35
   *unreachable* from J1.B12; at 0.5 mm it connects at 7.2 mΩ and 0.25 mm reads
-  7.0 mΩ (converged), against 0.6–0.7 mΩ on the outline. Until #239 lifts the
-  node cap, read an unreachable sink on a fragmented fill as under-resolution,
-  not an open, and pass a smaller `zone_resolution_mm`.
+  7.0 mΩ (converged), against 0.6–0.7 mΩ on the outline. So `analyze_pdn`
+  **refines a fill mesh itself** (#239): when the grid broke an island apart
+  and the source or a sink reads as cut off, it re-meshes at half the step,
+  down to 0.25 mm (`_MIN_ZONE_RESOLUTION_MM`), within 10 s of meshing
+  (`_ZONE_REFINE_BUDGET_S`) and under the node cap — warned, and named in
+  `mesh.refined_from_mm`. solar_charger's GND goes 1 mm → 0.5 mm and every
+  sink is reached in ~2 s end to end. A sink still cut off at the floor is an
+  open as far as this model can see. `segment_currents` and the ampacity
+  check do not refine: pass a finer `zone_resolution_mm` there.
   `analyze_ac_pdn`'s plane capacitance takes its area from the same fills
   (each rail pour on its fullest layer; `plane_area_mm2` and
   `plane_copper_basis` on the result, a warning on an outline fallback), so it

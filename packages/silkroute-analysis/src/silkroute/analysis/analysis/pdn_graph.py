@@ -356,9 +356,9 @@ def _add_zones_to_graph(
     polygon becomes a square resistor grid (4-neighbour edges, edge resistance
     = sheet resistance ρ/t, ρ scaled to ``temp_c``). One global grid spacing is
     chosen so the *total* node count across every pour-layer on the net stays
-    under ``_MAX_MESH_NODES`` — the Laplacian solve is O(N³), and a multi-layer
-    GND plane (one pour per layer, all stitched together by vias) is otherwise
-    a single huge component.
+    under ``_MAX_MESH_NODES`` — a multi-layer GND plane (one pour per layer,
+    all stitched together by vias) is a single component, and its graph and
+    sparse LU (#239) grow with the node count.
 
     Returns ``{meshed, mesh_nodes, coarsened, step_mm, layers, copper_basis,
     zones, islands_unmeshed, islands_fragmented}``. ``copper_basis`` is
