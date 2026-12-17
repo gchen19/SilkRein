@@ -141,6 +141,35 @@ is brittle, and what to revisit.
   `design/openems_return_path_2026-07-13.md`); the via-fence cavity validation
   (`make_via_fence.py`) is now DONE too
   (`design/openems_via_fence_2026-07-13.md`).
+- **`analyze_ac_pdn` plane spreading inductance to the load (#242) — closed
+  form, infinite plane, below f10.** With `load_ref` (or `load_at_mm`) every
+  cap's branch gains `L = (μ0·d/2π)·ln(s²/(r_cap·r_load))`: the via-to-via
+  inductance through the plane pair, with `d` the plane-pair gap and `s` the
+  distance from the cap's rail pad to the **nearest** load rail pad. Each cap
+  reports `load_sep_mm` and `spreading_l_h` (already inside `esl_h`). Moving a
+  cap from 2 mm to 40 mm over a 0.1 mm gap adds `(μ0·d/π)·ln 20` = 120 pH.
+  **openEMS cross-check** (`test_openems_plane_spreading_242.py`, the SR-91
+  bare 50 × 30 mm / 0.2 mm pair, two 1 mm strip ports with r_eq = w/4, a
+  closed PEC box, read at 100 MHz): FDTD 158 / 211 / 274 / 351 / 416 pH
+  against 166 / 222 / 277 / 333 / 365 pH at s = 2 / 4 / 8 / 16 / 24 mm. That
+  is **within ±6 % for 2–16 mm**, and the closed form reads **14 % low at
+  24 mm**, where the ports are 13 mm from the open edges. The mesh moves it
+  by about 5 %: at 0.25 mm, s = 8 mm reads 288 pH, +3.8 % against the closed
+  form, where 0.5 mm read −1.2 %. The honest band is **±10 % for 2–16 mm**. The term is
+  flat in frequency to 300 MHz (≤ 2 %), and the even mode returns the plane C
+  within 5 %. The issue's `(μ0·d/2π)·ln(s/r)` is one via's share of the loop
+  and misses by 45–55 %. Blind spots: (1) **no edge term**: near an open
+  board edge the real inductance is higher than the closed form, so a cap or
+  load close to the edge is graded optimistic; (2) a pad stands in for its
+  via. The board's actual vias, their count and their radius are not read:
+  radius 0.15 mm, or `cap_geometry[ref]["via_radius_mm"]`; (3) every cap still
+  sits in parallel at the load node. There is no mutual inductance between
+  caps and no distributed plane model; (4) a rail with no plane pair gets no
+  term, only a warning, because trace inductance to the load is not modelled;
+  (5) the term is added on top of a `cap_models` `esl` override. The override
+  is the part, and the spreading is the board. MUR boundaries diverged after
+  the pulse on this two-port (energy to `inf` by ~70 k steps, whatever the
+  port impedance), which is why `simulate_ports(boundary="PEC")` exists.
 - **~~`build_pcb` emits no via stitching.~~ DONE (Phase 16 B′.3).**
   `build_pcb(generate_stitching=True)` pours GND on every (non-power) copper
   layer and drops a GND through-via grid at `stitch_pitch_mm` (5), clipped to the
