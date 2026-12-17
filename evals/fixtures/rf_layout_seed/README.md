@@ -122,8 +122,16 @@ rule change makes this scenario vacuous and nothing says so.
 ## Regeneration and drift
 
 The scenario pins `seed.tree_sha256`
-(`ca5b92cbba5f6f6c0e18f160a818aaefc0abeb260766491634bd894f13f10f2f`).
+(`d3920d15761930067a701c82ba7f187b568b02b64477b150d5adddcad21ff050`).
 Regenerating changes it, and a mismatch is an **infra error (exit 2)**, never a
-graded failure. Re-pin on purpose and note it on the issue — a fixture change
+graded failure.
+
+Re-pinned once on purpose (#209): the public export scrubbed one absolute path
+inside a 3D-model reference of `tag_pcb_antenna.kicad_pcb`. The model file
+exists on no machine, so the board's content is unchanged; the archived pin was
+`ca5b92cbba5f6f6c0e18f160a818aaefc0abeb260766491634bd894f13f10f2f`.
+`kicad_mcp/tests/test_eval_seed_pins_209.py` checks every scenario's pin
+against its committed fixture, so the next edit to a fixture fails CI instead
+of an eval run. Re-pin on purpose and note it on the issue — a fixture change
 alters the scenario's difficulty and invalidates prior scorecards for
 comparison.
