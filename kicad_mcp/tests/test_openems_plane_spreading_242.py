@@ -36,6 +36,7 @@ import pytest
 
 from kicad_mcp.analysis.ac_pdn import plane_capacitance, plane_spreading_inductance
 from kicad_mcp.openems.cavity import loop_inductance_from_s
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -77,6 +78,9 @@ def test_fdtd_loop_inductance_matches_closed_form(sep_mm):
     run = run_spreading_point(BOARD, center_mm=(LX / 2, LY / 2), sep_mm=sep_mm,
                               port_width_mm=PORT_W)
     assert run["ok"], run.get("error")
+    # #257: grade the engine trace first. The bare pair is a lossless closed
+    # cavity, so it is read as a resonator.
+    assert_run_healthy({"engine_health": run["engine_health"]}, resonator=True)
     f = np.asarray(run["freq_hz"])
     i = int(np.argmin(abs(f - 1e8)))
     want = plane_spreading_inductance(sep_mm, GAP_MM, via_radius_mm=PORT_W / 4)
