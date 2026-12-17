@@ -26,6 +26,7 @@ from silkroute.core.analysis.pdn_parse import (
 from .pdn_graph import (
     _add_zones_to_graph,
     _build_graph,
+    _drop_floating_islands,
     _qkey,
     _snap_pad_to_graph,
 )
@@ -426,7 +427,7 @@ def analyze_pdn(
 
     (paths_report, total_current, budget_drop_v, sink_nodes, eff, nodal) = _pdn_sink_setup(
         load=load, pads=pads, graph=graph, copper_layers=copper_layers, zones=zones, net_id=net_id,
-        has_zone=has_zone, coupled=coupled, source_node=source_node
+        has_zone=has_zone, coupled=coupled, source_node=source_node, mesh_info=mesh_info
     )
 
     total_current = _pdn_sink_paths(
@@ -647,6 +648,7 @@ def _pdn_build_graph(
                 f"under {_MAX_MESH_NODES} nodes — resistance is slightly "
                 f"conservative; pass a larger zone_resolution_mm to silence."
             )
+        warnings.extend(_copper_basis_warnings(mesh_info))
     has_zone = mesh_info.get("meshed", 0) > 0
 
     if graph.number_of_edges() == 0:
@@ -660,6 +662,37 @@ def _pdn_build_graph(
     return warnings, graph, zones, mesh_info, has_zone
 
 
+def _copper_basis_warnings(mesh_info: dict) -> list[str]:
+    """Say when the pour mesh is not the real copper (#238): an outline-meshed
+    pour (the board was never refilled), a fill island too small for the grid,
+    or one whose grid fell apart at a neck narrower than the step."""
+    out: list[str] = []
+    outline = sorted({e["layer"] for e in mesh_info.get("zones", [])
+                      if e["basis"] == "outline"})
+    if outline:
+        out.append(
+            f"pour on {', '.join(outline)} has no filled copper in the file — "
+            f"meshed its drawn outline, which counts every anti-pad, thermal "
+            f"relief and clearance moat as copper: the IR drop is optimistic. "
+            f"Refill the zones (KiCad: Edit → Fill All Zones) and re-run."
+        )
+    step = mesh_info.get("step_mm")
+    if mesh_info.get("islands_unmeshed"):
+        out.append(
+            f"{mesh_info['islands_unmeshed']} pour island(s) are smaller than "
+            f"the {step} mm mesh step and carry no node — pass a smaller "
+            f"zone_resolution_mm to resolve them."
+        )
+    if mesh_info.get("islands_fragmented"):
+        out.append(
+            f"{mesh_info['islands_fragmented']} pour island(s) break apart on "
+            f"the {step} mm mesh (a neck narrower than the step) — the drop "
+            f"through them is pessimistic or unreachable; pass a smaller "
+            f"zone_resolution_mm."
+        )
+    return out
+
+
 def _pdn_sink_setup(
     *,
     load,
@@ -671,6 +704,7 @@ def _pdn_sink_setup(
     has_zone,
     coupled,
     source_node,
+    mesh_info=None,
 ) -> tuple:
     """Per-sink setup: the drop budget from the rail voltage, each sink pad snapped to a graph
     node, and (per mode) the zone-aware effective resistances or the coupled nodal solve that
@@ -693,6 +727,11 @@ def _pdn_sink_setup(
         sink_nodes[id(sink)] = _snap_pad_to_graph(
             sink_pad, graph, copper_layers, zones=zones, net_id=net_id,
         )
+
+    # A pour island no terminal reaches carries no current: drop it (#238).
+    if has_zone and mesh_info is not None:
+        mesh_info["islands_dropped"] = _drop_floating_islands(
+            graph, [source_node, *sink_nodes.values()])
 
     # Effective resistance (true 2-D spreading) for pour-bearing nets; the
     # shortest-path branch below stays exact for track-only nets.
@@ -934,6 +973,15 @@ def _pdn_report(
             "zones_meshed": mesh_info.get("meshed", 0),
             "mesh_nodes": mesh_info.get("mesh_nodes", 0),
             "layers": mesh_info.get("layers", []),
+            "step_mm": mesh_info.get("step_mm"),
+            "coarsened": mesh_info.get("coarsened", False),
+            # What was meshed (#238): "filled" copper, the drawn "outline"
+            # (an upper bound), or "mixed"; one row per pour-layer.
+            "copper_basis": mesh_info.get("copper_basis"),
+            "zones": mesh_info.get("zones", []),
+            "islands_dropped": mesh_info.get("islands_dropped", 0),
+            "islands_unmeshed": mesh_info.get("islands_unmeshed", 0),
+            "islands_fragmented": mesh_info.get("islands_fragmented", 0),
         } if has_zone else None,
         "paths": paths_report,
         "worst": {
