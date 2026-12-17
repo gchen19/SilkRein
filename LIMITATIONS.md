@@ -131,7 +131,14 @@ is brittle, and what to revisit.
   layer and drops a GND through-via grid at `stitch_pitch_mm` (5), clipped to the
   inset outline and skipping part courtyards (no via lands on a pad). Validated
   by the PDN mesh: plane-to-plane resistance drops monotonically with stitch
-  density (0 stitches ⇒ the layers are *isolated*, no bridge). Like pours, the
+  density (0 stitches ⇒ the layers are *isolated*, no bridge). It stitches GND
+  only, and only where a via joins two GND pours (SR-1796): a 2-layer VCC/GND
+  plane pair (`pour_specs`) has one GND pour, so it gets **no vias**, by design
+  (`result["stitching"]["reason"]` says why). The default `"grid"` style has no
+  edge row; `stitch_style="targeted"` adds a perimeter row at `stitch_pitch_mm`.
+  **Neither is a power-cavity fix:** a perimeter GND fence through a VCC plane
+  deletes no VCC/GND cavity mode (#244: f10 −2.7 %). The lever for those modes
+  is edge decoupling or an RC edge termination. Like pours, the
   vias need a refill to materialise in fab (they're real `(via)` items, so they
   DO reach gerbers without refill, unlike zones — only the *pours* need the
   refill). The **plane-to-plane** stitch flavour ships at build time; the
