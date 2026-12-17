@@ -21,29 +21,24 @@ byte-identical.
 """
 from __future__ import annotations
 
-import math
 from pathlib import Path
-from typing import Optional
 
+from silkroute.authoring.authoring.return_path_sites import (
+    SiteChecker,
+    candidate_sites,
+    tally,
+)
 from silkroute.core import sexpr
-from silkroute.core.analysis.pdn_parse import _declared_nets, _net_ref_tokens, _net_tables
+from silkroute.core.analysis.pdn_parse import (
+    _declared_nets,
+    _net_ref_tokens,
+    _net_tables,
+)
 from silkroute.core.sexpr import insert_before_final_paren as _insert_before_final_paren
 from silkroute.layout.authoring.pcb_writer import (
     _STITCH_VIA_DRILL_MM,
     _STITCH_VIA_SIZE_MM,
     _emit_via,
-)
-
-# Fixed offset directions tried, in order, when placing the companion GND via.
-# We pick the *first* direction (right, +x) for v1 determinism; the remaining
-# cardinals are fallbacks if a later slice wants to dodge an obstacle. A fixed
-# offset is acceptable for v1 (documented): the stitch only needs to be inside
-# the return-current loop, and ``radius_mm`` (≈ one via pitch) keeps it adjacent.
-_OFFSET_DIRECTIONS: tuple[tuple[float, float], ...] = (
-    (1.0, 0.0),    # +x  (right) — the v1 default
-    (0.0, 1.0),    # +y  (down)
-    (-1.0, 0.0),   # -x  (left)
-    (0.0, -1.0),   # -y  (up)
 )
 
 
@@ -77,7 +72,7 @@ def _parse_vias(doc: list, name_to_id: dict[str, int]) -> list[dict]:
         if at is None or len(at) < 3:
             continue
         nref = sexpr.first(via, "net")
-        net_id: Optional[int] = None
+        net_id: int | None = None
         if nref is not None and len(nref) >= 2:
             val = nref[1]
             if isinstance(val, (int, float)):
@@ -97,7 +92,7 @@ def _parse_vias(doc: list, name_to_id: dict[str, int]) -> list[dict]:
 
 
 def _resolve_reference(doc: list, name_to_id: dict[str, int],
-                       reference_net: str, ref_net_id: Optional[int]):
+                       reference_net: str, ref_net_id: int | None):
     """``(match id, (net …) payload to write, declared id or None)`` for the
     reference net. The payload is the id where the board declares it (or the
     caller forced one), else the quoted name — the board's own dialect."""
@@ -145,16 +140,24 @@ def add_return_path_vias(
     existing_ok_mm: float = 0.6,
     via_size_mm: float = _STITCH_VIA_SIZE_MM,
     via_drill_mm: float = _STITCH_VIA_DRILL_MM,
-    ref_net_id: Optional[int] = None,
+    ref_net_id: int | None = None,
 ) -> dict:
     """Pair a ``reference_net`` (GND) stitch via to each high-speed signal via.
 
     Post-route transform (needs a routed board). For every via on a net named in
-    ``signal_nets``, ensure a ``reference_net`` via sits within ``existing_ok_mm``
-    of it — the return-current hop path at that layer transition. If one is
-    already there (router or B′.3 grid put it), it's left alone; otherwise a new
-    GND via is inserted ``radius_mm`` away (offset +x by default — see
-    :data:`_OFFSET_DIRECTIONS`; a fixed direction is the documented v1 choice).
+    ``signal_nets``, ensure a ``reference_net`` via sits near it — the
+    return-current hop path at that layer transition. If one is already within
+    ``max(existing_ok_mm, 2·radius_mm)`` (router or B′.3 grid put it, or an
+    earlier run), it's left alone; otherwise a new GND via goes at the first
+    LEGAL site of :func:`return_path_sites.candidate_sites` — the 4 cardinals at
+    ``radius_mm``, the 4 diagonals, then rings out to ``2·radius_mm`` (#243).
+    Legal means clear of foreign copper, holes, the board edge and via-barring
+    rule areas under the board's own rules, and inside a reference pour on at
+    least two layers of the via's span (:class:`return_path_sites.SiteChecker`).
+    A signal via with no legal site is NOT stitched: it is listed in
+    ``skipped`` as ``{via, net, reason, candidates_tried, blocked_by}``. The
+    default ``radius_mm`` is below the legal pitch of two 0.6 mm vias, so the
+    cardinals there are always refused and the ring finds the nearest legal one.
 
     The board text is re-serialized to ``pcb_out`` by splicing the new ``(via …)``
     S-exprs in before the final closing paren — the same text-append approach the
@@ -172,8 +175,10 @@ def add_return_path_vias(
     If no reference net is found the board is copied through with a warning;
     if it has pads and no readable net at all, ``ok`` is ``False``.
 
-    Returns ``{ok, added, signal_vias, skipped_existing, reference_net,
-    reference_net_id, added_vias, warnings}``. Deterministic: same input →
+    Returns ``{ok, added, signal_vias, skipped_existing, skipped, reference_net,
+    reference_net_id, added_vias, rules, warnings}``; each ``added_vias`` entry
+    names the ``site`` it took (``kind``, ``radius_mm``, ``angle_deg``,
+    ``rank``). Deterministic: same input →
     byte-identical output (no randomness, vias emitted in board order with stable
     UUIDs from :func:`pcb_writer._emit_via`).
     """
@@ -203,21 +208,27 @@ def add_return_path_vias(
     sig_vias = [v for v in vias if v["net_id"] in signal_ids]
     ref_vias = [v for v in vias if v["net_id"] == gid]
 
-    existing2 = existing_ok_mm * existing_ok_mm
+    # #243: the search may legally land a companion as far as 2·radius_mm out,
+    # so a reference via that near already IS the companion a search would
+    # place — counting only ``existing_ok_mm`` made a second run add another.
+    existing_mm = max(existing_ok_mm, 2.0 * radius_mm)
+    existing2 = existing_mm * existing_mm
 
     def _has_nearby_ref(px: float, py: float, extra: list[tuple[float, float]]) -> bool:
-        for rv in ref_vias:
-            rx, ry = rv["at"]
-            if (rx - px) ** 2 + (ry - py) ** 2 <= existing2:
-                return True
-        for rx, ry in extra:
-            if (rx - px) ** 2 + (ry - py) ** 2 <= existing2:
-                return True
-        return False
+        return any((rx - px) ** 2 + (ry - py) ** 2 <= existing2
+                   for rx, ry in [rv["at"] for rv in ref_vias] + extra)
+
+    checker = SiteChecker(pcb_in, reference_net, via_size_mm=via_size_mm,
+                          via_drill_mm=via_drill_mm)
+    if not checker.outline:
+        warnings.append("no closed Edge.Cuts outline — companion sites were not "
+                        "checked against the board edge")
+    sites = candidate_sites(radius_mm)
 
     added_blocks: list[str] = []
     added_vias: list[dict] = []
     added_positions: list[tuple[float, float]] = []
+    skipped: list[dict] = []
     skipped_existing = 0
 
     # Deterministic order: board order (sig_vias preserves parse order). When a
@@ -228,24 +239,30 @@ def add_return_path_vias(
         if _has_nearby_ref(sx, sy, added_positions):
             skipped_existing += 1
             continue
-        # Pick the first offset direction; fixed +x for v1 determinism.
-        dx, dy = _OFFSET_DIRECTIONS[0]
-        gx = round(sx + dx * radius_mm, 4)
-        gy = round(sy + dy * radius_mm, 4)
         sig_layers = sv.get("layers") or []
         layer_pair = (
             (sig_layers[0], sig_layers[-1])
             if len(sig_layers) >= 2 else ("F.Cu", "B.Cu")
         )
+        found = _first_legal_site(checker, sites, sx, sy,
+                                  checker.span(*layer_pair), added_positions)
+        if "skip" in found:
+            skipped.append({"via": [round(sx, 4), round(sy, 4)],
+                            "net": net_table.get(sv["net_id"]), **found["skip"]})
+            continue
+        gx, gy, site = found["at"][0], found["at"][1], found["site"]
         added_blocks.append(
             _emit_via(ref_token, gx, gy, size_mm=via_size_mm,
                       drill_mm=via_drill_mm, layer_pair=layer_pair))
         added_vias.append({
             "at": [gx, gy], "net_id": written_id, "net": reference_net,
             "for_signal_via": [round(sx, 4), round(sy, 4)],
-            "layers": list(layer_pair),
+            "layers": list(layer_pair), "site": site,
         })
         added_positions.append((gx, gy))
+    if skipped:
+        warnings.append(f"{len(skipped)} signal via(s) got no companion: no legal "
+                        "site within 2·radius_mm (see skipped)")
 
     if added_blocks:
         out_text = _insert_before_final_paren(text, added_blocks)
@@ -260,9 +277,34 @@ def add_return_path_vias(
         "added": len(added_blocks),
         "signal_vias": len(sig_vias),
         "skipped_existing": skipped_existing,
+        "skipped": skipped,
         "reference_net": reference_net,
         "reference_net_id": written_id,
         "added_vias": added_vias,
+        "rules": checker.rules.as_dict(),
         "warnings": warnings,
         "path": str(pcb_out),
     }
+
+
+def _first_legal_site(checker: SiteChecker, sites: list[dict], sx: float, sy: float,
+                      span: list[str], placed: list[tuple[float, float]]) -> dict:
+    """``{"at": (x, y), "site": …}`` for the first legal candidate around the
+    signal via at ``(sx, sy)``, else ``{"skip": {reason, candidates_tried,
+    blocked_by}}`` — never an illegal site (#243)."""
+    if not checker.has_pour_in_span(span):
+        return {"skip": {"reason": "no_reference_pour",
+                         "detail": "the reference net pours on fewer than two "
+                                   f"layers of the via span {span[0]}..{span[-1]}",
+                         "candidates_tried": 0, "blocked_by": {}}}
+    reasons = []
+    for site in sites:
+        gx, gy = round(sx + site["dx"], 4), round(sy + site["dy"], 4)
+        why = checker.check(gx, gy, span, placed)
+        if why is None:
+            return {"at": (gx, gy), "site": {
+                "kind": site["kind"], "radius_mm": site["radius_mm"],
+                "angle_deg": site["angle_deg"], "rank": len(reasons)}}
+        reasons.append(why)
+    return {"skip": {"reason": "no_legal_site", "candidates_tried": len(reasons),
+                     "blocked_by": tally(reasons)}}

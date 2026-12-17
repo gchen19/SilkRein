@@ -374,8 +374,10 @@ def _circuit_pad_boxes(circuit: CircuitSpec) -> list[tuple]:
     come from ``catalog_entry(part)`` in the stored frame (SR-3506): the centre
     with ``y`` negated and the angle negated, so ``brot + own`` is the angle
     the emitter writes on either side. A pad with a drill ``(offset …)`` is
-    boxed where its copper is, not at its hole (SR-3531)."""
-    from silkroute.parts.authoring.pcb.pad_offsets import copper_pads
+    boxed where its copper is, not at its hole (SR-3531). A ``custom`` pad is
+    the bounding box of its anchor and primitives, already in footprint axes
+    (#192, :func:`.pad_offsets.copper_pads`): a box, as this rule takes one."""
+    from silkroute.parts.authoring.pcb.pad_offsets import copper_pads, pad_angle
 
     from .footprint_geom import _rect_aabb, _rotate2, catalog_entry
     net_of = {(ref, str(pad)): n.name for n in circuit.nets for (ref, pad) in n.nodes}
@@ -387,10 +389,9 @@ def _circuit_pad_boxes(circuit: CircuitSpec) -> list[tuple]:
         # mirrored (SR-3506), and this box has to be where the emitter puts it.
         cat = catalog_entry(part)
         bx, by, brot = _effective_pose(part)
-        angles = cat.get("pad_angles") or {}
         for num, (px, py), (pw, ph) in copper_pads(cat):
             rx, ry = _rotate2(px, py, brot)
-            own = float(angles.get(str(num)) or angles.get(num) or 0.0)
+            own = pad_angle(cat, num)
             boxes.append((*_rect_aabb(bx + rx, by + ry, pw, ph, brot + own),
                           net_of.get((part.ref, str(num))), f"{part.ref}.{num}"))
     return boxes

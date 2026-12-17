@@ -8,6 +8,8 @@ from typing import Optional
 
 import networkx as nx
 import numpy as np
+import scipy.sparse as sp
+from scipy.sparse.linalg import splu
 
 
 def _canonical_order(nodes) -> list:
@@ -40,7 +42,7 @@ def _edges_in_order(graph: nx.Graph, ordered: list):
 
 def _reduced_laplacian(
     graph: nx.Graph, source: tuple[int, int, str],
-) -> tuple[np.ndarray, dict, list]:
+) -> tuple[sp.csc_matrix, dict, list]:
     """Build the reduced (grounded-source) conductance Laplacian.
 
     Returns ``(L_r, index, nodes)`` where ``nodes`` is every node in the
@@ -50,6 +52,10 @@ def _reduced_laplacian(
     touching the source contribute only to the diagonal (their other endpoint's
     self-conductance), which is what grounds it. Shared by every nodal solve so
     the matrix is assembled exactly once per call.
+
+    ``L_r`` is **sparse** (CSC, #239): a pour mesh is a 5-point stencil, so a
+    row holds ~5 entries and the dense ``N × N`` matrix it replaced was almost
+    all zeros — 3.2 GB at the 20 k nodes a 0.5 mm GND plane needs.
     """
     comp = nx.node_connected_component(graph, source)
     # Row order AND edge-accumulation order must not follow set iteration: the
@@ -58,7 +64,11 @@ def _reduced_laplacian(
     ordered = _canonical_order(comp)
     nodes = [n for n in ordered if n != source]
     index = {n: i for i, n in enumerate(nodes)}
-    lap = np.zeros((len(nodes), len(nodes)))
+    n = len(nodes)
+    diag = np.zeros(n)
+    rows: list[int] = []
+    cols: list[int] = []
+    vals: list[float] = []
     for u, v, data in _edges_in_order(graph, ordered):
         r = data.get("resistance", 0.0)
         if r <= 0:
@@ -67,13 +77,33 @@ def _reduced_laplacian(
         iu = index.get(u)
         iv = index.get(v)
         if iu is not None:
-            lap[iu, iu] += cond
+            diag[iu] += cond
         if iv is not None:
-            lap[iv, iv] += cond
+            diag[iv] += cond
         if iu is not None and iv is not None:
-            lap[iu, iv] -= cond
-            lap[iv, iu] -= cond
+            rows += (iu, iv)
+            cols += (iv, iu)
+            vals += (-cond, -cond)
+    rows += range(n)
+    cols += range(n)
+    vals += diag.tolist()
+    # COO → CSC sums duplicate (parallel-edge) entries in input order, which
+    # is canonical, so the matrix is bit-identical across hash seeds.
+    lap = sp.coo_matrix((vals, (rows, cols)), shape=(n, n)).tocsc()
     return lap, index, nodes
+
+
+def _solve(lap: sp.csc_matrix, rhs: np.ndarray) -> np.ndarray:
+    """Solve ``L_r x = rhs`` (one or many columns) with one sparse LU (#239).
+
+    SuperLU with a COLAMD fill-reducing order factors a 2-D grid Laplacian in
+    roughly ``O(N^1.5)``; every right-hand side then costs one pair of
+    triangular solves. ``L_r`` is SPD, so the factorization never pivots off
+    the diagonal for stability's sake.
+    """
+    if lap.shape[0] == 0:
+        return np.zeros_like(rhs)
+    return splu(lap).solve(np.asarray(rhs, dtype=float))
 
 
 def _effective_resistances(
@@ -90,8 +120,8 @@ def _effective_resistances(
     Solved by grounding the source node and factoring the reduced (positive-
     definite) Laplacian once: with the source removed, ``L_r v = e_t`` gives
     the node potentials for unit current injected at sink ``t`` and drawn from
-    ground, so ``R(source, t) = v[t]``. All sinks share one LU factorization
-    via a multi-RHS solve. For a loop-free (tree) topology this equals the sum
+    ground, so ``R(source, t) = v[t]``. All sinks share one sparse LU
+    factorization via a multi-RHS solve. For a loop-free (tree) topology this equals the sum
     of edge resistances — the shortest-path result — so track-only nets match.
     """
     out: dict[tuple[int, int, str], Optional[float]] = {
@@ -106,7 +136,7 @@ def _effective_resistances(
     rhs = np.zeros((len(nodes), len(reachable)))
     for col, t in enumerate(reachable):
         rhs[index[t], col] = 1.0
-    sol = np.linalg.solve(lap, rhs)
+    sol = _solve(lap, rhs)
     for col, t in enumerate(reachable):
         out[t] = float(sol[index[t], col])
     return out
@@ -154,7 +184,7 @@ def _nodal_analysis(
         rhs[index[n], col] = 1.0
     for n in targets:
         rhs[index[n], -1] += sink_currents[n]
-    sol = np.linalg.solve(lap, rhs)
+    sol = _solve(lap, rhs)
     for col, n in enumerate(uniq):
         out[n] = {
             "self_r_ohm": float(sol[index[n], col]),
@@ -179,7 +209,7 @@ def _node_voltages(
     for n, amps in sink_currents.items():
         if n in index:
             rhs[index[n]] += amps
-    sol = np.linalg.solve(lap, rhs)
+    sol = _solve(lap, rhs)
     for n, i in index.items():
         voltages[n] = float(sol[i])
     return voltages
