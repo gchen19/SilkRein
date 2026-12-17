@@ -123,6 +123,7 @@ from .pdn_analyze import (
     segment_currents,
 )
 from .pdn_graph import (
+    _add_pad_barrels,
     _add_zones_to_graph,
     _build_graph,
     _node_xy,

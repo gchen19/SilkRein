@@ -124,7 +124,8 @@ def _emit_pin_silk_labels(
     blocks: list[str] = []
     # SR-3502: two pads of one number are two labels, so two uuids.
     seeds = _pad_uuid_seeds(f"{part.ref}:pinlabel", [p[0] for p in pads])
-    for (pad_num, (px, py), (pw, ph)), (_n, (sx, sy), _s), seed in zip(
+    # #192: the copper row's size too — a custom pad's is its land's box
+    for (pad_num, (px, py), _size), (_n, (sx, sy), (pw, ph)), seed in zip(
             pads, copper_pads(cat), seeds, strict=True):
         _net_id, net_name = pad_nets.get(pad_num, (0, ""))
         text = part.pin_labels.get(pad_num, net_name)
