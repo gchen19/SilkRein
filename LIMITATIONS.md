@@ -139,8 +139,25 @@ is brittle, and what to revisit.
   `authoring.return_path.add_return_path_vias(pcb_in, pcb_out, signal_nets,
   reference_net="GND", radius_mm=, existing_ok_mm=)` drops a GND companion via
   beside each signal-net via (spanning the same layer pair) when none is within
-  `existing_ok_mm`; it's the fixer the C5 grader points at. ⚠ v1 uses a fixed +x
-  offset (no obstacle/pad dodge). ~~openEMS field validation pending~~ → the
+  `max(existing_ok_mm, 2·radius_mm)`; it's the fixer the C5 grader points at.
+  ~~⚠ v1 uses a fixed +x offset (no obstacle/pad dodge)~~ → since #243 it tries
+  the 4 cardinals, the 4 diagonals, then rings out to `2·radius_mm`, and takes the
+  first site clear of foreign copper, holes (hole-to-hole for every net), the
+  board edge and via-barring rule areas under the board's own `.kicad_pro`
+  netclass / `.kicad_dru` rules, and inside a reference pour on ≥ 2 layers of
+  the via span (`return_path_sites.SiteChecker`). A via with no legal site is
+  reported in `skipped`, never emitted. The old default site (+x at 0.5 mm)
+  overlapped the signal via's own copper — every default stitch was a short.
+  ⚠ Remaining: `.kicad_dru` conditions are not evaluated — every `clearance` /
+  `hole_*` / `edge_clearance` minimum in the file is applied to every pair
+  (conservative: may refuse a legal site, never accepts an illegal one); the
+  pour test reads zone OUTLINES, not fills (a site inside an outline but in a
+  fill void left by island removal or a thermal pattern still counts). Another
+  net's pour IS an obstacle (its stored fill, else its outline): measured on
+  solar_charger, a GND via dropped inside a stale `+BATT` fill is loaded by
+  KiCad 10 on `+BATT` — zero DRC errors, the stitch silently a power via. The
+  same holds for a via touching a foreign track; only via-on-via overlap is
+  reported (`shorting_items`). ~~openEMS field validation pending~~ → the
   return-path *physics* is now openEMS-validated (issue SR-91,
   `design/openems_return_path_2026-07-13.md`): a signal trace crossing a finite
   slot in its reference plane shows **frequency-growing insertion loss** (return-
