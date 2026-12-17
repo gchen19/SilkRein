@@ -499,7 +499,7 @@ def build_project(
     placement: str = "cascade",
     generate_pours: bool | None = None,
     pour_clearance_mm: float = 0.5,
-    pour_thermal: bool = True,
+    pour_thermal: bool | None = None,
     pour_power_planes: bool = False,
     pour_thermal_gap_mm: float = 0.5,
     pour_thermal_bridge_mm: float = 0.5,
@@ -577,7 +577,7 @@ def build_project(
     in the warnings. ``place_board=False`` emits the spec's positions as given.
     With ``place_board`` unset, a part that has its own position is emitted where the spec
     put it, ``pcb_`` fields included. Parts stacked on one point go to the placer.
-    A 2-layer board gets GND poured on B.Cu (#163; result ``ground_pour``);
+    A 2-layer board gets GND poured on B.Cu, pads solid (#163; ``ground_pour``);
     ``board.ground_pour: false`` or ``generate_pours=False`` opts out.
 
     ``fiducials`` (default off) auto-places the assembly fiducials: three asymmetric globals
@@ -886,7 +886,7 @@ def build_project(
       with its ``pour_hatch_*`` companions.
       **Set ``pour_thermal=False`` when the ground net lands on chip passives.**
       Thermal relief needs ≥2 spokes and a 0402/0603 land cannot fit them, so
-      the thermal default is a guaranteed ``starved_thermal`` DRC error there;
+      spokes (the default when a pour is asked for) are a ``starved_thermal`` there;
       solid connection also gives the lower-impedance return you want on a
       ground plane. Thermal spokes are for hand-rework and large thermal pads.
     * ``generate_stitching=True`` — a grid of GND stitching vias at

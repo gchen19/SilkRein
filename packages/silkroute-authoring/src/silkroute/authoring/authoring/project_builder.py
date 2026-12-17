@@ -125,7 +125,7 @@ def build_project(
     center_on_page: bool = True,
     generate_pours: bool | None = None,
     pour_clearance_mm: float = 0.5,
-    pour_thermal: bool = True,
+    pour_thermal: bool | None = None,
     pour_power_planes: bool = False,
     pour_style: "PourStyle | None" = None,
     generate_stitching: bool = False,

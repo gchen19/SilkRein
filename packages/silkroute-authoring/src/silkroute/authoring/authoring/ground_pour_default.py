@@ -31,6 +31,17 @@ narrows it:
   a warning.
 
 A board with no ground net is left alone and says so. Nothing here raises.
+
+How pads join it. ``pour_thermal`` unset, a pour that was ASKED for keeps
+thermal spokes (unchanged), and the default pour connects pads with solid
+copper. B.Cu of a 2-layer board is also a routing layer, so the router's tracks
+cut the fill into fragments. A through-hole ground pad that a track reaches,
+and whose spokes only land on fragments that touch nothing but that pad, is a
+``starved_thermal`` error to KiCad although the pad is connected; the
+cooperative finish then takes its own closing track out again as the cause and
+leaves the pad open (afe4ch: 0 unconnected / 0 errors without the pour, 1 / 1
+with it on spokes, 0 / 0 with it solid). A solid connection has no spoke to
+starve. ``pour_thermal=True`` keeps the spokes on a default pour.
 """
 from __future__ import annotations
 
@@ -121,10 +132,15 @@ def resolve(opts, circuit, iso_topology=None):
 
     A multi-ground default keeps ``generate_pours`` False — the generic pour
     takes every ground net — and is realised by :func:`with_default_pour_spec`.
+    ``opts.pour_thermal`` is a plain bool from here on too: unset, a default
+    pour is solid and every other pour keeps its spokes (module docstring).
     """
     decision = decide(opts.generate_pours, circuit, iso_topology)
     generic = decision.pour and decision.net is None
-    return replace(opts, generate_pours=generic), decision
+    thermal = opts.pour_thermal
+    if thermal is None:
+        thermal = not (decision.source == "default" and decision.pour)
+    return replace(opts, generate_pours=generic, pour_thermal=bool(thermal)), decision
 
 
 def with_default_pour_spec(opts, recipes, decision: GroundPourDecision):
@@ -146,41 +162,55 @@ _NET_NAME_RE = re.compile(r'\(net_name\s+"([^"]*)"\)')
 _LAYERS_RE = re.compile(r'\(layers?\s+([^)]*)\)')
 
 
-def zones_on_board(pcb_path) -> list[tuple[str, str]]:
-    """``(net, layer)`` of every netted copper zone in the written board, in file
-    order. A keep-out (no net name) is not a pour and is not listed. An
-    unreadable board reads as no zones."""
+_CONNECT_RE = re.compile(r"\(connect_pads(?:\s+(yes|no|thru_hole_only))?\s")
+_PAD_CONNECTION = {None: "thermal", "yes": "solid", "no": "none",
+                   "thru_hole_only": "thermal_through_hole_only"}
+
+
+def _zones(pcb_path) -> list[tuple[str, str, str]]:
+    """``(net, layer, pad connection)`` of every netted copper zone in the
+    written board, in file order."""
     try:
         text = Path(pcb_path).read_text()
     except OSError:
         return []
-    found: list[tuple[str, str]] = []
+    found: list[tuple[str, str, str]] = []
     for m in _ZONE_RE.finditer(text):
         window = text[m.start():m.start() + 400]
         name = _NET_NAME_RE.search(window)
         layers = _LAYERS_RE.search(window)
         if not name or not name.group(1) or not layers:
             continue
-        found.extend((name.group(1), layer)
+        connect = _CONNECT_RE.search(window)
+        how = _PAD_CONNECTION[connect.group(1)] if connect else "thermal"
+        found.extend((name.group(1), layer, how)
                      for layer in re.findall(r'"([^"]+)"', layers.group(1)))
     return found
+
+
+def zones_on_board(pcb_path) -> list[tuple[str, str]]:
+    """``(net, layer)`` of every netted copper zone in the written board, in file
+    order. A keep-out (no net name) is not a pour and is not listed. An
+    unreadable board reads as no zones."""
+    return [(net, layer) for net, layer, _how in _zones(pcb_path)]
 
 
 def note_ground_pour(pcb_result: dict, pcb_path, circuit,
                      decision: GroundPourDecision | None) -> None:
     """Attach ``ground_pour`` to the board result, read back from the file that
-    was written: ``added``, the ``net`` and ``layer`` (and ``pours`` when there
-    is more than one), who decided, why, and how to opt out. A default pour
+    was written: ``added``, the ``net``, ``layer`` and ``pad_connection``
+    (``"solid"`` / ``"thermal"``; and ``pours`` when there is more than one),
+    who decided, why, and how to opt out. A default pour
     that left other ground nets to the router adds a warning naming them."""
     if decision is None:
         return
     ground = set(ground_nets_by_pads(circuit))
-    pours = [{"net": net, "layer": layer}
-             for net, layer in zones_on_board(pcb_path) if net in ground]
+    pours = [{"net": net, "layer": layer, "pad_connection": how}
+             for net, layer, how in _zones(pcb_path) if net in ground]
     block: dict = {"added": bool(pours), "source": decision.source,
                    "reason": decision.reason}
     if pours:
-        block["net"], block["layer"] = pours[0]["net"], pours[0]["layer"]
+        block.update(pours[0])
         if len(pours) > 1:
             block["pours"] = pours
     elif decision.pour:
