@@ -231,7 +231,8 @@ def read_board_pad_nets(pcb_text: str) -> dict[tuple[str, str], frozenset]:
 
 
 def sync_board_to_schematic(sch_path: Path | str, pcb_path: Path | str, *,
-                            follow_auto_names: bool = False) -> dict:
+                            follow_auto_names: bool = False,
+                            follow_sheet_names: bool = False) -> dict:
     """Mirror the schematic's symbol fields onto the board's footprints and give each
     netless pad of a one-pin schematic net that net's name.
 
@@ -249,7 +250,11 @@ def sync_board_to_schematic(sch_path: Path | str, pcb_path: Path | str, *,
     auto-name takes the auto-name the schematic gives it (``auto_net_follow`` has the
     rule), in the board and in any ``.kicad_pro`` / ``.kicad_dru`` rule that quotes it.
     The result then carries ``auto_names_followed`` — ``[{spec_net, board_net,
-    schematic_net, pads}]`` — when any net was, and ``net_names`` is of the board after."""
+    schematic_net, pads}]`` — when any net was, and ``net_names`` is of the board after.
+
+    ``follow_sheet_names`` (#159, ``single_sheet_global_labels="follow"``): a board net
+    the schematic draws with plain labels or as bare wire takes the name KiCad gives it
+    there (``sheet_name_follow`` has the rule). Same list, each such entry with ``why``."""
     sch_path, pcb_path = Path(sch_path), Path(pcb_path)
     if not sch_path.exists():
         return {"synced": False, "reason": "no schematic beside the board"}
@@ -260,10 +265,14 @@ def sync_board_to_schematic(sch_path: Path | str, pcb_path: Path | str, *,
     old = pcb_path.read_text()
     new, report = sync_board_text(old, identity)
     pin_nets, followed = identity["pin_nets"], []
+    from . import auto_net_follow
     if follow_auto_names:
-        from . import auto_net_follow
         new, followed = auto_net_follow.follow_auto_named_nets(new, pin_nets)
-        pin_nets = auto_net_follow.as_followed(pin_nets, followed)
+    if follow_sheet_names:
+        from . import sheet_name_follow
+        new, more = sheet_name_follow.follow_sheet_named_nets(new, pin_nets)
+        followed = sorted(followed + more, key=lambda f: f["spec_net"])
+    pin_nets = auto_net_follow.as_followed(pin_nets, followed)
     if new is not old:
         pcb_path.write_text(new)
     if followed:

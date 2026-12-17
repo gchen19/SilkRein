@@ -50,6 +50,7 @@ ran.
 """
 from __future__ import annotations
 
+import os
 from dataclasses import replace
 
 #: A/B switch. ``False``: the selector never searches (a recorded seed still applies).
@@ -74,6 +75,19 @@ _NEAR_MM = 12.7
 _DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 #: The value recorded when the search ran and kept nothing.
 NONE_KEPT = "0"
+#: #93: ON by default. A search whose first round starts from the same seed
+#: and the same targeted nets as an earlier search of the same spec in this
+#: process takes that search's first-round "no net comes off labels" verdicts
+#: instead of building those seeds again (each still counts against the trial
+#: budget). In practice that is ``after_rescue``'s second search, run after the
+#: legibility ladder added levers. The trial builds differ in those levers, so
+#: this can change what is kept; the corpus A/B on #93 changed no sheet and saved
+#: 281 passes (connector_constrained #1: 693 -> 439). A selection change under
+#: SR-1817. ``SILKROUTE_93_SKIP_PRIOR=0`` restores the old search.
+SKIP_PRIOR_REFUSED = os.environ.get("SILKROUTE_93_SKIP_PRIOR", "1") != "0"
+#: ``(spec key, start seed, targeted nets)`` -> seeds a first round refused
+#: with "no net comes off labels" (filled only while the skip is on).
+_FIRST_ROUND_REFUSED: dict = {}
 #: SR-3496 A/B switch. ``True``: a step may not give up the rail wire of a part
 #: it does not move for a glyph (:func:`splits_a_bystander_rail`). ``False``:
 #: the behaviour before.
@@ -504,10 +518,13 @@ def _labels(res) -> frozenset:
     return _joined((None, res))
 
 
-def _next_shift(ctx, plain, cur_combo, cur_res, seed, base_area, seen, stop, spent):
+def _next_shift(ctx, plain, cur_combo, cur_res, seed, base_area, seen, stop, spent,
+                prior=frozenset(), refused=None):
     """The first candidate shift that passes, as ``(combo, shipped res, seed)``,
     or ``None``. The cheapest move first, and within a kind of move each
-    converted net in turn, so no net's candidates starve another's."""
+    converted net in turn, so no net's candidates starve another's. A seed in
+    ``prior`` is refused unbuilt; ``refused`` collects the seeds no net comes
+    off labels for (#93, :data:`SKIP_PRIOR_REFUSED`)."""
     targets = converted_nets((None, cur_res))
     per_net: dict = {}
     # One lane, then a seat at the pin, then two lanes, then three.
@@ -528,10 +545,16 @@ def _next_shift(ctx, plain, cur_combo, cur_res, seed, base_area, seen, stop, spe
                 spent[0] += 1
                 per_net[net] = per_net.get(net, 0) + 1
                 combo = {**plain, "open_lanes": key}
+                if key in prior:
+                    _note(net, cand, "no net comes off labels (earlier search)")
+                    refused.add(key)
+                    continue
                 res = shipped(ctx.spec, combo)
                 if res is None:
                     _note(net, cand, "no build")
                     continue
+                if refused is not None and _labels(res) >= _labels(cur_res):
+                    refused.add(key)
                 if not _labels(res) < _labels(cur_res):
                     _note(net, cand, "no net comes off labels" if _labels(res) >= _labels(cur_res)
                           else "puts another net on labels")
@@ -561,8 +584,15 @@ def search(spec, circuit, combo: dict, stop=lambda: False) -> dict:
     base_area = ink_area(cur_res)
     cur_combo, seed, seen, spent = combo, decode(combo.get("open_lanes")), set(), [0]
     targets = set(converted_nets((None, cur_res)))
+    prior_key = _prior_key(spec, seed, cur_res) if SKIP_PRIOR_REFUSED else None
+    refused: set | None = set() if prior_key is not None else None
+    prior = frozenset(_FIRST_ROUND_REFUSED.get(prior_key, ()))
     while True:
-        got = _next_shift(ctx, plain, cur_combo, cur_res, seed, base_area, seen, stop, spent)
+        got = _next_shift(ctx, plain, cur_combo, cur_res, seed, base_area, seen, stop, spent,
+                          prior, refused)
+        if refused is not None:                 # #93: the first round only
+            _FIRST_ROUND_REFUSED.setdefault(prior_key, set()).update(refused)
+            prior, refused = frozenset(), None
         if got is None:
             break
         cur_combo, cur_res, seed = got
@@ -574,6 +604,15 @@ def search(spec, circuit, combo: dict, stop=lambda: False) -> dict:
     out = pin_pose.search(ctx, out, base_area, stop)
     _remember_targets(spec, out, targets)
     return out
+
+
+def _prior_key(spec, seed: dict, cur_res):
+    """The key of :data:`_FIRST_ROUND_REFUSED` for a search starting at
+    ``seed`` on ``cur_res``, or ``None`` when the spec has no key."""
+    from .selection import _spec_key
+    key = _spec_key(spec)
+    nets = frozenset(n for n in converted_nets((None, cur_res)) if n in _labels(cur_res))
+    return None if key is None else (key, encode(seed), nets)
 
 
 def rescue(ctx, chosen, *, build, stop, built=None):

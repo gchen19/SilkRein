@@ -13,6 +13,35 @@ from typing import Optional
 
 from .cli import KiCadCli
 
+#: The stem suffix ``autoroute`` gives a board it writes beside its input
+#: (``default_routed_path``: ``<stem>.routed.kicad_pcb``).
+ROUTED_STEM_SUFFIX = ".routed"
+
+
+def schematic_candidates(path: Path | str) -> list[Path]:
+    """Where the root schematic of a board / project path may be, best first.
+
+    The same-stem ``.kicad_sch`` beside it, then — for a routed copy, whose
+    project and rules ``autoroute`` ships but whose schematic it does not (#161)
+    — the schematic of the board it was routed from: the same directory, the
+    stem with each trailing ``.routed`` removed (``a.routed.kicad_pcb`` →
+    ``a.kicad_sch``). Routing changes copper, never the netlist, so that
+    schematic describes the routed board exactly.
+    """
+    p = Path(path)
+    stem = p.stem
+    out = [p.with_name(f"{stem}.kicad_sch")]
+    while stem.endswith(ROUTED_STEM_SUFFIX) and len(stem) > len(ROUTED_STEM_SUFFIX):
+        stem = stem[: -len(ROUTED_STEM_SUFFIX)]
+        out.append(p.with_name(f"{stem}.kicad_sch"))
+    return out
+
+
+def origin_schematic(path: Path | str) -> Path | None:
+    """The root schematic for a ``.kicad_pcb`` / ``.kicad_pro`` / ``.kicad_sch``
+    path — the first of :func:`schematic_candidates` that exists — or ``None``."""
+    return next((c for c in schematic_candidates(path) if c.is_file()), None)
+
 
 def describe_project(
     project_path: Path | str,
@@ -23,7 +52,9 @@ def describe_project(
     project = Path(project_path)
 
     if project.suffix == ".kicad_pro":
-        root_sch = project.with_suffix(".kicad_sch")
+        # #161: a routed board's project (``<stem>.routed.kicad_pro``) has no
+        # schematic of its own name; its schematic is the one it was routed from.
+        root_sch = origin_schematic(project) or project.with_suffix(".kicad_sch")
     elif project.suffix == ".kicad_sch":
         root_sch = project
     else:
@@ -31,7 +62,9 @@ def describe_project(
             f"Expected .kicad_pro or .kicad_sch path, got {project.suffix}"
         )
     if not root_sch.exists():
-        raise FileNotFoundError(f"Root schematic not found: {root_sch}")
+        tried = [c.name for c in schematic_candidates(project)]
+        also = f" (also tried {tried[1:]})" if len(tried) > 1 else ""
+        raise FileNotFoundError(f"Root schematic not found: {root_sch}{also}")
 
     with tempfile.TemporaryDirectory() as td:
         netlist_path = Path(td) / "netlist.xml"

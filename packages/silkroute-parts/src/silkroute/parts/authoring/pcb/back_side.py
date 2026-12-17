@@ -94,8 +94,9 @@ def _stamp(entry: dict) -> tuple:
 
 def back_entry(entry: dict) -> dict:
     """``entry`` with its geometry as the board file stores it for a back-side
-    part: pad centres, pad drill offsets and drawn boxes with ``y`` negated,
-    off-axis pad angles negated. Pad sizes are unchanged (a 90° pad is still a 90° pad).
+    part: pad centres, pad drill offsets, custom-pad primitives and drawn boxes
+    with ``y`` negated, off-axis pad angles negated. Pad sizes are unchanged
+    (a 90° pad is still a 90° pad).
 
     Cached per entry object and rebuilt when a value is replaced, so a
     re-registered footprint (SR-3056) is never served stale.
@@ -121,6 +122,10 @@ def back_entry(entry: dict) -> dict:
             num: [(*mirror_point((x, y)), w, h, *mirror_point((dx, dy)))
                   for (x, y, w, h, dx, dy) in rows]
             for num, rows in entry["pad_shape_offsets"].items()}
+    if entry.get("pad_primitives"):
+        # #183: a custom pad's shape is pad-local; KiCad's flip mirrors it too.
+        from silkroute.parts.authoring.pcb.custom_pad import flip_rows
+        out["pad_primitives"] = flip_rows(entry["pad_primitives"])
     _BACK_CACHE[id(entry)] = (entry, stamp, out)
     return out
 

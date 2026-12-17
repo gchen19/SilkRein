@@ -23,6 +23,7 @@ from silkroute.server.mcp_app import (
     mcp,
     queries,
 )
+from silkroute.server.result_detail import summarize_stackup
 
 
 def _nets_not_readable(exc: Exception, pcb: str) -> dict:
@@ -86,16 +87,16 @@ def recommend_stackup(
     board_size_mm: list[float] | None = None,
     allowed_temp_rise_c: float = 10.0,
     checks: bool = True,
+    max_rows: int = 0,
 ) -> dict:
     """Which of the fab's published stackups suit this spec, ranked, with reasons (SR-3112).
 
     Read-only. Holds every stackup the fab of ``fab_profile`` (default: the
-    ``spec``'s) publishes against what the ``spec`` asks. Returns
-    ``candidates`` in rank order; ``ranking_rule`` states the order. Per candidate: ``name``,
+    ``spec``'s) publishes against what the ``spec`` asks. Returns ranked
+    ``candidates``; ``ranking_rule`` states the order. Per candidate: ``name``,
     ``fab_profile``, ``layers``, ``fab_default`` (false = select it when
-    ordering), ``layer_roles``, ``satisfies`` / ``does_not_satisfy`` (a
-    sentence per check), ``cost_delta`` and ``spec_patch`` (the ``board`` keys
-    that select it).
+    ordering), ``layer_roles``, ``satisfies`` / ``does_not_satisfy``,
+    ``cost_delta`` and ``spec_patch`` (``board`` keys selecting it).
 
     ``checks`` (per candidate, each ``status`` + ``detail``):
 
@@ -115,11 +116,11 @@ def recommend_stackup(
     * ``antenna_substrate`` - a footprint's reference substrate against
       the candidate's.
 
-    ``derived``: what was read from the spec; ``not_derived``: each input
-    it lacks. The cost delta needs
-    ``board.size_mm`` or ``board_size_mm=[w, h]``; ``quantity`` is the volume.
-    ``checks=False`` drops the per-check blocks. ``ok: False`` + ``reason``
-    for an unknown profile or one whose fab publishes no stackup.
+    ``derived``: read from the spec; ``not_derived``: each input it lacks. The
+    cost delta needs ``board.size_mm`` or ``board_size_mm=[w, h]``; ``quantity``
+    is the volume. ``checks=False`` drops the per-check blocks; ``max_rows=N``
+    keeps N candidates, the rest as ``also_ranked`` rows. ``ok: False`` +
+    ``reason``: unknown profile, or a fab that publishes none.
     """
     from silkroute.authoring.authoring.stackup_recommend import recommend_stackup as _recommend
     res = _recommend(spec, fab_profile, quantity=quantity, board_size_mm=board_size_mm,
@@ -127,7 +128,7 @@ def recommend_stackup(
     if not checks:
         for cand in res.get("candidates", ()):
             cand.pop("checks", None)
-    return res
+    return summarize_stackup(res, max_rows)
 
 
 @mcp.tool()
@@ -214,6 +215,8 @@ def plan_test_points(
 
     The inserted pads carry their net but no copper to it — that is what a
     pre-route test point is; re-run the autorouter so the ratsnest stubs close.
+    With ``out_pcb``, ``board_load`` is KiCad's load of the written board; a
+    refused one is ``ok: False`` (#107).
     """
     try:
         if out_pcb is None:
@@ -483,7 +486,7 @@ def panelize_board(pcb: str, out_pcb: str, panel: dict,
     ``board_load`` is KiCad's answer to loading the panel that was written; a
     panel KiCad refuses is ``ok: False`` with a ``reason`` (SR-3518).
     """
-    from silkroute.authoring.authoring.board_load_check import with_board_load
+    from silkroute.core.board_load_check import with_board_load
     from silkroute.fab.authoring.panelize import panelize as _panelize
     try:
         return with_board_load(_panelize(pcb, out_pcb, panel, fab_profile=fab_profile), out_pcb)

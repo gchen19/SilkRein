@@ -195,7 +195,6 @@ def _foreign_runs(sc) -> list[tuple[str, str]]:
 @pytest.mark.parametrize("fx, want", [
     ("bq25622", [("SOFT", "VPULL")]),
     ("tps59124", [("SOFT", "TRIP2")]),
-    ("lt8640", [("SOFT", "VIN")]),      # SR-2857: the glyph left the label, the stub stays
 ])
 def test_golden_canaries(tmp_path, fx, want):
     from kicad_mcp.schematic_inspect import EYEBALL_SCORE_KWARGS
@@ -212,13 +211,14 @@ def test_lt8640_vin_keeps_one_finding(tmp_path, monkeypatch):
 
     The golden no longer draws it (SR-2857 took the glyph off the label), so the
     sheet is built with that hold's kinds emptied — the sheet main shipped."""
-    import json
-
     from kicad_mcp.authoring.sch_gd.glue import _run_once
     from kicad_mcp.authoring.sch_gd.layer1_geometry import power_glyph_refine as pgr
     monkeypatch.setattr(pgr, "_SHIP_KINDS", ())
     spec = gh.load_spec("lt8640")
-    combo = json.loads(gh._combo_path("lt8640").read_text())["combo"]
+    # #129: pinned to the pick that drew the glyph's stub through VIN; the
+    # recorded combo moved and its sheet no longer does.
+    combo = {"decap_anchor": True, "lane_arbiter": True, "pin_anchor": True,
+             "port_labels": True}
     sch = tmp_path / "lt8640.kicad_sch"
     sch.write_text(gh.shipped_text(spec, _run_once(spec, **combo), combo))
     sc = score_schematic(sch)

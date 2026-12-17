@@ -207,6 +207,8 @@ def run_cavity_point(
     region_mm: Optional[tuple] = None,
     sim_dir: Optional[str] = None,
     verbose: int = 0,
+    z_air_above_mm: float | None = None,
+    z_air_below_mm: float | None = None,
 ) -> dict:
     """One bare-plane-pair FDTD run → ``|Z_in(f)|`` cavity peaks.
 
@@ -228,6 +230,11 @@ def run_cavity_point(
     ``2·res/3 ≈ r_barrel + r_pad``, leaving a µm sliver cell that collapses the
     CFL timestep ~50× and truncates the excitation pulse (the via-fence study's
     hard-won lesson — λ/50 hits it exactly for a 0.6/0.3 via; λ/55 clears it).
+
+    ``z_air_above_mm`` / ``z_air_below_mm`` pass to ``simulate_ports``; ``None``
+    takes its default box (at least 6 mm each side since #103). A closed
+    resonator read for its peaks may want a smaller box: the taller MUR air box
+    adds spurious in-band peaks of its own (#103).
     """
     from .run import simulate_ports
 
@@ -240,6 +247,7 @@ def run_cavity_point(
         boundary="MUR", nr_timesteps=nr_timesteps, end_criteria=end_criteria,
         mesh_override=mesh_override, lambda_frac=lambda_frac,
         region_mm=region_mm, sim_dir=sim_dir, verbose=verbose,
+        z_air_above_mm=z_air_above_mm, z_air_below_mm=z_air_below_mm,
         # SR-3499 refuses a run that ends at its peak energy, but a bare plane pair
         # is a resonator: its modes ring, and the peaks are read off |Z_in(f)|,
         # not off a decayed response. The engine health (and its "rising"

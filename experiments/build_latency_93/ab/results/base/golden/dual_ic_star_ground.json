@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "align_decaps": true
+ },
+ "cpu_s": 8.24,
+ "fixture": "dual_ic_star_ground",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 67.8212890625,
+ "passes": 10,
+ "sha": "907886ab64dad5ce64b473575aa0fcee5da79facf819f112bb9732ed4ce1da06",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 10.65
+}

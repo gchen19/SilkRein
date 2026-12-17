@@ -1,0 +1,22 @@
+{
+  "parts": [
+    {"ref": "J1", "value": "IN", "symbol": "Connector_Generic:Conn_01x03",
+     "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical", "sheet": "driver"},
+    {"ref": "U1", "value": "74LVC1G04", "symbol": "74xGxx:74LVC1G04",
+     "footprint": "Package_TO_SOT_SMD:SOT-23-5", "sheet": "driver"},
+    {"ref": "U2", "value": "74LVC1G04", "symbol": "74xGxx:74LVC1G04",
+     "footprint": "Package_TO_SOT_SMD:SOT-23-5", "sheet": "fanout"},
+    {"ref": "U3", "value": "74LVC1G04", "symbol": "74xGxx:74LVC1G04",
+     "footprint": "Package_TO_SOT_SMD:SOT-23-5", "sheet": "fanout"},
+    {"ref": "J2", "value": "OUT", "symbol": "Connector_Generic:Conn_01x04",
+     "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical", "sheet": "fanout"}
+  ],
+  "nets": [
+    {"name": "+3V3", "nodes": [["J1", "1"], ["U1", "5"], ["U2", "5"], ["U3", "5"], ["J2", "1"]]},
+    {"name": "GND", "nodes": [["J1", "3"], ["U1", "3"], ["U2", "3"], ["U3", "3"], ["J2", "4"]]},
+    {"name": "DIN", "nodes": [["J1", "2"], ["U1", "2"]]},
+    {"name": "CLK", "nodes": [["U1", "4"], ["U2", "2"], ["U3", "2"]], "net_style": "hierarchical"},
+    {"name": "OUT_A", "nodes": [["U2", "4"], ["J2", "2"]]},
+    {"name": "OUT_B", "nodes": [["U3", "4"], ["J2", "3"]]}
+  ]
+}

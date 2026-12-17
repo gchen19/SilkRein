@@ -1,0 +1,331 @@
+{
+ "issue": 157,
+ "project": "jetson-agx-thor-baseboard",
+ "root": "jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "Copyright (c) 2025-2026 Antmicro",
+ "licence": "Apache-2.0 (demo LICENSE)",
+ "redistributable": true,
+ "split": "test",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "jetson-agx-thor-baseboard.kicad_sch",
+   "parts": 7,
+   "file_sha256": "bd943f5c309046e09a1c99e443e1ce23a0c922291371ca60839412694351340b"
+  },
+  {
+   "path": "/SoM_IO/",
+   "depth": 1,
+   "file": "som_io.kicad_sch",
+   "parts": 40,
+   "file_sha256": "d48a025c9e213a7ff601731ce0e96526b454ef9161dbfc07f66ba65cee0d7559"
+  },
+  {
+   "path": "/SoM_IO2/",
+   "depth": 1,
+   "file": "som_io2.kicad_sch",
+   "parts": 74,
+   "file_sha256": "3df968fe0dc304073b1b9425256e2c4967c930ac0956242ae5a4a01f85c09e16"
+  },
+  {
+   "path": "/SoM_Power/",
+   "depth": 1,
+   "file": "som_power.kicad_sch",
+   "parts": 115,
+   "file_sha256": "adbc3997093bc617abfe23e03d06f8085ce9662636f039a42e808513a46a33d3"
+  },
+  {
+   "path": "/Power/",
+   "depth": 1,
+   "file": "power.kicad_sch",
+   "parts": 76,
+   "file_sha256": "ef8f96b6faffbbae1407e8f05056aa8f98b061b2d0a15ec1e1698bc189d5f600"
+  },
+  {
+   "path": "/USB Hub/",
+   "depth": 1,
+   "file": "usb_hub.kicad_sch",
+   "parts": 131,
+   "file_sha256": "309f447586550989959917e18ffae8207a36be8505f648f404190881359d865e"
+  },
+  {
+   "path": "/Recovery USB/",
+   "depth": 1,
+   "file": "recovery_usb.kicad_sch",
+   "parts": 49,
+   "file_sha256": "4e280e053b1d8ba0ee2a3191248a9bd7c46d9bf2f5d737361a23402954c98b27"
+  },
+  {
+   "path": "/USB DP Alt mode/",
+   "depth": 1,
+   "file": "usb_dp.kicad_sch",
+   "parts": 65,
+   "file_sha256": "dedbbbe2842256c3b84153e7ae147beeb6b5741bc412b377cac96addbd8a7ce8"
+  },
+  {
+   "path": "/USB Debug, PD/",
+   "depth": 1,
+   "file": "usb_debug_pd.kicad_sch",
+   "parts": 95,
+   "file_sha256": "60d94bc61e32de2c8b0dbd759ba8cf21c9db24d1063e7b8fee61076d2a3cf3fc"
+  },
+  {
+   "path": "/CSI/",
+   "depth": 1,
+   "file": "csi.kicad_sch",
+   "parts": 73,
+   "file_sha256": "88c30801ce6ca909f356bad9d56ea9fdc4e28b8a0de64caf4d066fc6491244e5"
+  },
+  {
+   "path": "/SFP/",
+   "depth": 1,
+   "file": "sfp.kicad_sch",
+   "parts": 35,
+   "file_sha256": "8a6998aad647a2ae2e67fa2bffd62347a71683c3df41f731f5e68dee857d5323"
+  },
+  {
+   "path": "/M.2/",
+   "depth": 1,
+   "file": "m2.kicad_sch",
+   "parts": 53,
+   "file_sha256": "14e3b338feb6bac2bdf958c406ee6de7ed3e4629ded0d968b6eed6cab05a6d1a"
+  },
+  {
+   "path": "/Peripherals/",
+   "depth": 1,
+   "file": "peripherals.kicad_sch",
+   "parts": 74,
+   "file_sha256": "ebd17d39c52477297d055c74779497dab11ae6e51458b10030f4deb61794136f"
+  },
+  {
+   "path": "/Expansion connector/",
+   "depth": 1,
+   "file": "expansion_connector.kicad_sch",
+   "parts": 38,
+   "file_sha256": "127c4cf2fe5f48ee5d2db4c1ad94fbe2f55f30aa9a53ab4b12704fb205e6b6bc"
+  },
+  {
+   "path": "/DCDC/",
+   "depth": 1,
+   "file": "dcdc.kicad_sch",
+   "parts": 198,
+   "file_sha256": "fee1d255a97df42a699818deece36980f6d8bb2f0f1bf48fe799e6652d92067f"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": false,
+    "kicad": 1123,
+    "spec": 1123,
+    "missing_in_spec": 0,
+    "missing_sample": [],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 3,
+    "duplicate_sample": [
+     "J1",
+     "J18",
+     "U30"
+    ]
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 851,
+    "spec": 746,
+    "identical": 475,
+    "spec_shorts": 156,
+    "shorts_sample": [
+     {
+      "spec_net": "+3V3",
+      "n_kicad_nets": 3,
+      "kicad_nets": [
+       "+3V3",
+       "/USB DP Alt mode/USBC1_VBUS",
+       "/USB Debug, PD/USBC0_VBUS"
+      ]
+     },
+     {
+      "spec_net": "+3V3_AON",
+      "n_kicad_nets": 6,
+      "kicad_nets": [
+       "+3V3_AON",
+       "/CSI/CAM1.CSI0_D0+",
+       "/Expansion connector/GPIO.USER_LED0",
+       "/Expansion connector/SPI1.SCK",
+       "/SoM_IO2/JTAG_TCK",
+       "/SoM_IO2/USBSS1.RX+"
+      ]
+     },
+     {
+      "spec_net": "+5V_SOM",
+      "n_kicad_nets": 8,
+      "kicad_nets": [
+       "+5V_SOM",
+       "/CSI/CAM1.CSI0_CLK-",
+       "/Expansion connector/FMC_PG_C2M",
+       "/Expansion connector/SPI1.~{CS1}",
+       "/Recovery USB/USB0.D-",
+       "/Recovery USB/USBSS0.RX-"
+      ]
+     },
+     {
+      "spec_net": "GND",
+      "n_kicad_nets": 53,
+      "kicad_nets": [
+       "/CSI/CAM1.CSI1_D1+",
+       "/Expansion connector/+12V_FMC",
+       "/Expansion connector/+3V3_FMC",
+       "/Expansion connector/+V_{ADJ}",
+       "/Expansion connector/ADDR0",
+       "/Expansion connector/DP1.AUX+"
+      ]
+     },
+     {
+      "spec_net": "CAM0.CSI2_CLK+",
+      "n_kicad_nets": 3,
+      "kicad_nets": [
+       "/CSI/CAM0.CSI2_CLK+",
+       "/Expansion connector/FMC_PRSNT_M2C_L",
+       "/Expansion connector/SPI3.MISO"
+      ]
+     },
+     {
+      "spec_net": "CAM0.CSI2_CLK-",
+      "n_kicad_nets": 3,
+      "kicad_nets": [
+       "/CSI/CAM0.CSI2_CLK-",
+       "/Expansion connector/SPI3.MOSI",
+       "/SoM_IO/~{USBC2_INT}_1V8"
+      ]
+     }
+    ],
+    "spec_opens": 332,
+    "opens_sample": [
+     {
+      "kicad_net": "+1V8",
+      "n_spec_nets": 15,
+      "pins": [
+       "C1.2",
+       "C155.2",
+       "C162.2",
+       "C163.2",
+       "C202.2",
+       "C216.2"
+      ]
+     },
+     {
+      "kicad_net": "+3V3",
+      "n_spec_nets": 13,
+      "pins": [
+       "C10.2",
+       "C11.2",
+       "C117.1",
+       "C118.2",
+       "C119.1",
+       "C124.2"
+      ]
+     },
+     {
+      "kicad_net": "+3V3_AON",
+      "n_spec_nets": 4,
+      "pins": [
+       "C197.2",
+       "C209.2",
+       "C217.2",
+       "C225.2",
+       "C272.2",
+       "C304.2"
+      ]
+     },
+     {
+      "kicad_net": "+5V",
+      "n_spec_nets": 3,
+      "pins": [
+       "C104.1",
+       "C114.1",
+       "C137.1",
+       "C139.1",
+       "C147.2",
+       "C148.1"
+      ]
+     },
+     {
+      "kicad_net": "+5V_AON",
+      "n_spec_nets": 2,
+      "pins": [
+       "C223.2",
+       "C62.2",
+       "D53.1",
+       "D62.1",
+       "Q9.1",
+       "Q9.2"
+      ]
+     },
+     {
+      "kicad_net": "/CSI/CAM0.CSI2_CLK+",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.B43",
+       "J11.11"
+      ]
+     }
+    ],
+    "pins_missing": 34,
+    "pins_missing_sample": [
+     "J18.A02",
+     "J18.A03",
+     "J18.A06",
+     "J18.A07",
+     "J18.G02",
+     "J18.G03"
+    ],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 1101
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 1123,
+   "spec": 1123,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 851,
+   "spec": 851,
+   "identical": 851,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [],
+ "board_build": {
+  "accepted": false,
+  "seconds": 12.5,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'antmicro-footprints:Spacer_Drill3.7mm_H6.5mm_9774065151R'. Tried: <dir>/Spacer_Drill3.7mm_H6.5mm_9774065151R.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to t"
+ },
+ "spec_sha256": "47c1a287dd1d4ce5d9ee0fba7e807351808a27a73fd9576c10206c2c78cd3ccb"
+}

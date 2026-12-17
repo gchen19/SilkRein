@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 2.87,
+ "fixture": "vdda_bead_filter",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 34.87158203125,
+ "passes": 8,
+ "sha": "4561849132687c76ac07c3f70b63a1a6cbc05e88e74d270dddb74ba17b694cfe",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 3.03
+}

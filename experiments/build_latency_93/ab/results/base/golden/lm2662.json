@@ -1,0 +1,130 @@
+{
+ "combo": {
+  "comb_planner": true,
+  "open_lanes": "0",
+  "port_labels": true
+ },
+ "cpu_s": 72.25,
+ "fixture": "lm2662",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 78.8994140625,
+ "passes": 58,
+ "sha": "00ae578551724d687070bfd3d4857c06c5695c2a224643c6af3e18ceaf2c93c2",
+ "trace": [
+  {
+   "net": "N_CAPM",
+   "outcome": "no net comes off labels",
+   "seed": "C1:2.54,0"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "no net comes off labels",
+   "seed": "C1:-2.54,0"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "no net comes off labels",
+   "seed": "C1:0,2.54"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "no net comes off labels",
+   "seed": "C1:0,-2.54"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "wire-on family rises",
+   "seed": "C1:-59.69,-3.81"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "C1:-59.69,-6.35"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "draws a wire through a part's lead",
+   "seed": "C1:-59.69,-1.27"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "wire-on family rises",
+   "seed": "C1:-64.77,-3.81"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "no net comes off labels",
+   "seed": "C1:-64.77,-6.35"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "draws a wire crossing",
+   "seed": "C1:-64.77,-1.27"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "wire-on family rises",
+   "seed": "C1:-69.85,-6.35"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "wire-on family rises",
+   "seed": "C1:-69.85,-1.27"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "draws a wire crossing",
+   "seed": "C1:-74.93,-6.35"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "no net comes off labels",
+   "seed": "C1:-74.93,-1.27"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "no net comes off labels",
+   "seed": "C1:5.08,0"
+  },
+  {
+   "net": "N_CAPM",
+   "outcome": "no net comes off labels",
+   "seed": "C1:-5.08,0"
+  },
+  {
+   "net": "VIN",
+   "outcome": "no net comes off labels",
+   "seed": "C1:0,5.08"
+  },
+  {
+   "net": "VIN",
+   "outcome": "no net comes off labels",
+   "seed": "C1:0,-5.08"
+  },
+  {
+   "net": "VIN",
+   "outcome": "no net comes off labels",
+   "seed": "C1:7.62,0"
+  },
+  {
+   "net": "VIN",
+   "outcome": "no net comes off labels",
+   "seed": "C1:-7.62,0"
+  },
+  {
+   "net": "VIN",
+   "outcome": "no net comes off labels",
+   "seed": "C1:0,7.62"
+  },
+  {
+   "net": "VIN",
+   "outcome": "no net comes off labels",
+   "seed": "C1:0,-7.62"
+  }
+ ],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 97.61
+}

@@ -1,0 +1,101 @@
+{
+ "combo": {
+  "connection_aware_orient": true,
+  "derake_body_ride": true,
+  "open_lanes": "0",
+  "port_labels": true
+ },
+ "cpu_s": 321.65,
+ "fixture": "max38641",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 19.26123046875,
+ "passes": 208,
+ "sha": "2decf0631c9a7e1677db115fd529884fbd81248f8f89ef6cd12c0884f52c24f5",
+ "trace": [
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R2:2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-2.54,0"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R2:0,2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R2:0,-2.54"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-33.02,26.67"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-33.02,24.13"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-33.02,29.21"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-38.1,26.67"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-38.1,24.13"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-38.1,29.21"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-43.18,26.67"
+  },
+  {
+   "net": "EN",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-43.18,24.13"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-43.18,29.21"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-48.26,26.67"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-48.26,24.13"
+  },
+  {
+   "net": "EN",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-48.26,29.21"
+  }
+ ],
+ "variant": {
+  "skip_prior": true
+ },
+ "wall_s": 322.35
+}

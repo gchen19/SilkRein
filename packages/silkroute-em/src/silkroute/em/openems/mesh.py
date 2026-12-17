@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .absorber import min_xy_air_mm
 from .mesh_edges import (
     FLOOR_MIN_CELL_FRACTION,
     edges_off_line_report,
@@ -22,6 +23,22 @@ from .mesh_edges import (
 #: Conservative default cell-count budget. A desktop CPU handles a few M cells
 #: in a few minutes; beyond ~10 M an FDTD run gets impractically slow.
 DEFAULT_MAX_CELLS: int = 10_000_000
+
+#: The least z air :func:`build_general_mesh` puts above and below the board
+#: when the caller names none (#103). It was ``max(10 x dielectric, 2 mm)``
+#: above and ``max(2 x dielectric, 0.5 mm)`` below: on a 0.2 mm laminate a
+#: ``PML_8`` absorber then reached through the ground plane, the laminate and
+#: the trace, and the stub-notch fixture's notch read -0.4 % there against
+#: -6.8 % in 6 mm of air, where the run decayed (6, 12 and 20 mm read the
+#: same notch to 0.5 MHz). The thicker-laminate terms still win where larger.
+DEFAULT_Z_AIR_MIN_MM: float = 6.0
+
+
+def default_z_air_mm(diel_max_mm: float) -> tuple[float, float]:
+    """``(above, below)`` z air for a board whose thickest dielectric is
+    ``diel_max_mm`` when the caller names none (#103)."""
+    return (max(10.0 * diel_max_mm, DEFAULT_Z_AIR_MIN_MM),
+            max(2.0 * diel_max_mm, DEFAULT_Z_AIR_MIN_MM))
 
 #: Floor guard for the sliver merge (SR-794). A merge that keeps ``<= _RATIO`` of
 #: a line set of at least ``_MIN_LINES`` is reported in the mesh summary.
@@ -570,6 +587,7 @@ def build_general_mesh(
     raise_on_budget: bool = True,
     edge_priority: bool = True,
     edge_displaced_out: dict | None = None,
+    xy_absorber_cells: int = 0,
 ) -> dict:
     """Mesh an arbitrary exported board: thirds-rule lines on every metal edge,
     a **graded** background fill, fine z through each dielectric, and an air box.
@@ -636,6 +654,18 @@ def build_general_mesh(
     re-reports. ``edge_priority=False`` is the merge as it was before SR-3414
     (edges averaged like any helper) — for an A/B, not for a solve.
 
+    **z air (#103):** ``z_air_above_mm`` / ``z_air_below_mm`` default to
+    :func:`default_z_air_mm` — at least :data:`DEFAULT_Z_AIR_MIN_MM` (6 mm) on
+    each side, so a ``PML_8`` absorber stays out of a thin board. The summary's
+    ``z_air_mm`` says what the box was given and whether it was the default.
+
+    **x/y air (#185):** ``xy_absorber_cells > 0`` widens the x/y air to at
+    least :func:`~.absorber.min_xy_air_mm` of those cells at the background
+    pitch, so an absorber that deep stays off the outline; the summary's
+    ``xy_air_mm`` then says what was asked and what was given.
+    :func:`~.run_ports.simulate_ports` passes its ``PML_N`` depth here; ``0``
+    (this function's default, and MUR's) keeps ``air_margin_mm`` as given.
+
     Honest about its limits: graded thirds-rule + λ/N is a *reasonable default*,
     not a guarantee — dense / multi-GHz boards still need ``extra_lines``.
     """
@@ -664,8 +694,9 @@ def build_general_mesh(
                         axis_edges if edge_priority else {}, fallback))
     mesh.SmoothMeshLines("x", resolution_mm, ratio_fine)
     mesh.SmoothMeshLines("y", resolution_mm, ratio_fine)
-    mesh.AddLine("x", [xmin - air_margin_mm, xmax + air_margin_mm])
-    mesh.AddLine("y", [ymin - air_margin_mm, ymax + air_margin_mm])
+    air_xy = max(air_margin_mm, min_xy_air_mm(xy_absorber_cells, res_bg))
+    mesh.AddLine("x", [xmin - air_xy, xmax + air_xy])
+    mesh.AddLine("y", [ymin - air_xy, ymax + air_xy])
     mesh.SmoothMeshLines("x", res_bg, ratio_bg)
     mesh.SmoothMeshLines("y", res_bg, ratio_bg)
 
@@ -688,8 +719,9 @@ def build_general_mesh(
         z_vals.add(z)                # z is exempt from merging anyway
     z_lo, z_hi = min(z_vals), max(z_vals)
     diel_max = max((zt - zb for _e, zb, zt in model.dielectrics), default=0.2)
-    above = z_air_above_mm if z_air_above_mm is not None else max(10.0 * diel_max, 2.0)
-    below = z_air_below_mm if z_air_below_mm is not None else max(2.0 * diel_max, 0.5)
+    above_default, below_default = default_z_air_mm(diel_max)
+    above = z_air_above_mm if z_air_above_mm is not None else above_default
+    below = z_air_below_mm if z_air_below_mm is not None else below_default
     mesh.AddLine("z", sorted(z_vals))
     mesh.SmoothMeshLines("z", resolution_mm, ratio_fine)
     mesh.AddLine("z", [z_hi + above, z_lo - below])
@@ -725,11 +757,19 @@ def build_general_mesh(
         "estimated_cells": estimated_cells,
         "budget_exceeded": budget_exceeded,
         "extent_mm": {
-            "x": [xmin - air_margin_mm, xmax + air_margin_mm],
-            "y": [ymin - air_margin_mm, ymax + air_margin_mm],
+            "x": [xmin - air_xy, xmax + air_xy],
+            "y": [ymin - air_xy, ymax + air_xy],
             "z": [round(z_lo - below, 4), round(z_hi + above, 4)],
         },
+        # #103: the z air the box was given, and whether it was the default
+        "z_air_mm": {"above": round(above, 4), "below": round(below, 4),
+                     "default": {"above": z_air_above_mm is None,
+                                 "below": z_air_below_mm is None}},
     }
+    if xy_absorber_cells:            # #185: what x/y was asked and given
+        summary["xy_air_mm"] = {"asked": round(air_margin_mm, 4),
+                                "given": round(air_xy, 4),
+                                "widened": air_xy > air_margin_mm}
     if edge_displaced_out is not None:
         edge_displaced_out.update(displaced)
     if budget_exceeded:

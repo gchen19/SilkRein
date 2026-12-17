@@ -65,7 +65,8 @@
   "rig": {
     "f_max_hz": 10000000000.0,
     "n_freq": 1001,
-    "nr_timesteps": 30000,
+    "nr_timesteps": 10000,
+    "excitation_multiple": 8,
     "boundary": "PML_8",
     "loss_tangent": "stackup",
     "df_f0_hz": 2500000000.0
@@ -74,30 +75,30 @@
     "fixture": {
       "notch_hz": 2485900000.0,
       "notch_err_pct": -0.56,
-      "depth_db": 29.46,
-      "verdict": "ringing",
-      "tail_slope_db": 0.04,
-      "max_s21_db": -0.333,
-      "max_s11_db": -0.558
+      "depth_db": 27.36,
+      "verdict": "decayed",
+      "tail_slope_db": -7.52,
+      "max_s21_db": -0.281,
+      "max_s11_db": -0.646
     },
     "moved_boxes": {
       "pour_in_0p5": {
         "notch_hz": 2485900000.0,
-        "depth_db": 29.37,
-        "verdict": "ringing",
-        "tail_slope_db": -1.83
+        "depth_db": 27.36,
+        "verdict": "decayed",
+        "tail_slope_db": -9.32
       },
       "outline_out_0p5": {
         "notch_hz": 2485900000.0,
-        "depth_db": 29.44,
-        "verdict": "rising",
-        "tail_slope_db": 1.03
+        "depth_db": 27.39,
+        "verdict": "decayed",
+        "tail_slope_db": -10.33
       },
       "outline_out_1p0": {
         "notch_hz": 2485900000.0,
-        "depth_db": 29.44,
-        "verdict": "ringing",
-        "tail_slope_db": -1.24
+        "depth_db": 27.86,
+        "verdict": "decayed",
+        "tail_slope_db": -7.74
       }
     }
   }

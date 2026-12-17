@@ -1,0 +1,290 @@
+{
+ "builds": [
+  {
+   "combo": {
+    "derake_body_ride": true,
+    "interior_pin_labels": true,
+    "open_lanes": "0"
+   },
+   "cpu_s": 1488.05,
+   "error": "",
+   "load": 13.08056640625,
+   "n": 0,
+   "ok": true,
+   "passes": 126,
+   "sch": {
+    "usb_uart.kicad_pcb": "8741c56fe23c7ab210d7bc3a2e01e9ccb8678923c5ae23ae61a634756cebfc3b",
+    "usb_uart.kicad_sch": "18d7242fce14e33475883b0fe7332d240ff40fc1801192e625b7bd5df5914b93"
+   },
+   "trace": [
+    {
+     "net": "CC2",
+     "outcome": "no net comes off labels",
+     "seed": "R2:2.54,0"
+    },
+    {
+     "net": "CC2",
+     "outcome": "no net comes off labels",
+     "seed": "R2:-2.54,0"
+    },
+    {
+     "net": "CC2",
+     "outcome": "no net comes off labels",
+     "seed": "R2:0,2.54"
+    },
+    {
+     "net": "CC2",
+     "outcome": "no net comes off labels",
+     "seed": "R2:0,-2.54"
+    },
+    {
+     "net": "CC2",
+     "outcome": "drops a port name or the legibility floor",
+     "seed": "R2:-34.29,-11.43"
+    },
+    {
+     "net": "CC2",
+     "outcome": "drops a port name or the legibility floor",
+     "seed": "R2:-36.83,-11.43"
+    },
+    {
+     "net": "CC2",
+     "outcome": "drops a port name or the legibility floor",
+     "seed": "R2:-31.75,-11.43"
+    },
+    {
+     "net": "CC2",
+     "outcome": "drops a port name or the legibility floor",
+     "seed": "R2:-34.29,-6.35"
+    },
+    {
+     "net": "CC2",
+     "outcome": "drops a port name or the legibility floor",
+     "seed": "R2:-36.83,-6.35"
+    },
+    {
+     "net": "CC2",
+     "outcome": "drops a port name or the legibility floor",
+     "seed": "R2:-31.75,-6.35"
+    },
+    {
+     "net": "CC2",
+     "outcome": "no net comes off labels",
+     "seed": "R2:-34.29,-1.27"
+    },
+    {
+     "net": "CC2",
+     "outcome": "no net comes off labels",
+     "seed": "R2:-36.83,-1.27"
+    },
+    {
+     "net": "CC2",
+     "outcome": "no net comes off labels",
+     "seed": "R2:-31.75,-1.27"
+    },
+    {
+     "net": "CC2",
+     "outcome": "no net comes off labels",
+     "seed": "R2:-34.29,3.81"
+    },
+    {
+     "net": "CC2",
+     "outcome": "no net comes off labels",
+     "seed": "R2:-36.83,3.81"
+    },
+    {
+     "net": "CC2",
+     "outcome": "no net comes off labels",
+     "seed": "R2:-31.75,3.81"
+    }
+   ],
+   "wall_s": 1490.5
+  },
+  {
+   "combo": {
+    "connection_aware_orient": true,
+    "interior_pin_labels": true,
+    "open_lanes": "R1:-20.32,-22.86",
+    "port_labels": true
+   },
+   "cpu_s": 3819.8,
+   "error": "",
+   "load": 8.48388671875,
+   "n": 1,
+   "ok": true,
+   "passes": 370,
+   "sch": {
+    "usb_uart.kicad_pcb": "3818b357f9c0ea726ebf84436825736f36696d85a4805d0a5818b33a51d7ce80",
+    "usb_uart.kicad_sch": "bf62adb52e4804e523b702f31f958ef8e8f9a013d479e9a0b5cd0d1dc4069508"
+   },
+   "trace": [
+    {
+     "net": "CC1",
+     "outcome": "no net comes off labels",
+     "seed": "R1:2.54,0"
+    },
+    {
+     "net": "CC1",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-2.54,0"
+    },
+    {
+     "net": "CC1",
+     "outcome": "no net comes off labels",
+     "seed": "R1:0,2.54"
+    },
+    {
+     "net": "CC1",
+     "outcome": "no net comes off labels",
+     "seed": "R1:0,-2.54"
+    },
+    {
+     "net": "CC1",
+     "outcome": "no net comes off labels",
+     "seed": "R2:2.54,0"
+    },
+    {
+     "net": "CC1",
+     "outcome": "no net comes off labels",
+     "seed": "R2:-2.54,0"
+    },
+    {
+     "net": "CC1",
+     "outcome": "no net comes off labels",
+     "seed": "R2:0,2.54"
+    },
+    {
+     "net": "CC1",
+     "outcome": "no net comes off labels",
+     "seed": "R2:0,-2.54"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:2.54,0"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:-2.54,0"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,2.54"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,-2.54"
+    },
+    {
+     "net": "CC1",
+     "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+     "seed": "R1:-20.32,-27.94"
+    },
+    {
+     "net": "CC1",
+     "outcome": "drops a port name or the legibility floor",
+     "seed": "R1:-22.86,-27.94"
+    },
+    {
+     "net": "CC1",
+     "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+     "seed": "R1:-17.78,-27.94"
+    },
+    {
+     "net": "CC1",
+     "outcome": "kept",
+     "seed": "R1:-20.32,-22.86"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:2.54,0"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:-2.54,0"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:0,2.54"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:0,-2.54"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:5.08,0"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:-5.08,0"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:0,5.08"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:0,-5.08"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:7.62,0"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:-7.62,0"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "puts another net on labels",
+     "seed": "R1:-20.32,-22.86;R3:0,7.62"
+    },
+    {
+     "net": "UART_RX",
+     "outcome": "no net comes off labels",
+     "seed": "R1:-20.32,-22.86;R3:0,-7.62"
+    }
+   ],
+   "wall_s": 3823.7
+  },
+  {
+   "combo": {
+    "decap_anchor": true,
+    "label_outward_justify": true,
+    "open_lanes": "0",
+    "pin_anchor": true,
+    "port_labels": true
+   },
+   "cpu_s": 333.69,
+   "error": "",
+   "load": 5.3349609375,
+   "n": 2,
+   "ok": true,
+   "passes": 43,
+   "sch": {
+    "usb_uart.kicad_pcb": "e36ce3a2c4a84b43fac0852b013e4c0c1610c671a3d99d1329afd8093c4ba84b",
+    "usb_uart.kicad_sch": "aa5bed6499dc743eb6f1164c2d105313f2607753b6708b21134406733d044e20"
+   },
+   "trace": [],
+   "wall_s": 336.49
+  }
+ ],
+ "case": "respin_change_request",
+ "variant": {
+  "skip_prior": true
+ }
+}

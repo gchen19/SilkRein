@@ -284,8 +284,9 @@ class ViolationKind(str, Enum):
     # clear or a box title overruns a part. Previously SCORER-BLIND — two
     # FREE_TEXT obstacles collapse to a 1-element kind set, so the generic
     # FREE_TEXT branch (which keys on len(kinds)==2) skipped them, exactly
-    # as diagonal wires went unscored. SOFT: degraded readability, the
-    # circuit topology is still clear.
+    # as diagonal wires went unscored. HARD since #129 (it was SOFT,
+    # "degraded readability, the circuit topology is still clear"): the SR-3598
+    # human ballot saw the injected kind on 3 of 3 pairs at normal viewing.
     ANNOTATION_OVER_ANNOTATION = "annotation_over_annotation"
     # HARD — SR-1813: the SEVERE half of the kind above, split off it for the
     # SR-1870 reason (one kind name must not span two severities: the floor and
@@ -296,7 +297,9 @@ class ViolationKind(str, Enum):
     # "1001kuF". Measured apart from the SOFT half by
     # ``_ANNOTATION_STACK_ILLEGIBLE_MM2``; behind ``detect_ink_overlaps``,
     # like every other ink-priced rule, so every emission-deciding frame (all
-    # of which pin ``ink_overlaps=False``) keeps the SOFT verdict it had.
+    # of which pin ``ink_overlaps=False``) keeps the ``annotation_over_annotation``
+    # verdict it had (HARD since #129, so the two halves now share a tier and
+    # differ only in name).
     ANNOTATION_STACK_ILLEGIBLE = "annotation_stack_illegible"
 
     # SOFT — a resistor DIVIDER whose two legs share a tap (mid) net but are drawn as

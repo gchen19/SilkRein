@@ -1,0 +1,4 @@
+(version 1)
+(rule "via_hole_clearance"
+	(constraint hole_clearance (min 0.2mm))
+	(condition "A.Type == 'Via' && (B.Type != 'Pad' || B.Pad_Type == 'SMD')"))

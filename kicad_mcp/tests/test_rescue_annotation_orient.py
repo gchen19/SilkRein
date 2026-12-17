@@ -62,7 +62,7 @@ def test_orient_is_the_last_rung():
 
 def test_the_kind_is_enrolled_the_325_way():
     """Tiered + rescue-visible, but OUT of the floor baseline set."""
-    assert KIND_TIER[_KIND] == "soft"
+    assert KIND_TIER[_KIND] == "hard"  # #129 (was "soft")
     assert _KIND in RESCUE_KINDS
     assert _KIND not in LEGIBILITY_KINDS, (
         "enrolling the kind in LEGIBILITY_KINDS moves every floor baseline — see "

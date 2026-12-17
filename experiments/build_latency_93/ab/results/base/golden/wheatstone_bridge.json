@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 3.34,
+ "fixture": "wheatstone_bridge",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 33.27978515625,
+ "passes": 9,
+ "sha": "bdaa912051de3207a70b75eb8625b9924f2c91f110b683ab17df123dc86d8315",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 3.45
+}

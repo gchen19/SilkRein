@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 3.85,
+ "fixture": "boot_strap_button",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 72.9189453125,
+ "passes": 7,
+ "sha": "8380720fe1926a5b0ede9cc9fa2f0cb27e926f8f3f760d8d9b8ad925c8c40b37",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 4.54
+}

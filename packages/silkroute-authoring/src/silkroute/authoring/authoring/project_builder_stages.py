@@ -81,6 +81,7 @@ from silkroute.schematic.authoring.sch import sheet_reuse
 from silkroute.schematic.authoring.sch.hierarchy import (
     build_multi_sheet_project,
     sheet_local_nets_to_promote,
+    sheet_local_promotion_mode,
 )
 from silkroute.schematic.authoring.sch.partition import (
     partition_subsystems_to_sheets,
@@ -605,16 +606,14 @@ def _emit_schematic_single(opts: _BuildOptions, circuit, spec, spec_dict_for_gd,
     # label to look the same. ``False`` leaves the names disagreeing.
     # Same rule, same helper, same exclusions in both modes (power nets, explicit
     # ``net_style``, and the SR-588 one-pin no-connect carve-out).
-    if single_sheet_global_labels not in (False, True, "one", "all"):
-        msg = ("single_sheet_global_labels must be 'one', 'all' (or True) or False; got "
-               f"{single_sheet_global_labels!r}")
-        raise ValueError(msg)
+    # #159: ``"follow"`` draws no flag (the board takes the sheet's names instead).
+    _flags = sheet_local_promotion_mode(single_sheet_global_labels)
     _promote = None
-    if bare_sheet_local_net_names and single_sheet_global_labels:
+    if bare_sheet_local_net_names and _flags:
         _promote = dict.fromkeys(
             sheet_local_nets_to_promote(circuit, use_trace_solver=False),
             "bidirectional") or None
-    _one = single_sheet_global_labels == "one"
+    _one = _flags == "one"
     _single_sheet_globals = None if _one else _promote
 
     if _reuse and _reuse["schematic_reused"]:
@@ -822,7 +821,9 @@ def _parity_sync(opts: _BuildOptions, circuit, sch_path: Path, pcb_path, pcb_res
     the returned comparison both name those nets under ``auto_names_followed``."""
     from silkroute.layout.authoring.pcb.schematic_parity_sync import sync_board_to_schematic
     if opts.schematic or sch_path.exists():
-        sync = sync_board_to_schematic(sch_path, pcb_path, follow_auto_names=True)
+        sync = sync_board_to_schematic(
+            sch_path, pcb_path, follow_auto_names=True,
+            follow_sheet_names=opts.single_sheet_global_labels == "follow")      # #159
     else:
         sync = _sync_board_from_spec(opts, circuit, spec_dict, pcb_path, identity)
     pcb_result["schematic_sync"] = sync
@@ -1117,6 +1118,7 @@ def _multi_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         # label policy decisions when use_trace_solver=True.
         # Empty list under default-off.
         "root_rail_decisions": multi_result.get("root_rail_decisions", []),
+        "root_sheet": multi_result.get("root_sheet", {}),      # #153
         # Re-surface the full sub_sheets info dict (with role
         # metadata + lock paths) at the top level — convenient for
         # callers walking sub-sheet outputs without dropping into
