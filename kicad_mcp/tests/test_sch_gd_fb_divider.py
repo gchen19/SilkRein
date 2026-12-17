@@ -217,7 +217,10 @@ LEDGER = {
     # untouched: the pick composes the pose with `pin_anchor`.
     # SR-3383: eyeball {fb_divider} (3,17) -> (3,19), two `wire_through_lead`s on
     # the lone pose; {} has none.
-    "tps7h4012": _R(((1, 0), (3, 0)),  L.NO_GAIN,    ((1, 20), (3, 19)), True),
+    # #129: eyeball (1,20) -> (1,21) and (3,19) -> (3,20), one
+    # `annotation_over_annotation` SOFT -> HARD in each arm. Still worse in both
+    # lenses, so `LENSES_DISAGREE` is unchanged.
+    "tps7h4012": _R(((1, 0), (3, 0)),  L.NO_GAIN,    ((1, 21), (3, 20)), True),
 }
 # SR-3138 — what the lane arrangement did to these rows. They judge the lever
 # ALONE against `{}`, a build with no `pin_anchor` and no decap anchoring, which

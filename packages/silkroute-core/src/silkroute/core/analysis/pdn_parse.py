@@ -100,8 +100,8 @@ def pad_rect_of(pad) -> PadRect:
 class _Zone:
     """A copper pour. ``outline`` is the user-drawn zone boundary polygon
     (``(polygon (pts …))``) in world mm; ``layers`` is every copper layer the
-    pour fills. We mesh the outline as solid copper — anti-pad / thermal-relief
-    cutouts are sub-grid perturbations ignored for DC sheet-resistance.
+    pour fills. The PDN analyzers mesh :func:`zone_copper_polygons` — the
+    fills when present, this outline only as a fallback (#238).
     ``clearance_mm`` is the zone's own copper clearance (``(connect_pads
     (clearance …))`` — where KiCad stores the zone-properties "Clearance");
     0.0 when the board omits it. The openEMS exporter uses it to size honest

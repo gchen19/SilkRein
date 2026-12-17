@@ -227,7 +227,11 @@ re-gated with `rules_only=True` first.
   FR4, `design/openems_2192_*.md`). `tune_height=True` (SR-2272, with
   `tune_tap=True`) steps `height_mm` by ΔX / slope within `height_max_mm`;
   `height_steps` / `height_law` record it and every `history` row names the
-  `knob` that moved. The height only steps while the objective is unmet, so a
+  `knob` that moved. The slope is each step's own secant: X before the move
+  against the pass right after it, at the same tap (#115). A tap step at the
+  new height moves X too; round 9 C read "+8.9 Ω/mm, wrong sign" across one,
+  where its step's own pair was −1.2 Ω/mm. `height_law.pass_secant_ohm_per_mm`
+  keeps the old pass-to-pass number as a record. The height only steps while the objective is unmet, so a
   search that converges first leaves `height_steps` empty and the
   `series_reactance_zeroed_at_the_dip` check is waived on the objective
   (`waived_by`, residual X recorded), not failed (SR-2464). Since SR-2776 it

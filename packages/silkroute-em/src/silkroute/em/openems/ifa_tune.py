@@ -1483,7 +1483,7 @@ def _tune_arm_and_tap(*, f0_hz: float, max_iter: int, tol_pct: float,
         # SR-2272: the height knob's record — each step, the fitted slope,
         # and the height the search ended on.
         "height_steps": height_steps,
-        "height_law": height_law(history),
+        "height_law": height_law(history, height_steps),
         "height_mm": height,
         # SR-2192: which parts of the objective the last pass met.
         "match": match,

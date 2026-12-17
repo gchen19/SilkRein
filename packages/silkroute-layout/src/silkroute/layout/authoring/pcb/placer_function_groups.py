@@ -36,15 +36,17 @@ names neither is placed exactly as before:
     After every other pass, a ``decouples`` cap whose pad is past
     ``decoupler_far_mm`` from its pin is moved to the nearest pose inside the
     bound that is legal: its courtyard inside the outline and clear of every
-    other courtyard on its side, its pads clear of every other net's pads. A
-    cap with no such pose stays where it is and the report names the parts in
-    the way. Nothing else is moved to make room.
+    other courtyard on its side, its pads clear of every other net's pads and
+    outside the escape ring the pin-order seating kept round its hub (SR-2072,
+    #221). A cap with no such pose stays where it is and the report names what
+    is in the way. Nothing else is moved to make room.
 
 Neither is a default. Measured on ``sensor_node`` and the four layout-ruler
 guard boards (issue #162): every board stayed legal, followers and decouplers
 landed nearer and HPWL fell, and a spec with no ``sheet`` / ``subsystem`` got a
 LARGER board (one rectangle per inferred group, ``inter_cluster_gap_mm`` apart).
-The cascade arm only: ``placement="global"`` has no clusters to regroup.
+The cascade arm only: ``placement="global"`` has no clusters to regroup, and
+its poses are a relaxation's, which the re-seat leaves alone (#221).
 """
 from __future__ import annotations
 
@@ -296,8 +298,10 @@ def _lattice(radius: float, step: float) -> list[tuple[float, float]]:
 class _Reseater:
     """The settled board, as the legality test of one re-seat reads it."""
 
-    def __init__(self, parts, positions, rotations, nets, outline, inset, back, regions):
+    def __init__(self, parts, positions, rotations, nets, outline, inset, back, regions,
+                 rings=None):
         self.positions, self.rotations, self.regions = positions, rotations, regions or {}
+        self.rings = rings or {}
         self.outline, self.inset, self.back = outline, inset, frozenset(back or ())
         self.by_ref = {p.ref: p for p in parts if p.ref in positions}
         self.net_of = {(str(r), str(n)): net.name for net in nets for r, n in net.nodes}
@@ -322,6 +326,8 @@ class _Reseater:
                                  or box[2] > keep[2] + 1e-6 or box[3] > keep[3] + 1e-6):
             out.append("its keep-in region")
         mine = _pad_rects(cap, pos, rot)
+        out.extend(f"{hub}'s escape ring" for hub, band in self.ring_boxes().items()
+                   if any(_hits(r, band) for r in mine.values()))
         for ref, other in self.by_ref.items():
             if ref == cap.ref or self.side(ref) != self.side(cap.ref):
                 continue
@@ -335,6 +341,23 @@ class _Reseater:
                    for a, ra in mine.items() for b, rb in theirs.items()):
                 out.append(ref)
         return out
+
+    def ring_boxes(self) -> dict[str, tuple]:
+        """``{hub: box}``: the hub's pad rows grown by its escape gap (SR-2072).
+        The pin-order seating kept other parts' copper out of it so the hub's
+        pins can fan out; a re-seat may not put a cap's pad back in."""
+        boxes = getattr(self, "_ring_boxes", None)
+        if boxes is None:
+            boxes = self._ring_boxes = {}
+            for hub, gap in self.rings.items():
+                part = self.by_ref.get(hub)
+                rects = part and list(_pad_rects(
+                    part, self.positions[hub],
+                    self.rotations.get(hub, part.rotation_deg)).values())
+                if rects and gap > 0.0:
+                    boxes[hub] = (min(r[0] for r in rects) - gap, min(r[1] for r in rects) - gap,
+                                  max(r[2] for r in rects) + gap, max(r[3] for r in rects) + gap)
+        return boxes
 
     def seat(self, cap, cap_pad: str, target_xy, bound: float, grid: float):
         """``(pos, rot, distance)`` of the nearest legal pose with ``cap_pad``
@@ -368,10 +391,12 @@ class _Reseater:
 
 def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
                           pinned=frozenset(), back=frozenset(),
-                          inferred=frozenset(), regions=None) -> dict:
+                          inferred=frozenset(), regions=None, rings=None) -> dict:
     """Move each far ``decouples`` cap to the nearest legal pose inside
     ``cfg.decoupler_far_mm`` of its pin. Mutates ``positions`` / ``rotations``.
     ``regions`` is ``{ref: (x0, y0, x1, y1)}``, each a keep-in for that part.
+    ``rings`` is ``{hub ref: gap mm}``: the copper gap the pin-order seating kept
+    clear outside that hub's pad rows (SR-2072); no cap pad is seated inside it.
 
     Returns ``{"reseated": {ref: {to, from_mm, distance_mm}}, "blocked":
     {ref: {to, distance_mm, reason}}}``; both empty when no cap is far.
@@ -384,7 +409,7 @@ def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
     if not far:
         return out
     board = _Reseater(parts, positions, rotations, nets, outline,
-                      cfg.edge_anchor_inset_mm, back, regions)
+                      cfg.edge_anchor_inset_mm, back, regions, rings)
     for dist, ref in far:
         row = rows[ref]
         if ref in pinned or ref in board.back:
@@ -410,13 +435,18 @@ def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
 
 def cascade_reseat(p) -> None:
     """The re-seat as a stage of ``place_board`` (``p`` is its ``_CascadePass``):
-    a no-op unless the spec asked. A locked cap is never moved and a cap with a
-    keep-in region stays inside it; the result is ``report["decoupler_reseat"]``."""
-    if not reseat_wanted(p.circuit):
+    a no-op unless the spec asked, and on the global arm (``global_place``),
+    whose poses are a relaxation's and not a pack's (#221). A locked cap is never
+    moved, a cap with a keep-in region stays inside it and no cap enters the
+    escape ring the pin-order seating kept round its hub (#221); the result is
+    ``report["decoupler_reseat"]``."""
+    if not reseat_wanted(p.circuit) or p.cfg.global_place:
         return
+    order = p.pin_order or {}
     pinned = frozenset(p.locked_refs or ()) | frozenset(c.ref for c in p.connectors or ())
     p.decoupler_reseat = reseat_far_decouplers(
         p.parts, p.positions, p.rotations, p.circuit.nets, outline=p.outline,
         cfg=p.cfg, pinned=pinned, back=p.backside_refs or (),
         inferred=frozenset(p.decouples_inferred or ()),
-        regions={ref: rect for ref, (rect, _half) in (p.regions or {}).items()})
+        regions={ref: rect for ref, (rect, _half) in (p.regions or {}).items()},
+        rings={order["hub"]: order["escape_mm"]} if order.get("escape_mm") else None)
