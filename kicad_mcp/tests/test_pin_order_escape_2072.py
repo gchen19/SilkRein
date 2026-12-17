@@ -42,10 +42,12 @@ _RP2040_GAP = 3.35
 _UNRINGED_GAP = 1.15
 
 
-def _rp2040(size=None):
+def _rp2040(size=None, prefs=None):
     spec = json.loads(_RP2040.read_text())
     if size is not None:
         spec["board"]["size_mm"] = list(size)
+    if prefs is not None:
+        spec["placement_prefs"] = prefs
     return parse_spec(spec)
 
 
@@ -161,6 +163,25 @@ def test_a_requested_outline_gets_no_ring_by_default():
     bare = place_board(circuit, config=BoardPlacerConfig(pin_order_escape_mm=0))
     assert default.positions == bare.positions and default.rotations == bare.rotations
     assert min(_gaps(circuit, default).values()) == pytest.approx(_UNRINGED_GAP, abs=1e-6)
+
+
+def test_an_asked_for_reseat_stays_out_of_the_ring():
+    """#221: a ringed hub's caps are far by construction (3.35 mm ring, 3 mm
+    bound), so ``reseat_decouplers`` used to move them back in, 0.65 mm from the
+    pad rows. It now leaves them outside the ring and says the ring is why; a
+    cap of another IC still moves."""
+    circuit = _rp2040(prefs={"reseat_decouplers": True})
+    placement = place_board(circuit, config=BoardPlacerConfig(pin_order="always"))
+    assert placement.report["pin_order"]["escape_mm"] == pytest.approx(_RP2040_GAP)
+    done = placement.report["decoupler_reseat"]
+    gaps = _gaps(circuit, placement)
+    near = {r: round(g, 3) for r, g in gaps.items() if g < _RP2040_GAP - 1e-6}
+    assert not near, near
+    ringed = {r: row for r, row in done["blocked"].items() if row["to"].startswith("U1.")}
+    assert ringed and all("U1's escape ring" in row["reason"] for row in ringed.values())
+    assert not any(row["to"].startswith("U1.") for row in done["reseated"].values())
+    assert done["reseated"]                       # a cap that decouples another IC
+    _legal(placement)
 
 
 @pytest.mark.parametrize("size", [None, (64, 36)])

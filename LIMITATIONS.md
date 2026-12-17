@@ -1860,11 +1860,17 @@ We adopted the direct-emit path. Much cleaner surface.
   the hub pin its non-rail net reaches; `placement.function_groups`) and
   `reseat_decouplers: true` (a far cap moved to the nearest legal pose inside
   the bound, or `placement.decoupler_reseat.blocked` names what is in the way;
-  nothing else is moved to make room). They are not defaults: on a spec with no
+  nothing else is moved to make room, and a cap is never seated inside the
+  escape ring the pin-order seating kept round its hub, so a ringed hub's caps
+  stay far and are reported blocked by the ring, #221). The re-seat does
+  not run on the `placement="global"` arm. They are not defaults: on a spec with no
   `sheet` / `subsystem` the inferred groups make a larger board (one rectangle
   per group, `inter_cluster_gap_mm` apart), connectors are put on their edges
   without regard to the group they serve, a second part on an already-served
-  pin stays in the pack, and no routed comparison has been run.
+  pin stays in the pack, and no routed comparison has been run for the
+  grouping. The re-seat tried as a default failed the routed layout guard on
+  two of four boards (#162): the nearest legal pose is chosen with no regard
+  for the neighbouring pins' escape.
 - **Spec `annotations` use a PAGE-ABSOLUTE `at_mm`, on BOTH engines (SR-685).**
   A free-text callout is emitted at the sheet coordinate the spec names — it
   does not follow "the circuit", because neither placer honours the spec's part
