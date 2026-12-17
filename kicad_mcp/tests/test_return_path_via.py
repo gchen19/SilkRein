@@ -31,7 +31,8 @@ def _board(
     path: Path, *,
     sig_vias=((15, 10),),          # signal vias (net 1)
     gnd_vias=(),                    # pre-existing GND vias (net 2)
-    gnd_zones=(("In1.Cu", [(2, 2), (38, 2), (38, 18), (2, 18)]),),
+    gnd_zones=(("In1.Cu", [(2, 2), (38, 2), (38, 18), (2, 18)]),
+               ("In2.Cu", [(2, 2), (38, 2), (38, 18), (2, 18)])),
     with_gnd_net=True,
 ) -> Path:
     """Routed board: a SIG trace + ``sig_vias`` on net 1, GND pour(s), optional
@@ -99,11 +100,16 @@ def test_signal_via_with_no_nearby_gnd_gets_one_via(tmp_path):
     assert res["added"] == 1
     assert res["skipped_existing"] == 0
     assert res["reference_net_id"] == 2
-    # Exactly one GND via, within radius_mm of the signal via, on the GND net.
+    # Exactly one GND via on the GND net, between the legal pitch of two
+    # 0.6 mm vias at 0.2 mm clearance (0.8 mm) and the 2·radius_mm search edge.
+    # #243: the old fixed +x site at 0.5 mm overlapped the signal via's copper.
     gnd_pts = _via_positions(out, 2)
     assert len(gnd_pts) == 1
     gx, gy = gnd_pts[0]
-    assert math.isclose(math.hypot(gx - 15, gy - 10), 0.5, abs_tol=1e-6)
+    assert 0.8 < math.hypot(gx - 15, gy - 10) <= 1.0 + 1e-6
+    # +x runs along the signal's own F.Cu trace, so the companion is not there.
+    assert abs(gy - 10) > 0.5
+    assert res["skipped"] == []
 
 
 def test_signal_via_with_existing_gnd_via_adds_none(tmp_path):
