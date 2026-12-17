@@ -15,7 +15,9 @@ measured the harness, not the agent. A panel with no graded run fails the gate
 in ``paid_report.py``.
 
 Billing: under ``ANTHROPIC_API_KEY`` each run bills the key. Each turn's
-``total_cost_usd`` is Claude Code's own estimate, read from ``meta.json``.
+``total_cost_usd`` is Claude Code's own estimate, read from ``meta.json``; a
+turn the driver killed reports none, so its transcript usage is priced instead
+and the row says ``cost_estimated`` (#209).
 ``--max-usd`` is a hard cap (SR-3265), held three ways: runs go cheapest first,
 so the cap cuts the expensive tail rather than the cheap scenarios; a run whose
 estimate (``estimate_usd``: the most it has cost before) would not fit in what
@@ -161,6 +163,8 @@ def read_run(run_root: Path) -> dict:
             "layout": layout_cells(card.get("layout")),
             "budget_hit": budget_hit,
             "cost_usd": (meta.get("turn_totals") or {}).get("total_cost_usd"),
+            # #209: a timed-out run's cost is priced from its transcript.
+            "cost_estimated": bool((meta.get("turn_totals") or {}).get("cost_estimated")),
             "num_turns": (meta.get("turn_totals") or {}).get("num_turns"),
             "wall_s": meta.get("wall_s")}
 
@@ -186,6 +190,7 @@ def summarize(rows: list[dict], model: str, scenarios: list[str], trials: int,
     graded = [r for r in rows if r["verdict"] != "infra"]
     passed = sum(r["verdict"] == "pass" for r in graded)
     billed = sum(r["cost_usd"] or 0.0 for r in rows)
+    estimated = sum(r["cost_usd"] or 0.0 for r in rows if r.get("cost_estimated"))
     per = {s: {"pass": sum(r["verdict"] == "pass" for r in rows if r["scenario"] == s),
                "graded": sum(r["verdict"] != "infra" for r in rows if r["scenario"] == s),
                "infra": sum(r["verdict"] == "infra" for r in rows if r["scenario"] == s)}
@@ -195,6 +200,7 @@ def summarize(rows: list[dict], model: str, scenarios: list[str], trials: int,
             "rate": passed / len(graded) if graded else 0.0,
             "infra": len(rows) - len(graded), "partial": partial,
             "per_scenario": per, "billed_this_run_usd": round(billed, 4),
+            "billed_estimated_usd": round(estimated, 4),
             "max_usd": max_usd, "skipped": list(skipped or []),
             "results": rows}
 
@@ -252,7 +258,8 @@ def main(argv: list[str] | None = None) -> int:
                       max_budget_usd=left)
         rows.append({**row, "trial": trial})
         billed += row["cost_usd"] or 0.0
-        print(f"{s} t{trial}: {row['verdict']} (${row['cost_usd'] or 0:.2f})", flush=True)
+        print(f"{s} t{trial}: {row['verdict']} (${row['cost_usd'] or 0:.2f}"
+              f"{', estimated' if row.get('cost_estimated') else ''})", flush=True)
         # Written after every run (SR-3209): a job killed at its timeout still
         # leaves a report of what it billed and graded, marked partial.
         _write(a.out, summarize(rows, model, scenarios, a.trials, partial=True,

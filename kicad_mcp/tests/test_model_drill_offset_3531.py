@@ -25,6 +25,7 @@ import math
 
 import pytest
 from silkroute.core.analysis.pdn_parse import pad_rect_of
+from silkroute.layout.authoring.pcb.pad_pieces import Pieces
 from silkroute.parts.authoring.pcb import back_side, pad_offsets
 from silkroute.parts.authoring.pcb.footprint_registry import catalog_entry
 
@@ -35,6 +36,7 @@ from kicad_mcp.authoring.pcb import footprint_geom as geom
 from kicad_mcp.authoring.pcb import pad_clash
 from kicad_mcp.authoring.pcb.stitching import _circuit_pad_boxes
 from kicad_mcp.authoring.pcb_writer import FOOTPRINT_CATALOG, build_pcb, parse_spec
+from tests import _pad_reader_oracle_3561 as oracle
 from tests.test_backside_footprint_flip_3506 import CHIRAL, FIXTURE
 
 TOL_MM = 1e-4                    # the emitter writes four decimals
@@ -97,10 +99,15 @@ class _Sides:
     def __init__(self, tmp_path, fp_id: str):
         self.rows = []                       # (side, part, {num: [file _Pad]})
         self.stitch: dict = {}               # (side, "REF.PAD") -> [the stitcher's boxes]
+        self.custom: dict = {}               # (side, ref, num) -> [a custom pad's box, #192]
         for side in ("front", "back"):
             spec = _spec(fp_id, side)
             out = tmp_path / f"{side}.kicad_pcb"
             build_pcb(spec, out, place_board=False, center_on_page=False)
+            for ref, fpads in oracle.read_file_pads(out).items():
+                for fpad in fpads:
+                    if fpad.custom:
+                        self.custom.setdefault((side, ref, fpad.num), []).append(fpad.rect)
             read: dict = {}
             for pad in _iter_file_pads(out):
                 read.setdefault((pad.ref, pad.number), []).append(pad)
@@ -110,6 +117,20 @@ class _Sides:
             for part in circuit.parts:
                 self.rows.append((side, part, {
                     num: pads for (ref, num), pads in read.items() if ref == part.ref}))
+
+
+def _core_centre(core, at, rot) -> tuple[float, float]:
+    """A pad-clash core's centre. A custom pad's pieces (#192) are its real
+    copper: their centre is that of their box in the footprint frame, the box
+    the other readers model."""
+    if not isinstance(core, Pieces):
+        return (core[0], core[1])
+    local = [(*geom._rotate2(x - at[0], y - at[1], -rot), r)
+             for pts, r in core.items for x, y in pts]
+    cx = (min(u - r for u, _v, r in local) + max(u + r for u, _v, r in local)) / 2
+    cy = (min(v - r for _u, v, r in local) + max(v + r for _u, v, r in local)) / 2
+    ox, oy = geom._rotate2(cx, cy, rot)
+    return (at[0] + ox, at[1] + oy)
 
 
 def _iter_file_pads(path):
@@ -136,13 +157,13 @@ def _check_every_reader(sides: _Sides) -> int:
         positions = geom.pad_world_positions(part, at=at, rot_deg=rot)
         oblique = set(catalog_entry(part).get("pad_angles") or ())
         for num, pads in by_num.items():
-            copper = [pad_rect_of(p) for p in pads]
+            copper = sides.custom.get((side, part.ref, num)) or [pad_rect_of(p) for p in pads]
             file_boxes = [c.aabb() for c in copper]
             # 1. the stitcher's via / pad boxes
             assert _same_boxes(sides.stitch[(side, f"{part.ref}.{num}")], file_boxes), (
                 where, num, sides.stitch[(side, f"{part.ref}.{num}")], file_boxes)
             # 2. the pad-collision shapes: the core is centred on the copper
-            centres = [(core[0], core[1]) for core, _r in shapes[num]]
+            centres = [_core_centre(core, at, rot) for core, _r in shapes[num]]
             assert _same_boxes(centres, [(c.cx, c.cy) for c in copper]), (where, num)
             # 3. the placer's pad rectangle, from the pad's position. It has
             # never read a pad's own off-axis angle (``pad_angles``): not this issue.
@@ -150,6 +171,8 @@ def _check_every_reader(sides: _Sides) -> int:
                 rect = geom.pad_rect_world(part, num, positions[num], rot)
                 assert any(_close(rect, box) for box in file_boxes), (
                     where, num, rect, file_boxes)
+            if (side, part.ref, num) in sides.custom:
+                continue                    # a custom pad's box is its land, not a hole
             moved += any(math.dist((c.cx, c.cy), p.world_at) > TOL_MM
                          for c, p in zip(copper, pads, strict=True))
     return moved
@@ -169,7 +192,9 @@ def _check_netclass_rects(sides: _Sides, fp_id: str) -> None:
     for num, pads in by_num.items():
         if num in oblique:
             continue
-        assert _same_boxes(local[num], [pad_rect_of(p).aabb() for p in pads]), (fp_id, num)
+        file_rects = (sides.custom.get(("front", part.ref, num))
+                      or [pad_rect_of(p) for p in pads])
+        assert _same_boxes(local[num], [r.aabb() for r in file_rects]), (fp_id, num)
 
 
 # --- the hand-written fixture -------------------------------------------------
@@ -191,8 +216,9 @@ def test_the_entry_carries_the_offset_and_the_back_entry_mirrors_it(own_library)
     # the position is untouched: a net still lands on the hole
     moved = {num: p for num, p, _s in pad_offsets.copper_pads(entry)}
     assert moved["11"] == pytest.approx((pos[0] + 0.3, pos[1] + 0.15))
-    assert [p for p in pad_offsets.copper_pads(entry) if p[0] != "11"] == [
-        p for p in entry["pads"] if p[0] != "11"]
+    # pad 10 is custom: its copper row is its land's box (#192), not the anchor
+    assert [p for p in pad_offsets.copper_pads(entry) if p[0] not in ("10", "11")] == [
+        p for p in entry["pads"] if p[0] not in ("10", "11")]
 
     back = back_side.back_entry(entry)
     assert back["pad_shape_offsets"] == {"11": [(pos[0], -pos[1], *size, 0.3, -0.15)]}
