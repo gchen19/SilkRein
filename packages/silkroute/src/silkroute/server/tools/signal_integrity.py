@@ -936,6 +936,8 @@ def analyze_ac_pdn_tool(
     f_start_hz: float = 1e4,
     f_stop_hz: float = 1e9,
     points_per_decade: int = 50,
+    load_ref: str | None = None,
+    load_at_mm: list[float] | None = None,
 ) -> dict:
     """Phase 7b — AC PDN impedance profile (target-impedance method).
 
@@ -951,6 +953,18 @@ def analyze_ac_pdn_tool(
     discovered caps (with self-resonant frequencies), and the within-target
     verdict + margin. A rail that breaches the target tells you to add / move
     decoupling; more caps in parallel measurably lower the peak.
+
+    The lumped plane model holds only below the plane pair's first cavity mode
+    (#240): ``plane_cavity_f10_hz`` / ``plane_cavity_f01_hz`` come from the rail
+    pour's extent and the stack's εr, and sweep points above f10 are flagged
+    ``out_of_model`` (per point, aligned with ``freq_hz``) and left out of
+    ``peak`` / ``within_target`` / ``margin`` / ``anti_resonances`` — field-solve
+    that band with openEMS.
+
+    ``load_ref`` (the IC the rail feeds) or ``load_at_mm`` ``[x, y]`` adds each
+    cap's plane spreading inductance to the load (#242): a cap far from the
+    load gets a larger branch inductance, reported per cap as ``load_sep_mm`` /
+    ``spreading_l_h``.
     """
     return analyze_ac_pdn(
         pcb_path, rail,
@@ -963,6 +977,8 @@ def analyze_ac_pdn_tool(
         f_start_hz=f_start_hz,
         f_stop_hz=f_stop_hz,
         points_per_decade=points_per_decade,
+        load_ref=load_ref,
+        load_at_mm=tuple(load_at_mm) if load_at_mm else None,
     )
 
 

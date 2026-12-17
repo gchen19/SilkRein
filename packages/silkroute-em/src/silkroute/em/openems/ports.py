@@ -87,11 +87,21 @@ def add_msl_port_pair(
 # PEC — the board sits in air and every face absorbs.
 OPEN_BC_PML = ["PML_8"] * 6
 OPEN_BC_MUR = ["MUR"] * 6
+CLOSED_BC_PEC = ["PEC"] * 6
 
 
 def set_open_boundaries(fdtd, kind: str = "PML_8") -> None:
-    """Absorbing boundaries on all six faces (board-in-air-box)."""
-    fdtd.SetBoundaryCond(OPEN_BC_PML if kind.upper().startswith("PML") else OPEN_BC_MUR)
+    """Absorbing boundaries on all six faces (board-in-air-box).
+
+    ``"PEC"`` closes the box instead (#242): a lossless metal box, for a
+    quasi-static extraction (a plane pair's inductance well below its first
+    cavity mode) where MUR diverged after the pulse and nothing has to
+    radiate. Not for anything whose answer depends on radiation."""
+    k = kind.upper()
+    if k == "PEC":
+        fdtd.SetBoundaryCond(CLOSED_BC_PEC)
+        return
+    fdtd.SetBoundaryCond(OPEN_BC_PML if k.startswith("PML") else OPEN_BC_MUR)
 
 
 def add_lumped_port(
