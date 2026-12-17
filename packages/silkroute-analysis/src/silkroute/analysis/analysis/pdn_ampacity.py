@@ -42,6 +42,7 @@ from .pdn_analyze import (
     segment_currents,
 )
 from .pdn_graph import (
+    _add_pad_barrels,
     _add_zones_to_graph,
     _build_graph,
     _qkey,
@@ -633,6 +634,8 @@ def _via_currents_topology(
         _add_zones_to_graph(graph, zones, net_id, resolution_mm=zone_resolution_mm,
                             copper_thickness_m=copper_thickness_m)
     pads = pcb["pads"]
+    _add_pad_barrels(graph, pads.values(), net_id, copper_layers,
+                     zones=zones if include_zones else None)
     warnings: list[str] = []
     source_pad = pads.get((load.source_ref, load.source_pad))
     source_node = (

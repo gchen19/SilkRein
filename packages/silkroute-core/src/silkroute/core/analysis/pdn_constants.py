@@ -135,11 +135,20 @@ _PAD_SNAP_TOL_MM = 0.5
 # rectangular edge-to-edge answer).
 _DEFAULT_ZONE_RESOLUTION_MM = 1.0
 
-# Cap on mesh nodes per zone-layer. A 70×30 mm plane at 1 mm is ~2100 nodes;
-# the Laplacian pseudoinverse is O(N³), so we coarsen the grid (and warn) once
-# the estimated node count would exceed this, keeping a single analysis well
-# under a second.
-_MAX_MESH_NODES = 2500
+# Cap on mesh nodes across every pour-layer of one net. The solve is a sparse
+# LU now (#239) — measured on solar_charger's 4-layer GND fill: 20.7 k nodes in
+# 0.05 s (the dense solve it replaced took 27 s), 82 k in 0.26 s, 329 k in
+# 0.9 s. What costs at that size is building the networkx graph and meshing the
+# fills (3 s at 82 k, 14 s at 329 k) and its memory, so the cap is set where a
+# solve stays within a few seconds. It was 2,500 under the dense O(N³) solve,
+# which coarsened a multi-layer plane to ~2 mm.
+_MAX_MESH_NODES = 250_000
+
+# Adaptive refinement of a filled-copper mesh (#239): when the grid broke a fill
+# island apart and a terminal reads as cut off, the mesh is rebuilt at half the
+# step — not below this floor, and not once this much time has gone on meshing.
+_MIN_ZONE_RESOLUTION_MM = 0.25
+_ZONE_REFINE_BUDGET_S = 10.0
 
 # How far a track / via / pad may sit from a *filled* pour island and still be
 # tied to it (#238). A thermal-relief via or pad sits in a hole of the fill

@@ -4,7 +4,10 @@ Split out of :mod:`pdn` (SR-1666); re-exported there.
 """
 from __future__ import annotations
 
+import dataclasses
+import itertools
 import math
+from collections.abc import Iterable
 from typing import Optional
 
 import networkx as nx
@@ -356,9 +359,9 @@ def _add_zones_to_graph(
     polygon becomes a square resistor grid (4-neighbour edges, edge resistance
     = sheet resistance ρ/t, ρ scaled to ``temp_c``). One global grid spacing is
     chosen so the *total* node count across every pour-layer on the net stays
-    under ``_MAX_MESH_NODES`` — the Laplacian solve is O(N³), and a multi-layer
-    GND plane (one pour per layer, all stitched together by vias) is otherwise
-    a single huge component.
+    under ``_MAX_MESH_NODES`` — a multi-layer GND plane (one pour per layer,
+    all stitched together by vias) is a single component, and its graph and
+    sparse LU (#239) grow with the node count.
 
     Returns ``{meshed, mesh_nodes, coarsened, step_mm, layers, copper_basis,
     zones, islands_unmeshed, islands_fragmented}``. ``copper_basis`` is
@@ -562,3 +565,57 @@ def _snap_pad_to_graph(
             if cand is not None:
                 return cand
     return None
+
+
+def _pad_copper_layers(pad: _Pad, copper_layers: list[str]) -> list[str]:
+    """The copper layers ``pad`` sits on, in stack order (``*.Cu`` = all)."""
+    if "*.Cu" in pad.layers:
+        return list(copper_layers)
+    return [ly for ly in copper_layers if ly in pad.layers]
+
+
+def _add_pad_barrels(
+    graph: nx.Graph, pads: Iterable[_Pad], net_id: int,
+    copper_layers: list[str], zones: list[_Zone] | None = None,
+) -> int:
+    """Join each plated through-hole pad's per-layer copper with barrel edges.
+
+    A THT pad's plated barrel (and, once populated, the soldered lead in it)
+    ties every layer it spans together, but tracks only add nodes per layer —
+    so without these edges a pad whose copper on the first layer the snap
+    tries is a dead-end stub never saw its real path on another layer (#245).
+
+    For each pad on ``net_id`` spanning two or more copper layers, every layer
+    is snapped on its own (exact node, then snap tolerance, then the pour
+    fallback — :func:`_snap_pad_to_graph` restricted to that layer) and the
+    anchors are chained in stack order. Only existing nodes are joined, so a
+    layer with no copper at the pad adds nothing, and SMD pads (one layer) are
+    untouched. Call after :func:`_add_zones_to_graph` so pours are anchors too.
+
+    The edge is ~0 Ω (``_PLANE_STITCH_OHM``), not a via barrel: the pad's
+    drill isn't parsed, and a populated pin's lead + solder fill carries the
+    current through the hole at a small fraction of the plating's resistance
+    (itself ~0.3 mΩ for a 1 mm drill), well below the track mΩ that set the
+    drop. Edges are ``kind="pad_barrel"``; an existing edge (a via in the pad)
+    is kept. Returns the number of barrel edges added."""
+    added = 0
+    for pad in pads:
+        if pad.net_id != net_id or pad.kind in ("np_thru_hole", "connect"):
+            continue
+        layers = _pad_copper_layers(pad, copper_layers)
+        if len(layers) < 2:
+            continue
+        anchors: list[tuple[int, int, str]] = []
+        for ly in layers:
+            one = dataclasses.replace(pad, layers=[ly])
+            node = _snap_pad_to_graph(one, graph, copper_layers,
+                                      zones=zones, net_id=net_id)
+            if node is not None and node not in anchors:
+                anchors.append(node)
+        for a, b in itertools.pairwise(anchors):
+            if graph.has_edge(a, b):
+                continue
+            graph.add_edge(a, b, resistance=_PLANE_STITCH_OHM, kind="pad_barrel",
+                           at=pad.world_at, ref=pad.ref, pad=pad.number)
+            added += 1
+    return added
