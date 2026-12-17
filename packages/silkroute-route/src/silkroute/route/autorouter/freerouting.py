@@ -432,6 +432,36 @@ def _jar_version_tuple(version: str) -> tuple[int, ...]:
     return tuple(int(x) for x in re.findall(r"\d+", version or "")[:3])
 
 
+def fanout_via_args(options: dict) -> list[str]:
+    """Keep 2.5's fanout stage on each net class's own via (#292).
+
+    Freerouting's SMD fanout pre-pass has a setting the autorouter proper does
+    not: ``router.fanout.fallback_to_board_vias``, ``true`` in the jar's
+    defaults. With it on, ``RoutingBoard.fanout`` appends every via of the
+    board's FIRST via rule (the structure-level ``(via ...)`` list, built with
+    the default clearance class) to the via rule of the pin's net class. So a
+    class that says ``(use_via "Via[0-1]_800:400_um")`` can still be fanned
+    out through ``Via[0-1]_600:300_um``, spaced by the default class's
+    clearance instead of its own.
+
+    ``pcbnew.ImportSpecctraSES`` then sizes that via from the padstack's
+    circle and drills it from the NET CLASS, so the board gets a via neither
+    side described. Measured on rs485_node: a ``+5V`` (HighCurrent_Power,
+    0.8 / 0.4 mm, 0.2 mm clearance) fanout via came back as 0.645 mm copper on
+    a 0.4 mm drill, a 0.1225 mm annulus under the 0.13 mm minimum, and on the
+    poured build 0.1821 mm from a foreign track. With the fallback off the
+    same DSN routes every ``+5V`` via as ``800:400`` and still closes.
+
+    A class with no via of its own is unaffected: a DSN class without
+    ``use_via`` inherits the default via rule, which is not empty.
+    ``options={"fanout_fallback_to_board_vias": True}`` restores the jar's
+    default for a control arm.
+    """
+    if options.get("fanout_fallback_to_board_vias"):
+        return []
+    return ["--router.fanout.fallback_to_board_vias=false"]
+
+
 def freerouting_cli_args(version: str, dsn_path: Path, ses_path: Path,
                          cfg_dir: Path, options: dict) -> list[str]:
     """The jar's argv after ``java -jar <jar>`` — version-aware since SR-2117.
@@ -450,6 +480,10 @@ def freerouting_cli_args(version: str, dsn_path: Path, ses_path: Path,
     2.5.0 also deprecates ``-mp`` (it still works, with a WARN) for
     ``--router.autorouter.max_passes``, which 2.4.1 rejects as an unknown
     property — so the new spelling is 2.5+ only.
+
+    2.5+ also gets ``--router.fanout.fallback_to_board_vias=false``
+    (:func:`fanout_via_args`, #292): the fanout stage otherwise places the
+    board's default via on a net whose class names a different one.
     """
     v = _jar_version_tuple(version)
     threads = str(options.get("threads", 1))
@@ -471,6 +505,7 @@ def freerouting_cli_args(version: str, dsn_path: Path, ses_path: Path,
         args.append("--router.automatic_neckdown=false")
         if (neck := options.get("neck_width_um")):
             args.append(f"--router.neck_width_um={float(neck):g}")
+        args += fanout_via_args(options)
     if (passes := options.get("passes")) is not None:
         args += ([f"--router.autorouter.max_passes={passes}"] if v >= (2, 5)
                  else ["-mp", str(passes)])
@@ -581,7 +616,10 @@ class FreeroutingJarBackend:
         # SR-2700: a job whose earlier run cycled on a repeated score is launched
         # with max_passes at the pass that reached its best (:mod:`fr_pass_cap`).
         from .fr_pass_cap import PassCap
-        options = options or {}
+        # #292: the fanout via flag changes the route, so it is part of the memo
+        # key -- a cap learned before the flag must not cap a run that has it.
+        options = {**(options or {}), "fanout_fallback_to_board_vias":
+                   bool((options or {}).get("fanout_fallback_to_board_vias"))}
         cap = PassCap(Path(dsn_path), self.version, _jar_version_tuple(self.version), options)
         res = self._route_jar(dsn_path, out_dir, cap.options(options), timeout_s)
         if (record := cap.settle(res.log or "")) is not None:
