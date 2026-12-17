@@ -405,7 +405,7 @@ rules. Moved modules stay importable under their `kicad_mcp` names until v1.0.
 
 ## Installation
 
-Requires **Python ≥ 3.10** and **KiCad 10** (for `kicad-cli` and IPC). On
+Requires **Python ≥ 3.11** and **KiCad 10** (for `kicad-cli` and IPC). On
 Ubuntu: `sudo add-apt-repository ppa:kicad/kicad-10.0-releases && sudo apt install kicad`.
 
 ```bash

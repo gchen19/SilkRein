@@ -8,7 +8,7 @@ schematics, placed and autorouted boards, and a manufacturer-ready fab package.
 
 ## Requirements
 
-- Python >= 3.10
+- Python >= 3.11
 - KiCad 10, for `kicad-cli` (ERC/DRC/render/export) and IPC (live-board mutation)
 
 ## Install

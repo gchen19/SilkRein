@@ -25,7 +25,7 @@ needs one should fetch it, or skip without it.
 
 ## Setting up on a clean machine
 
-You need **Python ≥ 3.10**, **git** and **KiCad 10** (for `kicad-cli`). On
+You need **Python ≥ 3.11**, **git** and **KiCad 10** (for `kicad-cli`). On
 Ubuntu 24.04:
 
 ```bash

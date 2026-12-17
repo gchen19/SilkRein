@@ -14,7 +14,7 @@ authors = [{ name = "George Chen", email = "4622700+gchen19@users.noreply.github
 # project dir; `license-files` cannot reference paths outside it, so the SPDX
 # expression alone carries the metadata here. See ../LICENSE for the text.
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     # Capped below 2.0 (issue SR-650). mcp 2.x REMOVED FastMCP — its
     # `mcp/server/__init__.py` exports MCPServer instead, and there is no
