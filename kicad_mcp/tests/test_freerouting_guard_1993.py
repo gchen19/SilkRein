@@ -76,8 +76,34 @@ NOT_RUNNERS = [
 ]
 
 
-def _table(monkeypatch, lines, seen=None):
-    """Answer every `pgrep` with `lines`; record what it was asked for."""
+#: The pid of every faked FOREIGN process. `freerouting_busy` drops each line whose
+#: pid is in the caller's own ancestry, so a fake pid that happens to be a real
+#: ancestor makes the fake job vanish: the old fixed 4242 was one on hosted CI
+#: runners, which start with low pids (#206). Linux caps pids below
+#: PID_MAX_LIMIT = 2**22 and macOS below 100 000, so this one names no process
+#: at all — least of all one of ours.
+PID_LIMIT = 2**22
+FAKE_PID = PID_LIMIT + 4242
+
+#: the predicate's own ancestry walk, kept before any test patches it
+_REAL_ANCESTORS = fr._self_and_ancestors
+
+
+def _table(monkeypatch, lines, seen=None, *, guard=True):
+    """Answer every `pgrep` with `lines`; record what it was asked for.
+
+    Each line's pid must be one of the caller's real ancestors (a test about
+    the ancestry filter) or at least `PID_LIMIT` (a foreign process that no
+    ancestry can contain). A low made-up pid is refused here, because whether
+    it survives the filter depends on the machine the test runs on.
+    """
+    if guard:
+        mine = _REAL_ANCESTORS()
+        for ln in lines:
+            pid = ln.partition(" ")[0]
+            assert pid in mine or int(pid) >= PID_LIMIT, (
+                f"fake pid {pid} could be a real ancestor; use FAKE_PID")
+
     def fake_run(cmd, *a, **k):
         assert cmd[0] == "pgrep", f"unexpected subprocess: {cmd}"
         if seen is not None:
@@ -93,14 +119,14 @@ def _table(monkeypatch, lines, seen=None):
 @pytest.mark.parametrize("cmd", NOT_RUNNERS)
 def test_naming_fr_bench_and_freerouting_is_not_a_job(monkeypatch, cmd):
     """The defect: these were all reported as a running router."""
-    _table(monkeypatch, [f"4242 {cmd}"])
+    _table(monkeypatch, [f"{FAKE_PID} {cmd}"])
     assert freerouting_busy() == "", f"false positive — every bench would refuse: {cmd}"
 
 
 @pytest.mark.parametrize("cmd", [*RUNNERS, REAL_JOB])
 def test_a_real_job_still_counts(monkeypatch, cmd):
-    _table(monkeypatch, [f"4242 {cmd}"])
-    assert freerouting_busy() == f"4242 {cmd}"
+    _table(monkeypatch, [f"{FAKE_PID} {cmd}"])
+    assert freerouting_busy() == f"{FAKE_PID} {cmd}"
 
 
 def test_the_python_leg_of_run_fr_is_a_runner_and_was_never_seen_before():
@@ -123,8 +149,9 @@ def test_pgrep_is_asked_for_both_legs_of_the_runner(monkeypatch):
 
 
 def test_mixed_table_keeps_only_the_jobs_in_order(monkeypatch):
-    lines = [f"{100 + i} {c}" for i, c in enumerate(NOT_RUNNERS)]
-    jobs = [f"901 {RUNNER_PY}", f"902 {RUNNER_JVM}", f"903 {REAL_JOB}"]
+    lines = [f"{FAKE_PID + 100 + i} {c}" for i, c in enumerate(NOT_RUNNERS)]
+    jobs = [f"{FAKE_PID + 901} {RUNNER_PY}", f"{FAKE_PID + 902} {RUNNER_JVM}",
+            f"{FAKE_PID + 903} {REAL_JOB}"]
     _table(monkeypatch, lines[:5] + jobs[:1] + lines[5:] + jobs[1:])
     assert freerouting_busy().splitlines() == jobs
 
@@ -133,6 +160,33 @@ def test_mixed_table_keeps_only_the_jobs_in_order(monkeypatch):
 def test_own_ancestor_is_never_a_job_even_as_a_runner(monkeypatch, cmd):
     _table(monkeypatch, [f"{os.getppid()} {cmd}", f"{os.getpid()} {cmd}"])
     assert freerouting_busy() == ""
+
+
+def test_the_fake_pid_survives_an_ancestry_holding_every_low_pid(monkeypatch):
+    """The runner on which 4242 WAS an ancestor, made on purpose (#206).
+
+    Every pid below 100 000 joins the real ancestry. The fixture's job is still
+    counted, by the predicate and by run_scenario's delegate; the old fixed pid
+    is dropped as "mine", which is how the hosted-CI failures read.
+    """
+    low = {str(p) for p in range(1, 100_000)}
+    monkeypatch.setattr(fr, "_self_and_ancestors", lambda: _REAL_ANCESTORS() | low)
+    assert "4242" in fr._self_and_ancestors()
+
+    _table(monkeypatch, [f"{FAKE_PID} {REAL_JOB}"])
+    assert freerouting_busy() == f"{FAKE_PID} {REAL_JOB}"
+    assert run_scenario._freerouting_busy() == f"{FAKE_PID} {REAL_JOB}"
+
+    _table(monkeypatch, [f"4242 {REAL_JOB}"], guard=False)
+    assert freerouting_busy() == ""
+    assert run_scenario._freerouting_busy() is None
+
+
+def test_the_fixture_refuses_a_pid_that_could_be_an_ancestor(monkeypatch):
+    mine = _REAL_ANCESTORS()
+    low = next(p for p in range(4242, PID_LIMIT) if str(p) not in mine)
+    with pytest.raises(AssertionError, match="could be a real ancestor"):
+        _table(monkeypatch, [f"{low} {REAL_JOB}"])
 
 
 @pytest.mark.skipif(not Path("/proc/self/cmdline").exists() or not shutil.which("pgrep"),
@@ -378,7 +432,7 @@ def test_run_scenario_does_not_refuse_itself(monkeypatch):
     f"{VPY} -m pytest -k 'fr_bench and not freerouting'",
 ])
 def test_run_scenario_does_not_count_a_command_line(monkeypatch, cmd):
-    _table(monkeypatch, [f"4242 {cmd}"])
+    _table(monkeypatch, [f"{FAKE_PID} {cmd}"])
     assert run_scenario._freerouting_busy() is None
 
 
@@ -390,8 +444,8 @@ def test_run_scenario_does_not_count_a_command_line(monkeypatch, cmd):
     REAL_JOB.replace("b.dsn", "idle_waiter.dsn"),
 ])
 def test_run_scenario_still_refuses_on_a_real_job(monkeypatch, cmd):
-    _table(monkeypatch, [f"4242 {cmd}"])
-    assert run_scenario._freerouting_busy() == f"4242 {cmd}"
+    _table(monkeypatch, [f"{FAKE_PID} {cmd}"])
+    assert run_scenario._freerouting_busy() == f"{FAKE_PID} {cmd}"
 
 
 def test_run_scenario_fails_closed_when_the_predicate_cannot_be_imported(monkeypatch):
