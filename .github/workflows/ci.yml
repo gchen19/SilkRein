@@ -13,7 +13,9 @@ name: CI
 # where the KiCad 10 PPA has only the arch-independent libraries, so apt
 # installs Ubuntu's own KiCad 9 and every KiCad-10 file fails to load.
 #
-# This is the per-PR gate, sharded by .github/ci_shards.py: the default markers (`addopts` skips `slow`,
+# A PR runs the tests it affects (.github/ci_pr_scope.py, #306); main, a manual
+# run and a PR labelled `full-ci` run all of them. Sharded by
+# .github/ci_shards.py: the default markers (`addopts` skips `slow`,
 # `freerouting`, `bbox`, `openems`, `sch_gd_heavy`). Those tiers run on
 # hosted runners too, nightly and weekly, in heavy.yml; macOS and Windows
 # smoke in ci-macos.yml / ci-windows.yml; the metered evals by hand in
@@ -30,7 +32,10 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # A push to a PR replaces its run. A merge does not: the run on main is the
+  # only full one most changes get (#306), so it finishes and the newest merge
+  # waits behind it. GitHub keeps one waiting run per group and drops the rest.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PYTHON_VERSION: "3.12"
@@ -142,6 +147,10 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       docs-only: ${{ steps.docs.outputs.docs-only }}
+      files: ${{ steps.scope.outputs.files }}
+    env:
+      # Full suite: every push to main, a manual run, and a PR labelled full-ci.
+      SCOPED: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -150,22 +159,37 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      - id: plan
-        # stdlib only: the matrix is the plan's shape, not a collection.
-        run: echo "matrix=$(python .github/ci_shards.py matrix default)" >> "$GITHUB_OUTPUT"
       - id: docs
         name: Is this PR documentation only?
-        if: github.event_name == 'pull_request'
+        if: env.SCOPED == 'true'
         run: |
           set -euo pipefail
           docs=$(python .github/ci_docs_only.py HEAD^1 HEAD)
           echo "docs-only: $docs"
           echo "docs-only=$docs" >> "$GITHUB_OUTPUT"
+      - id: scope
+        name: Which tests does this PR affect?
+        if: env.SCOPED == 'true'
+        run: |
+          set -euo pipefail
+          files=$(python .github/ci_pr_scope.py HEAD^1 HEAD)
+          [ -n "$files" ] || { echo "::error::ci_pr_scope.py printed nothing"; exit 1; }
+          if [ "$files" = FULL ]; then files=""; fi
+          printf '%s\n' "${files:-the full suite}" | tr ' ' '\n'
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+      - id: plan
+        # stdlib only: the matrix is the plan's shape, not a collection.
+        env:
+          CI_ONLY_FILES: ${{ steps.scope.outputs.files }}
+        run: |
+          set -euo pipefail
+          matrix=$(python .github/ci_shards.py matrix default)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   test:
     # The default suite is ~1,300 runner-minutes: one hosted job would hit its
     # cap, so .github/ci_shards.py deals the files over parallel jobs.
-    # A run is ~11.5 runner-hours against an account cap of 20 concurrent jobs
+    # A full run is ~11.5 runner-hours against an account cap of 20 concurrent jobs
     # (#306), so it starts only once the short gates pass, and not for a PR that
     # changes only documents no test reads.
     needs: [plan, lint, leak-gate]
@@ -177,6 +201,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
+      CI_ONLY_FILES: ${{ needs.plan.outputs.files }}    # empty: the full suite
       SILKROUTE_NO_NICE: "1"
       # Four workers share a 4-vCPU runner: test_perf_baseline timed diff_boards
       # at 2.2 s there against a 2.0 s floor (0.5 s alone). See the test.
