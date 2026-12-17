@@ -1,0 +1,18 @@
+{
+ "combo": {
+  "connection_aware_orient": true,
+  "decap_power_hop": true
+ },
+ "cpu_s": 39.35,
+ "fixture": "qspi_flash_quad",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 69.40966796875,
+ "passes": 23,
+ "sha": "edf7ae88d3437562af989ebdde14f49d0ccebe5369106d23f41f899f5fb5dbc4",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 45.39
+}

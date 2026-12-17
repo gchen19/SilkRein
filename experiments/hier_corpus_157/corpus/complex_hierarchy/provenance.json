@@ -1,0 +1,239 @@
+{
+ "issue": 157,
+ "project": "complex_hierarchy",
+ "root": "complex_hierarchy/complex_hierarchy.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "the KiCad project",
+ "licence": "CC BY-SA 4.0 (KiCad LICENSE.README)",
+ "redistributable": true,
+ "split": "dev",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "complex_hierarchy.kicad_sch",
+   "parts": 10,
+   "file_sha256": "4344cf98eac9e48262bc6092add7c0dffe27b560627d0658e5129250e7226e9e"
+  },
+  {
+   "path": "/ampli_ht_vertical/",
+   "depth": 1,
+   "file": "ampli_ht.kicad_sch",
+   "parts": 29,
+   "file_sha256": "ef6f503f39f79a94ad6550268565d7418dde96b296f5f2971c97383603da18a3"
+  },
+  {
+   "path": "/ampli_ht_horizontal/",
+   "depth": 1,
+   "file": "ampli_ht.kicad_sch",
+   "parts": 29,
+   "file_sha256": "ef6f503f39f79a94ad6550268565d7418dde96b296f5f2971c97383603da18a3"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": false,
+    "kicad": 68,
+    "spec": 39,
+    "missing_in_spec": 29,
+    "missing_sample": [
+     "C301",
+     "C302",
+     "C303",
+     "C304",
+     "D301",
+     "D302"
+    ],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 29,
+    "duplicate_sample": [
+     "C201",
+     "C202",
+     "C203",
+     "C204",
+     "D201",
+     "D202"
+    ]
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 50,
+    "spec": 23,
+    "identical": 16,
+    "spec_shorts": 10,
+    "shorts_sample": [
+     {
+      "spec_net": "GND",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "GND",
+       "Net-(Q203-E)"
+      ]
+     },
+     {
+      "spec_net": "HT",
+      "n_kicad_nets": 4,
+      "kicad_nets": [
+       "+12V",
+       "/12Vext",
+       "GND",
+       "HT"
+      ]
+     },
+     {
+      "spec_net": "Net-(C201-Pad1)",
+      "n_kicad_nets": 4,
+      "kicad_nets": [
+       "/ampli_ht_vertical/Vpil_0_3,3V",
+       "Net-(R212-Pad2)",
+       "Net-(U201A--)",
+       "Net-(U201B-+)"
+      ]
+     },
+     {
+      "spec_net": "Net-(C201-Pad1)",
+      "n_kicad_nets": 4,
+      "kicad_nets": [
+       "/ampli_ht_vertical/Vpil_0_3,3V",
+       "Net-(R212-Pad2)",
+       "Net-(U201A--)",
+       "Net-(U201B-+)"
+      ]
+     },
+     {
+      "spec_net": "Net-(D203-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(D203-A)",
+       "Net-(Q201-E)"
+      ]
+     },
+     {
+      "spec_net": "Net-(D203-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(D203-A)",
+       "Net-(Q201-E)"
+      ]
+     }
+    ],
+    "spec_opens": 8,
+    "opens_sample": [
+     {
+      "kicad_net": "+12V",
+      "n_spec_nets": 3,
+      "pins": [
+       "C104.1",
+       "D101.1",
+       "U101.3",
+       "U201.8",
+       "U301.8"
+      ]
+     },
+     {
+      "kicad_net": "/12Vext",
+      "n_spec_nets": 2,
+      "pins": [
+       "D101.2",
+       "P102.1"
+      ]
+     },
+     {
+      "kicad_net": "/ampli_ht_vertical/PIEZO_IN",
+      "n_spec_nets": 2,
+      "pins": [
+       "P201.1",
+       "R201.2"
+      ]
+     },
+     {
+      "kicad_net": "GND",
+      "n_spec_nets": 6,
+      "pins": [
+       "C101.2",
+       "C102.2",
+       "C103.1",
+       "C104.2",
+       "C202.2",
+       "C203.2"
+      ]
+     },
+     {
+      "kicad_net": "HT",
+      "n_spec_nets": 2,
+      "pins": [
+       "C101.1",
+       "D201.2",
+       "D301.2",
+       "P101.1",
+       "Q202.3",
+       "Q302.3"
+      ]
+     },
+     {
+      "kicad_net": "Net-(D203-A)",
+      "n_spec_nets": 2,
+      "pins": [
+       "D203.2",
+       "Q201.3",
+       "Q202.2"
+      ]
+     }
+    ],
+    "pins_missing": 69,
+    "pins_missing_sample": [
+     "C301.1",
+     "C301.2",
+     "C302.1",
+     "C302.2",
+     "C303.1",
+     "C303.2"
+    ],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 56
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 68,
+   "spec": 68,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 50,
+   "spec": 50,
+   "identical": 50,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [],
+ "board_build": {
+  "accepted": true,
+  "seconds": 2.3
+ },
+ "spec_sha256": "09a4812b29c8f71a720eed3e687c2e2b1d75624796e7a5bd9d9aea3872cae47e"
+}

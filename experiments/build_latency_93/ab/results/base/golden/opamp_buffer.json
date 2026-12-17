@@ -1,0 +1,18 @@
+{
+ "combo": {
+  "connection_aware_orient": true,
+  "port_labels": true
+ },
+ "cpu_s": 5.81,
+ "fixture": "opamp_buffer",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 58.41015625,
+ "passes": 13,
+ "sha": "b4b668354ed96cb352057de5365f9c950701fa5171c0c280c26f2940539ece3e",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 6.59
+}

@@ -192,7 +192,21 @@ def coupled_gap_lines_y(geometry: dict, ports: list[dict], gap_mm: float,
 #
 #   emitted, SR-3160 board            426 300  -2.52 %  0.1176   9.24 dB    0.25 dB  +0.03
 #
-# MEASURED["emitted"] is that row; the row without the open-end ΔL is SR-3317's
+# #103 (2026-12-14): simulate_ports' default z box grew to at least 6 mm of
+# air each side. This board's 1.53 mm laminate already had 15.3 mm above it;
+# below it had 3.06 mm and now has 6 mm (z 21 -> 31 lines, 426 300 -> 629 300
+# cells). RIG is otherwise unchanged (MUR has no absorber depth, so nothing is
+# refused); one solve under the box's shared solver lock, 8 min wall:
+#
+#   emitted, #103 box                 629 300  -2.54 %  0.1186   9.32 dB    0.26 dB  +0.30
+#
+# (engine verdict ringing, final energy -7.5 dB at the 166 100-step cap, as
+# before: the energy criterion never fires on this board.) MEASURED["emitted"]
+# is that row. The row without the open-end ΔL was not re-solved on the new box.
+#
+# Before #103, MEASURED["emitted"] was the SR-3160 row below.
+#
+# MEASURED["emitted"] was that row; the row without the open-end ΔL is SR-3317's
 # and was not re-solved (that board's sections are the pair model's full
 # quarter wave, which SR-3160 does not touch; only its feeds would be 0.04 mm
 # longer).
@@ -250,8 +264,8 @@ PASS = {
 # live board.
 MEASURED = {
     "emitted": {
-        "centre_err_pct": -2.52, "bw3_frac": 0.1176,
-        "core_min_return_loss_db": 9.24, "min_il_db": 0.25},
+        "centre_err_pct": -2.54, "bw3_frac": 0.1186,
+        "core_min_return_loss_db": 9.32, "min_il_db": 0.26},
     "without_open_end_correction": {
         "centre_err_pct": -5.68, "bw3_frac": 0.1138,
         "core_min_return_loss_db": 9.37, "min_il_db": 0.25},
@@ -259,7 +273,7 @@ MEASURED = {
 
 # The mesh RIG makes of the emitted board (setup only; the mesh test holds
 # it): a change here means MEASURED was read on another mesh.
-RIG_MESH = {"cells": 426300, "lines": {"x": 203, "y": 100, "z": 21}}
+RIG_MESH = {"cells": 629300, "lines": {"x": 203, "y": 100, "z": 31}}
 
 
 def main() -> None:

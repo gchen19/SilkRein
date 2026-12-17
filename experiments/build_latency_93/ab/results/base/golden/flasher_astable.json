@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 8.33,
+ "fixture": "flasher_astable",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 73.3974609375,
+ "passes": 12,
+ "sha": "440506db710c032a0ed99d4724c3cf07acb65b19eb8fced68028255069435f74",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 12.89
+}

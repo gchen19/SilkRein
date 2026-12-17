@@ -11,6 +11,7 @@ from typing import Optional
 
 import numpy as np
 
+from .absorber import absorber_cells, absorber_refusal, absorber_report, xy_policy
 from .conductor_model import effective_loss_model, fallback_warnings, sheet_census
 from .debye import tan_delta_profile
 from .export import export_to_csxcad
@@ -215,14 +216,9 @@ def _prepare_sim(
     ``{ok, model, resolved, fdtd, port_objs, mesh_summary, resolution_mm}``
     or ``{ok: False, error, …}``.
     """
-    _err = _require_backend()
+    _err = _require_backend() or _port_args_error(ports, driven_port)
     if _err is not None:
         return _err
-    if not ports:
-        return {"ok": False, "error": "no ports given"}
-    if not (0 <= driven_port < len(ports)):
-        return {"ok": False, "error":
-                f"driven_port {driven_port} out of range (0..{len(ports) - 1})"}
 
 
     # Where (Dk, tan δ) are pinned. Every model matches the datasheet pair
@@ -311,11 +307,37 @@ def _prepare_sim(
             max_cells=max_cells,
             z_air_above_mm=z_air_above_mm, z_air_below_mm=z_air_below_mm,
             edge_displaced_out=edge_displaced,
+            xy_absorber_cells=(absorber_cells(boundary)
+                               if xy_policy() == "widen" else 0),
         )
     except MeshBudgetError as exc:
         return {"ok": False, "error": str(exc),
                 "estimated_cells": exc.estimated_cells, "max_cells": exc.max_cells}
 
+    refusal = _finish_mesh(mesh, model, resolved, res, boundary, mesh_summary,
+                           edge_displaced)
+    if refusal is not None:
+        return refusal
+
+    port_objs = _add_ports_on_lines(FDTD, mesh, resolved, driven_port)
+    return {"ok": True, "model": model, "resolved": resolved, "fdtd": FDTD,
+            "port_objs": port_objs, "mesh_summary": mesh_summary,
+            "resolution_mm": res, "eps_r_max": eps_max}
+
+
+def _port_args_error(ports: list, driven_port: int) -> dict | None:
+    if not ports:
+        return {"ok": False, "error": "no ports given"}
+    if not (0 <= driven_port < len(ports)):
+        return {"ok": False, "error":
+                f"driven_port {driven_port} out of range (0..{len(ports) - 1})"}
+    return None
+
+
+def _finish_mesh(mesh, model, resolved: list, res: float, boundary: str,
+                 mesh_summary: dict, edge_displaced: dict) -> dict | None:
+    """After the mesher: port lines, sheet planes, the edge report and the
+    absorber grade (#103). Returns the absorber refusal, else ``None``."""
     port_fix = _ensure_port_mesh_lines(mesh, resolved, merge_tol_mm=res / 20.0)
     sheets = getattr(model, "copper_sheet_z_mm", None)
     if sheets:                     # SR-1613: a 2-D sheet off its line is DROPPED (SR-583)
@@ -328,11 +350,30 @@ def _prepare_sim(
             * mesh_summary["lines"]["z"])
         mesh_summary["port_lines"] = port_fix
     _note_edges_off_line(mesh, model, mesh_summary, edge_displaced)
+    return _grade_absorber(mesh, model, boundary, mesh_summary)
 
-    port_objs = _add_ports_on_lines(FDTD, mesh, resolved, driven_port)
-    return {"ok": True, "model": model, "resolved": resolved, "fdtd": FDTD,
-            "port_objs": port_objs, "mesh_summary": mesh_summary,
-            "resolution_mm": res, "eps_r_max": eps_max}
+
+def _board_extent(model) -> dict:
+    """``{axis: (lo, hi)}`` of what the board puts in the box: the board
+    outline in x/y; copper, laminate and solder-mask coat in z."""
+    zs = [z for zz in model.layer_z_mm.values() for z in zz]
+    zs += [z for _e, zb, zt in model.dielectrics for z in (zb, zt)]
+    zs += [float(z) for z in getattr(model, "mask_z_mm", ())]
+    xmin, ymin, xmax, ymax = model.board_bbox_mm
+    return {"x": (xmin, xmax), "y": (ymin, ymax), "z": (min(zs), max(zs))}
+
+
+def _grade_absorber(mesh, model, boundary: str, mesh_summary: dict) -> dict | None:
+    """#103: put the absorber's depth against the air on every face into the
+    mesh summary, and return the structured refusal when a z face's absorber
+    reaches into the board (an explicitly small ``z_air_*_mm``)."""
+    report = absorber_report({ax: mesh.GetLines(ax) for ax in ("x", "y", "z")},
+                             _board_extent(model), boundary)
+    mesh_summary["absorber"] = report
+    refusal = absorber_refusal(report)
+    if refusal is not None:
+        refusal["mesh"] = mesh_summary
+    return refusal
 
 
 def _add_ports_on_lines(FDTD, mesh, resolved: list[dict], driven_port: int) -> list:
@@ -429,6 +470,10 @@ def simulate_ports(
     microstrip's confined fields barely reach the walls anyway. Choose
     ``"PML_8"`` only for genuinely radiating structures, and then give it real
     clearance (``air_margin_mm`` ≫ 8 cells) so no copper enters the PML.
+    Under a ``PML_N`` boundary ``air_margin_mm`` is a floor (#185): the x/y
+    air is widened to at least ``(N + 1)`` background cells
+    (:func:`~.absorber.min_xy_air_mm`) so the absorber stays off the board,
+    and ``mesh.xy_air_mm`` says what was asked and what was given.
 
     Returns ``{ok, n_ports, driven_port, freq_hz, s_db: {"S{i}{d}": [...]},
     s_deg: {...}, z_in_ohm: {re, im}, z_in_freq_ohm: {freq_hz, re, im}, mesh,
@@ -446,6 +491,15 @@ def simulate_ports(
     returns ``{ok: False, refused: "energy_never_decayed", error,
     engine_health, sim_path}`` — no ``s_db``. A run that only stopped short of
     ``end_criteria`` (-30 dB where -40 was asked) is returned as before.
+
+    **The z box (#103).** ``z_air_above_mm`` / ``z_air_below_mm`` default to
+    at least 6 mm each (:func:`~.mesh.default_z_air_mm`; it was 2 mm / 0.5 mm
+    on a thin laminate, where a ``PML_8`` absorber reached through the board).
+    A box whose absorber is deeper than the z air it is given is refused
+    before the engine starts: ``{ok: False, refused: "absorber_exceeds_air",
+    error, absorber, mesh}``, the message stating the absorber's depth and the
+    air on each offending face. ``mesh.absorber`` reports every face on a
+    solve that runs; x/y air is widened to fit instead (#185, above).
     ``z_in_freq_ohm`` is the
     driven-port input impedance across the **full** (un-strided) frequency grid
     — use it to locate resonant poles (e.g. plane-pair cavity modes); the scalar

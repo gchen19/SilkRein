@@ -1,0 +1,21 @@
+{
+ "combo": {
+  "decap_anchor": true,
+  "decap_power_hop": true,
+  "label_outward_justify": true,
+  "port_labels": true,
+  "power_avoid_wires": true
+ },
+ "cpu_s": 134.56,
+ "fixture": "timer_555_pwm",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 83.634765625,
+ "passes": 48,
+ "sha": "588339682ac42261edea8e47c45d1fbbd7c214393dc3403618bfa3bf596b9350",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 187.4
+}

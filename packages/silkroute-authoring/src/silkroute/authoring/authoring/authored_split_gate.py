@@ -78,7 +78,10 @@ def label_collisions(sch_path: Path | str) -> dict:
     emitted sheet whose kind :func:`is_label_collision`. Raises ``RuntimeError`` when
     the sheet cannot be scored (the caller falls back to the planner's split)."""
     from silkroute.schematic.schematic_inspect import score_schematic_report
-    report = score_schematic_report(str(sch_path), lens=LENS, resolve_item_names=False)
+    # composition=False: the report-only block (#158) is not read here, and the
+    # build path should not pay for it.
+    report = score_schematic_report(str(sch_path), lens=LENS, resolve_item_names=False,
+                                    composition=False)
     if not report.get("ok"):
         msg = f"cannot score {sch_path}: {report.get('error')}"
         raise RuntimeError(msg)

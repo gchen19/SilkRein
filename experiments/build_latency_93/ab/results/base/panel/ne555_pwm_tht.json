@@ -1,0 +1,29 @@
+{
+ "builds": [
+  {
+   "combo": {
+    "decap_anchor": true,
+    "decap_power_hop": true,
+    "label_outward_justify": true,
+    "port_labels": true,
+    "power_avoid_wires": true
+   },
+   "cpu_s": 151.04,
+   "error": "",
+   "load": 26.5927734375,
+   "n": 0,
+   "ok": true,
+   "passes": 48,
+   "sch": {
+    "ne555_pwm.kicad_pcb": "5d846993342feffd5847f8302de7b78c7d74cfd853c84be4355e55e1b843d965",
+    "ne555_pwm.kicad_sch": "fa39860bad8b05ea783ef8a5de266492773e501479d9aa5415184c1302438705"
+   },
+   "trace": [],
+   "wall_s": 154.22
+  }
+ ],
+ "case": "ne555_pwm_tht",
+ "variant": {
+  "skip_prior": false
+ }
+}

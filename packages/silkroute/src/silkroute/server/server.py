@@ -256,6 +256,7 @@ from silkroute.server.tools.schematic_circuit import (
     remove_part,
 )
 from silkroute.server.tools.schematic_diff import diff_schematics
+from silkroute.server.tools.schematic_import import schematic_to_spec
 from silkroute.server.tools.signal_integrity import (
     analyze_ac_pdn_tool,
     analyze_all_power_rails_tool,

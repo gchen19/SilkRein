@@ -1,0 +1,200 @@
+{
+ "issue": 157,
+ "project": "multichannel",
+ "root": "multichannel/multichannel_mixer.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "the KiCad project",
+ "licence": "CC BY-SA 4.0 (KiCad LICENSE.README)",
+ "redistributable": true,
+ "split": "dev",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "multichannel_mixer.kicad_sch",
+   "parts": 10,
+   "file_sha256": "e47aecee9416d51fb5aed36d008a0442d3d6d68abfc5224bcdb5c5bb4a690fcf"
+  },
+  {
+   "path": "/CH1/",
+   "depth": 1,
+   "file": "channel_strip.kicad_sch",
+   "parts": 26,
+   "file_sha256": "2c98b5d37f5b60c9187474017d7b754e8b4a1d45f4115dcbecf1a745ab175e0e"
+  },
+  {
+   "path": "/CH2/",
+   "depth": 1,
+   "file": "channel_strip.kicad_sch",
+   "parts": 26,
+   "file_sha256": "2c98b5d37f5b60c9187474017d7b754e8b4a1d45f4115dcbecf1a745ab175e0e"
+  },
+  {
+   "path": "/CH3/",
+   "depth": 1,
+   "file": "channel_strip.kicad_sch",
+   "parts": 26,
+   "file_sha256": "2c98b5d37f5b60c9187474017d7b754e8b4a1d45f4115dcbecf1a745ab175e0e"
+  },
+  {
+   "path": "/CH4/",
+   "depth": 1,
+   "file": "channel_strip.kicad_sch",
+   "parts": 26,
+   "file_sha256": "2c98b5d37f5b60c9187474017d7b754e8b4a1d45f4115dcbecf1a745ab175e0e"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": false,
+    "kicad": 114,
+    "spec": 36,
+    "missing_in_spec": 78,
+    "missing_sample": [
+     "C14",
+     "C15",
+     "C16",
+     "C17",
+     "C18",
+     "C19"
+    ],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 27,
+    "duplicate_sample": [
+     "C10",
+     "C11",
+     "C12",
+     "C13",
+     "C5",
+     "C6"
+    ]
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 79,
+    "spec": 18,
+    "identical": 13,
+    "spec_shorts": 9,
+    "shorts_sample": [
+     {
+      "spec_net": "Net-(C10-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(IC2A-IN-)",
+       "Net-(IC2B-IN-)"
+      ]
+     },
+     {
+      "spec_net": "Net-(C10-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(IC2A-IN-)",
+       "Net-(IC2B-IN-)"
+      ]
+     },
+     {
+      "spec_net": "Net-(C10-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(IC2A-IN-)",
+       "Net-(IC2B-IN-)"
+      ]
+     },
+     {
+      "spec_net": "Net-(C10-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(IC2A-IN-)",
+       "Net-(IC2B-IN-)"
+      ]
+     },
+     {
+      "spec_net": "Net-(C6-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(IC2A-OUT)",
+       "Net-(IC2B-OUT)"
+      ]
+     },
+     {
+      "spec_net": "Net-(C6-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(IC2A-OUT)",
+       "Net-(IC2B-OUT)"
+      ]
+     }
+    ],
+    "spec_opens": 1,
+    "opens_sample": [
+     {
+      "kicad_net": "/CH1/OUT",
+      "n_spec_nets": 2,
+      "pins": [
+       "C13.2",
+       "C22.2",
+       "C31.2",
+       "C40.2",
+       "IC1.2",
+       "R3.1"
+      ]
+     }
+    ],
+    "pins_missing": 194,
+    "pins_missing_sample": [
+     "C14.1",
+     "C14.2",
+     "C15.1",
+     "C15.2",
+     "C16.1",
+     "C16.2"
+    ],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 156
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 114,
+   "spec": 114,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 79,
+   "spec": 79,
+   "identical": 79,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [],
+ "board_build": {
+  "accepted": false,
+  "seconds": 0.5,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'Capacitors THD:CAPPRB254-500X840'. Tried: <dir>/Capacitors THD.pretty/CAPPRB254-500X840.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir"
+ },
+ "spec_sha256": "d6e63c98afa889a782f9bd952518237fa092fdb5a4aaa334e0d9a338f0a2f5cb"
+}
