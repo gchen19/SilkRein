@@ -987,7 +987,7 @@ def return_path() -> Movie:
             ko = [k["name"] for k in a["spec"]["board"]["keepouts"]]
             what = "solid B.Cu ground" if not ko else "B.Cu ground, 1 × 10 mm slot"
             if a.get("generate_stitching"):
-                what = f"same slot, F.Cu pour, stitch {a["stitch_pitch_mm"]:g} mm"
+                what = f'same slot, F.Cu pour, stitch {a["stitch_pitch_mm"]:g} mm'
             return (what, "ok" + (f'  ·  {r["stitching"]["vias"]} GND vias' if r.get("stitching") else ""), True)
         if t == "autoroute":
             return ("Freerouting", f'unconnected {r["unconnected_after"]}  ·  DRC clean', r["drc_clean"])
