@@ -529,8 +529,14 @@ def engine_call(fdtd, sim_path: str | Path, *, cleanup: bool = False,
     first check. ``log_path`` is the live engine log, when the caller
     captures one, so progress can be read off it. Returns the in-flight
     record (``abort_requested_at`` set if the client cancelled mid-run).
+
+    ``sim_path`` is made absolute first (#290): ``Run`` chdirs into it and
+    then checks ``Path(os.getcwd()).resolve() == Path(sim_path).resolve()``,
+    and a relative path, resolved from inside itself, names a different
+    directory — openEMS raises "Current working directory is different from
+    `sim_path`".
     """
-    sim_path = Path(sim_path)
+    sim_path = Path(sim_path).absolute()
     sim_path.mkdir(parents=True, exist_ok=True)
     with contextlib.suppress(FileNotFoundError):
         (sim_path / ABORT_FILE).unlink()
