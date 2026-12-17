@@ -128,3 +128,27 @@ def test_smd_pad_does_not_reach_a_track_on_the_other_layer(tmp_path):
     pcb = _write_board(tmp_path / "smd.kicad_pcb", j2_type="smd")
     path = analyze_pdn(pcb, _load("J1", "J2"))["paths"][0]
     assert path["reachable"] is False
+
+
+_SOLAR_PCB = Path(__file__).resolve().parents[2] / "solar_charger" / "solar_charger.kicad_pcb"
+
+
+@pytest.mark.skipif(not _SOLAR_PCB.is_file(), reason="solar_charger PCB missing")
+@pytest.mark.parametrize("coupled", [False, True])
+def test_solar_batt_tht_source_reaches_both_layers(coupled):
+    """solar_charger +BATT: the auto-resolved source J3.1 is a THT pad whose
+    F.Cu copper feeds U3.8 and whose In2.Cu copper feeds U4.1, with no via
+    between them — the barrel is the layer change. Snapped to one layer it
+    reached only one of the two sinks, whichever the mesh step picked."""
+    from kicad_mcp.analysis import analyze_pdn
+
+    res = analyze_pdn(_SOLAR_PCB, {
+        "net": "+BATT",
+        "sinks": [{"ref": "U3", "pad": "8", "current_a": 1.0},
+                  {"ref": "U4", "pad": "1", "current_a": 1.0}],
+        "rail_voltage_v": 3.7, "max_drop_pct": 5.0,
+    }, coupled=coupled)
+    assert res["ok"], res
+    assert (res["source"]["ref"], res["source"]["pad"]) == ("J3", "1")
+    assert [p["reachable"] for p in res["paths"]] == [True, True], res["paths"]
+    assert all(0 < p["resistance_mohm"] < 50 for p in res["paths"])

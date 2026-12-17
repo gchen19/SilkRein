@@ -117,6 +117,14 @@ is brittle, and what to revisit.
   sink is reached in ~2 s end to end. A sink still cut off at the floor is an
   open as far as this model can see. `segment_currents` and the ampacity
   check do not refine: pass a finer `zone_resolution_mm` there.
+  **A through-hole pad joins its layers (#245):** each copper layer of a PTH
+  pad is snapped on its own and the anchors are chained with ~0 Ω
+  `pad_barrel` edges (the pad drill is not parsed, so no barrel resistance —
+  ~0.3 mΩ for a 1 mm plated hole, less once a lead is soldered in). Before,
+  the pad was one node on whichever layer the snap tried first: solar_charger
+  +BATT's source J3.1 feeds U3.8 on F.Cu and U4.1 on In2.Cu with no via
+  between them, and only one sink was ever reachable — which one moved with
+  the mesh step. Now both are (2.57 / 0.70 mΩ).
   `analyze_ac_pdn`'s plane capacitance takes its area from the same fills
   (each rail pour on its fullest layer; `plane_area_mm2` and
   `plane_copper_basis` on the result, a warning on an outline fallback), so it
