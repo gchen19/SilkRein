@@ -121,7 +121,22 @@ is brittle, and what to revisit.
   absent from the field solution. It grades **bulk decoupling** (plane C among
   VRM + caps), for which the sub-f10 band is the right regime. (2) FDTD is **not**
   wired into `analyze_ac_pdn` and no cavity modes were added to the lumped model
-  — this is an honesty band, not a model change. The slotted return-path field
+  — this is an honesty band, not a model change. **Since #240 the band is
+  enforced:** a rail with a pour over a resolved plane-pair dielectric returns
+  `plane_cavity_f10_hz` / `plane_cavity_f01_hz` (and `plane_cavity`: extent,
+  εr, gap), every sweep point above f10 carries `out_of_model: true` (a list
+  aligned with `freq_hz`; `model_ceiling_hz` is the edge) and is left out of
+  `peak`, `within_target`, `margin` and `anti_resonances` (those above go to
+  `anti_resonances_out_of_model`), with a warning. A 100 × 80 mm FR-4 pair has
+  f10 = 0.707 GHz, so the top of the default 1 GHz sweep is no longer graded; a
+  30 × 20 mm pair (2.36 GHz) is unchanged. Blind spots: the extent is the
+  **bounding box of the rail's pour outlines** (`approximate: true` for an
+  L-shape, several pours, or a pour with cut-outs) — never smaller than the
+  copper, so f10 errs low and the band errs toward grading less; εr is the
+  thinnest inter-copper dielectric's, the same gap the plane-C branch uses; the
+  return plane's own extent is not read (a GND plane smaller than the rail pour
+  bounds the cavity more tightly than reported). A sweep that starts above f10
+  has no verdict (`within_target: null`), not a pass. The slotted return-path field
   validation is now DONE (`make_return_path.py`,
   `design/openems_return_path_2026-07-13.md`); the via-fence cavity validation
   (`make_via_fence.py`) is now DONE too
