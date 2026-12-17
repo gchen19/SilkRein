@@ -202,8 +202,17 @@ def score_schematic_report(
     detect_annotation_stack: bool = False,
     resolve_item_names: bool = True,
     lens: str = "production",
+    composition: bool | None = None,
 ) -> dict:
     """Score an emitted ``.kicad_sch`` and return the tiered boundary report.
+
+    ``composition`` (issue #158): attach the REPORT-ONLY composition detectors
+    (``authoring.sch.composition_report`` — detached decouplers and pull-ups, a
+    caption nearer a foreign part, reversed power flow, a label where a wire
+    fits) under a separate ``composition`` key. Default ``None`` means "with
+    the eyeball lens"; the production report never carries the key unless
+    asked. They are counts with refs and mm locations, in NO tier: ``summary``,
+    ``lex`` and ``violations`` are the same with and without them.
 
     ``lens`` (SR-1439) picks the scorer frame: ``"production"`` (default — the
     selection / floor frame, byte-for-byte the pre-SR-1439 report) or
@@ -263,7 +272,19 @@ def score_schematic_report(
         report["summary"]["lethal"], report["summary"]["hard"],
         report["summary"]["soft"], report["summary"]["cosmetic"],
     ]
+    if composition if composition is not None else lens == "eyeball":
+        report["composition"] = _composition(p, spec)
     return report
+
+
+def _composition(p: Path, spec) -> dict:
+    """The report-only composition block; a failure is reported in the block,
+    never raised into the score."""
+    from .authoring.sch.composition_report import composition_report
+    try:
+        return {"ok": True, **composition_report(p, spec)}
+    except Exception as e:  # a reporter must not take the score down
+        return {"ok": False, "report_only": True, "error": f"{type(e).__name__}: {e}"}
 
 
 def describe_schematic_region(

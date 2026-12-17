@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "port_labels": true
+ },
+ "cpu_s": 7.75,
+ "fixture": "led_bank4",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 100.53369140625,
+ "passes": 12,
+ "sha": "80e4a7f6de579b13b1f72aba3473adf0542ea960d9737e9a5c01df1529229467",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 11.11
+}

@@ -1,0 +1,342 @@
+{
+ "combo": {
+  "label_outward_justify": true,
+  "open_lanes": "0",
+  "pin_pose": "U1.1=down.Cdec:40.64;U1.3=up.R1:10.16;U1.4=up.R2:20.32;U1.5=up.R3:30.48",
+  "port_labels": true,
+  "power_glyph_avoid_pierce": true
+ },
+ "cpu_s": 188.39,
+ "fixture": "i2c_bidir_ports",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 19.669921875,
+ "passes": 81,
+ "sha": "e5b379d4c900d464d55b78d1be2fa75c26f31692484a9e064634a47a614d061a",
+ "trace": [
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R3:2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R3:-2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R3:0,2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "wire-on family rises",
+   "seed": "R3:0,-2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R2:2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R2:0,2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R2:0,-2.54"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels",
+   "seed": "R1:2.54,0"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-2.54,0"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels",
+   "seed": "R1:0,2.54"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels",
+   "seed": "R1:0,-2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R3:-27.94,-15.24"
+  },
+  {
+   "net": "INT",
+   "outcome": "puts a power glyph on a part",
+   "seed": "R3:-27.94,-17.78"
+  },
+  {
+   "net": "INT",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R3:-27.94,-12.7"
+  },
+  {
+   "net": "INT",
+   "outcome": "puts a power glyph on a part",
+   "seed": "R3:-33.02,-15.24"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R3:-33.02,-17.78"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R3:-33.02,-12.7"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R3:-38.1,-15.24"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R3:-38.1,-17.78"
+  },
+  {
+   "net": "SDA",
+   "outcome": "draws a wire across another net's label",
+   "seed": "R1:-24.13,24.13"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-24.13,21.59"
+  },
+  {
+   "net": "SDA",
+   "outcome": "puts a power glyph on a part",
+   "seed": "R1:-24.13,26.67"
+  },
+  {
+   "net": "SDA",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R1:-29.21,24.13"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-29.21,21.59"
+  },
+  {
+   "net": "SDA",
+   "outcome": "puts a power glyph on a part",
+   "seed": "R1:-29.21,26.67"
+  },
+  {
+   "net": "SDA",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R1:-34.29,24.13"
+  },
+  {
+   "net": "SDA",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R1:-34.29,21.59"
+  },
+  {
+   "net": "SDA",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R1:-34.29,26.67"
+  },
+  {
+   "net": "SDA",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R1:-39.37,24.13"
+  },
+  {
+   "net": "SDA",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R1:-39.37,21.59"
+  },
+  {
+   "net": "SDA",
+   "outcome": "drops a port name or the legibility floor",
+   "seed": "R1:-39.37,26.67"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R3:2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R3:-2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R3:0,2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "wire-on family rises",
+   "seed": "R3:0,-2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R2:2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R2:-2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R2:0,2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R2:0,-2.54"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R1:2.54,0"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R1:-2.54,0"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R1:0,2.54"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R1:0,-2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R3:-27.94,-15.24"
+  },
+  {
+   "net": "INT",
+   "outcome": "puts a power glyph on a part",
+   "seed": "R3:-27.94,-17.78"
+  },
+  {
+   "net": "INT",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "R3:-27.94,-12.7"
+  },
+  {
+   "net": "INT",
+   "outcome": "puts a power glyph on a part",
+   "seed": "R3:-33.02,-15.24"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R3:-33.02,-17.78"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R3:-33.02,-12.7"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R3:-38.1,-15.24"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R3:-38.1,-17.78"
+  },
+  {
+   "net": "SDA",
+   "outcome": "draws a wire across another net's label",
+   "seed": "R1:-24.13,24.13"
+  },
+  {
+   "net": "SDA",
+   "outcome": "no net comes off labels (earlier search)",
+   "seed": "R1:-24.13,21.59"
+  },
+  {
+   "net": "SDA",
+   "outcome": "kept",
+   "seed": "R1:-24.13,26.67"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-24.13,26.67;R3:2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-24.13,26.67;R3:-2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-24.13,26.67;R3:0,2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-24.13,26.67;R3:0,-2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-24.13,26.67;R2:2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-24.13,26.67;R2:-2.54,0"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-24.13,26.67;R2:0,2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-24.13,26.67;R2:0,-2.54"
+  },
+  {
+   "net": "INT",
+   "outcome": "wire-on family rises",
+   "seed": "R1:-24.13,26.67;R3:-27.94,-15.24"
+  }
+ ],
+ "variant": {
+  "skip_prior": true
+ },
+ "wall_s": 188.69
+}

@@ -610,7 +610,8 @@ class _BuildOptions:
     sch_gd_levers: dict | None = None
     # SR-1277/SR-1797: how a sheet's LOCAL nets are promoted to bare names — "one" |
     # "all" | False. SR-2434: per sheet, on the single sheet and on every sub-sheet
-    # of a hierarchy alike (the name predates that).
+    # of a hierarchy alike (the name predates that). #159: "follow" draws no flag and
+    # renames the board to the sheet's names (``pcb/sheet_name_follow``).
     single_sheet_global_labels: bool | str = "one"
     reuse_schematic: bool | str = False
     schematic: bool = True

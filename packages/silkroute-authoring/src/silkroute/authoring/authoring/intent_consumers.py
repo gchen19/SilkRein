@@ -102,6 +102,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'NetSpec.consumers': ['other', 'pcb', 'sch'],
     'NetSpec.current_a': ['analysis', 'other', 'pcb', 'recipe'],
     'NetSpec.direction': ['analysis', 'other', 'pcb', 'sch'],
+    # #155: read by sch/port_direction.sheet_port_shape (hierarchy.py).
+    'NetSpec.direction_by_sheet': ['other', 'sch'],
     'NetSpec.driver': ['analysis', 'other', 'place', 'sch'],
     'NetSpec.isolation_domain': ['other', 'pcb'],
     'NetSpec.length_class': ['other', 'pcb'],

@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Optional
 
 from silkroute.core.authoring.pcb.spec_model import (
-    DIRECTION_TO_SHAPE,
     CircuitSpec,
     NetSpec,
     PartSpec,
@@ -181,6 +180,10 @@ def _narrow_net_endpoints(net: dict, local_nodes: list) -> dict:
     """
     local_eps = {k for k in (_endpoint_key(n) for n in local_nodes) if k}
     out = {**net, "nodes": local_nodes}
+    if isinstance(out.get("direction"), dict):
+        # #155: a per-sheet direction is a statement about the ports, which the
+        # parent draws from the FULL circuit; one sheet's slice has no use for it.
+        del out["direction"]
     driver = net.get("driver")
     if driver is not None and str(driver) not in local_eps:
         out.pop("driver", None)
@@ -729,20 +732,22 @@ def sheet_local_nets_to_promote(circuit, *, use_trace_solver: bool,
     return out
 
 
-#: SR-2434: the values ``single_sheet_global_labels`` takes, on any build.
-_PROMOTION_MODES = (False, True, "one", "all")
+#: SR-2434: the values ``single_sheet_global_labels`` takes, on any build. #159:
+#: ``"follow"`` draws the sheet as ``False`` does; the board then takes its names.
+_PROMOTION_MODES = (False, True, "one", "all", "follow")
 
 
 def sheet_local_promotion_mode(single_sheet_global_labels) -> str | bool:
     """``"one"`` / ``"all"`` / ``False`` for a ``single_sheet_global_labels`` value
-    (``True`` is ``"all"``); anything else is refused, as the single sheet refuses it."""
+    (``True`` is ``"all"``, ``"follow"`` is ``False``: no flag is drawn); anything
+    else is refused, as the single sheet refuses it."""
     if single_sheet_global_labels not in _PROMOTION_MODES:
-        msg = ("single_sheet_global_labels must be 'one', 'all' (or True) or False; got "
-               f"{single_sheet_global_labels!r}")
+        msg = ("single_sheet_global_labels must be 'one', 'all' (or True), 'follow' or "
+               f"False; got {single_sheet_global_labels!r}")
         raise ValueError(msg)
     if single_sheet_global_labels is True:
         return "all"
-    return single_sheet_global_labels
+    return False if single_sheet_global_labels == "follow" else single_sheet_global_labels
 
 
 def one_global_nets_for_sheet(circuit: CircuitSpec, one_label_nets: set[str],
@@ -946,6 +951,11 @@ def build_multi_sheet_project(
     root_uuid = sheet_uuid_for(project_name)
     root_path = out / f"{project_name}.kicad_sch"
 
+    from .port_direction import check_sheet_names, pin_type_lookup, sheet_port_shape
+    check_sheet_names(circuit, part_sheet)
+    pin_type_of = pin_type_lookup(
+        circuit, {**(spec_dict.get("_lib_symbols") or {}), **(extra_lib_symbols or {})})
+
     # SR-2432: each ``draw`` entry runs on the ONE sheet its parts live on.
     _draw = spec_dict.get("draw")
     draw_by_sheet, draw_declined = _partition_draw_by_sheet(_draw, part_sheet)
@@ -961,11 +971,11 @@ def build_multi_sheet_project(
         # neither dict and fall through to the regular (label …) path on
         # whichever sheet they happen to be on — but a "local" classification
         # for a net that genuinely spans sheets is a spec error the author
-        # owns; the emitter doesn't try to fix it. Hierarchical nets default
-        # to ``input`` shape until R8 (4c-3b) plumbs direction inference.
+        # owns; the emitter doesn't try to fix it.
         sheet_part_refs = {p.ref for p in sub_circuit.parts}
         hier_here: dict[str, str] = {}
         glob_here: dict[str, str] = {}
+        shape_source: dict[str, str] = {}
         for name in net_style_for:
             # Cross-sheet nets carry an explicit sheet set; SR-545's
             # promoted sheet-local nets don't (they live on exactly the
@@ -978,34 +988,11 @@ def build_multi_sheet_project(
             if not any(r in sheet_part_refs for (r, _p) in net_obj.nodes):
                 continue
             style = net_style_for.get(name, "global")
-            # Phase 4c-3b R8: per-net ``direction`` short code maps to a
-            # KiCad shape; default ``"bidirectional"`` since ERC accepts it
-            # on either end of any port pair. Round-tripped specs from
-            # 4c-3b's K16 path carry direction explicitly so the source's
-            # input/output/tri_state distinctions survive.
-            direction = getattr(net_obj, "direction", None)
-            shape = DIRECTION_TO_SHAPE.get(direction or "", "bidirectional")
-            # Phase 4c-text-2 R25: explicit driver wins over shape
-            # inference. Driver is "<ref>/<pad>"; the driver's home sheet
-            # gets ``output``, every other participating sheet gets
-            # ``input``. Resolves the deferred direction-inference work
-            # from 4c-3b. If ``direction`` was also set and conflicts
-            # with what the driver implies, the driver wins (warn).
-            driver = getattr(net_obj, "driver", None)
-            if driver and "/" in driver:
-                driver_ref = driver.split("/", 1)[0]
-                driver_sheet = part_sheet.get(driver_ref)
-                driver_shape = "output" if driver_sheet == sheet_name else "input"
-                if direction and DIRECTION_TO_SHAPE.get(direction) not in (None, driver_shape):
-                    _warnings.warn(
-                        f"net {name!r}: driver={driver!r} implies "
-                        f"shape={driver_shape!r} on sheet {sheet_name!r}, "
-                        f"but explicit direction={direction!r} maps to "
-                        f"shape={DIRECTION_TO_SHAPE.get(direction)!r}. "
-                        "Driver wins.",
-                        UserWarning, stacklevel=2,
-                    )
-                shape = driver_shape
+            # #155: the port's shape ON THIS SHEET — a per-sheet ``direction``,
+            # else the R25 driver, else the one-value R8 ``direction``, else
+            # (hierarchical only) the pin types, else ``bidirectional``.
+            shape, shape_source[name] = sheet_port_shape(
+                net_obj, sheet_name, part_sheet, style=style, pin_type_of=pin_type_of)
             if style == "global":
                 glob_here[name] = shape
             elif style == "hierarchical":
@@ -1074,6 +1061,8 @@ def build_multi_sheet_project(
             "preserved_refs": sub_result["preserved_refs"],
             "placed_refs": sub_result["placed_refs"],
             "pins": sorted(hier_here.items()),
+            # #155: where each port's shape came from (``port_direction``).
+            "pin_sources": {n: shape_source[n] for n in sorted(hier_here)},
             "part_count": len(sub_circuit.parts),
             "part_roles": part_roles,
             "category": categorize_sheet(part_roles),

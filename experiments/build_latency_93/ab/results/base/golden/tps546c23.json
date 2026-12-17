@@ -1,0 +1,104 @@
+{
+ "combo": {
+  "cap_caption_decrowd": true,
+  "derake_body_ride": true,
+  "joint_power_annotation": true,
+  "label_outward_justify": true,
+  "open_lanes": "0",
+  "pin_pose": "U1.1=series.R3:10.16;U1.3=series.R4:25.4;U1.4=up.R7:40.64;U1.5=up.R6:55.88;U1.6=up.R8:68.58;U1.7=down.C5:10.16;U1.21=down.C2:12.7,down.C1:10.16;U1.27=down.C7:33.02;U1.28=down.C6:22.86;U1.29=down.C8:12.7;U1.36=up.R1:27.94;U1.37=down.R2:10.16",
+  "port_labels": true
+ },
+ "cpu_s": 3032.22,
+ "fixture": "tps546c23",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 30.24072265625,
+ "passes": 135,
+ "sha": "e227a50bfd360ac825ad6a1b100b728a157609bab469c1556a62907486abcd21",
+ "trace": [
+  {
+   "net": "ADDR1",
+   "outcome": "no net comes off labels",
+   "seed": "R5:2.54,0"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "puts another net on labels",
+   "seed": "R5:-2.54,0"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "no net comes off labels",
+   "seed": "R5:0,2.54"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "no net comes off labels",
+   "seed": "R5:0,-2.54"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "no net comes off labels",
+   "seed": "C5:2.54,0"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "no net comes off labels",
+   "seed": "C5:-2.54,0"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "no net comes off labels",
+   "seed": "C5:0,2.54"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "no net comes off labels",
+   "seed": "C5:0,-2.54"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "puts another net on labels",
+   "seed": "R5:-33.02,-39.37"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "puts another net on labels",
+   "seed": "R5:-33.02,-41.91"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "puts another net on labels",
+   "seed": "R5:-33.02,-36.83"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "puts another net on labels",
+   "seed": "R5:-38.1,-39.37"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "puts another net on labels",
+   "seed": "R5:-38.1,-41.91"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "puts another net on labels",
+   "seed": "R5:-38.1,-36.83"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "puts another net on labels",
+   "seed": "R5:-43.18,-39.37"
+  },
+  {
+   "net": "ADDR1",
+   "outcome": "puts another net on labels",
+   "seed": "R5:-43.18,-41.91"
+  }
+ ],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 3291.8
+}

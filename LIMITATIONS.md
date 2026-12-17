@@ -1752,6 +1752,20 @@ We adopted the direct-emit path. Much cleaner surface.
 - **Schematic and PCB coordinates are independent.** `build_project` emits both but they don't share placement. 4b-2 will align them so moving R1 in the sch moves R1 in the pcb.
 - **No power symbols.** VIN/GND should arguably be `power:GND` / `power:VCC` symbols in the schematic, not bare labels. Adds the `(power global)` classification and lets ERC drive-detect them correctly. Ship in 4b-2.
 - **No hierarchical sheets.** All parts in one flat sheet. For anything beyond ~20 parts this looks terrible. 4b-3 introduces one child sheet per classified subsystem.
+- **Port direction is per sheet since #155 (`sch/port_direction.py`), and KiCad
+  does not check it.** A cross-sheet net's port takes, in this order: a
+  per-sheet `"direction": {"mcu": "out", "sensor": "in"}`; the `driver`'s sheet
+  (`output` there, `input` elsewhere); the one-value `"direction": "out"`,
+  which is still the SAME shape on every sheet; for a hierarchical net with no
+  direction, the pin types (one sheet holds every output pin, every other sheet
+  an input pin, nothing bidirectional); else `bidirectional`.
+  `sub_sheets[*].pin_sources` says which rule spoke. Pin types rarely decide
+  for MCU buses — a GPIO is `bidirectional` in the stock libraries — so I2C or
+  SPI from an MCU needs the mapping or a `driver`. KiCad 10.0.0's ERC accepts
+  a sheet pin whose shape differs from its hierarchical label's and an `input`
+  port on the driving sheet alike (measured, every severity on): a clean ERC
+  says nothing about the directions drawn. Global nets with no direction are
+  not derived and stay `bidirectional`.
 - **No edit preservation.** 4b-1 / 4b-2 regen overwrote everything; 4b-4 adds the sidecar `.kicad_mcp.lock.json` and preserves manually-moved part positions across rebuilds (see the 4b-4 section below).
 - **`build_project` multi-unit placement (spec path) — DONE (SR-229).** A
   multi-unit part is spec'd as one entry PER UNIT sharing a ref, each with an
@@ -2079,6 +2093,7 @@ Known limitations:
 - **Schematic-PCB placement still uncorrelated.** sch and pcb are both emitted from the same spec but their (x, y) coords are computed independently. A part moved in one doesn't move in the other. Merge happens in 4b-3 or later.
 - **Rendering requires `pdftoppm` from poppler.** `render_schematic` / `render_pcb` pipe through `kicad-cli export pdf` then convert via `pdftoppm`. `brew install poppler` on macOS. SVG alternative exists (`kicad-cli sch export svg`) but we use PDF since `sips` / `pdftoppm` are ubiquitous.
 - **`_require_ipc` test helper now also checks board-is-open.** IPC-running-but-no-board-loaded (common state when the user closes a project) previously caused 26 test failures; it now skips cleanly with a specific reason.
+- **The eyeball report's `composition` block is report-only, and its detectors are heuristics (#158).** `score_schematic(lens="eyeball")` attaches five counts — `caption_far_from_part`, `decoupler_detached`, `pullup_detached`, `flow_reversed`, `label_where_wire_fits` (`sch/composition_report.py`) — that are in no tier and never move `lex`; nothing selects, refines, floors or rescues on them. They read drawn wire, so a part joined to its net by a label or rail glyph is "detached" however correct the netlist. What they do not know: a decoupler or connector is taken from the spec (`decouples`, `role`) or, without one, guessed from `C*` / `U*` / `J*` reference prefixes and net names; a pull is any two-pin `R*` between a power-glyph net and a labelled net (an LED's series resistor on a label counts); a regulator is a part of at most 8 pins with a `power_in` and a `power_out` pin, so a PMIC, a module or a regulator whose symbol types its output `passive` is not seen and `flow_reversed` examines very little (2 items over the 101 goldens); a net of four or more pins is never read by `label_where_wire_fits`; plain, global and hierarchical labels of one text are treated as one net. **Human drawings trip them too:** over 114 sheets of KiCad's demo projects (inferred) 24 % of decouplers and 22 % of pulls are detached — a decoupler bank on rail glyphs is a convention — against 55 % and 60 % on the emit goldens, and 0 of 28 and 0 of 12 on the 18 `hand_wired` references. So the counts separate the emitter from a careful hand drawing, but none is a defect list. The 18 `hand_wired` sheets are the only human reference in the repository: the 43 `good_placement.kicad_sch` beside them are generated output (the scaffold project's sheet next to a hand-placed board) and the census counts them as such — 66 % of their decouplers and 48 % of their pulls are detached, like the goldens. `scripts/composition_census.py` reproduces the numbers and labels each group's population. The detectors stay report-only until a blind-judge round and a human ballot back a tier for one of them; neither has been run (`experiments/authoring_ab_1792/RESULTS_SALIENCE_3584.md` is what happened when a ruler was trusted first).
 
 ---
 

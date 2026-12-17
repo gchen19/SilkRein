@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "port_labels": true
+ },
+ "cpu_s": 3.69,
+ "fixture": "mcu_reset_cap_only",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 62.310546875,
+ "passes": 9,
+ "sha": "b36202eaa99fae5edcecd01b0c3d5e4f1f541c631bc8af7df71ab3fef4a46f5e",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 4.48
+}

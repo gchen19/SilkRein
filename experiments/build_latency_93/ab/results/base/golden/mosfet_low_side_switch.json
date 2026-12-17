@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 5.92,
+ "fixture": "mosfet_low_side_switch",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 58.79443359375,
+ "passes": 8,
+ "sha": "6c038848ad6305f703d7c18a85843e16cfde24e3ddbbc2c91d607ea918282c57",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 7.23
+}
