@@ -105,6 +105,7 @@ def grade_ground_coupling(
         _DEFAULT_ZONE_RESOLUTION_MM,
         DEFAULT_COPPER_THICKNESS_M,
         DEFAULT_VIA_RESISTANCE_OHM,
+        _add_pad_barrels,
         _add_zones_to_graph,
         _build_graph,
         _parse_pcb,
@@ -135,6 +136,7 @@ def grade_ground_coupling(
                             resolution_mm=_DEFAULT_ZONE_RESOLUTION_MM,
                             copper_thickness_m=DEFAULT_COPPER_THICKNESS_M)
     cl = pcb["copper_layers"]
+    _add_pad_barrels(graph, pcb["pads"].values(), net_id, cl, zones=zones)
     a = _pad_node(pcb, graph, cl, zones, net_id, aggressor_pad)
     v = _pad_node(pcb, graph, cl, zones, net_id, victim_pad)
     r = _pad_node(pcb, graph, cl, zones, net_id, reference_pad)

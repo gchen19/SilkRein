@@ -248,3 +248,20 @@ def test_build_project_reports_it_and_the_board_is_legal(tmp_path):
     counts = chk["counts"]
     assert (counts["courtyard_overlaps"], counts["pad_conflicts"], counts["outside_outline"],
             counts["pth_in_courtyard"], counts["decouplers_far"]) == (0, 0, 0, 0, 0)
+
+
+def test_the_global_arm_is_not_reseated():
+    """#221: the re-seat is a cascade stage. The global arm's poses come out of
+    a relaxation; an asked-for re-seat used to run there too, and changed which
+    arm a tight outline fell back to."""
+    from kicad_mcp.authoring.pcb.board_placer import placer_config
+    cfg = placer_config("global")
+    assert cfg.global_place
+    on = place_board(parse_spec(_spec({"reseat_decouplers": True})), config=cfg)
+    off = place_board(parse_spec(_spec()), config=cfg)
+    # the fixture must stay on the global arm and have a far cap, or this
+    # compares nothing
+    assert not off.report["global_place"].get("fell_back_to"), off.report["global_place"]
+    assert off.report["decouplers_far"]
+    assert on.positions == off.positions and on.rotations == off.rotations
+    assert "decoupler_reseat" not in on.report

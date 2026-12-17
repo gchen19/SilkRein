@@ -141,6 +141,8 @@ HEAVY: dict[str, tuple[str, str]] = {
         (_C, UNMEASURED),
     # --- SR-3576 / SR-3463: the sch_gd pipeline-pass ceiling on two paid-panel chains.
     # A work count, so it is weekly by design rather than by a measured overrun.
+    # respin #0's ceiling re-recorded 68 -> 139 by #205 (the drawn-line crossing
+    # count, SR-3535); its reason is beside the number in the test module.
     "tests/test_build_pass_ceiling_3463.py::test_panel_build_pipeline_passes_stay_under_ceiling[respin_change_request]":
         (_B, "4948-4995 s wall, ~4.9 CPU ks, load 9-60 (SR-3576, 12-11)"),
     "tests/test_build_pass_ceiling_3463.py::test_panel_build_pipeline_passes_stay_under_ceiling[buck_5v_2a]":
