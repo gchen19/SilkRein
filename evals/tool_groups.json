@@ -38,6 +38,7 @@
         "describe_circuit",
         "list_design_templates",
         "place_board",
+        "schematic_to_spec",
         "synthesize_design",
         "synthesize_filter",
         "synthesize_from_template",

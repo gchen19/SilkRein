@@ -1,0 +1,221 @@
+{
+ "issue": 157,
+ "project": "openair-max",
+ "root": "openair-max/One-Air-Max.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "AirGradient",
+ "licence": "CC BY-SA 4.0 (demo LICENSE.txt)",
+ "redistributable": true,
+ "split": "test",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "One-Air-Max.kicad_sch",
+   "parts": 112,
+   "file_sha256": "dd5b65cdbfa1735d21bd6b6e00b61b386bb89b8f1c9a282f753ed63c20387f87"
+  },
+  {
+   "path": "/Battery_holder/",
+   "depth": 1,
+   "file": "Battery-Holder.kicad_sch",
+   "parts": 37,
+   "file_sha256": "434f095724ba741e3b15a1a1fedce93b8262ffdd1144a61ef4c0966791279f04"
+  },
+  {
+   "path": "/Solar_module/",
+   "depth": 1,
+   "file": "Solar-Module.kicad_sch",
+   "parts": 55,
+   "file_sha256": "ba1e342f29ba5b6150f6d71bdeefaea6e2c1874482ccc5ddec3293dfa314ca9d"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": true,
+    "kicad": 204,
+    "spec": 204,
+    "missing_in_spec": 0,
+    "missing_sample": [],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 0,
+    "duplicate_sample": []
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 120,
+    "spec": 125,
+    "identical": 105,
+    "spec_shorts": 6,
+    "shorts_sample": [
+     {
+      "spec_net": "BAT-",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/Battery_holder/SRP",
+       "BAT-"
+      ]
+     },
+     {
+      "spec_net": "RX_CE",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/RX_CE",
+       "/SDA"
+      ]
+     },
+     {
+      "spec_net": "SCL",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/SCL",
+       "/TX_CE"
+      ]
+     },
+     {
+      "spec_net": "SDA",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/RX_CE",
+       "/SDA"
+      ]
+     },
+     {
+      "spec_net": "SRP",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/Battery_holder/SRP",
+       "BAT-"
+      ]
+     },
+     {
+      "spec_net": "TX_CE",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/SCL",
+       "/TX_CE"
+      ]
+     }
+    ],
+    "spec_opens": 13,
+    "opens_sample": [
+     {
+      "kicad_net": "+5VBAT",
+      "n_spec_nets": 2,
+      "pins": [
+       "C42.2",
+       "C43.2",
+       "C44.2",
+       "C45.2",
+       "L2.1",
+       "R39.2"
+      ]
+     },
+     {
+      "kicad_net": "+5VUSB",
+      "n_spec_nets": 2,
+      "pins": [
+       "R43.2",
+       "U7.3",
+       "U7.5",
+       "USB1.A4B9",
+       "USB1.B4A9"
+      ]
+     },
+     {
+      "kicad_net": "/Battery_holder/SRP",
+      "n_spec_nets": 2,
+      "pins": [
+       "C15.2",
+       "C17.2",
+       "R10.2",
+       "U4.9"
+      ]
+     },
+     {
+      "kicad_net": "/RX_CE",
+      "n_spec_nets": 2,
+      "pins": [
+       "JP3.1",
+       "U1.24"
+      ]
+     },
+     {
+      "kicad_net": "/SCL",
+      "n_spec_nets": 2,
+      "pins": [
+       "I2C1.3",
+       "I2C2.3",
+       "I2C3.3",
+       "IO1.7",
+       "JP2.3",
+       "NO2.7"
+      ]
+     },
+     {
+      "kicad_net": "/SDA",
+      "n_spec_nets": 2,
+      "pins": [
+       "I2C1.4",
+       "I2C2.4",
+       "I2C3.4",
+       "IO1.8",
+       "JP3.3",
+       "NO2.8"
+      ]
+     }
+    ],
+    "pins_missing": 2,
+    "pins_missing_sample": [
+     "PWR_SW1.5",
+     "PWR_SW1.6"
+    ],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 0
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 204,
+   "spec": 204,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 120,
+   "spec": 120,
+   "identical": 120,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [],
+ "board_build": {
+  "accepted": false,
+  "seconds": 2.0,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'easyeda2kicad:C0402'. Tried: <dir>/C0402.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir."
+ },
+ "spec_sha256": "2b90b7fc2c030d78c1ae3b072373919b45d9ffd200f41f6916ecd685b2780a83"
+}

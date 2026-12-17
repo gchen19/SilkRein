@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "joint_power_annotation": true
+ },
+ "cpu_s": 3.87,
+ "fixture": "push_pull_output",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 69.50390625,
+ "passes": 8,
+ "sha": "9d8490beee1eeaaab777d60ea13c44cbc806d4f2211bfb90c8be6e6ae468419e",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 4.38
+}

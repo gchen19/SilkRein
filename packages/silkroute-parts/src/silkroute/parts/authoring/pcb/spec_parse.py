@@ -16,6 +16,7 @@ from silkroute.core.authoring.pcb.spec_model import (
     CRITICALITY_ENUM,
     DENSITY_ENUM,
     EDGE_ENUM,
+    GROUP_BY_ENUM,
     LENGTH_CLASS_ENUM,
     NET_DIRECTION_ENUM,
     NET_STYLE_ENUM,
@@ -380,6 +381,28 @@ def _parse_check_decouples(
             )
 
 
+def _parse_net_direction(value, i: int) -> tuple[str | None, dict[str, str]]:
+    """``nets[i].direction`` as ``(one value, per-sheet mapping)`` — exactly one
+    of the two is set. A string is the R8 form (``"out"`` on every sheet); a
+    mapping (#155) states the direction sheet by sheet: ``{"mcu": "out",
+    "sensor": "in"}``. Sheet names are checked where the sheets are known
+    (``build_multi_sheet_project``)."""
+    if isinstance(value, dict):
+        bad = {k: v for k, v in value.items()
+               if not isinstance(k, str) or not k or v not in NET_DIRECTION_ENUM}
+        if bad or not value:
+            msg = (f"nets[{i}] direction {value!r}: a per-sheet direction maps each sheet "
+                   f"name to one of {sorted(NET_DIRECTION_ENUM)}")
+            raise ValueError(msg)
+        return None, {str(k): str(v) for k, v in value.items()}
+    if value is not None and value not in NET_DIRECTION_ENUM:
+        raise ValueError(
+            f"nets[{i}] direction {value!r} not in NET_DIRECTION_ENUM "
+            f"(accepted: {sorted(NET_DIRECTION_ENUM)})"
+        )
+    return value, {}
+
+
 def _parse_net_entry(
     *,
     n,
@@ -411,12 +434,7 @@ def _parse_net_entry(
             f"nets[{i}] net_style {net_style_val!r} not in NET_STYLE_ENUM "
             f"(accepted: {sorted(NET_STYLE_ENUM)})"
         )
-    direction_val = n.get("direction")
-    if direction_val is not None and direction_val not in NET_DIRECTION_ENUM:
-        raise ValueError(
-            f"nets[{i}] direction {direction_val!r} not in NET_DIRECTION_ENUM "
-            f"(accepted: {sorted(NET_DIRECTION_ENUM)})"
-        )
+    direction_val, direction_by_sheet = _parse_net_direction(n.get("direction"), i)
     net_purpose_val = n.get("purpose")
     # Phase 4c-text-2 R24: length_class enum validation.
     length_class_val = n.get("length_class")
@@ -479,6 +497,7 @@ def _parse_net_entry(
         name=n["name"], nodes=nodes,
         net_style=str(net_style_val) if net_style_val is not None else None,
         direction=str(direction_val) if direction_val is not None else None,
+        direction_by_sheet=direction_by_sheet,
         purpose=str(net_purpose_val) if net_purpose_val is not None else None,
         show_purpose=bool(n.get("show_purpose", False)),
         length_class=str(length_class_val) if length_class_val is not None else None,
@@ -882,7 +901,24 @@ def _parse_placement_prefs(raw, part_refs: "set[str]") -> "Optional[PlacementPre
         silk_room=silk_room,
         edge_connectors=edge_connectors,
         keep_together=keep_together,
+        **_parse_grouping_prefs(raw),
     )
+
+
+def _parse_grouping_prefs(raw: dict) -> dict:
+    """#162: the opt-in ``group_by`` / ``reseat_decouplers`` keys of a
+    ``placement_prefs`` block, validated."""
+    group_by = raw.get("group_by")
+    reseat = raw.get("reseat_decouplers", False)
+    bad = None
+    if group_by is not None and group_by not in GROUP_BY_ENUM:
+        bad = (f"placement_prefs.group_by {group_by!r} not in GROUP_BY_ENUM "
+               f"(accepted: {sorted(GROUP_BY_ENUM)})")
+    elif type(reseat) is not bool:
+        bad = f"placement_prefs.reseat_decouplers must be a boolean, got {reseat!r}"
+    if bad:
+        raise ValueError(bad)
+    return {"group_by": group_by, "reseat_decouplers": reseat}
 
 
 def multi_unit_refs(parts: "list[PartSpec]") -> set[str]:
@@ -1075,6 +1111,8 @@ def describe_net(spec: dict | CircuitSpec, name: str) -> dict:
         "name": net.name,
         "net_style": net.net_style,
         "direction": net.direction,
+        **({"direction_by_sheet": dict(net.direction_by_sheet)}        # #155
+           if net.direction_by_sheet else {}),
         "purpose": net.purpose,
         "node_count": len(net.nodes),
         "nodes": nodes_out,

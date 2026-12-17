@@ -1,0 +1,26 @@
+{
+ "golden:base": {
+  "passes": 3138,
+  "cpu_s": 29265.8,
+  "changed": [],
+  "combo_changed": []
+ },
+ "golden:skip_prior": {
+  "passes": 3111,
+  "cpu_s": 29736.6,
+  "changed": [],
+  "combo_changed": []
+ },
+ "panel:base": {
+  "passes": 1893,
+  "cpu_s": 17198.4,
+  "changed": [],
+  "combo_changed": []
+ },
+ "panel:skip_prior": {
+  "passes": 1639,
+  "cpu_s": 14389.1,
+  "changed": [],
+  "combo_changed": []
+ }
+}

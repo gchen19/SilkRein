@@ -37,6 +37,7 @@ import pytest
 
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification.invariants import load_spec, shipped_lex
+from tests import _withheld_data
 from tests.util.rebind import rebind_everywhere
 
 ALL_FIXTURES = gh.list_fixtures()
@@ -442,8 +443,14 @@ def test_known_carriers_still_carry():
     the marker back off.
     """
     for fx, why in KNOWN_LETHAL_CARRIERS.items():
+        spec = load_spec(fx)
+        if _withheld_data.missing_for_spec(spec):
+            # ltm4644 cites a vendor symbol the public repository leaves out
+            # (SR-3571): it cannot be built here, so it is not evidence either
+            # way. Its entry stays, checked wherever the file is present.
+            continue
         combo = json.loads((gh.GOLDEN_DIR / f"{fx}.combo.json").read_text())["combo"]
-        lex = shipped_lex(load_spec(fx), combo)
+        lex = shipped_lex(spec, combo)
         assert lex is not None and lex[:2] != (0, 0), (
             f"{fx} no longer carries a lethal/HARD defect ({lex}) — RATCHET IT: "
             f"delete its KNOWN_LETHAL_CARRIERS entry so the floor locks at zero "
@@ -780,7 +787,10 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # power_glyph_on_label is gone and the turned glyph's stub runs under that
     # label's text (SOFT label_over_foreign_wire). Cosmetic 8 -> 7 was already so
     # on main; the row was not being read.
-    "lt8640": (3, 7),
+    # #129: (3, 7) -> (4, 9), a re-pick bought on the HARD tier — eye lex
+    # (0, 5, 4, 7) -> (0, 2, 4, 9) once annotation_over_annotation priced HARD;
+    # blind-judged for the new sheet (Opus, both orders).
+    "lt8640": (4, 9),
     # SR-2461: -1 cosmetic, INTVCC walked off BST's wire (was (3, 12), SR-2104)
     # SR-3292: trunk pass, blind-judged 9-0-1
     "lt8640s": (3, 9),

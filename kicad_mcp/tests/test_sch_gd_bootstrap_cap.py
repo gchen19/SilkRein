@@ -261,21 +261,27 @@ def test_the_forced_lever_still_poses_the_cap(tmp_path):
 # fewer `label_struck_by_own_wire`.
 LEDGER = {
     #             selector {} -> {lever}  eyeball {} -> {lever}
-    "adp5052":   (((0, 0), (0, 7)), ((0, 13), (0, 15))),
-    "lmr33630":  (((0, 4), (0, 0)), ((0, 6),  (1, 8))),
-    "lt8640":    (((0, 2), (0, 1)), ((0, 11), (1, 10))),
-    "lt8640s":   (((0, 0), (0, 3)), ((0, 9),  (0, 10))),
-    "tps546c23": (((0, 0), (0, 3)), ((1, 19), (1, 17))),
-    "tps546c25": (((1, 2), (1, 2)), ((1, 19), (2, 20))),
+    # SR-3383 (`wire_through_lead`, a wire across a small part's lead, priced
+    # HARD) moved nine eyeball rows, every one by that kind alone and none in
+    # the selector frame (the lens prices it; the selector's ruler does not).
+    # HARD added, {} / {bootstrap_cap}: adp5052 0/2, lmr33630 2/2, lt8640 1/2,
+    # lt8640s 1/1, tps546c23 0/2, tps546c25 3/3, tps56a37 0/1, tps59124 0/1,
+    # tps65263 0/1.
+    "adp5052":   (((0, 0), (0, 7)), ((0, 13), (0, 17))),
+    "lmr33630":  (((0, 4), (0, 0)), ((0, 8),  (1, 10))),
+    "lt8640":    (((0, 2), (0, 1)), ((0, 12), (1, 12))),
+    "lt8640s":   (((0, 0), (0, 3)), ((0, 10), (0, 11))),
+    "tps546c23": (((0, 0), (0, 3)), ((1, 19), (1, 19))),
+    "tps546c25": (((1, 2), (1, 2)), ((1, 22), (2, 23))),
     # SR-3535 (``same_ink.COUNT_ON_DRAWN_LINE`` on): tps56a37's forced pose drops
     # its `inter_net_wire_crossing`, selector `on` (1,1) -> (0,1). tps59124's
     # eyeball `on` (0,23) -> (0,25): two more `label_on_connector_strip` and two
     # more `label_struck_by_own_wire`, its `split_wire_crossing` and
     # `wire_detour` gone.
-    "tps56a37":  (((3, 2), (0, 1)), ((0, 5),  (1, 5))),
-    "tps59124":  (((0, 0), (0, 2)), ((0, 19), (0, 25))),
+    "tps56a37":  (((3, 2), (0, 1)), ((0, 5),  (1, 6))),
+    "tps59124":  (((0, 0), (0, 2)), ((0, 19), (0, 26))),
     "tps61088":  (((0, 1), (0, 4)), ((0, 11), (0, 15))),
-    "tps65263":  (((0, 1), (1, 1)), ((0, 26), (0, 25))),
+    "tps65263":  (((0, 1), (1, 1)), ((0, 26), (0, 26))),
 }
 
 # SR-2841 — lt8640: the eyeball lens is not the sheet that ships. Its
@@ -283,8 +289,9 @@ LEDGER = {
 # SR-2209's ship-step label flip turns the struck label away and the glyph is no
 # longer on it. (lethal, HARD) of the sheets `{}` and a forced `{bootstrap_cap}`
 # SHIP, as (selector ruler, ink lens), each (off, on): the pose ships LETHAL-free.
+# SR-3383: ink lens (0,5) -> (0,6) and (0,2) -> (0,4), `wire_through_lead` 1 and 2.
 SHIPPED = {
-    "lt8640": (((0, 3), (0, 0)), ((0, 5), (0, 2))),
+    "lt8640": (((0, 3), (0, 0)), ((0, 6), (0, 4))),
 }
 
 

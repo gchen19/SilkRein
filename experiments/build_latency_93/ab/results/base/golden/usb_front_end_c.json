@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "connection_aware_orient": true
+ },
+ "cpu_s": 166.92,
+ "fixture": "usb_front_end_c",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 40.1171875,
+ "passes": 36,
+ "sha": "707f39c238ae3afdb0e32fab5821e719564632719dfd4fad940c1ea677515141",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 179.1
+}

@@ -1,0 +1,18 @@
+{
+ "combo": {
+  "align_decaps": true,
+  "decap_power_hop": true
+ },
+ "cpu_s": 19.37,
+ "fixture": "signal_chain_3block",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 68.00048828125,
+ "passes": 9,
+ "sha": "f9986bae8206c63cf3e1b3050597768f865945d33bc3d8d909c46e3bcfd1c101",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 23.16
+}

@@ -11,6 +11,8 @@ from typing import Optional
 from silkroute.core import sexpr
 from silkroute.core.authoring.pcb.spec_model import PartSpec
 from silkroute.parts.authoring import library_footprint as _library_footprint
+from silkroute.parts.authoring.pcb import custom_pad as _custom_pad
+from silkroute.parts.authoring.pcb import text_angle as _text_angle
 from silkroute.parts.authoring.pcb.footprint_registry import (
     catalog_entry,
     footprint_namespace_for,
@@ -83,7 +85,7 @@ def _pad_uuid_seeds(prefix: str, pad_nums) -> list[str]:
 def _emit_pad(part: PartSpec, pad_num: str, pad_pos: tuple[float, float],
               pad_size: tuple[float, float], net_id: int, net_name: str,
               rot_deg: float = 0.0, meta: Optional[dict] = None,
-              uuid_seed: str | None = None) -> str:
+              uuid_seed: str | None = None, custom: tuple | None = None) -> str:
     """One pad block, indented two tabs (inside a footprint block).
 
     ``rot_deg`` is the footprint's rotation. KiCad rotates the pad's *position*
@@ -105,7 +107,12 @@ def _emit_pad(part: PartSpec, pad_num: str, pad_pos: tuple[float, float],
     keeps the historical SMD ``roundrect`` block byte-identical.
 
     ``uuid_seed`` (SR-3502) is the pad's seed from :func:`_pad_uuid_seeds`, which
-    tells two pads of one number apart; ``None`` is ``<ref>:pad:<num>``."""
+    tells two pads of one number apart; ``None`` is ``<ref>:pad:<num>``.
+
+    ``custom`` (#183) is the pad's ``pad_primitives`` row
+    (:mod:`silkroute.parts.authoring.pcb.custom_pad`): the pad is written as a
+    ``custom`` pad, ``(size …)`` its anchor, with the row's ``(options …)`` and
+    ``(primitives …)``. ``None`` keeps every other pad byte-identical."""
     px, py = pad_pos
     w, h = pad_size
     pad_uuid = _deterministic_uuid(uuid_seed or f"{part.ref}:pad:{pad_num}")
@@ -116,7 +123,7 @@ def _emit_pad(part: PartSpec, pad_num: str, pad_pos: tuple[float, float],
     pad_type = (meta or {}).get("pad_type", "smd")
     if pad_type in ("thru_hole", "np_thru_hole"):
         return _emit_th_pad(part, pad_num, at_line, w, h, net_id, net_name,
-                            pad_uuid, meta or {})
+                            pad_uuid, meta or {}, custom=custom)
 
     # A part on the back (``B.Cu``) carries its SMD pads on the back copper/mask/
     # paste, and ``pad_pos`` is already in the frame KiCad's flip stores — the
@@ -128,6 +135,16 @@ def _emit_pad(part: PartSpec, pad_num: str, pad_pos: tuple[float, float],
     # footprint rotation is its angle on both sides.
     pad_layers = ('"B.Cu" "B.Mask" "B.Paste"' if part.layer.startswith("B.")
                   else '"F.Cu" "F.Paste" "F.Mask"')
+    if custom is not None:
+        return f"""\
+		(pad "{pad_num}" smd custom
+			{at_line}
+			(size {w:.4f} {h:.4f})
+			(layers {pad_layers})
+			(net {net_id} "{_escape(net_name)}")
+			(pintype "passive"){_custom_lines(custom)}
+			(uuid "{pad_uuid}")
+		)"""
     return f"""\
 		(pad "{pad_num}" smd roundrect
 			{at_line}
@@ -140,8 +157,17 @@ def _emit_pad(part: PartSpec, pad_num: str, pad_pos: tuple[float, float],
 		)"""
 
 
+def _custom_lines(custom: tuple) -> str:
+    """A custom pad's ``(options …)`` / ``(primitives …)`` lines, each on a new
+    line three tabs in (``custom`` is a ``pad_primitives`` row, #183)."""
+    _x, _y, options, primitives = custom
+    return "".join("\n" + _custom_pad.indent(text, 3)
+                   for text in (options, primitives) if text)
+
+
 def _emit_th_pad(part: PartSpec, pad_num: str, at_line: str, w: float, h: float,
-                 net_id: int, net_name: str, pad_uuid: str, meta: dict) -> str:
+                 net_id: int, net_name: str, pad_uuid: str, meta: dict,
+                 custom: tuple | None = None) -> str:
     """One through-hole ``(pad …)`` block (SR-314/SR-320).
 
     Emits a ``thru_hole`` or ``np_thru_hole`` pad with a ``(drill …)`` and the
@@ -153,7 +179,9 @@ def _emit_th_pad(part: PartSpec, pad_num: str, at_line: str, w: float, h: float,
     footprint we emit needs one — they parse to a single ``drill_mm``)."""
     pad_type = meta.get("pad_type", "thru_hole")
     shape = meta.get("shape") or "circle"
-    if shape not in ("circle", "oval", "rect", "roundrect"):
+    if custom is not None:
+        shape = "custom"
+    elif shape not in ("circle", "oval", "rect", "roundrect"):
         shape = "circle"
     drill = meta.get("drill_mm")
     layers = meta.get("layers") or ["*.Cu", "*.Mask"]
@@ -168,7 +196,7 @@ def _emit_th_pad(part: PartSpec, pad_num: str, at_line: str, w: float, h: float,
 			{at_line}
 			(size {w:.4f} {h:.4f}){drill_line}
 			(layers {layers_str}){rratio_line}{net_line}
-			(pintype "passive")
+			(pintype "passive"){_custom_lines(custom) if custom else ""}
 			(uuid "{pad_uuid}")
 		)"""
 
@@ -216,6 +244,10 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
     # Back-layer text must be mirrored (KiCad reads it through the board) — else
     # DRC flags ``nonmirrored_text_on_back_layer``.
     justify = " (justify mirror)" if part.layer.startswith("B.") else ""
+    # #112: a text's angle in a board file is absolute (SR-3556), so the
+    # Reference / Value turn with the part, as a library part's do and as the
+    # silk text models (``silk_labels._ref_text_box``, ``silk_ladder``) assume.
+    text_ang = _catalog_text_angle(brot, back=part.layer.startswith("B."))
 
     # Optional per-pad metadata for non-SMD pads (SR-314/SR-320). Absent for every
     # historical all-SMD catalog family ⇒ ``_emit_pad`` keeps the byte-identical
@@ -227,7 +259,8 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
         net_id, net_name = pad_net_assignments.get(pad_num, (0, ""))
         pad_blocks.append(_emit_pad(part, pad_num, pad_pos, pad_size, net_id,
                                     net_name, rot_deg=brot,
-                                    meta=pad_meta.get(pad_num), uuid_seed=seed))
+                                    meta=pad_meta.get(pad_num), uuid_seed=seed,
+                                    custom=_custom_pad.row_for(cat, pad_num, pad_pos)))
 
     # 3D model reference (SR-318): dynamic catalog entries may carry an explicit
     # ``model`` (+ optional ``model_offset``); static keys resolve through the
@@ -260,13 +293,13 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
 		(at {at_str})
 		(attr {cat["attr"]}{" dnp" if getattr(part, "dnp", False) else ""})
 		(property "Reference" "{_escape(part.ref)}"
-			(at {'0 -1.5' if ref_at is None else f'{ref_at[0]:g} {ref_at[1]:g}'} 0)
+			(at {'0 -1.5' if ref_at is None else f'{ref_at[0]:g} {ref_at[1]:g}'} {text_ang})
 			(layer "{silk_layer}")
 			(uuid "{ref_uuid}")
 			(effects (font (size 1 1) (thickness 0.15)){justify})
 		)
 		(property "Value" "{_escape(part.value)}"
-			(at 0 1.5 0)
+			(at 0 1.5 {text_ang})
 			(layer "{fab_layer}")
 			(uuid "{val_uuid}")
 			(effects (font (size 1 1) (thickness 0.15)){justify})
@@ -274,6 +307,20 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
 {chr(10).join(pad_blocks)}{_courtyard_block(part)}{_fab_block(part, brot)}
 		(embedded_fonts no){model_block}
 	)"""
+
+
+def _catalog_text_angle(brot: float, *, back: bool) -> str:
+    """The angle a catalog part's Reference / Value is stored at (#112).
+
+    The emitter's text is at angle 0 in the footprint's own frame, so it is
+    stored the way SR-3556 measured pcbnew storing a library text at angle 0:
+    front ``r``; back ``180 + r`` (the flip's ``180 - 0``), then folded by 180
+    because KiCad keeps the text upright. The fold's justification swap is a
+    no-op here: the text is centred (``justify mirror`` only). Written as
+    pcbnew writes it, ``0`` included, so an unrotated part is unchanged."""
+    node = sexpr.loads(f'(property "Reference" "" (at 0 0 {180 if back else 0}))')
+    _text_angle.store_text_angle(node, float(brot or 0.0), back=back)
+    return f"{_text_angle.text_angle(sexpr.first(node, 'at')):g}"
 
 
 def _courtyard_block(part: PartSpec) -> str:

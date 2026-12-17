@@ -403,8 +403,12 @@ def test_edge_coupled_bandpass_fdtd_passband(expected):
     (was 6), which that reading clears by 1.24 dB. Nothing else moved: centre
     4 %, bandwidth 0.105-0.13, insertion loss 1 dB.
 
-    Cost: 426 300 cells, 166 100 timesteps (14.4 ns; dt 0.087 ps, set by the
-    copper slab), 4 min wall at load 15 on this box, 15 min at load 60. The engine's
+    #103: simulate_ports' default z box is at least 6 mm of air each side
+    (this board had 15.3 mm above and 3.06 mm below): 629 300 cells, and
+    -2.54 %, 0.1186, 9.32 dB, 0.26 dB on 2026-12-14. Nothing else moved.
+
+    Cost: 629 300 cells (426 300 before #103), 166 100 timesteps (14.4 ns;
+    dt 0.087 ps, set by the copper slab), 8 min wall at load 20. The engine's
     energy criterion never fires on this board, so the run always goes to the
     timestep cap; the window study is in the make script."""
     from kicad_mcp.openems.run_ports import simulate_ports

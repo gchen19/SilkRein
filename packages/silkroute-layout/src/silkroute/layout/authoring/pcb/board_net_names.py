@@ -8,6 +8,10 @@ name, reads that map through :func:`followed_names`: the build result's list whe
 caller passes it, else the same map read back off the board by ``auto_net_follow``'s
 own rule (a spec auto-name absent from the board whose pads all sit on ONE board net,
 an auto-name no spec net holds). Nothing is renamed; the lookup goes through the map.
+A ``single_sheet_global_labels="follow"`` build (#159) lists the nets it left under
+the sheet's name (``/power/LED_A``, ``Net-(D1-A)``) in the same place; the read-back
+finds the sheet-path form, and an authored net left under an auto-name only through
+that list (:func:`_may_stand_for`).
 
 :func:`absent_net_names` is for a caller-supplied net list read with no spec at all
 (``autoroute(route_nets=…)``, ``dft_coverage(must_cover_nets=…)``): a literal name the
@@ -44,6 +48,18 @@ def _spec_nets(circuit) -> list[tuple[str, list[tuple[str, str]]]]:
     return out
 
 
+def _may_stand_for(spec_name: str, board_name: str) -> bool:
+    """Can ``board_name`` be what a build left ``spec_name`` under? An auto-name for an
+    auto-name (SR-2943), or — on a ``single_sheet_global_labels="follow"`` board, #159 —
+    the spec's own name behind a sheet path (``/power/LED_A``). NOT an auto-name for a
+    name somebody chose, although ``"follow"`` leaves a bare-wire net so: read off the
+    board alone that is indistinguishable from a rename (SR-3170 pins it as never
+    followed), so such a net is found only through the build result's list."""
+    from .sheet_name_follow import is_sheet_form
+    return ((is_auto_name(spec_name) and is_auto_name(board_name))
+            or is_sheet_form(board_name, spec_name))
+
+
 def followed_names(circuit, pcb, followed: list[dict] | None = None) -> dict[str, str]:
     """``{spec net: board net}`` for each spec net the board carries under another
     name (SR-2943). ``followed`` is ``netlist_partition.auto_names_followed`` from the
@@ -59,12 +75,12 @@ def followed_names(circuit, pcb, followed: list[dict] | None = None) -> dict[str
     spec_names = {name for name, _ in nets}
     moves = {}
     for name, nodes in nets:
-        if name in on_board or not is_auto_name(name):
+        if name in on_board:
             continue
         seen = {n for node in nodes for n in pads.get(node, ()) if n}
         if len(seen) == 1:
             (board,) = seen
-            if is_auto_name(board) and board not in spec_names:
+            if board not in spec_names and _may_stand_for(name, board):
                 moves[name] = board
     taken = Counter(moves.values())
     return {s: b for s, b in moves.items() if taken[b] == 1}
