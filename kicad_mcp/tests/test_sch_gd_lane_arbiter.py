@@ -75,7 +75,7 @@ FIRES = {
     "adp5052",     # 5 dividers + 16 cap banks
     "lmr33630",    # 1 divider + 4 cap banks
     "lt3045",      # 1 divider + 3 cap banks
-    "lt8640",      # 1 divider + 6 cap banks   <- and ADOPTS the lever
+    "lt8640",      # 1 divider + 6 cap banks
     "lt8640s",     # 1 divider + 6 cap banks
     "tps59124",    # 2 dividers + 8 cap banks
     "tps61088",    # 1 divider + 6 cap banks
@@ -86,7 +86,9 @@ FIRES = {
 # Where the byte-identity guarantee actually lives: the registry adopts the
 # lever only where ``_lane_improves`` shows a strict lex drop. Read off the
 # committed combo goldens, which ARE production's picks.
-ADOPTS = {"regulator_with_fb_and_indicator", "lt8640"}
+# #129: lt8640 left — with annotation_over_annotation HARD its pick is
+# {decap_anchor, fb_divider, open_lanes, pin_anchor}, blind-judged for the new sheet.
+ADOPTS = {"regulator_with_fb_and_indicator"}
 
 
 def _fixtures():

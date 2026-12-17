@@ -1,0 +1,261 @@
+{
+ "combo": {
+  "decap_anchor": true,
+  "fb_divider": true,
+  "open_lanes": "0",
+  "pin_anchor": true
+ },
+ "cpu_s": 907.21,
+ "fixture": "tps56a37",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 37.77783203125,
+ "passes": 148,
+ "sha": "46465d3e7d5c4ca20a6ce7b3c7ec0951128c706a4a92b63ccf9db33568dc0e04",
+ "trace": [
+  {
+   "net": "MODE",
+   "outcome": "no net comes off labels",
+   "seed": "R3:2.54,0"
+  },
+  {
+   "net": "MODE",
+   "outcome": "puts another net on labels",
+   "seed": "R3:-2.54,0"
+  },
+  {
+   "net": "MODE",
+   "outcome": "no net comes off labels",
+   "seed": "R3:0,2.54"
+  },
+  {
+   "net": "MODE",
+   "outcome": "puts another net on labels",
+   "seed": "R3:0,-2.54"
+  },
+  {
+   "net": "MODE",
+   "outcome": "no net comes off labels",
+   "seed": "L1:2.54,0"
+  },
+  {
+   "net": "MODE",
+   "outcome": "puts another net on labels",
+   "seed": "L1:-2.54,0"
+  },
+  {
+   "net": "MODE",
+   "outcome": "no net comes off labels",
+   "seed": "L1:0,2.54"
+  },
+  {
+   "net": "MODE",
+   "outcome": "puts another net on labels",
+   "seed": "L1:0,-2.54"
+  },
+  {
+   "net": "MODE",
+   "outcome": "no net comes off labels",
+   "seed": "C5:2.54,0"
+  },
+  {
+   "net": "MODE",
+   "outcome": "no net comes off labels",
+   "seed": "C5:-2.54,0"
+  },
+  {
+   "net": "MODE",
+   "outcome": "no net comes off labels",
+   "seed": "C5:0,2.54"
+  },
+  {
+   "net": "MODE",
+   "outcome": "no net comes off labels",
+   "seed": "C5:0,-2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "R4:2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "R4:-2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "R4:0,2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "R4:0,-2.54"
+  },
+  {
+   "net": "MODE",
+   "outcome": "no net comes off labels",
+   "seed": "R3:-12.7,-7.62"
+  },
+  {
+   "net": "MODE",
+   "outcome": "puts another net on labels",
+   "seed": "R3:-12.7,-5.08"
+  },
+  {
+   "net": "MODE",
+   "outcome": "puts another net on labels",
+   "seed": "R3:-12.7,-10.16"
+  },
+  {
+   "net": "MODE",
+   "outcome": "drops a port name or the legibility floor",
+   "seed": "R3:-7.62,-7.62"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C5:21.59,34.29"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C5:21.59,36.83"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+   "seed": "C5:21.59,31.75"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C5:26.67,34.29"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C5:26.67,36.83"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C5:26.67,31.75"
+  },
+  {
+   "net": "PG",
+   "outcome": "puts another net on labels",
+   "seed": "R4:-55.88,-1.27"
+  },
+  {
+   "net": "PG",
+   "outcome": "no net comes off labels",
+   "seed": "R4:-60.96,-1.27"
+  },
+  {
+   "net": "PG",
+   "outcome": "wire-on family rises",
+   "seed": "R4:-66.04,1.27"
+  },
+  {
+   "net": "PG",
+   "outcome": "kept",
+   "seed": "R4:-66.04,-1.27"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C5:2.54,0;R4:-66.04,-1.27"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C5:-2.54,0;R4:-66.04,-1.27"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C5:2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C5:-2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C5:0,2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C5:0,-2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "L1:2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "L1:-2.54,0"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "L1:0,2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "L1:0,-2.54"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "draws a wire through a part's lead",
+   "seed": "C5:21.59,34.29"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "no net comes off labels",
+   "seed": "C5:21.59,36.83"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts a power glyph on a part",
+   "seed": "C5:21.59,31.75"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "draws a wire through a part's lead",
+   "seed": "C5:26.67,34.29"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "puts another net on labels",
+   "seed": "C5:26.67,36.83"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "drops a port name or the legibility floor",
+   "seed": "C5:26.67,31.75"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "drops a port name or the legibility floor",
+   "seed": "C5:31.75,34.29"
+  },
+  {
+   "net": "BOOT",
+   "outcome": "draws a wire through a part's lead",
+   "seed": "C5:31.75,36.83"
+  }
+ ],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 1006.54
+}

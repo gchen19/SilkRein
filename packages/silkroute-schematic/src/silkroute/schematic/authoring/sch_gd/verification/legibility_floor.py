@@ -35,6 +35,20 @@ LEGIBILITY_KINDS: frozenset[str] = frozenset({
                                     # 2026-08-19 with the SR-985 label_eclipse_slides lever landing —
                                     # both corpus carriers (tps546c23, tps546c25) clear under their
                                     # re-recorded combos, so the floor ratchets the kind at zero)
+    "wire_detour",                  # a two-terminal run drawn far longer than its route
+                                    # around the bodies (SR-1605). #129: the SR-3598 human ballot
+                                    # saw it on 3 of 3 one-defect pairs. EYEBALL lens only:
+                                    # every emission-deciding frame pins the detour reporter
+                                    # off (``corpus_render.diagnose(ink_overlaps=False)``), so
+                                    # this enrolment reaches the floor and the SR-2035 fold guard
+                                    # (``registry_select._legibility_not_worse``), not the
+                                    # rescue ladder or the in-run gates
+    "unconnected_wire_endpoint",    # a wire end that touches nothing — KiCad ERC's
+                                    # ``unconnected_wire_endpoint`` (SR-2156), a dangling stub.
+                                    # #129: the SR-3598 human ballot saw it on 3 of 3 pairs.
+                                    # Every diagnose lens scores it (``score_schematic``'s
+                                    # default), so this reaches the floor, the rescue ladder
+                                    # and the in-run legibility gates alike
 })
 
 # Tier of each legibility kind (mirrors the boundary scorer's tiers). The floor gate
@@ -64,6 +78,11 @@ KIND_TIER: dict[str, str] = {
     "pin_text_over_pin_text": "soft",
     "label_over_pin_text": "soft",
     "divider_as_floaters": "soft",
+    # #129 — SOFT, the tier the scorer gives it (``wire_detour.py``); see the
+    # LEGIBILITY_KINDS note for which gates can see it.
+    "wire_detour": "soft",
+    # #129 — HARD, the tier the scorer gives it (``unconnected_wire_endpoint.py``).
+    "unconnected_wire_endpoint": "hard",
     # SR-325 — two shippable LETHAL defect kinds the generic fallback can carry with
     # no matching rescue lever until now. Tiered here (both LETHAL — a power glyph
     # on a foreign body reads as the rail bonded to the part; a wire riding a body
@@ -88,13 +107,19 @@ KIND_TIER: dict[str, str] = {
     # same reason — ``tier_lex`` is a 3-tuple and a cosmetic can never
     # express the strict tier drop the ladder's accept demands).
     "label_inside_body": "hard",
-    # SR-897 — two captions (Reference/Value) printed on top of each other. SOFT,
-    # and enrolled for exactly the SR-325 reason above: it is a shippable defect
+    # SR-897 — two captions (Reference/Value) printed on top of each other,
+    # enrolled for exactly the SR-325 reason above: it is a shippable defect
     # whose only clearing lever (``connection_aware_orient``) is unreachable
     # from the registry, so the rescue ladder needs to SEE it to gate a rung on
     # it. Same discipline: tiered here, deliberately NOT in ``LEGIBILITY_KINDS``
     # (the floor baseline stays byte-stable).
-    "annotation_over_annotation": "soft",
+    #
+    # #129: HARD (was SOFT), in step with the scorer
+    # (``pair_classify.ANNOTATION_OVER_ANNOTATION_TIER``). The SR-3598 human
+    # ballot detected the kind on 3 of 3 one-defect pairs, the pre-registered
+    # "re-tier up" signal for a soft kind. The rung's SR-919 soft/cosmetic guard
+    # (``registry_rescue._RESCUE_GUARD_POLICY``) is unchanged.
+    "annotation_over_annotation": "hard",
     # SR-1813 — the SEVERE half of the kind above, split off it because one kind
     # name was spanning a 20× severity range and this table maps a kind to a
     # tier STATICALLY: two captions' drawn glyph bands substantially

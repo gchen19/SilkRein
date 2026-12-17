@@ -1,0 +1,364 @@
+{
+ "builds": [
+  {
+   "combo": {
+    "align_decaps": true,
+    "decap_anchor": true,
+    "interior_pin_labels": true,
+    "label_outward_justify": true,
+    "open_lanes": "0",
+    "port_labels": true
+   },
+   "cpu_s": 562.96,
+   "error": "",
+   "load": 25.40673828125,
+   "n": 0,
+   "ok": true,
+   "passes": 55,
+   "sch": {
+    "usb_uart.kicad_pcb": "5c65b09df334640165c201bbf6209900f6c082a8c616bce5d0f0f1ec1652871c",
+    "usb_uart.kicad_sch": "d93616a2a9edb5950a754e7c2eab926fc3df17912c3cc3de1425add246be12f2"
+   },
+   "trace": [],
+   "wall_s": 569.22
+  },
+  {
+   "combo": {
+    "connection_aware_orient": true,
+    "decap_power_hop": true,
+    "derake_body_ride": true,
+    "interior_pin_labels": true,
+    "label_outward_justify": true,
+    "open_lanes": "0",
+    "port_labels": true
+   },
+   "cpu_s": 6468.56,
+   "error": "",
+   "load": 13.6240234375,
+   "n": 1,
+   "ok": true,
+   "passes": 693,
+   "sch": {
+    "usb_uart.kicad_pcb": "dfd8019df83a93980217e8de522d2064783027d1e22d9e9d15b73bb8655643e1",
+    "usb_uart.kicad_sch": "dac914425e40929cc0212833fb79836fc28ba00a775102b252673a7d816780e0"
+   },
+   "trace": [
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:2.54,0"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:-2.54,0"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,2.54"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,-2.54"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C4:2.54,0"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C4:-2.54,0"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C4:0,2.54"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C4:0,-2.54"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:35.56,-7.62"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:38.1,-7.62"
+    },
+    {
+     "net": "V3",
+     "outcome": "shipped sheet gains a LETHAL, a HARD or a short",
+     "seed": "R3:33.02,-7.62"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:35.56,-12.7"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:38.1,-12.7"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:33.02,-12.7"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:35.56,-17.78"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:38.1,-17.78"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:5.08,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:-5.08,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,5.08"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,-5.08"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:5.08,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:-5.08,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:0,5.08"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:0,-5.08"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:7.62,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:-7.62,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,7.62"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,-7.62"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:7.62,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:-7.62,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:0,7.62"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:0,-7.62"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:2.54,0"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:-2.54,0"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,2.54"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,-2.54"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C4:2.54,0"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C4:-2.54,0"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C4:0,2.54"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C4:0,-2.54"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C3:2.54,0"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C3:-2.54,0"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C3:0,2.54"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "C3:0,-2.54"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:35.56,-7.62"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:38.1,-7.62"
+    },
+    {
+     "net": "V3",
+     "outcome": "netlist partition changed",
+     "seed": "R3:33.02,-7.62"
+    },
+    {
+     "net": "V3",
+     "outcome": "no net comes off labels",
+     "seed": "R3:33.02,-12.7"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:5.08,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:-5.08,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,5.08"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,-5.08"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:5.08,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:-5.08,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:0,5.08"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:7.62,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:-7.62,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,7.62"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "R3:0,-7.62"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:7.62,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:-7.62,0"
+    },
+    {
+     "net": "UART_TX",
+     "outcome": "no net comes off labels",
+     "seed": "C4:0,7.62"
+    }
+   ],
+   "wall_s": 6502.27
+  }
+ ],
+ "case": "connector_constrained",
+ "variant": {
+  "skip_prior": false
+ }
+}

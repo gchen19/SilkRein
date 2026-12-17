@@ -91,7 +91,7 @@ def test_self_stack_becomes_an_inline_caption(fx, ref, tmp_path):
         f"{fx} {ref}: inline means the SAME row, got {r_at} vs {v_at}")
     rep = SI.score_schematic_report(str(out), spec=spec, lens="eyeball")
     assert rep["ok"]
-    own = [v for v in rep["violations"]["soft"]
+    own = [v for v in rep["violations"]["hard"] + rep["violations"]["soft"]
            if v["kind"] == "annotation_over_annotation"
            and any((i["name"] or "").endswith(f"] {ref}") for i in v["items_named"])]
     assert own == [], [v["description"] for v in own]
@@ -107,19 +107,23 @@ def test_the_soft_target_never_beats_a_hard_target_on_the_same_part():
 
     from types import SimpleNamespace
 
-    Sc = SimpleNamespace()
+    # The self-stacks sit at the kind's own tier — HARD since #129 (SOFT before).
+    from kicad_mcp.authoring.sch.pair_classify import ANNOTATION_OVER_ANNOTATION_TIER as aoa
+
+    Sc = SimpleNamespace(hard=[], soft=[])
     Sc.hard = [Violation(tier=Tier.HARD, kind=ViolationKind.LABEL_OVER_ANNOTATION,
                           items=("lbl/1", "sym/3/prop/value"), overlap_area_mm2=2.0,
                           location=(0.0, 0.0), description="")]
-    Sc.soft = [Violation(tier=Tier.SOFT, kind=ViolationKind.ANNOTATION_OVER_ANNOTATION,
-                         items=("sym/3/prop/reference", "sym/3/prop/value"),
-                         overlap_area_mm2=4.17, location=(0.0, 0.0), description=""),
-               Violation(tier=Tier.SOFT, kind=ViolationKind.ANNOTATION_OVER_ANNOTATION,
-                         items=("sym/4/prop/reference", "sym/4/prop/value"),
-                         overlap_area_mm2=4.17, location=(0.0, 0.0), description=""),
-               Violation(tier=Tier.SOFT, kind=ViolationKind.ANNOTATION_OVER_ANNOTATION,
-                         items=("sym/4/prop/value", "sym/5/prop/value"),
-                         overlap_area_mm2=1.0, location=(0.0, 0.0), description="")]
+    getattr(Sc, aoa.name.lower()).extend([
+        Violation(tier=aoa, kind=ViolationKind.ANNOTATION_OVER_ANNOTATION,
+                  items=("sym/3/prop/reference", "sym/3/prop/value"),
+                  overlap_area_mm2=4.17, location=(0.0, 0.0), description=""),
+        Violation(tier=aoa, kind=ViolationKind.ANNOTATION_OVER_ANNOTATION,
+                  items=("sym/4/prop/reference", "sym/4/prop/value"),
+                  overlap_area_mm2=4.17, location=(0.0, 0.0), description=""),
+        Violation(tier=aoa, kind=ViolationKind.ANNOTATION_OVER_ANNOTATION,
+                  items=("sym/4/prop/value", "sym/5/prop/value"),
+                  overlap_area_mm2=1.0, location=(0.0, 0.0), description="")])
     order = ["C1", "C2", "C3", "C4", "C5", "C6"]
     targets = SZ._annotation_repair_targets(Sc, 2, order)   # 2 subsystem boxes precede parts
     assert targets == [("C2", 1, "hard"), ("C3", 1, "soft")], targets

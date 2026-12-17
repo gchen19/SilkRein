@@ -19,10 +19,9 @@ This module owns the replacement, and nothing else: it decides
   for ≤ 6 small boxes), with the sheet box sized by part count as before;
 * **captions** — :func:`caption_lines`: two ``(text …)`` lines under each
   box naming the page's lead ICs and the nets it shares with other pages;
-* **inter-box wires** — :func:`route_root_wire`: when the hierarchical-pin
-  path fires (``net_style="hierarchical"``) the wire between two sheet pins
-  runs orthogonally through the column gutter (and a bus band above the
-  grid when the pins sit in different columns) instead of as a diagonal.
+* **inter-box wires** — when the hierarchical-pin path fires
+  (``net_style="hierarchical"``) :mod:`.root_wires` (#153) picks the edge each
+  sheet pin sits on and draws the wires; this module gives it the gutters.
 
 Everything here is pure geometry on plain dicts; the S-expression emission
 stays in ``hierarchy.py``. Sub-sheet files are never touched.
@@ -30,7 +29,6 @@ stays in ``hierarchy.py``. Sub-sheet files are never touched.
 from __future__ import annotations
 
 import re
-from itertools import pairwise
 
 from .constants import PLACEMENT_GRID, WIRE_GRID
 from .geometry import snap
@@ -189,7 +187,11 @@ def choose_paper(extent_w: float, extent_h: float) -> str:
     return PAPER_SIZES_MM[-1][0]
 
 
-def plan_root_layout(sub_sheets: list[dict], *, lane_count: int = 0) -> dict:
+def plan_root_layout(
+    sub_sheets: list[dict], *, lane_count: int = 0, columns: int | None = None,
+    band_lanes: int | None = None, row_heights: dict[int, float] | None = None,
+    gutter_extra: float = 0.0,
+) -> dict:
     """Place the (already ordered) sheet boxes on a row-major grid.
 
     Returns ``{"paper", "columns", "boxes", "col_right", "bus_y0",
@@ -197,9 +199,13 @@ def plan_root_layout(sub_sheets: list[dict], *, lane_count: int = 0) -> dict:
     ``box_h``, ``col``, ``row``, ``caption`` (list of lines) and
     ``caption_at`` (one ``(x, y)`` per line, top-left anchored).
 
-    ``lane_count`` is the number of hierarchical nets on the root; each gets
-    a 2.54 mm lane in every column gutter and in a bus band above row 0, so
-    :func:`route_root_wire` has a channel that crosses no box.
+    ``lane_count`` is the number of 2.54 mm lanes each column gutter holds
+    for hierarchical nets, so :mod:`.root_wires` has a channel that crosses no
+    box. The other arguments are that module's too (#153): ``columns``
+    overrides :func:`columns_for`, ``band_lanes`` is how many nets cross on
+    the band above row 0 (default ``lane_count``), ``row_heights`` the least
+    height of every box of a row (room for its pins) and ``gutter_extra``
+    width added to each gutter beside the lanes.
     """
     boxes: list[dict] = []
     for sub in sub_sheets:
@@ -207,12 +213,15 @@ def plan_root_layout(sub_sheets: list[dict], *, lane_count: int = 0) -> dict:
         boxes.append({**sub, "box_w": w, "box_h": h})
 
     n = len(boxes)
-    ncols = columns_for(n)
+    ncols = columns if columns is not None else columns_for(n)
+    band_lanes = lane_count if band_lanes is None else band_lanes
     for i, b in enumerate(boxes):
         b["col"], b["row"] = i % ncols, i // ncols
     nrows = (n + ncols - 1) // ncols if n else 0
+    for b in boxes:
+        b["box_h"] = max(b["box_h"], (row_heights or {}).get(b["row"], 0.0))
 
-    gap_x = max(BOX_GAP_X, 5.08 + (lane_count + 1) * LANE_PITCH)
+    gap_x = max(BOX_GAP_X, 5.08 + (lane_count + 1) * LANE_PITCH + gutter_extra)
     col_w = [max((b["box_w"] for b in boxes if b["col"] == c), default=0.0)
              for c in range(ncols)]
     row_h = [max((b["box_h"] for b in boxes if b["row"] == r), default=0.0)
@@ -221,7 +230,7 @@ def plan_root_layout(sub_sheets: list[dict], *, lane_count: int = 0) -> dict:
     # Bus band (hierarchical wires between columns) sits above row 0; the
     # Sheetname label of row 0 needs ~2.5 mm above its box on top of that.
     bus_y0 = ROOT_MARGIN
-    top = ROOT_MARGIN + (lane_count * LANE_PITCH + 2 * PLACEMENT_GRID if lane_count else 0.0)
+    top = ROOT_MARGIN + (band_lanes * LANE_PITCH + 2 * PLACEMENT_GRID if band_lanes else 0.0)
     top = snap(top, WIRE_GRID)
 
     col_x: list[float] = []
@@ -248,51 +257,14 @@ def plan_root_layout(sub_sheets: list[dict], *, lane_count: int = 0) -> dict:
         ]
 
     extent_w = max((b["at"][0] + b["box_w"] for b in boxes), default=ROOT_MARGIN)
-    extent_w += gap_x if lane_count else 0.0          # the last column's lanes
+    extent_w += gap_x if lane_count and columns is None else 0.0   # lanes right of the last column
     extent_h = max((b["at"][1] + b["box_h"] + ROW_GAP for b in boxes), default=ROOT_MARGIN)
     return {
         "paper": choose_paper(extent_w, extent_h),
         "columns": ncols,
         "boxes": boxes,
+        "col_left": [snap(col_x[c], WIRE_GRID) for c in range(ncols)],
         "col_right": [snap(col_x[c] + col_w[c], WIRE_GRID) for c in range(ncols)],
         "bus_y0": snap(bus_y0, WIRE_GRID),
         "lane_count": lane_count,
     }
-
-
-def pin_y(box_at_y: float, slot: int) -> float:
-    """Y of the ``slot``-th hierarchical pin on a sheet box's right edge —
-    the same formula ``_emit_root_sheet_block`` writes into the file."""
-    return snap(box_at_y + PLACEMENT_GRID + slot * 2 * WIRE_GRID, WIRE_GRID)
-
-
-def route_root_wire(
-    layout: dict, a: dict, b: dict, lane: int,
-) -> list[tuple[tuple[float, float], tuple[float, float]]]:
-    """Orthogonal polyline between the ``lane``-th pin of boxes ``a`` and ``b``.
-
-    Pins sit on the right edge of their box. The wire leaves the pin
-    horizontally into its column's gutter lane (``col_right + 2.54 + lane ×
-    2.54``), runs vertically there, and — when the two boxes sit in different
-    columns — crosses on the bus band above row 0 (``bus_y0 + lane × 2.54``)
-    before dropping down the other column's lane to the target pin. Every
-    segment is axis-aligned and none of them crosses a sheet box; the only
-    crossings are with other nets' stubs, which KiCad does not join without a
-    junction. Zero-length segments are dropped.
-    """
-    def lane_x(col: int) -> float:
-        return snap(layout["col_right"][col] + LANE_PITCH + lane * LANE_PITCH, WIRE_GRID)
-
-    pa = (a["at"][0] + a["box_w"], pin_y(a["at"][1], lane))
-    pb = (b["at"][0] + b["box_w"], pin_y(b["at"][1], lane))
-    la, lb = lane_x(a["col"]), lane_x(b["col"])
-    if a["col"] == b["col"]:
-        pts = [pa, (la, pa[1]), (la, pb[1]), pb]
-    else:
-        bus_y = snap(layout["bus_y0"] + lane * LANE_PITCH, WIRE_GRID)
-        pts = [pa, (la, pa[1]), (la, bus_y), (lb, bus_y), (lb, pb[1]), pb]
-    segments = []
-    for p, q in pairwise(pts):
-        if p != q:
-            segments.append((p, q))
-    return segments

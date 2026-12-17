@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 3.5,
+ "fixture": "led_single_sink",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 97.5302734375,
+ "passes": 7,
+ "sha": "b41035c70308a79772feb37987c63247de2e751b534adcca3ad1e7166447e124",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 5.85
+}

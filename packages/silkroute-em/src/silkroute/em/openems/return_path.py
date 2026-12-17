@@ -110,6 +110,7 @@ def run_two_port(
     loss_tangent: float | str | None = None,
     dielectric_model: str = "constant_kappa",
     df_f0_hz: float | None = None,
+    excitation_multiple: float | None = None,
     sim_dir: Optional[str] = None,
     verbose: int = 0,
 ) -> dict:
@@ -140,6 +141,11 @@ def run_two_port(
     default is the sweep's centre, ``f_max/2`` here, and the default
     ``constant_kappa`` model rolls tan δ as 1/f away from it). The result's
     ``loss_model`` says what the solve carried.
+
+    ``excitation_multiple`` sizes the run to the excitation, as in
+    ``simulate_ports`` (SR-1095): the engine is asked how long its pulse is
+    and ``nr_timesteps`` is raised to that many pulses when it is short (#103).
+    The z box is ``simulate_ports``' default (#103: at least 6 mm each side).
     """
     from .run import simulate_ports
 
@@ -157,5 +163,6 @@ def run_two_port(
         nr_timesteps=nr_timesteps, end_criteria=end_criteria,
         mesh_override=mesh_override, loss_tangent=loss_tangent,
         dielectric_model=dielectric_model, df_f0_hz=df_f0_hz,
+        excitation_multiple=excitation_multiple,
         sim_dir=sim_dir, verbose=verbose,
     )

@@ -7,6 +7,7 @@ from __future__ import annotations
 from itertools import pairwise
 
 from ..sch.bbox_touch import overlap_area
+from ..sch.pair_classify import ANNOTATION_OVER_ANNOTATION_TIER
 from .field_attribution import reattribute_fields
 from .finish_occupancy import build_finish_occupancy
 from .serialize_frame import (
@@ -980,8 +981,11 @@ def _try_repair_field(p, ref, field_idx, bb, occ, ann_overrides,
 
     def accept(lex1):
         if mode == "soft":
-            return (lex1[0] <= cur_lex[0] and lex1[1] <= cur_lex[1]
-                    and lex1[2] < cur_lex[2])
+            # #129: the self-stack's own tier strictly drops and no other
+            # tier rises — SOFT when SR-1464 landed, HARD since #129.
+            i = int(ANNOTATION_OVER_ANNOTATION_TIER)
+            return (all(lex1[k] <= cur_lex[k] for k in range(3))
+                    and lex1[i] < cur_lex[i])
         return (lex1[0] <= cur_lex[0] and lex1[1] < cur_lex[1]
                 and lex1[2] <= cur_lex[2])
 
@@ -1081,12 +1085,14 @@ def _annotation_repair_targets(sc0, n_boxes: int, order: list) -> list:
                 targets.append((*r, "hard"))
     # SR-1464: a part's OWN Reference over its OWN Value — the placer's
     # last-resort self-stack (its four-side re-search and stack-below slot both
-    # blocked). SOFT under detect_annotation_stack, invisible to the production
-    # lens, and until now to this pass: it only ever looked at HARDs. Target the
-    # VALUE and let the walk try the INLINE slots first (see _try_repair_field).
+    # blocked). Under detect_annotation_stack only, invisible to the production
+    # lens, and until SR-1464 to this pass: it only ever looked at the HARD
+    # label_over_annotation. Target the VALUE and let the walk try the INLINE
+    # slots first (see _try_repair_field). Read at the kind's own tier (SOFT
+    # then, HARD since #129) so a re-tier cannot silently turn the pass off.
     hard_refs = {t[0] for t in targets}
     soft: list[tuple[str, int, str]] = []
-    for v in sc0.soft:
+    for v in getattr(sc0, ANNOTATION_OVER_ANNOTATION_TIER.name.lower()):
         if v.kind.value != "annotation_over_annotation" or len(v.items) != 2:
             continue
         a, b = resolve(v.items[0]), resolve(v.items[1])

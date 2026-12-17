@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from silkroute.parts.authoring.pcb import custom_pad
 from silkroute.parts.authoring.pcb.footprint_registry import register_footprint
 from silkroute.parts.footprints.parse import Footprint, parse_kicad_mod
 
@@ -175,9 +176,15 @@ def footprint_to_catalog_entry(fp: Footprint) -> tuple[dict, list[str]]:
     roundrect keeps the correct land bbox (matching how ``_qfn_pads`` pre-swaps
     its top/bottom rows). Non-orthogonal rotations are kept axis-aligned and
     flagged. Blank-number pads (fiducials / mechanical) are dropped.
+
+    A ``custom`` pad keeps its anchor as its ``pads`` row and carries its
+    primitives under ``pad_primitives`` (#183, :mod:`.pcb.custom_pad`), so the
+    board gets the land the file draws, not the anchor. A custom pad with no
+    primitives, or with a primitive kind the emitter does not know, warns.
     """
     pads: list[tuple[str, tuple[float, float], tuple[float, float]]] = []
     pad_meta: dict[str, dict] = {}
+    primitives: dict[str, list] = {}
     warnings: list[str] = []
     for p in fp.pads:
         if not p.number:
@@ -186,11 +193,16 @@ def footprint_to_catalog_entry(fp: Footprint) -> tuple[dict, list[str]]:
         rot = p.rotation_deg % 360.0
         if rot in (90.0, 270.0):
             w, h = h, w
-        elif rot not in (0.0, 180.0):
+        elif rot not in (0.0, 180.0) and p.shape != "custom":
             warnings.append(
                 f"pad {p.number}: non-orthogonal rotation {rot:g}° "
                 f"approximated as axis-aligned")
         pads.append((p.number, (p.position_mm[0], p.position_mm[1]), (w, h)))
+        if p.shape == "custom":
+            row, row_warnings = custom_pad.custom_pad_row(p)
+            warnings.extend(row_warnings)
+            if row is not None:
+                primitives.setdefault(p.number, []).append(row)
         # SR-314/SR-320: carry through-hole pad geometry so ``_emit_pad`` emits a
         # real drilled land (drill + *.Cu *.Mask) rather than an SMD roundrect.
         if p.pad_type in ("thru_hole", "np_thru_hole"):
@@ -203,6 +215,8 @@ def footprint_to_catalog_entry(fp: Footprint) -> tuple[dict, list[str]]:
     entry = {"pads": pads, "attr": fp.attr or "smd", "namespace": fp.name or "footprint"}
     if pad_meta:
         entry["pad_meta"] = pad_meta
+    if primitives:
+        entry[custom_pad.KEY] = primitives
     entry.update(drawn_extents(fp))
     fab = fab_source_text(fp)
     if fab:

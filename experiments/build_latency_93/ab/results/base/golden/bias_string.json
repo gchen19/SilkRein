@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "pin_anchor": true
+ },
+ "cpu_s": 4.3,
+ "fixture": "bias_string",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 71.64404296875,
+ "passes": 9,
+ "sha": "04a8c561e549209ebc7ea9bc2480e885898f572846d465aaeae310a63f87ba09",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 7.35
+}

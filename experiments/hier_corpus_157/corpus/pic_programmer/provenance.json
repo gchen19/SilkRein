@@ -1,0 +1,219 @@
+{
+ "issue": 157,
+ "project": "pic_programmer",
+ "root": "pic_programmer/pic_programmer.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "the KiCad project",
+ "licence": "CC BY-SA 4.0 (KiCad LICENSE.README)",
+ "redistributable": true,
+ "split": "dev",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "pic_programmer.kicad_sch",
+   "parts": 56,
+   "file_sha256": "cf92bff8aebe19e45444f13b2ccd1c8ad578df6a226acd5381e2eff95e2fc08f"
+  },
+  {
+   "path": "/pic_sockets/",
+   "depth": 1,
+   "file": "pic_sockets.kicad_sch",
+   "parts": 7,
+   "file_sha256": "8cbf575b53b205280ca277df8affc6477cf20c5d06c63c267cd6fb19b6d771ae"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": false,
+    "kicad": 63,
+    "spec": 63,
+    "missing_in_spec": 0,
+    "missing_sample": [],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 1,
+    "duplicate_sample": [
+     "U2"
+    ]
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 34,
+    "spec": 29,
+    "identical": 21,
+    "spec_shorts": 6,
+    "shorts_sample": [
+     {
+      "spec_net": "VCC",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/pic_sockets/VCC_PIC",
+       "VCC"
+      ]
+     },
+     {
+      "spec_net": "DATA-RB7",
+      "n_kicad_nets": 5,
+      "kicad_nets": [
+       "/DATA-RB7",
+       "/PC-DATA-IN",
+       "Net-(R12-Pad1)",
+       "Net-(R13-Pad1)",
+       "Net-(R8-Pad1)"
+      ]
+     },
+     {
+      "spec_net": "Net-(D2-Pad2)",
+      "n_kicad_nets": 5,
+      "kicad_nets": [
+       "/DATA-RB7",
+       "/PC-DATA-IN",
+       "Net-(D2-A)",
+       "Net-(D4-A)",
+       "Net-(D6-A)"
+      ]
+     },
+     {
+      "spec_net": "Net-(JP1-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/pic_sockets/VCC_PIC",
+       "VCC"
+      ]
+     },
+     {
+      "spec_net": "Net-(Q2-Pad3)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(Q2-C)",
+       "VPP"
+      ]
+     },
+     {
+      "spec_net": "VPP",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(Q2-C)",
+       "VPP"
+      ]
+     }
+    ],
+    "spec_opens": 7,
+    "opens_sample": [
+     {
+      "kicad_net": "/DATA-RB7",
+      "n_spec_nets": 2,
+      "pins": [
+       "P2.28",
+       "P3.40",
+       "R12.2",
+       "U1.5",
+       "U2.12",
+       "U5.13"
+      ]
+     },
+     {
+      "kicad_net": "/PC-DATA-IN",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.8",
+       "U2.11"
+      ]
+     },
+     {
+      "kicad_net": "/VPP/MCLR",
+      "n_spec_nets": 2,
+      "pins": [
+       "P2.1",
+       "P3.1",
+       "R18.2",
+       "U5.4",
+       "U6.4"
+      ]
+     },
+     {
+      "kicad_net": "/pic_sockets/VCC_PIC",
+      "n_spec_nets": 3,
+      "pins": [
+       "C6.1",
+       "C7.1",
+       "JP1.2",
+       "P2.20",
+       "P3.11",
+       "P3.32"
+      ]
+     },
+     {
+      "kicad_net": "Net-(Q2-C)",
+      "n_spec_nets": 2,
+      "pins": [
+       "Q2.1",
+       "R17.1",
+       "R18.1",
+       "R9.1"
+      ]
+     },
+     {
+      "kicad_net": "VCC",
+      "n_spec_nets": 2,
+      "pins": [
+       "C1.1",
+       "D2.1",
+       "D4.1",
+       "D6.1",
+       "JP1.1",
+       "L1.2"
+      ]
+     }
+    ],
+    "pins_missing": 0,
+    "pins_missing_sample": [],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 0
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 63,
+   "spec": 63,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 34,
+   "spec": 34,
+   "identical": 34,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [],
+ "board_build": {
+  "accepted": false,
+  "seconds": 0.5,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'MountingHole:MountingHole_4.3mm_M4'. Tried: <dir>/MountingHole_4.3mm_M4.kicad_mod (parsed but has no numbered pads) Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the "
+ },
+ "spec_sha256": "fd618c571b06cb56c7d66d46cd56b41e29eea967d7f03cc2b6e664f3c4184e79"
+}

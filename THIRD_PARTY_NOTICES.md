@@ -71,6 +71,9 @@ text are in `kicad_mcp/tests/data/ibis/public/PROVENANCE.txt`.
     `provenance.json` names the demo and sheet), and the runs, renders and
     judging stimuli under `experiments/arm_e_1814/` and
     `experiments/mechanics_bench_1852/` that were built from those fixtures;
+  - `experiments/hier_corpus_157/corpus/` (one whole-project spec per
+    hierarchical demo; each `provenance.json` names the demo, its licence and
+    its sheet files);
   - `kicad_mcp/tests/fixtures/demo_regen/` (the `ecc83` and `pic_programmer`
     demos);
   - `kicad_mcp/tests/datasets/held_out/` `interf_u`, `sonde_u` and `kit`
@@ -79,7 +82,7 @@ text are in `kicad_mcp/tests/data/ibis/public/PROVENANCE.txt`.
 
 | demo (fixture prefix) | author | licence of the derived files |
 |---|---|---|
-| `complex_hierarchy`, `video`, `ecc83`, `pic_programmer`, `interf_u`, `sonde xilinx`, `kit-dev-coldfire-xilinx_5213` | the KiCad project | CC BY-SA 4.0 (KiCad `LICENSE.README`) |
+| `complex_hierarchy`, `video`, `multichannel`, `ecc83`, `pic_programmer`, `interf_u`, `sonde xilinx`, `kit-dev-coldfire-xilinx_5213` | the KiCad project | CC BY-SA 4.0 (KiCad `LICENSE.README`) |
 | `vme-wren` (`vme_wren_*`) | CERN (BE-CEM) | CC BY-SA 4.0 (KiCad `LICENSE.README`) |
 | `openair-max` (`one_air_max_*`) | AirGradient | CC BY-SA 4.0 (demo `LICENSE.txt`) |
 | `cm5_minima` (`cm5_minima_*`) | Pierluigi Colangeli | CERN-OHL-S v2 (demo `LICENSE.txt`), https://ohwr.org/cern_ohl_s_v2.txt |

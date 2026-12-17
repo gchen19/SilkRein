@@ -1,0 +1,20 @@
+{
+ "combo": {
+  "decap_anchor": true,
+  "lane_arbiter": true,
+  "pin_anchor": true,
+  "port_labels": true
+ },
+ "cpu_s": 133.18,
+ "fixture": "lt8640",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 68.8876953125,
+ "passes": 17,
+ "sha": "312fbca6362ede2bc78fb7967dd0afd70db9ee4f221942037c26d55736ff50db",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 175.97
+}

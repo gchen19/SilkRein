@@ -146,8 +146,21 @@ def test_impedance_audit_sees_the_routed_widths(pcb):
 
 # --- 5. return-path stitch vias (reader + writer) ------------------------------
 
+def _with_z_pours(pcb: Path, tmp_path: Path) -> Path:
+    """``pcb`` plus a small ``Z`` pour on both outer layers round the ``Y`` via
+    at (4, 3), stamped in the board's own dialect. #243: a companion via is only
+    placed where it lands on reference pour on two layers of its span; the
+    fixture carries no ``Z`` pour of its own."""
+    out = tmp_path / f"{pcb.stem}.zpour.kicad_pcb"
+    box = [(2, 1), (8, 1), (8, 5), (2, 5)]
+    out.write_text(fixed_wiring.stamp_zone_pours(pcb.read_text(), [
+        {"net": "Z", "layer": ly, "outline": box} for ly in ("F.Cu", "B.Cu")]))
+    return out
+
+
 @PAIR
 def test_return_path_via_is_added_in_the_boards_own_dialect(pcb, tmp_path):
+    pcb = _with_z_pours(pcb, tmp_path)
     out = tmp_path / "out.kicad_pcb"
     res = return_path.add_return_path_vias(
         pcb, out, ["Y"], reference_net="Z", radius_mm=1.5)
@@ -155,7 +168,7 @@ def test_return_path_via_is_added_in_the_boards_own_dialect(pcb, tmp_path):
     assert (res["signal_vias"], res["added"]) == (1, 1)
     assert res["added_vias"][0]["at"] == [5.5, 3.0]
     new = out.read_text()[len(pcb.read_text()) - 4:]
-    if pcb is EMITTED:
+    if "emitted" in pcb.name:
         assert res["reference_net_id"] == 3 and "(net 3)" in new
     else:
         assert res["reference_net_id"] is None and '(net "Z")' in new
@@ -401,8 +414,8 @@ def test_kicad_loads_the_written_copper_on_the_intended_nets(pcb, tmp_path):
 
     # return-path stitch via
     rp = tmp_path / "rp.kicad_pcb"
-    res = return_path.add_return_path_vias(pcb, rp, ["Y"], reference_net="Z",
-                                           radius_mm=1.5)
+    res = return_path.add_return_path_vias(_with_z_pours(pcb, tmp_path), rp, ["Y"],
+                                           reference_net="Z", radius_mm=1.5)
     assert res["added"] == 1
     got = _kicad_roundtrip(rp)
     assert got["vias"][(5.5, 3.0)] == "Z"

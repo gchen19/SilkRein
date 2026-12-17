@@ -2433,8 +2433,8 @@ def test_annotation_over_annotation_kind_under_ceiling(fx_name):
 def test_annotation_over_annotation_is_opt_in():
     """The kind is OFF by default (so the score-gated passes stay byte-identical)
     and only surfaces when ``detect_annotation_stack=True`` — the detect_net_merge
-    idiom. Two overlapping FREE_TEXT annotations: SOFT + the kind when opted in,
-    absent by default."""
+    idiom. Two overlapping FREE_TEXT annotations: HARD (#129; was SOFT) + the
+    kind when opted in, absent by default."""
     from kicad_mcp.authoring.sch.boundary_score import (
         Kind, ViolationKind, score_pool)
     from kicad_mcp.authoring.sch.obstacle_pool import (
@@ -2454,9 +2454,9 @@ def test_annotation_over_annotation_is_opt_in():
     assert not any(v.kind is ViolationKind.ANNOTATION_OVER_ANNOTATION
                    for v in off.all()), "kind must be OFF by default"
     on = score_pool(pool, detect_annotation_stack=True)
-    aoa = [v for v in on.soft
+    aoa = [v for v in on.hard
            if v.kind is ViolationKind.ANNOTATION_OVER_ANNOTATION]
-    assert len(aoa) == 1, f"expected 1 annotation_over_annotation, got {on.soft}"
+    assert len(aoa) == 1, f"expected 1 annotation_over_annotation, got {on.hard}"
 
 
 def test_flow_ordered_block_order_signal_bus():
