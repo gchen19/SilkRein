@@ -169,12 +169,22 @@ def test_reoffer_survives_a_candidate_that_fails_to_build():
 
 
 @pytest.mark.slow
-def test_lt8640_keeps_its_port_names_under_the_honest_count(monkeypatch):
-    """The measured carrier. With the crossing counted on the drawn line (SR-3165),
-    ``port_labels`` is declined at rank 7 on a counted crossing and
-    ``lane_arbiter`` then re-places the sheet; the pick has to name BIAS, INTVCC
-    and RT all the same."""
+def test_lt8640_gives_up_a_port_name_only_for_a_hard(monkeypatch):
+    """The measured carrier, under SR-3378's "wires win over port names".
+
+    Until #129 the pick under the honest count (SR-3165) carried ``port_labels``
+    and named BIAS, INTVCC and RT. #129 re-tiered the floor kinds and the pick
+    became {decap_anchor, fb_divider, pin_anchor}: pins 1, 2 and 15 are still
+    wired to C6, C5 and R3, but their nets carry no name. Putting the names back
+    on that pick costs three HARD ``label_struck_by_own_wire`` in the ink lens
+    (each label lands on its own wire or pin line). The owner's call (#129,
+    2026-12-16): the wired sheet is acceptable, a name it cannot carry is at
+    most a SOFT loss, because the wires already show the connection.
+
+    So the pick may drop only these port names, must ship clean in the
+    selector lens, and every name it drops must cost a HARD to put back."""
     from silkroute.parts.authoring.pcb.spec_parse import parse_spec
+    from silkroute.schematic.authoring.sch_gd import ship_guard
     from silkroute.schematic.authoring.sch_gd.layer1_geometry import same_ink
     from silkroute.schematic.authoring.sch_gd.layer3_judgment.detectors import _dropped_port_nets
     from silkroute.schematic.authoring.sch_gd.verification import golden
@@ -182,7 +192,14 @@ def test_lt8640_keeps_its_port_names_under_the_honest_count(monkeypatch):
     monkeypatch.setattr(same_ink, "COUNT_ON_DRAWN_LINE", True)
     spec = golden.load_spec("lt8640")
     combo = rs.select_lever_combo_registry(spec, levers=list(rs.LEVERS))   # no memo
-    assert combo.get("port_labels") and combo.get("lane_arbiter"), combo
     res = golden.shipped_build(spec, cached_run_once(spec, combo), combo)
-    assert not _dropped_port_nets(res, parse_spec(spec, strict=False))
-    assert {"BIAS", "INTVCC", "RT"} <= {lb.net for lb in res.geometry.labels}
+    dropped = _dropped_port_nets(res, parse_spec(spec, strict=False))
+    assert dropped <= {"BIAS", "INTVCC", "RT"}, dropped
+    diag = ship_guard.shipped_diag_lex(spec, combo)
+    assert diag is not None and tuple(diag[:2]) == (0, 0), diag   # no LETHAL, no HARD
+    if dropped:
+        named = {**combo, "port_labels": True}
+        ink = ship_guard.shipped_ink_lex(spec, combo)
+        ink_named = ship_guard.shipped_ink_lex(spec, named)
+        assert ink is not None and ink_named is not None
+        assert tuple(ink_named[:2]) > tuple(ink[:2]), (ink, ink_named)
