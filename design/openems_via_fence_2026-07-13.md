@@ -1,6 +1,7 @@
 # Verdict — edge via-fence cavity suppression openEMS validation (issue SR-91)
 
-Status: **DONE 2026-07-14.** The fenced follow-on to the ac_pdn plane-cavity
+Status: **DONE 2026-07-14.** Gate re-run at 180 k timesteps under the
+run-health rule on 2026-12-16 (issue #289, section below). The fenced follow-on to the ac_pdn plane-cavity
 study (`openems_ac_pdn_cavity_2026-07-13.md`), which this reuses wholesale:
 same 50×30 mm / 0.2 mm FR4 plate pair, same `openems/cavity.py` machinery,
 same (Lx/6, Ly/6) probe site.
@@ -99,6 +100,88 @@ Reading:
   apparent Q values are window-limited — report them as qualitative, not as
   a measured damping factor. The load-bearing verdict is mode deletion +
   upward shift, which window length cannot fake.
+
+## Re-run under the run-health rule (issue #289, 2026-12-16)
+
+The fenced run above used 120 000 timesteps. The via-fine mesh stretches the
+excitation to **52 153 timesteps**, so 120 k covers it only **2.3×**. The
+engine-health rule wants at least 3× and calls such a run `under_integrated`,
+which means discard. The gate never checked health, so it graded that run.
+
+The gate now runs **180 000 timesteps** (3.45× the excitation, the budget the
+live-rail study #244 used, so the three fences are read under one rule) and
+grades the run's health before reading a peak. Settings are otherwise
+unchanged (λ/55, f_max 4 GHz, MUR, 2 / 0.5 mm air box, band [1.0, 3.4] GHz).
+Raw output: `fdtd_via_fence_result.json` → `fenced_180k`.
+
+| | 120 k (SR-91) | 180 k (#289) |
+|---|---|---|
+| excitation covered | 2.3× (`under_integrated`) | **3.45×** (`excitation_covered: true`) |
+| engine verdict | not recorded | `ringing`, `healthy: true` |
+| `tail_slope_db` | not recorded | **−3.5 dB** (#244's identical solve read +1.82, `rising`: wall-clock sampling) |
+| final energy | not recorded | −15.5 dB (min −16.5 dB); never reached the −40 dB end criterion |
+| max S11 | not recorded | +0.59 dB (the lossless-resonator overshoot, see below) |
+| engine time | ~102 s | 166 s (396k cells, 428 MC/s) |
+
+Peaks (the gate's n_peaks = 6, [1.0, 3.4] GHz), identical to the last printed
+digit to #244's grounded 180 k run:
+
+| f (GHz) | \|Z\| (Ω) | ÷ tallest | reading |
+|--------:|------:|------:|---|
+| 1.9603 | 2.13 | 0.50 | weak — below 1.05·f01 |
+| 2.1904 | 2.46 | 0.58 | weak — below 1.05·f01 |
+| 2.4244 | 2.90 | 0.68 | weak — below 1.05·f01 |
+| **2.6896** | **4.25** | 1.00 | **fenced fundamental (f11-class), 1.88× f10**, Q ≈ 13 |
+| 3.0055 | 3.30 | 0.78 | unassigned |
+| 3.3994 | 4.17 | 0.98 | band edge (0.85·f_max), the ABC-artifact onset |
+
+**The physics holds:** the strongest resonance is the f11-class mode at
+2.690 GHz (+0.9 % on SR-91's 2.666), and nothing near f10, f01 or (2,0) is
+more than a seventh of the open-edge control's f10 peak (20.4 Ω).
+
+**The old assertion does not.** `min(peaks) > 1.05·f01` (2.501 GHz) fails on
+this run: the longer window resolves three weak peaks below f01 that the 120 k
+window smeared out. Asking for more peaks (n_peaks = 12) shows they belong to
+a ladder: 1.0126, 1.2505, 1.4884, 1.7263, 1.9603, 2.1904, 2.4244 GHz, spaced
+0.230–0.238 GHz with heights rising steadily (1.10 → 2.90 Ω) toward the
+fundamental. An evenly spaced ladder on a run whose energy is still at −15 dB
+when the budget ends looks like the truncation ripple of lesson 1 below (a
+spacing of about 1/T of the record), not like cavity modes. The gate does not
+rely on that reading; it only needs them to be weak.
+
+### Why the height floor is relative to the open-edge control
+
+#244's gate admits a peak as modal if it is at least half the run's tallest
+peak. On these spectra no ratio to the tallest peak separates the two cases:
+
+| run (λ/55, 180 k unless noted) | strongest peak at or below 1.05·f01 | ÷ own tallest | ÷ control f10 (20.44 Ω) |
+|---|---|---:|---:|
+| grounded fence (#289) — modes deleted | 2.4244 GHz, 2.90 Ω (weak) | 0.68 | **0.142** |
+| live-rail 2L fence (#244) — f10 survives | 1.3948 GHz, 11.32 Ω (f10) | 0.72 | **0.554** |
+| live-rail 4L fence (#244) — f10 survives | 1.3948 GHz, 9.72 Ω (f10) | 0.69 | **0.476** |
+| open-edge control (λ/50, 60 k) | 1.4338 GHz, 20.44 Ω (f10) | 0.73 | 1.000 |
+
+A surviving f10 reads 0.69–0.73× its run's tallest peak (the tallest is (1,1)),
+and the grounded run's weak peaks reach 0.68×. A floor at 0.5× fails the
+grounded fence, and any floor above 0.73× passes the open-edge control.
+Against the open-edge control's f10 height the gap is wide: 0.142 vs
+0.476–0.554. The gate's floor is **0.25×** that height (5.11 Ω; the geometric
+midpoint is 0.26).
+
+### The gate after #289
+
+`test_via_fence_fdtd_shifts_modes` now:
+
+1. grades the run's health first: `run_health_misses` with the passivity
+   ceiling set aside (a lossless closed cavity under MUR overshoots 0 dB at its
+   poles, +0.59 dB here; a non-finite spectrum is still refused), the reading
+   #283 adds to the shared helper as `resonator=True`;
+2. requires the tallest peak above 1.05·f01;
+3. requires that no peak at or below 1.05·f01 reaches 0.25× the recorded
+   open-edge f10 height.
+
+The fast tier runs the same grader on recorded spectra: SR-91's 120 k peaks and
+the 180 k peaks pass; the open-edge control and #244's two live-rail legs fail.
 
 ## Operational lessons (both cost a full solver run)
 
