@@ -1625,6 +1625,17 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 - **`diff_boards` is structural-only.** It compares footprint placements, track tuples, via tuples. Per-net connectivity changes that happen to leave the same track set (edge case: two nets swapped under the same track pattern) won't register. Net-level diffs belong in a follow-up if needed.
 - **`diff_boards` match-by-reference.** A footprint renamed from R29 → R99 shows as `removed: R29, added: R99` rather than `renamed`. No KIID-level matching because `.kicad_pcb` files keep footprint UUIDs in the `(uuid ...)` sub-node and we don't parse that yet. Adding UUID match is cheap if the "renamed vs replaced" distinction turns out to matter.
 
+### `schematic_to_spec` — an existing schematic as a spec (#157)
+
+- **`nets_from="kicad"` (default) is KiCad's netlist, so it needs kicad-cli** and carries nothing the netlist does not: no coordinates, no `net_style` / `direction`, no intent properties, no notes or graphics. Measured on 11 hierarchical KiCad demos (2 to 73 sheet instances, up to 3 levels, 3,738 parts): parts and net partition equal KiCad's on 11/11 (`experiments/hier_corpus_157/results.md`).
+- **`nets_from="drawing"` (`extract_spec` / `extract_multi_sheet_spec`) is NOT exact on human-drawn projects**: 0 of 16 demos (11 hierarchical, 5 flat) matched KiCad's netlist. It reads no buses or bus entries and no `(mirror …)`; it unions wire END points only; it walks the root's own sheets and no deeper; it joins sheets by net name, not through sheet pins; a sheet file drawn several times yields one set of references; a multi-unit part is one entry per placed unit with no `unit`. It round-trips sheets this project emitted, which is what it was written for. The tool returns `netlist_check` and a warning either way — read it.
+- **A legacy KiCad 5 `.sch` is refused**, not converted: kicad-cli 10 exports a netlist with zero components for one (SR-2296). Save it in KiCad 6+ first.
+- **`sheet` is one flat name.** A nested instance `/a/b/` becomes `a__b`: `build_project` writes one sheet file per name and does not nest, so a rebuilt project is one level deep whatever the original was. A sheet file drawn N times becomes N sheets.
+- **Net names are KiCad's with the leading `/` dropped** (`/CH1/IN` → `CH1/IN`) unless that collides. A one-pin `unconnected-(…)` or `Net-(…)` net is dropped; a one-pin NAMED net is kept (an interface pin).
+- **`_lib_symbols` comes from the sheets' embedded libraries by text scan**, which reads the tab-indented format KiCad 8+ writes. A sheet saved by KiCad 6/7 yields none and its symbols are listed in `_meta.missing_symbols`. A symbol saved under a `lib_name` gets the id `<lib>:<lib_name>`; an id two sheets embed differently is listed in `_meta.symbol_conflicts` and the first copy is kept (3 on vme-wren).
+- **The spec is not a build.** Footprints are named, not carried: `build_project(schematic=False)` accepted 1 of the 11 corpus specs, the rest stopped at `FootprintResolutionError` on a project-local footprint library or a no-pad footprint (mounting hole, fiducial). No full schematic build of a corpus spec has been run.
+- **Inline results stop at 256 kB**; a larger spec needs `out_path` (jetson-agx-thor-baseboard is 1.6 MB with its symbols).
+
 ### `diff_schematics` (SR-2581)
 
 - **Nets come from kicad-cli, parts and positions from the files.** `nets` is the two `kicad-cli sch export netlist` runs compared pin by pin; with no kicad-cli (or `nets=False`) it is `checked: false` and `electrical_change` is `None` unless a part change already decides it. Two exports cost ~2.5 s on solar_charger.
@@ -1741,6 +1752,20 @@ We adopted the direct-emit path. Much cleaner surface.
 - **Schematic and PCB coordinates are independent.** `build_project` emits both but they don't share placement. 4b-2 will align them so moving R1 in the sch moves R1 in the pcb.
 - **No power symbols.** VIN/GND should arguably be `power:GND` / `power:VCC` symbols in the schematic, not bare labels. Adds the `(power global)` classification and lets ERC drive-detect them correctly. Ship in 4b-2.
 - **No hierarchical sheets.** All parts in one flat sheet. For anything beyond ~20 parts this looks terrible. 4b-3 introduces one child sheet per classified subsystem.
+- **Port direction is per sheet since #155 (`sch/port_direction.py`), and KiCad
+  does not check it.** A cross-sheet net's port takes, in this order: a
+  per-sheet `"direction": {"mcu": "out", "sensor": "in"}`; the `driver`'s sheet
+  (`output` there, `input` elsewhere); the one-value `"direction": "out"`,
+  which is still the SAME shape on every sheet; for a hierarchical net with no
+  direction, the pin types (one sheet holds every output pin, every other sheet
+  an input pin, nothing bidirectional); else `bidirectional`.
+  `sub_sheets[*].pin_sources` says which rule spoke. Pin types rarely decide
+  for MCU buses — a GPIO is `bidirectional` in the stock libraries — so I2C or
+  SPI from an MCU needs the mapping or a `driver`. KiCad 10.0.0's ERC accepts
+  a sheet pin whose shape differs from its hierarchical label's and an `input`
+  port on the driving sheet alike (measured, every severity on): a clean ERC
+  says nothing about the directions drawn. Global nets with no direction are
+  not derived and stay `bidirectional`.
 - **No edit preservation.** 4b-1 / 4b-2 regen overwrote everything; 4b-4 adds the sidecar `.kicad_mcp.lock.json` and preserves manually-moved part positions across rebuilds (see the 4b-4 section below).
 - **`build_project` multi-unit placement (spec path) — DONE (SR-229).** A
   multi-unit part is spec'd as one entry PER UNIT sharing a ref, each with an
@@ -1843,6 +1868,25 @@ We adopted the direct-emit path. Much cleaner surface.
   `CircuitSpec.metadata` / `.annotations` from `_build_sch_via_sch_gd`; the
   corpus/golden emit deliberately does NOT pass them, which is what keeps the
   emit goldens byte-identical.
+- **The root page of a build with `net_style: "hierarchical"` nets (#153,
+  `sch/root_wires.py`).** Sheets that share a net face each other: up to four
+  sheets sit in one row, each sheet pin is on the box edge that faces the net's
+  other sheets, and the boxes leave spec order when another order draws fewer
+  wire segments (`root_sheet.reordered`). What is left:
+  - **The name flag stays.** Each hierarchical net still carries one
+    `global_label` on the root (SR-1997), now hung on a stub beside its wire
+    rather than on a sheet pin. KiCad names a net that has only sheet pins and
+    hierarchical labels by sheet path (`/sheet_a/SIG_AB`); the board carries
+    the bare spec name, so without the flag every pad of the net is a
+    `net_conflict` under `--schematic-parity`. `bare_sheet_local_net_names=False`
+    draws no flag and reports the names as `renamed`.
+  - Two sheets in one column (five sheets or more) are joined by a C-shaped
+    wire on one side of both; a sheet two columns from a net's trunk reaches it
+    over a band above row 0. `root_sheet.wire_crossings` lists every crossing
+    that remains, `root_sheet.flags_on_wire` the nets whose flag found no free
+    place and sits on its wire.
+  - More than six authored sheets are not reordered (720 orders are tried at
+    most), and a sheet never gets two pins for one net.
 
 ## Phase 4b-4 edit-preserving regeneration
 
@@ -2049,6 +2093,7 @@ Known limitations:
 - **Schematic-PCB placement still uncorrelated.** sch and pcb are both emitted from the same spec but their (x, y) coords are computed independently. A part moved in one doesn't move in the other. Merge happens in 4b-3 or later.
 - **Rendering requires `pdftoppm` from poppler.** `render_schematic` / `render_pcb` pipe through `kicad-cli export pdf` then convert via `pdftoppm`. `brew install poppler` on macOS. SVG alternative exists (`kicad-cli sch export svg`) but we use PDF since `sips` / `pdftoppm` are ubiquitous.
 - **`_require_ipc` test helper now also checks board-is-open.** IPC-running-but-no-board-loaded (common state when the user closes a project) previously caused 26 test failures; it now skips cleanly with a specific reason.
+- **The eyeball report's `composition` block is report-only, and its detectors are heuristics (#158).** `score_schematic(lens="eyeball")` attaches five counts — `caption_far_from_part`, `decoupler_detached`, `pullup_detached`, `flow_reversed`, `label_where_wire_fits` (`sch/composition_report.py`) — that are in no tier and never move `lex`; nothing selects, refines, floors or rescues on them. They read drawn wire, so a part joined to its net by a label or rail glyph is "detached" however correct the netlist. What they do not know: a decoupler or connector is taken from the spec (`decouples`, `role`) or, without one, guessed from `C*` / `U*` / `J*` reference prefixes and net names; a pull is any two-pin `R*` between a power-glyph net and a labelled net (an LED's series resistor on a label counts); a regulator is a part of at most 8 pins with a `power_in` and a `power_out` pin, so a PMIC, a module or a regulator whose symbol types its output `passive` is not seen and `flow_reversed` examines very little (2 items over the 101 goldens); a net of four or more pins is never read by `label_where_wire_fits`; plain, global and hierarchical labels of one text are treated as one net. **Human drawings trip them too:** over 114 sheets of KiCad's demo projects (inferred) 24 % of decouplers and 22 % of pulls are detached — a decoupler bank on rail glyphs is a convention — against 55 % and 60 % on the emit goldens, and 0 of 28 and 0 of 12 on the 18 `hand_wired` references. So the counts separate the emitter from a careful hand drawing, but none is a defect list. The 18 `hand_wired` sheets are the only human reference in the repository: the 43 `good_placement.kicad_sch` beside them are generated output (the scaffold project's sheet next to a hand-placed board) and the census counts them as such — 66 % of their decouplers and 48 % of their pulls are detached, like the goldens. `scripts/composition_census.py` reproduces the numbers and labels each group's population. The detectors stay report-only until a blind-judge round and a human ballot back a tier for one of them; neither has been run (`experiments/authoring_ab_1792/RESULTS_SALIENCE_3584.md` is what happened when a ruler was trusted first).
 
 ---
 

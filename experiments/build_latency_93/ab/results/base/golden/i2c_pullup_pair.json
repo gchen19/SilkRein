@@ -1,0 +1,181 @@
+{
+ "combo": {
+  "decap_anchor": true,
+  "decap_power_hop": true,
+  "label_outward_justify": true,
+  "open_lanes": "0"
+ },
+ "cpu_s": 72.11,
+ "fixture": "i2c_pullup_pair",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 90.91015625,
+ "passes": 54,
+ "sha": "263661e8b89674654ce3088c5a114b22530aa39aa3c296cf4ca71ff938399b6c",
+ "trace": [
+  {
+   "net": "SCL",
+   "outcome": "past the area bound",
+   "seed": "R2:2.54,0"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-2.54,0"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:0,2.54"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:0,-2.54"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R1:2.54,0"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-2.54,0"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R1:0,2.54"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R1:0,-2.54"
+  },
+  {
+   "net": "SCL",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-12.7,31.75"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-12.7,34.29"
+  },
+  {
+   "net": "SCL",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-12.7,29.21"
+  },
+  {
+   "net": "SCL",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-7.62,31.75"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-7.62,34.29"
+  },
+  {
+   "net": "SCL",
+   "outcome": "wire-on family rises",
+   "seed": "R2:-7.62,29.21"
+  },
+  {
+   "net": "SCL",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-2.54,31.75"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-2.54,34.29"
+  },
+  {
+   "net": "SCL",
+   "outcome": "past the area bound",
+   "seed": "R2:2.54,0"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-2.54,0"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:0,2.54"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:0,-2.54"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R1:2.54,0"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R1:-2.54,0"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R1:0,2.54"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R1:0,-2.54"
+  },
+  {
+   "net": "SCL",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-12.7,31.75"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-12.7,34.29"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-12.7,29.21"
+  },
+  {
+   "net": "SCL",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-7.62,31.75"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-7.62,34.29"
+  },
+  {
+   "net": "SCL",
+   "outcome": "wire-on family rises",
+   "seed": "R2:-7.62,29.21"
+  },
+  {
+   "net": "SCL",
+   "outcome": "puts another net on labels",
+   "seed": "R2:-2.54,31.75"
+  },
+  {
+   "net": "SCL",
+   "outcome": "no net comes off labels",
+   "seed": "R2:-2.54,34.29"
+  }
+ ],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 113.07
+}

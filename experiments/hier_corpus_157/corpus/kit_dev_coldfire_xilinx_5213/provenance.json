@@ -1,0 +1,214 @@
+{
+ "issue": 157,
+ "project": "kit-dev-coldfire-xilinx_5213",
+ "root": "kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "the KiCad project",
+ "licence": "CC BY-SA 4.0 (KiCad LICENSE.README)",
+ "redistributable": true,
+ "split": "dev",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "kit-dev-coldfire-xilinx_5213.kicad_sch",
+   "parts": 66,
+   "file_sha256": "a1109092165ecec0d677142294330258c8990247e804f260d7682fda82602214"
+  },
+  {
+   "path": "/xilinx/",
+   "depth": 1,
+   "file": "xilinx.kicad_sch",
+   "parts": 21,
+   "file_sha256": "3750dc3866cce42d96220c39dde5c7c88589207810487581047a71d541b1fb5b"
+  },
+  {
+   "path": "/inout_user/",
+   "depth": 1,
+   "file": "in_out_conn.kicad_sch",
+   "parts": 73,
+   "file_sha256": "b406e5f8d1903f7d094c1109020a1912a1473c08ffbc0c64640742850f7f7809"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": false,
+    "kicad": 160,
+    "spec": 160,
+    "missing_in_spec": 0,
+    "missing_sample": [],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 2,
+    "duplicate_sample": [
+     "JP101",
+     "U201"
+    ]
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 209,
+    "spec": 194,
+    "identical": 115,
+    "spec_shorts": 56,
+    "shorts_sample": [
+     {
+      "spec_net": "+3.3V",
+      "n_kicad_nets": 4,
+      "kicad_nets": [
+       "+3.3V",
+       "Net-(U202-C1+)",
+       "Net-(U203-C1+)",
+       "Net-(U204-C1+)"
+      ]
+     },
+     {
+      "spec_net": "GND",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "+3.3V",
+       "GND"
+      ]
+     },
+     {
+      "spec_net": "VCC",
+      "n_kicad_nets": 5,
+      "kicad_nets": [
+       "+3.3V",
+       "GND",
+       "Net-(ABRT_SW101-Pad1)",
+       "Net-(LEDABRT101-K)",
+       "Net-(Q101-C)"
+      ]
+     },
+     {
+      "spec_net": "CANRX",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/CANRX",
+       "/inout_user/TxD_CAN"
+      ]
+     },
+     {
+      "spec_net": "CANTX",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/CANTX",
+       "/inout_user/RxD_CAN"
+      ]
+     },
+     {
+      "spec_net": "CLKMOD0",
+      "n_kicad_nets": 3,
+      "kicad_nets": [
+       "/CLKMOD0",
+       "/CLKMOD1",
+       "/JTAG_EN"
+      ]
+     }
+    ],
+    "spec_opens": 86,
+    "opens_sample": [
+     {
+      "kicad_net": "+3.3V",
+      "n_spec_nets": 21,
+      "pins": [
+       "ABRT_SW101.2",
+       "BDM_PORT101.25",
+       "BDM_PORT101.9",
+       "C101.2",
+       "C110.1",
+       "C111.1"
+      ]
+     },
+     {
+      "kicad_net": "/AN0",
+      "n_spec_nets": 2,
+      "pins": [
+       "MCU_PORT201.10",
+       "U102.43"
+      ]
+     },
+     {
+      "kicad_net": "/AN1",
+      "n_spec_nets": 2,
+      "pins": [
+       "MCU_PORT201.12",
+       "U102.44"
+      ]
+     },
+     {
+      "kicad_net": "/AN2",
+      "n_spec_nets": 2,
+      "pins": [
+       "MCU_PORT201.14",
+       "U102.45"
+      ]
+     },
+     {
+      "kicad_net": "/AN3",
+      "n_spec_nets": 2,
+      "pins": [
+       "MCU_PORT201.16",
+       "U102.46"
+      ]
+     },
+     {
+      "kicad_net": "/AN4",
+      "n_spec_nets": 2,
+      "pins": [
+       "MCU_PORT201.18",
+       "U102.54"
+      ]
+     }
+    ],
+    "pins_missing": 0,
+    "pins_missing_sample": [],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 0
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 160,
+   "spec": 160,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 209,
+   "spec": 209,
+   "identical": 209,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [],
+ "board_build": {
+  "accepted": false,
+  "seconds": 0.6,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'kit-dev-coldfire:SW_PUSH_SMALL'. Tried: <dir>/SW_PUSH_SMALL.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir."
+ },
+ "spec_sha256": "9dff436ee6ae76260b3359adf665b8a0ed17d8ffa76a9cb464a735747c0cc8be"
+}

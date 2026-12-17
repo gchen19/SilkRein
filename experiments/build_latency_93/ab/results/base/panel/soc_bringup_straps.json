@@ -1,0 +1,64 @@
+{
+ "builds": [
+  {
+   "combo": null,
+   "cpu_s": 14.61,
+   "error": "",
+   "load": 20.63916015625,
+   "n": 0,
+   "ok": false,
+   "passes": 0,
+   "sch": {
+    "soc_node.kicad_pcb": "667c432f3278836f3af639f194174556560e18962ec455eae51d4a489a36f39d"
+   },
+   "trace": [],
+   "wall_s": 14.7
+  },
+  {
+   "combo": null,
+   "cpu_s": 384.38,
+   "error": "",
+   "load": 23.16796875,
+   "n": 1,
+   "ok": true,
+   "passes": 142,
+   "sch": {
+    "mcu_and_power18_and_shifter_p1.kicad_sch": "e7e6592e7cd908aa495c45915f574e2eda9ac6f7c39694fb3881cf8a27544ab8",
+    "mcu_and_power18_and_shifter_p2.kicad_sch": "56d4e8918ac82b61cca282d91000d6278815ad007a64221ebb78c94fe86b698c",
+    "mcu_and_power18_and_shifter_p3.kicad_sch": "15fb947b93341e470a3cd2d6f302b0e197ecb90cffef26225e89e1d367be5ff8",
+    "power_and_sensor_and_usb_p1.kicad_sch": "0a328186d277dd63346f85444ddf60f05b6ebf90249e6185385d6386cd1c3e5b",
+    "power_and_sensor_and_usb_p2.kicad_sch": "9958098936ccf7823b78d5ee12d912f688ffe28b06e6284c7ac61c01d058a11c",
+    "power_and_sensor_and_usb_p3.kicad_sch": "a97cbec86e22df2f61b6909cced49b1716e8f390e9269f17ad2c63f928b980ff",
+    "soc_node.kicad_pcb": "e0ae8845bf748437817d57cf71edb2d812cae5468309c1f7de0732584ddd8cdf",
+    "soc_node.kicad_sch": "f58150f0fc6c8d391aa87640f26d12d27f2e9ae8e74a3e33ebeaa3402ab9fbc0"
+   },
+   "trace": [],
+   "wall_s": 387.23
+  },
+  {
+   "combo": null,
+   "cpu_s": 198.78,
+   "error": "",
+   "load": 23.97802734375,
+   "n": 2,
+   "ok": true,
+   "passes": 160,
+   "sch": {
+    "mcu_and_power18_and_shifter_p1.kicad_sch": "e7bd3c6cac3092b12cc9fe128c019dc6bbcdc59ebf382284c6b3facea440428a",
+    "mcu_and_power18_and_shifter_p2.kicad_sch": "0f5c4ac09a7bbb31d1ae51adbb47c93ab2272722b737efb509c6531f312dad26",
+    "mcu_and_power18_and_shifter_p3.kicad_sch": "7bf915e20f7d05a60c7a6aa812d393fea6a97790a9e212e5b190d9b82882a6ad",
+    "power_and_sensor_and_usb_p1.kicad_sch": "d13d28165fd26cdbc236b6557cac8c4270244939515d34a98bcf1e28323e1d48",
+    "power_and_sensor_and_usb_p2.kicad_sch": "fdfacdc86fa4dd309a81030abdfe9f3754930739eca255089526838062855986",
+    "power_and_sensor_and_usb_p3.kicad_sch": "44cc706a9bee58da9477800ff43465053e635fbf87758ec512b310c1d57a56bf",
+    "soc_node.kicad_pcb": "c2e5be27aa4c8629340386708ce75381032a76b6d49d46be3238072a0636c326",
+    "soc_node.kicad_sch": "f58150f0fc6c8d391aa87640f26d12d27f2e9ae8e74a3e33ebeaa3402ab9fbc0"
+   },
+   "trace": [],
+   "wall_s": 200.83
+  }
+ ],
+ "case": "soc_bringup_straps",
+ "variant": {
+  "skip_prior": false
+ }
+}

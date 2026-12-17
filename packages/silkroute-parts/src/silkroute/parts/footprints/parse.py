@@ -54,6 +54,11 @@ class Pad:
     # ``(rect_delta DX DY)`` of a ``trapezoid`` pad (SR-3531): one pair of sides
     # is that much longer than ``size_mm`` says. ``(0, 0)`` for any other shape.
     rect_delta_mm: tuple[float, float] = (0.0, 0.0)
+    # A ``custom`` pad's ``(primitives …)`` and ``(options …)`` nodes, as parsed
+    # (#183): ``size_mm`` is only the anchor, the land is the primitives' union.
+    # ``None`` for every other shape / when absent.
+    primitives: list | None = None
+    pad_options: list | None = None
 
     def is_exposed_pad_like(self) -> bool:
         """Rough heuristic: pads at (0, 0) bigger than ~1.5mm often mean EP."""
@@ -169,6 +174,8 @@ def _parse_pad(pad_node: list) -> Pad:
         shape_offset_mm=(ox or 0.0, oy or 0.0),
         drill_slot_mm=slot,
         rect_delta_mm=pad_rect_delta(pad_node),
+        primitives=sexpr.first(pad_node, "primitives") if shape == "custom" else None,
+        pad_options=sexpr.first(pad_node, "options") if shape == "custom" else None,
     )
 
 

@@ -17,6 +17,7 @@ from silkroute.server.mcp_app import (
     describe_project,
     mcp,
 )
+from silkroute.server.result_detail import summarize_verify
 
 
 @mcp.tool()
@@ -72,10 +73,15 @@ def ensure_project_file(pcb_path: str, rules_from: str | None = None,
 
 
 @mcp.tool()
-def verify(project_path: str, allow_builtin_rules: bool = False) -> dict:
+def verify(project_path: str, allow_builtin_rules: bool = False, max_rows: int = 0) -> dict:
     """Run ERC on the schematic and DRC on the PCB; return both JSON reports.
 
     ``project_path`` accepts the .kicad_pro, .kicad_sch, or .kicad_pcb path.
+
+    ``max_rows`` (#165, default 0 = both reports complete): ``> 0`` cuts each
+    violation / unconnected list to that many rows, adds ``report.counts``
+    (totals by type, severity, net), names what was cut in ``truncated`` /
+    ``omitted`` and the kicad-cli JSON files in ``full_report``.
 
     The result also carries ``erc_completeness`` (SR-543): KiCad calls
     ``multiple_net_names`` a *warning*, but "Both XL1 and XL2 are attached to
@@ -137,11 +143,11 @@ def verify(project_path: str, allow_builtin_rules: bool = False) -> dict:
             # Neither clean nor dirty: the report does not grade the design.
             completeness["clean"] = False
             completeness["trustworthy"] = False
-    return {
+    return summarize_verify({
         "erc": erc.to_dict() if erc else {"skipped": "no schematic found"},
         "erc_completeness": completeness,
         "drc": drc_out,
-    }
+    }, max_rows)
 
 
 @mcp.tool()

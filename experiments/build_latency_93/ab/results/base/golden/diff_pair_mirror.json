@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "coupled_mirror": true
+ },
+ "cpu_s": 24.15,
+ "fixture": "diff_pair_mirror",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 68.2841796875,
+ "passes": 12,
+ "sha": "6703775181bab802c5a272ff29ea7699f2b36866ba946112445fa4a22e9d7f79",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 32.04
+}

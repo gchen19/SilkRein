@@ -1,0 +1,20 @@
+{
+ "combo": {
+  "connection_aware_orient": true,
+  "decap_power_hop": true,
+  "host_nudge": true,
+  "port_labels": true
+ },
+ "cpu_s": 177.17,
+ "fixture": "four_sided_chip",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 73.42626953125,
+ "passes": 67,
+ "sha": "7931176051e8df13b0aa82c9e35201117e6e435508c0e9ec087046442b325520",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 257.6
+}

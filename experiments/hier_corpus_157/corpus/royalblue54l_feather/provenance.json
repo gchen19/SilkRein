@@ -1,0 +1,217 @@
+{
+ "issue": 157,
+ "project": "royalblue54L_feather",
+ "root": "royalblue54L_feather/RoyalBlue54L-Feather.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "Lord's Boards",
+ "licence": "CERN-OHL-P v2 (demo LICENSE)",
+ "redistributable": true,
+ "split": "test",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "RoyalBlue54L-Feather.kicad_sch",
+   "parts": 5,
+   "file_sha256": "3636dcd5252ae18b2651dce4480a61765bd37b2e601679c3c1465dc8ca21fad8"
+  },
+  {
+   "path": "/Debugger/",
+   "depth": 1,
+   "file": "sch/Debugger.kicad_sch",
+   "parts": 29,
+   "file_sha256": "e6f3273cb98b22ee2a90ee65857cb4035ea11fcf3d19fdddfd0c5d1926ddd2bd"
+  },
+  {
+   "path": "/nPM1300/",
+   "depth": 1,
+   "file": "sch/nPM1300.kicad_sch",
+   "parts": 13,
+   "file_sha256": "b53b9a766126616e839c10bfeae26aeee85132f48cf1ba84722354d366a63a6b"
+  },
+  {
+   "path": "/nRF54L15/",
+   "depth": 1,
+   "file": "sch/nRF54L15.kicad_sch",
+   "parts": 20,
+   "file_sha256": "d1c824ffcfe88dfa1bded5a341afa8775f4e59c56b95174dd7e8ab081d95caff"
+  },
+  {
+   "path": "/Connectors/",
+   "depth": 1,
+   "file": "sch/Connectors.kicad_sch",
+   "parts": 4,
+   "file_sha256": "7b78116155a966443ad8a8192fe5ca09668f4bf4e59bc58370762195cf8456c6"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": true,
+    "kicad": 71,
+    "spec": 71,
+    "missing_in_spec": 0,
+    "missing_sample": [],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 0,
+    "duplicate_sample": []
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 68,
+    "spec": 45,
+    "identical": 18,
+    "spec_shorts": 17,
+    "shorts_sample": [
+     {
+      "spec_net": "VDD",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/Debugger/nRF52_VDD",
+       "VDD"
+      ]
+     },
+     {
+      "spec_net": "D-",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/Debugger/D-",
+       "/Debugger/USB.VBUS"
+      ]
+     },
+     {
+      "spec_net": "Net-(D1-Pad1)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(D1-A)",
+       "Net-(D1-K)"
+      ]
+     },
+     {
+      "spec_net": "Net-(D1-Pad2)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(D1-A)",
+       "Net-(D1-K)"
+      ]
+     },
+     {
+      "spec_net": "Net-(D3-Pad1)",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "Net-(D3-GK)",
+       "VSYS"
+      ]
+     },
+     {
+      "spec_net": "SWD_TRG.SWDCLK",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "/Debugger/SWD_TRG.SWDCLK",
+       "/Debugger/TRG_SWDCLK_NRF52"
+      ]
+     }
+    ],
+    "spec_opens": 49,
+    "opens_sample": [
+     {
+      "kicad_net": "+BATT",
+      "n_spec_nets": 2,
+      "pins": [
+       "C11.1",
+       "J2.1",
+       "J4.1",
+       "U2.19"
+      ]
+     },
+     {
+      "kicad_net": "/Connectors/ANALOG.A0",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.5",
+       "U1.E9"
+      ]
+     },
+     {
+      "kicad_net": "/Connectors/ANALOG.A1",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.6",
+       "U1.F8"
+      ]
+     },
+     {
+      "kicad_net": "/Connectors/ANALOG.A2",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.7",
+       "U1.F9"
+      ]
+     },
+     {
+      "kicad_net": "/Connectors/ANALOG.A3",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.8",
+       "U1.G9"
+      ]
+     },
+     {
+      "kicad_net": "/Connectors/ANALOG.A4",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.9",
+       "U1.B4"
+      ]
+     }
+    ],
+    "pins_missing": 0,
+    "pins_missing_sample": [],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 0
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 71,
+   "spec": 71,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 68,
+   "spec": 68,
+   "identical": 68,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [],
+ "board_build": {
+  "accepted": false,
+  "seconds": 0.5,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'MountingHole:MountingHole_2.5mm'. Tried: <dir>/MountingHole_2.5mm.kicad_mod (parsed but has no numbered pads) Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .prett"
+ },
+ "spec_sha256": "e2c72f9cee4f2535cf6223b4d94499c34d900c96233b066823de72a7e33698dc"
+}

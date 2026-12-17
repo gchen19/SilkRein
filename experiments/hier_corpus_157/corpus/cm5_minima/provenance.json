@@ -1,0 +1,261 @@
+{
+ "issue": 157,
+ "project": "cm5_minima",
+ "root": "cm5_minima/CM5_MINIMA_3.kicad_sch",
+ "source": "https://gitlab.com/kicad/code/kicad (demos/)",
+ "upstream_commit": null,
+ "author": "Pierluigi Colangeli",
+ "licence": "CERN-OHL-S v2 (demo LICENSE.txt)",
+ "redistributable": true,
+ "split": "test",
+ "sheet_tree": [
+  {
+   "path": "/",
+   "depth": 0,
+   "file": "CM5_MINIMA_3.kicad_sch",
+   "parts": 20,
+   "file_sha256": "b40a486994138c07a45d20e08e6f42405e4b99a88e82a3d55f23704ca9ddc0e7"
+  },
+  {
+   "path": "/CM5/",
+   "depth": 1,
+   "file": "CM5.kicad_sch",
+   "parts": 4,
+   "file_sha256": "adf319d48ed84d685e3660995650cf30a7998b05930c51655fb759c5945bce4f"
+  },
+  {
+   "path": "/Ethernet/",
+   "depth": 1,
+   "file": "Ethernet.kicad_sch",
+   "parts": 7,
+   "file_sha256": "c9558c21e63bda58d6893943c54ebbe9372d37373449cfab5c546f20db19293c"
+  },
+  {
+   "path": "/HDMI/",
+   "depth": 1,
+   "file": "HDMI.kicad_sch",
+   "parts": 7,
+   "file_sha256": "57adc114d891f568263b153a0b72bb0c3c99dcec0d1d40f7d2ca991038561afd"
+  },
+  {
+   "path": "/IO/",
+   "depth": 1,
+   "file": "IO.kicad_sch",
+   "parts": 19,
+   "file_sha256": "745b39eb73b97ae3d655921ac36fd38a5622b1b62de9eee23f2a2f8720074e0e"
+  },
+  {
+   "path": "/USB/",
+   "depth": 1,
+   "file": "USB.kicad_sch",
+   "parts": 9,
+   "file_sha256": "16cacf7bd02b47c8247e5d62c855d8ba76d9e7f97bb58508118f57bfc50d199e"
+  },
+  {
+   "path": "/PCIe-M2/",
+   "depth": 1,
+   "file": "PCIe-M2.kicad_sch",
+   "parts": 22,
+   "file_sha256": "62c448d1135746caba304569459e0a39ab4851b29b1eeef57859e2315b816ca3"
+  },
+  {
+   "path": "/DSI_CSI/",
+   "depth": 1,
+   "file": "DSI_CSI.kicad_sch",
+   "parts": 1,
+   "file_sha256": "87c70624b7ef5d5e920cf3fb961bcbdf84d7a9e209fbfbee7240251b7cd26cd6"
+  }
+ ],
+ "drawing_extractor": {
+  "ok": true,
+  "netlist_check": {
+   "exact": false,
+   "parts": {
+    "exact": true,
+    "kicad": 89,
+    "spec": 89,
+    "missing_in_spec": 0,
+    "missing_sample": [],
+    "extra_in_spec": 0,
+    "extra_sample": [],
+    "duplicate_refs": 0,
+    "duplicate_sample": []
+   },
+   "nets": {
+    "exact": false,
+    "kicad": 96,
+    "spec": 49,
+    "identical": 20,
+    "spec_shorts": 13,
+    "shorts_sample": [
+     {
+      "spec_net": "+3V3_PI",
+      "n_kicad_nets": 3,
+      "kicad_nets": [
+       "+3V3_PI",
+       "/CM5/MOSI_GPIO20",
+       "Net-(U1-CS)"
+      ]
+     },
+     {
+      "spec_net": "+5V",
+      "n_kicad_nets": 4,
+      "kicad_nets": [
+       "+5V",
+       "/USB/CC1",
+       "/USB/CC2",
+       "HDMI_+5V"
+      ]
+     },
+     {
+      "spec_net": "GND",
+      "n_kicad_nets": 6,
+      "kicad_nets": [
+       "/CM5/GLOBAL_EN",
+       "/CM5/PWR_BUT",
+       "/CM5/RST_GPIO27",
+       "/CM5/SCLK_GPIO21",
+       "GND",
+       "Net-(U1-SDO)"
+      ]
+     },
+     {
+      "spec_net": "CC1",
+      "n_kicad_nets": 3,
+      "kicad_nets": [
+       "+5V",
+       "/CC1",
+       "/USB/CC1"
+      ]
+     },
+     {
+      "spec_net": "CC2",
+      "n_kicad_nets": 3,
+      "kicad_nets": [
+       "+5V",
+       "/CC2",
+       "/USB/CC2"
+      ]
+     },
+     {
+      "spec_net": "HDMI_+5V",
+      "n_kicad_nets": 2,
+      "kicad_nets": [
+       "+5V",
+       "HDMI_+5V"
+      ]
+     }
+    ],
+    "spec_opens": 72,
+    "opens_sample": [
+     {
+      "kicad_net": "+1V8",
+      "n_spec_nets": 2,
+      "pins": [
+       "Module301.88",
+       "Module301.90",
+       "R103.1"
+      ]
+     },
+     {
+      "kicad_net": "+3V3_PI",
+      "n_spec_nets": 4,
+      "pins": [
+       "C503.1",
+       "C601.1",
+       "J1.12",
+       "J1.14",
+       "J502.4",
+       "J503.1"
+      ]
+     },
+     {
+      "kicad_net": "+5V",
+      "n_spec_nets": 4,
+      "pins": [
+       "C101.1",
+       "C102.1",
+       "C501.1",
+       "C701.1",
+       "C704.1",
+       "C705.1"
+      ]
+     },
+     {
+      "kicad_net": "/CM5/BL_GPIO24",
+      "n_spec_nets": 2,
+      "pins": [
+       "J503.7",
+       "Module301.45"
+      ]
+     },
+     {
+      "kicad_net": "/CM5/CS_GPIO18",
+      "n_spec_nets": 2,
+      "pins": [
+       "J503.5",
+       "Module301.49"
+      ]
+     },
+     {
+      "kicad_net": "/CM5/DC_GPI25",
+      "n_spec_nets": 2,
+      "pins": [
+       "J503.3",
+       "Module301.41"
+      ]
+     }
+    ],
+    "pins_missing": 36,
+    "pins_missing_sample": [
+     "D401.1",
+     "D401.10",
+     "D401.2",
+     "D401.3",
+     "D401.4",
+     "D401.5"
+    ],
+    "pins_unknown": 0,
+    "pins_unknown_sample": [],
+    "pins_on_two_spec_nets": 0
+   }
+  }
+ },
+ "netlist_check": {
+  "exact": true,
+  "parts": {
+   "exact": true,
+   "kicad": 89,
+   "spec": 89,
+   "missing_in_spec": 0,
+   "missing_sample": [],
+   "extra_in_spec": 0,
+   "extra_sample": [],
+   "duplicate_refs": 0,
+   "duplicate_sample": []
+  },
+  "nets": {
+   "exact": true,
+   "kicad": 96,
+   "spec": 96,
+   "identical": 96,
+   "spec_shorts": 0,
+   "shorts_sample": [],
+   "spec_opens": 0,
+   "opens_sample": [],
+   "pins_missing": 0,
+   "pins_missing_sample": [],
+   "pins_unknown": 0,
+   "pins_unknown_sample": [],
+   "pins_on_two_spec_nets": 0
+  }
+ },
+ "missing_symbols": [],
+ "symbol_conflicts": [],
+ "board_build": {
+  "accepted": false,
+  "seconds": 2.3,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'CM5IO:C_0402_1005Metric'. Tried: <dir>/C_0402_1005Metric.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir."
+ },
+ "spec_sha256": "e7b49fe47a141cca3130d453c954d890e26e1a464686442acb67fddff6389646"
+}

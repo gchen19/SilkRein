@@ -415,9 +415,14 @@ def test_live_coarse_solve_has_zero_fallback_and_the_control_does_not(
     from tests.conftest import require_openems_solver_run
     if not OpenEMSBackend().available()["available"]:
         pytest.skip("openEMS unavailable")
+    # #103: the box this coarse rig was written for (simulate_ports' default
+    # until #103). On the 6 mm default its 300 steps end before the port has
+    # a second sample, and there is no spectrum to post-process. MUR has no
+    # absorber depth, so the small box is not refused.
     kw = {"signal_layer": "F.Cu", "ref_layer": "B.Cu", "driven_port": 0,
           "resolution_mm": 1.0, "min_gap_mm": 0.3, "nr_timesteps": 300,
-          "n_freq": 21, "f_max_hz": 6e9, "copper_conductivity_s_per_m": SIGMA}
+          "n_freq": 21, "f_max_hz": 6e9, "copper_conductivity_s_per_m": SIGMA,
+          "z_air_above_mm": 2.0, "z_air_below_mm": 0.5}
     port = {"at": [5.0, 5.0], "width_mm": 0.33, "axis": "y"}   # the trace's start
     r = simulate_ports(COUPON, [port], sim_dir=str(tmp_path / "planar"), **kw)
     require_openems_solver_run(r)
