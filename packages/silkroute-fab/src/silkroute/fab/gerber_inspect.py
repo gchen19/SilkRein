@@ -572,11 +572,6 @@ def _parse_excellon_text(path: Path) -> dict:
         m.group(1): float(m.group(2)) * scale
         for m in _re.finditer(r"^T(\d+)C([\d.]+)", txt, _re.M)
     }
-    plated: Optional[bool] = None
-    if _re.search(r"FileFunction,\s*NonPlated", txt):
-        plated = False
-    elif _re.search(r"FileFunction,\s*Plated", txt):
-        plated = True
     per_size: dict[str, int] = {}
     hits = 0
     cur: Optional[str] = None
@@ -586,7 +581,7 @@ def _parse_excellon_text(path: Path) -> dict:
         if sel:
             cur = sel.group(1)
             continue
-        if _re.match(r"^[XY]-?[\d.]", line):
+        if _re.match(r"^(?:[XY]-?[\d.]|G00X)", line):
             dia = tools.get(cur or "")
             key = f"{round(dia, 4):g}mm" if dia is not None else "unknown"
             per_size[key] = per_size.get(key, 0) + 1
@@ -595,10 +590,18 @@ def _parse_excellon_text(path: Path) -> dict:
         "file": path.name,
         "hits": hits,
         "by_size": dict(sorted(per_size.items())),
-        "plated_hits": hits if plated is True else 0,
-        "nonplated_hits": hits if plated is False else 0,
+        **_plating(path),
         "bbox": None,
     }
+
+
+def _plating(path: Path) -> dict:
+    """Plated / non-plated hits of one Excellon file from its per-tool X2
+    attributes — a merged ``MixedPlating`` file names plating only per tool."""
+    from silkroute.fab.drill_census import excellon_plating
+
+    pl = excellon_plating(path)
+    return {"plated_hits": pl["plated_hits"], "nonplated_hits": pl["nonplated_hits"]}
 
 
 def _inspect_gerbers_degraded(d: Path) -> GerberInspection:
@@ -847,6 +850,9 @@ def inspect_gerbers(directory: str | Path) -> GerberInspection:
             elif tool.plated is False:
                 nonplated_hits += n
         path = str(getattr(exc_file, "original_path", "") or "") or None
+        if path and plated_hits + nonplated_hits < sum(per_size.values()):
+            pl = _plating(Path(path))   # gerbonara left tool.plated None (#253)
+            plated_hits, nonplated_hits = pl["plated_hits"], pl["nonplated_hits"]
         drills.append(
             {
                 "file": Path(path).name if path else None,
@@ -1292,10 +1298,14 @@ def diff_gerbers_vs_pcb(
 
     Runs a set of named checks — does the gerber **copper-layer set** match the
     board's enabled copper layers, does the gerber **board outline** match the
-    board's Edge.Cuts extent (within ``size_tol_mm``), is the **drill count**
-    plausible — plus, if ``manifest`` is given, a ``manifest.json`` SHA-256
+    board's Edge.Cuts extent (within ``size_tol_mm``; an outline missing on
+    either side fails), do the **drill hits** equal the board's holes per
+    plating kind and per size (vias + PTH pads vs plated hits, NPTH pads vs
+    non-plated hits, a slot once; a board with holes and no drill file fails,
+    #253) — plus, if ``manifest`` is given, a ``manifest.json`` SHA-256
     cross-check (every recorded gerber/drill file still hashes to its manifest
-    entry). Each check is ``{name, ok, detail}``; ``ok`` is the AND of all.
+    entry; a manifest listing none fails). Each check is ``{name, ok, detail}``;
+    ``ok`` is the AND of all.
 
     Runs even without gerbonara: every named check above works from the
     degraded (header-only) inspection, so a default install can still gate a
@@ -1348,19 +1358,19 @@ def diff_gerbers_vs_pcb(
                        "tol_mm": size_tol_mm},
         })
     else:
-        warnings.append("board outline unavailable on one side; size check skipped")
+        # #253: an outline missing on either side is a failed check, not a pass.
+        checks.append({
+            "name": "board_outline_size", "ok": False,
+            "detail": {"checked": False, "pcb_size_mm": (pcb_bbox or {}).get("size_mm"),
+                       "gerber_size_mm": (insp.board_outline or {}).get("size_mm"),
+                       "error": "board outline unavailable on one side"},
+        })
 
-    # 3. Drill count consistency. A through-hole/via board must emit drill hits;
-    # a hole-free SMD board legitimately emits zero, so only flag the mismatch
-    # where the board has holes but the gerbers carry none.
-    pcb_holes = _pcb_hole_count(pcb)
-    gerber_hits = insp.drill_summary.get("total_hits", 0)
-    drill_ok = True if pcb_holes == 0 else gerber_hits > 0
-    checks.append({
-        "name": "drill_count_consistent",
-        "ok": drill_ok,
-        "detail": {"pcb_hole_estimate": pcb_holes, "gerber_drill_hits": gerber_hits},
-    })
+    # 3. Drill count: per plating kind and per size, EQUAL to the board's holes
+    # (vias + PTH pads, NPTH pads, slots once) — #253.
+    from silkroute.fab.drill_census import drill_check, pcb_hole_census
+
+    checks.append(drill_check(pcb_hole_census(pcb), insp.drills, insp.drill_summary))
 
     # 4. Manifest SHA-256 cross-check
     if manifest is not None:
@@ -1371,14 +1381,10 @@ def diff_gerbers_vs_pcb(
 
 
 def _pcb_hole_count(pcb: Path) -> int:
-    """Rough count of drilled holes: through-hole pad ``(drill ...)`` entries +
-    vias. Used only as a sanity lower bound for the drill check."""
-    import re
+    """Drilled holes on ``pcb``: vias + plated and non-plated pad drills."""
+    from silkroute.fab.drill_census import pcb_hole_census
 
-    txt = Path(pcb).read_text()
-    pad_drills = len(re.findall(r"\(pad\b[^\n]*\n?[^)]*?\(drill ", txt))
-    vias = len(re.findall(r"\(via\b", txt))
-    return pad_drills + vias
+    return pcb_hole_census(pcb)["total"]
 
 
 def _manifest_check(manifest_path: Path, warnings: list[str]) -> dict:
@@ -1410,6 +1416,7 @@ def _manifest_check(manifest_path: Path, warnings: list[str]) -> dict:
             mismatched.append(rel)
     return {
         "name": "manifest_sha256",
-        "ok": not mismatched and not missing,
+        # #253: a manifest listing no gerber/drill file verified nothing.
+        "ok": checked > 0 and not mismatched and not missing,
         "detail": {"checked": checked, "mismatched": mismatched, "missing": missing},
     }
