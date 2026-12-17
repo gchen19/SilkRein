@@ -774,7 +774,284 @@ def pdn_dc() -> Movie:
     return m
 
 
-DEMOS = {"blinker": blinker, "filter": filter_demo, "pdn_ac": pdn_ac, "pdn_dc": pdn_dc}
+# ---------------------------------------------------------------- openEMS --
+def sparam_panel(curves, *, f_ghz, db, step_db=5, ticks_ghz=(), ylabel="", band_ghz=None,
+                 bar_db=None, marks=()):
+    """dB against linear frequency, one line per curve; a limit line and a shaded band if given.
+
+    ``marks`` are ``(f_ghz, db, color, text, right)``: a dot with its label on one side.
+    """
+    def draw(d, box, base):
+        x0, y0, x1, y1 = box[0] + 58, box[1] + 30, box[2] - 20, box[3] - 74
+        fx = lambda f: x0 + (f - f_ghz[0]) / (f_ghz[1] - f_ghz[0]) * (x1 - x0)
+        fy = lambda v: y1 - (min(max(v, db[0]), db[1]) - db[0]) / (db[1] - db[0]) * (y1 - y0)
+        if band_ghz:
+            over = Image.new("RGBA", base.size, (0, 0, 0, 0))
+            ImageDraw.Draw(over).rectangle((fx(band_ghz[0]), y0, fx(band_ghz[1]), y1), fill=(46, 125, 87, 38))
+            base.paste(Image.alpha_composite(base.convert("RGBA"), over).convert("RGB"))
+        d.text((box[0] + 4, box[1]), ylabel, font=F("r", 14), fill=MUTED)
+        for f in ticks_ghz:
+            d.line((fx(f), y0, fx(f), y1), fill="#ECEAE4", width=1)
+            d.text((fx(f), y1 + 8), f"{f:g} GHz", font=F("r", 14), fill=MUTED, anchor="ma")
+        for v in range(int(db[0]), int(db[1]) + 1, step_db):
+            d.line((x0, fy(v), x1, fy(v)), fill="#ECEAE4", width=1)
+            d.text((x0 - 8, fy(v)), f"{v}".replace("-", "−"), font=F("r", 14), fill=MUTED, anchor="rm")
+        d.line((x0, y1, x1, y1), fill="#B9B5AA", width=1)
+        if band_ghz:
+            d.text((fx(band_ghz[1]) + 8, y0 + 6), f"band {band_ghz[0]:g} to {band_ghz[1]:g} GHz",
+                   font=F("s", 14), fill=ACCENT)
+        if bar_db is not None:
+            d.line((x0, fy(bar_db), x1, fy(bar_db)), fill=INK, width=2)
+            d.text((x0 + 8, fy(bar_db) + 5), f"limit −{abs(bar_db):g} dB",
+                   font=F("s", 14), fill=INK)
+        lxp = x0
+        for label, fr, v, color in curves:
+            d.line([(fx(f), fy(a)) for f, a in zip(fr, v, strict=True) if f_ghz[0] <= f <= f_ghz[1]],
+                   fill=color, width=3, joint="curve")
+            d.line((lxp, y1 + 44, lxp + 24, y1 + 44), fill=color, width=3)
+            d.text((lxp + 32, y1 + 36), label, font=F("r", 15), fill=INK)
+            lxp += 32 + d.textlength(label, font=F("r", 15)) + 26
+        for f, v, color, text, right in marks:
+            px, py = fx(f), fy(v)
+            d.ellipse((px - 6, py - 6, px + 6, py + 6), fill=color, outline=PANEL, width=2)
+            d.text((px + 8 if right else px - 8, py + 8), text, font=F("s", 15), fill=INK,
+                   anchor="la" if right else "ra")
+    return draw
+
+
+def stack_panel(*rows):
+    """Renders stacked one above the other, each under its own label."""
+    def draw(d, box, base):
+        h = (box[3] - box[1]) // len(rows)
+        for i, (label, im) in enumerate(rows):
+            y = box[1] + i * h
+            d.text((box[0] + 4, y), label, font=F("r", 15), fill=MUTED)
+            pic = fit(im.convert("RGB"), box[2] - box[0] - 8, h - 32)
+            base.paste(pic, (box[0] + (box[2] - box[0] - pic.width) // 2, y + 24))
+    return draw
+
+
+def antenna() -> Movie:
+    m = Movie("antenna", "live MCP calls  ·  KiCad 10.0.0  ·  openEMS full-wave FDTD")
+    c = m.by_n
+    setup, syn, gate = c[2], c[3]["result"], c[5]["result"]
+    lo, hi = (f / 1e9 for f in gate["band_hz"])
+    bar = gate["thresholds"]["s11_max_db"]
+    f_res, worst = gate["resonance"]["f_hz"] / 1e9, gate["s11"]["in_band_max_db"]
+    eta = syn["best"]["metrics"]["radiation_efficiency"]
+    start, coarse, final = syn["history"]
+    board = syn["board"]
+    z = c[5]["files"]["zin_path"]["antennas"]["AE1"]
+    gam = [abs((complex(r, x) - z["z0_ohm"]) / (complex(r, x) + z["z0_ohm"]))
+           for r, x in zip(z["re"], z["im"], strict=True)]
+    ghz, s11 = [f / 1e9 for f in z["freq_hz"]], [20 * math.log10(g) for g in gam]
+    i = j = s11.index(min(s11))
+    while s11[i - 1] <= bar:
+        i -= 1
+    while s11[j + 1] <= bar:
+        j += 1
+    bw_mhz = (ghz[j] - ghz[i]) * 1e3
+    tr = c[3]["files"]["full_record"]["result"]["best"]["resonance"]["band_trace"]
+    cur_gate = ("gate, on the board file", ghz, s11, SERIES[0])
+    cur_tune = ("tuner, final solve", [f / 1e9 for f in tr["f_hz"]], tr["s11_db"], SERIES[1])
+    neg = lambda v, p=1: f"{v:.{p}f}".replace("-", "−")
+    plot = lambda curves: sparam_panel(curves, f_ghz=(2.0, 3.0), db=(-60, 0), step_db=10, band_ghz=(lo, hi),
+                                       ticks_ghz=(2, 2.2, 2.4, 2.6, 2.8, 3), bar_db=bar,
+                                       ylabel="|S11| (dB): power reflected back at the feed")
+
+    def short(call):
+        a, r, t = call["args"], call["result"], call["tool"]
+        if t == "openems_status":
+            return ("(no arguments)", "openEMS available", r["available"])
+        if t == "openems_antenna_setup_check":
+            return (f'{a["f0_hz"] / 1e9:g} GHz, {a["boundary"]}, air {a["air_margin_mm"]} mm',
+                    f'ok  ·  needs {r["required_margin_mm"]:.1f} mm of air', r["ok"])
+        if t == "openems_synthesize_ifa":
+            return (f'{a["gnd_width_mm"]} × {a["gnd_len_mm"]} mm ground, {a["fab_profile"]}',
+                    f'arm {r["dims"]["arm_mm"]:.1f} mm  ·  {r["solves"]} solves', r["converged"])
+        if t == "render_pcb":
+            return ("ifa.kicad_pcb", "png", True)
+        if t == "openems_antenna_gate":
+            return (f"AE1, {lo:g} to {hi:g} GHz, {bar:g} dB",
+                    f'{"PASS" if r["passed"] else "REFUSED"}  ·  worst {r["s11"]["in_band_max_db"]:.1f} dB', r["passed"])
+        return ("", "", True)
+
+    m.hold(m.card([("A 2.4 GHz antenna, drawn in copper", F("b", 42), INK),
+                   ("Synthesized, then solved again from the board file itself", F("r", 25), MUTED)],
+                  sub="Every call and number below is from a real run; playback is sped up."), 3.0)
+    m.hold(m.prompt("Add a 2.4 GHz PCB antenna to a small two-layer board with a 40 × 30 mm ground. It must "
+                    "cover the whole ISM band, 2.400 to 2.4835 GHz, with |S11| below −10 dB. Include the "
+                    "losses and the solder mask, and prove it on the board file.",
+                    "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+    m.hold(m.frame(2, short, kv_panel([
+        ("solver", "openEMS available", None), ("wavelength", f'{setup["result"]["lambda0_mm"]:.1f} mm in air', None),
+        ("air needed", f'{setup["result"]["required_margin_mm"]:.1f} mm per side', None),
+        ("air checked", f'{setup["args"]["air_margin_mm"]} mm per side', ACCENT),
+        ("boundary", setup["args"]["boundary"], None),
+        ("problems", str(len(setup["result"]["problems"])), ACCENT)]),
+        "openems_antenna_setup_check", "Before spending minutes on a solve, the agent checks the setup: a boundary "
+        "closer than a quarter wavelength would absorb the near field. The tuner and the gate then set "
+        f"their own margin, {gate['recipe']['air_margin_mm']:.1f} mm."), 4.5)
+    m.hold(m.frame(3, short, kv_panel([
+        ("1: first guess", f'arm {start["arm_mm"]:.1f} mm', None),
+        ("", f'{start["f_res_hz"] / 1e9:.3f} GHz, {start["detuning_pct"]:+.1f} %', BAD),
+        ("2: longer arm", f'arm {coarse["arm_mm"]:.1f} mm', None),
+        ("", f'{coarse["f_res_hz"] / 1e9:.3f} GHz, {coarse["detuning_pct"]:+.1f} %', None),
+        ("3: on the gate's mesh", f'arm {final["arm_mm"]:.1f} mm', None),
+        ("", f'{final["f_res_hz"] / 1e9:.3f} GHz, {final["detuning_pct"]:+.1f} %', ACCENT),
+        (None, None, None), ("radiation efficiency", f"{eta:.0%}", None)]),
+        "openems_synthesize_ifa", f"An inverted-F, tuned by full-wave solves. The first arm resonates "
+        f"{start['detuning_pct']:.0f} % high, so it grows by {coarse['arm_mm'] - start['arm_mm']:.1f} mm. FR4 loss, "
+        f"copper loss and JLCPCB's solder mask are in the model. {c[3]['elapsed_s'] / 60:.0f} minutes."), 7.0)
+    m.hold(m.frame(4, short, Image.open(m.dir / "renders" / "ifa.png"), "render_pcb: the emitted board",
+                   f"The agent looks at the board: {board['board_l_mm']:g} × {board['board_w_mm']:g} mm, with the short, "
+                   "the feed and the arm along one edge, and the ground stopping short of them. The feed line runs "
+                   "on F.Cu above the ground."), 5.0)
+    m.hold(m.frame(5, short, plot([cur_gate]), "openems_antenna_gate: the board file, solved again",
+                   f"The gate reads the .kicad_pcb and solves it from scratch: resonance {f_res:.3f} GHz, never above "
+                   f"{neg(worst)} dB in the band. The −10 dB bandwidth is {bw_mhz:.0f} MHz; the band needs "
+                   f"{(hi - lo) * 1e3:.1f} MHz.", verdict=("PASS", gate["passed"])), 7.5, poster=True)
+    m.hold(m.frame(5, short, plot([cur_gate, cur_tune]), "Two rigs, one antenna",
+                   f"The tuner and the gate are different models and can disagree on resonance. Here they agree: "
+                   f"{final['f_res_hz'] / 1e9:.3f} and {f_res:.3f} GHz. The tuner's last solve used the gate's mesh. "
+                   "The gate's number is the verdict.", verdict=("PASS", gate["passed"])), 6.5)
+
+    base = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(base)
+    m.header(d)
+    d.text((W // 2, 96), "The gate's verdict", font=F("b", 36), fill=INK, anchor="ma")
+    rows = [("Check", "Asked", "Measured", "Verdict"),
+            ("worst |S11| in band", f"≤ {neg(bar, 0)} dB", f"{neg(worst)} dB", gate["s11"]["in_band_max_db"] <= bar),
+            ("band covered", f"{lo:.3f} to {hi:.4f} GHz", f'{gate["coverage"]["covered_frac"]:.0%}',
+             gate["coverage"]["covered"]),
+            ("resonance", f'2.44 GHz ± {gate["thresholds"]["resonance_tol_pct"]:g} %', f"{f_res:.3f} GHz",
+             abs(gate["resonance"]["detuning_pct"]) <= gate["thresholds"]["resonance_tol_pct"])]
+    y = 180
+    for k, row in enumerate(rows):
+        for x, v in zip((110, 420, 740, 1010), row, strict=True):
+            col = MUTED if k == 0 else {True: GOOD, False: BAD}.get(v, INK) if isinstance(v, bool) else INK
+            txt = {True: "✓ pass", False: "✗ fail"}[v] if isinstance(v, bool) else v
+            d.text((x, y), txt, font=F("s" if k == 0 else "r", 18 if k == 0 else 22), fill=col)
+        y += 56
+        if k == 0:
+            d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
+    d.text((W // 2, 430), f"Radiation efficiency {eta:.0%} is the tuner's number; the gate does not report one.",
+           font=F("r", 19), fill=MUTED, anchor="ma")
+    d.text((W // 2, 462), "Simulated in free space: no enclosure, hand or battery. Not a lab measurement.",
+           font=F("r", 19), fill=MUTED, anchor="ma")
+    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 590), "Reproduce: docs/demos/record_antenna.py  ·  transcript: docs/demos/antenna/transcript.jsonl",
+           font=F("r", 17), fill=MUTED, anchor="ma")
+    m.hold(base, 6.0)
+    return m
+
+
+def return_path() -> Movie:
+    m = Movie("return_path", "live MCP calls  ·  KiCad 10.0.0  ·  openEMS full-wave FDTD")
+    c = m.by_n
+    solid, slot, fix = (c[n]["result"] for n in (4, 8, 12))
+    at = lambda r, k="S21": r["s_db"][k][-1]
+    f_top = solid["freq_hz"][-1] / 1e9
+    cost, left = at(solid) - at(slot), at(solid) - at(fix)
+    from_3db = lambda r: next(f for f, a, b in zip(r["freq_hz"], solid["s_db"]["S21"], r["s_db"]["S21"],
+                                                   strict=True) if a - b >= 3) / 1e9
+    f3 = from_3db(slot)
+    # The stitched board's own resonances: every local S21 minimum that falls below the bare slot.
+    sf, ss = fix["s_db"]["S21"], slot["s_db"]["S21"]
+    dips = [(fix["freq_hz"][k] / 1e9, sf[k]) for k in range(1, len(sf) - 1)
+            if sf[k - 1] > sf[k] <= sf[k + 1] and sf[k] < ss[k]]
+    dips = [(f, v) for f, v in dips if f > f3]
+    vias, pitch = c[9]["result"]["stitching"]["vias"], c[9]["args"]["stitch_pitch_mm"]
+    ghz = [f / 1e9 for f in solid["freq_hz"]]
+    cur = {k: (label, ghz, r["s_db"]["S21"], col) for k, label, r, col in (
+        ("solid", "solid plane", solid, SERIES[0]), ("slot", "slotted plane", slot, SERIES[1]),
+        ("fix", "slot + stitched pour", fix, SERIES[2]))}
+    mark = lambda r, col: (f_top, at(r), col, f"{at(r):.1f} dB".replace("-", "−"), False)
+    plot = lambda keys, marks: sparam_panel([cur[k] for k in keys], f_ghz=(0, 10), db=(-15, 0),
+                                            ticks_ghz=(0, 2, 4, 6, 8, 10), marks=marks,
+                                            ylabel="S21 (dB): what reaches the far end")
+    mins = {n: c[n]["elapsed_s"] / 60 for n in (4, 8, 12)}
+
+    def short(call):
+        a, r, t = call["args"], call["result"], call["tool"]
+        if t == "build_project":
+            ko = [k["name"] for k in a["spec"]["board"]["keepouts"]]
+            what = "solid B.Cu ground" if not ko else "B.Cu ground, 1 × 10 mm slot"
+            if a.get("generate_stitching"):
+                what = f"same slot, F.Cu pour, stitch {pitch:g} mm"
+            return (what, "ok" + (f'  ·  {r["stitching"]["vias"]} GND vias' if r.get("stitching") else ""), True)
+        if t == "autoroute":
+            return ("Freerouting", f'unconnected {r["unconnected_after"]}  ·  DRC clean', r["drc_clean"])
+        if t == "render_pcb":
+            return ("routed, per_layer", "png", True)
+        if t == "openems_simulate_net":
+            return ("SIG, PML_8, FR4 + copper loss, to 10 GHz",
+                    f'S21 {at(r):.1f} dB @ {f_top:.0f} GHz  ·  {r["engine_health"]["verdict"]}', True)
+        return ("", "", True)
+
+    img = lambda name: Image.open(m.dir / "renders" / name)
+    m.hold(m.card([("What a slot in the ground plane costs", F("b", 42), INK),
+                   ("One fast trace, three ground planes, three full-wave solves", F("r", 25), MUTED)],
+                  sub="Every call and number below is from a real run; playback is sped up."), 3.0)
+    m.hold(m.prompt("A 50 Ω trace has to cross a 10 mm slot in the ground plane under it. How much signal "
+                    "does that cost up to 10 GHz, and how much of it does a stitched ground pour on the "
+                    "top layer win back?",
+                    "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+    m.hold(m.frame(4, short, plot(["solid"], [mark(solid, SERIES[0])]), "openems_simulate_net: the reference board",
+                   f"First the trace over a solid plane: {abs(at(solid)):.1f} dB of loss at {f_top:.0f} GHz over "
+                   f"29 mm of FR4. The solver finds its ports at the resistor pads. {mins[4]:.0f} minutes."), 5.0)
+    m.hold(m.frame(7, short, stack_panel(("F.Cu: the trace", img("slot_F_Cu.png")),
+                                         ("B.Cu: the ground plane, slot under the trace", img("slot_B_Cu.png"))),
+                   "The same board with a slot in its ground",
+                   "Only the ground changes: a 1 × 10 mm slot crosses under the trace. Freerouting connects it "
+                   "and KiCad's DRC is clean. Neither one looks at where the return current goes."), 5.5)
+    m.hold(m.frame(8, short, plot(["solid", "slot"], [mark(slot, SERIES[1])]), "openems_simulate_net: over the slot",
+                   f"The slot costs 3 dB by {f3:.1f} GHz and {cost:.1f} dB at {f_top:.0f} GHz. At {f_top:.0f} GHz S11 is "
+                   f"{at(slot, 'S11'):.1f} dB: most of the signal is reflected at the gap.".replace("-", "−"),
+                   cap_color=BAD), 7.0)
+    m.hold(m.frame(11, short, stack_panel(("F.Cu: ground pour beside the trace", img("stitched_F_Cu.png")),
+                                          ("B.Cu: the same slot", img("stitched_B_Cu.png"))),
+                   "The fix: a top pour, stitched on both sides",
+                   f"The slot stays. generate_pours adds GND on F.Cu, and generate_stitching joins it to B.Cu with "
+                   f"{vias} vias, so the return current can cross the slot on the top layer."), 5.5)
+    m.hold(m.frame(12, short, plot(["solid", "slot", "fix"],
+                   [(f, v, SERIES[2], f"{v:.1f} dB at {f:.1f} GHz".replace("-", "−"), False) for f, v in dips]),
+                   "openems_simulate_net: all three boards",
+                   f"Stitching wins back {cost - left:.1f} of the {cost:.1f} dB at {f_top:.0f} GHz. But with vias "
+                   f"every {pitch:g} mm, notches at {' and '.join(f'{f:.1f}' for f, _ in dips)} GHz fall below the bare "
+                   f"slot: it stays within 3 dB of the solid plane only to {from_3db(fix):.1f} GHz.", cap_color=BAD),
+           7.5, poster=True)
+
+    base = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(base)
+    m.header(d)
+    d.text((W // 2, 96), "One trace, three grounds", font=F("b", 36), fill=INK, anchor="ma")
+    db = lambda v: f"{v:.1f} dB".replace("-", "−")
+    low = lambda r: db(min(r["s_db"]["S21"]))
+    rows = [("Ground", f"S21 at {f_top:.0f} GHz", f"Lowest S21 to {f_top:.0f} GHz", "3 dB extra loss from"),
+            ("solid plane", db(at(solid)), low(solid), "reference"),
+            ("1 × 10 mm slot", db(at(slot)), low(slot), f"{f3:.1f} GHz"),
+            ("slot + stitched pour", db(at(fix)), low(fix), f"{from_3db(fix):.1f} GHz")]
+    y = 180
+    for i, row in enumerate(rows):
+        for x, v in zip((110, 480, 720, 980), row, strict=True):
+            d.text((x, y), v, font=F("s" if i == 0 else "r", 18 if i == 0 else 22), fill=MUTED if i == 0 else INK)
+        y += 56
+        if i == 0:
+            d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
+    d.text((W // 2, 440), "0.6 mm trace on 0.33 mm FR4 (εr 4.4, tan δ 0.02)  ·  bare copper, no solder mask in the model",
+           font=F("r", 19), fill=MUTED, anchor="ma")
+    d.text((W // 2, 472), f"Solve time: {mins[4]:.0f}, {mins[8]:.0f} and {mins[12]:.0f} minutes", font=F("r", 19),
+           fill=MUTED, anchor="ma")
+    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 590), "Reproduce: docs/demos/record_return_path.py  ·  transcript: docs/demos/return_path/transcript.jsonl",
+           font=F("r", 17), fill=MUTED, anchor="ma")
+    m.hold(base, 6.0)
+    return m
+
+
+DEMOS = {"blinker": blinker, "filter": filter_demo, "pdn_ac": pdn_ac, "pdn_dc": pdn_dc,
+         "antenna": antenna, "return_path": return_path}
 
 if __name__ == "__main__":
     which = sys.argv[1] if len(sys.argv) > 1 else "all"

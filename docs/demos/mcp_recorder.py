@@ -2,9 +2,11 @@
 
 Each ``call()`` is a real ``tools/call`` on a freshly spawned
 ``python -m kicad_mcp.server``; the request, the full JSON result and the
-wall time are appended to ``<out>/transcript.jsonl``, with the scratch and checkout paths written as
-``<work>`` / ``<repo>``. ``render_demo.py`` turns
-that transcript into the README GIF/MP4. Nothing in a transcript is edited
+wall time are appended to ``<out>/transcript.jsonl``, with the scratch, checkout
+and home paths written as ``<work>`` / ``<repo>`` / ``<home>``. ``render_demo.py``
+turns that transcript into the README GIF/MP4. ``files=`` names result keys that
+hold the path of a JSON file the server wrote (an antenna gate's swept Z(f), say);
+its content goes into the record verbatim under ``files``. Nothing in a transcript is edited
 by hand.
 """
 from __future__ import annotations
@@ -46,13 +48,14 @@ class Recorder:
     def scrub(self, text: str) -> str:
         """Replace this machine's absolute paths with stable placeholders."""
         repo = str(Path(__file__).resolve().parents[2])
-        return text.replace(str(self.work), "<work>").replace(repo, "<repo>")
+        return text.replace(str(self.work), "<work>").replace(repo, "<repo>").replace(
+            str(Path.home()), "<home>")
 
     async def __aexit__(self, *exc) -> None:
         await self._stack.aclose()
 
     async def call(self, tool: str, args: dict, *, images: list[str] | None = None,
-                   note: str = "") -> dict:
+                   files: tuple[str, ...] = (), note: str = "") -> dict:
         self.n += 1
         t0 = time.monotonic()
         res = await self.session.call_tool(tool, args)
@@ -69,6 +72,9 @@ class Recorder:
         rec = {"n": self.n, "tool": tool, "args": args, "is_error": bool(res.isError),
                "result": payload, "images": images or [], "elapsed_s": round(dt, 2),
                "note": note}
+        if files:
+            rec["files"] = {k: json.loads(Path(payload[k]).read_text())
+                            for k in files if payload.get(k)}
         with self.log.open("a") as fh:
             fh.write(self.scrub(json.dumps(rec, default=str)) + "\n")
         flag = "ERR" if res.isError else "ok "

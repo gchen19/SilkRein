@@ -4,8 +4,8 @@ The GIFs in the top-level README are made here, from live sessions against the
 MCP server. Nothing on screen is typed by hand: each `record_*.py` spawns
 `python -m kicad_mcp.server`, makes real `tools/call` requests over stdio with
 the MCP Python client, and writes every request, full JSON result and wall time
-to `<demo>/transcript.jsonl` (scratch and checkout paths are written as
-`<work>` / `<repo>`). `render_demo.py` then draws the frames from that
+to `<demo>/transcript.jsonl` (scratch, checkout and home paths are written as
+`<work>` / `<repo>` / `<home>`). `render_demo.py` then draws the frames from that
 transcript, reading every number from it.
 
 | Demo | What it shows | Tools it calls |
@@ -14,6 +14,8 @@ transcript, reading every number from it.
 | [`filter/`](filter/) | A 1 kHz low-pass held to a Bode mask: an order-2 guess fails in ngspice on the built schematic, the architect sizes order 3, which passes | `synthesize_filter`, `build_project`, `spice_simulate` ×2, `decide_architecture`, `synthesize_design`, `render_schematic` |
 | [`pdn_ac/`](pdn_ac/) | An ESP32-C3's 3.3 V rail held to a target impedance: a bulk cap alone and a 100 nF/10 nF mix fail, 1 µF/100 nF passes | `build_project` ×3, `analyze_ac_pdn_tool` ×3, `render_pcb` |
 | [`pdn_dc/`](pdn_dc/) | IR drop on a 5 V LED-strip splitter: 2 layers miss the budget, a +5V plane passes, and the via check finds the input via over its rating | `build_project` ×2, `autoroute` ×2, `render_pcb` ×2, `analyze_pdn_tool` ×2, `check_via_ampacity_tool` |
+| [`antenna/`](antenna/) | A 2.4 GHz inverted-F: the solver setup is checked, the antenna is tuned with losses and solder mask in the model, and the gate solves the emitted board file again for the verdict | `openems_status`, `openems_antenna_setup_check`, `openems_synthesize_ifa`, `render_pcb`, `openems_antenna_gate` |
+| [`return_path/`](return_path/) | One trace over a solid ground, a slotted ground, and the slot with a stitched top pour: S21 to 10 GHz for each | `build_project` ×3, `autoroute` ×3, `render_pcb` ×3, `openems_simulate_net` ×3 |
 
 The agent's side of each session (what it adds to the template, how it reacts
 to a refusal or a failed mask) is fixed in the script, so a re-recording
@@ -26,7 +28,11 @@ You need KiCad 10 (`kicad-cli`), and the `kicad_mcp/.venv` from
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md). The blinker also needs Java 25 and
 the pinned Freerouting jar (`kicad_mcp/.venv/bin/python
 .github/provision_freerouting.py`); the filter needs `ngspice`; `pdn_dc` needs
-Freerouting too, and both PDN demos build their boards from `pdn_board.py`. The renderer
+Freerouting too, and both PDN demos build their boards from `pdn_board.py`. `antenna` and
+`return_path` need openEMS and its Python bindings
+(`.github/provision_openems.sh PREFIX VENV_PYTHON`); `return_path` needs
+Freerouting as well. Run `openems_antenna_selftest` first, and record these two
+on an otherwise idle machine, one at a time: each solve takes minutes. The renderer
 needs `ffmpeg` and the Inter and DejaVu Sans Mono fonts (`apt install ffmpeg
 fonts-inter fonts-dejavu-core`).
 
@@ -35,6 +41,8 @@ kicad_mcp/.venv/bin/python docs/demos/record_blinker.py   # ~70 s, Freerouting i
 kicad_mcp/.venv/bin/python docs/demos/record_filter.py    # ~30 s
 kicad_mcp/.venv/bin/python docs/demos/record_pdn_ac.py    # ~1 min, no router
 kicad_mcp/.venv/bin/python docs/demos/record_pdn_dc.py    # ~1 min, Freerouting included
+kicad_mcp/.venv/bin/python docs/demos/record_antenna.py      # ~19 min, two openEMS calls
+kicad_mcp/.venv/bin/python docs/demos/record_return_path.py  # ~46 min, three openEMS calls (one of 30)
 kicad_mcp/.venv/bin/python docs/demos/render_demo.py all  # <demo>.gif, .mp4, -poster.png
 ```
 

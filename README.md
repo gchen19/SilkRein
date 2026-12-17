@@ -23,9 +23,9 @@ every step about structured verification deltas instead of raw file diffs.
 
 ### See it work
 
-Four toy problems, each recorded live against the MCP server over stdio. Every
+Six toy problems, each recorded live against the MCP server over stdio. Every
 tool call, argument and number on screen is what `kicad_mcp` returned on
-KiCad 10.0.9; playback is sped up. Each links to its MP4, and the call-by-call
+KiCad 10.0.9 (10.0.0 for the two openEMS demos); playback is sped up. Each links to its MP4, and the call-by-call
 transcripts and recording scripts are in [`docs/demos/`](docs/demos/).
 
 **A 9 V LED blinker, from one prompt to a fab package.** A 555 astable is sized
@@ -83,6 +83,36 @@ no tool adds current-sized vias yet
 
 <p align="center">
   <a href="docs/demos/pdn_dc/pdn_dc.mp4"><img src="docs/demos/pdn_dc/pdn_dc.gif" alt="An agent driving kicad_mcp: a routed 2-layer 5 V splitter misses its IR-drop budget, a 4-layer rebuild with a power plane passes, and a via check finds the input via over its current rating" width="800"></a>
+</p>
+
+**A 2.4 GHz antenna, judged on the board file.** `openems_synthesize_ifa` tunes
+an inverted-F on a 40 × 30 mm ground, with FR4 loss, copper loss and JLCPCB's
+solder mask in the model. The first arm resonates 13 % high; the tuner lengthens
+it by 3.2 mm. `openems_antenna_gate` then reads the emitted `.kicad_pcb` and
+solves it again from scratch: resonance at 2.440 GHz, and |S11| at or below
+−21.6 dB across 2.400 to 2.4835 GHz against a −10 dB limit. The tuner and the
+gate are different models and can disagree on resonance (see "openEMS antenna
+tuner vs gate" in [`LIMITATIONS.md`](LIMITATIONS.md)); here they agree, and the
+gate's number is the verdict. Both simulate free space, with no enclosure or
+hand nearby. ([MP4](docs/demos/antenna/antenna.mp4) ·
+[transcript](docs/demos/antenna/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/antenna/antenna.mp4"><img src="docs/demos/antenna/antenna.gif" alt="An agent driving kicad_mcp: an inverted-F antenna is tuned with openEMS, rendered, and passes a gate that solves the emitted board file again" width="800"></a>
+</p>
+
+**What a slot in the ground plane costs.** One 0.6 mm trace on 0.33 mm FR4 is
+built, routed and solved to 10 GHz three times with `openems_simulate_net`.
+Cutting a 1 × 10 mm slot in the ground under it costs 11.0 dB at 10 GHz, and
+KiCad's DRC stays clean. Keeping the slot but adding a top ground pour, stitched
+to the bottom one every 4 mm, wins back 8.0 dB at 10 GHz. The sweep shows why
+one frequency is not enough: the stitched board has notches at 8.4 and 9.8 GHz
+that fall below the bare slot, so the fix is good to about 8 GHz. The model is
+bare copper, with no solder mask. ([MP4](docs/demos/return_path/return_path.mp4) ·
+[transcript](docs/demos/return_path/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/return_path/return_path.mp4"><img src="docs/demos/return_path/return_path.gif" alt="An agent driving kicad_mcp: a trace is solved over a solid ground, a slotted ground, and the slot with a stitched top pour, which recovers most of the loss but leaves two notches above 8 GHz" width="800"></a>
 </p>
 
 ---
