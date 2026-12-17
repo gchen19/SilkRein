@@ -81,11 +81,35 @@ is brittle, and what to revisit.
   pour stitch into it. Any net with a pour switches from shortest-path to
   **effective resistance** (reduced-Laplacian solve), so 2-D current spreading
   combines correctly — solar_charger's +BATT and the 4-layer GND plane now
-  resolve in <0.5 s. Caveats: we mesh the zone *outline* polygon, not the
-  detailed `filled_polygon`, so a pad fed through a filled-copper finger
-  outside the simplified outline still won't snap; the mesh node count is
-  capped at 2500 (numpy dense `O(N³)` solve — scipy-sparse would lift it),
-  which makes large multi-layer planes auto-coarsen with a warning.
+  resolve in <0.5 s. The mesh node count is capped at 2500 (numpy dense
+  `O(N³)` solve — scipy-sparse would lift it, #239), which makes large
+  multi-layer planes auto-coarsen with a warning.
+  **Since #238 the mesh is the filled copper**, not the zone outline: each
+  `filled_polygon` island is meshed on its own (`zone_copper_polygons`), so
+  anti-pads, thermal reliefs, clearance moats and splits are voids, and a grid
+  edge whose midpoint is not copper is not drawn (no bridging a slot narrower
+  than the step). `mesh.copper_basis` (`"filled"` / `"outline"` / `"mixed"`)
+  and `mesh.zones` (one row per pour-layer) say what was meshed; a board that
+  was never refilled falls back to the outline **with a warning** (an upper
+  bound: the drop is optimistic). A pad or via in a fill hole (thermal relief)
+  ties to the copper within `_FILL_STITCH_TOL_MM` (1 mm, plus half a pad's
+  diagonal) and to every node in that ring, not one; a pad never snaps across
+  a split to a neighbouring island. Islands no terminal reaches are dropped
+  (`mesh.islands_dropped`). Measured: solar_charger +BATT J3.1→U3.8 reads
+  2.6 mΩ on the fill vs 1.7 mΩ on the outline at 1 mm (1.9 mΩ
+  before #238). ⚠ **A fill needs a
+  finer grid than an outline.** Necks between anti-pads are often < 1 mm; a
+  neck narrower than the step breaks the island apart on the grid
+  (`mesh.islands_fragmented`, warned). On solar_charger's 4-layer GND the
+  coarsened (~2 mm) mesh and even an uncapped 1 mm mesh leave U1.35
+  *unreachable* from J1.B12; at 0.5 mm it connects at 7.2 mΩ and 0.25 mm reads
+  7.0 mΩ (converged), against 0.6–0.7 mΩ on the outline. Until #239 lifts the
+  node cap, read an unreachable sink on a fragmented fill as under-resolution,
+  not an open, and pass a smaller `zone_resolution_mm`.
+  `analyze_ac_pdn`'s plane capacitance takes its area from the same fills
+  (each rail pour on its fullest layer; `plane_area_mm2` and
+  `plane_copper_basis` on the result, a warning on an outline fallback), so it
+  shrinks by the anti-pad/relief area.
 - **~~`build_pcb` emits no copper pours.~~ DONE (Phase 16 B′.2).**
   `build_pcb(generate_pours=True)` now generates pours: a ground return plane
   always (B.Cu on 2-layer, In1.Cu on ≥4-layer) and — opt-in `pour_power_planes`
@@ -94,7 +118,8 @@ is brittle, and what to revisit.
   `drc --refill-zones --save-board`, or `export gerbers --check-zones`, which is
   now on by default) to materialise the `filled_polygon` — without that the pour
   is inert in gerbers/plots/DRC connectivity (the analysis stack `pdn`/`ac_pdn`
-  meshes the *outline*, so it's gradeable pre-refill, but fabrication is not).
+  falls back to the *outline* when there is no fill — #238 — so it's gradeable
+  pre-refill, with a warning, but fabrication is not).
   A naive pre-filled solid rect can't be emitted — it would short every
   foreign-net pad it covers; only KiCad's filler computes the anti-pads +
   thermal reliefs. ⚠ A power plane is **not** unconditionally good: its

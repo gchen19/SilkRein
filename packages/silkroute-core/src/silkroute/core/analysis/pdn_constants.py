@@ -127,7 +127,8 @@ _POS_QUANTUM_MM = 0.001
 # breaks out. 0.5 mm covers every pad pitch we target + router breakout.
 _PAD_SNAP_TOL_MM = 0.5
 
-# Default copper-pour mesh resolution. The zone outline is discretized into a
+# Default copper-pour mesh resolution. The zone's copper (its fills, else its
+# outline — #238) is discretized into a
 # square grid at this spacing; each 4-neighbor edge carries the sheet
 # resistance (the grid constant cancels for a square mesh, so resolution only
 # affects how finely point-contact current-spreading is captured, not the
@@ -139,6 +140,14 @@ _DEFAULT_ZONE_RESOLUTION_MM = 1.0
 # the estimated node count would exceed this, keeping a single analysis well
 # under a second.
 _MAX_MESH_NODES = 2500
+
+# How far a track / via / pad may sit from a *filled* pour island and still be
+# tied to it (#238). A thermal-relief via or pad sits in a hole of the fill
+# and reaches the copper through spokes far narrower than the mesh grid: the
+# hole is the default 0.5 mm thermal gap plus slack for the via annulus. A pad
+# adds half its diagonal on top. An outline basis needs no reach — the outline
+# spans every hole — and gets none.
+_FILL_STITCH_TOL_MM = 1.0
 
 # Resistance of the stitch edge that ties a track/via/pad node to the nearest
 # pour-mesh node. Physically this is the thermal-spoke / direct-connect link;
