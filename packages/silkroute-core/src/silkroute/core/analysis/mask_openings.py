@@ -22,7 +22,9 @@ gerber, see ``tests/test_mask_openings_3150.py``):
 **What is not read**, counted in :attr:`MaskOpenings.not_read` so a result can
 name it: text, text boxes, dimensions, tables and images on a mask layer; a
 mask-layer zone with no stored fill (KiCad plots nothing for it either);
-custom and chamfered pad shapes beyond their anchor (:attr:`approximated`).
+a trapezoid, a chamfered pad, and a custom pad with a NEGATIVE margin, read as
+its rectangle (:attr:`approximated`). A custom pad with a margin of zero or
+more is its copper — anchor ∪ every primitive — grown by the margin (#311).
 Vias are not read at all: an untented via opens the mask over its own
 annular ring, which is a landing of its own net (below), not a line.
 
@@ -53,6 +55,8 @@ from itertools import pairwise
 
 from .. import sexpr
 from ..arc_geometry import arc_circle
+from ..pad_copper import is_custom_pad, pad_node_copper
+from ..pad_outline import copper_polygons
 from .pdn_parse import _extract_net_id, _net_tables, _num, _parse_at, _rotate, _Track
 
 #: Geometric tolerance of every length here, mm.
@@ -312,6 +316,18 @@ def _pad_opening(pad: list, world, margin: float, net_id, copper) -> tuple[_Open
                      net_id=net_id, copper=copper), approximated)
 
 
+def _custom_opening(pad: list, fp_at, margin: float, net_id, copper) -> _Opening | None:
+    """A ``custom`` pad's aperture (#311): its copper — the anchor and every
+    primitive, as :mod:`silkroute.core.pad_copper` reads them — as filled rings,
+    grown by ``margin`` ≥ 0 (the opening's half-width round every ring is the
+    Minkowski sum with a disc, which is how KiCad inflates a pad's polygon)."""
+    rings = copper_polygons(pad_node_copper(fp_at, pad))
+    if not rings:
+        return None
+    return _Opening(source="pad", rings=rings, lines=[], hw=margin,
+                    net_id=net_id, copper=copper)
+
+
 @dataclass
 class MaskOpenings:
     """Every opening on ``F.Mask`` / ``B.Mask`` of one board."""
@@ -422,6 +438,14 @@ def _read_footprints(doc: list, name_to_id: dict[str, int], board_margin: float,
                 pad_margin if pad_margin is not None
                 else fp_margin if fp_margin is not None else board_margin)
             px, py, _ = _parse_at(pad)
+            custom = (_custom_opening(pad, (fx, fy, frot), margin,
+                                      _extract_net_id(pad, name_to_id) if copper else None,
+                                      copper)
+                      if margin >= 0.0 and is_custom_pad(pad) else None)
+            if custom is not None:
+                for side in sides:
+                    out.add(side, custom)
+                continue
             opening, approx = _pad_opening(
                 pad, place((px, py)), margin,
                 _extract_net_id(pad, name_to_id) if copper else None, copper)

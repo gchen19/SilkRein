@@ -5,7 +5,9 @@
 ``build_project`` was stuck with thermal-relief pad-to-zone connections. On a
 board whose ground pads are 0402/0603 that is a guaranteed ``starved_thermal``
 DRC error: KiCad wants a minimum of 2 thermal spokes and a chip land cannot fit
-them. Defaults are unchanged, so an existing spec stays byte-identical.
+them. The other defaults are unchanged. ``pour_thermal`` is the exception:
+unset, a 2-layer board's ground pour is solid (#163 for the default pour, #324
+for one that was asked for), so the spoked board now needs ``pour_thermal=True``.
 """
 from __future__ import annotations
 
@@ -55,12 +57,27 @@ def test_build_project_accepts_pour_knob(knob):
 
 
 def test_pour_knob_defaults_match_build_pcb():
-    """Defaults must mirror ``build_pcb``'s or an existing spec would drift."""
-    from kicad_mcp.authoring.pcb_writer import build_pcb
+    """Defaults must mirror ``build_pcb``'s or an existing spec would drift.
+
+    ``pour_thermal`` is unset (``None``) on ``build_project`` since #163: a
+    2-layer board's ground pour resolves to solid, asked for or not (#324), and
+    an asked-for pour on a board with more layers resolves to ``build_pcb``'s
+    default."""
+    from silkroute.authoring.authoring import ground_pour_default as gpd
+    from silkroute.authoring.authoring.project_builder_options import _BuildOptions
+
+    from kicad_mcp.authoring.pcb_writer import build_pcb, parse_spec
     proj = inspect.signature(build_project).parameters
     pcb = inspect.signature(build_pcb).parameters
-    for knob in ("pour_clearance_mm", "pour_thermal", "pour_style"):
+    for knob in ("pour_clearance_mm", "pour_style"):
         assert proj[knob].default == pcb[knob].default, knob
+    assert proj["pour_thermal"].default is None
+    asked, _ = gpd.resolve(_BuildOptions(generate_pours=True), parse_spec(_spec()))
+    assert asked.pour_thermal is False
+    four = _spec()
+    four["board"]["layers"] = 4
+    planes, _ = gpd.resolve(_BuildOptions(generate_pours=True), parse_spec(four))
+    assert planes.pour_thermal is pcb["pour_thermal"].default is True
 
 
 # --- and actually reach the emitter -----------------------------------------
@@ -68,7 +85,7 @@ def test_pour_knob_defaults_match_build_pcb():
 def test_pour_thermal_false_emits_solid_connection(tmp_path: Path):
     """``pour_thermal=False`` is the knob that clears ``starved_thermal`` on a
     chip-passive ground: it connects pads to the zone with solid copper."""
-    thermal = _build(tmp_path, "thermal").read_text()
+    thermal = _build(tmp_path, "thermal", pour_thermal=True).read_text()
     solid = _build(tmp_path, "solid", pour_thermal=False).read_text()
     assert thermal != solid, "pour_thermal never reached the emitter"
     assert "(connect_pads yes" in solid
@@ -102,7 +119,10 @@ def test_defaults_are_byte_identical(tmp_path: Path):
     contract that keeps every existing spec emitting the same bytes."""
     implicit = _build(tmp_path / "implicit", "p").read_bytes()
     explicit = _build(tmp_path / "explicit", "p", pour_clearance_mm=0.5,
-                      pour_thermal=True, pour_style=None).read_bytes()
+                      pour_thermal=False, pour_style=None).read_bytes()
     assert implicit == explicit
-    # And the default really is thermal relief (solid is the opt-in).
-    assert b"(connect_pads yes" not in implicit
+    # #324: on this 2-layer board the default is the solid connection, and
+    # thermal relief is the opt-in.
+    assert b"(connect_pads yes" in implicit
+    spoked = _build(tmp_path / "spoked", "p", pour_thermal=True).read_bytes()
+    assert b"(connect_pads yes" not in spoked

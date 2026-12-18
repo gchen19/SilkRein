@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "filename": "wien_bridge_osc.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "1cb7b3cd-2c01-5c4c-a723-9c1d54c95ec0",
+      "Root"
+    ]
+  ],
+  "board": {
+    "design_settings": {
+      "rule_severities": {
+        "lib_footprint_issues": "ignore",
+        "silk_over_copper": "ignore"
+      }
+    }
+  },
+  "boards": [],
+  "erc": {
+    "rule_severities": {
+      "lib_symbol_issues": "ignore",
+      "footprint_link_issues": "ignore",
+      "same_local_global_label": "ignore"
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "text_variables": {}
+}

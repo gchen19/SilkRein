@@ -233,6 +233,12 @@ class BoardSpec:
         geometry and writes no rule. Without the knob the pair's width is
         solved at the class gap on the back-solved stackup, as before.
 
+    ``ground_pour`` — (#163) ``None`` ⇒ ``build_project``'s default: a 2-layer
+        board gets its ground net poured on ``B.Cu``, a board with more layers
+        gets no pour. ``false`` opts out; ``true`` asks for the ground plane(s)
+        on any layer count (what ``generate_pours=True`` does). The keyword
+        wins over this field.
+
     SR-92 sessions 2-3 knobs (all ``None`` ⇒ byte-identical legacy behavior):
 
     ``target_thickness_mm`` — re-derive the dielectric heights of the resolved
@@ -301,6 +307,11 @@ class BoardSpec:
     backside_decouplers: bool = False
     # SR-2947: "ref_order" | "pitch_first" — see ``BoardPlacerConfig``.
     backside_decoupler_plan: str = "ref_order"
+    # #163: the ground pour ``build_project`` adds. ``None`` = the default (a
+    # 2-layer board gets its ground net poured on B.Cu; more layers: no pour
+    # unless asked), ``False`` = no pour, ``True`` = ``generate_pours=True``.
+    # An explicit ``generate_pours`` keyword wins over it.
+    ground_pour: bool | None = None
     # SR-2555: "height" (default) | "width" — see ``impedance_targets``.
     impedance_solve: str = "height"
     # SR-3112: did the spec write ``layers``, and did ``recommend_stackup`` pick

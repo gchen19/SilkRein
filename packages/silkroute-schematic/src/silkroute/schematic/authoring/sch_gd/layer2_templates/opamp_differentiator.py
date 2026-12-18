@@ -54,7 +54,13 @@ from ...sch.geometry import body_world_bbox, pin_outward_unit, pin_world_positio
 from .._util import _lib_id
 from ..ir import LocalLayout, PinRef, PowerSym, WireSeg
 from .opamp_buffer import _gate_roles, _supply_pads
-from .opamp_inverting import _far_net, _is_ground, _is_resistor, _pad_on_net
+from .opamp_inverting import (
+    _far_net,
+    _is_ground,
+    _is_resistor,
+    _mfb_second_feedback,
+    _pad_on_net,
+)
 from .primitive import Match, Primitive, TemplateContext, register
 
 _C_SYMS = frozenset({"Device:C", "Device:C_Small", "Device:C_Polarized"})
@@ -148,6 +154,10 @@ class OpampDifferentiatorPrimitive:
             # Differentiator signature: a feedback RESISTOR Rf (THE feedback
             # element) + a series input CAPACITOR Cin. Cf is optional.
             if not ok or rf_ref is None or cin_ref is None:
+                continue
+            # #198: an MFB band-/high-pass shows {Cin, Rf} at −IN too; its tell is
+            # a second feedback element from Cin's far node to OUT.
+            if _mfb_second_feedback(in_net, cin_ref, out_net, nodes_of):
                 continue
             supply = _supply_pads(ctx.catalog, lib_id)
             vneg_pad = supply.get("vneg")

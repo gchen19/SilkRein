@@ -1574,8 +1574,9 @@ is brittle, and what to revisit.
 (`.kicad_pcb`) and Topola (Specctra DSN). Any router a user declares in the
 JSON file named by `$SILKROUTE_ROUTERS` runs the same way. Whatever a router
 says about its own result, the verdict is KiCad's DRC in place after a refill.
-`DEFAULT_BEST_ARMS` is `freerouting`, `krt`, `krt_then_fr` and `trouting`;
-every other external router joins `best` only through `best_arms`.
+`DEFAULT_BEST_ARMS` is `freerouting`, `krt`, `krt_then_fr`, `trouting` and the
+`trouting_then_krt` hybrid (SR-3389); every other external router or hybrid joins
+`best` only through `best_arms`.
 
 The bench records behind each line below:
 
@@ -1843,6 +1844,7 @@ We adopted the direct-emit path. Much cleaner surface.
 - **Fab stackup catalog: what is and is not published (SR-2553).** `analysis/data/fab_stackups.json` holds the fabs' own tables as retrieved 2026-11-09 (JLCPCB `jlcpcb.com/impedance` + capabilities page; OSH Park's 2/4/6-layer service pages). The solder mask each fab publishes (SR-3120: JLCPCB's two thicknesses and dk 3.8; OSH Park's one thickness and the 1 MHz dk of the datasheet it links) was read from the same pages on 2026-12-01 and is its own section below. Blind spots, all visible in the data rather than papered over: (1) **JLCPCB publishes no loss tangent and no frequency for its dielectric constants** — entries emit the repo's generic FR4 `0.02`, listed under `assumed` on the build result and in `list_fab_profiles`; (2) only the **1.6 mm / 1 oz outer / 0.5 oz inner** JLC tables are transcribed — the other thicknesses and copper weights are rendered by script on that page and were not retrieved, so `inner_copper_weight_oz=1.0` on a JLC profile re-weights the 0.5 oz table (the build result says `modified_by: ["copper_weight_oz"]` and `catalog_match: nearest`) instead of switching to JLC's 1 oz table, whose prepreg heights differ; (3) JLCPCB has **no per-layer table for 2-layer boards** — the 1.53 mm core is derived from 1.6 mm minus copper; (4) OSH Park's 4-layer core row has no dk and its 6-layer centre core has neither dk nor df (assumed from the same pages, flagged); (5) a gap with **two prepreg plies** (JLC06161H-2116) is merged into one dielectric with the series dielectric constant, because the board model has one dielectric per copper gap; (6) `jlcpcb_hdi_6layer`, `pcbway_hdi_multilayer`, `jlcpcb_multilayer` and `generic_2layer` have **no catalog entry** and still emit the generic 0.1 mm-prepreg table — `stackup.source` reads `generic` and `validate_against_fab` reports `no_catalog` (SR-2556). (7) **`jlcpcb_4layer` defaults to JLC04161H-3313, and JLCPCB builds JLC04161H-7628 when an order names no stackup** — the build result carries `stackup.order_note` saying to select the -3313, and since SR-2555 `export_fab_package` carries it into the bundle (`manifest.json` `stackup`, `STACKUP_ORDER_NOTE.txt`, a `stackup:` warning). **The name is not stored in the project**: the bundle reads it back by comparing the board file's `(stackup)` with the catalog, so a board whose layers equal no published entry (the generic table, a hand-made board, anything `controlled_impedance` back-solved) is reported `determined: false` with the nearest entry — never as that entry — and with no `fab_profile` argument the fab itself is inferred from the match (a generic 2-layer board reads as `JLC-2L-1.6`). The note's impedance figures are the repo's closed-form model, not the fab's calculator; the -7628 is `board.fab_stackup: "JLC04161H-7628"`, and making it the default moves the hot-loop gates (plane depth 0.1 → 0.21 mm), which is SR-2567. A stackup comparison is on copper/dielectric heights (0.5 µm) and dielectric constant (0.005); loss tangent is not compared. The controlled-impedance back-solve still moves dielectric heights off the catalog entry (`modified_by: ["controlled_impedance"]`, a `stackup` warning) — `board.impedance_solve: "width"` (SR-2555) holds the published stackup and solves each single-ended width instead. Its limits: bare copper (no solder mask, which takes 0.3-2.8 ohm off a 50 ohm outer line), reference layers assumed solid and adjacent, one width per net (solved for the target's layer only), and a cross-section outside the models' validated range (`analysis.line_models.LIMITS`: a cavity beyond 20:1, dielectric constants more than 1.2:1 apart across it, w/h outside 0.03..40) is refused as `outside_model_range`. Since SR-3037 every reader (`analyze_impedance`, the coupons, the order note, the differential width solve, the height back-solve's read-back) uses the same models as this solve — Hammerstad-Jensen on the outer layers, a 2-D boundary-element stripline at the trace's real offset on the inner ones — so the record's `analysis_z0_ohm` equals `achieved_z0_ohm` and every catalog inner layer is solved (they were all refused before). Against an independent 2-D finite-difference solver the readers are within 1.1 % on every catalog layer for 0.09-0.5 mm traces (Z0; the bare outer-layer `eps_eff` / delay is Hammerstad-Jensen's thick-strip form since SR-3164, within 0.9 % — it was the thin-conductor form, 1.3-8.1 % high, so outer-layer `delay_ps` dropped 0.4-3.3 % at 50 ohm); before, they read up to +174 % (centred stripline on JLC04161H-1080 In2) and -91 % (IPC-2141A microstrip, 0.5 mm on 0.076 mm prepreg). The inner-layer trace is taken to sit in the dielectric toward the TOP of the board (right for In1 of a 4-layer, where that is the prepreg; on the mirrored layer the copper is really embedded in the prepreg below it — a second-order effect on a 4.1/4.6 pair).
 - **`recommend_stackup` ranks, it does not decide, and it is only as wide as the catalog (SR-3112).** Candidates are the published entries of the fab behind `fab_profile`: a profile with none (`generic_2layer`, `jlcpcb_multilayer`, the HDI profiles — SR-2556) is refused, not guessed at. Blind spots: (1) **differential targets are solved per candidate since SR-2555** (`checks.impedance.differential_targets[]`; `not_evaluated` is kept and empty), but only the pair's cross-section is checked: `recommend_stackup` does not derive net classes, so it cannot say that the build will skip a `pair` whose nets are not classified as a differential class, and each target costs a candidate one pair width solve (about 2 s on a loaded box, SR-3148; candidates that share an outer layer share it); (2) **an inner-layer target on a 4-layer catalog entry is solved since SR-3037** (the stripline model now takes the 5:1 to 17:1 cavities; before, every one was refused `outside_model_range` and a 4-layer candidate could rank below a 6-layer one for a reason that was the model's) — what can still fail there is the width floor, e.g. 50 ohm on JLC04161H-1080 In1 needs 0.100 mm against a 0.127 mm floor; (3) **the escape check is `report_bga_escape`'s estimate** with its blind spots (through vias only), run on the spec with nothing placed; (4) **copper does not discriminate**: every transcribed entry is 1 oz outer / 0.5 oz inner, so the current check is reported, never ranked; (5) **the cost delta is the offline analytical model**, per layer count, and needs a board size the spec often does not have (`board_size_mm=`); a via-in-pad escape's extra process is named in the reason and not added to the price; (6) the plane assignment is `assign_planes`' (GND on In1, the dominant rail on In2), reported and not ranked. **The unset-`layers` warning** fires for an area array the built 2-layer board cannot escape that the same fab's higher layer count can, and for an impedance target on an inner layer — not for a board that is merely crowded on 2 layers. **The decision record** is two `text_variables` in the `.kicad_pro` (`KICAD_MCP_STACKUP_SOURCE`, `KICAD_MCP_STACKUP`), written only when the spec chose the stackup, so a default build's project file is unchanged; a project with no record is read from its layers (a profile default ⇒ `default`, anything else ⇒ `caller`, `source_recorded: false`), which cannot tell a caller who named the default from nobody choosing. The impedance table's `computed_z_ohm` is the order note's IPC-2141A reading, which differs from the width solve's model by 6-11 % on thin prepreg until SR-3037 lands.
 - **`recommend_stackup` refuses a solved width that is too wide to use: `above_practical_width` (#164).** The width solve has a floor and no ceiling, so 50 ohm on the 1.6 mm 2-layer stackup solved to 2.8 mm and the candidate read `met`. Each solved single-ended target now carries `width_ceiling_mm` / `width_ceiling_source`, and one wider than its ceiling is `feasible: false` with `required_width_mm` — a hard check not met, shaped like `below_width_floor`. The ceiling is the first of three the spec supports: (1) `widest_pad` — the widest land the net reaches, each land measured across its narrow side, from the spec's footprints (the narrowest land is in the reason but is not the bound: a 0.35 mm line necking into a 0.3 mm QFN land is ordinary routing); (2) `board_fraction` — 5 % of the board's short side, when no pad of the net resolves; (3) `default` — 1.5 mm, when the spec has no outline either. Blind spots: (a) it is a usability bound, not a physical one — a net that only reaches large lands (two pin headers, 1.7 mm) passes a 1.6 mm trace that may still not fit between its neighbours, and nothing here looks at pitch or at the room on the board; (b) **differential targets have no ceiling**; (c) the fraction and the default are stated constants (`WIDTH_CEILING_BOARD_FRACTION`, `WIDTH_CEILING_DEFAULT_MM`), not derived; (d) **only the recommender applies it** — `solve_impedance_widths` is unchanged, so the same solve called by a build with `impedance_solve: "width"` still returns 2.8 mm as `solved` on that 2-layer stackup.
+- **A 2-layer `build_project` board gets its ground net poured on `B.Cu` by default (#163).** Before, no zone was emitted unless `generate_pours=True` was passed, and the router drew ground as tracks necked to the board minimum on a board `recommend_stackup` described as "GND is a pour on B.Cu". The pour is added at emission (the zone `generate_pours=True, pour_thermal=False` writes, byte-identical), so the router is handed a board that already has it; the build result's `ground_pour` block says `added`, `net`, `layer`, `pad_connection`, `source`, `reason` and `opt_out`, read back from the written file. Opt out with `board.ground_pour: false` in the spec or `generate_pours=False`; `board.ground_pour: true` is `generate_pours=True` from inside the spec, and the keyword wins over the field. Limits: (1) **a board with more than two layers is unchanged** — no pour unless asked; (2) **the ground net is found by name**: the spec has no ground-role field, so the candidates are the nets the topology classifier calls ground (`GND`, `AGND`, `DGND`, `PGND`, … — the reading the `Ground` net class and the PWR_FLAG emitter use); a ground called `RTN` or `0V` is not seen and the board is left unpoured with `ground_pour.reason` saying there is no ground net; (3) **of several ground nets only the one with the most pads is poured** (two whole-board zones on one layer do not both fill) and the others are named in a `ground_pour:` warning and routed as tracks; (4) **a spec with isolation domains gets no default pour**, since one board-wide zone would cross the barrier; (5) the zone ships as an outline, as every generated zone does — `autoroute`, `verify` and the fab export refill it, a bare `kicad-cli pcb drc` without `--refill-zones` does not see it; (6) **a 2-layer board's ground pour connects pads with solid copper, not thermal spokes — the default pour (#163) and, since #324, a pour that was asked for** (`generate_pours=True`, `board.ground_pour: true`; `ground_pour.pad_connection: "solid"`; `pour_thermal`, unset, means solid on a 2-layer ground pour and spokes on a board with more layers, whose ground pour is an inner plane the router does not route across). B.Cu is shared with the router, whose tracks cut the fill and fence pads in. KiCad's `starved_thermal` check counts only the spokes that land on fill connected to something else and never looks at tracks, so a through-hole ground pad left with one usable spoke is an error even with a ground track on it (afe4ch routed with an asked-for pour on spokes, #324: 0 unconnected / 1 error, J2 pad 2 "zone min spoke count 2; actual 1" under a 0.4 mm ground track; the same copper refilled with a solid connection: 0 / 0). The cooperative finish did not cause it and cannot repair it: the error names the zone and the pad, and when a finish's own track is what makes KiCad report it, the closure rollback takes that track out and leaves the pad open (the 1 unconnected + 1 error the `layout-ruler-guard` afe4ch row read from SR-2796 on; later routes read 0 / 1). The price is a through-hole ground pin that takes more heat to hand-solder; `pour_thermal=True` brings the spokes back, with this defect. **Not changed:** a pour on a board with more than two layers, `ground_all_layers` and `pour_specs` pours (a spec's own `style` decides), and a board routed by `autoroute` that was not built here — its zone's pad connection is whatever the file says; (7) `build_pcb` (the lower-level emitter and its MCP tool) is not changed: its `generate_pours` still defaults to off; (8) B.Cu stays a routing layer, so a route may cut the pour into islands — the verdict is KiCad's DRC after the refill (unconnected items included), which is what `autoroute` reports. Measured on the 17-part `sensor_node` board of the issue, one Freerouting 2.5.0 route: 0 unconnected, 0 DRC errors, GND drawn as 37.5 mm of 0.4 mm (class-width) F.Cu stubs into 5 vias and one filled zone, no necked GND retry in the router log (the issue's run had eight at 0.127 mm).
 - **~~No schematic produced~~ — SUPERSEDED (Phase 4b).** Raw `build_pcb` still emits the board alone; `build_project` emits the `.kicad_sch` (sch_gd) beside it and checks it with ERC and `netlist_partition`.
 - **~~Spec doesn't support net classes / clearances / custom design rules~~ — SUPERSEDED.** `build_project` writes net classes into the `.kicad_pro` (`project_builder_stages.py`): a `board` block drives the `Default` class's track / clearance / via (Phase 14a, clamped to the fab's floors, SR-1895), and further classes come from `impedance_targets` (`Z<ohm>_<net>`, SR-544), differential pairs (SR-2641), isolation domains (SR-750) and length classes (SR-1799); custom rules go into the `.kicad_dru` (impedance, isolation spacing, the via-hole rule). Raw `build_pcb` without a project still gets KiCad's single default class.
 
@@ -1993,15 +1995,26 @@ We adopted the direct-emit path. Much cleaner surface.
   the bound, or `placement.decoupler_reseat.blocked` names what is in the way;
   nothing else is moved to make room, and a cap is never seated inside the
   escape ring the pin-order seating kept round its hub, so a ringed hub's caps
-  stay far and are reported blocked by the ring, #221). The re-seat does
+  stay far and are reported blocked by the ring, #221; nor in the lane in
+  front of another pin, 1.5 mm outward from a perimeter pad of a part with
+  three or more pads, so a cap at a fine-pitch row often has no pose and is
+  reported blocked by `<ref>'s pin escape`). The re-seat does
   not run on the `placement="global"` arm. They are not defaults: on a spec with no
   `sheet` / `subsystem` the inferred groups make a larger board (one rectangle
   per group, `inter_cluster_gap_mm` apart), connectors are put on their edges
   without regard to the group they serve, a second part on an already-served
   pin stays in the pack, and no routed comparison has been run for the
-  grouping. The re-seat tried as a default failed the routed layout guard on
-  two of four boards (#162): the nearest legal pose is chosen with no regard
-  for the neighbouring pins' escape.
+  grouping. The re-seat is not one because it has not passed the routed layout
+  guard (#162). Taking the nearest legal pose with no regard for the
+  neighbouring pins' escape failed on two of four boards (rp2040_min 3 -> 17
+  unconnected, daq_node 10 -> 14). With the lanes daq_node reads 10 -> 4 and
+  afe4ch loses its one DRC error, but rp2040_min reads 3 -> 9 and rs485_node
+  trades its open pour pad for a starved thermal (the #324 defect). That guard
+  cannot resolve a placement change on rp2040_min: the base board with one
+  resistor at the far end nudged 0.5 mm reads 7, twice. The re-seat helps
+  least where the caps are densest: of 54 far caps on the five measured
+  boards 27 are re-seated, and 14 of the 27 left are at the two 0.4 mm
+  QFN-56s, whose pad rows leave no pose clear of a lane.
 - **Spec `annotations` use a PAGE-ABSOLUTE `at_mm`, on BOTH engines (SR-685).**
   A free-text callout is emitted at the sheet coordinate the spec names — it
   does not follow "the circuit", because neither placer honours the spec's part
@@ -3707,11 +3720,15 @@ flow depends on them, neither is a gate.
   SPI data line is called `DATA`, and **all four UART nets end, past their
   22 Ω resistors, on header `J8` (`Pin_5`…`Pin_8`)** — a pin name that says
   neither TX nor RX. The walk is made and reported in the TODO; it cannot
-  invent a direction. That is also why the `MCU_LPUART_TX`/`RX` pair on
-  PB10/PB11, which the owner confirmed is swapped (SR-2618), is not written:
-  it stays `undetermined`. "The pin's only UART function" is deliberately
-  NOT taken as the answer when the direction is unknown — on that pair it
-  would have produced a valid-looking `lpuart1_rx_pb10`.
+  invent a direction. That is also why the `MCU_LPUART_RX`/`TX` pair on
+  PB10/PB11 is not written: it stays `undetermined`. "The pin's only UART
+  function" is deliberately NOT taken as the answer when the direction is
+  unknown. Until SR-2618 the board had that pair crossed at U1
+  (`MCU_LPUART_TX` on PB10, which is `LPUART1_RX` only), and that rule would
+  have written a valid-looking `lpuart1_rx_pb10` on the net named TX. The
+  pair has since been swapped in the schematic and on the board, so
+  each pin now has the function its net names; the rows are `undetermined`
+  only because of `J8`.
 - **One hop, resistors and ferrite beads only.** A series part is a two-pin
   part whose reference starts `R` or `FB`, or whose symbol name says ferrite.
   A resistor array (`RN1`), a solder jumper, an analog switch, a level
@@ -3837,10 +3854,13 @@ flow depends on them, neither is a gate.
 - **`undetermined` is not a pass, and a UART whose far end names no
   direction is undetermined.** Whose TX a net names is read from the pin at the far end;
   `MCU_UART_TX -> R34.1` ends on a resistor, so the row states what the pin
-  can be and stops. On `solar_charger` that leaves `MCU_LPUART_TX` on PB10 —
-  a pin that is `LPUART1_RX` only — reported as `as_named_from_the_mcu:
-  unavailable`, not as a violation: if the name is the far end's, the wiring
-  is right. Since SR-2597 the resistor IS walked (one hop), and on this board
+  can be and stops. A net named TX on a pin that is RX only is reported as
+  `as_named_from_the_mcu: unavailable`, not as a violation: if the name is
+  the far end's, the wiring is right. `solar_charger` had exactly that until
+  SR-2618 (`MCU_LPUART_TX` on PB10, `LPUART1_RX` only); the pair was crossed
+  and has been swapped, so today its four UART rows (PB6, PB7, PB10, PB11)
+  all read `available` and the board has no violation. Since
+  SR-2597 the resistor IS walked (one hop), and on this board
   it reaches header `J8`, whose pins name no direction — so the rows are
   still `undetermined`, now saying what the walk found. A pin with no UART in
   either direction IS a violation without the direction.
@@ -5165,9 +5185,8 @@ What this does not cover:
 
 ## Project structure
 
-- User has the solar_charger project duplicated across:
-  - `~/SilkRoute/solar_charger/` (the repo copy)
-  - `~/Documents/TI solar charger/solar_charger/` (KiCad's
-    actually-open copy during testing)
-  IPC mutations affect whichever copy KiCad has open, not necessarily the
-  repo one. Worth reconciling before anyone onboards to this repo.
+- **IPC acts on the board KiCad has open, not on a path.** A second copy of
+  `solar_charger/` outside the repo (one KiCad's recent-files list opens, say)
+  is a different board to every IPC tool and test. Open the repo's
+  `solar_charger/` in the PCB Editor before running IPC tests, or their
+  mutations land on the other copy.

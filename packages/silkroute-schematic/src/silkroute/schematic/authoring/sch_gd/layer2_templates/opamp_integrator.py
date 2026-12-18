@@ -49,7 +49,13 @@ from ...sch.geometry import body_world_bbox, pin_outward_unit, pin_world_positio
 from .._util import _lib_id
 from ..ir import LocalLayout, PinRef, PowerSym, WireSeg
 from .opamp_buffer import _gate_roles, _supply_pads
-from .opamp_inverting import _far_net, _is_ground, _is_resistor, _pad_on_net
+from .opamp_inverting import (
+    _far_net,
+    _is_ground,
+    _is_resistor,
+    _mfb_second_feedback,
+    _pad_on_net,
+)
 from .primitive import Match, Primitive, TemplateContext, register
 
 _C_SYMS = frozenset({"Device:C", "Device:C_Small", "Device:C_Polarized"})
@@ -144,6 +150,10 @@ class OpampIntegratorPrimitive:
             # The integrator signature: a feedback CAPACITOR (THE discriminator vs
             # opamp_inverting) plus exactly one input resistor. Rf is optional.
             if not ok or cf_ref is None or rin_ref is None:
+                continue
+            # #198: an MFB low-pass shows {Rin, Cf} at −IN too; its tell is a
+            # second feedback element from Rin's far node to OUT. Not an integrator.
+            if _mfb_second_feedback(in_net, rin_ref, out_net, nodes_of):
                 continue
             supply = _supply_pads(ctx.catalog, lib_id)
             vneg_pad = supply.get("vneg")

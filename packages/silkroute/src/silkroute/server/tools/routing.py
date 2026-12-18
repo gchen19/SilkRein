@@ -49,6 +49,32 @@ def _stamp_absent_route_nets(res, pcb_path, route_nets):
     return res
 
 
+def _board_route_constraints(pcb_path):
+    """The routing constraints read off the board's own project (#335, #338).
+
+    Returns ``(imp_rules, board_keepouts, iso_rules)``: the SR-544 impedance
+    widths, the SR-547 ``allow_nets`` keep-out corridors and the SR-751
+    isolation rules, read by :mod:`silkroute.route.autorouter.board_constraints`
+    (the router reads the same when a caller passes none). Raises
+    ``NetsNotReadable`` (SR-1931) when the corridors cannot be rebuilt.
+    """
+    from silkroute.route.autorouter.board_constraints import read_board_constraints
+    got = read_board_constraints(pcb_path)
+    return got["si_impedance_widths"], got["board_keepouts"], got["isolation_rules"]
+
+
+def _stamp_route_constraints(result, imp_rules, board_keepouts, routed):
+    """Carry the corridors and the post-route impedance audit on ``result``."""
+    if not isinstance(result, dict):
+        return result
+    if board_keepouts:
+        result["board_keepout_corridors"] = board_keepouts
+    if imp_rules and routed:
+        from silkroute.analysis.analysis.layout_rules import check_impedance_widths
+        result["impedance_widths"] = check_impedance_widths(routed, imp_rules)
+    return result
+
+
 def _stamp_krt_pin_warning(res):
     """Attach the SR-1315 KRT-pin warning to a result dict, if one applies.
 
@@ -760,8 +786,9 @@ def autoroute(
     confirm_width_mm: float | None = None,
     max_rows: int = 0,
 ) -> dict:
-    """Route ``pcb_path`` and return a DRC delta — Freerouting by default,
-    KiCadRoutingTools or a best-of-both by ``engine``.
+    """Route ``pcb_path`` and return a DRC delta — Freerouting by default (needs
+    Java 25+; ``autorouter_diagnostics`` checks it), KiCadRoutingTools or a
+    best-of-both by ``engine``.
 
     **``max_rows``** (#165, default 0 = complete): ``> 0`` cuts ``drc_before`` /
     ``drc_after`` to ``counts`` + that many rows and writes the complete result
@@ -1007,23 +1034,9 @@ def autoroute(
     pads name no net at all is refused before anything is routed or written:
     ``ok: False``, ``stage: "read_board_nets"``, ``error:
     "board_nets_not_readable"`` and the reader's message in ``reason``.
-
-    Requires Java 21+ (Freerouting). Check ``autorouter_diagnostics`` first if unsure.
     """
-    from silkroute.analysis.analysis.layout_rules import (
-        board_keepouts_from_project as _bkos_from_project,
-    )
-    from silkroute.analysis.analysis.layout_rules import (
-        check_impedance_widths as _check_imp,
-    )
-    from silkroute.analysis.analysis.layout_rules import (
-        impedance_rules_from_dru as _imp_from_dru,
-    )
     from silkroute.core.analysis.pdn_parse import NetsNotReadable as _NetsNotReadable
     from silkroute.core.drc import DetachedBoardError, require_design_rules
-    from silkroute.route.autorouter.isolation_dsn import (
-        isolation_rules_from_project as _iso_from_project,
-    )
     from silkroute.route.autorouter.orchestrator import default_routed_path as _default_routed_path
     from silkroute.route.autorouter.route_verdict import (
         netclass_floor_check,
@@ -1059,9 +1072,8 @@ def autoroute(
     options: dict = {}
     if passes is not None:
         options["passes"] = passes
-    imp_rules = _imp_from_dru(Path(pcb_path).with_suffix(".kicad_dru"))
     try:
-        board_keepouts = _bkos_from_project(pcb_path)
+        imp_rules, board_keepouts, iso_rules = _board_route_constraints(pcb_path)
     except _NetsNotReadable as exc:
         # SR-1931: the board has allow_nets keep-outs and pads, and no pad names
         # a net, so the corridors cannot be rebuilt. That is a refusal the
@@ -1073,10 +1085,9 @@ def autoroute(
         }
         stamp_netclass_floor_check(refused, floor_check)
         return stamp_clean_verdict(refused)
-    # SR-751: rebuilt from the board's OWN .kicad_dru + .kicad_pro, so a board
-    # handed to this tool without its spec still routes under its safety
+    # SR-751: iso_rules come from the board's OWN .kicad_dru + .kicad_pro, so a
+    # board handed to this tool without its spec still routes under its safety
     # spacing. Boards with no isolation domains get [] and are byte-identical.
-    iso_rules = _iso_from_project(pcb_path)
 
     def _fr_route(pcb_in, pcb_target, fr_timeout_s=timeout_s, confirm_pour_traces=None):
         return _autoroute(
@@ -1089,9 +1100,9 @@ def autoroute(
             route_nets=route_nets,
             allow_plane_layer_routing=allow_plane_layer_routing,
             board_edge_clearance_mm=board_edge_clearance_mm,
-            si_impedance_widths=imp_rules or None,
-            isolation_rules=iso_rules or None,
-            board_keepouts=board_keepouts or None,
+            si_impedance_widths=imp_rules,     # [] = none: read once, here
+            isolation_rules=iso_rules,
+            board_keepouts=board_keepouts,
             confirm_pour_traces=confirm_pour_traces,
         )
 
@@ -1114,13 +1125,11 @@ def autoroute(
         if engine in ("krt", "krt_guarded", "best") or (
                 engine == "krt_then_fr" and result.get("stage") == "krt"):
             result = _stamp_krt_pin_warning(result)
-    if board_keepouts and isinstance(result, dict):
-        result["board_keepout_corridors"] = board_keepouts
     # Post-route width-vs-intent audit on whatever board the run produced.
-    if imp_rules and isinstance(result, dict):
-        routed = result.get("pcb_out") or result.get("out_pcb") or out_pcb
-        if routed:
-            result["impedance_widths"] = _check_imp(routed, imp_rules)
+    if isinstance(result, dict):
+        _stamp_route_constraints(
+            result, imp_rules, board_keepouts,
+            result.get("pcb_out") or result.get("out_pcb") or out_pcb)
     # SR-1315: the cooperative finish runs on whatever KRT discovery resolved. If
     # that is not the pinned submodule, say so ON the result — an unpinned
     # `krt_finish_failed` is a different claim from a pinned one.
@@ -1215,6 +1224,10 @@ def route_through_waypoints(
     ``warnings``. ``route_other_nets=True`` (default False) lets the router
     finish other open nets too — use it to steer during a whole-board route.
 
+    The board's own isolation, ``allow_nets`` keep-out and impedance rules
+    constrain the route as on ``autoroute`` (#335): ``isolation``,
+    ``board_keepout_corridors`` and ``impedance_widths`` report them.
+
     **Read the verdict, not ``ok``** (``ok`` = the router ran, as on
     ``autoroute``):
     * ``drc_clean`` / ``not_clean_reasons`` / ``drc_delta`` — KiCad's DRC after
@@ -1230,17 +1243,27 @@ def route_through_waypoints(
 
     Also returns ``pcb_out``, ``skipped``, ``routed_nets``, ``unconnected``,
     ``drc_errors``, ``unconnected_before`` / ``_after``, ``partial``.
-    Requires Java 21+ (Freerouting).
+    Requires Java 25+ (Freerouting).
     """
+    from silkroute.core.analysis.pdn_parse import NetsNotReadable
     from silkroute.core.drc import DetachedBoardError
     from silkroute.route.autorouter.route_verdict import stamp_clean_verdict
     from silkroute.route.autorouter.waypoint_steer import Waypoint
     from silkroute.route.autorouter.waypoint_steer import route_through_waypoints as _rtw
     wps = [Waypoint(**w) if isinstance(w, dict) else w for w in waypoints]
+    try:   # #335: the same isolation / keep-out / impedance rules as autoroute
+        imp_rules, board_keepouts, iso_rules = _board_route_constraints(pcb_path)
+    except NetsNotReadable as exc:
+        return stamp_clean_verdict({
+            "ok": False, "stage": "read_board_nets", "pcb_in": str(pcb_path),
+            "reason": str(exc), "error": "board_nets_not_readable"})
     try:
-        return stamp_clean_verdict(_rtw(
-            pcb_path, FreeroutingJarBackend(), wps, out_pcb=out_pcb, passes=passes,
-            timeout_s=timeout_s, route_other_nets=route_other_nets))
+        res = _rtw(pcb_path, FreeroutingJarBackend(), wps, out_pcb=out_pcb, passes=passes,
+                   timeout_s=timeout_s, route_other_nets=route_other_nets,
+                   isolation_rules=iso_rules, board_keepouts=board_keepouts,
+                   si_impedance_widths=imp_rules)
+        return stamp_clean_verdict(_stamp_route_constraints(
+            res, imp_rules, board_keepouts, res.get("pcb_out") if res.get("ok") else None))
     except DetachedBoardError as exc:
         return stamp_clean_verdict({
             "ok": False, "stage": "design_rules", "pcb_in": str(pcb_path),

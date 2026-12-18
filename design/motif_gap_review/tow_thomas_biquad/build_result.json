@@ -1,0 +1,138 @@
+{
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvn",
+    "owns_refs": [
+     "Cvn"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvp",
+    "owns_refs": [
+     "Cvp"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "opamp_inverting",
+    "anchor_ref": "U3",
+    "owns_refs": [
+     "R3",
+     "R4",
+     "U3"
+    ],
+    "owns_nets": [
+     "N3",
+     "NLP"
+    ]
+   },
+   {
+    "template": "opamp_integrator",
+    "anchor_ref": "U2",
+    "owns_refs": [
+     "C2",
+     "R2",
+     "U2"
+    ],
+    "owns_nets": [
+     "LP",
+     "N2"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [
+   "C1",
+   "R5",
+   "Rin",
+   "Rq",
+   "U1"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 3
+ },
+ "erc_errors": [
+  [
+   "pin_to_pin",
+   "Pins of type Output and Power output are connected"
+  ],
+  [
+   "pin_to_pin",
+   "Pins of type Output and Power output are connected"
+  ],
+  [
+   "pin_to_pin",
+   "Pins of type Power output and Power output are connected"
+  ],
+  [
+   "pin_to_pin",
+   "Pins of type Power output and Power output are connected"
+  ]
+ ],
+ "erc_warnings": [
+  [
+   "isolated_pin_label",
+   [
+    "Global Label 'VIN'"
+   ]
+  ]
+ ],
+ "refused_under_default_strict_net_merge": null,
+ "netlist_partition": {
+  "ok": true,
+  "checked": true,
+  "merged": [],
+  "split": []
+ },
+ "lethal_totals": {
+  "lethal_net_merge": 0,
+  "lethal_visual_short": 2,
+  "lethal_wire_on_body": 2,
+  "lethal_other": 0
+ },
+ "lethal_items": [
+  {
+   "sheet": "tow_thomas_biquad.kicad_sch",
+   "kind": "crossing",
+   "violation": "inter_net_wire_crossing",
+   "description": "wires cross at (193.04, 127.0) (different nets \u2014 visually busy)",
+   "location": [
+    193.04,
+    127.0
+   ]
+  },
+  {
+   "sheet": "tow_thomas_biquad.kicad_sch",
+   "kind": "crossing",
+   "violation": "inter_net_wire_crossing",
+   "description": "wires cross at (160.02, 127.0) (different nets \u2014 visually busy)",
+   "location": [
+    160.02,
+    127.0
+   ]
+  },
+  {
+   "sheet": "tow_thomas_biquad.kicad_sch",
+   "kind": "cross",
+   "violation": "inter_net_wire_crossing",
+   "description": "wires cross at (193.04, 127.0) (different nets \u2014 visually busy)",
+   "location": [
+    193.04,
+    127.0
+   ]
+  },
+  {
+   "sheet": "tow_thomas_biquad.kicad_sch",
+   "kind": "cross",
+   "violation": "inter_net_wire_crossing",
+   "description": "wires cross at (160.02, 127.0) (different nets \u2014 visually busy)",
+   "location": [
+    160.02,
+    127.0
+   ]
+  }
+ ]
+}

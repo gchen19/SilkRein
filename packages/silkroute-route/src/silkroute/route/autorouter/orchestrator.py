@@ -17,6 +17,7 @@ from . import deadline as _dl
 from . import dsn as _dsn
 from . import pour_confirm_stage as _pcs
 from .base import AutorouterResult, DsnRouterBackend
+from .board_constraints import reads_board_constraints
 from .budget_spent import stamp_budget_spent
 from .fr_budget import retry_budget, stamp_budget
 from .route_verdict import simple_drc_delta as _simple_drc_delta  # moved, SR-2888
@@ -788,6 +789,7 @@ def keep_route_artifacts(result: dict, routed_pcb: Path | str) -> dict:
     return result
 
 
+@reads_board_constraints   # #338: impedance / keep-out / isolation sets left None
 def autoroute(
     pcb: Path | str,
     backend: DsnRouterBackend,
@@ -878,8 +880,8 @@ def autoroute(
     the whole region, so enforcement is unchanged. Empty/omitted ⇒
     byte-identical DSN.
 
-    Isolation spacing (SR-751, default-off)
-    -------------------------------------
+    Isolation spacing (SR-751; left ``None``, read off the board, #338)
+    -------------------------------------------------------------------
     ``isolation_rules`` (:class:`dsn_si.IsolationClassRule`, typically from
     :func:`isolation_dsn.isolation_rules_from_project`) makes each isolation
     DOMAIN a Specctra class and each declared domain PAIR its own

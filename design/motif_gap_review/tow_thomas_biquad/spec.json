@@ -1,0 +1,379 @@
+{
+  "_comment": "Tow-Thomas two-integrator-loop biquad (f0 = 1/(2*pi*R*C) ~ 1.6 kHz, Q = Rq/R = 1). Three single op-amps, all +IN to GND. U1 = LOSSY integrator / summer: Rin (VIN->N1), Rq (BP->N1) and C1 (BP->N1) in parallel feedback, plus the loop-closing R5 (NLP->N1). U2 = integrator: R2 (BP->N2), C2 (LP->N2). U3 = unity inverter: R3 (LP->N3), R4 (NLP->N3). Outputs: BP = U1 OUT (band-pass), LP = U2 OUT (low-pass), NLP = U3 OUT (-LP). Textbook drawing: the three stages in a single row left->right (U1, U2, U3) with each stage's feedback element(s) drawn over the top of its own op-amp, the signal chain BP->R2->U2, LP->R3->U3 running along the middle, and the global feedback NLP->R5 drawn as one long wire UNDER (or over) all three stages back to U1's -IN at far left. Mis-claim risk: opamp_integrator claims U2, opamp_inverting claims U3 -- both locally right -- but nothing draws the loop, so R5's return becomes labels; U1 (summing node with an R||C feedback) matches nothing. KHN/state-variable is the same family (two integrators + a summing input stage). References: Analog Devices MT-205 (biquad / Tow-Thomas), ADI Basic Linear Design ch.8 'Analog Filters' (state-variable and biquad sections). Op-amps are OPA197xD (single unit, KiCad stock): 2=-IN, 3=+IN, 6=OUT, 7=V+, 4=V-; 1/5/8 are no_connect.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "Rin",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        80,
+        85
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Input resistor VIN -> N1 (sets passband gain)."
+    },
+    {
+      "ref": "Rq",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        65
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Damping resistor BP -> N1 in parallel with C1 (makes U1 a LOSSY integrator; Q = Rq/R)."
+    },
+    {
+      "ref": "C1",
+      "value": "10nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        72
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Integrating cap BP -> N1 (parallel with Rq)."
+    },
+    {
+      "ref": "U1",
+      "value": "OPA197x",
+      "symbol": "Amplifier_Operational:OPA197xD",
+      "footprint": "SOIC-8",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        85
+      ],
+      "purpose": "Lossy integrator / summing stage; output is the band-pass output BP. Pins: 2=-IN 3=+IN 6=OUT 7=V+ 4=V-."
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        125,
+        85
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Integrator input resistor BP -> N2."
+    },
+    {
+      "ref": "C2",
+      "value": "10nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        140,
+        70
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Integrating cap LP -> N2."
+    },
+    {
+      "ref": "U2",
+      "value": "OPA197x",
+      "symbol": "Amplifier_Operational:OPA197xD",
+      "footprint": "SOIC-8",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        140,
+        85
+      ],
+      "purpose": "Integrator; output is the low-pass output LP. Pins: 2=-IN 3=+IN 6=OUT 7=V+ 4=V-."
+    },
+    {
+      "ref": "R3",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        160,
+        85
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Inverter input resistor LP -> N3."
+    },
+    {
+      "ref": "R4",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        175,
+        70
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Inverter feedback resistor NLP -> N3 (unity gain)."
+    },
+    {
+      "ref": "U3",
+      "value": "OPA197x",
+      "symbol": "Amplifier_Operational:OPA197xD",
+      "footprint": "SOIC-8",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        175,
+        85
+      ],
+      "purpose": "Unity-gain inverter; output NLP = -LP closes the loop. Pins: 2=-IN 3=+IN 6=OUT 7=V+ 4=V-."
+    },
+    {
+      "ref": "R5",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        130,
+        105
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Loop-closing resistor NLP -> N1 (drawn as the long return path under the chain)."
+    },
+    {
+      "ref": "Cvp",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        200,
+        80
+      ],
+      "role": "decoupling",
+      "purpose": "+12V bypass for U1/U2/U3 (pin 7)."
+    },
+    {
+      "ref": "Cvn",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        200,
+        92
+      ],
+      "role": "decoupling",
+      "purpose": "-12V bypass for U1/U2/U3 (pin 4)."
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN",
+      "nodes": [
+        [
+          "Rin",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "N1",
+      "nodes": [
+        [
+          "Rin",
+          "2"
+        ],
+        [
+          "Rq",
+          "1"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "R5",
+          "1"
+        ],
+        [
+          "U1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "BP",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "Rq",
+          "2"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "N2",
+      "nodes": [
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "U2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "LP",
+      "nodes": [
+        [
+          "U2",
+          "6"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "R3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "N3",
+      "nodes": [
+        [
+          "R3",
+          "2"
+        ],
+        [
+          "R4",
+          "1"
+        ],
+        [
+          "U3",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "NLP",
+      "nodes": [
+        [
+          "U3",
+          "6"
+        ],
+        [
+          "R4",
+          "2"
+        ],
+        [
+          "R5",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "U2",
+          "3"
+        ],
+        [
+          "U3",
+          "3"
+        ],
+        [
+          "Cvp",
+          "2"
+        ],
+        [
+          "Cvn",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "+12V",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "U2",
+          "7"
+        ],
+        [
+          "U3",
+          "7"
+        ],
+        [
+          "Cvp",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "-12V",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "U2",
+          "4"
+        ],
+        [
+          "U3",
+          "4"
+        ],
+        [
+          "Cvn",
+          "1"
+        ]
+      ]
+    }
+  ]
+}

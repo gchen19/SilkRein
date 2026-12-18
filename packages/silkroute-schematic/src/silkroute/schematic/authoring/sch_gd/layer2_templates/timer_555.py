@@ -78,15 +78,26 @@ everywhere the anchor pin is crowded):
   timing cap under Rb with its TIMING pad coincident with Rb's — one
   column, same corridor machinery.
 
-No TIMING wires are drawn (U1's THRES/TRIG pins are not ours; wiring
-only the wiper→cap leg while Layer-1 labels the net double-draws).
-``handled_nets`` claims the DISCH net and the diode-bottom chain nets
-ONLY when every pin of that net is inside the posed set — checked per
-net, not assumed.
+The astable ladder also draws the TIMING leg (#197): THRES and TRIG tied
+by a short spine one stub out from their pin tips, and one wire from the
+spine to the Rb/cap junction — the textbook drawing. Before it, TIMING was left to
+Layer 1, which label-routed it: stacked ``TIMING`` labels on THRES/TRIG,
+one drawn across Rb's body, so the ladder read as if the motif had not
+fired. The leg is drawn ONLY when the pose owns the whole TIMING net (every
+pin is Rb, the cap, or the anchor's THRES/TRIG) and the leg crosses no
+foreign pin, stub or body and touches no other anchor pin; otherwise
+TIMING stays Layer 1's, labels and all (never half-drawn: wiring one leg
+while Layer 1 labels the net double-draws). The PWM diamond (not posed)
+still leaves TIMING to Layer 1.
+
+``handled_nets`` claims the DISCH net, the diode-bottom chain nets and the
+astable TIMING net ONLY when every pin of that net is inside the posed set
+— checked per net, not assumed.
 """
 from __future__ import annotations
 
 import dataclasses
+import itertools
 from typing import Optional
 
 from ..ir import LocalLayout, PinRef, WireSeg
@@ -111,6 +122,8 @@ _MAX_CHAIN_PARTS = 6
 _GRID_MM = 1.27
 # One ladder row — the R/D/pot symbols' pin-to-pin span (pads at ±3.81).
 _ROW_MM = 7.62
+# The THRES/TRIG stub onto the TIMING spine (#197): one 2.54 mm grid step.
+_STUB_MM = 2.54
 
 # Which recognized forms the pose actually DRAWS. The astable ladder is
 # measured-positive; the PWM diamond is measured-NEGATIVE on its carrier and
@@ -122,6 +135,21 @@ _POSED_FORMS = ("astable",)
 
 def _snap(v: float) -> float:
     return round(v / _GRID_MM) * _GRID_MM
+
+
+def _on_segment(p, a, b, tol: float = 1e-3) -> bool:
+    """True if point ``p`` lies on the axis-aligned segment ``a``-``b``."""
+    return (min(a[0], b[0]) - tol <= p[0] <= max(a[0], b[0]) + tol
+            and min(a[1], b[1]) - tol <= p[1] <= max(a[1], b[1]) + tol)
+
+
+def _crosses_box(a, b, bb) -> bool:
+    """True if the axis-aligned segment ``a``-``b`` enters the INTERIOR of
+    ``bb`` (x0, y0, x1, y1); touching its edge (a pad on the body line) is
+    not a crossing."""
+    x0, y0, x1, y1 = bb
+    return (max(a[0], b[0]) > x0 and min(a[0], b[0]) < x1
+            and max(a[1], b[1]) > y0 and min(a[1], b[1]) < y1)
 
 
 class Timer555Primitive:
@@ -387,6 +415,11 @@ class Timer555Primitive:
                 return LocalLayout()
         owned_nets = {dis_net} | {
             n for n in bots.values() if self._net_owned(ctx, n, own, anchor_pin)}
+        # TIMING (#197): ours only when its pins are the posed members plus
+        # the anchor's THRES/TRIG — the astable plan then wires that leg.
+        timing_owned = self._net_owned(
+            ctx, timing_net, own,
+            {(aref, str(m["thr_pad"])), (aref, str(m["tr_pad"]))})
 
         # --- occupancy-aware corridor choice (SR-419 via the shared search) ---
         # Bodies + foreign pin tips + stub rays; exempt our own members'
@@ -405,7 +438,8 @@ class Timer555Primitive:
             if form == "pwm":
                 plan = self._plan_pwm(cand, m, ctx, bots, owned_nets)
             else:
-                plan = self._plan_astable(cand, m, ctx, owned_nets)
+                plan = self._plan_astable(cand, m, ctx, owned_nets,
+                                          timing_owned, pool)
             if plan is None:
                 continue
             cost = pose_corridor.plan_cost(plan, pool, dis_net,
@@ -418,14 +452,16 @@ class Timer555Primitive:
             return LocalLayout()
 
         placed, wires = best["placed"], best["wires"]
+        if best.get("timing_leg"):
+            owned_nets = owned_nets | {timing_net}
         wires = [w for w in wires
                  if abs(w.a[0] - w.b[0]) > 1e-6 or abs(w.a[1] - w.b[1]) > 1e-6]
         return LocalLayout(
             placed_parts=placed,
             wires=wires,
-            # DISCH + the fully-posed chain nets ONLY. TIMING is U1's
-            # THRES/TRIG (Layer-1's), Ra's rail is the power router's, and
-            # the cap's ground side is the GND glyph router's.
+            # DISCH + the fully-posed chain nets, + TIMING when the astable
+            # leg was drawn (#197). Ra's rail is the power router's, and the
+            # cap's ground side is the GND glyph router's.
             handled_nets=frozenset(owned_nets),
         )
 
@@ -537,9 +573,11 @@ class Timer555Primitive:
             return None
         return {"placed": placed, "wires": wires, "boxes": boxes}
 
-    def _plan_astable(self, cand, m, ctx, owned_nets):
+    def _plan_astable(self, cand, m, ctx, owned_nets, timing_owned=False,
+                      pool=None):
         """The plain-Rb ladder: Ra above row A, Rb below it, the cap under
-        Rb with its TIMING pad coincident with Rb's bottom pad."""
+        Rb with its TIMING pad coincident with Rb's bottom pad — and, when
+        the pose owns TIMING, the THRES/TRIG leg to that junction (#197)."""
         (nx, ny) = cand["node"]
         ux, _uy = cand["tap_dir"]
         cxd, cyd = cand["col_dir"]
@@ -579,7 +617,71 @@ class Timer555Primitive:
             return None
         if not self._add_ra(placed, wires, boxes, ctx, m, col1, (nx, ny)):
             return None
-        return {"placed": placed, "wires": wires, "boxes": boxes}
+        leg = None
+        if timing_owned and pool is not None:
+            leg = self._timing_leg(ctx, m, bot_w, boxes, pool)
+        if leg:
+            wires.extend(leg)
+        return {"placed": placed, "wires": wires, "boxes": boxes,
+                "timing_leg": bool(leg)}
+
+    def _timing_leg(self, ctx, m, junction, boxes, pool):
+        """THRES + TRIG stubbed onto one spine just outside their pin tips,
+        then one wire to the Rb/cap ``junction`` (#197). None when the two
+        pins do not share a horizontal edge column, or the leg would touch
+        another anchor pin, cross a foreign pin/stub/body, or cross a posed
+        body — the caller then leaves TIMING to Layer 1 (labels, as before)."""
+        from ...sch.geometry import pin_outward_unit
+
+        aref, timing_net = m["anchor_ref"], m["timing_net"]
+        icpart = ctx.part_at.get(aref)
+        tips = [ctx.pin_world(aref, str(p)) for p in (m["thr_pad"], m["tr_pad"])]
+        if icpart is None or any(t is None for t in tips):
+            return None
+        try:
+            outs = [pin_outward_unit(icpart, str(p), ctx.catalog)
+                    for p in (m["thr_pad"], m["tr_pad"])]
+        except Exception:
+            return None
+        # Both pins horizontal, on the same edge, tips in one column.
+        if any(abs(o[0]) < abs(o[1]) for o in outs) \
+                or (outs[0][0] > 0) != (outs[1][0] > 0) \
+                or abs(tips[0][0] - tips[1][0]) > 1e-6:
+            return None
+        ux = 1.0 if outs[0][0] > 0 else -1.0
+        jx, jy = junction
+        # Each pin leaves along its own axis by one stub, onto a spine one
+        # grid step out (Layer 1's cleanup redraws a wire that leaves a pin
+        # sideways). The spine must sit strictly between the tips and the
+        # junction column: the run leaves the IC, never crosses it.
+        sx = _snap(tips[0][0] + ux * _STUB_MM)
+        if (jx - sx) * ux <= 1e-6:
+            return None
+        wires = [WireSeg(a=(t[0], t[1]), b=(sx, t[1]), net=timing_net)
+                 for t in tips]
+        ys = sorted({round(t[1], 4) for t in tips} | {round(jy, 4)})
+        wires += [WireSeg(a=(sx, a), b=(sx, b), net=timing_net)
+                  for a, b in itertools.pairwise(ys)]
+        wires.append(WireSeg(a=(sx, jy), b=(jx, jy), net=timing_net))
+        return wires if self._leg_clear(ctx, m, wires, boxes, pool) else None
+
+    @staticmethod
+    def _leg_clear(ctx, m, wires, boxes, pool) -> bool:
+        """The TIMING leg touches no other anchor pin and crosses no foreign
+        pin/stub/body (the pool) and no posed body. The DISCH tip is exempt
+        from the pool, so the anchor's pins are tested explicitly: a spine
+        through DISCH would short it to TIMING."""
+        aref, timing_net = m["anchor_ref"], m["timing_net"]
+        legal = {str(m["thr_pad"]), str(m["tr_pad"])}
+        for pad in ctx.catalog.pin_numbers(ctx.symbol_of(aref) or ""):
+            xy = None if str(pad) in legal else ctx.pin_world(aref, str(pad))
+            if xy is not None and any(
+                    _on_segment(xy, w.a, w.b) for w in wires):
+                return False
+        return not any(
+            pool.segment_count(w.a, w.b, net=timing_net)
+            or any(_crosses_box(w.a, w.b, bb) for bb in boxes)
+            for w in wires)
 
     # --- shared plan pieces -------------------------------------------------
 
@@ -632,13 +734,17 @@ class Timer555Primitive:
                 if any(r == ref for r, _ in n.nodes)]
 
     @staticmethod
-    def _net_owned(ctx, net_name: str, posed: set, anchor_pin) -> bool:
+    def _net_owned(ctx, net_name: str, posed: set, anchor_pins) -> bool:
         """True iff every pin of ``net_name`` is inside the pose (a posed
-        member, or the anchor DISCH pin the tap starts at)."""
+        member, or an anchor pin the pose draws to: the DISCH tap's start,
+        or THRES/TRIG for the TIMING leg). ``anchor_pins`` is one
+        ``(ref, pad)`` or a set of them."""
+        if isinstance(anchor_pins, tuple):
+            anchor_pins = {anchor_pins}
         for net in getattr(ctx.circuit, "nets", []) or []:
             if net.name != net_name:
                 continue
-            return all(r in posed or (r, str(p)) == anchor_pin
+            return all(r in posed or (r, str(p)) in anchor_pins
                        for r, p in net.nodes)
         return False
 

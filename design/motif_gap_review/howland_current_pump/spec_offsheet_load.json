@@ -1,0 +1,213 @@
+{
+  "_comment": "VARIANT of spec.json with the load OFF-SHEET (no J1): the +IN node is then exactly {R3, R4, U1.+IN}. opamp_difference mis-claims it (R4->OUT taken as the reference leg) and the emitted schematic opens net VOA; build_project refuses under default strict_net_merge. Basic (differential-input) Howland current pump: Iout = (VIN_P - VIN_N)/R into a grounded load when R2/R1 == R4/R3. It is the 4-resistor difference amplifier with ONE change: the +IN leg R4 returns to OUT instead of to GND/REF (positive feedback), and the load hangs from the +IN node. Nets: R1 VIN_N->N-, R2 N-->OUT; R3 VIN_P->IOUT(+IN), R4 OUT->IOUT; load J1 (2-pin, IOUT / GND). Textbook drawing: same skeleton as the difference amp (R1 into -IN from the left, R2 over the top to OUT, R3 into +IN from the left) but R4 drawn UNDER the op-amp from OUT back to the +IN node, and the load dropping from the +IN node to GND at the bottom; current-output arrow on the load. Mis-claim risk: opamp_difference (the +IN node is {R3,R4,+IN} plus load: if the load is off-sheet it is exactly the diff-amp's 2-member +IN node with R4's far end on OUT). References: TI AN-1515 'A Comprehensive Study of the Howland Current Pump' (SNOA474), TI SBOA437 (Howland current source design). Op-amps are OPA197xD (single unit, KiCad stock): 2=-IN, 3=+IN, 6=OUT, 7=V+, 4=V-; 1/5/8 are no_connect.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "R1",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        80
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Inverting-leg input resistor VIN_N -> N-."
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        120,
+        65
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Inverting-leg feedback OUT -> N- (over the top)."
+    },
+    {
+      "ref": "R3",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        92
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Non-inverting-leg input resistor VIN_P -> IOUT (+IN)."
+    },
+    {
+      "ref": "R4",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        120,
+        105
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Positive-feedback resistor OUT -> IOUT (+IN) -- THE Howland signature (a diff amp grounds this leg)."
+    },
+    {
+      "ref": "U1",
+      "value": "OPA197x",
+      "symbol": "Amplifier_Operational:OPA197xD",
+      "footprint": "SOIC-8",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        120,
+        85
+      ],
+      "purpose": "Howland pump op-amp. Pins: 2=-IN 3=+IN 6=OUT 7=V+ 4=V-."
+    },
+    {
+      "ref": "Cvp",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        80
+      ],
+      "role": "decoupling",
+      "purpose": "+12V bypass for U1 (pin 7)."
+    },
+    {
+      "ref": "Cvn",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        92
+      ],
+      "role": "decoupling",
+      "purpose": "-12V bypass for U1 (pin 4)."
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN_N",
+      "nodes": [
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VIN_P",
+      "nodes": [
+        [
+          "R3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "INV",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "R2",
+          "1"
+        ],
+        [
+          "U1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "VOA",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "R4",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "IOUT",
+      "nodes": [
+        [
+          "R3",
+          "2"
+        ],
+        [
+          "R4",
+          "1"
+        ],
+        [
+          "U1",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "Cvp",
+          "2"
+        ],
+        [
+          "Cvn",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "+12V",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "Cvp",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "-12V",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "Cvn",
+          "1"
+        ]
+      ]
+    }
+  ]
+}

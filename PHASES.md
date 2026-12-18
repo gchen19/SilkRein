@@ -116,8 +116,8 @@ populated side and a fabrication drawing as PDF (`fab_drawings.py`), also as
 `export` kinds `assembly_drawing` / `fab_drawing`.
 
 ## Phase 6 — Autorouter bridge (Freerouting) · DONE
-`AutorouterBackend` protocol + `FreeroutingJarBackend` (reuses KiCad's plugin
-jar; needs Java 21). DSN export → route → SES import → DRC delta via
+`AutorouterBackend` protocol + `FreeroutingJarBackend` (reused KiCad's plugin
+jar on Java 21 at the time; today the pinned 2.5.0 jar, SR-2117, needs Java 25). DSN export → route → SES import → DRC delta via
 `autoroute(...)`. Runs **headless + dialog-free** (load-bearing `freerouting.json`
 + `-host kicad-mcp` + `-mt 1`). Honest bar: monotonic progress on dense boards
 (Freerouting hits local minima; accept partial). `list_unrouted_nets`,
@@ -165,7 +165,7 @@ worker — blast radius is one file (LIMITATIONS.md).
     ⚠ one resistor behind a linear ramp, rising edge, no package — SR-2634.
     **Channel / eye simulation: NOT BUILT** — SR-2633.
 - **7c — full-wave SI / openEMS · LIVE (capability-ahead-of-demand).**
-  `openems/` sub-package (export→ports→mesh→run + 6-tool MCP sub-server): FDTD
+  `openems/` sub-package (export→ports→mesh→run + MCP sub-server: 6 tools at 7c, 18 today): FDTD
   recovers the 50 Ω microstrip Z0/εeff/S-params to <2% of the closed form;
   general N-port + auto port-placement + loss models + graded meshing + diff
   mixed-mode + single-pole Debye loss. ⚠ EXPENSIVE; no current design target

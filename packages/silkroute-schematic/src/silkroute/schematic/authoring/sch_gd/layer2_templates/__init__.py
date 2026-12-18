@@ -79,6 +79,12 @@ from . import lc_output_filter as _lc_output_filter  # noqa: F401  (motif-librar
 # tests/test_sch_gd_opamp_sallen_key.py); the historical order is kept for diff
 # hygiene only.
 from . import opamp_sallen_key as _opamp_sallen_key  # noqa: F401  (motif-library sprint)
+# opamp_mfb (#198): the multiple-feedback filter. Disjoint from opamp_inverting /
+# opamp_integrator / opamp_differentiator by their MFB guard (the series element's
+# far node feeding back to OUT a second time) and from opamp_sallen_key by OUT≢−IN.
+# Registered after the decoupler, whose claim on an MFB low-pass's shunt C it
+# retracts by re-posing that part.
+from . import opamp_mfb as _opamp_mfb  # (#198) registers on import
 from . import por_rc as _por_rc  # noqa: F401  (motif-library sprint)
 from . import boot_strap as _boot_strap  # noqa: F401  (SR-387 MCU family)
 from . import mcu_internal_regulator as _mcu_internal_regulator  # noqa: F401  (SR-393 MCU family)
