@@ -7,8 +7,10 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from silkroute.core import sexpr
 from silkroute.core.drc import stage_design_rules
-from silkroute.core.pad_rect import PadRect, file_pad_rect, trapezoid_bound
+from silkroute.core.pad_copper import file_pad_box
+from silkroute.core.pad_rect import parse_at
 from silkroute.route.autorouter.dsn_si import FixedWire
 
 from .hot_loop_drc import (
@@ -150,61 +152,42 @@ def generate_island_spines(
 
 def _ic_pad_geometry(pcb_path, ic_ref: str) -> list[dict]:
     """Per-pad geometry of ``ic_ref``'s footprint from the saved board: world
-    centre, world AABB half-extents, and net name, for every F.Cu SMD pad.
-    Parses the footprint block directly (an L-shaped pad is two ``(pad "1" …)``
-    entries with the same number — a dict keyed by number would drop one)."""
-    import re
+    centre, world AABB half-extents, and net name, for every F.Cu SMD pad with
+    a ``(net N "name")``. Every pad node is read (an L-shaped pad is two
+    ``(pad "1" …)`` entries with the same number — a dict keyed by number would
+    drop one).
 
-    txt = Path(pcb_path).read_text()
-    block = None
-    for m in re.finditer(r'\(footprint\s+"', txt):
-        nxt = txt.find('(footprint "', m.start() + 10)
-        b = txt[m.start(): nxt if nxt != -1 else len(txt)]
-        if f'(property "Reference" "{ic_ref}"' in b:
-            block = b
-            break
-    if block is None:
+    The box is :func:`silkroute.core.pad_copper.file_pad_box`: the pad's
+    rectangle on its copper — a drill ``(offset …)`` moves it (SR-3503), a
+    trapezoid is the rectangle that holds its wide side (SR-3531), and a
+    ``custom`` pad is the box round its anchor and every primitive (#311). The
+    stub geometry takes only a box, so a comb's notches are inside it; the DRC
+    probe in :func:`generate_pin_escape_stubs` is the check. This used to be a
+    regex over the pad's text, which matched a custom pad's few-µm anchor — or,
+    when its ``(primitives …)`` ran past the regex's reach, not the pad at all."""
+    doc = sexpr.load(pcb_path)
+    fp = next((f for f in sexpr.find_all(doc, "footprint")
+               if any(len(p) >= 3 and str(p[1]) == "Reference" and str(p[2]) == ic_ref
+                      for p in sexpr.find_all(f, "property"))), None)
+    if fp is None:
         return []
-    fm = re.search(r"\(at ([-\d.]+) ([-\d.]+)((?: [-\d.]+)?)\)", block)
-    fx, fy = float(fm.group(1)), float(fm.group(2))
-    frot = float(fm.group(3) or 0.0)
-    fr = math.radians(frot)
+    fp_at = parse_at(fp)
     out: list[dict] = []
-    for pm in re.finditer(
-            r'\(pad "([^"]*)" smd (\w+)\s*\(at ([-\d.]+) ([-\d.]+)((?: [-\d.]+)?)\)'
-            r"\s*\(size ([-\d.]+) ([-\d.]+)\)[\s\S]{0,400}?"
-            # SR-2085: the footprint's last pad is followed by its ``*.CrtYd``
-            # rectangle now, not by ``(model`` — a graphic ends a pad's tail too.
-            r'\(layers([^)]*)\)([\s\S]{0,200}?)(?=\(pad |\(model |\(fp_|\Z)', block):
-        num, px, py = pm.group(1), float(pm.group(3)), float(pm.group(4))
-        prot = float(pm.group(5) or 0.0)
-        sx, sy = float(pm.group(6)), float(pm.group(7))
-        if '"F.Cu"' not in pm.group(8):
+    for pad in fp:
+        if not (isinstance(pad, list) and sexpr.tag_of(pad) == "pad" and len(pad) > 3):
             continue
-        nm = re.search(r'\(net \d+ "([^"]*)"\)', pm.group(9))
-        net = nm.group(1) if nm else ""
-        if not net:
+        if sexpr._sym(pad[2]) != "smd":
             continue
-        # pcbnew world transform: R(-frot) in KiCad's y-down frame.
-        wx = fx + px * math.cos(fr) + py * math.sin(fr)
-        wy = fy - px * math.sin(fr) + py * math.cos(fr)
-        # world AABB half-extents: the file's pad angle is absolute, the
-        # footprint's rotation is already in it (SR-3442)
-        # SR-3503: an SMD pad's ``(drill (offset dx dy))`` moves its copper off
-        # the pad's position, in the pad's frame — the box, and the point a
-        # stub starts from, are the copper's
-        om = re.search(r"\(drill[^()]*\(offset ([-\d.]+) ([-\d.]+)\)", pm.group(0))
-        if om:
-            rect = file_pad_rect((wx, wy, 0.0), (0.0, 0.0, prot), (sx, sy),
-                                 (float(om.group(1)), float(om.group(2))))
-            wx, wy = rect.cx, rect.cy
-        # SR-3531: a trapezoid's box is the rectangle that holds its wide side
-        dm = (re.search(r"\(rect_delta ([-\d.]+) ([-\d.]+)\)", pm.group(0))
-              if pm.group(2) == "trapezoid" else None)
-        if dm:
-            sx, sy = trapezoid_bound((sx, sy), (float(dm.group(1)), float(dm.group(2))))
-        hx, hy = PadRect(wx, wy, sx, sy, prot).aabb_half()
-        out.append({"num": num, "w": (wx, wy), "half": (hx, hy), "net": net})
+        layers = sexpr.first(pad, "layers")
+        if layers is None or "F.Cu" not in [str(x) for x in layers[1:]]:
+            continue
+        net = sexpr.first(pad, "net")
+        # the numbered dialect only, as the regex this replaces read it
+        if net is None or len(net) < 3 or not isinstance(net[1], int) or not str(net[2]):
+            continue
+        box = file_pad_box(fp_at, pad)
+        out.append({"num": str(pad[1]), "w": (box.cx, box.cy), "half": box.aabb_half(),
+                    "net": str(net[2])})
     return out
 
 

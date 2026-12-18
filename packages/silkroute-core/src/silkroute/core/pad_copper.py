@@ -76,7 +76,8 @@ from .pad_rect import (
 )
 
 __all__ = ["PadCopper", "copper_box", "file_pad_box", "file_pad_copper",
-           "is_custom_pad", "iter_file_pad_copper", "shape_distance"]
+           "is_custom_pad", "iter_file_pad_copper", "pad_node_copper", "pad_text_copper",
+           "shape_distance"]
 
 
 def _segment_distance(x: float, y: float, a, b) -> float:
@@ -194,6 +195,55 @@ def file_pad_copper(fp_at: tuple[float, float, float], pad: list, rect: PadRect)
     return PadCopper(rect, shape, tuple(shapes),
                      str(sexpr._sym(anchor) or anchor) == "circle",
                      tuple(sorted(unread.items())))
+
+
+def pad_node_copper(fp_at: tuple[float, float, float], pad: list,
+                    pad_at: tuple[float, float, float] | None = None) -> PadCopper:
+    """The copper of one pad node from its footprint's ``(at fx fy F)`` alone:
+    :func:`file_pad_copper` with the rectangle read here (drill offset
+    applied). ``pad_at`` replaces the pad's own ``(at x y A)``, as in
+    :func:`file_pad_box`. A pad with no ``(size …)`` is a zero-size one."""
+    at = parse_at(pad) if pad_at is None else pad_at
+    size = sexpr.first(pad, "size")
+    w, h = ((float(size[1]), float(size[2]))
+            if size is not None and len(size) >= 3 else (0.0, 0.0))
+    if pad_at is not None and sexpr.first(pad, "at") is not None:
+        pad = _with_at(pad, at)
+    return file_pad_copper(fp_at, pad, file_pad_rect(fp_at, at, (w, h), pad_shape_offset(pad)))
+
+
+def _balanced_end(text: str, start: int) -> int:
+    """Index just past the S-expression that opens at ``text[start]``."""
+    depth, quoted, k = 0, False, start
+    while k < len(text):
+        ch = text[k]
+        if quoted:
+            if ch == "\\":
+                k += 1
+            elif ch == '"':
+                quoted = False
+        elif ch == '"':
+            quoted = True
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return k + 1
+        k += 1
+    return len(text)
+
+
+def pad_text_copper(text: str, start: int,
+                    fp_at: tuple[float, float, float]) -> PadCopper:
+    """:func:`pad_node_copper` for a reader that matches a board's TEXT (#311):
+    the ``(pad …)`` that opens at ``text[start]`` is parsed whole — its
+    ``(primitives …)`` included, which a regex over the pad's first few hundred
+    characters does not reach."""
+    node = sexpr.loads(text[start:_balanced_end(text, start)])
+    if node and isinstance(node[0], list):
+        node = node[0]
+    return pad_node_copper(fp_at, node)
 
 
 def iter_file_pad_copper(doc) -> Iterator[tuple[list, list, PadCopper]]:
