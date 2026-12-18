@@ -29,9 +29,9 @@ every step about structured verification deltas instead of raw file diffs.
 
 ### See it work
 
-Six toy problems, each recorded live against the MCP server over stdio. Every
+Seven toy problems, each recorded live against the MCP server over stdio. Every
 tool call, argument and number on screen is what `kicad_mcp` returned on
-KiCad 10.0.9 (10.0.0 for the two openEMS demos); playback is sped up. Each links to its MP4, and the call-by-call
+KiCad 10.0.9 (10.0.0 for the two openEMS solver demos; the chip-antenna demo makes no KiCad call); playback is sped up. Each links to its MP4, and the call-by-call
 transcripts and recording scripts are in [`docs/demos/`](docs/demos/).
 
 **A 9 V LED blinker, from one prompt to a fab package.** A 555 astable is sized
@@ -122,6 +122,23 @@ and wins back 7.6 dB at 10 GHz. The model is bare copper, with no solder mask.
   <a href="docs/demos/return_path/return_path.mp4"><img src="docs/demos/return_path/return_path.gif" alt="An agent driving kicad_mcp: a trace is solved over a solid ground, a slotted ground, and the slot under a stitched top pour; 4 mm via pitch leaves two notches above 8 GHz, and 2.5 mm removes them" width="800"></a>
 </p>
 
+**A chip antenna, held to its vendor's rules.** `find_antennas` lists the
+catalog's verified 2.4 GHz chips, each with the vendor's copper-free keepout and
+the test board its numbers were measured on. The agent takes the Johanson
+2450AT18A and has `openems_emit_chip_antenna_board` lay it out on a 46 × 20 mm
+board, drawing the part's own catalog matching values (1.0 pF, 2.7 nH, 3.9 nH).
+To save space it trims the keepout to 2 × 3.5 mm, and `openems_chip_antenna_check`
+**refuses** the board in under a second: the keepout is 2 × 3 mm short of the
+vendor's 4 × 6.5 mm, and 28 % of the chip's footprint sits outside it. With the
+catalog keepout all 7 rules pass. This is the rules stage only: there is no field
+solve, because the solve stage's model of the chip does not meet the return-loss
+bar yet. ([MP4](docs/demos/chip_antenna/chip_antenna.mp4) ·
+[transcript](docs/demos/chip_antenna/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/chip_antenna/chip_antenna.mp4"><img src="docs/demos/chip_antenna/chip_antenna.gif" alt="An agent driving kicad_mcp: a catalog chip antenna is laid out with a trimmed keepout and refused by the vendor-rule check, then laid out with the catalog keepout and passed" width="800"></a>
+</p>
+
 ---
 
 ## Why this exists
@@ -175,7 +192,7 @@ it ships with the result instead of being summarized away.
 | **Reliability, optional** (SR-2592): MIL-HDBK-217F Notice 2 parts-count failure rate / MTBF with every unrated part named, and an FMEA worksheet skeleton (local effect from the netlist; severity / occurrence / detection left blank). Opt-in, never a gate | `estimate_reliability`, `fmea_skeleton` |
 | **Simulate** (SPICE) | `spice_simulate`, `spice_sweep_parameter`, `spice_monte_carlo`, `spice_worst_case`, `spice_backend_diagnostics` |
 | **Analyze** PDN / SI / thermal | `analyze_pdn_tool`, `analyze_all_power_rails_tool`, `analyze_ac_pdn_tool`, `analyze_impedance_tool`, `analyze_length_match_tool`, `analyze_reflection_tool`, `analyze_ibis_link_tool`, `analyze_ibis_eye_tool`, `describe_ibis_model`, `analyze_reference_plane_continuity_tool`, `analyze_reference_plane_crossings_tool`, `check_ampacity_tool`, `check_via_ampacity_tool`, `segment_currents_tool`, `analyze_thermal_tool`, `extract_chip_thermal_data_tool`, `rank_thermal_via_arrays_tool`, `derive_layout_rules_tool`, `apply_layout_rules_tool` |
-| **RF / EM** (openEMS FDTD, antennas) | `openems_simulate`, `openems_simulate_net`, `openems_simulate_microstrip`, `openems_simulate_diff_pair`, `openems_rf_net_sparams`, `openems_measure_crosstalk`, `openems_fit_crosstalk_model`, `openems_emit_coupled_pair`, `openems_emit_coupled_stripline`, `openems_plan_region_mesh`, `openems_export_summary`, `openems_check_connectivity`, `openems_synthesize_ifa`, `openems_chip_antenna_check`, `openems_antenna_gate`, `openems_antenna_setup_check`, `openems_antenna_selftest`, `openems_status`, `check_rf_structure_layout_tool`, `generate_rf_fence`, `generate_antenna_keepout` |
+| **RF / EM** (openEMS FDTD, antennas) | `openems_simulate`, `openems_simulate_net`, `openems_simulate_microstrip`, `openems_simulate_diff_pair`, `openems_rf_net_sparams`, `openems_measure_crosstalk`, `openems_fit_crosstalk_model`, `openems_emit_coupled_pair`, `openems_emit_coupled_stripline`, `openems_plan_region_mesh`, `openems_export_summary`, `openems_check_connectivity`, `openems_synthesize_ifa`, `openems_chip_antenna_check`, `openems_antenna_gate`, `openems_emit_chip_antenna_board`, `openems_antenna_setup_check`, `openems_antenna_selftest`, `openems_status`, `check_rf_structure_layout_tool`, `generate_rf_fence`, `generate_antenna_keepout` |
 | **Source** parts — search, triage, live stock/price/lifecycle | `find_parts` (DigiKey), `find_parts_all`, `find_parts_mouser`/`price_bom_mouser`, `resolve_supply` (DigiKey+Mouser+LCSC+JLC), `triage_parts`, `find_wireless_module`, `find_antennas`, `suggest_dev_kit`, `resolve_circuit_mpns`, `resolve_circuit_footprints`, `download_jlc_parts_snapshot`, `fetch_datasheet` |
 | **Generate** parts (footprints/symbols/connectors/3D) | `generate_part`, `generate_part_from_mouser`, `generate_connector`, `generate_footprint_soic/_qfn/_bga/_dip/_twopad`, `extract_datasheet_layout`, `fetch_footprint`, `attach_3d_model`, `find_3d_model` |
 | **Mechanical** (enclosure fit, board outline, 3D) | `check_enclosure_fit`, `enclosure_to_board_outline`, `enclosure_to_solid_spec`, `export_pcb_3d`, `component_heights`, `check_mount_agreement` |

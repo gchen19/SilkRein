@@ -16,6 +16,7 @@ transcript, reading every number from it.
 | [`pdn_dc/`](pdn_dc/) | IR drop on a 5 V LED-strip splitter: 2 layers miss the budget, a +5V plane passes, and the via check finds the input via over its rating | `build_project` ×2, `autoroute` ×2, `render_pcb` ×2, `analyze_pdn_tool` ×2, `check_via_ampacity_tool` |
 | [`antenna/`](antenna/) | A 2.4 GHz inverted-F: the solver setup is checked, the antenna is tuned with losses and solder mask in the model, and the gate solves the emitted board file again for the verdict | `openems_status`, `openems_antenna_setup_check`, `openems_synthesize_ifa`, `render_pcb`, `openems_antenna_gate` |
 | [`return_path/`](return_path/) | One trace over a solid ground, a slotted ground, and the slot under a stitched top pour: 4 mm via pitch leaves notches above 8 GHz, 2.5 mm removes them | `build_project` ×4, `autoroute` ×4, `render_pcb` ×4, `openems_simulate_net` ×4 |
+| [`chip_antenna/`](chip_antenna/) | A catalog chip antenna (Johanson 2450AT18A): laid out with a trimmed keepout and refused by the vendor-rule check, then laid out with the catalog keepout and passed. Rules only, no field solve | `find_antennas`, `openems_emit_chip_antenna_board` ×2, `openems_chip_antenna_check` ×2 |
 
 The agent's side of each session (what it adds to the template, how it reacts
 to a refusal or a failed mask) is fixed in the script, so a re-recording
@@ -43,6 +44,7 @@ kicad_mcp/.venv/bin/python docs/demos/record_pdn_ac.py    # ~1 min, no router
 kicad_mcp/.venv/bin/python docs/demos/record_pdn_dc.py    # ~1 min, Freerouting included
 kicad_mcp/.venv/bin/python docs/demos/record_antenna.py      # ~19 min, two openEMS calls
 kicad_mcp/.venv/bin/python docs/demos/record_return_path.py  # ~87 min, four openEMS calls (two of 30+)
+kicad_mcp/.venv/bin/python docs/demos/record_chip_antenna.py  # ~10 s, no KiCad or solver
 kicad_mcp/.venv/bin/python docs/demos/render_demo.py all  # <demo>.gif, .mp4, -poster.png
 ```
 
