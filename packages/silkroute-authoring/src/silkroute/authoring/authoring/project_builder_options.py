@@ -138,17 +138,19 @@ class _BuildOptions:
     default pour, ``opt_out``. A spec with no ground net, or with isolation domains,
     is left alone and says so; of several ground nets only the one with the most
     pads is poured and the rest are named in a warning
-    (:mod:`.ground_pour_default`). A default pour connects pads with SOLID
-    copper (``ground_pour.pad_connection``): the layer it shares with the router
-    is cut into fragments, and a routed pad whose spokes only reach fragments
+    (:mod:`.ground_pour_default`). A 2-layer board's ground pour — default or
+    asked for (#324) — connects pads with SOLID copper
+    (``ground_pour.pad_connection``): the layer it shares with the router is
+    cut into fragments, and a routed pad whose spokes only reach fragments
     touching nothing else is KiCad's ``starved_thermal``.
 
     ``pour_clearance_mm`` / ``pour_thermal`` / ``pour_style`` (SR-495) are the
     remaining :func:`~kicad_mcp.authoring.pcb_writer.build_pcb` pour knobs, now
     reachable from the one-call path (they default to ``build_pcb``'s own
     defaults, so an existing spec stays byte-identical). ``pour_thermal`` is
-    ``None`` by default: thermal spokes on a pour that was asked for, solid on
-    the #163 default pour; ``True`` / ``False`` say it for both. ``False``
+    ``None`` by default: solid on a 2-layer board's ground pour (the #163
+    default pour and, since #324, one that was asked for), thermal spokes on a
+    board with more layers; ``True`` / ``False`` say it for both. ``False``
     connects pads to the zone with SOLID copper instead of thermal spokes —
     which is what a board whose ground pads are 0402/0603 needs: KiCad wants a
     minimum of 2 thermal spokes and a chip land cannot fit them, so the thermal

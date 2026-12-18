@@ -886,7 +886,7 @@ def build_project(
       with its ``pour_hatch_*`` companions.
       **Set ``pour_thermal=False`` when the ground net lands on chip passives.**
       Thermal relief needs ≥2 spokes and a 0402/0603 land cannot fit them, so
-      spokes (the default when a pour is asked for) are a ``starved_thermal`` there;
+      spokes (the default above 2 layers) are a ``starved_thermal`` there;
       solid connection also gives the lower-impedance return you want on a
       ground plane. Thermal spokes are for hand-rework and large thermal pads.
     * ``generate_stitching=True`` — a grid of GND stitching vias at

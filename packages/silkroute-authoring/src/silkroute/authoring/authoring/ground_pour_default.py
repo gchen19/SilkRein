@@ -32,16 +32,19 @@ narrows it:
 
 A board with no ground net is left alone and says so. Nothing here raises.
 
-How pads join it. ``pour_thermal`` unset, a pour that was ASKED for keeps
-thermal spokes (unchanged), and the default pour connects pads with solid
-copper. B.Cu of a 2-layer board is also a routing layer, so the router's tracks
-cut the fill into fragments. A through-hole ground pad that a track reaches,
-and whose spokes only land on fragments that touch nothing but that pad, is a
-``starved_thermal`` error to KiCad although the pad is connected; the
-cooperative finish then takes its own closing track out again as the cause and
-leaves the pad open (afe4ch: 0 unconnected / 0 errors without the pour, 1 / 1
-with it on spokes, 0 / 0 with it solid). A solid connection has no spoke to
-starve. ``pour_thermal=True`` keeps the spokes on a default pour.
+How pads join it. ``pour_thermal`` unset, a ground pour on a 2-layer board
+connects pads with solid copper, whether it is the default pour or one that
+was asked for (#324; #163 had made only the default pour solid). B.Cu of a
+2-layer board is also a routing layer, so the router's tracks cut the fill and
+fence pads in. KiCad's ``starved_thermal`` check counts only the spokes that
+land on fill connected to something else, and it never looks at tracks: a
+through-hole ground pad left with one usable spoke is an error even when a
+track also reaches it (afe4ch routed: 0 unconnected / 1 error on spokes — J2
+pad 2, "min spoke count 2; actual 1", with a 0.4 mm ground track on the pad —
+and 0 / 0 on the same copper refilled solid). A solid connection has no spoke
+to starve. ``pour_thermal=True`` keeps the spokes on either pour. A board with
+more than two layers keeps spokes: its ground pour is an inner plane the
+router does not route across.
 """
 from __future__ import annotations
 
@@ -132,14 +135,15 @@ def resolve(opts, circuit, iso_topology=None):
 
     A multi-ground default keeps ``generate_pours`` False — the generic pour
     takes every ground net — and is realised by :func:`with_default_pour_spec`.
-    ``opts.pour_thermal`` is a plain bool from here on too: unset, a default
-    pour is solid and every other pour keeps its spokes (module docstring).
+    ``opts.pour_thermal`` is a plain bool from here on too: unset, a ground
+    pour on a 2-layer board is solid — default or asked for — and every other
+    pour keeps its spokes (module docstring).
     """
     decision = decide(opts.generate_pours, circuit, iso_topology)
     generic = decision.pour and decision.net is None
     thermal = opts.pour_thermal
     if thermal is None:
-        thermal = not (decision.source == "default" and decision.pour)
+        thermal = not (decision.pour and _board_layers(circuit) == 2)
     return replace(opts, generate_pours=generic, pour_thermal=bool(thermal)), decision
 
 
