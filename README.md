@@ -27,6 +27,101 @@ every step about structured verification deltas instead of raw file diffs.
 > working agreement. Open work is tracked as labelled GitHub issues (see
 > [Contributing](#contributing)).
 
+### See it work
+
+Six toy problems, each recorded live against the MCP server over stdio. Every
+tool call, argument and number on screen is what `kicad_mcp` returned on
+KiCad 10.0.9 (10.0.0 for the two openEMS demos); playback is sped up. Each links to its MP4, and the call-by-call
+transcripts and recording scripts are in [`docs/demos/`](docs/demos/).
+
+**A 9 V LED blinker, from one prompt to a fab package.** A 555 astable is sized
+from a template (1.92 Hz), the agent adds an LED and a battery header, and the
+first `build_project` **refuses**: the template's coordinates would leave 24 pads
+off the 40 × 30 mm board, which DRC alone would not catch. Rebuilt with the
+board placer: ERC 0, DRC 0, the drawn netlist matches the spec pin for pin;
+Freerouting takes it from 17 unconnected to 0, and `export_fab_package` ships
+gerbers, drill, BOM, P&P and STEP with KiCad's DRC re-run first.
+([MP4](docs/demos/blinker/blinker.mp4) ·
+[transcript](docs/demos/blinker/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/blinker/blinker.mp4"><img src="docs/demos/blinker/blinker.gif" alt="An agent driving kicad_mcp: a 555 LED blinker is sized, refused for parts off the board, placed, checked, autorouted to zero unconnected and exported as a fab package" width="800"></a>
+</p>
+
+**A filter held to its Bode mask.** The spec: at most 3 dB down at 1 kHz, at
+least 40 dB down at 5 kHz, ±5 V rails. The agent's 2nd-order Sallen-Key is
+built, and ngspice runs on the *built schematic*: −28.2 dB at 5 kHz, a fail.
+`decide_architecture` derives order 3, and `synthesize_design` sizes, builds,
+ERC-checks and simulates it in one call: corner 993 Hz, −42.2 dB at 5 kHz, mask
+passed. ([MP4](docs/demos/filter/filter.mp4) ·
+[transcript](docs/demos/filter/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/filter/filter.mp4"><img src="docs/demos/filter/filter.gif" alt="An agent driving kicad_mcp: a 2nd-order filter fails its Bode mask in ngspice, the architect derives order 3, and the rebuilt filter passes" width="800"></a>
+</p>
+
+**Decoupling a rail to a target impedance.** An ESP32-C3 pulls 0.5 A bursts
+when its radio transmits; 50 mV of ripple makes Z_target 100 mΩ up to 100 MHz.
+`analyze_ac_pdn_tool` finds the bypass caps on the built board and sweeps
+|Z(f)|. The LDO's 10 µF alone reaches 419 mΩ at 100 MHz. The textbook
+100 nF + 10 nF fixes the high end but rings: an anti-resonance at 11.5 MHz,
+107 mΩ. Adding 1 µF caps between them passes with a 37 mΩ peak. The model is
+lumped: it does not see that the placer left the caps 8–12 mm from the module
+([#242](https://github.com/gchen19/SilkRoute-public/issues/242)).
+([MP4](docs/demos/pdn_ac/pdn_ac.mp4) ·
+[transcript](docs/demos/pdn_ac/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/pdn_ac/pdn_ac.mp4"><img src="docs/demos/pdn_ac/pdn_ac.gif" alt="An agent driving kicad_mcp: an ESP32-C3 rail's impedance is swept three times; a lone bulk cap and a 100 nF/10 nF mix exceed the target, a 1 µF/100 nF mix passes" width="800"></a>
+</p>
+
+**IR drop on a 5 V LED-strip splitter.** Three outputs draw 1 A each, and every
+one must stay within 100 mV of the input. Routed on 2 layers with 0.5 mm power
+tracks, `analyze_pdn_tool` solves all three loads at once: the far outputs drop
+118 mV and 108 mV, and 62 mV of the worst comes from the other outputs' current
+on shared copper. Rebuilt on 4 layers with a +5V plane, the worst is 15 mV. Then
+`check_via_ampacity_tool` finds that the input reaches the plane through one
+0.4 mm via carrying all 3 A, rising +87 °C. The fix moved the bottleneck, and
+no tool adds current-sized vias yet
+([#259](https://github.com/gchen19/SilkRoute-public/issues/259)).
+([MP4](docs/demos/pdn_dc/pdn_dc.mp4) ·
+[transcript](docs/demos/pdn_dc/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/pdn_dc/pdn_dc.mp4"><img src="docs/demos/pdn_dc/pdn_dc.gif" alt="An agent driving kicad_mcp: a routed 2-layer 5 V splitter misses its IR-drop budget, a 4-layer rebuild with a power plane passes, and a via check finds the input via over its current rating" width="800"></a>
+</p>
+
+**A 2.4 GHz antenna, judged on the board file.** `openems_synthesize_ifa` tunes
+an inverted-F on a 40 × 30 mm ground, with FR4 loss, copper loss and JLCPCB's
+solder mask in the model. The first arm resonates 13 % high; the tuner lengthens
+it by 3.2 mm. `openems_antenna_gate` then reads the emitted `.kicad_pcb` and
+solves it again from scratch: resonance at 2.440 GHz, and |S11| at or below
+−21.6 dB across 2.400 to 2.4835 GHz against a −10 dB limit. The tuner and the
+gate are different models and can disagree on resonance (see "openEMS antenna
+tuner vs gate" in [`LIMITATIONS.md`](LIMITATIONS.md)); here they agree, and the
+gate's number is the verdict. Both simulate free space, with no enclosure or
+hand nearby. ([MP4](docs/demos/antenna/antenna.mp4) ·
+[transcript](docs/demos/antenna/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/antenna/antenna.mp4"><img src="docs/demos/antenna/antenna.gif" alt="An agent driving kicad_mcp: an inverted-F antenna is tuned with openEMS, rendered, and passes a gate that solves the emitted board file again" width="800"></a>
+</p>
+
+**What a slot in the ground plane costs, and the fix.** One 0.6 mm trace on
+0.33 mm FR4 is built, routed and solved to 10 GHz on four boards with
+`openems_simulate_net`. Cutting a 1 × 10 mm slot in the ground under it costs
+11.0 dB at 10 GHz, and KiCad's DRC stays clean. A top ground pour stitched to
+the bottom one every 4 mm looks like the fix at 10 GHz, but the sweep shows
+notches at 8.4 and 9.8 GHz that fall below the bare slot. Stitching every
+2.5 mm removes them: the board stays within 3 dB of the solid plane to 9.9 GHz
+and wins back 7.6 dB at 10 GHz. The model is bare copper, with no solder mask.
+([MP4](docs/demos/return_path/return_path.mp4) ·
+[transcript](docs/demos/return_path/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/return_path/return_path.mp4"><img src="docs/demos/return_path/return_path.gif" alt="An agent driving kicad_mcp: a trace is solved over a solid ground, a slotted ground, and the slot under a stitched top pour; 4 mm via pitch leaves two notches above 8 GHz, and 2.5 mm removes them" width="800"></a>
+</p>
+
 ---
 
 ## Why this exists
