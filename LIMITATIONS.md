@@ -1995,15 +1995,26 @@ We adopted the direct-emit path. Much cleaner surface.
   the bound, or `placement.decoupler_reseat.blocked` names what is in the way;
   nothing else is moved to make room, and a cap is never seated inside the
   escape ring the pin-order seating kept round its hub, so a ringed hub's caps
-  stay far and are reported blocked by the ring, #221). The re-seat does
+  stay far and are reported blocked by the ring, #221; nor in the lane in
+  front of another pin, 1.5 mm outward from a perimeter pad of a part with
+  three or more pads, so a cap at a fine-pitch row often has no pose and is
+  reported blocked by `<ref>'s pin escape`). The re-seat does
   not run on the `placement="global"` arm. They are not defaults: on a spec with no
   `sheet` / `subsystem` the inferred groups make a larger board (one rectangle
   per group, `inter_cluster_gap_mm` apart), connectors are put on their edges
   without regard to the group they serve, a second part on an already-served
   pin stays in the pack, and no routed comparison has been run for the
-  grouping. The re-seat tried as a default failed the routed layout guard on
-  two of four boards (#162): the nearest legal pose is chosen with no regard
-  for the neighbouring pins' escape.
+  grouping. The re-seat is not one because it has not passed the routed layout
+  guard (#162). Taking the nearest legal pose with no regard for the
+  neighbouring pins' escape failed on two of four boards (rp2040_min 3 -> 17
+  unconnected, daq_node 10 -> 14). With the lanes daq_node reads 10 -> 4 and
+  afe4ch loses its one DRC error, but rp2040_min reads 3 -> 9 and rs485_node
+  trades its open pour pad for a starved thermal (the #324 defect). That guard
+  cannot resolve a placement change on rp2040_min: the base board with one
+  resistor at the far end nudged 0.5 mm reads 7, twice. The re-seat helps
+  least where the caps are densest: of 54 far caps on the five measured
+  boards 27 are re-seated, and 14 of the 27 left are at the two 0.4 mm
+  QFN-56s, whose pad rows leave no pose clear of a lane.
 - **Spec `annotations` use a PAGE-ABSOLUTE `at_mm`, on BOTH engines (SR-685).**
   A free-text callout is emitted at the sheet coordinate the spec names — it
   does not follow "the circuit", because neither placer honours the spec's part
