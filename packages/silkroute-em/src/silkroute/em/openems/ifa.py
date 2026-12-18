@@ -115,6 +115,7 @@ __all__ = [
 # what it uses at import, so a monkeypatch must target the module whose code
 # makes the call (e.g. ``ifa_tune._arm_loop``).
 # ruff: noqa: F401
+from .ifa_fit import _min_buildable_arm_mm
 from .ifa_geometry import (
     _ARM_EXPONENT_BOUNDS,
     _ARM_LAW_BREAK_RATIO,
@@ -167,7 +168,6 @@ from .ifa_tune import (
     _arm_loop,
     _arm_step,
     _folded_start_mm,
-    _min_buildable_arm_mm,
     _polish_on_verdict_mesh,
     _tune_arm_and_tap,
     _tune_arm_only,

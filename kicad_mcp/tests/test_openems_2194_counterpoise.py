@@ -123,16 +123,21 @@ def test_every_solve_carries_counterpoise_as_declared():
 
 def test_the_tuner_hands_the_refusal_back_the_moment_the_arm_outgrows_the_edge(monkeypatch):
     """Through ``tune_ifa``, the way it happened: the folded start (77.8 mm,
-    spans less than 60 mm) solves and reads 25 % high, the arm law asks for
-    ~98 mm, and THAT layout is refused — before the solver is touched, with
-    the edge it needs, the way the limb-gap refusal comes back."""
+    spans less than 60 mm) solves and reads 25 % high, and the arm law asks
+    for ~98 mm. Since #116 the tuner knows the edge holds 93.00 mm
+    (``arm_max_fit_mm``) before it steps: the law puts the resonance there
+    only ~1 % high, inside ``FIT_REFUSE_MARGIN_PCT``, so that limit is
+    solved ONCE, still reads high, and the tune is refused — no layout past
+    the edge is ever asked for. The fake keeps ``f ∝ 1/(L_eff + H)`` so the
+    solve at the limit moves the way a real one does."""
     solved = []
+    hidden = 0.552 * 6 * 6.0             # (1 − η) · n · A, η = 0.448
 
     def fake(*, f0_hz, arm_mm=None, feed_frac=0.25, meander=None,
              gnd_width_mm=40.0, gnd_len_mm=30.0, height_mm=5.0,
              trace_width_mm=0.6, **kw):
         # The real simulate_ifa lays the copper out before the engine runs;
-        # do the same so the refusal comes from the same place.
+        # do the same so a refusal would come from the same place.
         lay = _layout(arm_mm, gnd_width_mm=gnd_width_mm,
                       gnd_len_mm=gnd_len_mm, height_mm=height_mm,
                       trace_width_mm=trace_width_mm, f0_hz=f0_hz,
@@ -140,23 +145,30 @@ def test_the_tuner_hands_the_refusal_back_the_moment_the_arm_outgrows_the_edge(m
                       n_limbs=(meander or {}).get("n_limbs", 0),
                       amplitude_mm=(meander or {}).get("amplitude_mm", 0.0))
         solved.append(arm_mm)
+        total = arm_mm - hidden + height_mm
+        k = solved_k.setdefault("k", 1.25 * f0_hz * total)
+        f_res = k / total
         return {"ok": True, "layout": lay,
                 "dims": {"arm_mm": arm_mm, "height_mm": height_mm},
-                "resonance": {"f_res_hz": 1.25 * f0_hz, "detuning_pct": 25.0,
+                "resonance": {"f_res_hz": f_res,
+                              "detuning_pct": round(100 * (f_res / f0_hz - 1), 3),
                               "s11_at_f0_db": -1.0, "s11_min_db": -8.0,
                               "r_at_res_ohm": 20.0, "bw_10db_hz": 0.0,
                               "f_res_from": "s11_minimum"}}
 
+    solved_k: dict = {}
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
     t = tune_ifa(f0_hz=915e6, max_iter=4, height_mm=6.0, trace_width_mm=1.0,
                  gnd_len_mm=90.0, gnd_width_mm=60.0,
                  meander={"n_limbs": 6, "amplitude_mm": 6.0})
     assert t["ok"] is False
-    assert "geometry refused" in t["error"] and "SR-2194" not in t["error"]
-    assert "gnd_width_mm=60" in t["error"] and "6-limb fold spans" in t["error"]
-    # One solve on the fitting start, none on the arm that did not fit.
-    assert len(solved) == 1 and len(t["history"]) == 1
-    assert solved[0] < 80.0
+    assert "geometry refused" not in t["error"], "the layout was never reached"
+    assert "arm_max_fit_mm=93.00" in t["error"] and "gnd_width_mm=60" in t["error"]
+    assert "already measured above f0" in t["error"]
+    assert t["arm_max_fit_mm"] == pytest.approx(93.0)
+    # One solve on the fitting start, one AT the limit, none past it.
+    assert len(solved) == 2 and len(t["history"]) == 2
+    assert solved[0] < 80.0 and solved[1] == pytest.approx(93.0)
 
 
 def test_the_refusal_names_the_start_when_even_the_start_does_not_fit(monkeypatch):

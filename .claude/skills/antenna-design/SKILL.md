@@ -26,3 +26,7 @@ Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
 4. One openEMS solve at a time on the box, under
    `/tmp/silkroute-openems.lock`, never 13:00Z–17:30Z (the nightly solver
    lane). Declare the counterpoise the product has; it is not widened for you.
+   The result's `arm_max_fit_mm` is the longest arm that edge holds for your
+   fold (#116), known before any solve: a fold whose limit is below the
+   bracket is refused at zero solves, and a refusal names the limit and the
+   `n_limbs × amplitude` the edge would need — read it before re-calling.

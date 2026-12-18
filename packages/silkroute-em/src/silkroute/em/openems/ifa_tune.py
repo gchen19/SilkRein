@@ -12,6 +12,7 @@ from pathlib import Path
 from .farfield import lambda0_mm
 from .ifa_coverage import coverage_of_resonance, describe_coverage
 from .ifa_depth import depth_capped_height_max
+from .ifa_fit import _min_arm_for, fit_before_solve, fit_next_arm, stamp_fit
 from .ifa_geometry import (
     _ARM_EXPONENT_BOUNDS,
     _ARM_LAW_BREAK_RATIO,
@@ -39,7 +40,6 @@ from .ifa_laws import (
 from .ifa_lumped_match import apply_lumped_match, real_part_kw, verify_lumped_match
 from .ifa_search import _advance_search, _height_control, _record_height_verdict
 from .ifa_sim import carry_mask_basis, simulate_ifa
-from .ifa_tap_floor import arm_floor_mm, arm_floor_why
 from .ifa_tap_reach import apply_tap_reach
 from .workdir import refusal_of
 
@@ -156,38 +156,6 @@ def verdict_mesh_for(f0_hz: float) -> dict:
 #: verdict mesh (``polish_res_fine_mm``). The band's high end is what gates
 #: ``exceeds_tol``.
 MESH_BIAS_SLOPE_RANGE = (0.4, 1.0)
-
-
-def _min_buildable_arm_mm(meander: dict | None, trace_width_mm: float) -> float:
-    """Shortest arm this fold can still be built at.
-
-    The tuner *walks the arm*, and a fold that is fine at 100 mm can be
-    unbuildable at 70 mm: ``span`` shrinks with the arm, ``pitch = span /
-    n_limbs`` shrinks with it, and the limb-to-limb gap hits
-    :data:`_MIN_MEANDER_GAP_MM` — at which point :func:`meander_arm_mm` refuses.
-    Refusing is right; discovering it as an exception three solves into a tune
-    is not, so the step clamps here instead.
-    """
-    if not meander:
-        return 0.0
-    n = float(meander["n_limbs"])
-    amp = float(meander["amplitude_mm"])
-    # span must satisfy span/n - trace_width >= _MIN_MEANDER_GAP_MM
-    return n * amp + n * (trace_width_mm + _MIN_MEANDER_GAP_MM)
-
-
-def _min_arm_for(meander: dict | None, feed_frac: float, kw: dict) -> dict:
-    """The shortest arm the next step may ask for, and why (SR-2321): the
-    fold's limb-gap floor, or the arm the CURRENT tap can still be built at
-    — a straight arm's :func:`_min_buildable_arm_mm` is 0.0, and the SR-2272
-    A/B walked the tuner into ``_ifa_layout``'s tap-to-short refusal that
-    way. Returns the ``_arm_step`` kwargs."""
-    w = kw.get("trace_width_mm", 0.6)
-    fold_floor = _min_buildable_arm_mm(meander, w)
-    tap_floor = arm_floor_mm(feed_frac, w, meander)
-    return {"min_arm_mm": max(fold_floor, tap_floor),
-            "min_arm_why": (arm_floor_why(feed_frac, w)
-                            if tap_floor > fold_floor else None)}
 
 
 def _arm_after_step(step: dict, history: list) -> tuple[float | None, str | None]:
@@ -639,16 +607,19 @@ def _arm_loop(*, f0_hz: float, max_iter: int, tol_pct: float,
                          meander=meander,
                          **_min_arm_for(meander, feed_frac, kw))   # SR-2321
         steps.append(step)
-        arm, repeat = _arm_after_step(step, history)
+        arm, repeat, refused = fit_next_arm(                  # #116: the edge
+            step, history, after=_arm_after_step, f0_hz=f0_hz, height=height,
+            kw=kw, start_pass=knob0 == "start")
+        if refused or (arm is not None and not repeat and arm <= 0):
+            return {"ok": False,
+                    "error": refused or (
+                        f"correction drove the arm negative ({arm:.3f} mm) — "
+                        f"height_mm={height:g} is too close to the quarter "
+                        f"wave at {f0_hz/1e9:.3g} GHz"),
+                    "history": history}
         if arm is None or repeat:
             stop_reason = repeat or step["detail"]
             break
-        if arm <= 0:
-            return {"ok": False,
-                    "error": (f"correction drove the arm negative "
-                              f"({arm:.3f} mm) — height_mm={height:g} is too "
-                              f"close to the quarter wave at {f0_hz/1e9:.3g} GHz"),
-                    "history": history}
 
     return {"ok": True, "converged": converged, "history": history,
             "arm_steps": steps, "stop_reason": stop_reason,
@@ -994,6 +965,11 @@ def tune_ifa(
     # was an ANTI-resonance, and the tuner correctly refused to tune on it and
     # stopped after one solve. Offsetting the start by the hidden length puts
     # the first solve within a few percent of f0 instead.
+    fit = fit_before_solve(kw, f0_hz=f0_hz, height=height,   # #116: the edge
+                           feed_frac=feed_frac, arm=arm)
+    if fit["refusal"]:
+        return fit["refusal"]
+    arm = fit["arm"]
     if arm is None:
         arm = _folded_start_mm(f0_hz, height=height, feed_frac=feed_frac,
                                kw=kw)
@@ -1053,7 +1029,8 @@ def tune_ifa(
                            else vm["res_bg_mm"]),
                 res_fine_mm=(float(polish_res_fine_mm) if polish_res_fine_mm
                              else vm["res_fine_mm"]))
-    return carry_mask_basis(result, kw)   # SR-3500: the mask every solve carried
+    # SR-3500: the mask every solve carried; #116: the edge's arm limit.
+    return carry_mask_basis(stamp_fit(result, fit), kw)
 
 
 def _coverage_block(result: dict, *, band: tuple | None, bar: float) -> dict:
