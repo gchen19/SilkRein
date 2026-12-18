@@ -497,9 +497,9 @@ def build_project(
     strict_net_merge: bool | None = None,
     place_board: bool | None = None,
     placement: str = "cascade",
-    generate_pours: bool = False,
+    generate_pours: bool | None = None,
     pour_clearance_mm: float = 0.5,
-    pour_thermal: bool = True,
+    pour_thermal: bool | None = None,
     pour_power_planes: bool = False,
     pour_thermal_gap_mm: float = 0.5,
     pour_thermal_bridge_mm: float = 0.5,
@@ -577,6 +577,8 @@ def build_project(
     in the warnings. ``place_board=False`` emits the spec's positions as given.
     With ``place_board`` unset, a part that has its own position is emitted where the spec
     put it, ``pcb_`` fields included. Parts stacked on one point go to the placer.
+    A 2-layer board gets GND poured on B.Cu, pads solid (#163; ``ground_pour``);
+    ``board.ground_pour: false`` or ``generate_pours=False`` opts out.
 
     ``fiducials`` (default off) auto-places the assembly fiducials: three asymmetric globals
     and a local beside each fine-pitch part. Pair with ``validate_against_fab(...,
@@ -872,21 +874,19 @@ def build_project(
     (force-directed global placement with adaptive clearance — clean + shorter
     on small boards, ~39 % shorter / possibly 1 residual net on large boards).
 
-    **Electrically-aware emission (all default off).**
-    These need a ``"board"`` config in the spec to take effect:
+    **Electrically-aware emission (opt-in; these need a ``"board"`` config).**
 
-    * ``generate_pours=True`` — emit zone outlines on the ``.kicad_pcb`` (a GND
-      return plane always; a power plane too on ≥4-layer boards when
-      ``pour_power_planes=True``). Zones ship as outlines; refill them
+    * ``generate_pours=True`` — zone outlines (GND; power too on ≥4
+      layers with ``pour_power_planes``). Zones ship as outlines; refill
       (``KiCadCli.refill_zones`` / ``export gerbers --check-zones``) to
-      materialise copper. The fill style is the same set of knobs ``build_pcb``
-      takes (SR-495): ``pour_clearance_mm``, ``pour_thermal``,
+      make copper. The fill knobs are ``build_pcb``'s
+      (SR-495): ``pour_clearance_mm``, ``pour_thermal``,
       ``pour_thermal_gap_mm`` / ``pour_thermal_bridge_mm``,
       ``pour_min_thickness_mm``, and ``pour_fill`` (``"solid"`` | ``"hatched"``)
       with its ``pour_hatch_*`` companions.
       **Set ``pour_thermal=False`` when the ground net lands on chip passives.**
       Thermal relief needs ≥2 spokes and a 0402/0603 land cannot fit them, so
-      the thermal default is a guaranteed ``starved_thermal`` DRC error there;
+      spokes (the default when a pour is asked for) are a ``starved_thermal`` there;
       solid connection also gives the lower-impedance return you want on a
       ground plane. Thermal spokes are for hand-rework and large thermal pads.
     * ``generate_stitching=True`` — a grid of GND stitching vias at

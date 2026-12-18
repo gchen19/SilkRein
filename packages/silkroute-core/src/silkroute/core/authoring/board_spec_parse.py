@@ -229,6 +229,14 @@ def parse_stackup_source(raw: dict) -> str | None:
     return "recommended"
 
 
+def _ground_pour(raw) -> bool | None:
+    """#163: ``board.ground_pour`` — ``true`` / ``false``, or absent for the default."""
+    if raw is None or isinstance(raw, bool):
+        return raw
+    msg = f"board.ground_pour must be true or false, got {raw!r}"
+    raise ValueError(msg)
+
+
 def parse_board_spec(raw: dict, *, validate_fab: bool = True) -> BoardSpec:
     """Validate a ``board`` dict into a :class:`BoardSpec`.
 
@@ -355,6 +363,7 @@ def parse_board_spec(raw: dict, *, validate_fab: bool = True) -> BoardSpec:
         density=density,
         backside_decouplers=bool(raw.get("backside_decouplers", False)),
         backside_decoupler_plan=_decoupler_plan(raw.get("backside_decoupler_plan")),
+        ground_pour=_ground_pour(raw.get("ground_pour")),
     )
 
     # An infeasible thickness target (or a stackup that can't resolve at all)

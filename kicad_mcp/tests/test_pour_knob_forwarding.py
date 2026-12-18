@@ -55,12 +55,23 @@ def test_build_project_accepts_pour_knob(knob):
 
 
 def test_pour_knob_defaults_match_build_pcb():
-    """Defaults must mirror ``build_pcb``'s or an existing spec would drift."""
-    from kicad_mcp.authoring.pcb_writer import build_pcb
+    """Defaults must mirror ``build_pcb``'s or an existing spec would drift.
+
+    ``pour_thermal`` is unset (``None``) on ``build_project`` since #163: on a
+    pour that was asked for it resolves to ``build_pcb``'s default (asserted,
+    and :func:`test_defaults_are_byte_identical` holds the bytes); only the
+    default 2-layer ground pour resolves to solid."""
+    from silkroute.authoring.authoring import ground_pour_default as gpd
+    from silkroute.authoring.authoring.project_builder_options import _BuildOptions
+
+    from kicad_mcp.authoring.pcb_writer import build_pcb, parse_spec
     proj = inspect.signature(build_project).parameters
     pcb = inspect.signature(build_pcb).parameters
-    for knob in ("pour_clearance_mm", "pour_thermal", "pour_style"):
+    for knob in ("pour_clearance_mm", "pour_style"):
         assert proj[knob].default == pcb[knob].default, knob
+    assert proj["pour_thermal"].default is None
+    asked, _ = gpd.resolve(_BuildOptions(generate_pours=True), parse_spec(_spec()))
+    assert asked.pour_thermal is pcb["pour_thermal"].default is True
 
 
 # --- and actually reach the emitter -----------------------------------------
