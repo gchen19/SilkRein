@@ -479,6 +479,37 @@ def _emit_wide_net_vias(
     return vias
 
 
+def _point_in_poly(pt, poly) -> bool:
+    x, y = pt
+    inside = False
+    n = len(poly)
+    j = n - 1
+    for i in range(n):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if ((yi > y) != (yj > y)) and (
+                x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
+def _point_poly_min_dist(pt, poly) -> float:
+    """Min distance from ``pt`` to any edge of ``poly`` (unsigned)."""
+    import math as _m
+    x, y = pt
+    best = float("inf")
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        dx, dy = x2 - x1, y2 - y1
+        t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy + 1e-12)
+        t = max(0.0, min(1.0, t))
+        best = min(best, _m.hypot(x - (x1 + t * dx), y - (y1 + t * dy)))
+    return best
+
+
 def _generate_switcher_keepout_zones(
     circuit: CircuitSpec, *, layers: tuple[str, ...],
     recipe_keepouts: "list | None" = None,
@@ -636,35 +667,6 @@ def _generate_switcher_keepout_zones(
                         - (-sign) * (half + 0.3))  # inner pad edge + room
                 clips.append((idx, edge, sign))
         return clips
-
-    def _point_in_poly(pt, poly) -> bool:
-        x, y = pt
-        inside = False
-        n = len(poly)
-        j = n - 1
-        for i in range(n):
-            xi, yi = poly[i]
-            xj, yj = poly[j]
-            if ((yi > y) != (yj > y)) and (
-                    x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi):
-                inside = not inside
-            j = i
-        return inside
-
-    def _point_poly_min_dist(pt, poly) -> float:
-        """Min distance from ``pt`` to any edge of ``poly`` (unsigned)."""
-        import math as _m
-        x, y = pt
-        best = float("inf")
-        n = len(poly)
-        for i in range(n):
-            x1, y1 = poly[i]
-            x2, y2 = poly[(i + 1) % n]
-            dx, dy = x2 - x1, y2 - y1
-            t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy + 1e-12)
-            t = max(0.0, min(1.0, t))
-            best = min(best, _m.hypot(x - (x1 + t * dx), y - (y1 + t * dy)))
-        return best
 
     def _bootcap_escape_clips(ko) -> "list[tuple[int, float, int]]":
         """Half-plane keeps freeing a boot/bootstrap capacitor's CROSS-keepout
