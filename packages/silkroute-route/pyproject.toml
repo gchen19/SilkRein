@@ -10,7 +10,7 @@ version = "0.1.0"
 description = "SilkRoute L1 — the autorouters (Freerouting, KiCadRoutingTools) and fanout."
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "silkroute-core ~= 0.1.0",
 ]
