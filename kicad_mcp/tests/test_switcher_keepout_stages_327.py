@@ -233,8 +233,11 @@ def test_bootcap_clip_is_on_x_when_the_corridor_runs_along_y():
 
 
 @pytest.mark.parametrize("why, keepout, board", [
+    # With no inductor the zone centres on the loop centroid. At this pose C5's
+    # SW pad is just outside that zone and the corridor does not straddle it:
+    # drop gate 1 and the rule returns a clip here (checked by mutation).
     ("gate 1: no inductor, so not a real switcher",
-     {"inductors": []}, {"C5": DRAGGED}),
+     {"inductors": [], "loop_components": ["C5", "L1", "U1"]}, {"C5": (98.5, 96.5)}),
     ("gate 2: R1 has no pad on the switch node",
      {"loop_components": ["L1", "R1", "U1"]}, {"R1": DRAGGED}),
     ("gate 3: the cap is nowhere near the zone",
@@ -453,3 +456,51 @@ def test_a_recipe_victim_merge_does_not_edit_the_detected_keepout_in_place(monke
     (merged,) = _detected("syn_buck", [("SW", ["GND"])])
     assert merged.sensitive_nets == ["RESET", "GND"]
     assert by_pin.sensitive_nets == ["RESET"]
+
+
+# --- _bootcap_escape_clips: the parts it must step over ----------------------
+
+def test_bootcap_rule_steps_over_an_unknown_land_and_a_part_that_is_not_two_pad():
+    """Q1 (SOT-23-5) and X1 (a land nobody registered) are on SW and named in the
+    loop. Neither is a boot cap: the only clip is still C5's."""
+    spec = corpus._spec(
+        {"U1": "SOIC-8", "L1": "0805", "C5": "0402", "Q1": "SOT-23-5",
+         "X1": "NO-SUCH-LAND"},
+        {"SW": ["U1.1", "L1.1", "C5.2", "Q1.1", "X1.1"], "BST": ["U1.2", "C5.1"],
+         "VOUT": ["L1.2"], "RESET": ["U1.4"]})
+    circuit = parse_spec(spec, strict=False)
+    # Q1's SW pad (pad 1, at (-1.1375, -0.95) on the land) lands exactly where
+    # C5's SW pad is: were Q1 taken for a boot cap it would add the same clip.
+    at = {"U1": (100.0, 100.0), "L1": (106.0, 100.0), "C5": DRAGGED,
+          "Q1": (DRAGGED[0] + 0.53 + 1.1375, DRAGGED[1] + 0.95), "X1": (103.0, 104.0)}
+    for part in circuit.parts:
+        part.pcb_at_mm, part.pcb_rotation_deg = at[part.ref], 0.0
+    keepout = _keepout(loop_components=["C5", "L1", "Q1", "U1", "X1"])
+    assert _bootcap_clips(circuit, keepout) == [(1, 98.495, 1)]
+
+
+@pytest.mark.parametrize("ref", ["U1", "C5"])
+def test_bootcap_rule_gives_up_on_pads_it_cannot_place(monkeypatch, ref):
+    real = geom.pad_world_positions
+
+    def pads(part, *args, **kwargs):
+        if part.ref == ref:
+            raise RuntimeError(f"no pads for {ref}")
+        return real(part, *args, **kwargs)
+
+    monkeypatch.setattr(geom, "pad_world_positions", pads)
+    assert _bootcap_clips(_board(C5=DRAGGED)) == []
+
+
+def test_bootcap_gate_3_is_a_band_just_outside_the_zone():
+    """The zone's flat left edge is the IC rectangle's right side, x 104.025, and
+    at y 98 that edge is the nearest one. C5's SW pad is 0.53 mm right of its
+    centre. The rule fires only for a pad outside the zone by less than 0.6 mm:
+    not from inside, however shallow, and not from 0.65 mm away."""
+    def clips(pad_x):
+        return _bootcap_clips(_board(C5=(pad_x - 0.53, 98.0)))
+
+    edge = IC_RECT[2]
+    assert clips(edge - 0.55) == [(1, 98.495, 1)]
+    assert clips(edge - 0.65) == []
+    assert clips(edge + 0.30) == []
