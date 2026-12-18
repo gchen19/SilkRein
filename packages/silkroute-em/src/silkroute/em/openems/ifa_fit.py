@@ -147,7 +147,7 @@ def fit_before_solve(kw: dict, *, f0_hz: float, height: float,
     if fit < lo:
         return refuse(
             f"{_edge_sentence(kw, fit)}, and the synthesis bracket's shortest "
-            f"arm at {f0_hz / 1e6:.1f} MHz is {lo:.2f} mm (#116): no arm that "
+            f"arm at {f0_hz / 1e6:.1f} MHz is {lo:.2f} mm: no arm that "
             f"fits can resonate in band, so nothing was solved. "
             + _would_fit_sentence(kw, eff_need=lo - _meander_hidden_mm(meander),
                                   height=height))
@@ -158,7 +158,7 @@ def fit_before_solve(kw: dict, *, f0_hz: float, height: float,
             return refuse(
                 f"arm_mm={arm:g} was requested and does not fit: it needs a "
                 f"{need:.2f} mm counterpoise edge, and "
-                f"{_edge_sentence(kw, fit)} (#116). Nothing was solved.")
+                f"{_edge_sentence(kw, fit)}. Nothing was solved.")
         return out
     # The tuner's own start: ``_folded_start_mm`` for a fold, the synthesized
     # quarter wave for a straight arm — the same number either way.
@@ -254,7 +254,7 @@ def fit_the_step(step: dict, history: list, *, f0_hz: float, height: float,
         reason = (
             f"the arm needed to reach {f0_hz / 1e6:.1f} MHz ({arm:.2f} mm by "
             f"{step.get('how', 'the arm law')}, from {f_k}) does not fit: "
-            f"{_edge_sentence(kw, fit)} (#116)"
+            f"{_edge_sentence(kw, fit)}"
             + ("; the solve at the limit already measured above f0"
                if solved_at_limit else
                f"; the law puts the resonance at the limit "
@@ -264,7 +264,7 @@ def fit_the_step(step: dict, history: list, *, f0_hz: float, height: float,
                 "arm_max_fit_mm": fit}
     step.update(arm_mm=fit, clamped_long=True, f_predicted_hz=f_edge,
                 how=(f"{step.get('how', '')}, CLAMPED at the longest arm the "
-                     f"fold fits ({fit:.2f} mm, #116; asked {arm:.2f})"))
+                     f"fold fits ({fit:.2f} mm; asked {arm:.2f})"))
     return None
 
 
