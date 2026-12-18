@@ -121,3 +121,72 @@ def test_aggressor_rect_is_none_when_the_courtyard_cannot_be_read(monkeypatch):
     positions, by_ref = _placed(circuit)
     monkeypatch.setattr(geom, "courtyard_rect_world", refuse)
     assert stitching._aggressor_ic_rect(_keepout(), circuit, positions, by_ref) is None
+
+
+# --- _inductor_escape_clips --------------------------------------------------
+
+def _inductor_clips(circuit, keepout=None, *, drop=()):
+    positions, by_ref = _placed(circuit)
+    for ref in drop:
+        del positions[ref]
+    return [_rounded(clip) for clip in stitching._inductor_escape_clips(
+        keepout or _keepout(), circuit, positions, by_ref)]
+
+
+def test_inductor_clip_frees_the_output_pad_and_keeps_the_switch_pad_covered():
+    """L1 at (106, 100): the VOUT pad is centred on x 106.95 and 1.2 mm wide, so
+    the zone keeps x <= 106.95 - 0.6 - 0.3. The SW pad (x 105.05) adds nothing."""
+    assert _inductor_clips(_board()) == [(0, 106.05, -1)]
+
+
+@pytest.mark.parametrize("rot, clip", [
+    (180.0, (0, 105.95, 1)),      # VOUT pad now at x 105.05: keep x >= 105.05 + 0.9
+    (90.0, None),                 # pad moves onto the y axis; side read off geom below
+    (270.0, None),
+])
+def test_inductor_clip_follows_the_placed_rotation(rot, clip):
+    """The clip is on the side the pad is on *as placed*. The pad's half-size is
+    read along the clip axis from the unturned land (1.4 mm tall: 0.7 + 0.3)."""
+    circuit = _board()
+    by_ref = {p.ref: p for p in circuit.parts}
+    by_ref["L1"].pcb_rotation_deg = rot
+    if clip is None:
+        _px, py = geom.pad_world_positions(by_ref["L1"], at=(106.0, 100.0), rot_deg=rot)["2"]
+        assert abs(py - 100.0) == pytest.approx(0.95)
+        clip = (1, round(py - 1.0, 6), -1) if py > 100.0 else (1, round(py + 1.0, 6), 1)
+    assert _inductor_clips(circuit) == [clip]
+
+
+def test_inductor_clip_ignores_a_pad_on_the_part_centre():
+    """SOIC-8-EP as the inductor land: pad 1 is SW (kept covered), pad 9 (VOUT)
+    is on the part centre and has no side to free. The seven unconnected leads
+    each add a clip on x, on the side they are on."""
+    clips = _inductor_clips(_board("syn_buck_centre_pad"))
+    assert len(clips) == 7
+    assert sorted({(idx, sign) for idx, _edge, sign in clips}) == [(0, -1), (0, 1)]
+
+
+def test_inductor_clips_skip_what_is_not_there():
+    board = _board()
+    ghost = _keepout(inductors=["L404", "L1"])
+    assert _inductor_clips(board, ghost) == [(0, 106.05, -1)]
+    assert _inductor_clips(board, drop=("L1",)) == []
+
+    spec = corpus._spec({"U1": "SOIC-8", "L1": "NO-SUCH-LAND"},
+                        {"SW": ["U1.1", "L1.1"], "VOUT": ["L1.2"]})
+    unknown = parse_spec(spec, strict=False)
+    for part in unknown.parts:
+        part.pcb_at_mm, part.pcb_rotation_deg = (100.0, 100.0), 0.0
+    assert _inductor_clips(unknown) == []
+
+
+def test_inductor_clips_come_one_inductor_after_another():
+    """Two phases: L1 at (106, 100) on SW and L2 at (106, 110) on LX. With both
+    switch nets named, each frees only its VOUT pad."""
+    circuit = _board("syn_two_phase", L2=(106.0, 110.0))
+    both = _keepout(inductors=["L1", "L2"], switch_nets=["SW", "LX"])
+    assert _inductor_clips(circuit, both) == [(0, 106.05, -1), (0, 106.05, -1)]
+    # Name only SW and L2's LX pad is "not the switch pad": it is freed too.
+    only_sw = _keepout(inductors=["L1", "L2"], switch_nets=["SW"])
+    assert _inductor_clips(circuit, only_sw) == [
+        (0, 106.05, -1), (0, 105.95, 1), (0, 106.05, -1)]

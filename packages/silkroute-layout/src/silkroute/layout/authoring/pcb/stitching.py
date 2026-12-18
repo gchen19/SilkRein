@@ -544,6 +544,59 @@ def _aggressor_ic_rect(
     return (x0 - m, y0 - m, x1 + m, y1 + m)
 
 
+def _inductor_escape_clips(
+        ko, circuit: CircuitSpec, positions: dict, by_ref: dict,
+) -> "list[tuple[int, float, int]]":
+    """Half-plane keeps freeing each placed inductor's NON-switch pads'
+    escape corridors (session 13 L3). FR over-honours keep-outs as
+    all-net walls, so the zone centred on the inductor walled its own
+    input pin (the measured t6 VIN refusal: removing the zone went 2→1).
+    For each inductor pad not on the switch net: clip the zone at the
+    pad's inner edge (toward the part centre, 0.3 mm breathing room),
+    keeping the switch side.
+
+    The pad positions are computed at the inductor's **placed** rotation
+    (``_effective_pose``'s ``pcb_rotation_deg``), not the schematic
+    ``part.rotation_deg``. The placer can orient the inductor at any angle
+    (180° / 270° on the corpus parts); a clip computed at the unrotated pose
+    frees the WRONG side and walls the real output pad in (measured on
+    max38641: schematic 0° vs placed 180° → the VOUT pad sat at the rotated
+    position the clip never freed → the lone net no plane via could close).
+    The switch pad stays covered here; the ``_free_trapped_pads`` corrective
+    below frees it on the rare board where the quiet circle still reaches
+    past it (the IC-courtyard exclude_rect doesn't span the gap)."""
+    from . import footprint_geom as _geom
+    clips: list[tuple[int, float, int]] = []
+    sw_nets = set(ko.switch_nets)
+    for ref in ko.inductors:
+        part = by_ref.get(ref)
+        if part is None or ref not in positions:
+            continue
+        pad_nets = {str(p): n.name for n in circuit.nets
+                    for r, p in n.nodes if r == ref}
+        try:
+            pads = _geom.pad_world_positions(
+                part, at=positions[ref], rot_deg=_effective_pose(part)[2])
+            cat = _geom.catalog_entry(part)["pads"]
+        except Exception:
+            continue
+        sizes = {n: wh for n, (_at, wh) in lead_apertures(cat).items()}   # SR-2826
+        cx_, cy_ = positions[ref]
+        for num, (px, py) in pads.items():
+            if pad_nets.get(str(num)) in sw_nets:
+                continue                       # the SW pad stays covered
+            dx, dy = px - cx_, py - cy_
+            if abs(dx) < 1e-6 and abs(dy) < 1e-6:
+                continue
+            idx = 0 if abs(dx) >= abs(dy) else 1
+            sign = -1 if (dx if idx == 0 else dy) > 0 else +1
+            half = (sizes.get(str(num), (0.0, 0.0))[idx]) / 2
+            edge = ((px, py)[idx]
+                    - (-sign) * (half + 0.3))  # inner pad edge + room
+            clips.append((idx, edge, sign))
+    return clips
+
+
 def _generate_switcher_keepout_zones(
     circuit: CircuitSpec, *, layers: tuple[str, ...],
     recipe_keepouts: "list | None" = None,
@@ -621,56 +674,6 @@ def _generate_switcher_keepout_zones(
     positions = {p.ref: _effective_pose(p)[:2] for p in circuit.parts}
     by_ref = {p.ref: p for p in circuit.parts}
 
-    def _inductor_escape_clips(ko) -> "list[tuple[int, float, int]]":
-        """Half-plane keeps freeing each placed inductor's NON-switch pads'
-        escape corridors (session 13 L3). FR over-honours keep-outs as
-        all-net walls, so the zone centred on the inductor walled its own
-        input pin (the measured t6 VIN refusal: removing the zone went 2→1).
-        For each inductor pad not on the switch net: clip the zone at the
-        pad's inner edge (toward the part centre, 0.3 mm breathing room),
-        keeping the switch side.
-
-        The pad positions are computed at the inductor's **placed** rotation
-        (``_effective_pose``'s ``pcb_rotation_deg``), not the schematic
-        ``part.rotation_deg``. The placer can orient the inductor at any angle
-        (180° / 270° on the corpus parts); a clip computed at the unrotated pose
-        frees the WRONG side and walls the real output pad in (measured on
-        max38641: schematic 0° vs placed 180° → the VOUT pad sat at the rotated
-        position the clip never freed → the lone net no plane via could close).
-        The switch pad stays covered here; the ``_free_trapped_pads`` corrective
-        below frees it on the rare board where the quiet circle still reaches
-        past it (the IC-courtyard exclude_rect doesn't span the gap)."""
-        from . import footprint_geom as _geom
-        clips: list[tuple[int, float, int]] = []
-        sw_nets = set(ko.switch_nets)
-        for ref in ko.inductors:
-            part = by_ref.get(ref)
-            if part is None or ref not in positions:
-                continue
-            pad_nets = {str(p): n.name for n in circuit.nets
-                        for r, p in n.nodes if r == ref}
-            try:
-                pads = _geom.pad_world_positions(
-                    part, at=positions[ref], rot_deg=_effective_pose(part)[2])
-                cat = _geom.catalog_entry(part)["pads"]
-            except Exception:
-                continue
-            sizes = {n: wh for n, (_at, wh) in lead_apertures(cat).items()}   # SR-2826
-            cx_, cy_ = positions[ref]
-            for num, (px, py) in pads.items():
-                if pad_nets.get(str(num)) in sw_nets:
-                    continue                       # the SW pad stays covered
-                dx, dy = px - cx_, py - cy_
-                if abs(dx) < 1e-6 and abs(dy) < 1e-6:
-                    continue
-                idx = 0 if abs(dx) >= abs(dy) else 1
-                sign = -1 if (dx if idx == 0 else dy) > 0 else +1
-                half = (sizes.get(str(num), (0.0, 0.0))[idx]) / 2
-                edge = ((px, py)[idx]
-                        - (-sign) * (half + 0.3))  # inner pad edge + room
-                clips.append((idx, edge, sign))
-        return clips
-
     def _bootcap_escape_clips(ko) -> "list[tuple[int, float, int]]":
         """Half-plane keeps freeing a boot/bootstrap capacitor's CROSS-keepout
         corridor to the regulator's BST/SW pins (tps546c23 C5).
@@ -729,7 +732,7 @@ def _generate_switcher_keepout_zones(
         # Gate polygon + centre: the inductor-clipped quiet zone (pre-bootcap).
         gate = switcher_keepout_geometry(
             ko, positions, exclude_rect=_aggressor_ic_rect(ko, circuit, positions, by_ref),
-            escape_clips=_inductor_escape_clips(ko))
+            escape_clips=_inductor_escape_clips(ko, circuit, positions, by_ref))
         if gate is None:
             return []
         poly, (cx_, cy_) = gate.polygon, gate.center
@@ -852,7 +855,7 @@ def _generate_switcher_keepout_zones(
     for ko in keepouts:
         area = switcher_keepout_geometry(
             ko, positions, exclude_rect=_aggressor_ic_rect(ko, circuit, positions, by_ref),
-            escape_clips=_inductor_escape_clips(ko) + _bootcap_escape_clips(ko))
+            escape_clips=_inductor_escape_clips(ko, circuit, positions, by_ref) + _bootcap_escape_clips(ko))
         if area is None:
             continue
         poly = _free_trapped_pads(ko, area.polygon)
