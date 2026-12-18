@@ -28,6 +28,16 @@ This module owns which route the repair ships for one stray ``m``:
    neither is shipped in exchange for the other.
 
 Steps 3 and 4 are recorded as ``repair_member_body_fallback``.
+
+#191: the same rule holds when the step-2 pick RAKES a foreign pin stub — runs
+across the stub between the body edge and the tip (``wire_over_pin_stub``, a
+LETHAL ``strict_wire_on_pin`` refuses the build on). A single op-amp's V+ pin
+stands on top of its body: the MFB band-pass's C4 was joined to OUT straight
+across U2's V+ stub. Such a pick is replaced by a stub-clear, body-clear route
+that crosses no different-net wire, else the stray is labelled. Recorded as
+``repair_pin_stub_fallback``. A pick that rakes nothing is shipped as before.
+Like the SR-2124 member-body repair, only the SHIPPED build applies this rule;
+every other build counts the raking picks (see :func:`choose_repair_route`).
 """
 from __future__ import annotations
 
@@ -80,13 +90,9 @@ def drawn_stub_len(tip: _XY, outward, body: _BBox | None) -> float:
     return d if 0.0 < d <= 4 * _PIN_STUB_LEN_MM else _PIN_STUB_LEN_MM
 
 
-def foreign_stub_keepouts(pin_tips: dict, own: set, pin_outward, ref_bboxes: dict) -> list[_BBox]:
-    """Every foreign pin's drawn stub as a keepout. With the member bodies
-    blocked, the cheapest way round a body is to hug it — through the band
-    between body edge and pin tips, raking the stubs of its other pins (the
-    caller's TIP boxes leave that band open)."""
-    from .routing import pin_stub_keepout
-    out = []
+def _foreign_stubs(pin_tips: dict, own: set, pin_outward, ref_bboxes: dict):
+    """``(tip, outward, drawn stub length)`` for every pin not in ``own`` whose
+    outward direction is known."""
     for key, xy in pin_tips.items():
         if key in own:
             continue
@@ -94,9 +100,26 @@ def foreign_stub_keepouts(pin_tips: dict, own: set, pin_outward, ref_bboxes: dic
             ow = pin_outward(*key)
         except Exception:
             continue
-        out.append(pin_stub_keepout(
-            xy, ow, stub_len=drawn_stub_len(xy, ow, ref_bboxes.get(key[0]))))
-    return out
+        yield xy, ow, drawn_stub_len(xy, ow, ref_bboxes.get(key[0]))
+
+
+def foreign_stub_keepouts(pin_tips: dict, own: set, pin_outward, ref_bboxes: dict) -> list[_BBox]:
+    """Every foreign pin's drawn stub as a keepout. With the member bodies
+    blocked, the cheapest way round a body is to hug it — through the band
+    between body edge and pin tips, raking the stubs of its other pins (the
+    caller's TIP boxes leave that band open)."""
+    from .routing import pin_stub_keepout
+    return [pin_stub_keepout(xy, ow, stub_len=n)
+            for xy, ow, n in _foreign_stubs(pin_tips, own, pin_outward, ref_bboxes)]
+
+
+def foreign_stub_segments(pin_tips: dict, own: set, pin_outward,
+                          ref_bboxes: dict) -> list[tuple[_XY, _XY]]:
+    """Every foreign pin's drawn stub as a segment, body edge → tip. A route
+    that properly crosses one rakes that pin (``_segs_cross`` is strict, so
+    touching the body-edge end alone does not count)."""
+    return [((xy[0] - ow[0] * n, xy[1] - ow[1] * n), (xy[0], xy[1]))
+            for xy, ow, n in _foreign_stubs(pin_tips, own, pin_outward, ref_bboxes)]
 
 
 def member_obstacles_for(bodies, a: _XY, b: _XY) -> list[_BBox]:
@@ -153,12 +176,28 @@ def best_route(m: _XY, anchor_pts, obstacles, *, foreign_segs, existing, net_nam
 
 
 def choose_repair_route(m: _XY, anchor_pts, obstacles, *, bodies, stub_keepouts,
-                        foreign_segs, foreign_wires, existing, net_name, diag=None):
+                        foreign_segs, foreign_wires, existing, net_name, diag=None,
+                        stub_segs=(), stub_rule=True, report=None):
     """The route the repair ships for stray ``m`` as ``(pts, tgt)``, or
     ``None`` to connect it by name — see the module docstring for the order.
     ``obstacles`` is the pre-SR-2101 set (foreign bodies, small same-net 2-pin
     bodies, foreign pin tips); ``bodies`` the grown member bodies;
-    ``foreign_wires`` the existing different-net wire segments."""
+    ``foreign_wires`` the existing different-net wire segments; ``stub_segs``
+    the foreign pins' drawn stubs (:func:`foreign_stub_segments`).
+
+    ``stub_rule=False`` (#191) is every build but the shipped one: the pick is
+    the pre-#191 one and a pick that rakes a stub is only COUNTED, in
+    ``report["stub_pending"]``, so ``selection.ship_build`` rebuilds the chosen
+    combo with the rule on. No lever candidate, rescue or selector frame sees the
+    rule, so the combo a design ships under is unchanged."""
+    if not stub_rule:
+        route = choose_repair_route(
+            m, anchor_pts, obstacles, bodies=bodies, stub_keepouts=stub_keepouts,
+            foreign_segs=foreign_segs, foreign_wires=foreign_wires, existing=existing,
+            net_name=net_name, diag=diag)
+        if route is not None and report is not None and _crosses_any(route[0], stub_segs):
+            report["stub_pending"] = report.get("stub_pending", 0) + 1
+        return route
     kw = {"foreign_segs": foreign_segs, "existing": existing,
           "net_name": net_name, "diag": diag}
     strict = []
@@ -171,22 +210,25 @@ def choose_repair_route(m: _XY, anchor_pts, obstacles, *, bodies, stub_keepouts,
             if r is not None:
                 strict.append(r)
         for r in strict:
-            if r[2]:
+            if r[2] and not _crosses_any(r[0], stub_segs):
                 return r[:2]
     old = best_route(m, anchor_pts, obstacles, **kw)
     if old is None:
         return None
     raw = [_grow(bb, -_margin()) for _r, bb in bodies]
-    if not _enters_any(old[0], raw):
+    cuts_body = _enters_any(old[0], raw)
+    if not cuts_body and not _crosses_any(old[0], stub_segs):
         return old[:2]
-    pick = next((r for r in strict if not _crosses_any(r[0], foreign_wires)), None)
+    pick = next((r for r in strict if not _crosses_any(r[0], foreign_wires)
+                 and not _crosses_any(r[0], stub_segs)), None)
     if diag is not None:
         diag.record(
             component="connectivity", subject=net_name,
             decision="wire" if pick is not None else "label",
-            rule="repair_member_body_fallback",
-            rationale="the original repair route cuts a member body and no tidy "
-                      "body-clear route exists; "
+            rule="repair_member_body_fallback" if cuts_body else "repair_pin_stub_fallback",
+            rationale=("the original repair route cuts a member body"
+                       if cuts_body else "the original repair route rakes a foreign pin stub")
+                      + " and no tidy body-clear route exists; "
                       + ("body-clear route crossing no other net" if pick is not None
                          else "connected by name instead"))
     return pick[:2] if pick is not None else None

@@ -1,0 +1,157 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-16T19:36:10",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Local and global labels have same name",
+            "key": "same_local_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Library symbol issue",
+            "key": "lib_symbol_issues"
+        },
+        {
+            "description": "Footprint link issue",
+            "key": "footprint_link_issues"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.9",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/ec321a73-583e-5d95-8727-877a67d3e7c5",
+            "violations": [
+                {
+                    "description": "Pins of type Output and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 6 [Output, Line]",
+                            "pos": {
+                                "x": 120.65,
+                                "y": 111.76
+                            },
+                            "uuid": "4929aeae-7c3d-5769-861d-cddc2dcf7b64"
+                        },
+                        {
+                            "description": "Symbol #PWR_5_BP Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 127.0,
+                                "y": 102.87
+                            },
+                            "uuid": "e8f6ed07-1ef4-561a-b7b9-03d5504a8c07"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Pins of type Output and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U2 Pin 6 [Output, Line]",
+                            "pos": {
+                                "x": 160.02,
+                                "y": 102.87
+                            },
+                            "uuid": "ca9f6980-ae33-5f4c-a8db-281370165e23"
+                        },
+                        {
+                            "description": "Symbol #PWR_2_LP Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 182.88,
+                                "y": 114.3
+                            },
+                            "uuid": "27f2d7f5-906d-50d9-83a9-5fee125c9e12"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Pins of type Power output and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR_0_+12V Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 205.74,
+                                "y": 104.14
+                            },
+                            "uuid": "147f1bb7-1e09-5c04-876e-9f63eb59f088"
+                        },
+                        {
+                            "description": "Symbol #PWR_3_+12V Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 149.86,
+                                "y": 95.25
+                            },
+                            "uuid": "88a1ba38-8679-5f6f-9a32-9dfb95a12fa7"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Pins of type Power output and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR_1_-12V Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 205.74,
+                                "y": 119.38
+                            },
+                            "uuid": "dc631415-ffcd-5859-8713-d466239f53a5"
+                        },
+                        {
+                            "description": "Symbol #PWR_4_-12V Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 149.86,
+                                "y": 110.49
+                            },
+                            "uuid": "5c8d5476-3a32-5df0-aafd-6a9ca764b670"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Global Label 'VIN'",
+                            "pos": {
+                                "x": 81.28,
+                                "y": 123.19
+                            },
+                            "uuid": "2fe2d593-0478-5c48-bf79-01f46cb69578"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                }
+            ]
+        }
+    ],
+    "source": "tow_thomas_biquad.kicad_sch"
+}

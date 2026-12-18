@@ -32,7 +32,7 @@ Its own, in `pyproject.toml`. It bumps only when this package changes; the `silk
 
 Moved by SR-3091 (step 7 of SR-3084): `authoring/pcb/`, `authoring/recipes/` (with the recipe library), `authoring/pcb_writer` and the net-settings modules, 108 modules. Each old name under `kicad_mcp/kicad_mcp/` is an alias of the moved module, and the two packages re-export their names.
 
-Not moved: the best-of-N placement sweeps, the recipe extractor and the toy boards (`authoring.recipes.place_best`, `place_nuisance`, `recipe_extractor`, `authoring.pcb.toys`). They drive the whole `build_project`, so they belong to authoring and stay in `kicad_mcp` until step 8.
+Not here: the best-of-N placement sweeps, the recipe extractor and the toy boards (`authoring.recipes.place_best`, `place_nuisance`, `recipe_extractor`, `authoring.pcb.toys`). They drive the whole `build_project`, so step 8 (SR-3092) moved them to `silkroute-authoring`.
 
 The package map, the layer table and the rules for adding code are in
 [`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the

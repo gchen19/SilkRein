@@ -22,6 +22,7 @@ from kicad_mcp.openems.antenna_gate import (
     verdict_path_for,
     write_verdict_sidecar,
 )
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.util.rebind import rebind_everywhere
 
 F0 = 2.45e9
@@ -312,6 +313,9 @@ def test_the_651_board_is_refused_by_the_gate(tmp_path):
                      nr_timesteps=60_000)
     if not r.get("ok"):
         pytest.skip(f"solver unavailable: {r.get('error')}")
+    # #257: a refusal "on the antenna" is a reading too — off a healthy run
+    # only (an unhealthy run beside antenna reasons still reads "antenna").
+    assert_run_healthy(r)
     assert r["passed"] is False, r["reasons"]
     assert r["refused_on"] == "antenna", r["reasons"]
     # The board reflects most of the band's power — the SR-651 defect — and the
@@ -355,6 +359,7 @@ def test_a_tuned_ifa_passes_the_gate(tmp_path):
                      ref_layer=port.get("ref_layer", "B.Cu"),
                      resolution_mm=0.3, min_gap_mm=0.1, nr_timesteps=60_000)
     assert r.get("ok"), r.get("error")
+    assert_run_healthy(r)                       # #257: grade the run first
     assert r["passed"] is True, r["reasons"]
     assert check_antenna_verdicts(
         board["path"], [{"ref": r["antenna_ref"], "f0_hz": F0}])["ok"]
@@ -461,7 +466,8 @@ def _sweep_result(z_of, f0, *, health_verdict="decayed", healthy=True,
     return {"ok": True, "z_in_freq_ohm": {"freq_hz": list(f),
                                           "re": list(z.real),
                                           "im": list(z.imag)},
-            "engine_health": {"verdict": health_verdict, "healthy": healthy},
+            "engine_health": {"parsed": True, "verdict": health_verdict,
+                              "healthy": healthy},
             "timestep_budget": budget, "mesh": {"estimated_cells": 1},
             "warnings": [], "sim_path": "/x"}
 

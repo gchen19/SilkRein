@@ -40,6 +40,7 @@ from kicad_mcp.openems.chip_antenna_static import (
     emit_chip_antenna_board,
     evaluate_chip_antenna,
 )
+from tests._fdtd_gate_health import assert_run_healthy
 
 MPN = "2450AT18A0100001E"
 PARAMS = {"limb_mm": 1.0, "limb2_mm": 0.0, "limb3_mm": 0.0, "eps_r_block": 20.0,
@@ -242,7 +243,7 @@ def _fake_solve(f_res_hz, *, bw=180e6, eta=0.62, in_band_max=-7.0):
                           "in_band": {"max_db": -0.39, "bar_db": -9.5, "meets_bar": False}},
             "s11": {}, "metrics": {}, "setup": {"rig_version": RIG_VERSION, "res_fine_mm": 0.3,
                                                 "res_bg_mm": 1.5, "cells": 1},
-            "engine_health": {"verdict": "decayed", "healthy": True},
+            "engine_health": {"parsed": True, "verdict": "decayed", "healthy": True},
             "loss_model": {"loss_tangent": 0.02, "dielectric_model": "constant_kappa",
                            "copper_conductivity_s_per_m": 5.8e7, "pec_conductor": False},
             "dropped_primitives": None, "band_hz": [2.4e9, 2.5e9]}
@@ -848,6 +849,7 @@ def test_the_2450at18_surrogate_calibrates_on_its_evb(tmp_path):
     assert r["converged"], (r["stop_reason"], r["residual_pct"], r["history"])
     assert abs(r["residual_pct"]) <= 1.0
     m = r["measured"]
+    assert_run_healthy(m)                       # #257: grade the run first
     assert m["matching"]["applied"] is True and m["matching"]["topology"] == "tee"
     assert [x["label"] for x in m["matching"]["elements"]] == ["1.0 pF", "2.7 nH", "3.9 nH"]
     assert m["in_band"]["bar_db"] == -9.5

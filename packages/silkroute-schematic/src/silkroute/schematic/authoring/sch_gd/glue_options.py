@@ -472,3 +472,4 @@ class _RunOptions:
     # lever selection, so no candidate build, selector frame or rescue sees it. Off,
     # the pass only COUNTS the runs it would repair (RunResult.member_body_repair_pending).
     # SR-3003: the maze step's rake-for-crossing shape (pin_stub_maze) rides the same flag.
+    # #191: so does the connectivity repair's pin-stub rule (repair_route.choose_repair_route).

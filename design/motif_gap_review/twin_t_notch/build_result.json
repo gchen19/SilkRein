@@ -1,0 +1,93 @@
+{
+ "layer2": {
+  "engaged": [
+   {
+    "template": "opamp_buffer",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "U1"
+    ],
+    "owns_nets": [
+     "VOUT"
+    ]
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvn",
+    "owns_refs": [
+     "Cvn"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvp",
+    "owns_refs": [
+     "Cvp"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "t_filter",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "C3",
+     "R1",
+     "R2"
+    ],
+    "owns_nets": [
+     "NOTCH_IN",
+     "NOTCH_OUT",
+     "TA"
+    ]
+   }
+  ],
+  "fell_back_to_generic": [
+   "C1",
+   "C2",
+   "R3"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 3
+ },
+ "erc_errors": [
+  [
+   "pin_not_connected",
+   "Pin not connected"
+  ]
+ ],
+ "erc_warnings": [
+  [
+   "isolated_pin_label",
+   [
+    "Global Label 'NOTCH_IN'"
+   ]
+  ]
+ ],
+ "refused_under_default_strict_net_merge": "build_project: the emitted schematic's netlist (kicad-cli) splits 1 spec net(s) \u2014 an open the lever selection did not see (a stage after it, e.g. a lock re-pose, cut the net). Refusing (strict_net_merge=True; pass False to ship it as a report). First: spec net NOTCH_IN is 2 nets [C1.1 | R1.1]",
+ "netlist_partition": {
+  "ok": false,
+  "checked": true,
+  "merged": [],
+  "split": [
+   {
+    "spec_net": "NOTCH_IN",
+    "groups": [
+     [
+      "C1.1"
+     ],
+     [
+      "R1.1"
+     ]
+    ]
+   }
+  ]
+ },
+ "lethal_totals": {
+  "lethal_net_merge": 0,
+  "lethal_visual_short": 0,
+  "lethal_wire_on_body": 0,
+  "lethal_other": 0
+ },
+ "lethal_items": []
+}

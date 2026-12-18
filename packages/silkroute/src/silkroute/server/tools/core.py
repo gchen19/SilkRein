@@ -17,7 +17,7 @@ from silkroute.server.mcp_app import (
     describe_project,
     mcp,
 )
-from silkroute.server.result_detail import summarize_verify
+from silkroute.server.result_detail import VERIFY_DEFAULT_ROWS, summarize_verify
 
 
 @mcp.tool()
@@ -73,15 +73,17 @@ def ensure_project_file(pcb_path: str, rules_from: str | None = None,
 
 
 @mcp.tool()
-def verify(project_path: str, allow_builtin_rules: bool = False, max_rows: int = 0) -> dict:
+def verify(project_path: str, allow_builtin_rules: bool = False,
+           max_rows: int = VERIFY_DEFAULT_ROWS) -> dict:
     """Run ERC on the schematic and DRC on the PCB; return both JSON reports.
 
     ``project_path`` accepts the .kicad_pro, .kicad_sch, or .kicad_pcb path.
 
-    ``max_rows`` (#165, default 0 = both reports complete): ``> 0`` cuts each
-    violation / unconnected list to that many rows, adds ``report.counts``
-    (totals by type, severity, net), names what was cut in ``truncated`` /
-    ``omitted`` and the kicad-cli JSON files in ``full_report``.
+    ``max_rows`` (#165, default 5): each violation / unconnected list is cut to
+    that many rows; ``report.counts`` has the totals (by type, severity, net),
+    ``truncated`` / ``omitted`` name what was cut, ``full_report`` the kicad-cli
+    JSON files with every row. ``max_rows=0``: both reports complete. Count
+    with ``counts``, never ``len()`` of a cut list.
 
     The result also carries ``erc_completeness`` (SR-543): KiCad calls
     ``multiple_net_names`` a *warning*, but "Both XL1 and XL2 are attached to

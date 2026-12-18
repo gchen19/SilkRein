@@ -1,0 +1,324 @@
+{
+  "_comment": "Wien-bridge oscillator, f0 = 1/(2*pi*R*C) ~ 1 kHz (R=10k, C=16n), with diode amplitude stabilisation. Positive-feedback (frequency-selective) arm: series R1+C1 from OUT to +IN (R1: OUT->WA, C1: WA->+IN), parallel R2||C2 from +IN to GND. Negative-feedback (gain) arm: non-inverting gain 1+Rf/Rg just above 3: Rg (-IN->GND), Rf1 (OUT->FBM), Rf2 (FBM->-IN), with antiparallel D1/D2 across Rf2 so the gain drops toward 3 as the amplitude grows. Textbook drawing (bridge form): op-amp in the middle, +IN on top; the series RC arm drawn ABOVE the op-amp as a horizontal run from OUT back left to +IN, the parallel RC arm dropping from +IN to GND below-left; the gain divider (Rf over the top of -IN... or below) drawn on the -IN side with the diode pair in parallel with Rf2; output at right. There is no external input -- the loop IS the circuit. Mis-claim risk: opamp_noninverting sees Rf/Rg on -IN; rc_lowpass/rc_highpass see series/shunt RC pairs. References: TI SLOA060 'Sine-Wave Oscillator' (Mancini/Palmer) Wien-bridge section; TI SNOA665 (AN-263) Sine Wave Generation Techniques. Op-amps are OPA197xD (single unit, KiCad stock): 2=-IN, 3=+IN, 6=OUT, 7=V+, 4=V-; 1/5/8 are no_connect.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "U1",
+      "value": "OPA197x",
+      "symbol": "Amplifier_Operational:OPA197xD",
+      "footprint": "SOIC-8",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        120,
+        85
+      ],
+      "purpose": "Wien-bridge gain element, non-inverting gain ~3. Pins: 2=-IN 3=+IN 6=OUT 7=V+ 4=V-."
+    },
+    {
+      "ref": "R1",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        125,
+        65
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Series arm R: OUT -> WA (drawn over the top, right-to-left)."
+    },
+    {
+      "ref": "C1",
+      "value": "16nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        110,
+        65
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Series arm C: WA -> +IN."
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        95
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Parallel arm R: +IN -> GND."
+    },
+    {
+      "ref": "C2",
+      "value": "16nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        95,
+        95
+      ],
+      "role": "filter",
+      "purpose": "Parallel arm C: +IN -> GND (in parallel with R2)."
+    },
+    {
+      "ref": "Rg",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        110,
+        105
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Gain-set leg: -IN -> GND."
+    },
+    {
+      "ref": "Rf1",
+      "value": "15k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        135,
+        105
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback resistor, fixed part: OUT -> FBM."
+    },
+    {
+      "ref": "Rf2",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        125,
+        105
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback resistor, diode-shunted part: FBM -> -IN."
+    },
+    {
+      "ref": "D1",
+      "value": "1N4148",
+      "symbol": "Device:D",
+      "footprint": "Diode_SMD:D_SOD-123",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        125,
+        112
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Amplitude limiter: A=FBM, K=-IN; conducts on positive swings, shunting Rf2."
+    },
+    {
+      "ref": "D2",
+      "value": "1N4148",
+      "symbol": "Device:D",
+      "footprint": "Diode_SMD:D_SOD-123",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        125,
+        118
+      ],
+      "rotation_deg": 180.0,
+      "purpose": "Amplitude limiter (antiparallel to D1): A=-IN, K=FBM."
+    },
+    {
+      "ref": "Cvp",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        80
+      ],
+      "role": "decoupling",
+      "purpose": "+12V bypass for U1 (pin 7)."
+    },
+    {
+      "ref": "Cvn",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        92
+      ],
+      "role": "decoupling",
+      "purpose": "-12V bypass for U1 (pin 4)."
+    }
+  ],
+  "nets": [
+    {
+      "name": "VOUT",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "Rf1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "WA",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "C1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "WIEN_P",
+      "nodes": [
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "R2",
+          "1"
+        ],
+        [
+          "C2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "FB_N",
+      "nodes": [
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "Rg",
+          "1"
+        ],
+        [
+          "Rf2",
+          "2"
+        ],
+        [
+          "D1",
+          "1"
+        ],
+        [
+          "D2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "FBM",
+      "nodes": [
+        [
+          "Rf1",
+          "2"
+        ],
+        [
+          "Rf2",
+          "1"
+        ],
+        [
+          "D1",
+          "2"
+        ],
+        [
+          "D2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "Rg",
+          "2"
+        ],
+        [
+          "Cvp",
+          "2"
+        ],
+        [
+          "Cvn",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "+12V",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "Cvp",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "-12V",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "Cvn",
+          "1"
+        ]
+      ]
+    }
+  ]
+}

@@ -172,6 +172,12 @@ def score_placement_fr_probe(
 def _pad_world_aabb(pad, inflate: float = 0.0):
     """Axis-aligned world bbox of a parsed pad (rot folded in), inflated."""
     import math
+    if getattr(pad, "copper", None) is not None or any(pad.shape_offset_mm):
+        # #310: a custom pad's box, or a pad whose drill offset moves its
+        # copper off ``world_at`` — size and centre from the one rectangle
+        from silkroute.core.analysis.pdn_parse import pad_rect_of
+        x0, y0, x1, y1 = pad_rect_of(pad).aabb()
+        return (x0 - inflate, y0 - inflate, x1 + inflate, y1 + inflate)
     w, h = pad.size_mm
     th = math.radians(pad.rot_deg or 0.0)
     hx = abs(w / 2 * math.cos(th)) + abs(h / 2 * math.sin(th))

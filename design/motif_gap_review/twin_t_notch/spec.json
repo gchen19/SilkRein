@@ -1,0 +1,259 @@
+{
+  "_comment": "Passive twin-T notch (f0 = 1/(2*pi*R*C) ~ 1 kHz with R=10k, C=16n) followed by a unity-gain buffer. Topology: two T networks in PARALLEL between NOTCH_IN and NOTCH_OUT. Low-pass T: R1 (NOTCH_IN->TA) + R2 (TA->NOTCH_OUT) in series, shunt C3 = 2C from TA to GND. High-pass T: C1 (NOTCH_IN->TB) + C2 (TB->NOTCH_OUT) in series, shunt R3 = R/2 from TB to GND. NOTCH_OUT drives U1 +IN; U1 OUT is shorted to -IN (buffer). Textbook drawing: signal left->right; the two Ts drawn as two horizontal rails stacked one above the other (R-R rail on top with 2C hanging DOWN from its midpoint, C-C rail below with R/2 hanging down), their left ends joined by a vertical bus at NOTCH_IN and right ends joined at NOTCH_OUT, both shunt legs ending in GND symbols at the bottom; the buffer sits to the right with NOTCH_OUT entering +IN. Mis-claim risk: t_filter keys on series-shunt-series with a single mid shunt (R-C-R is one of its forms) and rc_highpass/rc_lowpass key on series+shunt pairs -- each T is a subset of the twin-T. References: Analog Devices MT-225 (twin-T notch), ADI Basic Linear Design ch.8 'Analog Filters' (Twin T Notch section). Op-amps are OPA197xD (single unit, KiCad stock): 2=-IN, 3=+IN, 6=OUT, 7=V+, 4=V-; 1/5/8 are no_connect.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "R1",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        90,
+        70
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Low-pass T, first series arm: NOTCH_IN -> TA."
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        110,
+        70
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Low-pass T, second series arm: TA -> NOTCH_OUT."
+    },
+    {
+      "ref": "C3",
+      "value": "33nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        78
+      ],
+      "role": "filter",
+      "purpose": "Low-pass T shunt (2C): TA -> GND. Hangs DOWN from the R1-R2 midpoint."
+    },
+    {
+      "ref": "C1",
+      "value": "16nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        90,
+        90
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "High-pass T, first series arm: NOTCH_IN -> TB."
+    },
+    {
+      "ref": "C2",
+      "value": "16nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        110,
+        90
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "High-pass T, second series arm: TB -> NOTCH_OUT."
+    },
+    {
+      "ref": "R3",
+      "value": "4.99k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        98
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "High-pass T shunt (R/2): TB -> GND. Hangs DOWN from the C1-C2 midpoint."
+    },
+    {
+      "ref": "U1",
+      "value": "OPA197x",
+      "symbol": "Amplifier_Operational:OPA197xD",
+      "footprint": "SOIC-8",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        135,
+        85
+      ],
+      "purpose": "Unity-gain output buffer: +IN = NOTCH_OUT, OUT shorted to -IN. Keeps the notch depth independent of the load. Pins: 2=-IN 3=+IN 6=OUT 7=V+ 4=V-."
+    },
+    {
+      "ref": "Cvp",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        80
+      ],
+      "role": "decoupling",
+      "purpose": "+12V bypass for U1 (pin 7)."
+    },
+    {
+      "ref": "Cvn",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        92
+      ],
+      "role": "decoupling",
+      "purpose": "-12V bypass for U1 (pin 4)."
+    }
+  ],
+  "nets": [
+    {
+      "name": "NOTCH_IN",
+      "nodes": [
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "C1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "TA",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "R2",
+          "1"
+        ],
+        [
+          "C3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "TB",
+      "nodes": [
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "1"
+        ],
+        [
+          "R3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "NOTCH_OUT",
+      "nodes": [
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "U1",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "VOUT",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "U1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "R3",
+          "2"
+        ],
+        [
+          "Cvp",
+          "2"
+        ],
+        [
+          "Cvn",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "+12V",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "Cvp",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "-12V",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "Cvn",
+          "1"
+        ]
+      ]
+    }
+  ]
+}

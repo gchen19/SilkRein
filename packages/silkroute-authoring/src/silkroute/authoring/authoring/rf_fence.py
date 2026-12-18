@@ -30,7 +30,7 @@ from typing import Any, Optional
 from silkroute.core import sexpr
 from silkroute.core.analysis.board_stackup import resolve_board_stackup
 from silkroute.analysis.analysis.pdn import _parse_pcb
-from silkroute.core.analysis.pdn_parse import _loads_board_text, _net_ref_tokens
+from silkroute.core.analysis.pdn_parse import _loads_board_text, _net_ref_tokens, pad_rect_of
 from silkroute.analysis.analysis.rf_rules import (
     _region_of_nets, check_rf_structure_layout, lambda_g_mm)
 from silkroute.layout.authoring.pcb_writer import (
@@ -190,7 +190,8 @@ def generate_rf_fence(
     r_via = via_size_mm / 2.0
     foreign_tracks = [t for t in pcb["tracks"] if t.net_id != ref_id]
     foreign_vias = [v for v in pcb["vias"] if v.net_id != ref_id]
-    foreign_pads = [p for p in pcb["pads"].values()
+    # each with the centre of its copper (a drill offset moves it off the pad)
+    foreign_pads = [(p, pad_rect_of(p)) for p in pcb["pads"].values()
                     if p.net_id is not None and p.net_id != ref_id]
 
     def _collides(x: float, y: float) -> Optional[str]:
@@ -202,10 +203,15 @@ def generate_rf_fence(
             if math.hypot(x - v.at[0], y - v.at[1]) < (
                     r_via + (v.size_mm or via_size_mm) / 2.0 + clearance_mm):
                 return f"via net {pcb['net_names'].get(v.net_id, v.net_id)}"
-        for p in foreign_pads:
-            half = max(p.size_mm) / 2.0 if any(p.size_mm) else 0.5
-            if math.hypot(x - p.world_at[0], y - p.world_at[1]) < (
-                    r_via + half + clearance_mm):
+        for p, rect in foreign_pads:
+            if p.copper is not None:
+                # #310: a custom pad is its anchor AND primitives — the
+                # distance to that copper, not to a disc round the anchor
+                hit = p.copper.distance(x, y) < r_via + clearance_mm
+            else:
+                half = max(p.size_mm) / 2.0 if any(p.size_mm) else 0.5
+                hit = math.hypot(x - rect.cx, y - rect.cy) < r_via + half + clearance_mm
+            if hit:
                 return f"pad {p.ref}.{p.number}"
         return None
 

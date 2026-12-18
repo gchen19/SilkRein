@@ -1,17 +1,21 @@
 """kicad_mcp MCP server — tool registration and entry point.
 
 SR-604: this module used to hold all 139 tool bodies inline (5287 lines). The
-bodies moved VERBATIM into ``kicad_mcp/tools/<domain>.py``; the FastMCP
-instance and its structured-error / path-confinement / offload plumbing moved
-into ``kicad_mcp/mcp_app.py``.
+bodies moved VERBATIM into ``silkroute/server/tools/<domain>.py`` (then
+``kicad_mcp/tools/``); the FastMCP instance and its structured-error /
+path-confinement / offload plumbing moved into ``mcp_app.py``.
 
 This file now does three things, in order:
   1. re-export the plumbing (``mcp``, ``_OFFLOAD_ENABLED``, the helpers) so
      existing ``kicad_mcp.server.X`` references keep resolving;
   2. import every tool module — registration is an import side effect;
-  3. re-export every tool function by name, because the test suite and direct
-     Python callers import them off ``server`` and rely on getting the
-     UNWRAPPED original (see ``_install_structured_errors``).
+  3. re-export the tool functions that existed at the SR-604 split by name,
+     because the test suite and direct Python callers import them off
+     ``server`` and rely on getting the UNWRAPPED original (see
+     ``_install_structured_errors``). Not every tool: of today's 219, the 18
+     openEMS tools and 27 added since the split (``server_info``,
+     ``recommend_stackup``, ``fanout``, ...) are imported from their own
+     module (``silkroute.server.tools.<domain>``, ``silkroute.em.openems.server``).
 """
 # Phase 7c — attach the openEMS full-wave SI tools (separate sub-package; gates
 # on OpenEMSBackend.available() and degrades cleanly where the engine is absent,

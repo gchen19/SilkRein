@@ -7,7 +7,7 @@ Phase 6b sits on top of 6a's scaffolding. The tests here cover:
    ``.kicad_pcb`` to remove every segment/arc/via.
 2. **End-to-end exit criterion:** strip solar_charger, autoroute it, assert
    the router resolves every previously-unconnected net (unconnected →
-   zero). Skipped automatically if Java 21 isn't available.
+   zero). Skipped automatically if Java 25 isn't available.
 
 Heavy test (the end-to-end one) takes ~25s on solar_charger and is the
 most honest validation of the Phase 6b deliverable. The helper tests are

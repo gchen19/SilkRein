@@ -5,7 +5,7 @@ reviewer through: spec → build_project → ERC+DRC → layout rules →
 SPICE AC sweep → (optional autoroute) → fab package. One test, one
 assertion per pipeline stage.
 
-The autoroute stage is skipped cleanly when Freerouting's Java 21 runtime
+The autoroute stage is skipped cleanly when Freerouting's Java 25 runtime
 isn't on PATH (set ``FREEROUTING_JAVA`` in the test shell to exercise it).
 The SPICE stage is skipped when ``ngspice`` isn't installed.
 """
@@ -162,7 +162,7 @@ def test_spice_ac_sweep_rolloff(built: dict):
 @pytest.mark.freerouting
 @pytest.mark.skipif(
     not FreeroutingJarBackend().available()[0],
-    reason="Freerouting / Java 21 not available "
+    reason="Freerouting / Java 25 not available "
            "(set FREEROUTING_JAVA)",
 )
 def test_autoroute_clears_unrouted_nets(built: dict, tmp_path):

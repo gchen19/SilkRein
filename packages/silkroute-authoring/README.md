@@ -11,8 +11,8 @@ Turning a circuit spec into a whole project: `build_project` and the stages it r
 
 ## Owns
 
-Paths are today's, below `kicad_mcp/kicad_mcp/`; moved modules keep the same path below
-`src/silkroute/authoring/`.
+Paths are below `src/silkroute/authoring/`, the same path each module had below
+`kicad_mcp/kicad_mcp/` before the move.
 
 * `build_project` and its stages (`authoring.project_builder` and the rest of `authoring/` that no lower package claims): emission order, the lock file, build warnings, net taxonomy, pour gates.
 * Design synthesis: circuit to spec, the design architect and orchestrator, filter synthesis, distributed elements, templates.

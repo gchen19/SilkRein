@@ -39,6 +39,7 @@ from kicad_mcp.openems.region import (
     region_of_net,
 )
 from kicad_mcp.openems.run import auto_ports, find_open_ends, pad_ports
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -265,8 +266,7 @@ def test_crop_stitch_points_solar_geometry():
     in the gate region; series-capacitor S21). Perimeter stitch sites must
     exist, connect adjacent-layer GND pours only, stay inside the region,
     and include the B.Cu↔In2 pairs the coplanar return needs."""
-    from kicad_mcp.openems.export import (_clip_pcb_to_region,
-                                          _crop_stitch_points)
+    from kicad_mcp.openems.export import _clip_pcb_to_region, _crop_stitch_points
 
     reg = region_of_net(SOLAR, NET, margin_mm=2.0)
     pcb = _clip_pcb_to_region(_parse_pcb(SOLAR), reg, [])
@@ -290,8 +290,7 @@ def test_crop_stitch_points_cannot_touch_single_layer_fixtures():
     """Control: the plane-pair cavity fixture has GND on ONE layer only —
     GND stitching yields zero sites, so the crop-cavity closed form (open
     edges) is untouchable by this feature even if enabled."""
-    from kicad_mcp.openems.export import (_clip_pcb_to_region,
-                                          _crop_stitch_points)
+    from kicad_mcp.openems.export import _clip_pcb_to_region, _crop_stitch_points
 
     x0, y0 = _plate_origin()
     reg = (x0, y0, x0 + 35.0, y0 + 30.0)
@@ -613,6 +612,10 @@ def test_region_crop_resizes_cavity_to_closed_form():
         f_max_hz=4e9, n_freq=1001, n_peaks=5,
         search_lo_hz=1.2e9, search_hi_hz=3.3e9)
     assert run["ok"], run.get("error")
+    # #257: grade the run before the poles — as a resonator (it is meant to
+    # ring; its +13 dB raw tail is under the 18 dB line, its |S11| is graded
+    # by the gross tripwire below instead of the 0.5 dB passivity ceiling).
+    assert_run_healthy(run["result"], resonator=True)
 
     verdict = compare_modes(run["peak_freqs_hz"], want,
                             within_pct=5.0, n_check=3)
@@ -712,7 +715,7 @@ def test_solar_pad_ports_s21_phase_delay_matches_eps_eff():
     # skips (~3%, inside tolerance). With both corrections the raw +19 % SR-288
     # residual (un-de-embedded vertical port discontinuity) collapses to a few
     # percent — the gate below is tightened accordingly.
-    from kicad_mcp.analysis.impedance import parse_stackup, pad_launch_delay_ps
+    from kicad_mcp.analysis.impedance import pad_launch_delay_ps, parse_stackup
 
     diels = [(la.eps_r, la.thickness_mm) for la in parse_stackup(SOLAR)
              if la.kind == "dielectric" and la.eps_r and la.thickness_mm > 0]
@@ -737,6 +740,7 @@ def test_solar_pad_ports_s21_phase_delay_matches_eps_eff():
     # kwargs-identical to the recipe this gate converged on.
     r = rf_net_sparams(SOLAR, NET, f_max_hz=5e9, ref_layer="In2.Cu")
     assert r["ok"], r.get("error")
+    assert_run_healthy(r)                       # #257: the whole rule, first
     plan = r["plan"]
     assert plan["resolution_mm"] <= plan["finest_trace_mm"]
     assert r["n_ports"] == 2
@@ -854,6 +858,7 @@ def test_min_core_cells_converges_the_thin_core_coupon():
                            min_core_cells=2)
         assert r.get("ok"), r.get("error")
         assert r["health"]["trusted"], r["health"]
+        assert_run_healthy(r)                   # #257: the whole rule
         plan = r["plan"]
         assert plan["core_gap_mechanism"] == "edge_straddles"
         assert plan["core_edge_straddles"]["n_lines"] >= 10

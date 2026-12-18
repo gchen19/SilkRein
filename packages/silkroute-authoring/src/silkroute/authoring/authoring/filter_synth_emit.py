@@ -10,11 +10,28 @@ from silkroute.analysis.authoring.filter_synth_values import (
 
 # --- circuit-spec / SPICE emission ---------------------------------------------
 
+# The synthesizers' generic op-amp (#191). A stock op-amp symbol, not the
+# ``Connector_Generic:Conn_01x08`` fallback ``DEFAULT_SYMBOL_FOR_FOOTPRINT``
+# gives an SOIC-8 of unknown function: the Layer-2 op-amp recognizers read pin
+# NAMES and TYPES (``+``/``-`` inputs, ``output``, ``power_in``), which a
+# connector's eight passive pins do not have, so with it no op-amp motif can
+# fire. It is a SINGLE op-amp on purpose: a dual (LM358) leaves its second gate
+# unplaced, and every build then carries ERC ``missing_unit`` +
+# ``missing_input_pin`` warnings. OPA197xD is the standard single-op-amp SOIC-8
+# pinout (2=-IN, 3=+IN, 4=V-, 6=OUT, 7=V+; 1/5/8 are ``no_connect`` pins, which
+# ERC leaves alone). The part is still modelled by the generic
+# ``kicad_builtin_opamp`` macro-model, and its value stays ``OPAMP``.
+GENERIC_OPAMP_SYMBOL = "Amplifier_Operational:OPA197xD"
+
+# Pad of each op-amp role on GENERIC_OPAMP_SYMBOL. Every emitter wires by role
+# through this table, so a symbol change is a one-place edit.
+OPAMP_PAD = {"in+": "3", "in-": "2", "vcc": "7", "vee": "4", "out": "6"}
+
 _OPAMP_SPICE = {
     "device": "SUBCKT",
     "name": "kicad_builtin_opamp",
     "library": "kicad_builtin",
-    "pins": "3=in+ 2=in- 8=vcc 4=vee 1=out",
+    "pins": " ".join(f"{pad}={role}" for role, pad in OPAMP_PAD.items()),
 }
 
 
@@ -139,12 +156,12 @@ def _active_circuit_spec(stages: list) -> dict:
         u_idx += 1
         u = f"U{u_idx}"
         parts.append({"ref": u, "value": "OPAMP",
-                      "symbol": "Connector_Generic:Conn_01x08",
+                      "symbol": GENERIC_OPAMP_SYMBOL,
                       "footprint": "SOIC-8", "at_mm": [x, 60.0],
                       "spice": dict(_OPAMP_SPICE)})
         x += 14.0
-        net("VCC").append([u, "8"])
-        net("VEE").append([u, "4"])
+        net("VCC").append([u, OPAMP_PAD["vcc"]])
+        net("VEE").append([u, OPAMP_PAD["vee"]])
         a = f"A{si + 1}"
         if t == "sallen_key_lp":
             r_idx += 1; r1 = add("R", r_idx, comp["R1"])
@@ -156,9 +173,9 @@ def _active_circuit_spec(stages: list) -> dict:
             net(a).append([r2, "1"]); net(b).append([r2, "2"])
             net(a).append([c1, "1"]); net(node_out).append([c1, "2"])
             net(b).append([c2, "1"]); net("GND").append([c2, "2"])
-            net(b).append([u, "3"])            # +in
-            net(node_out).append([u, "2"])     # −in ← out (unity follower)
-            net(node_out).append([u, "1"])
+            net(b).append([u, OPAMP_PAD["in+"]])            # +in
+            net(node_out).append([u, OPAMP_PAD["in-"]])     # −in ← out (unity follower)
+            net(node_out).append([u, OPAMP_PAD["out"]])
         elif t == "sallen_key_hp":
             c_idx += 1; c1 = add("C", c_idx, comp["C1"])
             c_idx += 1; c2 = add("C", c_idx, comp["C2"])
@@ -169,9 +186,9 @@ def _active_circuit_spec(stages: list) -> dict:
             net(a).append([c2, "1"]); net(b).append([c2, "2"])
             net(a).append([r1, "1"]); net(node_out).append([r1, "2"])
             net(b).append([r2, "1"]); net("GND").append([r2, "2"])
-            net(b).append([u, "3"])
-            net(node_out).append([u, "2"])
-            net(node_out).append([u, "1"])
+            net(b).append([u, OPAMP_PAD["in+"]])
+            net(node_out).append([u, OPAMP_PAD["in-"]])
+            net(node_out).append([u, OPAMP_PAD["out"]])
         elif t == "mfb_lp":
             r_idx += 1; r1 = add("R", r_idx, comp["R1"])
             r_idx += 1; r2 = add("R", r_idx, comp["R2"])
@@ -184,9 +201,9 @@ def _active_circuit_spec(stages: list) -> dict:
             net(a).append([r3, "1"]); net(inv).append([r3, "2"])
             net(a).append([c1, "1"]); net("GND").append([c1, "2"])
             net(inv).append([c2, "1"]); net(node_out).append([c2, "2"])
-            net(inv).append([u, "2"])
-            net("GND").append([u, "3"])
-            net(node_out).append([u, "1"])
+            net(inv).append([u, OPAMP_PAD["in-"]])
+            net("GND").append([u, OPAMP_PAD["in+"]])
+            net(node_out).append([u, OPAMP_PAD["out"]])
         elif t == "mfb_bp":
             r_idx += 1; r1 = add("R", r_idx, comp["R1"])
             r_idx += 1; r2 = add("R", r_idx, comp["R2"])
@@ -199,9 +216,9 @@ def _active_circuit_spec(stages: list) -> dict:
             net(a).append([c1, "1"]); net(inv).append([c1, "2"])
             net(a).append([c2, "1"]); net(node_out).append([c2, "2"])
             net(inv).append([r2, "1"]); net(node_out).append([r2, "2"])
-            net(inv).append([u, "2"])
-            net("GND").append([u, "3"])
-            net(node_out).append([u, "1"])
+            net(inv).append([u, OPAMP_PAD["in-"]])
+            net("GND").append([u, OPAMP_PAD["in+"]])
+            net(node_out).append([u, OPAMP_PAD["out"]])
         node_in = node_out
     return {"parts": parts,
             "nets": [{"name": n, "nodes": v} for n, v in nets.items()]}

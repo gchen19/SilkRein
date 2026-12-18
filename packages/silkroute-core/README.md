@@ -11,8 +11,8 @@ The foundation: reading and writing KiCad files, driving kicad-cli and a running
 
 ## Owns
 
-Paths are today's, below `kicad_mcp/kicad_mcp/`; moved modules keep the same path below
-`src/silkroute/core/`.
+Paths are below `src/silkroute/core/`, the same path each module had below
+`kicad_mcp/kicad_mcp/` before the move.
 
 * KiCad S-expression reading and writing (`sexpr`), and the `.kicad_pro` writer (`authoring.project_writer`).
 * kicad-cli and KiCad itself: the CLI wrapper (`cli`), install discovery (`kicad_install`), IPC to a running PCB Editor (`ipc`), rendering (`rendering`), and KiCad's netlist of a schematic with the partition and name checks built on it (`authoring.netlist_partition`).
@@ -20,7 +20,7 @@ Paths are today's, below `kicad_mcp/kicad_mcp/`; moved modules keep the same pat
 * Board and schematic reading: board queries (`queries`), schematic reading (`schematic`, `legacy_schematic`), copper geometry and rasters, zone fill and refill (`zone_*`), NPTH layers, the board outline box (`board_outline`).
 * The spec model: the board spec, its parser, validator, rules, density and fab profiles (`authoring.board_spec*`), the PCB spec model (`authoring.pcb.spec_model`), ratings and isolation tables.
 * Stackups and the closed-form line math a controlled-impedance spec resolves with: the fab stackup catalog and its data, `analysis.tline`, `single_ended_line`, `line_models`, `board_stackup`, `impedance_width`, `diff_pair_impedance`.
-* Small shared data and policy: the reset / enable net-name rule the placer and the schematic share (`control_nets`), what a net name means (`authoring.sch.net_roles`, read by the schematic and the board's test-point plan), the keep-out corridor rule (`keepout_corridor`), the enclosure spec model (`enclosure_spec`), the two-pad land table, fiducial geometry, 3D model scan and strip, lib-id and path policy, workspace and scratch directories, constraints.
+* Small shared data and policy: the reset / enable net-name rule the placer and the schematic share (`control_nets`), what a net name means (`authoring.sch.net_roles`, read by the schematic and the board's test-point plan), the keep-out corridor rule (`keepout_corridor`), the routing intent read back off a board's `.kicad_dru` (impedance widths and `allow_nets` corridors, `board_route_rules`), the enclosure spec model (`enclosure_spec`), the two-pad land table, fiducial geometry, 3D model scan and strip, lib-id and path policy, workspace and scratch directories, constraints.
 
 ## Does not own
 
@@ -32,7 +32,7 @@ Its own, in `pyproject.toml`. It bumps only when this package changes; the `silk
 
 ## Status
 
-Being filled now (SR-3087, step 3 of SR-3084), bottom-up, a batch of modules per PR. What is under `src/silkroute/core/` has moved; core's remaining modules are still in `kicad_mcp/kicad_mcp/`. `ci_solver_job` is deliberately held there for now, because it is run as a script by file path. `render_dir` was held for computing repo paths from its own location; SR-3092 moved it when fab's gerber renders needed it, and it now finds the repo root from its new place.
+Filled by SR-3087 (step 3 of SR-3084), bottom-up, a batch of modules per PR, and complete: every core module lives under `src/silkroute/core/`, and its old `kicad_mcp` path is an alias. `ci_solver_job` is the one module deliberately held in `kicad_mcp/kicad_mcp/`, because it is run as a script by file path. `render_dir` was held for computing repo paths from its own location; SR-3092 moved it when fab's gerber renders needed it, and it now finds the repo root from its new place.
 
 The package map, the layer table and the rules for adding code are in
 [`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the

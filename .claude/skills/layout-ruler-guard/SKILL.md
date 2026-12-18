@@ -136,7 +136,8 @@ The same code (main 822b6777) three times, base 1 / base 2 / head:
   daq_node needs ~1040–1100 s quiet, more at load 15).
 - **The counts are not zero**: afe4ch 1 unconnected + 1 DRC error, rp2040_min 5, rs485_node 2
   DRC errors, daq_node 5, on every run. The guard compares head with base, so they do not fail;
-  they are what the router does on these boards today.
+  they are what the router did on these boards on those dates. (afe4ch's was the spoked
+  asked-for pour: since #324 a 2-layer board's asked-for ground pour is solid.)
 - **On a busy box (2026-11-16, load 60–140, 600 s, memo on)** the spreads were 0/0/2, 42/37/28,
   0/2/0 and 65/56/54 with every route cut off; afe4ch read FAIL on no change under the plain
   rule, which is why `UNRESOLVED` exists. Run the routed stage when `uptime` is under ~8.

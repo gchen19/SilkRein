@@ -3,8 +3,9 @@
 
 The board is ``sensor_node``: 17 parts on 3 sheets (power / mcu / sensor),
 ``tests/fixtures/payload_165/``. Each tool is called through its MCP tool
-function, once for the complete result (``max_rows=0``, the default) and once
-for the summary form (``max_rows=N``), and the result is measured as the JSON
+function, once for the complete result (an explicit ``max_rows=0``: it is the
+default of every tool but ``verify``) and once for the summary form
+(``max_rows=N``), and the result is measured as the JSON
 an MCP client receives, with the scratch directory's path replaced by ``.``
 and the temp directory's by ``/tmp``, so the number does not depend on where
 the script ran.
@@ -96,8 +97,11 @@ def _has_knob(fn) -> bool:
 
 def _both(fn, max_rows: int, *args, **kwargs) -> dict:
     """``{"full": result, "summary": result | None}`` of one tool."""
-    out = {"full": fn(*args, **kwargs), "summary": None}
-    if _has_knob(fn) and max_rows > 0:
+    if not _has_knob(fn):
+        return {"full": fn(*args, **kwargs), "summary": None}
+    # the complete form is asked for by name: ``verify`` is capped by default
+    out = {"full": fn(*args, **kwargs, max_rows=0), "summary": None}
+    if max_rows > 0:
         out["summary"] = fn(*args, **kwargs, max_rows=max_rows)
     return out
 

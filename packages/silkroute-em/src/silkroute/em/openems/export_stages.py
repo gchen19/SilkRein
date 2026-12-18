@@ -17,6 +17,7 @@ from typing import Any, Optional
 from silkroute.analysis.analysis.pdn import _parse_pcb, zone_copper_polygons
 from silkroute.core.analysis.board_stackup import safe_resolve_board_stackup
 from silkroute.core.board_outline import board_outline_bbox
+from silkroute.core.pad_outline import copper_polygons
 
 from .debye import (
     DIELECTRIC_MODELS,
@@ -562,9 +563,68 @@ def _pad_is_covered(pcb: dict, layer: str, net_id, x0, y0, x1, y1) -> bool:
                for xs, ys in _covering_copper(pcb, layer, net_id))
 
 
+#: Chord error of a custom pad's curves as drawn, mm: below any mesh cell, and
+#: every vertex is a mesh line (``share``), so not finer than it needs to be.
+_CUSTOM_PAD_MAX_ERR_MM = 0.005
+
+
+def _draw_custom_pad(b: _CsxBuilder, pad, layer: str) -> tuple[int, int]:
+    """One ``custom`` SMD pad (#311): each polygon of its copper
+    (:func:`silkroute.core.pad_outline.copper_polygons` — the anchor and every
+    primitive; their union is the pad) drawn on the net's metal, coated, and
+    recorded in ``smd_pads``. Inside a foreign pour, the carve is the copper's
+    outline grown by the clearance: a rectangle of half-width ``clearance``
+    along each edge, run ``clearance`` past both ends — never the box, which
+    would erase the pads in a comb's notches. Returns ``(1 or 0 drawn,
+    carves)``."""
+    np = b.np
+    z_bot, z_top = b.layer_z[layer]
+    cx, cy = pad.world_at
+    if b.region_mm is not None:
+        rx0, ry0, rx1, ry1 = b.region_mm
+        if not (min(rx0, rx1) <= cx <= max(rx0, rx1) and min(ry0, ry1) <= cy <= max(ry0, ry1)):
+            return 0, 0
+    p = b.prop_for(pad.net_id, layer)
+    polys = copper_polygons(pad.copper, _CUSTOM_PAD_MAX_ERR_MM)
+    if p is None or not polys:
+        return 0, 0
+    clearance, _used_default = b.carve_clearance(
+        [pt for poly in polys for pt in poly], layer, pad.net_id)
+    prio, carves = b.metal_prio, 0
+    if clearance is not None:
+        diel = b.adjacent_gap_prop(z_bot, z_top)
+        for poly in polys:
+            for (ax, ay), (ex, ey) in zip(poly, [*poly[1:], poly[0]], strict=True):
+                length = math.hypot(ex - ax, ey - ay)
+                if diel is None or length <= 0:
+                    continue
+                ux, uy = (ex - ax) / length, (ey - ay) / length
+                carve = _trace_corners(ax - ux * clearance, ay - uy * clearance,
+                                       ex + ux * clearance, ey + uy * clearance,
+                                       2.0 * clearance)
+                if carve is None:
+                    continue
+                carve = b.share(*carve)
+                if not b.fill_mode:
+                    diel.AddLinPoly(np.array(carve), "z", z_bot, z_top - z_bot,
+                                    priority=_PRIO_ANTIPAD)
+                    carves += 1
+                else:
+                    b.n_carve_hints += 1
+        prio = _PRIO_VIA
+    for poly in polys:
+        corners = b.share([x for x, _ in poly], [y for _, y in poly])
+        p.AddLinPoly(np.array(corners), "z", *b.copper_extent(layer, z_bot, z_top),
+                     priority=prio)
+        b.coat(layer, corners)
+        b.smd_pads.append((layer, pad.net_id, corners))
+    return 1, carves
+
+
 def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
     """Stage 4 — with ``draw_pads``, SMD pads as axis-aligned copper rectangles (issue SR-91
-    B1), else nothing; returns ``(pads_drawn, pads_skipped_rot, pad_carves)``."""
+    B1) and a ``custom`` pad as its copper polygons (#311, :func:`_draw_custom_pad`),
+    else nothing; returns ``(pads_drawn, pads_skipped_rot, pad_carves)``."""
     np = b.np
     layer_z = b.layer_z
     fill_mode = b.fill_mode
@@ -581,6 +641,14 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
             cu = [ly for ly in pad.layers if ly.endswith(".Cu")]
             if "*.Cu" in pad.layers or len(cu) != 1 or cu[0] not in layer_z:
                 continue                      # THT / multi-layer: not drawn (v1)
+            if pad.copper is not None:
+                # #311: a custom pad is drawn as its copper — anchor ∪ every
+                # primitive — not its box (which would fill a comb's notches,
+                # where other pads sit) nor its few-µm anchor
+                drawn, carves = _draw_custom_pad(b, pad, cu[0])
+                n_pads_drawn += drawn
+                n_pad_carves += carves
+                continue
             w, h = pad.size_mm
             if w <= 0 or h <= 0:
                 continue

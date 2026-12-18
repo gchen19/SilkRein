@@ -131,6 +131,7 @@ def verify_boot_sequence(
     graph: NetGraph,
     causality: CausalityGraph,
     proposed: list[dict],
+    allow_partial: bool = False,
 ) -> dict:
     """Check a user-supplied sequence against the causality DAG.
 
@@ -138,10 +139,27 @@ def verify_boot_sequence(
     A node can come up in step N only if *every* upstream dependency (power,
     derive, enable, external) is either in a step < N or external.
 
+    The proposal must also COVER the DAG (#258): every non-pseudo causality
+    node has to be placed, and every placed name has to be a causality node.
+    An omitted node is listed under ``coverage.missing`` and an unknown name
+    (typo, invented rail) under ``coverage.unknown``; either makes ``ok``
+    false, and so does an empty proposal.
+
+    ``allow_partial=True`` is the explicit opt-in for checking only a prefix
+    of the boot: omitted nodes no longer fail ``ok``, but the result says
+    ``partial: true`` and ``complete: false`` and still lists every omitted
+    node. Unknown names, an empty proposal and out-of-order or absent
+    prerequisites of a placed node fail ``ok`` in both modes, so a partial
+    proposal must be closed upstream.
+
     Returns::
 
       {
         "ok":         True | False,
+        "complete":   True if every required node is placed,
+        "partial":    allow_partial,
+        "coverage":   {"required", "placed", "missing": [...],
+                       "unknown": [...]},
         "violations": [{"step", "node", "reason", "missing_prereqs": [...]}, ...],
         "warnings":   [...],
       }
@@ -162,44 +180,78 @@ def verify_boot_sequence(
                 })
             node_step[n] = step
 
+    unknown: list[dict] = []
     # Check each proposed node against its graph prerequisites.
     for n, step in node_step.items():
         if n not in g.nodes:
-            warnings.append({
+            unknown.append({"step": step, "node": n})
+            violations.append({
                 "step": step, "node": n,
-                "reason": "node not present in causality graph (unknown or pseudo)",
+                "reason": ("unknown node: not present in the causality graph "
+                           "(misspelled, or not a rail/part the tree derives)"),
+                "missing_prereqs": [],
             })
             continue
-        missing: list[dict] = []
-        for pred in g.predecessors(n):
-            if pred in _PSEUDO_NODES:
-                continue
-            pred_step = node_step.get(pred)
-            if pred_step is None:
-                missing.append({"prerequisite": pred, "reason": "not in proposed sequence"})
-            elif pred_step >= step:
-                missing.append({"prerequisite": pred, "reason": f"placed in step {pred_step} but must precede step {step}"})
-        if missing:
+        missing_prereqs = _missing_prereqs(g, n, step, node_step)
+        if missing_prereqs:
             violations.append({
                 "step": step, "node": n,
                 "reason": "prerequisites not satisfied",
-                "missing_prereqs": missing,
+                "missing_prereqs": missing_prereqs,
             })
 
-    # Also flag nodes required by the DAG that the proposed sequence omits entirely.
+    # Nodes required by the DAG that the proposed sequence omits entirely.
     required = {n for n in g.nodes if n not in _PSEUDO_NODES}
-    missing_nodes = required - set(node_step.keys())
-    for n in sorted(missing_nodes):
+    missing_nodes = sorted(required - set(node_step))
+    placed = len(required & set(node_step))
+    complete = not missing_nodes
+    if missing_nodes and not allow_partial:
+        violations.extend(
+            {"node": n, "reason": ("omitted: present in the causality graph "
+                                   "but not in the proposed sequence"),
+             "missing_prereqs": []}
+            for n in missing_nodes)
+    elif missing_nodes:
         warnings.append({
-            "node": n,
-            "reason": "present in causality graph but not in proposed sequence",
+            "reason": (f"partial check (allow_partial=True): {placed} of "
+                       f"{len(required)} required nodes placed; the "
+                       f"{len(missing_nodes)} omitted were NOT verified"),
+            "missing": missing_nodes,
+        })
+    if not node_step:
+        violations.append({
+            "node": None, "reason": "empty proposed sequence: nothing was checked",
+            "missing_prereqs": [],
         })
 
     return {
         "ok": not violations,
+        "complete": complete,
+        "partial": bool(allow_partial),
+        "coverage": {
+            "required": len(required),
+            "placed": placed,
+            "missing": missing_nodes,
+            "unknown": unknown,
+        },
         "violations": violations,
         "warnings": warnings,
     }
+
+
+def _missing_prereqs(g: nx.DiGraph, n: str, step: int,
+                     node_step: dict[str, int]) -> list[dict]:
+    """Prerequisites of ``n`` that are absent or not strictly earlier."""
+    missing: list[dict] = []
+    for pred in g.predecessors(n):
+        if pred in _PSEUDO_NODES:
+            continue
+        pred_step = node_step.get(pred)
+        if pred_step is None:
+            missing.append({"prerequisite": pred, "reason": "not in proposed sequence"})
+        elif pred_step >= step:
+            missing.append({"prerequisite": pred, "reason": f"placed in step {pred_step} but must precede step {step}"})
+    return missing
 
 
 def render_sequence_mermaid(

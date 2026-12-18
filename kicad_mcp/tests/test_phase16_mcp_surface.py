@@ -27,7 +27,9 @@ from kicad_mcp.authoring import build_project as _real_build_project
 #     default (the byte-identical-off value). Keep this in lockstep with the
 #     authoring signatures; the *_defaults_match_underlying tests verify it.
 _PROJECT_PHASE16 = {
-    "generate_pours": False,
+    # #163: unset, not off — a 2-layer board then gets its ground pour and a board
+    # with more layers gets none (tests/test_default_ground_pour_163.py).
+    "generate_pours": None,
     "pour_power_planes": False,
     "generate_stitching": False,
     "stitch_pitch_mm": 5.0,

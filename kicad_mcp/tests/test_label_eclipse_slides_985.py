@@ -174,8 +174,21 @@ def test_lever_off_is_byte_identical():
 #              tried on it and there is nothing to clear. Re-scoped to what is
 #              true: it is not a carrier (if one reappears the test fails and
 #              asks to move it back), and the lever does not regress it.
-CARRIERS = ["tps546c25"]
+#
+# #129 re-scope (2026-12-16, owner's call): tps546c25's carrier row measured a
+# build nothing ships (the pinned ``{decap_anchor}`` base below). On that base
+# the lever now pays a `wire_through_lead` (a stub slid across C8's GND lead)
+# and a `label_over_annotation` for the `label_over_label` it clears, so the
+# eyeball HARD rose 24 -> 25 and the row failed. The sheet that SHIPS, the
+# recorded combo, carries no `label_over_label` in either lens, so the guard
+# here is moved to it: ``test_shipped_sheet_carries_no_eclipse``. Measured on
+# main@d5b286a0, that shipped base with the lever forced ON reads eyeball
+# (0,21) -> (1,26) and rescue (0,1) -> (1,3) and changes the netlist, which is
+# why nothing ships it. No corpus fixture carries the eclipse today; the
+# lever's mechanics stay covered by the unit tests above.
+CARRIERS: list = []
 FORMER_CARRIERS = ["tps546c23"]
+SHIPPED_NOT_CARRIERS = ["tps546c25"]
 
 #: SR-2580: a carrier probed under a PINNED base combo rather than its recorded
 #: one. tps546c25's recorded pick moved off ``{decap_anchor,
@@ -187,15 +200,15 @@ FORMER_CARRIERS = ["tps546c23"]
 #: sheet the lever (which that combo does not ship) raises eyeball HARD 3 -> 4.
 #: The "former carrier is not regressed" contract is about the sheet the rung
 #: was adjudicated on, so it stays on the combo recorded before the comb.
-PINNED_BASE = {"tps546c25": {"decap_anchor": True},
-               "tps546c23": {"cap_caption_decrowd": True, "derake_body_ride": True,
+PINNED_BASE = {"tps546c23": {"cap_caption_decrowd": True, "derake_body_ride": True,
                              "joint_power_annotation": True, "open_lanes": "0",
                              "port_labels": True, "power_glyph_avoid_pierce": True}}
 
 
-def _ship_pair(fx):
+def _ship_pair(fx, on=True):
     """OFF/ON builds of ``fx``'s recorded combo (minus the lever) on the ship
-    frame, each scored in the eyeball lens AND the rescue's ink-off lens."""
+    frame, each scored in the eyeball lens AND the rescue's ink-off lens.
+    ``on=False`` builds only the OFF sheet (the ON slot is ``None``)."""
     import json
 
     from kicad_mcp.authoring.pcb_writer import parse_spec
@@ -234,6 +247,8 @@ def _ship_pair(fx):
                            NL.spec_netlist(spec))[0]
         return eye, rescue, nl_ok
 
+    if not on:
+        return ship(), None
     return ship(), ship(label_eclipse_slides=True)
 
 
@@ -285,3 +300,25 @@ def test_former_carrier_is_not_a_carrier_and_not_regressed(fx):
         assert on["lex"][1] <= off["lex"][1], (
             f"{fx}: {lens} HARD raised ({off['lex']} -> {on['lex']})")
     assert nl_on, f"{fx}: lever changed the netlist partition"
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("fx", SHIPPED_NOT_CARRIERS)
+def test_shipped_sheet_carries_no_eclipse(fx):
+    """The sheet ``fx`` ships (its recorded combo, which does not take the
+    lever) carries no label_over_label in either lens and keeps the netlist.
+    If an eclipse reappears there, the lever has a real carrier again: move
+    ``fx`` back to CARRIERS and re-adjudicate it on the shipped base."""
+    import json
+
+    from kicad_mcp.authoring.sch_gd.verification.golden import _combo_path
+
+    assert fx not in PINNED_BASE, f"{fx}: this guard is about the recorded combo"
+    combo = json.loads(_combo_path(fx).read_text()).get("combo") or {}
+    assert not combo.get("label_eclipse_slides"), (
+        f"{fx}: the recorded combo ships the lever now; re-adjudicate it as a carrier")
+    (eye_off, res_off, nl_off), _ = _ship_pair(fx, on=False)
+    assert not _kind(eye_off, "label_over_label"), (
+        f"{fx}: the shipped sheet carries label_over_label again — move it back to CARRIERS")
+    assert not _kind(res_off, "label_over_label")
+    assert nl_off, f"{fx}: the shipped sheet's netlist differs from the spec"

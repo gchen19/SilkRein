@@ -131,18 +131,23 @@ def derive_boot_sequence_tool(project_path: str) -> dict:
 
 
 @mcp.tool()
-def verify_boot_sequence_tool(project_path: str, proposed_sequence: list) -> dict:
+def verify_boot_sequence_tool(project_path: str, proposed_sequence: list,
+                              allow_partial: bool = False) -> dict:
     """Verify a proposed boot timeline against the causality graph.
 
     ``proposed_sequence`` is a list of ``{"step": int, "nodes": [...]}`` entries.
-    Returns violations (prerequisites not satisfied) and warnings (nodes not in
-    sequence, duplicates, unknown names).
+    ``ok`` needs every prerequisite strictly earlier, every name known, and
+    (#258) every node of the derived boot tree placed: ``coverage`` lists
+    ``missing`` and ``unknown`` nodes, and an empty sequence is never ok.
+    ``allow_partial=True`` lets omitted nodes through for a deliberate
+    prefix check; the result then says ``partial: true`` / ``complete: false``.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
     pt = build_power_tree(g)
     build_enable_tree(g, causality=pt["causality"])
-    return verify_boot_sequence(g, pt["causality"], proposed_sequence)
+    return verify_boot_sequence(g, pt["causality"], proposed_sequence,
+                                allow_partial=allow_partial)
 
 
 @mcp.tool()

@@ -1,0 +1,75 @@
+{
+ "layer2": {
+  "engaged": [
+   {
+    "template": "opamp_difference",
+    "anchor_ref": "U1",
+    "owns_refs": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "U1"
+    ],
+    "owns_nets": [
+     "INV",
+     "IOUT",
+     "VOA"
+    ]
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvn",
+    "owns_refs": [
+     "Cvn"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvp",
+    "owns_refs": [
+     "Cvp"
+    ],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [],
+  "recognizers_tried": 48,
+  "recognizers_fired": 2
+ },
+ "erc_errors": [
+  [
+   "pin_not_connected",
+   "Pin not connected"
+  ]
+ ],
+ "erc_warnings": [
+  [
+   "isolated_pin_label",
+   [
+    "Global Label 'VIN_P'"
+   ]
+  ]
+ ],
+ "refused_under_default_strict_net_merge": "build_project: the emitted schematic's netlist (kicad-cli) splits 1 spec net(s) \u2014 an open the lever selection did not see (a stage after it, e.g. a lock re-pose, cut the net). Refusing (strict_net_merge=True; pass False to ship it as a report). First: spec net VOA is 2 nets [R2.2, U1.6 | R4.2]",
+ "netlist_partition": {
+  "ok": false,
+  "checked": true,
+  "merged": [],
+  "split": [
+   {
+    "spec_net": "VOA",
+    "groups": [
+     [
+      "R2.2",
+      "U1.6"
+     ],
+     [
+      "R4.2"
+     ]
+    ]
+   }
+  ]
+ }
+}

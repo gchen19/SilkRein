@@ -29,6 +29,7 @@ from silkroute.core.analysis.pdn_parse import (
     _Track,
     _Via,
     _Zone,
+    pad_rect_of,
     zone_copper_polygons,
 )
 
@@ -464,8 +465,12 @@ def _snap_to_island(
     never jumps to a neighbouring island across a split, which a nearest-node
     search over the whole layer would.
     """
-    wx, wy = pad.world_at
-    half_diag = 0.5 * math.hypot(*(pad.size_mm or (0.0, 0.0)))
+    # Measured from the pad's COPPER, its centre and its size together
+    # (#310): a drill offset or a custom pad's primitives put the land off
+    # ``world_at``, which is the pad's position.
+    rect = pad_rect_of(pad)
+    wx, wy = rect.cx, rect.cy
+    half_diag = 0.5 * math.hypot(rect.w, rect.h)
     best = None
     best_d = float("inf")
     for island in graph.graph.get("pour_islands") or []:
@@ -491,6 +496,29 @@ def _snap_to_island(
         return None
     xy = np.array([_node_xy(n) for n in nodes])
     return nodes[int(((xy - (wx, wy)) ** 2).sum(axis=1).argmin())]
+
+
+# A node this close to a custom pad's copper is on it (mm).
+_ON_COPPER_MM = 1e-3
+
+
+def _snap_on_copper(pad: _Pad, graph: nx.Graph,
+                    pad_layers: list[str]) -> tuple[int, int, str] | None:
+    """#310: a node ON a ``custom`` pad's copper (anchor ∪ primitives), the
+    nearest to its anchor. A track that lands on a comb pad's far tooth ends
+    millimetres from the anchor, past the snap tolerance round ``world_at``."""
+    ax, ay = pad.world_at
+    best, best_d2 = None, float("inf")
+    for node in graph.nodes:
+        if node[2] not in pad_layers:
+            continue
+        x, y = _node_xy(node)
+        if pad.copper.distance(x, y) > _ON_COPPER_MM:
+            continue
+        d2 = (x - ax) ** 2 + (y - ay) ** 2
+        if d2 < best_d2:
+            best, best_d2 = node, d2
+    return best
 
 
 def _snap_pad_to_graph(
@@ -536,6 +564,10 @@ def _snap_pad_to_graph(
             best = node
     if best is not None:
         return best
+    if pad.copper is not None:
+        best = _snap_on_copper(pad, graph, pad_layers)
+        if best is not None:
+            return best
 
     # Pour fallback: the pad isn't near a track, but if it's on its net's pour
     # the copper reaches it. A graph meshed by _add_zones_to_graph knows its
