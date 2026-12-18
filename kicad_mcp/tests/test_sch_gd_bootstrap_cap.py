@@ -271,15 +271,18 @@ LEDGER = {
     "lmr33630":  (((0, 4), (0, 0)), ((0, 8),  (1, 10))),
     "lt8640":    (((0, 2), (0, 1)), ((0, 12), (1, 12))),
     "lt8640s":   (((0, 0), (0, 3)), ((0, 10), (0, 11))),
-    "tps546c23": (((0, 0), (0, 3)), ((1, 19), (1, 19))),
-    "tps546c25": (((1, 2), (1, 2)), ((1, 22), (2, 23))),
+    # #129 (`annotation_over_annotation` SOFT -> HARD in every lens) moved three
+    # eyeball rows by that kind alone, none in the selector frame. HARD added,
+    # {} / {bootstrap_cap}: tps546c23 2/2, tps546c25 1/1, tps59124 1/1.
+    "tps546c23": (((0, 0), (0, 3)), ((1, 21), (1, 21))),
+    "tps546c25": (((1, 2), (1, 2)), ((1, 23), (2, 24))),
     # SR-3535 (``same_ink.COUNT_ON_DRAWN_LINE`` on): tps56a37's forced pose drops
     # its `inter_net_wire_crossing`, selector `on` (1,1) -> (0,1). tps59124's
     # eyeball `on` (0,23) -> (0,25): two more `label_on_connector_strip` and two
     # more `label_struck_by_own_wire`, its `split_wire_crossing` and
     # `wire_detour` gone.
     "tps56a37":  (((3, 2), (0, 1)), ((0, 5),  (1, 6))),
-    "tps59124":  (((0, 0), (0, 2)), ((0, 19), (0, 26))),
+    "tps59124":  (((0, 0), (0, 2)), ((0, 20), (0, 27))),
     "tps61088":  (((0, 1), (0, 4)), ((0, 11), (0, 15))),
     "tps65263":  (((0, 1), (1, 1)), ((0, 26), (0, 26))),
 }

@@ -464,7 +464,8 @@ def _arrays_from_circuit(circuit, class_of: dict[str, str]) -> list[_Array]:
             continue
         shapes = cat.get("pad_shapes") or {}
         balls: dict[str, Ball] = {}
-        for (raw, (x, y), (w, h)), (_n, copper_at, _s) in zip(
+        # #192: the copper row's size too — a custom pad's is its land's box
+        for (raw, (x, y), _size), (_n, copper_at, (w, h)) in zip(
                 cat["pads"], copper_pads(cat), strict=True):
             num = str(raw)
             if not num or num in balls:

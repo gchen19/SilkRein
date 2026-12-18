@@ -394,7 +394,10 @@ Unlabelled priority is the normal case — don't label everything.
   `--router.optimizer.max_threads=1`; 2.5+ gets `--router.autorouter.max_passes`
   for the deprecated `-mp`, `--router.automatic_neckdown=false` (it necks under
   the board minimum) and `--router.neck_width_um=<board min_track_width>`
-  (`freerouting_cli_args`, SR-2117).
+  (`freerouting_cli_args`, SR-2117), and
+  `--router.fanout.fallback_to_board_vias=false`: with the jar's default the
+  fanout stage places the board's Default via on a net whose class names
+  another one, and the SES import drills it for the class (#292).
   Don't "simplify" the Freerouting invocation — those flags are load-bearing.
 - **`subprocess.TimeoutExpired.stderr/.stdout` come back as `bytes`** even
   with `text=True`. Defensive-decode before concatenating, or `TypeError`

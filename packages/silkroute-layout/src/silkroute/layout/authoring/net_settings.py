@@ -43,6 +43,8 @@ def _pad_neck_resolver(circuit):
     ANNA-B112's ``C2931350``) returns ``None`` and the author declares
     ``pad_width_mm`` explicitly. Never raises.
     """
+    from silkroute.parts.authoring.pcb.pad_offsets import copper_pads
+
     from .pcb_writer import FOOTPRINT_CATALOG
 
     def neck_for(net_name: str):
@@ -55,7 +57,9 @@ def _pad_neck_resolver(circuit):
                 if part is None:
                     continue
                 entry = FOOTPRINT_CATALOG.get(part.footprint) or {}
-                for num, _at, size in entry.get("pads", ()) or ():
+                # #192: a custom pad is the box of its anchor and primitives, not
+                # the anchor (5 µm on a comb land, which would neck the net to it)
+                for num, _at, size in copper_pads(entry):
                     if str(num) != str(pad):
                         continue
                     try:
