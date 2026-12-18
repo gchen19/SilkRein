@@ -253,6 +253,7 @@ def synthesize_filter(request: dict) -> dict:
         if uses_opamp:
             result["opamp_requirements"] = _opamp_requirements(
                 stages, kind, req)
+            result["opamp_profile"] = _profile(stages, kind, req, result)
             if req.get("opamp"):
                 result["opamp_check"] = _check_opamp(
                     stages, kind, family, req, dict(req["opamp"]))
@@ -274,3 +275,14 @@ def synthesize_filter(request: dict) -> dict:
     result["meets_spec"] = meets
     result["spice_deck"] = _spice_deck(result)
     return result
+
+
+def _profile(stages: list, kind: str, req: dict, result: dict) -> dict:
+    """The ideal op-amp for this design (:mod:`filter_synth_opamp_select`)."""
+    from silkroute.authoring.authoring.filter_synth_opamp_select import (
+        opamp_ideal_profile,
+    )
+    supply = (req.get("opamp") or {}).get("supply") or req.get("supply")
+    return opamp_ideal_profile(
+        stages, kind, req, supply=supply, design=req.get("design"),
+        min_gbw_hz=result["opamp_requirements"]["min_gbw_hz"])

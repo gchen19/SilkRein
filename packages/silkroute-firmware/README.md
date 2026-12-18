@@ -7,12 +7,12 @@ The handoff from hardware to firmware: which MCU pin does what, and a Zephyr boa
 | Import | `silkroute.firmware` |
 | Layer | L2 |
 | May import | core, parts, schematic |
-| Imported by | authoring and the server |
+| Imported by | the server (the layer table also allows authoring) |
 
 ## Owns
 
-Paths are today's, below `kicad_mcp/kicad_mcp/`; moved modules keep the same path below
-`src/silkroute/firmware/`.
+Paths are below `src/silkroute/firmware/`, the same path each module had below
+`kicad_mcp/kicad_mcp/` before the move.
 
 * Pin maps and pin functions, pinmux and its kinds, what a net reaches through a series part such as a damping resistor (`firmware.pin_*`, `pinmux*`, `series_walk`).
 * Zephyr devicetree and board generation, bindings, peripherals, vendor and west files (`firmware.zephyr*`).

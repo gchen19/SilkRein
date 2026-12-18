@@ -50,6 +50,10 @@ def synthesize_filter(request: dict) -> dict:
     bandwidth), output swing vs rails, input common-mode (SK rides the
     signal; MFB sits at virtual ground), and a first-order noise/SNR
     estimate — and gates ``meets_spec``. Without it a warning is attached.
+
+    ``opamp_profile``: the ideal op-amp for these stages (supply, RRIO,
+    GBW, slew, offset, bias, CMRR, noise, drive, Iq), each derived; its
+    ``requirement`` feeds ``triage_parts``.
     """
     return _synthesize_filter(request)
 

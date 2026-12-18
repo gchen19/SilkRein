@@ -46,7 +46,10 @@ _NOT_A_CITATION = {"design/.../README.md", "design/foo.md",
                    # SR-3639: a doc that exists only in the public overlay
                    # (`.github/public_release/overlay/docs/`), and a synthetic
                    # path the leak-gate cases feed the scanner.
-                   "docs/agent_claims.md", "docs/notes.md"}
+                   "docs/agent_claims.md", "docs/notes.md",
+                   # Files in the throwaway repo of test_ci_docs_only_306.py.
+                   "docs/free.md", "docs/pinned.md", "docs/code.md",
+                   "design/plan.md"}
 
 # Documents that are genuinely gone — no file of that name anywhere in the
 # tree. Their citation sites are annotated in place so a reader is not sent

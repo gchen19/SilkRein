@@ -33,10 +33,15 @@ import numpy as np
 import pytest
 
 from kicad_mcp.openems.debye import (
-    DebyeParams, attach_debye_material, constant_kappa_tan_delta, debye_eps,
-    debye_params_from_dk_df, debye_tan_delta,
+    DebyeParams,
+    attach_debye_material,
+    constant_kappa_tan_delta,
+    debye_eps,
+    debye_params_from_dk_df,
+    debye_tan_delta,
 )
 from kicad_mcp.openems.run import _analytic_alpha, simulate_microstrip
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -234,6 +239,8 @@ def test_debye_vs_constant_kappa_at_band_edge():
     assert r_ll["ok"], r_ll.get("error")
     assert r_ck["ok"], r_ck.get("error")
     assert r_db["ok"], r_db.get("error")
+    for r in (r_ll, r_ck, r_db):                # #257: grade every run first
+        assert_run_healthy(r)
 
     # The Debye run reports the model + the tan δ it actually produces.
     assert r_db["loss_model"]["dielectric_model"] == "debye"

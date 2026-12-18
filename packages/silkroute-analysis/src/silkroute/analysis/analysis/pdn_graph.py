@@ -4,7 +4,10 @@ Split out of :mod:`pdn` (SR-1666); re-exported there.
 """
 from __future__ import annotations
 
+import dataclasses
+import itertools
 import math
+from collections.abc import Iterable
 from typing import Optional
 
 import networkx as nx
@@ -26,6 +29,7 @@ from silkroute.core.analysis.pdn_parse import (
     _Track,
     _Via,
     _Zone,
+    pad_rect_of,
     zone_copper_polygons,
 )
 
@@ -461,8 +465,12 @@ def _snap_to_island(
     never jumps to a neighbouring island across a split, which a nearest-node
     search over the whole layer would.
     """
-    wx, wy = pad.world_at
-    half_diag = 0.5 * math.hypot(*(pad.size_mm or (0.0, 0.0)))
+    # Measured from the pad's COPPER, its centre and its size together
+    # (#310): a drill offset or a custom pad's primitives put the land off
+    # ``world_at``, which is the pad's position.
+    rect = pad_rect_of(pad)
+    wx, wy = rect.cx, rect.cy
+    half_diag = 0.5 * math.hypot(rect.w, rect.h)
     best = None
     best_d = float("inf")
     for island in graph.graph.get("pour_islands") or []:
@@ -488,6 +496,29 @@ def _snap_to_island(
         return None
     xy = np.array([_node_xy(n) for n in nodes])
     return nodes[int(((xy - (wx, wy)) ** 2).sum(axis=1).argmin())]
+
+
+# A node this close to a custom pad's copper is on it (mm).
+_ON_COPPER_MM = 1e-3
+
+
+def _snap_on_copper(pad: _Pad, graph: nx.Graph,
+                    pad_layers: list[str]) -> tuple[int, int, str] | None:
+    """#310: a node ON a ``custom`` pad's copper (anchor ∪ primitives), the
+    nearest to its anchor. A track that lands on a comb pad's far tooth ends
+    millimetres from the anchor, past the snap tolerance round ``world_at``."""
+    ax, ay = pad.world_at
+    best, best_d2 = None, float("inf")
+    for node in graph.nodes:
+        if node[2] not in pad_layers:
+            continue
+        x, y = _node_xy(node)
+        if pad.copper.distance(x, y) > _ON_COPPER_MM:
+            continue
+        d2 = (x - ax) ** 2 + (y - ay) ** 2
+        if d2 < best_d2:
+            best, best_d2 = node, d2
+    return best
 
 
 def _snap_pad_to_graph(
@@ -533,6 +564,10 @@ def _snap_pad_to_graph(
             best = node
     if best is not None:
         return best
+    if pad.copper is not None:
+        best = _snap_on_copper(pad, graph, pad_layers)
+        if best is not None:
+            return best
 
     # Pour fallback: the pad isn't near a track, but if it's on its net's pour
     # the copper reaches it. A graph meshed by _add_zones_to_graph knows its
@@ -562,3 +597,57 @@ def _snap_pad_to_graph(
             if cand is not None:
                 return cand
     return None
+
+
+def _pad_copper_layers(pad: _Pad, copper_layers: list[str]) -> list[str]:
+    """The copper layers ``pad`` sits on, in stack order (``*.Cu`` = all)."""
+    if "*.Cu" in pad.layers:
+        return list(copper_layers)
+    return [ly for ly in copper_layers if ly in pad.layers]
+
+
+def _add_pad_barrels(
+    graph: nx.Graph, pads: Iterable[_Pad], net_id: int,
+    copper_layers: list[str], zones: list[_Zone] | None = None,
+) -> int:
+    """Join each plated through-hole pad's per-layer copper with barrel edges.
+
+    A THT pad's plated barrel (and, once populated, the soldered lead in it)
+    ties every layer it spans together, but tracks only add nodes per layer —
+    so without these edges a pad whose copper on the first layer the snap
+    tries is a dead-end stub never saw its real path on another layer (#245).
+
+    For each pad on ``net_id`` spanning two or more copper layers, every layer
+    is snapped on its own (exact node, then snap tolerance, then the pour
+    fallback — :func:`_snap_pad_to_graph` restricted to that layer) and the
+    anchors are chained in stack order. Only existing nodes are joined, so a
+    layer with no copper at the pad adds nothing, and SMD pads (one layer) are
+    untouched. Call after :func:`_add_zones_to_graph` so pours are anchors too.
+
+    The edge is ~0 Ω (``_PLANE_STITCH_OHM``), not a via barrel: the pad's
+    drill isn't parsed, and a populated pin's lead + solder fill carries the
+    current through the hole at a small fraction of the plating's resistance
+    (itself ~0.3 mΩ for a 1 mm drill), well below the track mΩ that set the
+    drop. Edges are ``kind="pad_barrel"``; an existing edge (a via in the pad)
+    is kept. Returns the number of barrel edges added."""
+    added = 0
+    for pad in pads:
+        if pad.net_id != net_id or pad.kind in ("np_thru_hole", "connect"):
+            continue
+        layers = _pad_copper_layers(pad, copper_layers)
+        if len(layers) < 2:
+            continue
+        anchors: list[tuple[int, int, str]] = []
+        for ly in layers:
+            one = dataclasses.replace(pad, layers=[ly])
+            node = _snap_pad_to_graph(one, graph, copper_layers,
+                                      zones=zones, net_id=net_id)
+            if node is not None and node not in anchors:
+                anchors.append(node)
+        for a, b in itertools.pairwise(anchors):
+            if graph.has_edge(a, b):
+                continue
+            graph.add_edge(a, b, resistance=_PLANE_STITCH_OHM, kind="pad_barrel",
+                           at=pad.world_at, ref=pad.ref, pad=pad.number)
+            added += 1
+    return added

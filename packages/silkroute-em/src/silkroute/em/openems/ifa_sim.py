@@ -37,6 +37,7 @@ from .ifa_geometry import (
     ifa_dimensions_mm,
     meander_arm_mm,
 )
+from .run_health import run_health_check
 from .workdir import manages_sim_workdir
 
 _EPS0 = 8.854187817620389e-12
@@ -740,7 +741,9 @@ def simulate_ifa(
                                  connectivity=connectivity, meander=meander,
                                  layout=lay, gnd_width_mm=gnd_width_mm,
                                  loss_model=loss_model,
-                                 bar_declared=s11_max_db is not None)
+                                 bar_declared=s11_max_db is not None,
+                                 run={"engine_health": engine_health,
+                                      "s11_lin": s11})
     # SR-3500: which mask the solve carried and, when bare by default, the warning.
     return mask_choice.label({
         "ok": True,
@@ -840,11 +843,13 @@ def _ifa_control_checks(dims: dict, resonance: dict, metrics: dict,
                         layout: dict | None = None,
                         gnd_width_mm: float | None = None,
                         loss_model: dict | None = None,
-                        bar_declared: bool | None = None) -> list:
+                        bar_declared: bool | None = None,
+                        run: dict | None = None) -> list:
     """Grade one IFA solve. See :data:`IFA_DIRECTIVITY_DBI_RANGE` for why the
     directivity band is wide and which checks are actually load-bearing.
 
-    ``no_dropped_primitives`` leads for the same reason it does on the patch:
+    ``run_health`` (#257, when ``run`` is given) leads, then
+    ``no_dropped_primitives`` for the same reason it does on the patch:
     when it fails, every number under it describes a different antenna, and
     they all still look reasonable.
 
@@ -871,7 +876,11 @@ def _ifa_control_checks(dims: dict, resonance: dict, metrics: dict,
     declared: list = []
     if layout is not None and gnd_width_mm is not None:
         declared = [_counterpoise_check(layout, gnd_width_mm)]
+    # #257: with the solve's `run` (engine trace + |S11| at f0) the run-health
+    # check leads — when it fails, every check after it graded noise.
+    lead = [run_health_check(run)] if run is not None else []
     return [
+        *lead,
         {"name": "no_dropped_primitives",
          "pass": not dropped,
          "detail": (f"openEMS discarded {dropped} as unused — that geometry "

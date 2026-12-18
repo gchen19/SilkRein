@@ -95,8 +95,37 @@ def measured_slope(points: list) -> dict | None:
             "from_x_ohm": [round(x0, 3), round(x1, 3)]}
 
 
+def step_secants(height_steps: list) -> list:
+    """The secant of every graded height step (#115): X at the dip before
+    the move (``x_ohm``) against the first pass after it (``x_measured_ohm``),
+    in solve order. Both ends are at the SAME tap, with the arm kept on
+    resonance — the law SR-2192's sweep measured. A pass-to-pass secant is
+    not: after a height step the tap may step at the new height, and that
+    solve's X (round 9 C: +9.3 -> +21.9 Ω on a 0.25 -> 0.22 tap step) is the
+    tap's move, not the height's."""
+    out = []
+    for s in height_steps or []:
+        h0, h1 = s.get("height_mm"), s.get("next_height_mm")
+        x0, x1 = s.get("x_ohm"), s.get("x_measured_ohm")
+        if None in (h0, h1, x0, x1) or abs(float(h1) - float(h0)) < 1e-9:
+            continue
+        out.append({
+            "slope_ohm_per_mm": (float(x1) - float(x0)) / (float(h1) - float(h0)),
+            "from_heights_mm": [round(float(h0), 4), round(float(h1), 4)],
+            "from_x_ohm": [round(float(x0), 3), round(float(x1), 3)]})
+    return out
+
+
+def step_slope(height_steps: list) -> dict | None:
+    """The most recent :func:`step_secants` entry — the slope the next
+    height step uses — or ``None`` before any step has been graded."""
+    sec = step_secants(height_steps)
+    return sec[-1] if sec else None
+
+
 def height_step(points: list, *, f0_hz: float, bounds: tuple,
-                x_tol_ohm: float = X_TOL_OHM_DEFAULT) -> dict:
+                x_tol_ohm: float = X_TOL_OHM_DEFAULT,
+                height_steps: list | None = None) -> dict:
     """One law-driven step of the height from the measured X at the dip.
 
     ``points`` is ``[(height_mm, x_ohm), …]`` for the on-frequency solve of
@@ -108,6 +137,10 @@ def height_step(points: list, *, f0_hz: float, bounds: tuple,
     ``None`` and a ``detail`` when the step cannot be taken: X already
     within tolerance, a flat or wrong-signed measured slope, or a bound
     that has already been visited.
+
+    With ``height_steps`` (the tuner always passes them) the measured slope
+    is the last graded step's own secant (:func:`step_slope`, #115), not
+    the secant over ``points``, whose ends may sit at different taps.
     """
     h, x = float(points[-1][0]), float(points[-1][1])
     lo, hi = float(bounds[0]), float(bounds[1])
@@ -116,7 +149,8 @@ def height_step(points: list, *, f0_hz: float, bounds: tuple,
     if abs(x) <= x_tol_ohm:
         return {**out, "next_height_mm": None,
                 "detail": f"X at the dip {x:+.1f} Ω is within {x_tol_ohm:g} Ω"}
-    meas = measured_slope(points)
+    meas = (measured_slope(points) if height_steps is None
+            else step_slope(height_steps))
     if meas is None:
         slope, src = prior_slope_ohm_per_mm(f0_hz), "prior"
     else:
@@ -216,9 +250,13 @@ def grade_height_step(height_steps: list, resonance: dict,
     if not height_steps:
         return None
     step = height_steps[-1]
-    if step.get("driver") == "coverage":
-        return _grade_coverage_step(step, (pass_resonance or {}).get("coverage"))
     x_meas = x_at_res(resonance)
+    if step.get("driver") == "coverage":
+        # Its X is recorded too: the move is at a fixed tap, so it is a
+        # point on the height law like any other (#115).
+        if x_meas is not None and step.get("next_height_mm") is not None:
+            step["x_measured_ohm"] = round(x_meas, 3)
+        return _grade_coverage_step(step, (pass_resonance or {}).get("coverage"))
     if x_meas is None or step.get("next_height_mm") is None:
         return None
     x0 = float(step["x_ohm"])
@@ -254,12 +292,46 @@ def _grade_coverage_step(step: dict, coverage: dict | None) -> str | None:
     return None
 
 
-def height_law(history: list) -> dict:
+def height_law(history: list, height_steps: list | None = None) -> dict:
     """Is X at the dip linear in the height across the visited heights? The
     height's falsifiable statement beside ``scaling_law`` / ``tap_law``:
-    the secant over every pair of consecutive distinct heights, its spread,
-    and whether the sign is the sweep's. ``ok: None`` until the height has
-    moved (arm-only / tap-only tuning never moves it)."""
+    the secant of every move, its spread, and whether the sign is the
+    sweep's. ``ok: None`` until the height has moved (arm-only / tap-only
+    tuning never moves it).
+
+    With ``height_steps`` (the tuner passes them) the secants are the steps'
+    own (:func:`step_secants`, #115): each pairs two solves at the same
+    tap. The pass-to-pass secant over ``history`` stays beside it as
+    ``pass_secant_ohm_per_mm``, reported and never graded: it mixes in
+    whatever the tap did at the new height. Without ``height_steps`` the
+    law is that pass-to-pass secant, as before."""
+    passes = _pass_points_law(history)
+    if height_steps is None:
+        return passes
+    sec = step_secants(height_steps)
+    if not sec:
+        return {**passes, "ok": None, "from": "height_steps", "n_points": 0,
+                "pass_secant_ohm_per_mm": passes.get("slope_ohm_per_mm"),
+                "detail": "no height step has been graded against the solve "
+                          "after it; the height never moved"}
+    out = _law_block([c["slope_ohm_per_mm"] for c in sec])
+    out.update({
+        "from": "height_steps",
+        "n_points": len(sec) + 1,
+        "secants": [{**c, "slope_ohm_per_mm": round(c["slope_ohm_per_mm"], 3)}
+                    for c in sec],
+        "heights_mm": sorted({h for c in sec for h in c["from_heights_mm"]}),
+        "x_at_res_ohm": None,
+        "pass_secant_ohm_per_mm": passes.get("slope_ohm_per_mm"),
+    })
+    out["detail"] = ("each height step's own secant, at a fixed tap — "
+                     + out["detail"])
+    return out
+
+
+def _pass_points_law(history: list) -> dict:
+    """The pre-#115 law: one point per height (the last dip solved at it),
+    the secant between consecutive heights."""
     pts: list = []
     for h in history:
         hm, x = h.get("height_mm"), h.get("x_at_res_ohm")
@@ -277,6 +349,15 @@ def height_law(history: list) -> dict:
                           "series resonance; the height never moved"}
     pts.sort()
     slopes = [(b[1] - a[1]) / (b[0] - a[0]) for a, b in pairwise(pts)]
+    out = _law_block(slopes)
+    out.update({"n_points": len(pts),
+                "heights_mm": [round(h, 4) for h, _ in pts],
+                "x_at_res_ohm": [round(x, 3) for _, x in pts]})
+    return out
+
+
+def _law_block(slopes: list) -> dict:
+    """``ok`` / ``monotonic`` / mean / spread over a list of secants."""
     mean = sum(slopes) / len(slopes)
     spread = ((max(slopes) - min(slopes)) / abs(mean) * 100.0) if mean else float("inf")
     # The bar is monotonic, negative and usable — NOT a spread: the sweep's
@@ -286,14 +367,11 @@ def height_law(history: list) -> dict:
     return {
         "ok": bool(monotonic and abs(mean) >= _MIN_USABLE_SLOPE_OHM_PER_MM),
         "monotonic": monotonic,
-        "n_points": len(pts),
-        "heights_mm": [round(h, 4) for h, _ in pts],
-        "x_at_res_ohm": [round(x, 3) for _, x in pts],
         "slope_ohm_per_mm": round(mean, 3),
         "slope_spread_pct": round(spread, 2),
         "prior_slope_ohm_per_mm": None,
         "detail": (f"X at the dip vs height: {mean:+.2f} Ω/mm over "
-                   f"{len(pts)} heights (secants spread {spread:.1f} %, "
+                   f"{len(slopes)} secant(s) (spread {spread:.1f} %, "
                    + ("monotonic" if monotonic else "NOT monotonic")
                    + f"; the reference sweep measured {X_PER_MM_PRIOR_OHM:g} Ω/mm at 2.44 GHz on "
                    f"1.6 mm FR4; every secant negative and the mean >= "

@@ -90,9 +90,14 @@ _MIN_PCB = """(kicad_pcb (version 20241229) (generator "test")
   )
   (gr_rect (start 0 0) (end 100 50)
     (stroke (width 0.1) (type solid)) (layer "Edge.Cuts"))
+  (via (at 10 10) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 0))
   (via (at 50 25) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 0))
+  (via (at 90 40) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 0))
 )
 """
+# One via per drill hit: since #253 the drill check wants the hits to EQUAL
+# the board's holes (this board carried 1 via against 3 hits and passed only
+# because the old check accepted any hit).
 
 
 def _sha256(path: Path) -> str:

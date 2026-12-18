@@ -7,10 +7,11 @@ climbed 40.75 dB back to the excitation peak, because its spectrum cleared
 the ceiling by 0.28 dB; with laminate loss in, a diverging run's spectrum
 does not come near 0 dB at all.
 
-:func:`run_health_misses` is the check both distributed-element gates make
-first: the product's own trust rule
-(:func:`kicad_mcp.openems.sparams.health_verdict` — passivity, a parsed
-engine log, the excitation covered, and an energy tail under
+:func:`run_health_misses` is the check every solver-tier gate makes first
+(#257; it started on the two distributed-element gates): the product's own
+gate rule (:func:`silkroute.em.openems.run_health.run_misses` — passivity of
+every S-parameter sample the result keeps, a parsed engine log, the
+excitation covered, an energy that did not end at its peak, a tail under
 ``RISING_TAIL_MAX_DB`` = 18 dB) plus a refusal of the verdicts that are no
 evidence about the tail at all.
 
@@ -28,31 +29,43 @@ broken from 21.3) sits in the middle of that gap.
 from __future__ import annotations
 
 #: Engine verdicts that say nothing was measured about the energy tail.
+#: (The product's tuple, :data:`silkroute.em.openems.run_health.NO_EVIDENCE`.)
 NO_EVIDENCE = ("undersampled", "coverage_unknown", "no_samples", "aborted")
 
 
-def run_health_misses(result: dict) -> list[str]:
-    """Why ``result`` (a ``simulate_ports`` / ``run_two_port`` dict) is not a
-    run to grade — empty when it is."""
-    from kicad_mcp.openems.sparams import health_verdict
+def run_health_misses(result: dict, *, resonator: bool = False) -> list[str]:
+    """Why ``result`` (any solver result carrying ``engine_health``) is not a
+    run to grade — empty when it is.
 
-    hv = health_verdict(result)
-    misses = list(hv["reasons"])
-    verdict = hv["engine_verdict"]
-    if verdict in NO_EVIDENCE and not any("engine" in m for m in misses):
-        engine = result.get("engine_health") or {}
-        misses.append(
-            f"engine verdict {verdict!r} (stopped at step "
-            f"{engine.get('last_timestep')}) — nothing was measured about "
-            "the energy tail, and a gate that cannot tell is not a pass")
-    return misses
+    Since #257 this is the product's own gate rule,
+    :func:`silkroute.em.openems.run_health.run_misses`: passivity of every
+    S-parameter sample the result carries (``s_db``, ``s11_db`` / ``s21_db``,
+    the mixed-mode blocks, a far-field rig's ``s11_lin``) plus the engine's
+    energy trace, refusing the verdicts that measured nothing. Every
+    ``@pytest.mark.openems`` gate calls it before its reading
+    (``test_openems_gate_health_257.py`` holds them to that). ``resonator``
+    is for a closed cavity read for its poles (``run_cavity_point``): no
+    passivity ceiling and no ``ended_at_peak`` refusal, the rest stands.
+    """
+    from silkroute.em.openems.run_health import run_misses
+
+    return run_misses(result, refuse_no_evidence=True, resonator=resonator)
+
+
+def assert_run_healthy(result: dict, *, resonator: bool = False) -> None:
+    """Fail a gate whose run is not one to grade (#257), naming why and the
+    run's figures — call it before the gate reads anything off ``result``."""
+    misses = run_health_misses(result, resonator=resonator)
+    assert not misses, {"run_health": misses, **health_record(result)}
 
 
 def health_record(result: dict) -> dict:
     """The few figures of a run worth printing beside a gate's reading."""
     engine = result.get("engine_health") or {}
     mesh = result.get("mesh") or {}
-    s_db = result.get("s_db") or {}
+    from silkroute.em.openems.run_health import spectrum_db
+
+    s_db = spectrum_db(result)
     return {
         "verdict": engine.get("verdict"),
         "tail_slope_db": engine.get("tail_slope_db"),

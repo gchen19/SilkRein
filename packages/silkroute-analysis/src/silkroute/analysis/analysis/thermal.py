@@ -86,6 +86,9 @@ from silkroute.analysis.analysis import pdn as _pdn
 from silkroute.core import sexpr
 from silkroute.core.analysis.board_stackup import copper_thickness_map_m
 from silkroute.core.analysis.pdn_parse import pad_rect_of
+from silkroute.core.copper_geometry import trapezoid_corners
+from silkroute.core.pad_copper import PadCopper
+from silkroute.core.pad_outline import copper_polygons, union_area_perimeter
 from silkroute.core.pad_rect import PadRect
 
 # --- physical constants / defaults ---------------------------------------
@@ -494,12 +497,23 @@ def _point_in_rect(px, py, cx, cy, w, h, rot_deg) -> bool:
 def vias_under_pad(pad: "_pdn._Pad", vias: list, margin_mm: float = 0.0) -> list:
     """Vias whose centre falls inside ``pad``'s rectangle (grown by ``margin_mm``).
 
-    This is the thermal-pad via array — the object SR-592 needs to rank."""
+    This is the thermal-pad via array — the object SR-592 needs to rank. A
+    ``custom`` pad's array is the vias on its copper (anchor ∪ primitives, #310),
+    not in its bounding box; so is a trapezoid's (#311): its four corners, laid
+    round the centre :func:`pad_rect_of` gives, not the file's ``(size …)``
+    rectangle round it."""
     w, h = pad.size_mm
     if w <= 0 or h <= 0:
         return []
+    if getattr(pad, "copper", None) is not None:
+        return [v for v in vias if pad.copper.distance(v.at[0], v.at[1]) <= margin_mm]
     rect = pad_rect_of(pad)           # centred on the SHAPE (drill offset, SR-3503)
     cx, cy = rect.cx, rect.cy
+    delta = getattr(pad, "rect_delta_mm", None) or (0.0, 0.0)
+    if delta[0] or delta[1]:
+        trap = PadCopper(rect, "trapezoid", outline=tuple(trapezoid_corners(
+            cx, cy, w, h, delta, rect.angle_deg)))
+        return [v for v in vias if trap.distance(v.at[0], v.at[1]) <= margin_mm]
     return [v for v in vias
             if _point_in_rect(v.at[0], v.at[1], cx, cy,
                               w + 2 * margin_mm, h + 2 * margin_mm, pad.rot_deg)]
@@ -949,7 +963,11 @@ def analyze_thermal(
         by_number: dict[str, float] = {}
         rep: dict[str, object] = {}
         for p in sel:
-            a = p.size_mm[0] * p.size_mm[1]
+            # a custom pad's size_mm is the box round its copper (#310), with
+            # a comb's notches in it: its metal is the copper's own area (#311)
+            a = (union_area_perimeter(copper_polygons(p.copper))[0]
+                 if getattr(p, "copper", None) is not None
+                 else p.size_mm[0] * p.size_mm[1])
             if a <= 0:
                 continue
             by_number[p.number] = by_number.get(p.number, 0.0) + a

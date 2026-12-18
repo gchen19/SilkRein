@@ -34,6 +34,7 @@ from kicad_mcp.openems.ifa import (
     meander_arm_mm,
     meander_effective_arm_mm,
 )
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import require_openems_solver_run
 from tests.util.rebind import rebind_everywhere
 
@@ -716,6 +717,7 @@ def test_the_tuner_converges_on_a_folded_arm():
 
     # Grade the RUN before the physics, every time.
     best = t["best"]
+    assert_run_healthy(best)                    # #257: the energy trace too
     checks = {c["name"]: c for c in best["control"]["checks"]}
     assert checks["feed_and_short_touch_the_radiator"]["pass"], (
         "a disconnected radiator returns a plausible Zin — SR-991")

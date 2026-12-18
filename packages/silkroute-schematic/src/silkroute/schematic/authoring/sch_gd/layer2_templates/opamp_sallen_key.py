@@ -14,6 +14,14 @@ ladder:
 
 The op-amp is a unity follower: ``net(OUT) == net(−IN)``.
 
+The unity-gain **high-pass** (#198) is the same ladder with the R and C roles
+swapped — ``C1``/``C2`` in series into +IN, ``R2`` shunting +IN to GND, ``R1``
+bootstrapping MID to OUT — and is drawn with the same pose. The match meta's
+``r1``/``r2``/``c1``/``c2`` keys name the ROLES (series, series, bootstrap,
+shunt), whatever the part kind; ``meta["response"]`` says which filter it is.
+``rc_highpass``'s guard (e) declines the +IN pair, as ``rc_lowpass``'s does for
+the low-pass.
+
 Discrimination (the recognizer is STRICT so it never steals an adjacent motif):
   * vs ``opamp_buffer`` — a bare follower's OUT≡−IN net carries NO other part.
     Here ``C1`` sits on the OUT net (the bootstrap), so opamp_buffer's
@@ -81,7 +89,7 @@ def _is_c(part) -> bool:
 
 
 class OpampSallenKeyPrimitive:
-    """Unity-gain Sallen-Key low-pass: 2R/2C ladder on +IN, C1 bootstrap to OUT."""
+    """Unity-gain Sallen-Key low-/high-pass: 2R/2C ladder on +IN, bootstrap to OUT."""
 
     name = "opamp_sallen_key"
 
@@ -126,50 +134,39 @@ class OpampSallenKeyPrimitive:
             if out_net != inn_net:
                 continue
 
-            # --- +IN node carries EXACTLY one R (R2) + one C (C2), nothing else. --
+            # --- +IN node carries EXACTLY one series element (R2) + one shunt to
+            # GROUND (C2), one R and one C, nothing else. Which is which decides the
+            # response (#198): a shunt C is the LOW-pass, a shunt R the HIGH-pass
+            # (C1 → MID → C2 → +IN, R2 +IN → GND, R1 bootstrap MID → OUT). The meta
+            # keys name ROLES — r1/r2 the series pair, c1 the bootstrap, c2 the
+            # shunt — so one drawing serves both: Device:R and Device:C share a pin
+            # span, and every part is oriented by pad role, never by pad number.
             inp_members = [(r, p) for (r, p) in nodes_of.get(inp_net, []) if r != ref]
             if len(inp_members) != 2:
                 continue
-            r2_ref = c2_ref = None
-            for (r, _p) in inp_members:
-                rp = ctx.part_at.get(r)
-                if rp is None:
-                    r2_ref = c2_ref = None
-                    break
-                if _is_r(rp) and r2_ref is None:
-                    r2_ref = r
-                elif _is_c(rp) and c2_ref is None:
-                    c2_ref = r
-            if not (r2_ref and c2_ref):
+            grounded = {r for (r, _p) in inp_members
+                        if (far := far_net(r, inp_net)) is not None and _is_ground(far)}
+            shunt = self._pair(ctx, inp_members, grounded)
+            if shunt is None:
                 continue
-            # C2 shunts +IN to GROUND (the second filter cap, not a bias node).
+            c2_ref, r2_ref, shunt_is_c = shunt
             c2_gnd_net = far_net(c2_ref, inp_net)
-            if c2_gnd_net is None or not _is_ground(c2_gnd_net):
-                continue
             # R2 continues to the internal MID node (non-ground, distinct).
             mid_net = far_net(r2_ref, inp_net)
             if mid_net is None or mid_net in (out_net, inp_net) or _is_ground(mid_net):
                 continue
 
             # --- MID node carries EXACTLY R1 (→ signal) + C1 (→ OUT), nothing else.
+            # C1 BOOTSTRAP: its far pad lands on the OUT net (the Sallen-Key
+            # signature), and it is the shunt's kind.
             mid_members = [(r, p) for (r, p) in nodes_of.get(mid_net, []) if r != r2_ref]
             if len(mid_members) != 2:
                 continue
-            r1_ref = c1_ref = None
-            for (r, _p) in mid_members:
-                rp = ctx.part_at.get(r)
-                if rp is None:
-                    r1_ref = c1_ref = None
-                    break
-                if _is_r(rp) and r1_ref is None:
-                    r1_ref = r
-                elif _is_c(rp) and c1_ref is None:
-                    c1_ref = r
-            if not (r1_ref and c1_ref):
+            boot = self._pair(ctx, mid_members,
+                              {r for (r, _p) in mid_members if far_net(r, mid_net) == out_net})
+            if boot is None or boot[2] != shunt_is_c:
                 continue
-            # C1 BOOTSTRAP: its far pad lands on the OUT net (the Sallen-Key signature).
-            if far_net(c1_ref, mid_net) != out_net:
-                continue
+            c1_ref, r1_ref, _ = boot
             # R1 carries the input signal (non-ground, non-internal).
             in_net = far_net(r1_ref, mid_net)
             if in_net is None or in_net in (out_net, inp_net, mid_net) or _is_ground(in_net):
@@ -189,6 +186,7 @@ class OpampSallenKeyPrimitive:
                     "out_pad": out_pad, "inn_pad": inn_pad, "inp_pad": inp_pad,
                     "out_net": out_net, "inp_net": inp_net, "mid_net": mid_net,
                     "in_net": in_net,
+                    "response": "lowpass" if shunt_is_c else "highpass",
                     "r1_ref": r1_ref, "r1_mid_pad": pad_on(r1_ref, mid_net),
                     "r1_in_pad": pad_on(r1_ref, in_net),
                     "r2_ref": r2_ref, "r2_mid_pad": pad_on(r2_ref, mid_net),
@@ -365,6 +363,25 @@ class OpampSallenKeyPrimitive:
             power_symbols=power_symbols,
             handled_nets=frozenset(handled),
         )
+
+    @staticmethod
+    def _pair(ctx, members, tied_refs):
+        """Split a two-member node into ``(tied, other, tied_is_c)``: exactly one R
+        and one C, exactly one of them in ``tied_refs`` (the shunt to GND on +IN,
+        the bootstrap to OUT on MID). None when the node is not that shape."""
+        kinds = {}
+        for (r, _p) in members:
+            rp = ctx.part_at.get(r)
+            if rp is None:
+                return None
+            kinds[r] = "R" if _is_r(rp) else "C" if _is_c(rp) else None
+        if sorted(kinds.values(), key=str) != ["C", "R"]:
+            return None
+        tied = [r for r in kinds if r in tied_refs]
+        if len(tied) != 1:
+            return None
+        other = next(r for r in kinds if r != tied[0])
+        return tied[0], other, kinds[tied[0]] == "C"
 
     @staticmethod
     def _pin_at(part, center, rot, pad, catalog) -> tuple[float, float]:

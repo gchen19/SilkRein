@@ -42,7 +42,10 @@ False-trigger guards (research note §3 "Not-false-trigger"):
   (c) ``MID`` must be non-power (gates out supply / referenced-pin RCs);
   (d) ``MID`` must carry exactly ONE series C and ONE shunt R and no other 2-pin
       passive — a C-R-C / R-on-MID ladder is a T/pi chain (a different motif),
-      so this first-order recognizer bails rather than mis-claiming the first C-R.
+      so this first-order recognizer bails rather than mis-claiming the first C-R;
+  (e) ``MID`` must not be an op-amp's +IN whose series C's far node carries an R
+      back to that op-amp's OUT — that is a Sallen-Key high-pass, owned by
+      ``opamp_sallen_key`` (#198; the mirror of ``rc_lowpass``'s guard (e)).
 """
 from __future__ import annotations
 
@@ -69,6 +72,48 @@ def _is_gnd(net_name: str, power_symbol_for) -> bool:
 
 def _is_power(net_name: str, power_symbol_for) -> bool:
     return power_symbol_for(net_name) is not None
+
+
+def _sallen_key_bootstrap(ctx, parts_by_ref, net_nodes, mid_net, in_net, cref,
+                          kind, is_2pin) -> bool:
+    """True when ``MID`` is an op-amp's +IN and the series C's far node carries an
+    R returning to that op-amp's OUT (#198).
+
+    That is a Sallen-Key HIGH-PASS stage (C1 → A → C2 → +IN, R2 +IN → GND, R1
+    A → OUT): its C2/R2 pair is this motif's shape, but ``opamp_sallen_key``
+    owns the whole +IN network. The mirror of ``rc_lowpass``'s guard (e) with
+    the R and C roles swapped. Lazy import, as there: keep registration inert.
+    """
+    from .opamp_buffer import _gate_roles
+
+    def nets_of(ref: str) -> list[str]:
+        return [n for n, nodes in net_nodes.items() if any(r == ref for r, _ in nodes)]
+
+    for mref, mpad in net_nodes.get(mid_net, []):
+        if mref == cref or kind(mref) is not None:
+            continue   # only non-passive consumers can be the gate
+        mpart = parts_by_ref.get(mref)
+        if mpart is None:
+            continue
+        try:
+            roles = _gate_roles(ctx.catalog, ctx.symbol_of(mref) or "",
+                                int(getattr(mpart, "unit", 1) or 1))
+        except Exception:
+            continue
+        if (not all(k in roles for k in ("in-", "in+", "out"))
+                or roles["in+"] != str(mpad)):
+            continue   # not an op-amp gate, or MID isn't its +IN
+        out_net = next((n for n, nodes in net_nodes.items()
+                        if any(r == mref and str(p) == roles["out"] for r, p in nodes)),
+                       None)
+        if out_net is None:
+            continue
+        for bref, _bpad in net_nodes.get(in_net, []):
+            if bref == cref or kind(bref) != "R" or not is_2pin(bref):
+                continue
+            if out_net in nets_of(bref):
+                return True
+    return False
 
 
 class RcHighpassPrimitive:
@@ -166,6 +211,10 @@ class RcHighpassPrimitive:
                 # bleeds to a rail). MID must be a plain signal net (non-power) —
                 # already true since both series-C nets are non-power.
                 if not _is_gnd(gnd_net, power_symbol_for):
+                    continue
+                # guard (e) (#198): op-amp BOOTSTRAP — the Sallen-Key high-pass.
+                if _sallen_key_bootstrap(ctx, parts_by_ref, net_nodes, mid_net,
+                                         in_net, cref, kind, is_2pin):
                     continue
 
                 # Resolve pins by NET ROLE (never pad numbers).

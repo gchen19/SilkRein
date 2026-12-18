@@ -19,9 +19,12 @@ import numpy as np
 import pytest
 
 from kicad_mcp.openems.return_path import (
-    compare_insertion_loss, run_two_port, s21_db_at,
+    compare_insertion_loss,
+    run_two_port,
+    s21_db_at,
 )
 from kicad_mcp.openems.sparams import health_verdict
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -134,6 +137,7 @@ def test_slot_degrades_and_bridge_recovers():
         # with the wrong sign — the failure this test shipped for 17 days.
         hv = health_verdict(r)
         assert hv["trusted"], f"{board}: untrusted solver run — {hv['reasons']}"
+        assert_run_healthy(r)       # #257: the gate rule (no-evidence refused)
         # SR-2287: a `ringing` run is trusted, but its spectrum carries truncation
         # ripple, and on the slotted boards that ripple is enough to fail
         # passivity. Ask them for the decay outright, so a budget that is too

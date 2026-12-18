@@ -32,12 +32,18 @@ runs:
         ids="$RUNNER_TEMP/nodeids.txt"
         .venv/bin/python ../.github/ci_shards.py select "$LANE" "$SHARD" "$PART" > "$ids"
         echo "$(wc -l < "$ids") tests:"; cat "$ids"
+        # Only a PR run cut to some files (CI_ONLY_FILES) may have none.
+        if [ ! -s "$ids" ]; then echo "::notice::no test in this job's scope"; exit 0; fi
         markers=$(.venv/bin/python ../.github/ci_shards.py markers "$LANE")
         # Known-red ledger. A crashed helper must fail the job (SR-788).
         DESELECT=$(.venv/bin/python ../.github/ci_deselect.py)
-        xvfb-run -a .venv/bin/python -m pytest -p no:cacheprovider -m "$markers" \
+        # The tests must not see this run's scope: ci_shards.py reads it too.
+        env -u CI_ONLY_FILES xvfb-run -a .venv/bin/python -m pytest -p no:cacheprovider -m "$markers" \
           -n "$WORKERS" --dist="$DIST" -v --durations=25 \
-          --junitxml="$RUNNER_TEMP/junit.xml" $DESELECT "@$ids"
+          --junitxml="$RUNNER_TEMP/junit.xml" $DESELECT "@$ids" || rc=$?
+        # 5 = the known-red ledger deselected all of a scoped job's tests.
+        if [ "${rc:-0}" = 5 ] && [ -n "${CI_ONLY_FILES:-}" ]; then rc=0; fi
+        exit "${rc:-0}"
 
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
       if: always()

@@ -936,6 +936,8 @@ def analyze_ac_pdn_tool(
     f_start_hz: float = 1e4,
     f_stop_hz: float = 1e9,
     points_per_decade: int = 50,
+    load_ref: str | None = None,
+    load_at_mm: list[float] | None = None,
     out_png: str | bool | None = None,
 ) -> dict:
     """Phase 7b — AC PDN impedance profile (target-impedance method).
@@ -960,6 +962,11 @@ def analyze_ac_pdn_tool(
     ``peak`` / ``within_target`` / ``margin`` / ``anti_resonances`` — field-solve
     that band with openEMS.
 
+    ``load_ref`` (the IC the rail feeds) or ``load_at_mm`` ``[x, y]`` adds each
+    cap's plane spreading inductance to the load (#242): a cap far from the
+    load gets a larger branch inductance, reported per cap as ``load_sep_mm`` /
+    ``spreading_l_h``.
+
     ``out_png`` (#241): ``True`` (→ ``renders/pcb/<date>/pdn-<board>/``) or a
     path draws log-log |Z(f)| (Z_target, each cap faint, peaks, the band above
     f10 shaded); its path is ``png`` on the result (``png_error`` if it failed).
@@ -975,6 +982,8 @@ def analyze_ac_pdn_tool(
         f_start_hz=f_start_hz,
         f_stop_hz=f_stop_hz,
         points_per_decade=points_per_decade,
+        load_ref=load_ref,
+        load_at_mm=tuple(load_at_mm) if load_at_mm else None,
     ), pcb_path, out_png)
 
 

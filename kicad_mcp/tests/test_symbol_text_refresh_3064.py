@@ -77,6 +77,16 @@ def _rewrite(path: Path, text: str) -> None:
     assert (now.st_size, now.st_mtime_ns) == (st.st_size, st.st_mtime_ns)
 
 
+@pytest.fixture(autouse=True)
+def _no_snapshot_held_across_a_test():
+    """No ``symbol_snapshot()`` may be open across a test boundary. One left
+    open would freeze :func:`symbol_text.symbol_generation` for every later
+    test in the worker (#298)."""
+    assert symbol_text._held.get() is None, "a symbol_snapshot() leaked into this test"
+    yield
+    assert symbol_text._held.get() is None, "this test left a symbol_snapshot() open"
+
+
 @pytest.fixture
 def sym(tmp_path, monkeypatch):
     root = tmp_path / "symbols"
@@ -116,8 +126,21 @@ def test_a_vanished_file_is_not_found_and_a_returned_one_is(sym):
 
 
 def test_a_shadowing_library_on_an_earlier_root_is_read(sym, tmp_path, monkeypatch):
+    # #298: a read the narrowed roots below can no longer find, as a stock
+    # `Device:R` an earlier test read in this worker is. Seeded here so the test
+    # always meets that ordering, not only after the right neighbour.
+    stock = tmp_path / "stock"
+    stock.mkdir()
+    (stock / "S3064.kicad_sym").write_text(VARIANTS["A"])
+    monkeypatch.setattr(symbol_lib, "_fixed_stock_library_roots",
+                        lambda: [sym.parent, stock])
+    symbol_lib.extract_symbol_block("S3064:P")
     monkeypatch.setattr(symbol_lib, "_fixed_stock_library_roots",
                         lambda: [tmp_path / "first", sym.parent])
+    # Narrowing the roots makes that read stale. Settle again (the fixture's
+    # settle came before it), or the check that takes `before` swaps in an
+    # empty generation that never saw L3064 and the shadow below moves nothing.
+    symbol_text.symbol_generation()
     assert _pins()["IN"] == "1"
     before = symbol_text.symbol_generation()
     (tmp_path / "first").mkdir()

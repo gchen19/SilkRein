@@ -1,0 +1,230 @@
+{
+  "_comment": "Inverting precision half-wave rectifier (two-diode 'superdiode'). VOUT = -VIN*R2/R1 for VIN < 0, 0 for VIN > 0, with no diode drop. Nets: R1 VIN->N- ; D1 from N- (anode) to the op-amp output VOA (cathode) -- clamps the output one Vf below N- when VIN > 0; D2 from VOA (anode) to VOUT (cathode) -- the rectifying diode inside the loop; R2 VOUT->N- closes the feedback around D2; Rl VOUT->GND defines the output when D2 is off. +IN -> GND. Textbook drawing: inverting-amp skeleton (R1 into -IN from the left, +IN grounded) with TWO feedback paths drawn over the top of the op-amp: the inner one D1 (N- to VOA, cathode toward the output), the outer one R2 from VOUT back to N-; D2 horizontal at the output between VOA and VOUT. Mis-claim risk: opamp_inverting / transimpedance_amp look at the -IN node and see a resistor + diode feedback. References: TI SBOA227 'Precision half-wave rectifier circuit' (Analog Engineer's Circuit). Op-amps are OPA197xD (single unit, KiCad stock): 2=-IN, 3=+IN, 6=OUT, 7=V+, 4=V-; 1/5/8 are no_connect.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "R1",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        85
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Input resistor VIN -> N-."
+    },
+    {
+      "ref": "U1",
+      "value": "OPA197x",
+      "symbol": "Amplifier_Operational:OPA197xD",
+      "footprint": "SOIC-8",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        120,
+        88
+      ],
+      "purpose": "Rectifier op-amp (inverting configuration, +IN grounded). Pins: 2=-IN 3=+IN 6=OUT 7=V+ 4=V-."
+    },
+    {
+      "ref": "D1",
+      "value": "1N4148",
+      "symbol": "Device:D",
+      "footprint": "Diode_SMD:D_SOD-123",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        120,
+        72
+      ],
+      "rotation_deg": 180.0,
+      "purpose": "Clamp diode: A = N-, K = VOA. Keeps the op-amp out of saturation for VIN > 0."
+    },
+    {
+      "ref": "D2",
+      "value": "1N4148",
+      "symbol": "Device:D",
+      "footprint": "Diode_SMD:D_SOD-123",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        140,
+        88
+      ],
+      "rotation_deg": 180.0,
+      "purpose": "Rectifying diode inside the loop: A = VOA, K = VOUT."
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        125,
+        62
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback resistor VOUT -> N- (outer loop, around D2)."
+    },
+    {
+      "ref": "Rl",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        98
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Output load / reference VOUT -> GND."
+    },
+    {
+      "ref": "Cvp",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        80
+      ],
+      "role": "decoupling",
+      "purpose": "+12V bypass for U1 (pin 7)."
+    },
+    {
+      "ref": "Cvn",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        92
+      ],
+      "role": "decoupling",
+      "purpose": "-12V bypass for U1 (pin 4)."
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN",
+      "nodes": [
+        [
+          "R1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "INV",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "D1",
+          "2"
+        ],
+        [
+          "R2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VOA",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "D1",
+          "1"
+        ],
+        [
+          "D2",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "VOUT",
+      "nodes": [
+        [
+          "D2",
+          "1"
+        ],
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "Rl",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "Rl",
+          "2"
+        ],
+        [
+          "Cvp",
+          "2"
+        ],
+        [
+          "Cvn",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "+12V",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "Cvp",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "-12V",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "Cvn",
+          "1"
+        ]
+      ]
+    }
+  ]
+}

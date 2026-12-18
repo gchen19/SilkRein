@@ -873,9 +873,9 @@ def evaluate_chip_antenna(
         evb = dict(cal["measured"])
         evb_src = f"calibration record ({cal.get('calibrated_at')})"
     health = user.get("engine_health") or {}
-    if health.get("healthy") is False:
-        reasons.append(f"engine health '{health.get('verdict')}' — the solve did "
-                       f"not converge and its numbers are not trusted")
+    from .run_health import engine_misses  # #257: the whole rule
+    reasons += [f"engine health '{health.get('verdict')}' — {m}"
+                for m in engine_misses(health, refuse_no_evidence=True)]
     if user.get("dropped_primitives"):
         reasons.append(f"openEMS dropped {user['dropped_primitives']} — the surrogate "
                        f"was not fully simulated")

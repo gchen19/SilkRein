@@ -121,9 +121,13 @@ def _pad_rect_world(pad, at, rot, copper=None):
     """``(world AABB, world centre)`` of one catalog pad. With ``copper`` — the
     pad's row of :func:`copper_pads` — the AABB is round the pad's copper
     (SR-3561: a drill ``(offset …)`` moves it off the position); the centre stays
-    the pad's POSITION, the hole a net lands on."""
+    the pad's POSITION, the hole a net lands on. A custom pad's ``copper`` row
+    is the box of its anchor and primitives (#192), so its size is read from
+    there too."""
     _num, (px, py), (pw, ph) = pad
     sx, sy = (px, py) if copper is None else copper[1]
+    if copper is not None:
+        pw, ph = copper[2]
     xs, ys = [], []
     for cx, cy in ((sx - pw / 2, sy - ph / 2), (sx + pw / 2, sy - ph / 2),
                    (sx - pw / 2, sy + ph / 2), (sx + pw / 2, sy + ph / 2)):

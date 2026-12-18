@@ -46,6 +46,7 @@ from kicad_mcp.openems.conductor_loss import (
     wheeler_alpha_c_np,
 )
 from kicad_mcp.openems.run import _analytic_alpha
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -153,6 +154,8 @@ def test_conductor_only_deficit_matches_the_strip_share():
     r_pec = simulate_microstrip(MICROSTRIP, **common)
     r_cu = simulate_microstrip(MICROSTRIP, copper_conductivity_s_per_m=SIGMA, **common)
     assert r_pec["ok"] and r_cu["ok"]
+    assert_run_healthy(r_pec)                   # #257: grade both runs first
+    assert_run_healthy(r_cu)
     assert r_cu["loss_model"]["conductor_caveat"] == SHEET_LOSS_CAVEAT
 
     f = np.array(r_pec["freq_hz"])

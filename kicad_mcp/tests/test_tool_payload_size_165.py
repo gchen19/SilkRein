@@ -2,9 +2,11 @@
 
 ``autoroute``, ``verify``, ``analyze_all_power_rails_tool``, ``recommend_stackup``
 and ``build_project`` returned 18-23 KB each on a 17-part board. They now take
-``max_rows`` (the knob ``report_board_craft`` already had): ``0``, the default,
-is the complete result; ``> 0`` is the summary form of
-``silkroute.server.result_detail``.
+``max_rows`` (the knob ``report_board_craft`` already had): ``0`` is the
+complete result; ``> 0`` is the summary form of
+``silkroute.server.result_detail``. ``0`` is the default of every tool but
+``verify``, which is capped at ``VERIFY_DEFAULT_ROWS`` unless the caller
+passes ``max_rows=0``.
 
 The first half needs no KiCad: it pins what the summary form does to a result.
 The second half runs the five tools on ``fixtures/payload_165`` through
@@ -17,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import importlib.util
+import inspect
 import json
 import shutil
 import sys
@@ -76,10 +79,14 @@ def registered() -> dict:
     return {t.name: t for t in asyncio.run(server.mcp.list_tools())}
 
 
+#: the default an MCP client is told, per tool: ``verify`` alone is capped
+DEFAULT_ROWS = dict.fromkeys(TOOLS, 0) | {"verify": 5}
+
+
 @pytest.mark.parametrize("tool", TOOLS)
-def test_every_tool_has_the_same_knob_and_it_defaults_to_the_complete_result(registered, tool):
+def test_every_tool_has_the_same_knob_and_its_declared_default(registered, tool):
     knob = registered[tool].inputSchema["properties"][rd.KNOB]
-    assert knob["type"] == "integer" and knob["default"] == 0
+    assert knob["type"] == "integer" and knob["default"] == DEFAULT_ROWS[tool]
     assert rd.KNOB not in registered[tool].inputSchema.get("required", ())
     # the client cuts a description at 2048 characters (SR-2196): the knob is before it
     assert 0 <= registered[tool].description.find(rd.KNOB) < 2000
@@ -88,6 +95,60 @@ def test_every_tool_has_the_same_knob_and_it_defaults_to_the_complete_result(reg
 def test_the_knob_is_the_one_the_report_tools_already_had(registered):
     for tool in ("report_board_craft", "report_bga_escape"):
         assert registered[tool].inputSchema["properties"][rd.KNOB]["default"] == 0
+
+
+def test_verify_is_the_only_registered_tool_capped_by_default(registered):
+    assert rd.VERIFY_DEFAULT_ROWS == DEFAULT_ROWS["verify"] > 0
+    capped = {name: tool.inputSchema["properties"][rd.KNOB].get("default")
+              for name, tool in registered.items()
+              if rd.KNOB in tool.inputSchema.get("properties", {})}
+    assert {name for name, rows in capped.items() if rows != 0} == {"verify"}, capped
+    # the description says the default and how to get every row
+    said = registered["verify"].description[:2000]
+    assert "default 5" in said and "max_rows=0" in said and "full_report" in said
+
+
+@pytest.fixture
+def verify_seam(monkeypatch):
+    """``verify`` with no project to grade and ``summarize_verify`` recorded:
+    ``(call, seen)``, where ``call(**args)`` goes through the MCP server."""
+    from silkroute.server.tools import core
+    seen: list[int] = []
+
+    def record(result, max_rows):
+        seen.append(max_rows)
+        return rd.summarize_verify(result, max_rows)
+    monkeypatch.setattr(core, "summarize_verify", record)
+    monkeypatch.setattr(core, "_resolve_sch_pcb", lambda path: (None, None))
+    monkeypatch.setattr(core, "legacy_sibling", lambda path: None)
+
+    def call(**args):
+        got = asyncio.run(server.mcp.call_tool(
+            "verify", {"project_path": str(Path(__file__)), **args}))
+        blocks = got[0] if isinstance(got, tuple) else got
+        return json.loads(blocks[0].text)
+    return call, seen
+
+
+def test_a_call_without_the_knob_is_capped_at_the_mcp_seam(verify_seam):
+    call, seen = verify_seam
+    got = call()
+    assert seen == [rd.VERIFY_DEFAULT_ROWS]
+    assert got["truncated"] == {} and got["omitted"] == [] and got["full_report"] == {}
+
+
+def test_an_explicit_zero_is_still_the_complete_result(verify_seam):
+    call, seen = verify_seam
+    got = call(max_rows=0)
+    assert seen == [0]
+    assert got == {"erc": {"skipped": "no schematic found"},
+                   "erc_completeness": {"skipped": "no schematic found"},
+                   "drc": {"skipped": "no PCB found"}}
+
+
+def test_the_python_function_has_the_default_the_schema_declares():
+    from silkroute.server.tools import core
+    assert inspect.signature(core.verify).parameters[rd.KNOB].default == rd.VERIFY_DEFAULT_ROWS
 
 
 @pytest.mark.parametrize("summarize, args", [
@@ -412,6 +473,21 @@ def test_verify_counts_what_the_complete_report_lists(measured):
     assert pair["summary"]["erc_completeness"] == pair["full"]["erc_completeness"]
     for side in ("erc", "drc"):
         assert Path(pair["summary"]["full_report"][side]).is_file()
+    # the file a capped call names holds every row the complete call returns
+    on_disk = json.loads(Path(pair["summary"]["full_report"]["drc"]).read_text())
+    assert _said(on_disk["unconnected_items"]) == _said(whole["unconnected_items"])
+    assert set(pair["summary"]["truncated"]) >= {"drc.report.unconnected_items"}
+    assert "truncated" not in pair["full"] and "full_report" not in pair["full"]
+
+
+def test_verify_called_with_no_knob_returns_the_capped_form(measured):
+    from silkroute.server.tools import core
+    project = measured["workdir"] / "build" / f"{measure.NAME}.kicad_pro"
+    got = core.verify(str(project))
+    want = measured["results"]["verify"]["summary"]
+    assert got["truncated"] == want["truncated"] and got["full_report"] == want["full_report"]
+    assert len(got["drc"]["report"]["unconnected_items"]) == rd.VERIFY_DEFAULT_ROWS
+    assert got["drc"]["report"]["counts"] == want["drc"]["report"]["counts"]
 
 
 def test_autoroute_keeps_its_verdict_in_the_summary(measured):

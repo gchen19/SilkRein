@@ -36,15 +36,26 @@ names neither is placed exactly as before:
     After every other pass, a ``decouples`` cap whose pad is past
     ``decoupler_far_mm`` from its pin is moved to the nearest pose inside the
     bound that is legal: its courtyard inside the outline and clear of every
-    other courtyard on its side, its pads clear of every other net's pads. A
-    cap with no such pose stays where it is and the report names the parts in
-    the way. Nothing else is moved to make room.
+    other courtyard on its side, its pads clear of every other net's pads,
+    outside the escape ring the pin-order seating kept round its hub (SR-2072,
+    #221) and out of the lane in front of every other pin that has somewhere
+    to go (:func:`escape_lanes`: 1.5 mm outward from a perimeter pad of a part
+    with three or more pads; the pin the cap decouples is reached through the
+    cap and is not asked). A cap with no such pose stays where it is and the
+    report names what is in the way. Nothing else is moved to make room.
+
+    The lanes are why a cap can stay far with free board beside its pin. The
+    nearest legal pose used to be taken whatever it stood in front of: on
+    ``daq_node`` a cap lay along a 0.4 mm QFN's pad row, 0.4 mm in front of
+    seven pins, and the routed board had more pads with no track out (10 -> 14
+    on current main; 10 -> 4 with the lanes).
 
 Neither is a default. Measured on ``sensor_node`` and the four layout-ruler
 guard boards (issue #162): every board stayed legal, followers and decouplers
 landed nearer and HPWL fell, and a spec with no ``sheet`` / ``subsystem`` got a
 LARGER board (one rectangle per inferred group, ``inter_cluster_gap_mm`` apart).
-The cascade arm only: ``placement="global"`` has no clusters to regroup.
+The cascade arm only: ``placement="global"`` has no clusters to regroup, and
+its poses are a relaxation's, which the re-seat leaves alone (#221).
 """
 from __future__ import annotations
 
@@ -73,6 +84,15 @@ _RESEAT_STEP_MM = 0.25
 _RESEAT_MARGIN_MM = 0.05
 #: Pads of different nets are kept at least this far apart by a re-seat.
 _PAD_CLEARANCE_MM = 0.2
+#: How deep the lane in front of a pad is that a re-seated cap keeps another
+#: net's copper out of (:func:`escape_lanes`). It is the gap the decoupler snap
+#: itself leaves between a cap and its pin (``decoupler_proximity_mm``): room
+#: for a track to leave the pad and drop a via.
+_ESCAPE_DEPTH_MM = 1.5
+#: A pad this much longer than wide leaves along its long axis only.
+_PAD_LONG_RATIO = 1.25
+#: A pad whose edge is within this of the part's pad box is on its perimeter.
+_PERIMETER_TOL_MM = 0.25
 
 
 def _prefs(circuit):
@@ -293,23 +313,108 @@ def _lattice(radius: float, step: float) -> list[tuple[float, float]]:
     return [(dx, dy) for d, dx, dy in sorted(pts) if d <= radius + 1e-9]
 
 
+def escape_lanes(rects: dict[str, tuple],
+                 depth: float = _ESCAPE_DEPTH_MM) -> dict[str, list[tuple]]:
+    """``{pad: [box, ...]}``: the strips a part's perimeter pads escape through.
+
+    ``rects`` is the part's ``{pad: (x0, y0, x1, y1)}`` in world coordinates. A
+    pad whose edge reaches the box of all the pads is on the perimeter, and its
+    lane is the pad swept ``depth`` outward from that edge. A long pad (a gull
+    wing, a QFN land) leaves along its long axis only; a square or round one on
+    a corner has a lane on each of its two sides. A pad inside the box (an
+    exposed pad, the inner balls of an array) has none, and neither has any pad
+    of a part with fewer than :data:`HUB_MIN_PADS` pads: a two-pad part is
+    reached from either end.
+    """
+    if len(rects) < HUB_MIN_PADS:
+        return {}
+    x0, y0 = min(r[0] for r in rects.values()), min(r[1] for r in rects.values())
+    x1, y1 = max(r[2] for r in rects.values()), max(r[3] for r in rects.values())
+    tol = _PERIMETER_TOL_MM
+    out: dict[str, list[tuple]] = {}
+    for pad, r in rects.items():
+        w, h = r[2] - r[0], r[3] - r[1]
+        sides = {"W": r[0] - x0 <= tol, "E": x1 - r[2] <= tol,
+                 "N": r[1] - y0 <= tol, "S": y1 - r[3] <= tol}
+        on = [s for s, hit in sides.items() if hit]
+        along = "WE" if w > h * _PAD_LONG_RATIO else "NS" if h > w * _PAD_LONG_RATIO else "WENS"
+        on = [s for s in on if s in along] or on
+        boxes = {"W": (r[0] - depth, r[1], r[0], r[3]), "E": (r[2], r[1], r[2] + depth, r[3]),
+                 "N": (r[0], r[1] - depth, r[2], r[1]), "S": (r[0], r[3], r[2], r[3] + depth)}
+        if on:
+            out[pad] = [boxes[s] for s in on]
+    return out
+
+
 class _Reseater:
     """The settled board, as the legality test of one re-seat reads it."""
 
-    def __init__(self, parts, positions, rotations, nets, outline, inset, back, regions):
+    def __init__(self, parts, positions, rotations, nets, outline, inset, back, regions,
+                 rings=None):
         self.positions, self.rotations, self.regions = positions, rotations, regions or {}
+        self.rings = rings or {}
         self.outline, self.inset, self.back = outline, inset, frozenset(back or ())
         self.by_ref = {p.ref: p for p in parts if p.ref in positions}
         self.net_of = {(str(r), str(n)): net.name for net in nets for r, n in net.nodes}
+        #: nets with a second pad to reach: only their pads need a way out
+        self.routed = frozenset(net.name for net in nets if len(net.nodes) > 1)
+        self._lanes: dict[str, list[tuple]] = {}
+        self._shapes: dict[str, tuple] = {}
 
     def side(self, ref) -> str:
         if ref in self.back:
             return "B"
         return "B" if str(getattr(self.by_ref[ref], "layer", "F.Cu")).startswith("B") else "F"
 
-    def blockers(self, cap, pos, rot) -> list[str]:
-        """What stops ``cap`` sitting at ``pos`` / ``rot``: ``outline`` and the
-        refs whose courtyard or foreign-net pad it would touch. Empty = legal."""
+    def lanes(self, ref) -> list[tuple]:
+        """``[(pad, net, box)]``: the escape lanes of ``ref``'s pads that carry a
+        net with somewhere to go (:func:`escape_lanes`), where ``ref`` sits now."""
+        got = self._lanes.get(ref)
+        if got is None:
+            part = self.by_ref[ref]
+            rects = _pad_rects(part, self.positions[ref],
+                               self.rotations.get(ref, part.rotation_deg))
+            got = self._lanes[ref] = [
+                (pad, self.net_of[(ref, pad)], box)
+                for pad, boxes in escape_lanes(rects).items()
+                if self.net_of.get((ref, pad)) in self.routed for box in boxes]
+        return got
+
+    def shape(self, ref) -> tuple:
+        """``(courtyard, {pad: rect}, reach)`` of ``ref`` where it sits now.
+        ``reach`` is the box outside which a cap pad or courtyard cannot touch
+        it: its courtyard, pads and lanes, grown by the pad clearance. One pose
+        is tested against every part, and a blocked cap tries hundreds."""
+        got = self._shapes.get(ref)
+        if got is None:
+            part = self.by_ref[ref]
+            pos, rot = self.positions[ref], self.rotations.get(ref, part.rotation_deg)
+            rect, pads = _rect(part, pos, rot), _pad_rects(part, pos, rot)
+            boxes = [rect, *pads.values(), *(box for _pad, _net, box in self.lanes(ref))]
+            grow = _PAD_CLEARANCE_MM
+            reach = (min(b[0] for b in boxes) - grow, min(b[1] for b in boxes) - grow,
+                     max(b[2] for b in boxes) + grow, max(b[3] for b in boxes) + grow)
+            got = self._shapes[ref] = (rect, pads, reach)
+        return got
+
+    def moved(self, ref) -> None:
+        """``ref`` was re-seated: its lanes and shape are where it is now."""
+        self._lanes.pop(ref, None)
+        self._shapes.pop(ref, None)
+
+    def walled(self, ref, mine: dict, nets: dict, served=None) -> bool:
+        """Would the cap, its pads at ``mine`` on nets ``nets``, put another
+        net's copper in an escape lane of ``ref``? The pin it decouples
+        (``served``) is reached through the cap and is not asked."""
+        return any((ref, pad) != served and net != nets.get(a)
+                   and geom.rect_gap(ra, box) < _PAD_CLEARANCE_MM
+                   for pad, net, box in self.lanes(ref) for a, ra in mine.items())
+
+    def blockers(self, cap, pos, rot, served=None) -> list[str]:
+        """What stops ``cap`` sitting at ``pos`` / ``rot``: ``outline``, the refs
+        whose courtyard or foreign-net pad it would touch and, as ``<ref>'s pin
+        escape``, the parts it would wall a pin of in (:meth:`walled`; ``served``
+        is the ``(ref, pad)`` it decouples). Empty = legal."""
         out: list[str] = []
         box = _rect(cap, pos, rot)
         if self.outline is not None:
@@ -322,27 +427,56 @@ class _Reseater:
                                  or box[2] > keep[2] + 1e-6 or box[3] > keep[3] + 1e-6):
             out.append("its keep-in region")
         mine = _pad_rects(cap, pos, rot)
-        for ref, other in self.by_ref.items():
-            if ref == cap.ref or self.side(ref) != self.side(cap.ref):
+        out.extend(f"{hub}'s escape ring" for hub, band in self.ring_boxes().items()
+                   if any(_hits(r, band) for r in mine.values()))
+        nets = {a: self.net_of.get((cap.ref, a)) for a in mine}
+        spans = [box, *mine.values()]
+        x0, y0 = min(b[0] for b in spans), min(b[1] for b in spans)
+        x1, y1 = max(b[2] for b in spans), max(b[3] for b in spans)
+        side = self.side(cap.ref)
+        for ref in self.by_ref:
+            if ref == cap.ref or self.side(ref) != side:
                 continue
-            o_pos, o_rot = self.positions[ref], self.rotations.get(ref, other.rotation_deg)
-            if _hits(box, _rect(other, o_pos, o_rot)):
+            rect, theirs, reach = self.shape(ref)
+            if x1 < reach[0] or x0 > reach[2] or y1 < reach[1] or y0 > reach[3]:
+                continue                                  # out of reach: nothing to test
+            if self.walled(ref, mine, nets, served):
+                out.append(f"{ref}'s pin escape")
+            if _hits(box, rect):
                 out.append(ref)
                 continue
-            theirs = _pad_rects(other, o_pos, o_rot)
             if any(self.net_of.get((cap.ref, a)) != self.net_of.get((ref, b))
                    and geom.rect_gap(ra, rb) < _PAD_CLEARANCE_MM
                    for a, ra in mine.items() for b, rb in theirs.items()):
                 out.append(ref)
         return out
 
-    def seat(self, cap, cap_pad: str, target_xy, bound: float, grid: float):
+    def ring_boxes(self) -> dict[str, tuple]:
+        """``{hub: box}``: the hub's pad rows grown by its escape gap (SR-2072).
+        The pin-order seating kept other parts' copper out of it so the hub's
+        pins can fan out; a re-seat may not put a cap's pad back in."""
+        boxes = getattr(self, "_ring_boxes", None)
+        if boxes is None:
+            boxes = self._ring_boxes = {}
+            for hub, gap in self.rings.items():
+                part = self.by_ref.get(hub)
+                rects = part and list(_pad_rects(
+                    part, self.positions[hub],
+                    self.rotations.get(hub, part.rotation_deg)).values())
+                if rects and gap > 0.0:
+                    boxes[hub] = (min(r[0] for r in rects) - gap, min(r[1] for r in rects) - gap,
+                                  max(r[2] for r in rects) + gap, max(r[3] for r in rects) + gap)
+        return boxes
+
+    def seat(self, cap, cap_pad: str, target_xy, bound: float, grid: float, served=None):
         """``(pos, rot, distance)`` of the nearest legal pose with ``cap_pad``
-        inside ``bound`` of ``target_xy``, or ``(None, blockers)``."""
+        inside ``bound`` of ``target_xy``, or ``(None, blockers)``. ``served``
+        is the ``(ref, pad)`` at ``target_xy``."""
         rot0 = self.rotations.get(cap.ref, cap.rotation_deg)
         local = {r: geom.pad_world_positions(cap, at=(0.0, 0.0), rot_deg=r).get(cap_pad)
                  for r in ((rot0 + k * 90.0) % 360.0 for k in range(4))}
         seen: dict[str, int] = {}
+        tried: dict[tuple, list[str]] = {}      # the lattice is finer than the grid
         best = None
         for dx, dy in _lattice(bound - _RESEAT_MARGIN_MM, _RESEAT_STEP_MM):
             for rot, off in local.items():
@@ -354,7 +488,9 @@ class _Reseater:
                 d = math.dist((pos[0] + off[0], pos[1] + off[1]), target_xy)
                 if d > bound - _RESEAT_MARGIN_MM or (best is not None and d >= best[2]):
                     continue
-                why = self.blockers(cap, pos, rot)
+                why = tried.get((pos, rot))
+                if why is None:
+                    why = tried[(pos, rot)] = self.blockers(cap, pos, rot, served)
                 if not why:
                     best = (pos, rot, d)
                 for w in why:
@@ -368,10 +504,12 @@ class _Reseater:
 
 def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
                           pinned=frozenset(), back=frozenset(),
-                          inferred=frozenset(), regions=None) -> dict:
+                          inferred=frozenset(), regions=None, rings=None) -> dict:
     """Move each far ``decouples`` cap to the nearest legal pose inside
     ``cfg.decoupler_far_mm`` of its pin. Mutates ``positions`` / ``rotations``.
     ``regions`` is ``{ref: (x0, y0, x1, y1)}``, each a keep-in for that part.
+    ``rings`` is ``{hub ref: gap mm}``: the copper gap the pin-order seating kept
+    clear outside that hub's pad rows (SR-2072); no cap pad is seated inside it.
 
     Returns ``{"reseated": {ref: {to, from_mm, distance_mm}}, "blocked":
     {ref: {to, distance_mm, reason}}}``; both empty when no cap is far.
@@ -384,7 +522,7 @@ def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
     if not far:
         return out
     board = _Reseater(parts, positions, rotations, nets, outline,
-                      cfg.edge_anchor_inset_mm, back, regions)
+                      cfg.edge_anchor_inset_mm, back, regions, rings)
     for dist, ref in far:
         row = rows[ref]
         if ref in pinned or ref in board.back:
@@ -395,7 +533,8 @@ def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
         ic = board.by_ref[ic_ref]
         target = geom.pad_world_positions(
             ic, at=positions[ic_ref], rot_deg=rotations.get(ic_ref, ic.rotation_deg))[pin]
-        got = board.seat(board.by_ref[ref], row["cap_pad"], target, bound, cfg.grid_mm)
+        got = board.seat(board.by_ref[ref], row["cap_pad"], target, bound, cfg.grid_mm,
+                         served=(ic_ref, pin))
         if got[0] is None:
             names = ", ".join(got[1]) or "nothing found"
             out["blocked"][ref] = {
@@ -403,6 +542,7 @@ def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
                 "reason": f"no legal pose within {bound:g} mm of {row['to']}: in the way: {names}"}
             continue
         positions[ref], rotations[ref] = got[0], got[1]
+        board.moved(ref)
         out["reseated"][ref] = {"to": row["to"], "from_mm": dist,
                                 "distance_mm": round(got[2], 3)}
     return out
@@ -410,13 +550,18 @@ def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
 
 def cascade_reseat(p) -> None:
     """The re-seat as a stage of ``place_board`` (``p`` is its ``_CascadePass``):
-    a no-op unless the spec asked. A locked cap is never moved and a cap with a
-    keep-in region stays inside it; the result is ``report["decoupler_reseat"]``."""
-    if not reseat_wanted(p.circuit):
+    a no-op unless the spec asked, and on the global arm (``global_place``),
+    whose poses are a relaxation's and not a pack's (#221). A locked cap is never
+    moved, a cap with a keep-in region stays inside it and no cap enters the
+    escape ring the pin-order seating kept round its hub (#221); the result is
+    ``report["decoupler_reseat"]``."""
+    if not reseat_wanted(p.circuit) or p.cfg.global_place:
         return
+    order = p.pin_order or {}
     pinned = frozenset(p.locked_refs or ()) | frozenset(c.ref for c in p.connectors or ())
     p.decoupler_reseat = reseat_far_decouplers(
         p.parts, p.positions, p.rotations, p.circuit.nets, outline=p.outline,
         cfg=p.cfg, pinned=pinned, back=p.backside_refs or (),
         inferred=frozenset(p.decouples_inferred or ()),
-        regions={ref: rect for ref, (rect, _half) in (p.regions or {}).items()})
+        regions={ref: rect for ref, (rect, _half) in (p.regions or {}).items()},
+        rings={order["hub"]: order["escape_mm"]} if order.get("escape_mm") else None)

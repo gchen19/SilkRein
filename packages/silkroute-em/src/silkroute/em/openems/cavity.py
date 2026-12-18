@@ -28,7 +28,7 @@ import numpy as np
 
 __all__ = [
     "cavity_z_peaks", "compare_modes", "run_cavity_point",
-    "lumped_vs_fdtd_ceiling",
+    "lumped_vs_fdtd_ceiling", "loop_inductance_from_s", "run_spreading_point",
 ]
 
 
@@ -266,3 +266,97 @@ def run_cavity_point(
     return {"ok": True, "peaks": peaks,
             "peak_freqs_hz": [p["f_hz"] for p in peaks],
             "result": result, "sim_path": result.get("sim_path")}
+
+
+# ---------------------------------------------------------------------------
+# Plane spreading inductance between two vias (#242)
+# ---------------------------------------------------------------------------
+
+
+def loop_inductance_from_s(
+    freq_hz: Sequence[float],
+    s11: Sequence[complex],
+    s21: Sequence[complex],
+    *,
+    z0_ohm: float,
+) -> dict:
+    """Port-to-port loop inductance of a **mirror-symmetric** plane-pair two-port.
+
+    Two identical vertical ports placed symmetrically, so ``S22 = S11``. The odd
+    mode ``S_odd = S11 − S21`` gives ``Z11 − Z21 = Z0·(1+S_odd)/(1−S_odd)``. Below
+    the first cavity mode each ``Z_ij = 1/(jωC) + jω·L_ij`` (the cavity model's
+    (0,0) term plus the inductive tail of every higher mode), so the plane
+    capacitance cancels exactly in ``Z11 + Z22 − 2·Z21 = 2·(Z11 − Z21)`` and
+    ``L_loop = 2·Im(Z11 − Z21)/ω`` is the inductance between the ports — the
+    quantity ``ac_pdn.plane_spreading_inductance`` predicts. The even mode
+    returns the plane capacitance as a check (``Z11 + Z21 ≈ 2/(jωC)``).
+
+    Pure math. Returns ``{"freq_hz", "l_loop_h", "c_plane_f"}`` lists.
+    """
+    f = np.asarray(freq_hz, dtype=float)
+    a = np.asarray(s11, dtype=complex)
+    b = np.asarray(s21, dtype=complex)
+    w = 2.0 * np.pi * f
+    s_odd, s_even = a - b, a + b
+    z_odd = z0_ohm * (1 + s_odd) / (1 - s_odd)
+    z_even = z0_ohm * (1 + s_even) / (1 - s_even)
+    return {"freq_hz": f.tolist(),
+            "l_loop_h": (2.0 * np.imag(z_odd) / w).tolist(),
+            "c_plane_f": (-2.0 / (np.imag(z_even) * w)).tolist()}
+
+
+def run_spreading_point(
+    pcb_path: Path | str,
+    *,
+    center_mm: Sequence[float],
+    sep_mm: float,
+    port_width_mm: float = 1.0,
+    z0_ohm: float = 1.0,
+    f_min_hz: float = 2.5e7,
+    f_max_hz: float = 2e9,
+    n_freq: int = 400,
+    resolution_mm: float = 0.5,
+    nr_timesteps: int = 400_000,
+    signal_layer: str = "F.Cu",
+    ref_layer: str = "B.Cu",
+    sim_dir: str | None = None,
+) -> dict:
+    """One plane-pair two-port FDTD run → loop inductance between the ports.
+
+    Two vertical lumped ports ``sep_mm`` apart along x, mirror-symmetric about
+    ``center_mm``, each a ``port_width_mm`` strip (equivalent via radius
+    ``width/4``) with a ``z0_ohm`` reference. The box is **closed PEC**: under
+    MUR the bare pair's energy diverged after the pulse on every run (#242),
+    and a quasi-static inductance below f10 needs nothing to radiate. A 1 Ω
+    reference loads the pair enough that the run decays (−58 dB in ~250 k
+    steps). Solver — do **not** call from the default test tier.
+
+    Returns ``{ok, l_loop_h, c_plane_f, freq_hz, r_equiv_mm, engine_health,
+    sim_path}`` or ``{ok: False, error}``.
+    """
+    from .run import simulate_ports
+
+    cx, cy = float(center_mm[0]), float(center_mm[1])
+    ports = [{"at": [cx + sg * sep_mm / 2.0, cy], "width_mm": port_width_mm,
+              "axis": "y", "signal_layer": signal_layer, "ref_layer": ref_layer,
+              "z0": z0_ohm} for sg in (-1.0, 1.0)]
+    result = simulate_ports(
+        pcb_path, ports, signal_layer=signal_layer, ref_layer=ref_layer,
+        driven_port=0, f_max_hz=f_max_hz, f_min_hz=f_min_hz, n_freq=n_freq,
+        boundary="PEC", resolution_mm=resolution_mm, nr_timesteps=nr_timesteps,
+        end_criteria=1e-5, z_air_above_mm=2.0, z_air_below_mm=0.5,
+        refuse_never_decayed=False, sim_dir=sim_dir)
+    if not result.get("ok"):
+        from .workdir import refusal_of
+        return {"ok": False, "error": result.get("error", "unknown"),
+                **refusal_of(result), "result": result}
+
+    def _cplx(key: str) -> np.ndarray:
+        mag = 10.0 ** (np.asarray(result["s_db"][key]) / 20.0)
+        return mag * np.exp(1j * np.deg2rad(np.asarray(result["s_deg"][key])))
+
+    ext = loop_inductance_from_s(result["freq_hz"], _cplx("S11"), _cplx("S21"),
+                                 z0_ohm=z0_ohm)
+    return {"ok": True, **ext, "r_equiv_mm": port_width_mm / 4.0,
+            "engine_health": result.get("engine_health"),
+            "sim_path": result.get("sim_path")}

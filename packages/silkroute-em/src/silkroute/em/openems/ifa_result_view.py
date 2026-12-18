@@ -64,10 +64,14 @@ _DROP_FROM_SOLVE = ("e_plane", "h_plane", "layout")
 _DROP_FROM_RESONANCE = ("band_trace", "candidates", "crossings")
 _DROP_FROM_LOSS_MODEL = ("tan_delta_profile", "conductor_caveat", "copper_sheets",
                          "copper_engine_fallback", "copper_requested")
+#: ``tail_slope_db`` / ``ended_at_peak`` / ``last_timestep`` are what the
+#: run-health rule (``run_health.engine_misses``, #257) reads beyond the verdict:
+#: without them a compact solve cannot be re-graded for a risen tail.
 _KEEP_IN_ENGINE_HEALTH = ("parsed", "verdict", "healthy", "aborted",
                           "reached_end_criteria", "excitation_covered",
                           "dropped_primitives", "timesteps_used_frac",
-                          "engine_s", "engine_cells")
+                          "engine_s", "engine_cells", "tail_slope_db",
+                          "ended_at_peak", "last_timestep")
 #: The per-solve figures an agent compares across the ledger; the rest of
 #: each row (candidates, the tracker's state, engine rates) is in the record.
 _KEEP_IN_HISTORY_ROW = ("iter", "rig", "knob", "arm_mm", "feed_frac", "height_mm",

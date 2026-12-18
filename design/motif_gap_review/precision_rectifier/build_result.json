@@ -1,0 +1,66 @@
+{
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvn",
+    "owns_refs": [
+     "Cvn"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvp",
+    "owns_refs": [
+     "Cvp"
+    ],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [
+   "D1",
+   "D2",
+   "R1",
+   "R2",
+   "Rl",
+   "U1"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 1
+ },
+ "erc_errors": [],
+ "erc_warnings": [
+  [
+   "isolated_pin_label",
+   [
+    "Global Label 'VIN'"
+   ]
+  ]
+ ],
+ "refused_under_default_strict_net_merge": null,
+ "netlist_partition": {
+  "ok": true,
+  "checked": true,
+  "merged": [],
+  "split": []
+ },
+ "lethal_totals": {
+  "lethal_net_merge": 0,
+  "lethal_visual_short": 1,
+  "lethal_wire_on_body": 0,
+  "lethal_other": 0
+ },
+ "lethal_items": [
+  {
+   "sheet": "precision_rectifier.kicad_sch",
+   "kind": "overlay",
+   "violation": "power_glyph_on_body",
+   "description": "power_symbol '+12V' glyph overlaps body 'Device:C' (2.05 mm\u00b2) \u2014 reads as the rail bonded to the part",
+   "location": [
+    145.79149999999998,
+    101.85400000000001
+   ]
+  }
+ ]
+}

@@ -74,6 +74,31 @@ def _pad_on_net(ref: str, net: str, nodes_of: dict) -> Optional[str]:
     return None
 
 
+def _mfb_second_feedback(in_net: str, series_ref: str, out_net: str,
+                         nodes_of: dict) -> bool:
+    """True when ``in_net`` — the far node of the series element into −IN —
+    carries ANOTHER two-terminal part whose other pad is on ``out_net`` (#198).
+
+    That second OUT path is the multiple-feedback (MFB) filter signature: the
+    textbook MFB stage is ``IN → Z1 → A``, ``A → Z2 → GND``, ``A → Z3 → OUT``,
+    ``A → Z4 → −IN``, ``−IN → Z5 → OUT``. Seen from −IN alone, ``{Z4, Z5}`` is a
+    series element plus one feedback element — exactly an inverting amp,
+    integrator or differentiator — so those recognizers must look one node
+    further out and decline when ``A`` also feeds back to OUT.
+    """
+    pads_of: dict[str, list[str]] = {}
+    for nm, members in nodes_of.items():
+        for (r, _p) in members:
+            pads_of.setdefault(r, []).append(nm)
+    for (r, _p) in nodes_of.get(in_net, []):
+        if r == series_ref:
+            continue
+        nets = pads_of.get(r, [])
+        if len(nets) == 2 and out_net in nets and in_net in nets:
+            return True
+    return False
+
+
 class OpampInvertingPrimitive:
     """Inverting amp: Rin→−IN virtual ground, Rf feedback OUT→−IN drawn over the top."""
 
@@ -137,6 +162,9 @@ class OpampInvertingPrimitive:
                     rin_in_pad = _pad_on_net(r, far, nodes_of)
                     in_net = far
             if not ok or not (rf_ref and rin_ref) or rf_ref == rin_ref:
+                continue
+            # #198: Rin's far node feeding back to OUT a second time is an MFB stage.
+            if _mfb_second_feedback(in_net, rin_ref, out_net, nodes_of):
                 continue
             supply = _supply_pads(ctx.catalog, lib_id)
             out.append(Match(

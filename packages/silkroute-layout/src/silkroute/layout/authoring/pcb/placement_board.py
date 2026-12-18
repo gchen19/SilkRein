@@ -44,6 +44,7 @@ from silkroute.core.copper_geometry import _pts as _outline_pts
 # BoardUnreadable (the board gave the placement tools nothing to check) is
 # core's since SR-3089, so the router's fanout catches it without importing layout.
 from silkroute.core.escape_plan import BoardUnreadable
+from silkroute.core.pad_copper import file_pad_box
 from silkroute.core.pad_rect import pad_shape_offset
 from silkroute.parts.authoring.pcb.pad_offsets import local_shape_offset
 
@@ -372,10 +373,19 @@ def _read_pad(pad, part: BoardPart, net_names, name_to_id) -> BoardPad | None:
     layers = tuple(ly if ly != "*.Cu" else "*.Cu"
                    for ly in _layer_names(pad) if ly.endswith(".Cu"))
     nid = _extract_net_id(pad, name_to_id)
-    lw, lh = _rotated_size(w, h, prot - part.rot)
-    ww, wh = _rotated_size(w, h, prot)
     cx, cy = part.to_world(px, py)
     shape = str(sexpr._sym(pad[3]) or pad[3]) if len(pad) >= 4 else "rect"
+    box = None
+    if shape == "custom":
+        # #310: a custom pad's ``(size …)`` is only its anchor. Read its copper
+        # (anchor ∪ primitives, :mod:`silkroute.core.pad_copper`) and take the
+        # box at the pad's angle that holds it — size AND centre from that one
+        # box. BOX ONLY: ``core`` / ``gap_to`` / the courtyard fallback take a
+        # rectangle, so a comb pad's notches read as copper.
+        box = file_pad_box((*part.at, part.rot), pad)
+        w, h = box.w, box.h
+    lw, lh = _rotated_size(w, h, prot - part.rot)
+    ww, wh = _rotated_size(w, h, prot)
     radius = 0.0
     if abs(prot / 90.0 - round(prot / 90.0)) < 1e-6:
         if shape in ("circle", "oval"):
@@ -390,6 +400,10 @@ def _read_pad(pad, part: BoardPart, net_names, name_to_id) -> BoardPad | None:
     local_off = (local_shape_offset(off, prot - part.rot)
                  if off[0] or off[1] else (0.0, 0.0))
     sx, sy = part.to_world(px + local_off[0], py + local_off[1]) if off[0] or off[1] else (cx, cy)
+    if box is not None:
+        sx, sy = box.cx, box.cy
+        bx, by = part.to_local(sx, sy)
+        local_off = (bx - px, by - py)
     return BoardPad(
         core=(sx - hx, sy - hy, sx + hx, sy + hy), radius=radius,
         ref=part.ref, num=str(pad[1]), net=net_names.get(nid or 0, "") if nid else "",

@@ -5,13 +5,15 @@ Split out of :mod:`layout_rules` (SR-1682); re-exported there.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 from typing import Optional
 
 from silkroute.core.authoring.impedance_width import (
-    DEFAULT_RULE_LAYER,
-    DRU_LAYER_CLAUSE_RE,
     dru_layer_clause,
+)
+from silkroute.core.board_route_rules import (  # noqa: F401 — moved to core (#338)
+    _DRU_IMPEDANCE_RULE_RE,
+    ImpedanceWidthRule,
+    impedance_rules_from_dru,
 )
 
 from .layout_rules_dru import (
@@ -38,40 +40,6 @@ from .layout_rules_dru import (
 # pad, widening once clear — must not be flagged as a width violation. The
 # taper is short relative to λ; the mismatch from NOT tapering, or from
 # routing the whole net narrow, is far worse.
-
-
-@dataclass
-class ImpedanceWidthRule:
-    """One impedance-controlled net's routing width, with its pad escape.
-
-    ``width_mm`` is the width that actually hits ``z0`` on the emitted
-    stackup. ``pad_width_mm`` (SR-546) is the neck permitted at a fine-pitch
-    pad escape, and ``taper_len_mm`` how far that neck may run. When
-    ``pad_width_mm`` is None the neck equals the target width — i.e. no
-    taper allowed.
-    """
-    net: str
-    z0_ohm: float
-    width_mm: float
-    pad_width_mm: Optional[float] = None
-    taper_len_mm: Optional[float] = None
-    layer: str = "F.Cu"
-    rationale: str = ""
-
-    @property
-    def min_width_mm(self) -> float:
-        """The narrowest width legal anywhere on this net."""
-        if self.pad_width_mm is None:
-            return self.width_mm
-        return min(float(self.pad_width_mm), self.width_mm)
-
-    def to_dict(self) -> dict:
-        return {
-            "net": self.net, "z0_ohm": self.z0_ohm, "width_mm": self.width_mm,
-            "pad_width_mm": self.pad_width_mm,
-            "taper_len_mm": self.taper_len_mm,
-            "layer": self.layer, "rationale": self.rationale,
-        }
 
 
 def impedance_width_dru_rules(rules: "list[ImpedanceWidthRule]") -> list[str]:
@@ -160,44 +128,6 @@ def impedance_width_rules_from_board(
     return out
 
 
-_DRU_IMPEDANCE_RULE_RE = re.compile(
-    r'\(rule\s+"(?P<name>z[^"]*)"\s*'
-    r"\(condition\s+\"A\.NetName\s*==\s*'(?P<net>(?:[^'\\]|\\.)*)'\"\)\s*"
-    + DRU_LAYER_CLAUSE_RE +
-    r"\(constraint\s+track_width\s+"
-    r"\(min\s+(?P<min>[\d.]+)mm\)\s*"
-    r"\(opt\s+(?P<opt>[\d.]+)mm\)\s*"
-    r"\(max\s+(?P<max>[\d.]+)mm\)\)\)",
-    re.DOTALL,
-)
-
-
-def impedance_rules_from_dru(dru_path) -> "list[ImpedanceWidthRule]":
-    """Recover :class:`ImpedanceWidthRule` from a ``.kicad_dru`` this module
-    wrote. The DRU is the board's durable record of routing intent, so a tool
-    handed only a ``.kicad_pcb`` (``autoroute``, a post-route audit) can still
-    find out what width each net was supposed to be. Missing/unreadable file
-    or no matching rules ⇒ ``[]``."""
-    from pathlib import Path as _Path
-    p = _Path(dru_path)
-    try:
-        text = p.read_text()
-    except OSError:
-        return []
-    out: list[ImpedanceWidthRule] = []
-    for m in _DRU_IMPEDANCE_RULE_RE.finditer(text):
-        net = m.group("net").replace("\\'", "'").replace("\\\\", "\\")
-        width = float(m.group("opt"))
-        neck = float(m.group("min"))
-        out.append(ImpedanceWidthRule(
-            net=net, z0_ohm=0.0, width_mm=width,
-            pad_width_mm=neck if neck < width else None,
-            layer=m.group("layer") or DEFAULT_RULE_LAYER,
-            rationale=f"recovered from {p.name}",
-        ))
-    return out
-
-
 def check_impedance_widths(
     pcb_path, rules: "Optional[list[ImpedanceWidthRule]]" = None,
 ) -> dict:
@@ -238,7 +168,11 @@ def check_impedance_widths(
     # KiCad had saved — which is every routed board — matched nothing, and
     # "no segments" is reported as *unrouted*, i.e. ``ok: True``.
     from silkroute.core import sexpr
-    from silkroute.core.analysis.pdn_parse import _loads_board_text, _net_name_of, _net_tables
+    from silkroute.core.analysis.pdn_parse import (
+        _loads_board_text,
+        _net_name_of,
+        _net_tables,
+    )
 
     doc = _loads_board_text(text)
     id_to_net, _ = _net_tables(doc)

@@ -11,8 +11,8 @@ Getting a finished board made: fabrication outputs, checking them, and the mecha
 
 ## Owns
 
-Paths are today's, below `kicad_mcp/kicad_mcp/`; moved modules keep the same path below
-`src/silkroute/fab/`.
+Paths are below `src/silkroute/fab/`, the same path each module had below
+`kicad_mcp/kicad_mcp/` before the move.
 
 * The fab package export: gerbers, drill, pick-and-place, BOM, PDFs, STEP, manifest (`manufacturing`).
 * Fab checks and drawings: fab DRC, DNP, stackup output, interchange formats, gerber inspection (`fab_*`, `gerber_inspect`).

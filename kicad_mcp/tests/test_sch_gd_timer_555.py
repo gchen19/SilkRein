@@ -240,7 +240,8 @@ def test_pose_pwm_places_the_diamond():
 
 def test_pose_astable_places_the_ladder():
     """The plain-Rb astable form: one column, Rb between the DISCH row and
-    the cap; only DISCH is owned (TIMING carries U1 pins)."""
+    the cap; DISCH and TIMING are owned (#197: every TIMING pin is Rb, the
+    cap, or U1's THRES/TRIG, which the pose wires)."""
     local = _emit_on(_template("ne555_astable"))
     placed = {r: xy for r, (xy, _rot) in local.placed_parts.items()}
     assert set(placed) == {"R1", "R2", "C1"}
@@ -248,7 +249,126 @@ def test_pose_astable_places_the_ladder():
     assert placed["R1"][0] == placed["R2"][0] == placed["C1"][0]
     for w in local.wires:
         assert abs(w.a[0] - w.b[0]) < 1e-6 or abs(w.a[1] - w.b[1]) < 1e-6
+    assert local.handled_nets == frozenset({"DISCH", "TIMING"})
+
+
+def _components(wires):
+    """Connected groups of wire endpoints (exact-coordinate union-find)."""
+    parent: dict = {}
+
+    def find(p):
+        parent.setdefault(p, p)
+        while parent[p] != p:
+            parent[p] = parent[parent[p]]
+            p = parent[p]
+        return p
+
+    def key(xy):
+        return (round(xy[0], 3), round(xy[1], 3))
+
+    pts = set()
+    for w in wires:
+        a, b = key(w.a), key(w.b)
+        pts |= {a, b}
+        parent[find(a)] = find(b)
+    # A point lying mid-span on a wire joins it too (a T onto the spine).
+    for p in pts:
+        for w in wires:
+            a, b = key(w.a), key(w.b)
+            if (min(a[0], b[0]) <= p[0] <= max(a[0], b[0])
+                    and min(a[1], b[1]) <= p[1] <= max(a[1], b[1])):
+                parent[find(p)] = find(a)
+    return find, key
+
+
+def test_pose_astable_wires_thres_trig_to_the_timing_node():
+    """#197: THRES (pin 6) and TRIG (pin 2) reach the Rb/cap junction by
+    WIRE — one connected TIMING drawing touching both pin tips and Rb's
+    TIMING pad — so Layer 1 has nothing left to label-route."""
+    from kicad_mcp.authoring.sch_gd.layer2_templates import timer_555 as t5
+
+    spec = _template("ne555_astable")
+    ctx = _ctx(spec, use_timer_555=True)
+    prim = t5.Timer555Primitive()
+    (m,) = prim.detect(ctx)
+    local = prim.emit(m, ctx)
+    tw = [w for w in local.wires if w.net == "TIMING"]
+    assert tw, "the astable pose drew no TIMING leg"
+    for w in tw:
+        assert abs(w.a[0] - w.b[0]) < 1e-6 or abs(w.a[1] - w.b[1]) < 1e-6
+
+    # Ends resolved against the POSED placement (R2 moves).
+    import dataclasses
+
+    from kicad_mcp.authoring.sch.geometry import pin_world_position
+    rb_xy, rb_rot = local.placed_parts["R2"]
+    rb = dataclasses.replace(ctx.part_at["R2"], at_mm=rb_xy,
+                             rotation_deg=rb_rot)
+    rb_pad = prim._pad_on(ctx, "R2", "TIMING")
+    ends = [ctx.pin_world("U1", m.meta["thr_pad"]),
+            ctx.pin_world("U1", m.meta["tr_pad"]),
+            pin_world_position(rb, rb_pad, ctx.catalog)]
+    find, key = _components(tw)
+    endpoints = {key(w.a) for w in tw} | {key(w.b) for w in tw}
+    for e in ends:
+        assert key(e) in endpoints, f"no TIMING wire ends on {e}"
+    assert len({find(key(e)) for e in ends}) == 1, \
+        "THRES, TRIG and the Rb/cap node are not one wired net"
+    # The leg never touches DISCH's tip (a short to the discharge net).
+    dis = key(ctx.pin_world("U1", m.meta["dis_pad"]))
+    assert dis not in endpoints
+
+
+def test_pose_astable_leaves_timing_to_layer1_with_a_foreign_pin():
+    """#197's ownership test is per net: a part the pose does not place on
+    TIMING (a test point here) keeps TIMING Layer 1's — no leg is drawn,
+    the net is not claimed, the ladder still poses."""
+    spec = copy.deepcopy(_template("ne555_astable"))
+    spec["parts"].append({
+        "ref": "TP1", "value": "TP", "symbol": "Connector:TestPoint",
+        "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+        "at_mm": [60.0, 40.0]})
+    for n in spec["nets"]:
+        if n["name"] == "TIMING":
+            n["nodes"].append(["TP1", "1"])
+    local = _emit_on(spec)
+    assert set(local.placed_parts) == {"R1", "R2", "C1"}
     assert local.handled_nets == frozenset({"DISCH"})
+    assert all(w.net != "TIMING" for w in local.wires)
+
+
+def test_astable_sheet_has_no_timing_labels():
+    """#197 end to end: the shipped astable sheet joins THRES/TRIG to the
+    timing node with wires — no TIMING net label is emitted, and no label
+    lands inside a part body (the defect drew one across R2) or anywhere a
+    TIMING label used to stack."""
+    import tempfile
+    from pathlib import Path
+
+    from silkroute.schematic.authoring.sch.boundary_score import score_schematic
+
+    from kicad_mcp.authoring.sch_gd.glue import run_on_spec
+    from kicad_mcp.authoring.sch_gd.serialize import serialize
+
+    spec = _template_args("ne555_astable",
+                          {"vcc": 9.0, "freq": 2.0, "duty": 0.6})
+    res = run_on_spec(spec)
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "blinker.kicad_sch"
+        text = serialize(res.geometry, res.parts, res.catalog,
+                         **golden.SERIALIZE_KW)
+        p.write_text(text)
+        score = score_schematic(p, detect_wire_over_pin_stub=True)
+    assert '(label "TIMING"' not in text
+    assert score.lethal == []
+    assert [v.description for v in score.hard + score.soft
+            if v.kind.value == "label_inside_body"
+            or "TIMING" in v.description] == []
+
+
+def _template_args(name: str, args: dict) -> dict:
+    from kicad_mcp.authoring.templates import synthesize_from_template
+    return synthesize_from_template(name, args)["spec"]
 
 
 def test_pose_disowns_net_with_foreign_pin():
