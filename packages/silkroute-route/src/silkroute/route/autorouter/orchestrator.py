@@ -1161,6 +1161,8 @@ def _flag_self_short(result: dict, pcb=None, confirm=None, verify=True) -> dict:
     route added: ``result["router_self_short"]`` and the first warning. With
     ``confirm`` (SR-2888), SR-2802's confirming trace is laid and graded first."""
     _pcs.confirm_routed(result, pcb, confirm, regrade=verify)
+    from .route_verdict import stamp_routed_track_widths  # #246: laid < its class
+    stamp_routed_track_widths(result, pcb)
     from .edge_nudge import self_short_report
     rep = self_short_report(result)
     if rep is not None:

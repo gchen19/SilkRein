@@ -331,6 +331,7 @@ def _stamp_verdict(out: dict, before: dict, after: dict, pcb: Path) -> dict:
         netclass_floor_check,
         not_clean_reasons,
         stamp_netclass_floor_check,
+        stamp_routed_track_widths,
     )
     v = drc_verdict(before, after, None)
     out.update(v["result"])
@@ -338,7 +339,8 @@ def _stamp_verdict(out: dict, before: dict, after: dict, pcb: Path) -> dict:
                                                  out["unconnected_after"])
     if v["warning"]:
         out.setdefault("warnings", []).append(v["warning"])
-    return stamp_netclass_floor_check(out, netclass_floor_check(pcb))
+    return stamp_routed_track_widths(
+        stamp_netclass_floor_check(out, netclass_floor_check(pcb)), pcb)
 
 
 def cooperative_route(
