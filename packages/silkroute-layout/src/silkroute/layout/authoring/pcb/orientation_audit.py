@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from silkroute.core.pad_copper import file_pad_box, is_custom_pad
 from silkroute.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset
 
 from . import orientation_silk as _os
@@ -175,6 +176,10 @@ def _read_parts(sexpr, doc) -> list[dict]:
             if len(pad) >= 2:
                 pad_names.add(str(pad[1]).strip('"'))
             px, py, prot = _node_at(sexpr, pad)
+            if is_custom_pad(pad):
+                # #310: a custom pad's (size …) is its anchor; the box of its copper
+                pads_world.append(file_pad_box((fx, fy, frot), pad).aabb())
+                continue
             size = sexpr.first(pad, "size")
             pw = _num(size[1]) if size is not None and len(size) >= 2 else 0.0
             ph = _num(size[2]) if size is not None and len(size) >= 3 else pw

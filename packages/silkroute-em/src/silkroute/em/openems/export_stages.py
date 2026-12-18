@@ -573,6 +573,7 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
     _carve_clearance = b.carve_clearance
     n_pads_drawn = 0
     n_pads_skipped_rot = 0
+    n_pads_skipped_custom = 0
     n_pad_carves = 0
     if draw_pads:
         for pad in pcb["pads"].values():
@@ -581,6 +582,12 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
             cu = [ly for ly in pad.layers if ly.endswith(".Cu")]
             if "*.Cu" in pad.layers or len(cu) != 1 or cu[0] not in layer_z:
                 continue                      # THT / multi-layer: not drawn (v1)
+            if pad.copper is not None:
+                # #310: a custom pad is an anchor plus primitives; its box
+                # would fill a comb pad's notches (where other pads sit) and
+                # its anchor is a few µm. v1 draws rectangles only.
+                n_pads_skipped_custom += 1
+                continue
             w, h = pad.size_mm
             if w <= 0 or h <= 0:
                 continue
@@ -640,6 +647,10 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
         if n_pads_skipped_rot:
             warnings.append(
                 f"{n_pads_skipped_rot} SMD pad(s) at non-90° angles skipped "
+                f"(v1 draws axis-aligned pad rectangles only)")
+        if n_pads_skipped_custom:
+            warnings.append(
+                f"{n_pads_skipped_custom} custom-shape SMD pad(s) skipped "
                 f"(v1 draws axis-aligned pad rectangles only)")
     return n_pads_drawn, n_pads_skipped_rot, n_pad_carves
 

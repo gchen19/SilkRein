@@ -59,6 +59,7 @@ from typing import Iterable, Optional
 from silkroute.core import sexpr
 from silkroute.core.kicad_install import expand_model_path  # moved to core (SR-3087)
 from silkroute.core.lib_id_policy import model_path_refusal
+from silkroute.core.pad_copper import file_pad_box, is_custom_pad
 from silkroute.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset, parse_at
 from silkroute.core.threed.model_scan import _fp_reference
 
@@ -391,6 +392,13 @@ def _pad_bbox_local(fp_node: list) -> Optional[tuple[float, float, float, float]
         if at is None or size is None or len(at) < 3 or len(size) < 3:
             continue
         prot = _num(at[3]) if len(at) >= 4 else 0.0
+        if is_custom_pad(pad):
+            # #310: a custom pad's (size …) is its anchor; the box of its copper
+            x0, y0, x1, y1 = file_pad_box(
+                (0.0, 0.0, 0.0), pad, (_num(at[1]), _num(at[2]), prot - frot)).aabb()
+            xs.extend((x0, x1))
+            ys.extend((y0, y1))
+            continue
         x0, y0, x1, y1 = file_pad_rect(
             (0.0, 0.0, 0.0), (_num(at[1]), _num(at[2]), prot - frot),
             (_num(size[1]), _num(size[2])), pad_shape_offset(pad),

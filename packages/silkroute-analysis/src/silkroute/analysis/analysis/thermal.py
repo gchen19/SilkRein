@@ -494,10 +494,14 @@ def _point_in_rect(px, py, cx, cy, w, h, rot_deg) -> bool:
 def vias_under_pad(pad: "_pdn._Pad", vias: list, margin_mm: float = 0.0) -> list:
     """Vias whose centre falls inside ``pad``'s rectangle (grown by ``margin_mm``).
 
-    This is the thermal-pad via array — the object SR-592 needs to rank."""
+    This is the thermal-pad via array — the object SR-592 needs to rank. A
+    ``custom`` pad's array is the vias on its copper (anchor ∪ primitives, #310),
+    not in its bounding box."""
     w, h = pad.size_mm
     if w <= 0 or h <= 0:
         return []
+    if getattr(pad, "copper", None) is not None:
+        return [v for v in vias if pad.copper.distance(v.at[0], v.at[1]) <= margin_mm]
     rect = pad_rect_of(pad)           # centred on the SHAPE (drill offset, SR-3503)
     cx, cy = rect.cx, rect.cy
     return [v for v in vias
@@ -949,6 +953,8 @@ def analyze_thermal(
         by_number: dict[str, float] = {}
         rep: dict[str, object] = {}
         for p in sel:
+            # a custom pad's size_mm is the box round its copper (#310): an
+            # upper bound on its metal (a comb's notches are in it)
             a = p.size_mm[0] * p.size_mm[1]
             if a <= 0:
                 continue
