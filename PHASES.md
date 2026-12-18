@@ -165,7 +165,7 @@ worker — blast radius is one file (LIMITATIONS.md).
     ⚠ one resistor behind a linear ramp, rising edge, no package — SR-2634.
     **Channel / eye simulation: NOT BUILT** — SR-2633.
 - **7c — full-wave SI / openEMS · LIVE (capability-ahead-of-demand).**
-  `openems/` sub-package (export→ports→mesh→run + 6-tool MCP sub-server): FDTD
+  `openems/` sub-package (export→ports→mesh→run + MCP sub-server: 6 tools at 7c, 18 today): FDTD
   recovers the 50 Ω microstrip Z0/εeff/S-params to <2% of the closed form;
   general N-port + auto port-placement + loss models + graded meshing + diff
   mixed-mode + single-pole Debye loss. ⚠ EXPENSIVE; no current design target

@@ -25,7 +25,7 @@ _KRT_DEPS_PROBE = """\
 missing = []
 try:
     # KRT itself only asks `import numpy`, which a hollow numpy passes (the
-    # ~/SilkRoute-rb husk had lost every .py file, numpy's included). Ask for
+    # stale checkout's husk venv had lost every .py file, numpy's included). Ask for
     # a name, so an empty namespace package fails here instead of in the core.
     from numpy import asarray  # noqa: F401
 except Exception:
