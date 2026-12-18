@@ -510,6 +510,40 @@ def _point_poly_min_dist(pt, poly) -> float:
     return best
 
 
+def _aggressor_ic_rect(
+        ko, circuit: CircuitSpec, positions: dict, by_ref: dict,
+) -> "tuple[float, float, float, float] | None":
+    """Courtyard AABB (grown 0.3 mm) of the IC on the switch net — the part
+    whose pad ring the quiet zone must never cover (2026-06-09: the old
+    loop-centroid circle swallowed the IC, walling off every pin)."""
+    from . import footprint_geom as _geom
+    nets = {n for n in ko.switch_nets}
+    ic_ref, ic_pads = None, 0
+    for part in circuit.parts:
+        if part.ref in ko.inductors or part.ref not in positions:
+            continue
+        on_net = any(net.name in nets
+                     for net in circuit.nets for r, _p in net.nodes
+                     if r == part.ref)
+        if not on_net:
+            continue
+        try:
+            npads = len(_geom.catalog_entry(part)["pads"])
+        except Exception:
+            continue
+        if npads > ic_pads:
+            ic_ref, ic_pads = part.ref, npads
+    if ic_ref is None or ic_pads < 5:        # two-terminal parts: no clip
+        return None
+    try:
+        x0, y0, x1, y1 = _geom.courtyard_rect_world(
+            by_ref[ic_ref], at=positions[ic_ref])
+    except Exception:
+        return None
+    m = 0.3                                   # track-attach breathing room
+    return (x0 - m, y0 - m, x1 + m, y1 + m)
+
+
 def _generate_switcher_keepout_zones(
     circuit: CircuitSpec, *, layers: tuple[str, ...],
     recipe_keepouts: "list | None" = None,
@@ -586,37 +620,6 @@ def _generate_switcher_keepout_zones(
         return [], []
     positions = {p.ref: _effective_pose(p)[:2] for p in circuit.parts}
     by_ref = {p.ref: p for p in circuit.parts}
-
-    def _aggressor_ic_rect(ko) -> "tuple[float, float, float, float] | None":
-        """Courtyard AABB (grown 0.3 mm) of the IC on the switch net — the part
-        whose pad ring the quiet zone must never cover (2026-06-09: the old
-        loop-centroid circle swallowed the IC, walling off every pin)."""
-        from . import footprint_geom as _geom
-        nets = {n for n in ko.switch_nets}
-        ic_ref, ic_pads = None, 0
-        for part in circuit.parts:
-            if part.ref in ko.inductors or part.ref not in positions:
-                continue
-            on_net = any(net.name in nets
-                         for net in circuit.nets for r, _p in net.nodes
-                         if r == part.ref)
-            if not on_net:
-                continue
-            try:
-                npads = len(_geom.catalog_entry(part)["pads"])
-            except Exception:
-                continue
-            if npads > ic_pads:
-                ic_ref, ic_pads = part.ref, npads
-        if ic_ref is None or ic_pads < 5:        # two-terminal parts: no clip
-            return None
-        try:
-            x0, y0, x1, y1 = _geom.courtyard_rect_world(
-                by_ref[ic_ref], at=positions[ic_ref])
-        except Exception:
-            return None
-        m = 0.3                                   # track-attach breathing room
-        return (x0 - m, y0 - m, x1 + m, y1 + m)
 
     def _inductor_escape_clips(ko) -> "list[tuple[int, float, int]]":
         """Half-plane keeps freeing each placed inductor's NON-switch pads'
@@ -725,7 +728,7 @@ def _generate_switcher_keepout_zones(
         ic_xy = {str(k): v for k, v in ic_xy.items()}
         # Gate polygon + centre: the inductor-clipped quiet zone (pre-bootcap).
         gate = switcher_keepout_geometry(
-            ko, positions, exclude_rect=_aggressor_ic_rect(ko),
+            ko, positions, exclude_rect=_aggressor_ic_rect(ko, circuit, positions, by_ref),
             escape_clips=_inductor_escape_clips(ko))
         if gate is None:
             return []
@@ -848,7 +851,7 @@ def _generate_switcher_keepout_zones(
     areas: list[dict] = []
     for ko in keepouts:
         area = switcher_keepout_geometry(
-            ko, positions, exclude_rect=_aggressor_ic_rect(ko),
+            ko, positions, exclude_rect=_aggressor_ic_rect(ko, circuit, positions, by_ref),
             escape_clips=_inductor_escape_clips(ko) + _bootcap_escape_clips(ko))
         if area is None:
             continue
