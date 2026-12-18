@@ -1,8 +1,9 @@
 # SilkRoute uv workspace (SR-3086, epic SR-3084).
 #
-# A virtual root: it is not a package itself. Its members are the existing
-# `kicad_mcp/` distribution (which still holds all of the code) and the
-# `silkroute-*` packages under `packages/`, which steps 3-8 of SR-3084 fill. One
+# A virtual root: it is not a package itself. Its members are the legacy
+# `kicad_mcp/` distribution (now aliases to the moved modules, the tests and the
+# console script) and the `silkroute-*` packages under `packages/`, which steps
+# 3-8 of SR-3084 filled. One
 # `uv.lock` pins the whole set; `packages/VERSIONING.md` says how versions move.
 #
 #   uv sync --all-packages --extra dev     # one .venv at the repo root, every member editable

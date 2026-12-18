@@ -542,6 +542,9 @@ def simulate_dipole_farfield(
                     f"(PEC in vacuum ⇒ ~1.0; tol 0.8-1.2 for port/mesh "
                     f"discretisation)")},
     ]
+    from .run_health import run_health_check  # #257: graded run first
+    checks.insert(0, run_health_check({"engine_health": engine_health,
+                                       "s11_lin": s11}))
     return {
         "ok": True,
         "control": {"passed": all(c["pass"] for c in checks),
@@ -1181,6 +1184,9 @@ def simulate_patch_farfield(
     checks = _patch_control_checks(
         metrics, e_plane, eps_r,
         dropped=engine_health.get("dropped_primitives"))
+    from .run_health import run_health_check  # #257: graded run first
+    checks.insert(0, run_health_check({"engine_health": engine_health,
+                                       "s11_lin": s11}))
     return {
         "ok": True,
         "control": {"passed": all(c["pass"] for c in checks),

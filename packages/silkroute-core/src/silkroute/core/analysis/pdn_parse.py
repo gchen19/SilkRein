@@ -10,11 +10,13 @@ from pathlib import Path
 from typing import Optional
 
 from .. import sexpr
+from ..pad_copper import PadCopper, copper_box, file_pad_copper, is_custom_pad
 from ..pad_rect import (
     PadRect,
     file_pad_rect,
     pad_rect_delta,
     pad_shape_offset,
+    parse_at,
     trapezoid_bound,
 )
 from .pdn_constants import (
@@ -66,6 +68,15 @@ class _Pad:
     rect_delta_mm: tuple[float, float] = (0.0, 0.0)
     kind: str = ""                 # the file's pad type: smd | thru_hole |
                                    # np_thru_hole | connect ("" = not read)
+    # #310: a ``custom`` pad's copper — anchor ∪ primitives, board mm
+    # (:class:`~silkroute.core.pad_copper.PadCopper`); ``None`` for any other
+    # shape. Its ``(size …)`` is only the anchor, often a few µm, so for such a
+    # pad ``size_mm`` / ``shape_offset_mm`` are NOT the file's: they are the
+    # smallest rectangle at ``rot_deg`` that holds the copper (its centre's
+    # offset from ``world_at`` and its size, always together), so
+    # :func:`pad_rect_of` and every box reader see the land. A box holds a comb
+    # pad's notches too: a reader that can take the shape reads ``copper``.
+    copper: PadCopper | None = None
 
 
 def pad_rect_of(pad) -> PadRect:
@@ -100,8 +111,8 @@ def pad_rect_of(pad) -> PadRect:
 class _Zone:
     """A copper pour. ``outline`` is the user-drawn zone boundary polygon
     (``(polygon (pts …))``) in world mm; ``layers`` is every copper layer the
-    pour fills. We mesh the outline as solid copper — anti-pad / thermal-relief
-    cutouts are sub-grid perturbations ignored for DC sheet-resistance.
+    pour fills. The PDN analyzers mesh :func:`zone_copper_polygons` — the
+    fills when present, this outline only as a fallback (#238).
     ``clearance_mm`` is the zone's own copper clearance (``(connect_pads
     (clearance …))`` — where KiCad stores the zone-properties "Clearance");
     0.0 when the board omits it. The openEMS exporter uses it to size honest
@@ -779,13 +790,30 @@ def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
                     else (0.0, 0.0))
             net_id = (_extract_net_id(pad, name_to_id)
                       if name_to_id is not None else None)
+            offset, copper = pad_shape_offset(pad), None
+            if is_custom_pad(pad):
+                size, offset, copper = _custom_pad_box(
+                    (fx, fy, frot), pad, world, prot, size, offset)
             yield _Pad(
                 ref=ref, number=pad_num, world_at=world, layers=layers,
                 net_id=net_id, size_mm=size, rot_deg=prot,
-                shape_offset_mm=pad_shape_offset(pad),
+                shape_offset_mm=offset,
                 rect_delta_mm=pad_rect_delta(pad),
-                kind=pad_type or "",
+                kind=pad_type or "", copper=copper,
             )
+
+
+def _custom_pad_box(fp_at, pad, world, prot, size, offset):
+    """``(size_mm, shape_offset_mm, copper)`` of a ``custom`` pad (#310): the
+    copper read by :mod:`silkroute.core.pad_copper` and the box at the pad's
+    angle that holds it — size and centre from the SAME box, the centre given
+    as its offset from ``world`` in the pad's frame (what :func:`pad_rect_of`
+    turns back)."""
+    rect = file_pad_rect(fp_at, (*parse_at(pad)[:2], prot), size, offset)
+    copper = file_pad_copper(fp_at, pad, rect)
+    box = copper_box(copper)
+    off = PadRect(world[0], world[1], 0.0, 0.0, prot).to_local(box.cx, box.cy)
+    return (box.w, box.h), off, copper
 
 
 def _footprint_ref(fp: list) -> Optional[str]:

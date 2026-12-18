@@ -19,6 +19,7 @@ import pytest
 import kicad_mcp.openems.run as run_facade
 import kicad_mcp.openems.server as srv
 from kicad_mcp.openems.run_ports import port_s_params
+from tests._fdtd_gate_health import assert_run_healthy
 
 REPO = Path(__file__).resolve().parents[2]
 MICROSTRIP = REPO / "kicad_mcp" / "examples" / "phase_7c_openems" / "microstrip_50ohm.kicad_pcb"
@@ -82,6 +83,7 @@ def test_the_real_sweep_honours_n_freq_and_reports_its_budget():
         f_min_hz=1e9, f_max_hz=4e9, n_freq=301, lambda_frac=40,
         nr_timesteps=30000, end_criteria=1e-4)
     assert r["ok"], r.get("error")
+    assert_run_healthy(r)                       # #257: grade the run first
     assert r["n_freq"] == 301 and len(r["freq_hz"]) == 301
     assert len(r["s_db"]["S11"]) == len(r["s_db"]["S21"]) == 301
     assert r["f_step_hz"] == pytest.approx(3e9 / 300)

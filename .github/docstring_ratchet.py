@@ -50,14 +50,14 @@ WARNING = "⚠"
 OVER_BUDGET: dict[str, int] = {
     "build_project": 27314,   # #132: +108 = its 54 refs rewritten #N -> SR-N (2 chars each) by the public export
     "autoroute": 15301,
-    "openems_synthesize_ifa": 6402,   # SR-2626: +1 line, antenna_depth_max_mm
+    "openems_synthesize_ifa": 6619,   # SR-2626: +1 line, antenna_depth_max_mm; #82: +217, parts_model
     "place_board": 5613,
     "openems_simulate": 4833,
     "build_pcb": 4812,
     "diagnose_routability": 4794,
     "route_feedback": 4739,
     "generate_part": 4719,
-    "openems_antenna_gate": 3516,
+    "openems_antenna_gate": 3636,   # #82: +120, parts_model
     "check_rf_structure_layout_tool": 3497,
     "report_placement_channels": 3278,
     "route_diff_pairs": 3256,

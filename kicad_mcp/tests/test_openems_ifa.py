@@ -38,6 +38,7 @@ from kicad_mcp.openems.ifa import (
     tune_ifa,
 )
 from kicad_mcp.openems.ifa_tune import VERDICT_MESH_RES_BG_MM, VERDICT_MESH_RES_FINE_MM
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.util.rebind import rebind_everywhere
 
 F0 = 2.45e9
@@ -293,6 +294,7 @@ def test_ifa_tuner_converges_and_matches():
     assert t["mesh_bias"]["polished"] is True
 
     best = t["best"]
+    assert_run_healthy(best)                    # #257: grade the run first
     assert best["engine_health"]["verdict"] == "decayed", best["engine_health"]
     for c in best["control"]["checks"]:
         assert c["pass"], f"{c['name']}: {c['detail']}"

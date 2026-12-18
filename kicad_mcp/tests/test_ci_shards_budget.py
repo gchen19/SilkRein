@@ -117,6 +117,7 @@ def test_over_cap_tests_are_deselected_from_the_heavy_lanes(cs):
 def test_the_default_lane_matrix_needs_no_collection(cs, monkeypatch):
     # ci.yml's plan job runs ``matrix default`` with no project install.
     monkeypatch.setattr(cs, "collect", lambda *a, **k: pytest.fail("collected"))
+    monkeypatch.delenv(cs.ONLY_ENV, raising=False)  # a scoped PR run's file list
     m = cs.matrix("default")
     assert len(m["include"]) == cs.LANES["default"].shards[0].parts
 

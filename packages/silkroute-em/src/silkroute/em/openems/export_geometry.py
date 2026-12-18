@@ -640,6 +640,16 @@ def _dist_point_seg(px, py, ax, ay, bx, by) -> float:
     return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
+def _pad_within(pad, px: float, py: float, reach_mm: float) -> bool:
+    """Is ``(px, py)`` within ``reach_mm`` of ``pad``? A ``custom`` pad by its
+    copper, anchor and primitives (#310); any other by the disc of its larger
+    side round its position."""
+    if pad.copper is not None:
+        return pad.copper.distance(px, py) <= reach_mm
+    w, h = pad.size_mm
+    return math.hypot(px - pad.world_at[0], py - pad.world_at[1]) <= max(w, h) / 2.0 + reach_mm
+
+
 def _crop_stitch_points(
     pcb: dict,
     region: tuple,
@@ -723,9 +733,7 @@ def _crop_stitch_points(
             if not any(layer_z[ly][0] < z_hi and layer_z[ly][1] > z_lo
                        for ly in cu):
                 continue
-            w, h = pad.size_mm
-            reach = max(w, h) / 2.0 + r_mm + guard_mm
-            if math.hypot(px - pad.world_at[0], py - pad.world_at[1]) <= reach:
+            if _pad_within(pad, px, py, r_mm + guard_mm):
                 return True
         return False
 

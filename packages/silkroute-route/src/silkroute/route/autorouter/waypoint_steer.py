@@ -288,8 +288,13 @@ def route_through_waypoints(
     out_pcb: "str | Path | None" = None, passes: int = 25,
     timeout_s: float = 600.0, steer_tol_mm: float = _STEER_TOL_MM,
     route_other_nets: bool = False,
+    isolation_rules=None, board_keepouts=None, si_impedance_widths=None,
 ) -> dict:
     """Steer an autoroute through ``waypoints`` with removable testpads.
+
+    ``isolation_rules`` / ``board_keepouts`` / ``si_impedance_widths`` go to
+    :func:`orchestrator.autoroute` as on a whole-board route (#335); route cannot
+    read the last two itself, so the caller passes what the board declares.
 
     lock the other nets → add testpads → autoroute → remove testpads and any
     copper laid for a net that was not named → refill + DRC against the input.
@@ -355,11 +360,14 @@ def route_through_waypoints(
 
     routed_with_pads = work / "routed_with_pads.kicad_pcb"
     rr = autoroute(with_pads, backend, options={"threads": 1, "passes": passes},
-                   out_pcb=routed_with_pads, timeout_s=timeout_s, verify=False)
+                   out_pcb=routed_with_pads, timeout_s=timeout_s, verify=False,
+                   isolation_rules=isolation_rules, board_keepouts=board_keepouts,
+                   si_impedance_widths=si_impedance_widths)
     if not rr.get("ok") or not routed_with_pads.exists():
         return {"ok": False, "stage": rr.get("stage", "route"),
                 "reason": rr.get("reason"), "detail": rr.get("detail"),
-                "skipped": skipped}
+                "skipped": skipped,
+                **({"isolation": rr["isolation"]} if rr.get("isolation") else {})}
 
     clean = remove_waypoint_testpads(routed_with_pads.read_text())
     dropped: dict[str, int] = {}
@@ -380,6 +388,8 @@ def route_through_waypoints(
               "regressed": False,
               "partial": bool(rr.get("partial")), "timed_out": bool(rr.get("timed_out")),
               "warnings": list(rr.get("warnings") or [])}
+    if rr.get("isolation"):                # #335: the SR-751 verdict travels
+        result["isolation"] = rr["isolation"]
     _grade(cli, out_pcb, baseline, before, work, result)
     _scope_warnings(result, nets, route_other_nets)
     return result

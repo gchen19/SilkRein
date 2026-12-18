@@ -1202,6 +1202,9 @@ def run_calibration_point(
         },
         "peaks": peaks,
         "validation": result["validation"],
+        # #257: the run's energy trace, so a caller can grade the run before
+        # reading k off it (`run_health.run_misses(point)`).
+        "engine_health": result.get("engine_health"),
         # Line metrics + the per-point known-answer control. A stripline is a
         # homogeneous medium, so eps_eff IS eps_r exactly — not a fitted
         # formula. Every stripline point therefore carries its own verdict on

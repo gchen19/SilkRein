@@ -134,11 +134,14 @@ def _fresh_memo(monkeypatch):
     # (part values, pin geometry); these tests model the lane search alone.
     from silkroute.schematic.authoring.sch_gd import side_comb
     monkeypatch.setattr(side_comb, "ENABLED", False)
-    ol._AFTER_RESCUE.clear()
-    ol._TARGETS.clear()
+    # #303: the #93 first-round refusals are memoised per process too; one
+    # test's refused seeds made a later test skip its shift as "(earlier search)".
+    memos = (ol._AFTER_RESCUE, ol._TARGETS, ol._FIRST_ROUND_REFUSED)
+    for memo in memos:
+        memo.clear()
     yield
-    ol._AFTER_RESCUE.clear()
-    ol._TARGETS.clear()
+    for memo in memos:
+        memo.clear()
 
 
 def _search(monkeypatch, ships: dict, refusal=None):

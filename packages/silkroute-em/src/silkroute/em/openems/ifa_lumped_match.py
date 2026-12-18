@@ -60,6 +60,7 @@ __all__ = [
     "match_footprints",
     "match_network_from_board",
     "match_robustness",
+    "real_part_kw",
     "sweep_of",
     "verify_lumped_match",
 ]
@@ -326,12 +327,40 @@ def _residual(resonance: dict | None, bare: dict, *, x_tol_ohm: float) -> str:
     return "band"
 
 
+def _tuner_real_part(f, z, elements: list, *, f0_hz: float, band_hz, bar_db: float,
+                     z0: float, stack: tuple) -> dict:
+    """#82: the pick graded through ``typical_0402`` beside the ideal grade, on
+    the tuner's sweep. "Passes" here is the objective: the band covered at the
+    bar, or the bar met at f0 without a band."""
+    from .ifa_real_part import real_part_report
+
+    def judge(zin):
+        g = grade_network_on_sweep(f, zin, [], f0_hz=f0_hz, band_hz=band_hz,
+                                   bar_db=bar_db, z0=z0)
+        ok = (g["coverage"].get("covered") if band_hz is not None
+              else g["s11_at_f0_db"] <= bar_db)
+        return {**g, "passed": bool(ok)}
+    return real_part_report(f, z, elements, f0_hz=f0_hz, band_hz=band_hz, stack=stack,
+                            judge=judge, ideal=judge(cascade_input_impedance(f, z, elements)),
+                            z_tol_ohm=ROBUST_Z_OHM)
+
+
+def _sensitive_note(rp: dict | None) -> str:
+    if not (rp or {}).get("sensitive"):
+        return ""
+    return (f". REAL-PART SENSITIVE ({rp['parts_model']}, report-only): "
+            + "; ".join(rp["triggers"]))
+
+
 def lumped_match_block(resonance: dict | None, *, f0_hz: float,
                        band_hz=None, bar_db: float = -10.0, z0: float = 50.0,
-                       x_tol_ohm: float = 10.0, rig: str | None = None) -> dict:
+                       x_tol_ohm: float = 10.0, rig: str | None = None,
+                       parts_model: str = "ideal", stack: tuple = (4.4, 1.0)) -> dict:
     """The ``lumped_match`` block for one solve's resonance: the bare figures,
     the picked network's figures, every candidate, and the caveat. Arithmetic
-    only. ``available: False`` when the solve kept no sweep."""
+    only. ``available: False`` when the solve kept no sweep.
+    ``parts_model="typical_0402"`` (#82) adds ``real_part``: the pick graded
+    with real 0402 parts and ``stack`` = ``(eps_r, h_mm)`` pads, beside ideal."""
     sw = sweep_of(resonance)
     if sw is None:
         return {"available": False, "applied": False,
@@ -373,6 +402,10 @@ def lumped_match_block(resonance: dict | None, *, f0_hz: float,
     })
     block["robustness"] = match_robustness(f, z, pick["elements"], f0_hz=f0_hz,
                                            band_hz=band_hz, bar_db=bar_db, z0=z0)
+    if parts_model != "ideal":
+        block["real_part"] = _tuner_real_part(f, z, pick["elements"], f0_hz=f0_hz,
+                                              band_hz=band_hz, bar_db=bar_db, z0=z0,
+                                              stack=stack)
     parts = " + ".join(f"{e['label']} {e['role']}" for e in pick["elements"])
     where = ("across the antenna" if pick["orientation"] == "shunt_at_antenna"
              else "across the source")
@@ -413,6 +446,7 @@ def lumped_match_block(resonance: dict | None, *, f0_hz: float,
             f". LOSES COVERAGE: {m['covered_frac'] * 100:.1f} % of the band "
             f"behind the match against {b['covered_frac'] * 100:.1f} % bare — it tunes "
             f"f0 and narrows the window; emit_match leaves it off")
+    block["detail"] += _sensitive_note(block.get("real_part"))
     return block
 
 
@@ -456,9 +490,19 @@ def _objective_unmet(result: dict, *, bar_db: float) -> bool:
     return s is not None and float(s) > bar_db
 
 
+def real_part_kw(parts_model: str, kw: dict) -> dict:
+    """#82: ``apply_lumped_match``'s real-part arguments from ``tune_ifa``'s
+    solve keywords (the pads sit on the IFA's own substrate); an unknown
+    ``parts_model`` is a ``ValueError`` here, before any solve."""
+    from .ifa_real_part import check_parts_model
+    return {"parts_model": check_parts_model(parts_model),
+            "stack": (kw.get("eps_r", 4.4), kw.get("h_mm", 0.8))}
+
+
 def apply_lumped_match(result: dict, *, f0_hz: float, band_hz=None,
                        bar_db: float = -10.0, x_tol_ohm: float = 10.0,
-                       z0: float = 50.0) -> None:
+                       z0: float = 50.0, parts_model: str = "ideal",
+                       stack: tuple = (4.4, 1.0)) -> None:
     """Attach ``lumped_match`` to a ``tune_ifa`` result when its objective is
     not met (not converged, band not covered, or the bar missed at f0) and,
     when the run did not converge, lead ``stop_reason`` with what two parts
@@ -469,7 +513,8 @@ def apply_lumped_match(result: dict, *, f0_hz: float, band_hz=None,
     rig = (result.get("best_pick") or {}).get("rig") or (
         "polish" if result.get("polish", {}).get("ok") else "tuner")
     block = lumped_match_block(best.get("resonance"), f0_hz=f0_hz, band_hz=band_hz,
-                               bar_db=bar_db, z0=z0, x_tol_ohm=x_tol_ohm, rig=rig)
+                               bar_db=bar_db, z0=z0, x_tol_ohm=x_tol_ohm, rig=rig,
+                               parts_model=parts_model, stack=stack)
     result["lumped_match"] = block
     if block.get("ok") and not result.get("converged"):
         m, b = block["matched"], block["bare"]
@@ -809,7 +854,8 @@ def behind_plane_nets(pcb_path, antenna_ref: str) -> list:
 
 def gate_match_view(pcb_path, antenna_ref: str, matching, zf: dict, *, f0_hz: float,
                     band_hz, z0: float, s11_max_db: float, resonance_tol_pct: float,
-                    bare_verdict: dict) -> dict | None:
+                    bare_verdict: dict, parts_model: str = "ideal",
+                    stack: tuple | None = None) -> dict | None:
     """The SR-767 gate's view of a matched board (SR-2415): resolve the network —
     ``"board"`` reads the ``Antenna_Match_Of`` footprints, a string or list is
     the caller's network as SR-2251 spells it (source → antenna), ``None`` /
@@ -817,7 +863,9 @@ def gate_match_view(pcb_path, antenna_ref: str, matching, zf: dict, *, f0_hz: fl
     ``Z(f)`` and grade with :func:`~.antenna_gate.antenna_verdict`. Returns
     ``{match: "lumped", verdict, block, bare}`` or ``None`` when no network
     applies, so the gate's ``passed`` is the matched figure and ``bare``
-    keeps the raw one beside it."""
+    keeps the raw one beside it. ``parts_model="typical_0402"`` (#82) adds
+    ``block["real_part"]``, the same sweep graded with real 0402 parts and
+    ``stack`` = ``(eps_r, h_mm)`` pads — report-only, ``passed`` stays ideal."""
     if matching is None or matching is False or (
             isinstance(matching, str) and matching.strip().lower() in ("", "none", "off")):
         return None
@@ -849,6 +897,35 @@ def gate_match_view(pcb_path, antenna_ref: str, matching, zf: dict, *, f0_hz: fl
         "z_port_at_f0_ohm": [round(float(z[k0].real), 2), round(float(z[k0].imag), 2)],
         "z_in_at_f0_ohm": g["z_at_f0_ohm"],
         "caveat": _CAVEAT,
+        "parts_model": parts_model,
     }
+    if parts_model != "ideal":
+        if stack is None:
+            from .run_board import _dielectric_gap
+            stack = _dielectric_gap(pcb_path, "F.Cu")
+        block["real_part"] = _gate_real_part(f, z, net["elements"], verdict=v, stack=stack,
+                                             kw={"f0_hz": f0_hz, "band_hz": band_hz,
+                                                 "z_ref_ohm": z0, "s11_max_db": s11_max_db,
+                                                 "resonance_tol_pct": resonance_tol_pct})
     bare = {k: bare_verdict.get(k) for k in ("passed", "reasons", "s11", "coverage", "resonance")}
     return {"match": "lumped", "verdict": v, "block": block, "bare": bare}
+
+
+def _gate_real_part(f, z, elements: list, *, verdict: dict, stack: tuple, kw: dict) -> dict:
+    """#82: the gate's matched sweep re-graded with real 0402 parts — the
+    whole :func:`~.antenna_gate.antenna_verdict`, not just the in-band bar."""
+    from .antenna_gate import antenna_verdict
+    from .ifa_real_part import real_part_report
+
+    def judge(zin):
+        v = antenna_verdict(f, np.real(zin), np.imag(zin), **{
+            **kw, "band_hz": list(kw["band_hz"]) if kw["band_hz"] else None})
+        cov = v.get("coverage") or {}
+        return {"passed": bool(v["passed"]), "covered_frac": cov.get("covered_frac"),
+                "worst_db": cov.get("worst_db"), "reasons": v["reasons"]}
+    cov = verdict.get("coverage") or {}
+    return real_part_report(f, z, elements, f0_hz=kw["f0_hz"], band_hz=kw["band_hz"],
+                            stack=stack, judge=judge, z_tol_ohm=ROBUST_Z_OHM,
+                            ideal={"passed": bool(verdict["passed"]),
+                                   "covered_frac": cov.get("covered_frac"),
+                                   "worst_db": cov.get("worst_db")})

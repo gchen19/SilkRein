@@ -48,6 +48,7 @@ from kicad_mcp.openems.debye import (
     resolve_df_band,
     tan_delta_profile,
 )
+from tests._fdtd_gate_health import assert_run_healthy
 
 REPO = Path(__file__).resolve().parents[2]
 COUPON = (REPO / "kicad_mcp" / "examples" / "phase_7c_openems"
@@ -189,6 +190,7 @@ def test_debye_realizes_more_loss_than_the_permittivity_it_was_given(tmp_path):
         r = simulate_microstrip(COUPON, sim_dir=str(tmp_path / name),
                                 **common, **kw)
         assert r["ok"], (name, r.get("error"))
+        assert_run_healthy(r)                   # #257: grade the run first
         runs[name] = r
 
     freqs = np.array(runs["lossless"]["freq_hz"])

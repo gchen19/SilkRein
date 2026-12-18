@@ -49,7 +49,15 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from silkroute.analysis.analysis import stencil_custom
 from silkroute.core import sexpr
+from silkroute.core.pad_copper import (
+    PadCopper,
+    copper_box,
+    is_custom_pad,
+    pad_node_copper,
+)
+from silkroute.core.pad_outline import copper_polygons, union_area_perimeter
 from silkroute.core.pad_rect import pad_shape_offset
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -89,12 +97,21 @@ class _Pad:
     # copper — and the paste aperture cut over it — sits that far from
     # ``world_at``, which stays the pad's position (its hole).
     shape_offset_mm: tuple[float, float] = (0.0, 0.0)
+    # #311: a ``custom`` pad's copper (anchor ∪ primitives). Its ``(size …)``
+    # is only the anchor, so for such a pad ``size_mm`` is the box round the
+    # copper at ``rot_deg`` (for the readers that take a box) and the aperture
+    # checks read the shape (:mod:`.stencil_custom`).
+    copper: PadCopper | None = None
 
     @property
     def copper_at(self) -> tuple[float, float]:
         """Centre of the pad's SHAPE on the board: ``world_at`` moved by the
         drill offset turned by the pad's (absolute) angle — the centre
-        :func:`silkroute.core.pad_rect.file_pad_rect` gives (SR-3503)."""
+        :func:`silkroute.core.pad_rect.file_pad_rect` gives (SR-3503). A custom
+        pad's is the centre of its copper's box."""
+        if self.copper is not None:
+            box = copper_box(self.copper)
+            return (box.cx, box.cy)
         ox, oy = self.shape_offset_mm
         if not (ox or oy):
             return self.world_at
@@ -111,6 +128,8 @@ class _Pad:
 
     @property
     def area_mm2(self) -> float:
+        if self.copper is not None:
+            return union_area_perimeter(copper_polygons(self.copper))[0]
         return self.size_mm[0] * self.size_mm[1]
 
 
@@ -266,6 +285,10 @@ def _parse_pad(pad: list, ref: str, fx: float, fy: float, frot: float,
     size = ((_num(size_spec[1]), _num(size_spec[2]))
             if size_spec is not None and len(size_spec) >= 3 else (0.0, 0.0))
     zc_raw = sexpr.value_of(pad, "zone_connect")
+    copper = pad_node_copper((fx, fy, frot), pad) if is_custom_pad(pad) else None
+    if copper is not None:
+        box = copper_box(copper)
+        size = (box.w, box.h)
     return _Pad(
         ref=ref,
         number=str(pad[1]),
@@ -284,6 +307,7 @@ def _parse_pad(pad: list, ref: str, fx: float, fy: float, frot: float,
         zone_connect=(None if zc_raw is None
                       else _ZONE_CONNECT.get(int(_num(zc_raw)))),
         shape_offset_mm=pad_shape_offset(pad),
+        copper=copper,
     )
 
 
@@ -489,7 +513,10 @@ def _point_in_polygon(polygon: list[tuple[float, float]],
 
 
 def _point_in_pad(pad: _Pad, x: float, y: float, tol_mm: float = 0.01) -> bool:
-    """Is ``(x, y)`` inside the pad's (possibly rotated) rectangle?"""
+    """Is ``(x, y)`` inside the pad's (possibly rotated) rectangle — or, for a
+    custom pad, on its copper?"""
+    if pad.copper is not None:
+        return pad.copper.distance(x, y) <= tol_mm
     cx, cy = pad.copper_at
     # Undo the pad's own board-frame rotation to test axis-aligned.
     dx, dy = _rotate_board(x - cx, y - cy, -pad.rot_deg)
@@ -651,6 +678,8 @@ def _check_aperture(pad: _Pad, profile: FabProfile) -> list[StencilFinding]:
     out: list[StencilFinding] = []
     if pad.pad_type != "smd" or not pad.number or not pad.paste_layers:
         return out
+    if pad.copper is not None:
+        return _check_custom_aperture(pad, profile)
     w, h = pad.size_mm
     if w <= 0 or h <= 0:
         return out
@@ -737,6 +766,71 @@ def _check_aperture(pad: _Pad, profile: FabProfile) -> list[StencilFinding]:
     return out
 
 
+def _check_custom_aperture(pad: _Pad, profile: FabProfile) -> list[StencilFinding]:
+    """:func:`_check_aperture` for a ``custom`` pad (#311): the area ratio is
+    the opening's real area over its perimeter × foil, the aspect ratio its
+    largest inscribed disc over the foil (:mod:`.stencil_custom`)."""
+    ap = stencil_custom.custom_aperture(pad.copper, pad.paste_margin_mm,
+                                        pad.paste_margin_ratio)
+    name = f"{pad.ref}.{pad.number}"
+    ratio = pad.paste_margin_ratio or 0.0
+    margin = pad.paste_margin_mm or 0.0
+    t = profile.stencil_thickness_mm
+    detail = ap.detail()
+    if ap.closed or ap.area_mm2 <= 0:
+        return [StencilFinding(
+            kind="paste_aperture_closed", severity="error", ref=pad.ref,
+            pads=(pad.number,),
+            message=(f"{name}: solder-paste margin {margin} mm / ratio {ratio} "
+                     f"closes the {stencil_custom.describe(ap)} — no paste would be "
+                     f"printed on the joint"),
+            detail={**detail, "ratio": ratio})]
+    out: list[StencilFinding] = []
+    if margin > profile.max_paste_expansion_mm + 1e-9 or ratio > 1e-9:
+        out.append(StencilFinding(
+            kind="paste_expansion_positive", severity="warning", ref=pad.ref,
+            pads=(pad.number,),
+            message=(f"{name}: POSITIVE solder-paste expansion (margin {margin} mm, "
+                     f"ratio {ratio}) prints paste past the land onto mask/laminate "
+                     f"— balling and bridging risk ({stencil_custom.describe(ap)})"),
+            detail={**detail, "ratio": ratio}))
+    elif ratio < profile.min_paste_reduction_ratio - 1e-9:
+        out.append(StencilFinding(
+            kind="paste_aperture_starved", severity="warning", ref=pad.ref,
+            pads=(pad.number,),
+            message=(f"{name}: solder-paste ratio {ratio:+.0%} reduces the aperture "
+                     f"below the IPC-7525 band (1:1 down to "
+                     f"{profile.min_paste_reduction_ratio:+.0%}) on a custom land"),
+            detail={**detail, "ratio": ratio}))
+    area_ratio = ap.area_ratio(t)
+    if area_ratio < profile.min_stencil_area_ratio - 1e-9:
+        foil = ap.max_foil(profile.min_stencil_area_ratio)
+        out.append(StencilFinding(
+            kind="stencil_area_ratio_low", severity="warning", ref=pad.ref,
+            pads=(pad.number,),
+            message=(f"{name}: {stencil_custom.describe(ap)} on a {t} mm foil has "
+                     f"IPC-7525B area ratio {area_ratio:.2f} < "
+                     f"{profile.min_stencil_area_ratio} — paste will stick in the "
+                     f"aperture instead of releasing; thin the stencil to "
+                     f"<= {foil:.3f} mm or step it down locally"),
+            detail={**detail, "area_ratio": round(area_ratio, 3),
+                    "min_area_ratio": profile.min_stencil_area_ratio,
+                    "stencil_thickness_mm": t, "max_foil_mm": round(foil, 4)}))
+    aspect = ap.narrow_mm / t if t > 0 else 0.0
+    if aspect < profile.min_stencil_aspect_ratio - 1e-9:
+        out.append(StencilFinding(
+            kind="stencil_aspect_ratio_low", severity="warning", ref=pad.ref,
+            pads=(pad.number,),
+            message=(f"{name}: the widest disc inside the custom aperture is "
+                     f"{ap.narrow_mm:.3f} mm on a {t} mm foil — aspect ratio "
+                     f"{aspect:.2f} < {profile.min_stencil_aspect_ratio} "
+                     f"(IPC-7525B); the paste brick will not release"),
+            detail={**detail, "aspect_ratio": round(aspect, 3),
+                    "min_aspect_ratio": profile.min_stencil_aspect_ratio,
+                    "stencil_thickness_mm": t}))
+    return out
+
+
 def _foil_for_area_ratio(w: float, h: float, target: float) -> float:
     """Thickest foil at which a ``w × h`` aperture still clears ``target``."""
     if w <= 0 or h <= 0 or target <= 0:
@@ -748,16 +842,28 @@ def _check_window_pane(pad: _Pad, profile: FabProfile) -> list[StencilFinding]:
     """Suggest a window-pane grid (with geometry) for a large exposed pad."""
     if pad.pad_type != "smd" or not pad.paste_layers:
         return []
-    ap_w, ap_h = effective_aperture(pad, profile)
-    area = ap_w * ap_h
+    custom = (stencil_custom.custom_aperture(pad.copper, pad.paste_margin_mm,
+                                             pad.paste_margin_ratio)
+              if pad.copper is not None else None)
+    if custom is not None:
+        # #311: the real opening's area triggers it; the grid is laid over
+        # its box and keeps only the segments that land on the copper
+        ap_w, ap_h, area = custom.box_w_mm, custom.box_h_mm, custom.area_mm2
+        centre = custom.box_centre
+    else:
+        ap_w, ap_h = effective_aperture(pad, profile)
+        area = ap_w * ap_h
+        centre = pad.copper_at
     if area < profile.window_pane_min_area_mm2 - 1e-9:
         return []
     segments = window_pane_segments(
         ap_w, ap_h,
         max_aperture_mm=profile.window_pane_max_aperture_mm,
         coverage=profile.window_pane_coverage,
-        centre=pad.copper_at, rot_deg=pad.rot_deg,
+        centre=centre, rot_deg=pad.rot_deg,
         thickness_mm=profile.stencil_thickness_mm)
+    if custom is not None:
+        segments = stencil_custom.keep_inside(segments, custom, pad.rot_deg, _rotate_board)
     if len(segments) <= 1:
         return []
     n_x = len({s["dx"] for s in segments})
@@ -802,6 +908,15 @@ def _tombstone_message(fp: _Footprint, package: str, heavy: _Pad, light: _Pad,
         f"{light.number}'s trace to match")
 
 
+def _aperture_area(pad: _Pad, profile: FabProfile) -> float:
+    """The paste opening's area: a custom pad's real one (#311)."""
+    if pad.copper is not None:
+        return stencil_custom.custom_aperture(
+            pad.copper, pad.paste_margin_mm, pad.paste_margin_ratio).area_mm2
+    w, h = effective_aperture(pad, profile)
+    return w * h
+
+
 def _check_tombstoning(fp: _Footprint, board: _Board,
                        profile: FabProfile) -> list[StencilFinding]:
     """Thermal + paste asymmetry across a small chip passive's two lands."""
@@ -835,9 +950,7 @@ def _check_tombstoning(fp: _Footprint, board: _Board,
         ))
         break
 
-    ap_a = effective_aperture(a, profile)
-    ap_b = effective_aperture(b, profile)
-    area_a, area_b = ap_a[0] * ap_a[1], ap_b[0] * ap_b[1]
+    area_a, area_b = _aperture_area(a, profile), _aperture_area(b, profile)
     if min(area_a, area_b) > 0:
         skew = abs(area_a - area_b) / max(area_a, area_b)
         if skew > profile.tombstone_max_paste_skew + 1e-9:

@@ -129,10 +129,26 @@ class _BuildOptions:
     Measurement
     behind the ``None`` default: ``design/sch_gd_708_enrollment_2026-08-23.md``.
 
+    ``generate_pours`` (#163) is ``None`` by default: a 2-layer board then gets its
+    ground net poured on B.Cu, a board with more layers gets no pour. ``True`` pours
+    the ground plane(s) on any layer count, ``False`` pours nothing; the spec's
+    ``board.ground_pour`` says the same from inside the spec and loses to the
+    keyword. The result's ``ground_pour`` block reports what the written board
+    carries: ``added``, ``net``, ``layer``, ``source``, ``reason`` and, for a
+    default pour, ``opt_out``. A spec with no ground net, or with isolation domains,
+    is left alone and says so; of several ground nets only the one with the most
+    pads is poured and the rest are named in a warning
+    (:mod:`.ground_pour_default`). A default pour connects pads with SOLID
+    copper (``ground_pour.pad_connection``): the layer it shares with the router
+    is cut into fragments, and a routed pad whose spokes only reach fragments
+    touching nothing else is KiCad's ``starved_thermal``.
+
     ``pour_clearance_mm`` / ``pour_thermal`` / ``pour_style`` (SR-495) are the
     remaining :func:`~kicad_mcp.authoring.pcb_writer.build_pcb` pour knobs, now
     reachable from the one-call path (they default to ``build_pcb``'s own
-    defaults, so an existing spec stays byte-identical). ``pour_thermal=False``
+    defaults, so an existing spec stays byte-identical). ``pour_thermal`` is
+    ``None`` by default: thermal spokes on a pour that was asked for, solid on
+    the #163 default pour; ``True`` / ``False`` say it for both. ``False``
     connects pads to the zone with SOLID copper instead of thermal spokes —
     which is what a board whose ground pads are 0402/0603 needs: KiCad wants a
     minimum of 2 thermal spokes and a chip land cannot fit them, so the thermal
@@ -572,9 +588,9 @@ class _BuildOptions:
     infer_decouples: "bool | None" = None
     infer_connectors: "bool | None" = None
     center_on_page: bool = True
-    generate_pours: bool = False
+    generate_pours: bool | None = None
     pour_clearance_mm: float = 0.5
-    pour_thermal: bool = True
+    pour_thermal: bool | None = None
     pour_power_planes: bool = False
     pour_style: "PourStyle | None" = None
     generate_stitching: bool = False
