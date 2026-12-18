@@ -189,7 +189,8 @@ def test_the_lanes_change_the_pose_and_spare_the_served_pin(daq, monkeypatch):
         assert without["reseated"][cap]["distance_mm"] <= with_lanes["reseated"][cap]["distance_mm"]
         if _walled(circuit, pl0, {cap: without["reseated"][cap]["to"]}, hub):
             hits += 1
-            assert (pl0.positions[cap], pl0.rotations[cap]) != (pl.positions[cap], pl.rotations[cap])
+            assert ((pl0.positions[cap], pl0.rotations[cap])
+                    != (pl.positions[cap], pl.rotations[cap]))
     assert hits >= 3, hits      # the old nearest pose walled pins in on at least three caps
 
 

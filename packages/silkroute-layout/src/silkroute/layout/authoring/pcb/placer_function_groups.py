@@ -47,7 +47,8 @@ names neither is placed exactly as before:
     The lanes are why a cap can stay far with free board beside its pin. The
     nearest legal pose used to be taken whatever it stood in front of: on
     ``daq_node`` a cap lay along a 0.4 mm QFN's pad row, 0.4 mm in front of
-    seven pins, and the routed board had six more pads with no track out.
+    seven pins, and the routed board had more pads with no track out (10 -> 14
+    on current main; 10 -> 4 with the lanes).
 
 Neither is a default. Measured on ``sensor_node`` and the four layout-ruler
 guard boards (issue #162): every board stayed legal, followers and decouplers
