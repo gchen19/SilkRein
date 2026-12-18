@@ -370,3 +370,86 @@ def test_free_trapped_pads_skips_what_is_not_there():
     for part in unknown.parts:
         part.pcb_at_mm, part.pcb_rotation_deg = (106.0, 100.0), 0.0
     assert _freed(unknown, OVER_L1) == OVER_L1
+
+
+# --- _detect_switcher_keepouts -----------------------------------------------
+
+def _detected(spec_name: str, recipe=None):
+    """Detection on the bare parsed spec: no part is placed."""
+    circuit = parse_spec(corpus.SYNTHETIC_SPECS[spec_name])
+    return stitching._detect_switcher_keepouts(circuit, recipe)
+
+
+def _summary(keepouts):
+    return [(ko.ref, ko.switch_nets, ko.inductors, ko.loop_components, ko.sensitive_nets)
+            for ko in keepouts]
+
+
+def test_detect_finds_a_switch_node_by_its_name_and_its_inductor():
+    assert _summary(_detected("syn_buck")) == [
+        ("L1", ["SW"], ["L1"], ["L1", "U1"], ["RESET"])]
+
+
+def test_detect_finds_each_phase_once_in_net_name_order():
+    found = _detected("syn_two_phase")
+    assert [(ko.ref, ko.switch_nets) for ko in found] == [("L2", ["LX"]), ("L1", ["SW"])]
+
+
+def test_detect_finds_nothing_without_a_switch_named_net():
+    assert _detected("syn_no_switch_name") == []
+    assert _detected("syn_no_switch_name", []) == []
+
+
+def test_recipe_victims_are_added_to_a_detected_switcher_in_order_and_once():
+    found = _detected("syn_buck", [("SW", ["GND", "RESET", "", "VOUT"]), ("SW", ["GND", "X"])])
+    assert _summary(found) == [
+        ("L1", ["SW"], ["L1"], ["L1", "U1"], ["RESET", "GND", "VOUT", "X"])]
+
+
+def test_recipe_aggressor_that_was_not_detected_makes_its_own_keepout():
+    """VA is no switch name, so only the recipe knows it is an aggressor. The
+    keep-out is built from the parts on the net: named for the first ref, its
+    ``L*`` refs as inductors, the 'unknown' radius, the recipe's victims."""
+    from kicad_mcp.analysis.layout_rules import _KEEPOUT_RADIUS_MM
+
+    (ko,) = _detected("syn_no_switch_name", [("VA", ["SDA"])])
+    assert _summary([ko]) == [("L1", ["VA"], ["L1"], ["L1", "U1"], ["SDA"])]
+    assert (ko.kind, ko.keepout_radius_mm) == ("unknown", _KEEPOUT_RADIUS_MM["unknown"])
+    assert ko.bootstrap_nets == [] and "VA" in ko.rationale
+
+    (no_inductor,) = _detected("syn_no_switch_name", [("SDA", ["VA"])])
+    assert _summary([no_inductor]) == [("U1", ["SDA"], [], ["U1"], ["VA"])]
+
+
+@pytest.mark.parametrize("why, recipe", [
+    ("no part is on the aggressor net", [("NO_SUCH_NET", ["SDA"])]),
+    ("the entry names no victim", [("VA", [])]),
+    ("its victims are all empty", [("VA", ["", None])]),
+])
+def test_recipe_entry_is_dropped_when(why, recipe):
+    assert _detected("syn_no_switch_name", recipe) == [], why
+
+
+def test_detect_keeps_the_pin_function_keepout_when_the_name_finds_the_same_net(
+        monkeypatch):
+    from kicad_mcp.analysis import layout_rules
+
+    by_pin = _keepout(keepout_radius_mm=5.0, sensitive_nets=["BST"])
+    monkeypatch.setattr(layout_rules, "derive_switcher_keepouts", lambda _graph: [by_pin])
+    assert _detected("syn_buck_bootcap") == [by_pin]
+    # A different switch-net set is a different switcher: both are kept, the
+    # pin-function one first.
+    other = _keepout(switch_nets=["SW", "BST"])
+    monkeypatch.setattr(layout_rules, "derive_switcher_keepouts", lambda _graph: [other])
+    found = _detected("syn_buck_bootcap")
+    assert found[0] is other and [ko.switch_nets for ko in found] == [["SW", "BST"], ["SW"]]
+
+
+def test_a_recipe_victim_merge_does_not_edit_the_detected_keepout_in_place(monkeypatch):
+    from kicad_mcp.analysis import layout_rules
+
+    by_pin = _keepout(sensitive_nets=["RESET"])
+    monkeypatch.setattr(layout_rules, "derive_switcher_keepouts", lambda _graph: [by_pin])
+    (merged,) = _detected("syn_buck", [("SW", ["GND"])])
+    assert merged.sensitive_nets == ["RESET", "GND"]
+    assert by_pin.sensitive_nets == ["RESET"]

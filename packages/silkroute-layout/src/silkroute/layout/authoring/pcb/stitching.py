@@ -783,28 +783,16 @@ def _free_trapped_pads(
     return poly
 
 
-def _generate_switcher_keepout_zones(
-    circuit: CircuitSpec, *, layers: tuple[str, ...],
-    recipe_keepouts: "list | None" = None,
-    inner_escape_nets: "set | None" = None,
-) -> tuple[list[str], list[dict]]:
-    """Geometric switcher keep-out rule areas (Phase 16 Thread C).
+def _detect_switcher_keepouts(
+        circuit: CircuitSpec, recipe_keepouts: "list | None",
+) -> list:
+    """The board's switcher keep-outs, before any geometry.
 
-    Detects switching regulators (``derive_switcher_keepouts``), resolves each
-    quiet zone to a polygon from the *placed* loop components
-    (``switcher_keepout_geometry``), and emits a named keep-out rule-area. Returns
-    ``(zone_strings, area_dicts)`` — the dicts carry the area name + sensitive
-    nets so the caller can write the ``.kicad_dru`` ``insideArea`` rules. Empty
-    when there is no switcher (lazy-imports the analysis stack).
-
-    Phase 17 session 7: ``recipe_keepouts`` — ``[(aggressor_net, [victim_nets])]``
-    from a datasheet recipe's ``keepout`` — supplies the **explicit** victims for
-    a matching switch node. The generic detector keys victims off the board-wide
-    sensitive set (FB / analog / reset), which omits a digital I2C bus, so a
-    recipe's "route SDA/SCL away from SW" would otherwise emit no zone. When a
-    recipe aggressor matches a detected switch net we set its sensitive_nets to
-    the recipe victims; when no switcher is detected for that aggressor (e.g. it
-    has no series inductor) we synthesize a keep-out from the net's components."""
+    Pin-function detection, then name detection for the switch nets it missed,
+    then the recipe's ``[(aggressor_net, [victim_nets])]``: an entry whose
+    aggressor is a detected switch net adds its victims to that keep-out, and
+    any other entry with a part on its aggressor net makes a keep-out of its
+    own. Reads the netlist only; no part position is used."""
     from dataclasses import replace as _dc_replace
 
     from silkroute.analysis.analysis.annotate import annotate
@@ -812,11 +800,9 @@ def _generate_switcher_keepout_zones(
         _KEEPOUT_RADIUS_MM,
         SwitcherKeepout,
         derive_switcher_keepouts,
-        switcher_keepout_geometry,
         switcher_keepouts_by_name,
     )
     from silkroute.analysis.authoring.circuit_to_netgraph import circuit_to_netgraph
-    inner_escape_nets = set(inner_escape_nets or ())
     graph = circuit_to_netgraph(circuit)
     annotate(graph)
     # Pin-function detection (extractor specs) + name-based (authored specs,
@@ -854,7 +840,35 @@ def _generate_switcher_keepout_zones(
             keepout_radius_mm=_KEEPOUT_RADIUS_MM["unknown"],
             sensitive_nets=victims,
             rationale=f"recipe keep-out: route {victims} away from {agg_net!r}"))
+    return keepouts
 
+
+def _generate_switcher_keepout_zones(
+    circuit: CircuitSpec, *, layers: tuple[str, ...],
+    recipe_keepouts: "list | None" = None,
+    inner_escape_nets: "set | None" = None,
+) -> tuple[list[str], list[dict]]:
+    """Geometric switcher keep-out rule areas (Phase 16 Thread C).
+
+    Detects switching regulators (``derive_switcher_keepouts``), resolves each
+    quiet zone to a polygon from the *placed* loop components
+    (``switcher_keepout_geometry``), and emits a named keep-out rule-area. Returns
+    ``(zone_strings, area_dicts)`` — the dicts carry the area name + sensitive
+    nets so the caller can write the ``.kicad_dru`` ``insideArea`` rules. Empty
+    when there is no switcher (lazy-imports the analysis stack).
+
+    Phase 17 session 7: ``recipe_keepouts`` — ``[(aggressor_net, [victim_nets])]``
+    from a datasheet recipe's ``keepout`` — supplies the **explicit** victims for
+    a matching switch node. The generic detector keys victims off the board-wide
+    sensitive set (FB / analog / reset), which omits a digital I2C bus, so a
+    recipe's "route SDA/SCL away from SW" would otherwise emit no zone. When a
+    recipe aggressor matches a detected switch net we set its sensitive_nets to
+    the recipe victims; when no switcher is detected for that aggressor (e.g. it
+    has no series inductor) we synthesize a keep-out from the net's components."""
+    from silkroute.analysis.analysis.layout_rules import switcher_keepout_geometry
+
+    inner_escape_nets = set(inner_escape_nets or ())
+    keepouts = _detect_switcher_keepouts(circuit, recipe_keepouts)
     if not keepouts:
         return [], []
     positions = {p.ref: _effective_pose(p)[:2] for p in circuit.parts}
