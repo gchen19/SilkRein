@@ -20,6 +20,7 @@ from .base import AutorouterResult, DsnRouterBackend
 from .board_constraints import reads_board_constraints
 from .budget_spent import stamp_budget_spent
 from .fr_budget import retry_budget, stamp_budget
+from .route_verdict import is_routing_error, pad_only_mask_bridges
 from .route_verdict import simple_drc_delta as _simple_drc_delta  # moved, SR-2888
 
 _RULES_EXTS = (".kicad_pro", ".kicad_dru")
@@ -1453,9 +1454,7 @@ def _has_copper_pour(pcb_path: Path | str) -> bool:
 
 
 def _errors_by_type(report: dict) -> dict[str, int]:
-    """DRC ERROR counts by violation type (warnings excluded) from a kicad-cli
-    report; pad-only solder-mask bridges are warnings here (#186)."""
-    from .route_verdict import is_routing_error
+    """DRC ERROR counts by type; warnings and pad-only mask bridges (#186) excluded."""
     out: dict[str, int] = {}
     for v in (report.get("violations", []) if isinstance(report, dict) else []):
         if is_routing_error(v):
@@ -1494,7 +1493,6 @@ def drc_verdict(before: dict, after: dict, cooperative: dict | None) -> dict:
         warning = reason
     elif added:
         warning = f"route added DRC errors {added} — see drc_errors_added_by_type"
-    from .route_verdict import pad_only_mask_bridges
     return {"result": {"drc_errors_by_type": a, "drc_errors_added_by_type": added,
                        "unconnected_after": unconnected, "drc_clean": clean,
                        "mask_bridge_pad_only": pad_only_mask_bridges(after)},
