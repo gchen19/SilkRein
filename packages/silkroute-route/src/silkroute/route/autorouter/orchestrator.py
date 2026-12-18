@@ -1453,10 +1453,12 @@ def _has_copper_pour(pcb_path: Path | str) -> bool:
 
 
 def _errors_by_type(report: dict) -> dict[str, int]:
-    """DRC ERROR counts by violation type (warnings excluded) from a kicad-cli report."""
+    """DRC ERROR counts by violation type (warnings excluded) from a kicad-cli
+    report; pad-only solder-mask bridges are warnings here (#186)."""
+    from .route_verdict import is_routing_error
     out: dict[str, int] = {}
     for v in (report.get("violations", []) if isinstance(report, dict) else []):
-        if str(v.get("severity", "error")) == "error":
+        if is_routing_error(v):
             t = str(v.get("type", "?"))
             out[t] = out.get(t, 0) + 1
     return dict(sorted(out.items()))
@@ -1492,6 +1494,8 @@ def drc_verdict(before: dict, after: dict, cooperative: dict | None) -> dict:
         warning = reason
     elif added:
         warning = f"route added DRC errors {added} — see drc_errors_added_by_type"
+    from .route_verdict import pad_only_mask_bridges
     return {"result": {"drc_errors_by_type": a, "drc_errors_added_by_type": added,
-                       "unconnected_after": unconnected, "drc_clean": clean},
+                       "unconnected_after": unconnected, "drc_clean": clean,
+                       "mask_bridge_pad_only": pad_only_mask_bridges(after)},
             "adopted_with_violations": adopted_bad, "reason": reason, "warning": warning}
