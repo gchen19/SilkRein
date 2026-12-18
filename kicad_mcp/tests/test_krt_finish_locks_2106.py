@@ -107,11 +107,31 @@ def _blocks(text: str) -> dict[str, str]:
     return out
 
 
+def _net_of(text: str, block: str) -> str | None:
+    """The net name of one copper block, in any of its forms: KiCad-10
+    ``(net "GND")``, ``(net 3 "GND")`` or id-only ``(net 3)`` read through the
+    board's net table."""
+    m = re.search(r'\(net\s+(?:(\d+)\s*)?(?:"([^"]*)")?\)', block)
+    if m is None:
+        return None
+    if m.group(2) is not None:
+        return m.group(2)
+    table = dict(re.findall(r'^\t\(net\s+(\d+)\s+"([^"]*)"\)', text, re.MULTILINE))
+    return table.get(m.group(1))
+
+
 def test_krt_finish_ships_the_inputs_lock_state(tmp_path):
     """Live, on a toy: route one net, lock one of its tracks as the user would,
     then let KRT finish the rest with everything locked (the cooperative
     finish's call). The finished board: the user's track still locked, every
-    other pre-existing track and every track KRT added unlocked."""
+    other pre-existing track and every track KRT added unlocked.
+
+    The toy is emitted with GND pours and a GND stitch-via grid (board_emit's
+    ``generate_stitching``), so the board the finish starts from carries GND
+    vias as well as the VIN route (#346). GND is one of the finish's nets, so
+    ``lock_for_router(exclude_nets=nets)`` leaves those vias free: the router
+    locks, and must release, exactly the pre-existing copper on the OTHER nets
+    that the user had not locked."""
     require_krt()
     from kicad_mcp.authoring.pcb import toys
     from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
@@ -121,24 +141,32 @@ def test_krt_finish_ships_the_inputs_lock_state(tmp_path):
     first = tmp_path / "first.kicad_pcb"
     r1 = krt.route_pcb(Path(b.pcb), first, nets=["VIN"], timeout_s=300)
     assert r1.ok, r1.reason
-    pre = _blocks(first.read_text())
-    assert pre, "the first route laid no copper to lock"
-    user = min(pre)
     text = first.read_text()
+    pre = _blocks(text)
+    net = {u: _net_of(text, blk) for u, blk in pre.items()}
+    vin = sorted(u for u in pre if net[u] == "VIN")
+    assert vin, "the first route laid no VIN copper to lock"
+    user = vin[0]                    # the user's lock sits on copper the router would lock
     a = text.index(pre[user])
     blk = pre[user].replace("\t\t(layer", "\t\t(locked yes)\n\t\t(layer", 1)
     first.write_text(text[:a] + blk + text[a + len(pre[user]):])
     assert locked_copper_uuids(first.read_text()) == {user}
 
+    finish_nets = ["VOUT", "EN", "GND"]
+    router_locked = {u for u in pre if net[u] not in finish_nets} - {user}
+    left_free = {u for u in pre if net[u] in finish_nets}
+    assert router_locked, "no pre-existing copper for the router to lock — the test proves nothing"
     fin = tmp_path / "fin.kicad_pcb"
-    r2 = krt.route_pcb(first, fin, nets=["VOUT", "EN", "GND"],
-                       locked_nets=["VOUT", "EN", "GND"], timeout_s=300)
+    r2 = krt.route_pcb(first, fin, nets=finish_nets,
+                       locked_nets=finish_nets, timeout_s=300)
     assert r2.ok, r2.reason
     post = _blocks(fin.read_text())
     assert set(pre) <= set(post), "KRT moved copper it was told to keep"
     assert len(post) > len(pre), "KRT added nothing — the test proves nothing"
     assert locked_copper_uuids(fin.read_text()) == {user}
-    assert r2.stats["router_locks_released"] == len(pre) - 1
+    assert r2.stats["router_locks_released"] == len(router_locked)
+    # the finish's own nets' copper (the toy's GND stitch vias) was never locked
+    assert not any("(locked yes)" in post[u] for u in left_free)
 
 
 def test_krt_then_fr_ships_krts_copper_unlocked(tmp_path, monkeypatch):
