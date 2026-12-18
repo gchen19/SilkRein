@@ -16,6 +16,7 @@ from silkroute.analysis.analysis.ibis_reflection import (
 from silkroute.analysis.analysis.ibis_reflection import (
     describe_ibis as _describe_ibis,
 )
+from silkroute.analysis.analysis.pdn_plot import attach_ac_png, attach_dc_png
 from silkroute.server.mcp_app import (
     RF_ALL_RULES,
     NetGraph,
@@ -289,6 +290,7 @@ def analyze_pdn_tool(
     include_zones: bool = True,
     zone_resolution_mm: float = 1.0,
     coupled: bool = False,
+    out_png: str | bool | None = None,
 ) -> dict:
     """Phase 7b — DC voltage-drop analysis for one power net.
 
@@ -300,23 +302,22 @@ def analyze_pdn_tool(
 
     ``discover`` (SR-653) is the alternative to naming sinks: pass
     ``{"net_pattern": "(?i)^/?\\+?3v3$", "total_current_a": 0.5}`` and the
-    rail's load pads are found on the board, with the stated total split across
-    them. Keys: ``net_pattern``
-    (a net's exact name wins, else regex ``re.search``;
+    rail's load pads are found, with the stated total split across them.
+    Keys: ``net_pattern`` (a net's exact name wins, else regex ``re.search``;
     ``pattern_mode: "regex"`` forces regex), ``total_current_a`` **or**
     ``per_load_current_a``, optional
     ``current_hints`` (``{refdes-or-value regex: amps}``), ``strategy``
-    (``"consumers"``, the default — every pad whose schematic pin is annotated
-    ``power_in``, so bypass caps / series inductors / sense resistors / test
-    points / the regulator output are all excluded; or
+    (``"consumers"``, the default — every pad whose schematic pin is
+    ``power_in``, so bypass caps / inductors / sense resistors / test points /
+    the regulator output are excluded; or
     ``"worst_case_pad"`` — inject the whole current at the single
     highest-resistance pad on the rail, a worst-case probe that cannot be
     vacuous on a routed rail), ``distribution`` (``"per_component"`` default,
     or ``"per_pad"``), ``include_refs`` / ``exclude_refs``, ``rail_voltage_v``,
     ``max_drop_pct``. The result gains a ``discovery`` block listing every pad
     on the rail with its role and the reason. A pattern matching no net, a rail
-    with no load pad, or a load with no current stated is a **loud error**, not
-    a clean report. Exactly one of ``load`` / ``discover``.
+    with no load pad, or a load with no current is a **loud error**. Exactly
+    one of ``load`` / ``discover``.
 
     Returns per-sink resistance/V_drop/power, a worst-case summary, and an
     ``all_within_budget`` flag. Tracks + vias are always modeled; with
@@ -330,15 +331,14 @@ def analyze_pdn_tool(
     simultaneous nodal solve, so each sink's reported drop includes the IR
     induced by other sinks sharing the same copper (each sink also gains
     ``self_voltage_drop_mv`` + ``coupling_mv``).
+
+    ``out_png`` (#241): ``True`` (renders/pcb/…) or a path draws the drop
+    heatmap; ``png`` on the result.
     """
-    return analyze_pdn(
-        pcb_path, load, discover=discover,
-        copper_thickness_m=copper_thickness_m,
-        via_resistance_ohm=via_resistance_ohm,
-        include_zones=include_zones,
-        zone_resolution_mm=zone_resolution_mm,
-        coupled=coupled,
-    )
+    solve = {"copper_thickness_m": copper_thickness_m, "via_resistance_ohm": via_resistance_ohm,
+             "include_zones": include_zones, "zone_resolution_mm": zone_resolution_mm}
+    result = analyze_pdn(pcb_path, load, discover=discover, coupled=coupled, **solve)
+    return attach_dc_png(result, pcb_path, out_png, **solve)
 
 
 @mcp.tool()
@@ -938,6 +938,7 @@ def analyze_ac_pdn_tool(
     points_per_decade: int = 50,
     load_ref: str | None = None,
     load_at_mm: list[float] | None = None,
+    out_png: str | bool | None = None,
 ) -> dict:
     """Phase 7b — AC PDN impedance profile (target-impedance method).
 
@@ -965,8 +966,12 @@ def analyze_ac_pdn_tool(
     cap's plane spreading inductance to the load (#242): a cap far from the
     load gets a larger branch inductance, reported per cap as ``load_sep_mm`` /
     ``spreading_l_h``.
+
+    ``out_png`` (#241): ``True`` (→ ``renders/pcb/<date>/pdn-<board>/``) or a
+    path draws log-log |Z(f)| (Z_target, each cap faint, peaks, the band above
+    f10 shaded); its path is ``png`` on the result (``png_error`` if it failed).
     """
-    return analyze_ac_pdn(
+    return attach_ac_png(analyze_ac_pdn(
         pcb_path, rail,
         v_ripple_v=v_ripple_v,
         i_transient_a=i_transient_a,
@@ -979,7 +984,7 @@ def analyze_ac_pdn_tool(
         points_per_decade=points_per_decade,
         load_ref=load_ref,
         load_at_mm=tuple(load_at_mm) if load_at_mm else None,
-    )
+    ), pcb_path, out_png)
 
 
 @mcp.tool()
