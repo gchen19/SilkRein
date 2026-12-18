@@ -509,6 +509,19 @@ def _promote_one_global(res, out, one_global_nets, circuit):
                     parts=res.parts, catalog=res.catalog)
 
 
+def _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit) -> dict:
+    """The two passes that change a label's KIND on the written sheet, in order, as
+    the result keys they report under (each absent when its pass had nothing to do):
+    ``one_global_label`` — SR-1797's promotion (:func:`_promote_one_global`) — then
+    ``one_hier_port`` — #154, one ``hierarchical_label`` per net of
+    ``hierarchical_nets`` and the net's other labels plain (``one_hier_port``)."""
+    reports = {"one_global_label": _promote_one_global(res, out, one_global_nets, circuit)}
+    if hierarchical_nets:
+        from .one_hier_port import one_port_per_net
+        reports["one_hier_port"] = one_port_per_net(out, hierarchical_nets)
+    return {k: v for k, v in reports.items() if v is not None}
+
+
 @contextmanager
 def _ship_writer(ser_to, one_global_nets, circuit):
     """SR-3292: hand ``sch_gd.trunk_destrike`` the file exactly as this module writes
@@ -748,7 +761,8 @@ def _build_sch_via_sch_gd(
             _ser(res)
     # SR-1797: bare net names for ONE global label per net, chosen on the emitted
     # file by the scorer — after the solve, so the layout is the unpromoted one.
-    _one_global = _promote_one_global(res, out, one_global_nets, circuit)
+    # #154: then one PORT per hierarchical net on the sheet; its other labels go plain.
+    _label_reports = _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit)
     # SR-1799: ``length_class`` as KiCad's own carrier, a ``(netclass_flag …)`` on
     # the net's copper. A post-pass over the written file, AFTER the promotion
     # above (it widens labels into hex glyphs the flag must clear); a spec without
@@ -786,7 +800,7 @@ def _build_sch_via_sch_gd(
         **({"lock_nudged": lock_nudged} if lock_nudged else {}),
         "placed_refs": sorted(placed),
         "engine": "sch_gd",
-        **({"one_global_label": _one_global} if _one_global is not None else {}),
+        **_label_reports,                 # one_global_label, one_hier_port (when run)
         # SR-3146: parallel runs drawn as a KiCad bus — present only when one was.
         **({"bus_runs": [{"label": b.label, "nets": list(b.nets)}
                          for b in res.geometry.buses]}

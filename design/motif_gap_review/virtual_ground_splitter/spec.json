@@ -1,0 +1,198 @@
+{
+  "_comment": "Single-supply virtual-ground (rail-splitter) generator: a buffered mid-supply reference that can source/sink. R1 (+9V->VDIV) / R2 (VDIV->GND) divide the rail; C1 (VDIV->GND) filters supply noise off the divider; U1 is a unity buffer (+IN = VDIV, OUT shorted to -IN); Riso (VOA->VGND) isolates the op-amp from the large rail cap C2 (VGND->GND) for stability. VGND is the new 'ground' for downstream analog circuits. Textbook drawing: the divider as a vertical column at left (+9V on top, GND at the bottom), C1 parallel to R2 beside it, its tap running right into +IN; the buffer in the middle; Riso horizontal at the output then C2 dropping to GND; VGND leaves to the right (often drawn with its own ground-like glyph). Mis-claim risk: por_rc (series R from a supply rail into a node with a shunt C to GND is exactly its shape) or rc_lowpass; opamp_buffer only owns the op-amp. References: TI SLOA030 'Single-Supply Op Amp Design Techniques', ADI AN-581 'Biasing and Decoupling Op Amps in Single Supply Applications', TI TLE2426 rail-splitter. Op-amps are OPA197xD (single unit, KiCad stock): 2=-IN, 3=+IN, 6=OUT, 7=V+, 4=V-; 1/5/8 are no_connect.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "R1",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        90,
+        72
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Divider top: +9V -> VDIV."
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        90,
+        98
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Divider bottom: VDIV -> GND."
+    },
+    {
+      "ref": "C1",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        98
+      ],
+      "role": "filter",
+      "purpose": "Divider filter: VDIV -> GND (in parallel with R2)."
+    },
+    {
+      "ref": "U1",
+      "value": "OPA197x",
+      "symbol": "Amplifier_Operational:OPA197xD",
+      "footprint": "SOIC-8",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        120,
+        85
+      ],
+      "purpose": "Unity buffer driving the virtual ground (single +9V supply, V- = GND). Pins: 2=-IN 3=+IN 6=OUT 7=V+ 4=V-."
+    },
+    {
+      "ref": "Riso",
+      "value": "47",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        140,
+        85
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Output isolation resistor VOA -> VGND (keeps the buffer stable into C2)."
+    },
+    {
+      "ref": "C2",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        95
+      ],
+      "role": "filter",
+      "purpose": "Virtual-ground reservoir cap VGND -> GND."
+    },
+    {
+      "ref": "Cvp",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        130,
+        70
+      ],
+      "role": "decoupling",
+      "purpose": "+9V bypass at U1 pin 7."
+    }
+  ],
+  "nets": [
+    {
+      "name": "VDIV",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "R2",
+          "1"
+        ],
+        [
+          "C1",
+          "1"
+        ],
+        [
+          "U1",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "VOA",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "Riso",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VGND",
+      "nodes": [
+        [
+          "Riso",
+          "2"
+        ],
+        [
+          "C2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "+9V",
+      "nodes": [
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "Cvp",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "Cvp",
+          "2"
+        ]
+      ]
+    }
+  ]
+}

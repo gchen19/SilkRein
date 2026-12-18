@@ -1,0 +1,62 @@
+{
+ "layer2": {
+  "engaged": [
+   {
+    "template": "decoupler",
+    "anchor_ref": "Cvp",
+    "owns_refs": [
+     "Cvp"
+    ],
+    "owns_nets": []
+   },
+   {
+    "template": "rc_highpass",
+    "anchor_ref": "Cout",
+    "owns_refs": [],
+    "owns_nets": []
+   },
+   {
+    "template": "rc_lowpass",
+    "anchor_ref": "Rg",
+    "owns_refs": [],
+    "owns_nets": []
+   }
+  ],
+  "fell_back_to_generic": [
+   "Cg",
+   "Cin",
+   "Cout",
+   "R1",
+   "R2",
+   "Rf",
+   "Rg",
+   "Rl",
+   "U1"
+  ],
+  "recognizers_tried": 48,
+  "recognizers_fired": 3
+ },
+ "erc_errors": [],
+ "erc_warnings": [
+  [
+   "isolated_pin_label",
+   [
+    "Global Label 'VIN'"
+   ]
+  ]
+ ],
+ "refused_under_default_strict_net_merge": null,
+ "netlist_partition": {
+  "ok": true,
+  "checked": true,
+  "merged": [],
+  "split": []
+ },
+ "lethal_totals": {
+  "lethal_net_merge": 0,
+  "lethal_visual_short": 0,
+  "lethal_wire_on_body": 0,
+  "lethal_other": 0
+ },
+ "lethal_items": []
+}

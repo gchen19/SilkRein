@@ -2350,11 +2350,16 @@ already exists.
    docstrings (`server/tools/routing.py`) and `LIMITATIONS.md:1315` say Java 21+.
    The pinned Freerouting 2.5.0 needs Java 25. An agent that follows the tool
    description will misdiagnose a failed route.
-3. **Routing constraints are assembled only in the MCP tool [I].** The impedance,
-   isolation and keep-out inputs are built in `server/tools/routing.py:autoroute`
-   (393 lines), not in `silkroute.route`. A library caller (authoring, the bench,
-   scripts) would route without them. Move the assembly into route, and test it
-   with one call through the tool and one direct.
+3. **Routing constraints are assembled only in the MCP layer [V].** The impedance,
+   isolation and keep-out inputs are read in `server/tools/routing.py`, not in
+   `silkroute.route`, because route may import only core and two of the readers
+   live in analysis. `route_through_waypoints` routed without them until
+   [gchen19/SilkRoute-public#335](https://github.com/gchen19/SilkRoute-public/issues/335);
+   both tools now share one reader. Still without them: the other library
+   callers of `orchestrator.autoroute`: `FreeroutingJarBackend.route_pcb` (which
+   the cooperative-route tools' FR stage, length-match and diff-pair
+   use) and the routability oracle. The `engine=` arms and the hybrids get them
+   through `autoroute`'s `fr_route` closure. The fix is to move the two readers into a layer route can import.
 4. **The IPC DRC delta compares whole violation JSON and never refills [I].**
    `core/ipc` diffs DRC before and after with no zone refill. kicad-cli names
    different endpoints for the same open from run to run, so the delta may

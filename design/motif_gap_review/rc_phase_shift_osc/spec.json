@@ -1,0 +1,282 @@
+{
+  "_comment": "Op-amp RC phase-shift oscillator, f = 1/(2*pi*sqrt(6)*R*C) ~ 650 Hz (R=10k, C=10n), loop gain needs Rf >= 29R (Rf=330k). Topology: an inverting amplifier closed by a 3-section high-pass CR ladder from OUT back to its input: C1 (OUT->PS1), R1 (PS1->GND), C2 (PS1->PS2), R2 (PS2->GND), C3 (PS2->PS3), and the third ladder resistor is the inverting amp's input resistor R3 (PS3 -> -IN, which is a virtual ground so it terminates the ladder exactly like R1/R2). Rf: OUT -> -IN; +IN -> GND. Textbook drawing: the CR ladder drawn as ONE horizontal series-C row (C1-C2-C3) with three shunt Rs hanging down to GND (the third is R3 into -IN), the op-amp to the right of the ladder (or below it) and the output wire looping back over the top (or under) to C1 on the left. Mis-claim risk: rc_highpass claims each C+shunt-R section independently; opamp_inverting claims R3/Rf and the ladder scatters. References: TI SLOA060 'Sine-Wave Oscillator', phase-shift oscillator section (three -60 degree sections). Op-amps are OPA197xD (single unit, KiCad stock): 2=-IN, 3=+IN, 6=OUT, 7=V+, 4=V-; 1/5/8 are no_connect.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "C1",
+      "value": "10nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        80,
+        70
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Ladder section 1 series C: VOUT -> PS1."
+    },
+    {
+      "ref": "R1",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        88,
+        78
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Ladder section 1 shunt R: PS1 -> GND."
+    },
+    {
+      "ref": "C2",
+      "value": "10nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        96,
+        70
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Ladder section 2 series C: PS1 -> PS2."
+    },
+    {
+      "ref": "R2",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        104,
+        78
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Ladder section 2 shunt R: PS2 -> GND."
+    },
+    {
+      "ref": "C3",
+      "value": "10nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        112,
+        70
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Ladder section 3 series C: PS2 -> PS3."
+    },
+    {
+      "ref": "R3",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        122,
+        80
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Ladder section 3 R == inverting-amp input resistor: PS3 -> -IN (virtual ground)."
+    },
+    {
+      "ref": "Rf",
+      "value": "330k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        140,
+        70
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback resistor OUT -> -IN; >= 29*R so loop gain >= 1."
+    },
+    {
+      "ref": "U1",
+      "value": "OPA197x",
+      "symbol": "Amplifier_Operational:OPA197xD",
+      "footprint": "SOIC-8",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        140,
+        85
+      ],
+      "purpose": "Inverting gain stage (gain -Rf/R3 ~ -33) closing the 180-degree ladder. Pins: 2=-IN 3=+IN 6=OUT 7=V+ 4=V-."
+    },
+    {
+      "ref": "Cvp",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        160,
+        80
+      ],
+      "role": "decoupling",
+      "purpose": "+12V bypass for U1 (pin 7)."
+    },
+    {
+      "ref": "Cvn",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        160,
+        92
+      ],
+      "role": "decoupling",
+      "purpose": "-12V bypass for U1 (pin 4)."
+    }
+  ],
+  "nets": [
+    {
+      "name": "VOUT",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "Rf",
+          "2"
+        ],
+        [
+          "C1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "PS1",
+      "nodes": [
+        [
+          "C1",
+          "2"
+        ],
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "C2",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "PS2",
+      "nodes": [
+        [
+          "C2",
+          "2"
+        ],
+        [
+          "R2",
+          "1"
+        ],
+        [
+          "C3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "PS3",
+      "nodes": [
+        [
+          "C3",
+          "2"
+        ],
+        [
+          "R3",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "INV",
+      "nodes": [
+        [
+          "R3",
+          "2"
+        ],
+        [
+          "Rf",
+          "1"
+        ],
+        [
+          "U1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "U1",
+          "3"
+        ],
+        [
+          "Cvp",
+          "2"
+        ],
+        [
+          "Cvn",
+          "2"
+        ]
+      ]
+    },
+    {
+      "name": "+12V",
+      "nodes": [
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "Cvp",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "-12V",
+      "nodes": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "Cvn",
+          "1"
+        ]
+      ]
+    }
+  ]
+}

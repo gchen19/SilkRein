@@ -759,7 +759,7 @@ def _run_once(
     (whitespace_global, whitespace_netaware, score, legibility, layer2) = _stage_legibility_score(
         opts, ref_bboxes=ref_bboxes, ref_nets=ref_nets, geometry=geometry, parts=parts,
         catalog=catalog, driven_power_nets=driven_power_nets, part_sub=part_sub, pin_tips=pin_tips,
-        _l2_engaged=_l2_engaged, _l2_tried=_l2_tried, _l2_fired=_l2_fired
+        _l2_engaged=_l2_engaged, _l2_tried=_l2_tried, _l2_fired=_l2_fired, circuit=circuit
     )
 
     _declash_rerun_seed, _declash_rerun_spec = _stage_pin_tip_declash(

@@ -24,6 +24,8 @@ import shutil
 from pathlib import Path
 
 from silkroute.core.copper_geometry import trapezoid_corners
+from silkroute.core.pad_copper import copper_box, pad_text_copper
+from silkroute.core.pad_outline import copper_polygons, union_area_perimeter
 from silkroute.core.pad_rect import file_pad_rect
 
 GROUND_ALIASES = {"GND", "PGND", "AGND", "DGND", "EGND", "CGND", "SGND"}
@@ -99,7 +101,9 @@ def parse_pcb(text: str) -> dict:
         if not (at and ref):
             continue
         pads = []
-        for pb in blk.split("(pad ")[1:]:
+        starts = [m.start() for m in re.finditer(r"\(pad ", blk)]
+        for k, st in enumerate(starts):
+            pb = blk[st + 5: starts[k + 1] if k + 1 < len(starts) else len(blk)]
             seg = pb[:600]
             num = re.match(r'\s*"([^"]+)"', pb)
             pat = re.search(r"\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)", seg)
@@ -124,6 +128,12 @@ def parse_pcb(text: str) -> dict:
                          "rot": float(pat.group(3) or 0.0),
                          "size": (float(psz.group(1)), float(psz.group(2))),
                          "net": netof(seg)})
+            if re.match(r'\s*"[^"]*"\s+\w+\s+custom\b', pb):
+                # #311: a custom pad's ``(size …)`` is only its anchor; its
+                # copper is anchor ∪ primitives, read off the whole pad node
+                pads[-1]["copper"] = pad_text_copper(
+                    blk, st, (float(at.group(1)), float(at.group(2)),
+                              float(at.group(3) or 0.0)))
         fps[ref.group(1)] = {"at": (float(at.group(1)), float(at.group(2))),
                              "rot": float(at.group(3) or 0.0),
                              "side": side, "pads": pads}
@@ -181,7 +191,11 @@ def pad_world_poly(fp, pad):
     back-side pad, which put the polygon twice that x away from the copper
     KiCad's DRC reports (SR-3459). A drill ``(offset …)`` moves the rectangle off
     the pad's position, in the pad's frame (SR-3503). A trapezoid is its own
-    four corners, laid round that shape centre (SR-3531)."""
+    four corners, laid round that shape centre (SR-3531). A custom pad is the
+    box round its copper (#311): this returns four corners, and the readers
+    that can take the shape use :func:`pad_area` / :func:`pad_holds`."""
+    if pad.get("copper") is not None:
+        return copper_box(pad["copper"]).corners()
     rect = file_pad_rect((*fp["at"], fp["rot"]), (*pad["at"], pad["rot"]),
                          pad["size"], pad.get("offset", (0.0, 0.0)))
     delta = pad.get("delta", (0.0, 0.0))
@@ -216,8 +230,19 @@ def point_in_poly(pt, poly):
 
 
 def pad_area(pad):
+    if pad.get("copper") is not None:          # a custom pad's metal (#311)
+        return union_area_perimeter(copper_polygons(pad["copper"]))[0]
     sx, sy = pad["size"]
     return sx * sy
+
+
+def pad_holds(fp, pad, pt, margin):
+    """Is ``pt`` on the pad's copper grown by ``margin``? A custom pad is read
+    as its copper (#311); any other pad as its polygon grown by
+    :func:`grow_poly`, as before."""
+    if pad.get("copper") is not None:
+        return pad["copper"].distance(*pt) <= margin
+    return point_in_poly(pt, grow_poly(pad_world_poly(fp, pad), margin))
 
 
 def courtyard_bbox(fp, clearance=0.25):
@@ -308,10 +333,9 @@ def h_under_ic_via_field(check, pcb, board_path):
              if p["net"] and p["net"].rsplit("/", 1)[-1].upper() in GROUND_ALIASES]
     ep = max(gpads, key=pad_area) if gpads else None
     if ep and pad_area(ep) >= _MIN_EXPOSED_PAD_MM2:
-        poly = grow_poly(pad_world_poly(fp, ep), 0.2)
         measured["in_pad_count"] = sum(
             1 for v in pcb["vias"]
-            if v["net"] == gnet and point_in_poly((v["x"], v["y"]), poly))
+            if v["net"] == gnet and pad_holds(fp, ep, (v["x"], v["y"]), 0.2))
         measured["exposed_pad"] = f"pad {ep['num']} {pad_area(ep):.2f} mm^2"
     else:
         measured["exposed_pad"] = (f"none (largest GND pad {pad_area(ep):.2f} mm^2)"

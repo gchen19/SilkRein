@@ -577,7 +577,7 @@ def build_project(
     in the warnings. ``place_board=False`` emits the spec's positions as given.
     With ``place_board`` unset, a part that has its own position is emitted where the spec
     put it, ``pcb_`` fields included. Parts stacked on one point go to the placer.
-    A 2-layer board gets GND poured on B.Cu, pads solid (#163; ``ground_pour``);
+    A 2-layer board gets GND poured on B.Cu, pads solid (#163);
     ``board.ground_pour: false`` or ``generate_pours=False`` opts out.
 
     ``fiducials`` (default off) auto-places the assembly fiducials: three asymmetric globals
@@ -827,8 +827,8 @@ def build_project(
     report of which Layer-2 motif recognizers engaged vs. which refs fell back to
     the generic Layer-1 router: ``{"engaged": [{"template", "anchor_ref",
     "owns_refs", "owns_nets"}, ...], "fell_back_to_generic": [refs...],
-    "recognizers_tried": N, "recognizers_fired": N}``. Purely informational — it
-    never changes placement or routing.
+    "recognizers_tried": N, "recognizers_fired": N, "audit"}``
+    (``audit`` flags wrong motif claims). Informational only.
 
     **Board configuration (optional).** Add a ``"board"`` key to the
     spec to control the PCB's copper-layer count, stackup, outline, mounting
