@@ -580,22 +580,21 @@ def _safety_holds(lex1, cur_lex) -> bool:
             and lex1[4] <= cur_lex[4])
 
 
-#: SR-2800 — OFF. The flag reassignment below hands a pierced coincident PWR_FLAG to
-#: the first same-net glyph whose spot is wire-clear, and a pin line is no wire: a
-#: carrier sitting on its own pin tip takes the flag drawn straight back up that pin.
-#: That is tps56a37's entry on ``test_glyph_into_own_pin_2059``'s ledger (the last
-#: one), and what ``finish_occupancy.STACKED_TIP_SIBLINGS_OWN`` does to
-#: usb_front_end_c's C2. Refusing such a carrier clears both. Measured on tps56a37:
-#: the flag goes to the next carrier, eyeball lens (0, 1, 1, 11) -> (0, 0, 1, 12),
-#: shipped lex (0, 0, 9, 11) -> (0, 0, 9, 12) — one caption graze, and a floor may
-#: not rise. Enrol it with a judged re-record of that golden (SR-2835 judged that
-#: sheet blind, both orders: the flag off the pin is preferred; see SR-2840).
-FLAG_CARRIER_OFF_OWN_PIN = False
+#: SR-2800, ON since #318. The flag reassignment below hands a pierced coincident
+#: PWR_FLAG to the first same-net glyph whose spot is wire-clear, and a pin line is no
+#: wire: a carrier sitting on its own pin tip takes the flag drawn straight back up
+#: that pin (``power_glyph_into_own_pin``, HARD in the eyeball lens). Refusing such a
+#: carrier sends the flag to the next one. It shipped OFF from SR-2800 waiting for a
+#: judged re-record (SR-2835 judged tps56a37 blind, both orders: the flag off the pin
+#: is preferred), and meanwhile an agent's build shipped the defect: the paid
+#: ``usb_hs_si`` runs of #210 parked the GND flag up an FT232H ground pin, which the
+#: selector and rescue cannot see because the kind is reporter-only (SR-2059).
+FLAG_CARRIER_OFF_OWN_PIN = True
 
 
 def _carrier_draws_flag_up_its_pin(carrier) -> bool:
     """Would a PWR_FLAG handed to ``carrier``'s anchor (rot 0, no stub) be drawn back
-    along the pin ``carrier`` sits on? Always False while the rule is not enrolled."""
+    along the pin ``carrier`` sits on? Always False with the rule switched off."""
     return FLAG_CARRIER_OFF_OWN_PIN and faces_into_own_pin(
         carrier, 0, lib="power:PWR_FLAG")
 
