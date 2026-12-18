@@ -131,7 +131,7 @@ def _in_tooth(cu: PadCopper) -> tuple[float, float]:
                            py + 0.005 * math.sin(2 * math.pi * j / 8)) == 0.0
                for j in range(8)):
             return px, py
-    raise AssertionError("no copper next to the far tooth")
+    pytest.fail("no copper next to the far tooth")
 
 
 def _flat(pts) -> list[float]:
@@ -380,8 +380,9 @@ def test_openems_draws_the_comb(footprints, tmp_path, path, rot, side):
     for pad, cu in _custom(board).values():
         x, y = _in_tooth(cu)
         net = sexpr.first(pad, "net")
+        uuid = f"00000000-0000-0000-0000-{len(segs):012d}"
         segs.append(f'(segment (start {x:.6f} {y:.6f}) (end {x + 3.0:.6f} {y:.6f}) (width 0.2) '
-                    f'(layer "{side}.Cu") (net {net[1]}) (uuid "00000000-0000-0000-0000-{len(segs):012d}"))')
+                    f'(layer "{side}.Cu") (net {net[1]}) (uuid "{uuid}"))')
     text = board.read_text().rstrip()
     board.write_text(text[:-1] + "\n" + "\n".join(segs) + "\n)\n")
     m = export_to_csxcad(board, draw_pads=True)
