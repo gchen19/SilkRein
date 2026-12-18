@@ -20,6 +20,7 @@ from typing import Callable, Optional, Protocol, runtime_checkable
 
 from ..diagnostics import Diagnostics
 from ..ir import LocalLayout, PinRef, WireSeg
+from .cluster_clear import clear_earlier_clusters
 from .reserved import enters_reserved
 
 _XY = tuple[float, float]
@@ -887,6 +888,8 @@ def apply_templates(
             if prim.name != "user_pose" and enters_reserved(local, ctx):
                 _record_reserved(diag, prim, m)
                 continue
+            if prim.name != "user_pose" and not hidden:
+                local = clear_earlier_clusters(prim, m, ctx, local, _emitted, diag=diag)
             emitted_any = True
             if hidden and local.placed_parts:
                 _retract_overlapping(app, ctx, local, _emitted, diag=diag,
