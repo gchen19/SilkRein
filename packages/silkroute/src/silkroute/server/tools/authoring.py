@@ -637,15 +637,15 @@ def build_project(
     ANCHORS on is kept on the left/right side (a chain needs a horizontal pin).
     ``result["synth_ic_symbols"]`` lists the ICs that were redrawn.
 
-    ``single_sheet_global_labels`` (SR-1277/SR-1797, default ``"one"``, per sheet
-    since SR-2434) makes each sheet name its nets the way the PCB does: KiCad
-    qualifies a local label as ``/VIN`` and names an unlabelled wire
-    ``Net-(U1-SW)`` while the pad carries ``VIN`` / ``SW`` — each a
-    ``--schematic-parity`` item. ``"one"`` turns ONE label per net into a
-    ``global_label`` (the scorer's pick, or a new one at a pin tip) and reports
-    it in ``one_global_label`` (``sub_sheets[*]`` on a hierarchy). ``"all"``
-    (or ``True``) promotes every label (measurably worse legibility); ``False``
-    leaves the names disagreeing.
+    ``single_sheet_global_labels`` (SR-1797, default ``"one"``, per sheet)
+    makes each sheet name its nets as the PCB does: KiCad names a local
+    label ``/VIN`` and a bare wire ``Net-(U1-SW)`` while the pad carries
+    ``VIN`` / ``SW``. ``"one"`` turns ONE label per net into a
+    ``global_label``, reported in ``one_global_label`` (``sub_sheets[*]`` on a
+    hierarchy). ``"all"`` / ``True`` promotes every label; ``False``
+    leaves the names disagreeing. ``"follow"`` (#159, opt-in) draws
+    no flag and renames the BOARD instead (``/sheet/NAME`` or ``Net-(D1-A)``),
+    listed in ``netlist_partition.auto_names_followed``.
 
     ``bare_sheet_local_net_names`` (SR-545, default on) keeps net names
     identical on both sides of a multi-sheet build: a net that lives on one

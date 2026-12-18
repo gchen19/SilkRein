@@ -1,0 +1,19 @@
+{
+ "combo": {
+  "decap_power_hop": true,
+  "port_labels": true,
+  "power_avoid_wires": true
+ },
+ "cpu_s": 33.73,
+ "fixture": "same_net_doubled_wire",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 72.41748046875,
+ "passes": 26,
+ "sha": "d21e2e5545812eb82876f0b9acc6dcb990e2cbf66a774cc8ddd23164cd0e1978",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 42.98
+}

@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "port_labels": true
+ },
+ "cpu_s": 11.67,
+ "fixture": "opamp_inverting",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 68.81005859375,
+ "passes": 13,
+ "sha": "20caf0ef6159d17fbf56d4bdeffbaa95dda9f565603fd589330b7e5b6d23d3f9",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 15.27
+}

@@ -41,6 +41,15 @@ re-measured. What 2.4+/2.5 needs from the invocation (all in
   `min_track_width` via `--router.neck_width_um` — that is also what makes 2.5.0
   beat 2.2.4 (opens: neck-down off 26, jar neck-down 15, retry 10).
 - The SMD fanout pre-pass stays at the jar default (ON): OFF measured 37 opens.
+- **The fanout stage is told `--router.fanout.fallback_to_board_vias=false` (#292).**
+  The jar's default (`true`) appends the board's first via rule (the DSN's
+  structure-level `(via …)` list, in the default clearance class) to the via
+  rule of the pin's net class, so a class with `(use_via "Via[0-1]_800:400_um")`
+  could be fanned out through `Via[0-1]_600:300_um`. `pcbnew.ImportSpecctraSES`
+  sizes a via from the padstack and drills it from the net class: rs485_node
+  shipped a `+5V` via of 0.645 mm copper on a 0.4 mm drill (`annular_width`),
+  spaced at the default class's clearance. The autorouter proper has no such
+  fallback. `options={"fanout_fallback_to_board_vias": True}` is the control arm.
 - **The API server (`options={"cycle_stop": True}`, SR-2746) loads a different
   board unless it is told the board-load settings (SR-2891).** Freerouting's
   scheduler loads a job's board with the settings the job holds at that moment

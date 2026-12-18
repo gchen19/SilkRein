@@ -33,7 +33,11 @@ import numpy as np
 from silkroute.analysis.analysis.pdn import _parse_pcb
 from silkroute.core import sexpr
 from silkroute.core.analysis.board_stackup import safe_resolve_board_stackup
-from silkroute.core.analysis.pdn_parse import _extract_net_id, _net_tables
+from silkroute.core.analysis.pdn_parse import (
+    _extract_net_id,
+    _net_tables,
+    zone_copper_polygons,
+)
 
 # --- physics constants -----------------------------------------------------
 
@@ -542,6 +546,49 @@ def _polygon_area_mm2(pts: list[tuple[float, float]]) -> float:
     return abs(area) / 2.0
 
 
+def _rail_plane_area_mm2(rail_zones) -> tuple[float, str]:
+    """Copper area (mm²) of the rail's pours, and what it was measured on (#238).
+
+    Each pour counts its filled copper — anti-pads, thermal reliefs and moats
+    taken out — on its fullest layer (a pour still counts once, as the outline
+    sum did). A pour with no fills in the file falls back to its outline, an
+    upper bound. Returns ``(area, basis)`` with ``basis`` ``"filled"``,
+    ``"outline"`` or ``"mixed"``.
+    """
+    total = 0.0
+    bases = set()
+    for z in rail_zones:
+        best = 0.0
+        for layer in z.layers:
+            polys, source = zone_copper_polygons(z, layer)
+            bases.add("filled" if source == "fill" else "outline")
+            best = max(best, sum(_polygon_area_mm2(p) for p in polys))
+        total += best
+    basis = bases.pop() if len(bases) == 1 else ("mixed" if bases else "outline")
+    return total, basis
+
+
+def _rail_plane_cap(pcb, rail_id, gap, warnings) -> tuple[float, float, str | None]:
+    """Plane capacitance of the rail's pours over the thinnest plane-pair gap:
+    ``(farads, area_mm2, basis)``; ``(0, 0, None)`` with no pour or no gap."""
+    rail_zones = [z for z in pcb.get("zones", []) if z.net_id == rail_id]
+    if not rail_zones:
+        return 0.0, 0.0, None
+    if gap is None:
+        warnings.append(
+            "include_plane_cap: no stackup / plane-pair dielectric "
+            "resolved — plane capacitance omitted")
+        return 0.0, 0.0, None
+    area, basis = _rail_plane_area_mm2(rail_zones)
+    if basis != "filled":
+        warnings.append(
+            "include_plane_cap: a rail pour has no filled copper in the file — "
+            "its outline area was used, an upper bound on the plane "
+            "capacitance; refill the zones")
+    d_mm, eps_r = gap
+    return plane_capacitance(area, eps_r, d_mm), area, basis
+
+
 def _thinnest_inter_copper_dielectric(stackup) -> Optional[tuple[float, float]]:
     """(thickness_mm, eps_r) of the thinnest dielectric sitting between two
     copper layers — the dominant plane-pair gap. ``None`` if none."""
@@ -672,19 +719,10 @@ def analyze_ac_pdn(
         })
 
     # Plane capacitance from the rail's pour area × the thinnest plane-pair gap.
-    plane_cap_f = 0.0
+    plane_cap_f, area, plane_basis = 0.0, 0.0, None
     if include_plane_cap:
-        rail_zones = [z for z in pcb.get("zones", []) if z.net_id == rail_id]
-        if rail_zones:
-            gap = board_geo["gap"]
-            if gap is not None:
-                area = sum(_polygon_area_mm2(z.outline) for z in rail_zones)
-                d_mm, eps_r = gap
-                plane_cap_f = plane_capacitance(area, eps_r, d_mm)
-            else:
-                warnings.append(
-                    "include_plane_cap: no stackup / plane-pair dielectric "
-                    "resolved — plane capacitance omitted")
+        plane_cap_f, area, plane_basis = _rail_plane_cap(
+            pcb, rail_id, board_geo["gap"], warnings)
 
     if not caps and plane_cap_f <= 0:
         return {"ok": False, "rail": rail,
@@ -706,6 +744,8 @@ def analyze_ac_pdn(
     result["rail"] = rail
     result["return_net"] = return_net
     result["cap_count"] = len(caps)
+    result["plane_area_mm2"] = area
+    result["plane_copper_basis"] = plane_basis     # "filled" | "outline" | "mixed" (#238)
     result.update(board_geo["stack"].provenance())
     result["return_plane"] = {"depth_mm": board_geo["return_plane"].depth_mm,
                               "layer": board_geo["return_plane"].layer,

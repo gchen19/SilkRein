@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 86.58,
+ "fixture": "adp5052",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 72.5498046875,
+ "passes": 1,
+ "sha": "ec467a4b29c3d2c05dc8cbd9c0b6f3af47221182afd1943b01eaf1acaf47f3c9",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 122.15
+}

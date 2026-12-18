@@ -1,0 +1,29 @@
+{
+ "builds": [
+  {
+   "combo": {
+    "connection_aware_orient": true,
+    "label_outward_justify": true,
+    "pin_anchor": true,
+    "port_labels": true,
+    "power_avoid_wires": true
+   },
+   "cpu_s": 799.33,
+   "error": "",
+   "load": 19.95166015625,
+   "n": 0,
+   "ok": true,
+   "passes": 103,
+   "sch": {
+    "buck_5v.kicad_pcb": "0efcfe7f00afd7b4168413c2f4b2e7f75486e0a36a2f7e238c18e9a88b8caf68",
+    "buck_5v.kicad_sch": "2d1dfc6b2fd47ba31de8c08c0a3a7e27883eeebeb1bcc5b1590e2c2c662737db"
+   },
+   "trace": [],
+   "wall_s": 805.29
+  }
+ ],
+ "case": "buck_5v_2a",
+ "variant": {
+  "skip_prior": false
+ }
+}

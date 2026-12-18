@@ -125,7 +125,7 @@ def _take_height_step(height_steps: list, x_points: list, *, hctl: dict,
     stop_reason)`` when no step can be taken."""
     hs = height_step(x_points, f0_hz=f0_hz,
                      bounds=(hctl["min_mm"], hctl["max_mm"]),
-                     x_tol_ohm=hctl["x_tol_ohm"])
+                     x_tol_ohm=hctl["x_tol_ohm"], height_steps=height_steps)
     height = float(x_points[-1][0])
     hs.update({"tap_iter": t, "arm_mm": arm, "feed_frac": feed_frac,
                "why": why + (f"; {tap_stopped}" if tap_stopped else "")})

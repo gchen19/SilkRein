@@ -1,0 +1,134 @@
+"""``.github/ci_pr_scope.py`` and the scoped shard plan: what a PR's CI runs (#306).
+
+Under-selection is the failure that matters: a PR goes green having run nothing
+that could fail. So these assert that a file is in, or that the answer is FULL.
+"""
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+GITHUB = Path(__file__).resolve().parents[2] / ".github"
+SCH = "packages/silkroute-schematic/src/silkroute/schematic/authoring/"
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(f"{name}_306", GITHUB / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod      # dataclasses look the module up by name
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture(scope="module")
+def scope():
+    before = list(sys.path)
+    yield _load("ci_pr_scope")
+    sys.path[:] = before
+
+
+@pytest.fixture(scope="module")
+def shards():
+    return _load("ci_shards")
+
+
+@pytest.mark.parametrize("path", [
+    SCH + "sch_gd/trunk_destrike.py",        # broke test_schematic_edit_1537, no import
+    SCH + "sch/gd_bridge.py",
+    "packages/silkroute-authoring/src/silkroute/authoring/authoring/project_builder.py",
+    "packages/silkroute-parts/src/silkroute/parts/footprints/data/x.json",
+    "uv.lock", "pyproject.toml", "kicad_mcp/pyproject.toml", "kicad_mcp/tests/conftest.py",
+    "references/KiCadRoutingTools", ".github/workflows/ci.yml", ".github/ci_deselect.py",
+    ".github/actions/run-shard/action.yml", ".github/provision_freerouting.py",
+])
+def test_these_changes_run_the_full_suite(scope, path):
+    assert scope.full_reason(["docs/agent_claims.md", path])
+
+
+@pytest.mark.parametrize("path", [
+    "packages/silkroute-fab/src/silkroute/fab/fab_bundle.py", "README.md", "evals/grade.py",
+    "kicad_mcp/tests/test_panelization.py", ".github/workflows/heavy.yml",
+    "packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library/bq25622.json",
+    "kicad_mcp/examples/vendor_plugin/pyproject.toml",
+])
+def test_these_changes_do_not(scope, path):
+    assert scope.full_reason([path]) is None
+
+
+def test_tree_wide_checks_are_recognised(scope):
+    for name in ("test_no_issue_refs_in_runtime_strings_3578", "test_docstring_ratchet_ledger",
+                 "test_product_tree_3087", "test_kicad_string_unescape_3585"):
+        assert scope.reads_the_tree((scope.TESTS_DIR / f"{name}.py").read_text()), name
+    assert not scope.reads_the_tree("from kicad_mcp import sexpr\n")
+
+
+def test_a_data_file_selects_the_tests_that_open_it(scope):
+    texts = {"tests/test_a.py": 'P = ROOT / "fixtures" / "board_x.json"',
+             "tests/test_b.py": '"""See board_x.json."""',            # prose only
+             "tests/test_c.py": 'SETS = sorted((D / "corpus_y").glob("*.json"))',
+             "tests/util/pool.py": 'D = "pooled"'}
+    def pick(f):
+        return scope._data_files([f], texts)
+    assert pick("kicad_mcp/tests/fixtures/board_x.json") == {"tests/test_a.py"}
+    assert pick("kicad_mcp/tests/datasets/corpus_y/one.json") == {"tests/test_c.py"}
+    assert pick("kicad_mcp/tests/datasets/pooled/one.json") is None    # through a helper
+    assert pick("kicad_mcp/tests/fixtures/unknown.json") is None       # nobody names it
+    assert pick("renders/unknown.png") == set()                        # not test data
+
+
+def test_an_example_script_selects_its_importers(scope):
+    got = scope._data_files(["kicad_mcp/examples/ifa_rig.py"],
+                            {"tests/test_a.py": "from examples.ifa_rig import run"})
+    assert got == {"tests/test_a.py"}
+
+
+def test_a_failed_selector_fails_the_plan(scope):
+    with pytest.raises(SystemExit, match=r"ci_affected\.py failed"):
+        scope.affected("0" * 40, "HEAD")
+
+
+# --- the shard plan over a scope ------------------------------------------------
+
+def test_no_scope_is_the_whole_lane(shards, monkeypatch):
+    monkeypatch.setenv(shards.ONLY_ENV, "")
+    assert shards.lane_named("default") is shards.LANES["default"]
+
+
+def test_a_scope_never_reaches_another_lane(shards, monkeypatch):
+    monkeypatch.setenv(shards.ONLY_ENV, "tests/test_a.py")
+    assert shards.lane_named("slow") is shards.LANES["slow"]
+
+
+def test_a_small_scope_gets_one_job_and_a_huge_one_no_more_than_the_lane(shards, monkeypatch):
+    monkeypatch.setattr(shards, "collect", lambda *a, **k: pytest.fail("collected"))
+    table = {"tests/test_small.py::t": 5.0,
+             **{f"tests/test_big.py::t{i}": 1800.0 for i in range(200)}}
+    monkeypatch.setattr(shards, "load_durations", lambda: table)
+    monkeypatch.setenv(shards.ONLY_ENV, "tests/test_small.py")
+    assert len(shards.matrix("default")["include"]) == 1
+    monkeypatch.setenv(shards.ONLY_ENV, "tests/test_small.py tests/test_big.py")
+    assert len(shards.matrix("default")["include"]) == shards.LANES["default"].shards[0].parts
+
+
+def test_every_scoped_test_lands_in_one_job(shards, monkeypatch):
+    ids = [f"tests/test_big.py::t{i}" for i in range(50)]
+    monkeypatch.setattr(shards, "load_durations", lambda: dict.fromkeys(ids, 900.0))
+    monkeypatch.setattr(shards, "collect", lambda *a, **k: list(ids))
+    monkeypatch.setenv(shards.ONLY_ENV, "tests/test_big.py")
+    lane = shards.lane_named("default")
+    (shard,) = lane.shards
+    assert shard.parts > 1
+    got = [n for p in range(1, shard.parts + 1) for n in shards.part_nodeids(lane, shard, p)]
+    assert sorted(got) == sorted(ids)
+
+
+def test_an_empty_part_passes_only_under_a_scope(shards, monkeypatch, capsys):
+    monkeypatch.setattr(shards, "collect", lambda *a, **k: [])
+    monkeypatch.setenv(shards.ONLY_ENV, "tests/test_small.py")
+    assert shards.main(["select", "default", "default", "1"]) == 0
+    assert capsys.readouterr().out == ""
+    monkeypatch.setenv(shards.ONLY_ENV, "")
+    assert shards.main(["select", "default", "default", "1"]) == 1

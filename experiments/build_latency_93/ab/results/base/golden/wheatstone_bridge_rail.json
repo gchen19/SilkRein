@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "label_outward_justify": true
+ },
+ "cpu_s": 4.45,
+ "fixture": "wheatstone_bridge_rail",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 34.21875,
+ "passes": 10,
+ "sha": "013acde208ff1732a382599b86cf01a8fa807ec39339b8822f34d1ceed2ca254",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 4.63
+}

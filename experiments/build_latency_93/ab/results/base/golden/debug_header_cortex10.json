@@ -1,0 +1,17 @@
+{
+ "combo": {
+  "power_glyph_avoid_pierce": true
+ },
+ "cpu_s": 12.11,
+ "fixture": "debug_header_cortex10",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 69.21435546875,
+ "passes": 17,
+ "sha": "1f7bbff7c27d7d3defc9e32c1dfecb7eba1acbb7b1093cf11161714ad275cb11",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 17.17
+}

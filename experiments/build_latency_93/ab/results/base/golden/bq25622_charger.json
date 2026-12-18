@@ -1,0 +1,15 @@
+{
+ "combo": {},
+ "cpu_s": 31.72,
+ "fixture": "bq25622_charger",
+ "golden_combo_match": true,
+ "golden_sheet_match": true,
+ "load": 73.7392578125,
+ "passes": 13,
+ "sha": "252f63f0dd949caef5f46a60e15b5a844dbd553f7c5101690d541c859db5af8c",
+ "trace": [],
+ "variant": {
+  "skip_prior": false
+ },
+ "wall_s": 46.84
+}

@@ -108,12 +108,12 @@ def netclass_scaling_warnings(records: list[dict]) -> list[str]:
 def _pad_rects(entry: dict) -> list[tuple[str, float, float, float, float]]:
     """``(num, x0, y0, x1, y1)`` per pad of a catalog entry, footprint-local; a
     pad rotated 90/270 inside the footprint has its size swapped. A pad with a
-    drill offset is boxed on its copper (SR-3531)."""
-    from silkroute.parts.authoring.pcb.pad_offsets import copper_pads
-    angles = entry.get("pad_angles") or {}
+    drill offset is boxed on its copper (SR-3531); a custom pad is the box of
+    its anchor and primitives (#192)."""
+    from silkroute.parts.authoring.pcb.pad_offsets import copper_pads, pad_angle
     out = []
     for num, (px, py), (w0, h0) in copper_pads(entry):
-        ang = angles.get(str(num)) or angles.get(num) or 0.0
+        ang = pad_angle(entry, num)
         pw, ph = w0, h0
         try:
             if round(float(ang or 0.0)) % 180 == 90:
