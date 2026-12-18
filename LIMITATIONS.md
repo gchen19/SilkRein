@@ -1016,7 +1016,9 @@ is brittle, and what to revisit.
   ⚠ ~~Taking a stripline point is impossible — `simulate_coupled_lines` is
   microstrip-only~~ → **rig built (SR-609)**: `emit_coupled_stripline_pcb` /
   `openems_emit_coupled_stripline` write a buried-strip fixture (In1.Cu between
-  F.Cu/B.Cu pours), and the solver reads microstrip-vs-stripline off the
+  F.Cu/In2.Cu pours over an empty B.Cu since issue #85 — the three-copper-layer
+  board it wrote before did not load in KiCad, which takes only an even
+  copper count), and the solver reads microstrip-vs-stripline off the
   **stackup** — copper above *and* below the signal layer — switching to
   `STRIPLINE_BC` (PEC on both z faces), `AddStripLinePort`, and the stripline
   closed forms. **VALIDATED against the engine**: εeff reads 4.400–4.401 vs an
@@ -3090,7 +3092,10 @@ EVB (`design/openems_2223_chip_antenna_surrogate_2026-10-24.md`):
   (vendor % × η_user/η_EVB) says what the plane did, not what the product
   measures.
 - **The board is reduced**: outer-layer reference-pour outlines minus
-  copperpour keepouts as axis-aligned rectangles, the clearance, the chip's
+  copperpour keepouts as axis-aligned rectangles, clipped to the board
+  outline inset by the project's `min_copper_edge_clearance` (else KiCad's
+  0.5 mm) — where KiCad's filler stops a pour drawn to the edge (issue #85;
+  stored fills are not read), the clearance, the chip's
   pads, the stackup's total dielectric (inner planes not drawn), stitching
   walls only when ≥ 4 reference vias exist. Other copper, components, a
   non-rectangular outline and the real feed routing are absent;

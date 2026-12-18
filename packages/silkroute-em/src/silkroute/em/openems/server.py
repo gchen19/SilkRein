@@ -797,7 +797,8 @@ def openems_emit_coupled_stripline(
     strips centred between two ground planes.
 
     The stripline sibling of ``openems_emit_coupled_pair``. Same DP/DN traces,
-    but on ``In1.Cu`` midway between F.Cu and B.Cu pours, with ``b_mm`` the
+    but on ``In1.Cu`` midway between F.Cu and In2.Cu pours (a 4-layer board
+    KiCad loads; B.Cu is empty), with ``b_mm`` the
     **plane-to-plane** separation (each dielectric half is ``b_mm/2``). The
     ratio the coupling model takes is ``s/b``.
 
