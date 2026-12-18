@@ -496,6 +496,23 @@ def _ink_clear(occ: _Occupancy, net: str, at: _XY, rot: int, own, *,
                             kinds=frozenset({"body"})) <= _INK_TOL_MM2
 
 
+def _lands_on_glyph(ps, syms) -> bool:
+    """#319: does ``ps``, as it stands, draw its glyph over another default glyph?
+
+    ``refine_glyph_pierce``'s lateral slide is gated on kinds up to SOFT, and a
+    same-net glyph stack is COSMETIC, so with the rotation into its own pin refused
+    the slide piled two FT232H GND glyphs half a pitch onto the bank glyph between
+    them, the bank's wire through all three. Not a repair."""
+    from ...sch.bbox_touch import overlap_area
+
+    def ink(q):
+        at = q.sym_at if q.sym_at is not None else q.at
+        return _glyph_ink_rects(q.net, at, int(q.rotation or 0))[0][0]
+    mine = ink(ps)
+    return any(overlap_area(mine, ink(q)) > _INK_TOL_MM2
+               for q in syms if q is not ps and q.lib is None)
+
+
 def _add_glyph_ink(occ: _Occupancy, net: str, at: _XY, rot: int, key=None) -> None:
     for r in _glyph_ink_rects(net, at, rot)[0]:
         occ.add(r, kind=_INK_KIND, key=key)
@@ -938,7 +955,7 @@ def refine_glyph_pierce(
         pin, so a sheet without that defect never gets here. When no stub
         passes, a neighbour whose jogged stub holds this row is straightened
         first (``_restub_past_neighbour``, same gate); failing that too, the
-        caller falls back to that rotation, as before.
+        glyph keeps its pose: the rotation into its pin is refused (#319).
         """
         nonlocal base, pierce0
         want = _face_pin_rot(ps.net, ps.outward)
@@ -1010,9 +1027,9 @@ def refine_glyph_pierce(
                 # "Away from the incoming leg" is then +outward and nothing else:
                 # the rotation along −outward draws the triangle over the pin
                 # line and pin number, into the part, and the gate cannot refuse
-                # it (no scored kind prices a glyph on its own pin). Hold it back
-                # as the last resort, behind every other rotation and the
-                # outward re-stub.
+                # it (no scored kind prices a glyph on its own pin). #319: it is
+                # REFUSED — only the outward re-stub below may follow it, and the
+                # glyph keeps its pose (and its pierce) when that fails too.
                 if accepted is not None and faces_into_own_pin(ps, rot):
                     into_pin = (rot, *accepted)
                     ps.rotation = snap_rot
@@ -1030,17 +1047,16 @@ def refine_glyph_pierce(
                     break
                 ps.rotation = snap_rot
             if into_pin is not None and not spun:
-                n_cleared += 1
-                if not _restub_outward(ps):
-                    ps.rotation, base, pierce0 = into_pin
-                    if diag is not None:
-                        diag.record(
-                            component="glyph_pierce_refine", subject=ps.net,
-                            decision="re-faced", rule="pure_rotation_into_own_pin",
-                            rationale=(f"{ps.net}@{tuple(round(v,1) for v in ps.at)} "
-                                       f"→ rot{ps.rotation:.0f}, drawn back along its "
-                                       f"own pin: no other rotation and no outward "
-                                       f"stub passed the gate; pierce↓ to {pierce0}"))
+                if _restub_outward(ps):
+                    n_cleared += 1
+                elif diag is not None:
+                    diag.record(
+                        component="glyph_pierce_refine", subject=ps.net,
+                        decision="kept", rule="refused_rotation_into_own_pin",
+                        rationale=(f"{ps.net}@{tuple(round(v,1) for v in ps.at)} "
+                                   f"kept rot{ps.rotation:.0f}: rot{into_pin[0]:.0f} "
+                                   f"would draw it back along its own pin and no "
+                                   f"outward stub passed the gate (#319)"))
             if pierce0 == 0:
                 break
 
@@ -1068,7 +1084,7 @@ def refine_glyph_pierce(
                         round((by + ty * k * _GRID_MM) / _GRID_MM) * _GRID_MM)
                 ps.sym_at, ps.stub = nsym, [ps.at, (bx, by), nsym]
                 ps.flag_at, ps.flag_stub = None, []     # stale flag → coincident
-                accepted = _trial(base, pierce0)
+                accepted = None if _lands_on_glyph(ps, syms) else _trial(base, pierce0)
                 if accepted is not None:
                     base, pierce0 = accepted
                     n_cleared += 1

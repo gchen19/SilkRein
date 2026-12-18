@@ -937,15 +937,18 @@ class _GlyphPass:
                     for r in (int(orig_rot),
                               *(x for x in (0, 90, 180, 270) if x != int(orig_rot))))
 
-            # SR-2015: a candidate that leaves the glyph on its pin tip, turned
-            # back along the pin, goes LAST (stable — the order is otherwise
-            # unchanged). ``own`` is exempt from the body test below and the
-            # score gate has no kind for a glyph on its own pin, so the first
-            # such candidate used to win over a clean one further down.
-            # SR-2820: then a stub whose first leg runs back up the pin (live pin pose).
+            # SR-2015 / #319: a candidate that leaves the glyph on its pin tip, turned
+            # back along the pin, is REFUSED. ``own`` is exempt from the body test
+            # below and the score gate has no kind for a glyph on its own pin
+            # (``power_glyph_into_own_pin`` is reporter-only, SR-2059), so sorting it
+            # last still let it win when nothing else cleared the pierce: one HARD
+            # traded for another. With no legal candidate the glyph stays where it is.
+            # SR-2820: then a stub whose first leg runs back up the pin (live pin pose)
+            # goes last (stable — the order is otherwise unchanged).
             live_ow = _live_tip_outward(self.parts, self.catalog, own, self.pin_tips, ps.at)
-            cands.sort(key=lambda c: (faces_into_own_pin(ps, c[2], sym=c[0], path=c[1]),
-                                      _stub_retraces(c[1], live_ow)))
+            cands = [c for c in cands
+                     if not faces_into_own_pin(ps, c[2], sym=c[0], path=c[1])]
+            cands.sort(key=lambda c: _stub_retraces(c[1], live_ow))
             # SR-2815: a PWR_FLAG handed to THIS glyph's anchor (the reassignment above,
             # run for another symbol) has no wire of its own — it goes where this goes.
             riders = flag_riders(syms, ps)
