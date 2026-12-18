@@ -1610,28 +1610,26 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
   A `$SILKROUTE_ROUTERS` router that writes only at the end needs its own
   `deadline_headroom_s`. The default is 0, which leaves the plain 80 % rule.
-- **Trouting's plane layers are its own guess, and only a shim corrects them
-  (SR-3323).**
-  - `Board.find_planes` (pin `f8c9a95`) gives each big-pour net the LOWEST
+- **Trouting's plane layers are its own guess unless they are named
+  (SR-3323, SR-147).**
+  - Left to itself, `Board.find_planes` gives each big-pour net the LOWEST
     layer within 10 % of its biggest pour. That layer is B.Cu on 8 of the 11
     bench boards, including solar_charger.
   - So `--plane-cost 1000` priced the bottom routing layer, and 374-413
     signal segments (about 950 mm, 46 nets) went through solar_charger's
     In1/In2.
-  - `trouting_planes_shim.py` replaces that layer set with
-    `detect_plane_layers` by monkeypatching `Board.find_planes`. It exits 3
-    when the hook is missing.
-  - Upstream `main` is still `f8c9a95` (v0.4.9, read 2026-12-08) and has no
-    option that names the planes.
+  - The adapter passes `--plane-layers` with the layers `detect_plane_layers`
+    finds (Trouting 0.5.1, upstream TommyHolt/trouting#5). Until SR-147 a
+    shim monkeypatched `Board.find_planes` to the same effect. Only the
+    layers' price changes: which net taps which pour is still Trouting's
+    own reading.
   - A KiCad no-tracks rule area is no substitute. Trouting folds it into the
     distance field its via check reads on every layer, so a whole-layer one
     would also forbid every through via (read from the code, not run).
-  - A draft upstream issue asking for `--plane-layers` is in the SR-3388
-    record. Whether to post it is the user's decision.
-- **`allow_plane_layer_routing` cannot steer the external routers.** Only the
-  shim and `best`'s plane veto act on them:
-  - **Trouting:** the flag only switches the shim's pricing off. Planes are
-    priced (`--plane-cost 1000`), never forbidden.
+- **`allow_plane_layer_routing` cannot steer the external routers.** Only
+  Trouting's `--plane-layers` and `best`'s plane veto act on them:
+  - **Trouting:** the flag only names no plane layers, so none is priced.
+    Planes are priced (`--plane-cost 1000`), never forbidden.
   - **GridLess:** has no layer option at all. It put 0 segments on a plane
     layer on all 11 boards, by its own behaviour.
   - **Topola:** is handed the same SR-1824 per-class `use_layer` DSN
@@ -1643,18 +1641,21 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
   KiCad's DRC does not flag a track that splits a pour, because the pour
   refills around it. The adapter's `plane_layers` report is the only count.
-- **The plane veto, and what it leaves (SR-3323).** `selection_key` puts an arm
+- **The plane veto, and what it leaves (SR-3323, SR-147).** `selection_key` puts an arm
   with signal tracks on a plane layer into the same veto tier as an arm with
   DRC errors, unless `allow_plane_layer_routing` is set. The census row
   carries `plane_veto`. Vetoed arms still compete on the M5 key when every arm
   is vetoed.
-  - On solar_charger that is the shipped case. Trouting with the shim is
-    **0u / 0e, 242 vias, with 7 plane segments left**: 10 mm on In1, from
-    3 nets (+3V0, TPS25810_LD_DET_N, TPS61235P_INACT), each ≤ 5 mm.
+  - On solar_charger that is the shipped case. Trouting with its plane
+    layers named is **0u / 0e, 242 vias, with 7 plane segments left**: 10 mm
+    on In1, from 3 nets (+3V0, TPS25810_LD_DET_N, TPS61235P_INACT), each
+    ≤ 5 mm. 0.5.1's `--plane-layers` routes all 11 bench boards the same as
+    the SR-3323 shim did
+    (`design/router_bench/2026-12-14-147-trouting-0-5-1.md`).
   - FR (121u / 16e) and KRT (14u / 81e) are vetoed by errors, so `best`
     still hands back Trouting's board, 7 short slots in the GND plane
     included.
-  - On the corpus the shim took adp5052's 7 plane segments to 0. No other
+  - On the corpus, naming the planes took adp5052's 7 plane segments to 0. No other
     pick moved.
 - **Topola's tracks are 0.2 mm, and its runs differ (SR-3298).**
   - It routes every net at the DSN default 0.2 mm, under the 0.3-0.5 mm
