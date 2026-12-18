@@ -37,7 +37,8 @@ runs:
         markers=$(.venv/bin/python ../.github/ci_shards.py markers "$LANE")
         # Known-red ledger. A crashed helper must fail the job (SR-788).
         DESELECT=$(.venv/bin/python ../.github/ci_deselect.py)
-        xvfb-run -a .venv/bin/python -m pytest -p no:cacheprovider -m "$markers" \
+        # The tests must not see this run's scope: ci_shards.py reads it too.
+        env -u CI_ONLY_FILES xvfb-run -a .venv/bin/python -m pytest -p no:cacheprovider -m "$markers" \
           -n "$WORKERS" --dist="$DIST" -v --durations=25 \
           --junitxml="$RUNNER_TEMP/junit.xml" $DESELECT "@$ids" || rc=$?
         # 5 = the known-red ledger deselected all of a scoped job's tests.
