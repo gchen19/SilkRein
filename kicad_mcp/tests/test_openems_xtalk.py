@@ -38,6 +38,7 @@ from kicad_mcp.openems.xtalk import (
     run_calibration_point,
     width_aware_model_errors,
 )
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 #: SR-1177 — the shared bindings gate. This was a module-local
@@ -961,6 +962,7 @@ def test_calibration_point_fdtd_baseline(tmp_path):
                                 width_mm=0.2, gap_mm=0.2, h_mm=0.2)
     r = run_calibration_point(pcb, sim_dir=str(tmp_path / "sim"))
     assert r["ok"], f"calibration point failed: {r.get('error')}"
+    assert_run_healthy(r)                       # #257: grade the run first
 
     assert r["validation"]["reciprocal_lt_1dB"]
     assert r["validation"]["passive"]
@@ -1011,6 +1013,7 @@ def test_stripline_rig_known_answer_control(tmp_path):
                                      width_mm=0.2, gap_mm=0.2, b_mm=0.4)
     r = simulate_coupled_lines(pcb, sim_dir=str(tmp_path / "sim"))
     assert r["ok"], f"stripline run failed: {r.get('error')}"
+    assert_run_healthy(r)                       # #257: grade the run first
     assert r["geometry"]["kind"] == "stripline"
     assert r["geometry"]["ref_sep_mm"] == pytest.approx(0.4, abs=1e-3)
 

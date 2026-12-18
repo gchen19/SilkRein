@@ -817,19 +817,78 @@ def _netclass_width(board, net) -> int:
     """Default track width for ``net`` from its netclass (nanometers)."""
     nc = board.get_netclass_for_nets(net)
     entry = nc.get(net.name) if isinstance(nc, dict) else None
-    if entry is None:
-        return 200_000  # 0.2 mm fallback
-    return int(getattr(entry, "track_width", 200_000))
+    # kipy's NetClass.track_width is ``None`` when the class does not set it.
+    width = getattr(entry, "track_width", None) if entry is not None else None
+    return int(width) if width else 200_000  # 0.2 mm fallback
 
 
-def _netclass_via(board, net) -> tuple[int, int]:
-    """Default (via_diameter, via_drill) for ``net`` from its netclass."""
-    nc = board.get_netclass_for_nets(net)
+# Fallback via size when the netclass lookup gives nothing (issue #247: it is
+# reported as ``size_source: "default"``, never as a netclass value).
+_DEFAULT_VIA_DIAMETER_NM = 450_000
+_DEFAULT_VIA_DRILL_NM = 300_000
+
+
+def _netclass_via(board, net) -> tuple[int | None, int | None]:
+    """(via_diameter, via_drill) in nm from ``net``'s netclass.
+
+    Either value is ``None`` when the lookup fails or the class does not set
+    it — the caller decides the fallback and reports it (#247).
+    """
+    from kipy import errors
+    try:
+        nc = board.get_netclass_for_nets(net)
+    except (errors.ApiError, errors.ConnectionError):
+        return None, None
     entry = nc.get(net.name) if isinstance(nc, dict) else None
     if entry is None:
-        return 450_000, 300_000
-    return (int(getattr(entry, "via_diameter", 450_000)),
-            int(getattr(entry, "via_drill", 300_000)))
+        return None, None
+    dia = getattr(entry, "via_diameter", None)
+    drill = getattr(entry, "via_drill", None)
+    return (int(dia) if dia else None), (int(drill) if drill else None)
+
+
+def _resolve_via_size(board, net, diameter_mm, drill_mm):
+    """Pick the via size ``add_via`` will commit, and say where each number
+    came from: ``explicit`` (caller), ``netclass`` or ``default`` (#247).
+
+    Returns ``(diameter_nm, drill_nm, sources, error)``; ``error`` is a
+    reason string when an explicit size is unusable.
+    """
+    nc_dia, nc_drill = (None, None)
+    if diameter_mm is None or drill_mm is None:
+        nc_dia, nc_drill = _netclass_via(board, net)
+    sources = {}
+    picked = []
+    for key, given, from_nc, fallback in (
+        ("diameter", diameter_mm, nc_dia, _DEFAULT_VIA_DIAMETER_NM),
+        ("drill", drill_mm, nc_drill, _DEFAULT_VIA_DRILL_NM),
+    ):
+        if given is not None:
+            picked.append(round(float(given) * 1e6))
+            sources[key] = "explicit"
+        elif from_nc is not None:
+            picked.append(from_nc)
+            sources[key] = "netclass"
+        else:
+            picked.append(fallback)
+            sources[key] = "default"
+    dia, drill = picked
+    if dia <= 0 or drill <= 0:
+        return dia, drill, sources, "via diameter and drill must be positive"
+    if drill >= dia:
+        return dia, drill, sources, (
+            f"via drill {drill / 1e6:.3f} mm must be smaller than its "
+            f"diameter {dia / 1e6:.3f} mm")
+    return dia, drill, sources, None
+
+
+def _overall_size_source(sources: dict) -> str:
+    """One word for ``size_source``: ``default`` if any number fell back,
+    else ``netclass`` if any came from the netclass, else ``explicit``."""
+    for word in ("default", "netclass"):
+        if word in sources.values():
+            return word
+    return "explicit"
 
 
 def add_track(
@@ -1005,14 +1064,59 @@ def reroute_net(net: str, strategy: str = "straight_line", run_drc: bool = True,
 
 
 def _seed_padstack_proto(board, net):
-    """Return a padstack protobuf to copy from — prefer a via on the same net,
-    else any via on the board. Returns None if the board has no vias to seed from.
+    """Return a padstack protobuf to copy the STRUCTURE from — prefer a via on
+    the same net, else any via on the board; ``None`` if the board has none.
+    Its size is always overwritten (#247).
     """
     same_net = [v for v in board.get_vias() if v.net.name == net.name]
     pool = same_net or list(board.get_vias())
     if not pool:
         return None
     return pool[0].padstack.proto
+
+
+def _new_via_padstack(v, seed_proto, from_id, to_id, dia_nm, drill_nm) -> str:
+    """Give ``v`` its padstack and the size ``add_via`` promises (#247).
+
+    A via on the board seeds the padstack structure when there is one; the
+    diameter and drill are then OVERWRITTEN — the seed's own size used to
+    reach the board silently. With no via to copy, kipy's default ``Via()``
+    padstack (normal, F.Cu template) is completed with a circular pad and
+    drill. Returns ``"seed"`` or ``"fresh"``.
+    """
+    from kipy.proto.board import board_types_pb2 as bt
+
+    source = "fresh"
+    if seed_proto is not None:
+        v.padstack.proto.CopyFrom(seed_proto)
+        source = "seed"
+    v.padstack.drill.start_layer = from_id
+    v.padstack.drill.end_layer = to_id
+    v.diameter = dia_nm  # forces PST_NORMAL: one size on every copper layer
+    v.drill_diameter = drill_nm
+    pad = v.padstack.copper_layers[0]
+    if pad.shape == bt.PSS_UNKNOWN:
+        pad.shape = bt.PSS_CIRCLE
+    if v.padstack.drill.shape == bt.DS_UNKNOWN:
+        v.padstack.drill.shape = bt.DS_CIRCLE
+    return source
+
+
+def _read_back_via(board, summary: dict, batched: bool) -> tuple[dict, str]:
+    """The created via as the board holds it after the commit (#247).
+
+    Unbatched, the via is looked up on the board by id; batched, the commit
+    is not pushed yet, so the ``create_items`` reply is the only handle.
+    """
+    from kipy import errors
+    if not batched:
+        try:
+            on_board = _find_via_by_id(board, summary["id"])
+        except (errors.ApiError, errors.ConnectionError):
+            on_board = None
+        if on_board is not None:
+            return _via_summary(on_board), "board"
+    return summary, "create_items"
 
 
 def add_via(
@@ -1023,15 +1127,21 @@ def add_via(
     y_mm: float,
     run_drc: bool = True,
     batched: bool = False,
+    diameter_mm: float | None = None,
+    drill_mm: float | None = None,
 ) -> dict:
     """Create a through-or-blind via at (x_mm, y_mm) on ``net``.
 
-    Diameter and drill default to the net's netclass via settings. ``layer_from``
-    / ``layer_to`` define the copper layer span (e.g. ``"F.Cu"`` → ``"B.Cu"`` is
-    a through via on a 2-layer board).
+    Diameter and drill are ``diameter_mm`` / ``drill_mm`` when given, else the
+    net's netclass via size, else 0.45 / 0.30 mm; ``size_source`` (and the
+    per-number ``size_sources``) say which (#247). ``layer_from`` /
+    ``layer_to`` define the copper layer span (e.g. ``"F.Cu"`` → ``"B.Cu"``
+    is a through via on a 2-layer board).
 
-    Requires at least one existing via on the board to seed the padstack proto.
-    This is a known limitation — see LIMITATIONS.md.
+    The reported ``diameter_nm`` / ``drill_nm`` are read back from the
+    created via, not echoed from the request; ``requested_*`` carry what was
+    asked for and ``size_matches_request`` compares the two. An existing via
+    seeds the padstack structure when there is one (``padstack_source``).
     """
     board, err = _get_board_for_mutation(batched)
     if err:
@@ -1048,19 +1158,16 @@ def add_via(
     except ValueError as e:
         return {"ok": False, "reason": str(e)}
 
-    seed_proto = _seed_padstack_proto(board, n)
-    if seed_proto is None:
-        return {"ok": False,
-                "reason": "no existing via to seed padstack proto — construct manually or add one first"}
-
-    via_dia, via_drill = _netclass_via(board, n)
+    via_dia, via_drill, sources, size_err = _resolve_via_size(
+        board, n, diameter_mm, drill_mm)
+    if size_err:
+        return {"ok": False, "reason": size_err}
 
     v = Via()
     v.position = Vector2.from_xy_mm(x_mm, y_mm)
     v.net = n
-    v.padstack.proto.CopyFrom(seed_proto)
-    v.padstack.drill.start_layer = from_id
-    v.padstack.drill.end_layer = to_id
+    padstack_source = _new_via_padstack(
+        v, _seed_padstack_proto(board, n), from_id, to_id, via_dia, via_drill)
     v.type = ViaType.VT_THROUGH if (from_id, to_id) == (_resolve_layer("F.Cu"),
                                                          _resolve_layer("B.Cu")) \
         else ViaType.VT_BLIND_BURIED
@@ -1078,11 +1185,28 @@ def add_via(
     )
     if not result["ok"]:
         return result
+    read_from = "create_items"
+    if created_summaries:
+        created_summaries[0], read_from = _read_back_via(
+            board, created_summaries[0], batched)
+    got = created_summaries[0] if created_summaries else {}
     result["net"] = net
     result["layer_from"] = _layer_name(from_id)
     result["layer_to"] = _layer_name(to_id)
-    result["diameter_nm"] = via_dia
-    result["drill_nm"] = via_drill
+    result["diameter_nm"] = got.get("diameter_nm")
+    result["drill_nm"] = got.get("drill_diameter_nm")
+    result["size_read_from"] = read_from
+    result["requested_diameter_nm"] = via_dia
+    result["requested_drill_nm"] = via_drill
+    result["size_source"] = _overall_size_source(sources)
+    result["size_sources"] = sources
+    result["padstack_source"] = padstack_source
+    result["size_matches_request"] = (
+        result["diameter_nm"] == via_dia and result["drill_nm"] == via_drill)
+    if not result["size_matches_request"]:
+        result.setdefault("warnings", []).append(
+            f"created via is {result['diameter_nm']}/{result['drill_nm']} nm, "
+            f"requested {via_dia}/{via_drill} nm")
     result["created_count"] = len(created_summaries)
     result["created"] = created_summaries
     return result

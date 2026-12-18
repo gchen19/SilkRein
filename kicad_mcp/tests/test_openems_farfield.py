@@ -34,6 +34,7 @@ from kicad_mcp.openems.farfield import (
     simulate_dipole_farfield,
     simulate_patch_farfield,
 )
+from tests._fdtd_gate_health import assert_run_healthy
 
 # --- wavelength + air margin ------------------------------------------------
 
@@ -246,6 +247,7 @@ def test_dipole_control_reproduces_2p15_dbi():
     fails, every antenna number this package could ever quote is void."""
     r = simulate_dipole_farfield(f0_hz=1e9, lambda_frac=40)
     assert r["ok"], r.get("error")
+    assert_run_healthy(r)                       # #257: grade the run first
     assert r["engine_health"]["verdict"] == "decayed", r["engine_health"]
 
     for c in r["control"]["checks"]:
@@ -276,6 +278,7 @@ def test_patch_control_reproduces_a_textbook_patch():
     wrong about a patch, and both bugs SR-583 found were exactly that shape."""
     r = simulate_patch_farfield()
     assert r["ok"], r.get("error")
+    assert_run_healthy(r)                       # #257: grade the run first
     assert r["engine_health"]["verdict"] == "decayed", r["engine_health"]
 
     for c in r["control"]["checks"]:

@@ -795,10 +795,11 @@ def antenna_gate(
     if lumped:
         verdict = lumped["verdict"]
     health = sim.get("engine_health") or {}
-    if health.get("healthy") is False:
-        reasons.append(
-            f"engine health '{health.get('verdict')}' — the run did not "
-            f"converge and its S-parameters are not trusted")
+    # #257: the whole run-health rule, not only `healthy is False` — a tail
+    # risen 18 dB+ or a verdict that measured nothing passed here before.
+    from .run_health import engine_misses
+    reasons += [f"engine health '{health.get('verdict')}' — {m}"
+                for m in engine_misses(health, refuse_no_evidence=True)]
     dropped_reasons, dropped_notes = _dropped_copper(
         health, pcb_path, antenna_ref, matched=bool(lumped))
     reasons += dropped_reasons

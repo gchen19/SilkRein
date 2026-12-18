@@ -31,8 +31,11 @@ import pytest
 from kicad_mcp.analysis.ac_pdn import analyze_ac_pdn, plane_capacitance
 from kicad_mcp.analysis.impedance import parse_stackup
 from kicad_mcp.openems.cavity import (
-    cavity_z_peaks, compare_modes, lumped_vs_fdtd_ceiling,
+    cavity_z_peaks,
+    compare_modes,
+    lumped_vs_fdtd_ceiling,
 )
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -276,6 +279,8 @@ def test_fdtd_reproduces_cavity_modes(expected):
                            search_lo_hz=1.0e9, search_hi_hz=3.1e9,
                            z_air_above_mm=2.0, z_air_below_mm=0.5)
     assert run["ok"], run.get("error")
+    # #257: grade the run first — as a resonator (it is meant to ring).
+    assert_run_healthy(run["result"], resonator=True)
     verdict = compare_modes(run["peak_freqs_hz"], modes,
                             within_pct=within, n_check=n_check)
     assert verdict["all_pass"], verdict

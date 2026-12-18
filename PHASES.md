@@ -56,7 +56,8 @@ re-snapshot → `{drc_before, drc_after, drc_delta}`): footprint pose
 (rotate/flip/set-layer), tracks (`add_track`/`delete_track`), vias
 (`add_via`/`delete_via`), `reroute_net` (placeholder strategies for DRC-delta
 observation, not a real router). **Constraints** (LIMITATIONS.md): `add_via`
-needs a seed via for the padstack proto; `reroute_net("straight_line")` is
+seeds its padstack from an existing via when there is one (with none, the
+default kipy padstack is used, not yet exercised live — #247); `reroute_net("straight_line")` is
 obstacle-unaware by design.
 
 ## Phase 2 — Batch commit transactions · DONE

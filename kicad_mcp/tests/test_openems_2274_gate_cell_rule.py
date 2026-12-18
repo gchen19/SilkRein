@@ -140,7 +140,7 @@ def _sweep(f0):
     z = np.array([_series(f0, 50.0)(x) for x in f])
     return {"ok": True,
             "z_in_freq_ohm": {"freq_hz": list(f), "re": list(z.real), "im": list(z.imag)},
-            "engine_health": {"verdict": "decayed", "healthy": True},
+            "engine_health": {"parsed": True, "verdict": "decayed", "healthy": True},
             "timestep_budget": None, "mesh": {"estimated_cells": 3_000_000},
             "warnings": [], "sim_path": "/x"}
 

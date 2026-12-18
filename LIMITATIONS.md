@@ -165,17 +165,68 @@ is brittle, and what to revisit.
   absent from the field solution. It grades **bulk decoupling** (plane C among
   VRM + caps), for which the sub-f10 band is the right regime. (2) FDTD is **not**
   wired into `analyze_ac_pdn` and no cavity modes were added to the lumped model
-  — this is an honesty band, not a model change. The slotted return-path field
+  — this is an honesty band, not a model change. **Since #240 the band is
+  enforced:** a rail with a pour over a resolved plane-pair dielectric returns
+  `plane_cavity_f10_hz` / `plane_cavity_f01_hz` (and `plane_cavity`: extent,
+  εr, gap), every sweep point above f10 carries `out_of_model: true` (a list
+  aligned with `freq_hz`; `model_ceiling_hz` is the edge) and is left out of
+  `peak`, `within_target`, `margin` and `anti_resonances` (those above go to
+  `anti_resonances_out_of_model`), with a warning. A 100 × 80 mm FR-4 pair has
+  f10 = 0.707 GHz, so the top of the default 1 GHz sweep is no longer graded; a
+  30 × 20 mm pair (2.36 GHz) is unchanged. Blind spots: the extent is the
+  **bounding box of the rail's pour outlines** (`approximate: true` for an
+  L-shape, several pours, or a pour with cut-outs) — never smaller than the
+  copper, so f10 errs low and the band errs toward grading less; εr is the
+  thinnest inter-copper dielectric's, the same gap the plane-C branch uses; the
+  return plane's own extent is not read (a GND plane smaller than the rail pour
+  bounds the cavity more tightly than reported). A sweep that starts above f10
+  has no verdict (`within_target: null`), not a pass. The slotted return-path field
   validation is now DONE (`make_return_path.py`,
   `design/openems_return_path_2026-07-13.md`); the via-fence cavity validation
   (`make_via_fence.py`) is now DONE too
   (`design/openems_via_fence_2026-07-13.md`).
+- **`analyze_ac_pdn` plane spreading inductance to the load (#242) — closed
+  form, infinite plane, below f10.** With `load_ref` (or `load_at_mm`) every
+  cap's branch gains `L = (μ0·d/2π)·ln(s²/(r_cap·r_load))`: the via-to-via
+  inductance through the plane pair, with `d` the plane-pair gap and `s` the
+  distance from the cap's rail pad to the **nearest** load rail pad. Each cap
+  reports `load_sep_mm` and `spreading_l_h` (already inside `esl_h`). Moving a
+  cap from 2 mm to 40 mm over a 0.1 mm gap adds `(μ0·d/π)·ln 20` = 120 pH.
+  **openEMS cross-check** (`test_openems_plane_spreading_242.py`, the SR-91
+  bare 50 × 30 mm / 0.2 mm pair, two 1 mm strip ports with r_eq = w/4, a
+  closed PEC box, read at 100 MHz): FDTD 158 / 211 / 274 / 351 / 416 pH
+  against 166 / 222 / 277 / 333 / 365 pH at s = 2 / 4 / 8 / 16 / 24 mm. That
+  is **within ±6 % for 2–16 mm**, and the closed form reads **14 % low at
+  24 mm**, where the ports are 13 mm from the open edges. The mesh moves it
+  by about 5 %: at 0.25 mm, s = 8 mm reads 288 pH, +3.8 % against the closed
+  form, where 0.5 mm read −1.2 %. The honest band is **±10 % for 2–16 mm**. The term is
+  flat in frequency to 300 MHz (≤ 2 %), and the even mode returns the plane C
+  within 5 %. The issue's `(μ0·d/2π)·ln(s/r)` is one via's share of the loop
+  and misses by 45–55 %. Blind spots: (1) **no edge term**: near an open
+  board edge the real inductance is higher than the closed form, so a cap or
+  load close to the edge is graded optimistic; (2) a pad stands in for its
+  via. The board's actual vias, their count and their radius are not read:
+  radius 0.15 mm, or `cap_geometry[ref]["via_radius_mm"]`; (3) every cap still
+  sits in parallel at the load node. There is no mutual inductance between
+  caps and no distributed plane model; (4) a rail with no plane pair gets no
+  term, only a warning, because trace inductance to the load is not modelled;
+  (5) the term is added on top of a `cap_models` `esl` override. The override
+  is the part, and the spreading is the board. MUR boundaries diverged after
+  the pulse on this two-port (energy to `inf` by ~70 k steps, whatever the
+  port impedance), which is why `simulate_ports(boundary="PEC")` exists.
 - **~~`build_pcb` emits no via stitching.~~ DONE (Phase 16 B′.3).**
   `build_pcb(generate_stitching=True)` pours GND on every (non-power) copper
   layer and drops a GND through-via grid at `stitch_pitch_mm` (5), clipped to the
   inset outline and skipping part courtyards (no via lands on a pad). Validated
   by the PDN mesh: plane-to-plane resistance drops monotonically with stitch
-  density (0 stitches ⇒ the layers are *isolated*, no bridge). Like pours, the
+  density (0 stitches ⇒ the layers are *isolated*, no bridge). It stitches GND
+  only, and only where a via joins two GND pours (SR-1796): a 2-layer VCC/GND
+  plane pair (`pour_specs`) has one GND pour, so it gets **no vias**, by design
+  (`result["stitching"]["reason"]` says why). The default `"grid"` style has no
+  edge row; `stitch_style="targeted"` adds a perimeter row at `stitch_pitch_mm`.
+  **Neither is a power-cavity fix:** a perimeter GND fence through a VCC plane
+  deletes no VCC/GND cavity mode (#244: f10 −2.7 %). The lever for those modes
+  is edge decoupling or an RC edge termination. Like pours, the
   vias need a refill to materialise in fab (they're real `(via)` items, so they
   DO reach gerbers without refill, unlike zones — only the *pours* need the
   refill). The **plane-to-plane** stitch flavour ships at build time; the
@@ -225,10 +276,26 @@ is brittle, and what to revisit.
   2.67 GHz = **1.87× f10** (−4 % vs ideal-PEC f11: a finite-pitch wall is
   slightly inductive/leaky). Validated against the unfenced plane pair as a
   same-site A/B control (which re-passes the closed form ≤4.5 %). Caveats:
-  *grounded* cavity (both plates GND) — the live-rail PDN fence (GND ring +
-  antipads through a VCC plane) is a further fixture; magnitudes are
+  *grounded* cavity (both plates GND); magnitudes are
   geometry-specific (demonstration, not a calibrated model); solver-tier gate
   `tests/test_openems_via_fence.py` (`-m openems`, quiet box, ~2 min).
+  **The live-rail case does not inherit that result** (issue #244,
+  `design/openems_live_rail_fence_2026-12-16.md`, `make_live_rail_fence.py`):
+  the same ring passing *through* a VCC plane on its 0.9 mm board-rule
+  anti-pads (2-layer VCC/GND, and the GND/GND/VCC/GND stack
+  `generate_stitching` pours on four layers) **deletes no mode**. f10 stays
+  the fundamental at 0.973× its unfenced control (1.395 vs 1.434 GHz), and
+  f01/f11 move 1.6-2.2 % down. A ring that never touches VCC cannot short
+  the VCC edge, so the power cavity keeps its open-edge ladder. **A perimeter
+  GND fence is not a power-cavity fix** — edge decoupling or an RC edge
+  termination is; `build_pcb` emits no perimeter ring, and should not add one
+  for this reason. Not measured: the fence's other job, containing GND-to-GND
+  parallel-plate fields and edge radiation in a multilayer stack. Gate:
+  `tests/test_openems_live_rail_fence.py` (`-m openems`, two legs). The
+  grounded result re-measured at 180 k timesteps (SR-91's 120 k covers only
+  2.3× the excitation, which the health check now calls `under_integrated`)
+  holds at 2.690 GHz = 1.88× f10. That run also shows a weak 1.96 GHz
+  artefact peak, which would trip SR-91's `min(peaks) > 1.05·f01` gate.
   ~~**Thermal** (via array under an exposed pad — needs the package thermal-pad
   geometry + θ budget) remains deferred, pending its own oracle/inputs.~~ →
   **ORACLE BUILT** 2026-07-26 (issue SR-592,
@@ -1671,14 +1738,14 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 
 - **Footprint setters.** `FootprintInstance.orientation = Angle.from_degrees(...)` and `.layer = BoardLayer.BL_B_Cu` both commit cleanly through `board.update_items() + push_commit()`. No `refill_zones()` needed for layer changes on pad-only footprints (the passive caps we tested).
 - **Track construction.** `Track()` default-constructs; assign `.start`, `.end` (both `Vector2`), `.layer` (BoardLayer int), `.width` (nanometers), `.net` (a `Net` obtained via `board.get_nets()`), then pass to `board.create_items(...)`. Returns the wrapper list with server-assigned KIIDs.
-- **Via construction.** `Via()` default-constructs but leaves `padstack.proto` zero-valued. Workaround: copy from an existing via — `v.padstack.proto.CopyFrom(sample_via.padstack.proto)` — then mutate `padstack.drill.start_layer` / `end_layer` and set `.type` to `VT_THROUGH` or `VT_BLIND_BURIED`. Copies diameter + drill size from the seed but those are overridable.
+- **Via construction.** `Via()` default-constructs but leaves `padstack.proto` zero-valued. Workaround: copy from an existing via — `v.padstack.proto.CopyFrom(sample_via.padstack.proto)` — then mutate `padstack.drill.start_layer` / `end_layer` and set `.type` to `VT_THROUGH` or `VT_BLIND_BURIED`. Copies diameter + drill size from the seed, so they MUST be overwritten — until #247 they were not, and the new via silently carried the seed's size while the result reported the netclass size. kipy 0.9.3's `Via()` now builds a normal padstack (F.Cu template, F.Cu→B.Cu drill) with zero size and `PSS_UNKNOWN` shape.
 - **Net lookup.** `board.get_nets()` returns a `Sequence[Net]`; no name-indexed lookup, we iterate.
 - **Netclass defaults.** `board.get_netclass_for_nets(net)` returns `{net_name: NetClass(...)}` with `track_width`, `via_diameter`, `via_drill` as nanometer ints. Good source for reasonable defaults.
 - **ID round-trip.** `Track().id.value` and `Via().id.value` are the UUID strings we expose across the API surface. `board.remove_items(item)` takes the wrapper object directly; `remove_items_by_id` takes the KIID proto. Either works.
 
 ### Known Phase 1 limitations
 
-- **`add_via` seed dependency.** We copy `padstack.proto` from an existing via on the board (preferring one on the same net). On a truly empty board with no vias, the function returns an error rather than attempting to construct the nested `PadStack` proto from scratch. Sufficient for solar_charger (266 vias); a future iteration should build the proto explicitly, probably by round-tripping through `kipy.wrapper`.
+- **`add_via` seed dependency (reduced, #247).** The padstack STRUCTURE is still copied from an existing via when the board has one (a via on the same net preferred), but the diameter and drill are always overwritten with the explicit `diameter_mm`/`drill_mm`, else the netclass via size, else 0.45/0.30 mm (`size_source: "explicit" | "netclass" | "default"`, per number in `size_sources`). The reported `diameter_nm`/`drill_nm` are read back from the created via (from the board by id when unbatched, `size_read_from: "board"`; from the `create_items` reply when batched), and `size_matches_request` + a warning flag any difference from the request. With no via on the board, kipy's default padstack is completed with a circular pad and drill (`padstack_source: "fresh"`) — covered by mocked-kipy unit tests only (`kicad_mcp/tests/test_ipc_add_via_size_247.py`), not yet against a live KiCad. The seed's other padstack properties (fill/cap flags, tenting, `layers`, zone settings) are still inherited from whichever via seeds it.
 - **`reroute_net("straight_line")` is a demonstration placeholder.** It chains pads in whatever order `get_items_by_net` returns them, ignoring obstacles and layer topology. Intended as "let the agent see what DRC says" not as a routing algorithm. Real routing still goes through Freerouting (Phase 6a).
 - **`rotate_footprint` is relative** (matches the `rotate by 90°, then rotate back` verb). For absolute-set semantics the caller reads `list_footprints` first and computes the delta. `move_footprint`, by contrast, takes absolute coordinates. The asymmetry is intentional but worth remembering.
 - **One DRC run per mutation.** Every mutation spawns `kicad-cli pcb drc` before and after. At ~1s/run, a ten-cap placement sweep burns ~20s of DRC time unbatched. Phase 2 collapsed it: `ipc_begin_batch` + `batched=True` on each mutation defers DRC to one before/after pair at `ipc_end_batch`.
@@ -4492,8 +4559,26 @@ flow depends on them, neither is a gate.
   declare Df 0.02, still solves lossless; (5) the bandpass gate keeps MUR:
   its three solves here (pour in, outline out, the flush fixture) all
   ended `ringing` within 0.17 dB, at -9..-10 dB of energy, but nothing was
-  done to make that rig robust to a moved box; (6) the other solver gates
-  that check only passivity were not audited.
+  done to make that rig robust to a moved box; (6) since #257 every solver
+  gate does the same, and the rule is product code
+  (`silkroute.em.openems.run_health.run_misses`; the test helper calls it):
+  passivity of whatever S-parameters the result keeps (`s_db`, `s11_db` /
+  `s21_db`, the coupled-line four-port, a sweep maximum, `s11_lin`), a NaN
+  sample read as divergence, and the engine trace. The product gates apply it
+  too: `antenna_gate` and the chip-antenna solve stage refused only
+  `healthy is False` before (a matched antenna on a run whose energy rose
+  30 dB passed); the dipole, patch and `simulate_ifa` controls lead
+  `control.checks` with `run_health`; `simulate_microstrip`'s `within_5pct`
+  needs a run with no `agreement.run_health` reasons; `run_calibration_point`
+  carries `engine_health`. `tests/test_openems_gate_health_257.py` lists every
+  `openems`-marked test and fails on one that reaches no health check
+  (8 exempt: setup-only, a log-mechanism run, the SR-3160 probe rig with its
+  own decay check). The three cavity gates (`run_cavity_point`) are graded as
+  resonators: no passivity ceiling and no `ended_at_peak` refusal, since a
+  closed plane pair is meant to ring; their tails were never recorded, so a
+  plane-pair tail over 18 dB would now fail them. `health_verdict` (what
+  `rf_net_sparams` reports as `health.trusted`) still reads `undersampled` /
+  `coverage_unknown` as flags, not refusals.
 - **In an openEMS rig, two primitives that share an edge can disagree about it
   in the last bit, and one of them then loses a row of PEC edges (SR-3335).** A
   track's corner is `y0 + w / 2` in floating point; a polygon's vertex is the

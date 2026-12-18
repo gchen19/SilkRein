@@ -179,7 +179,11 @@ def manages_sim_workdir(prefix: str) -> Callable:
         @functools.wraps(fn)
         def wrapper(*args, sim_dir=None, keep_sim_dir: bool = False, **kwargs):
             if sim_dir is not None:
-                # Caller's directory. Hands off, whatever happens.
+                # Caller's directory. Hands off, whatever happens. Made
+                # absolute (#290) so a relative ``sim_dir`` names the same
+                # directory after ``FDTD.Run`` chdirs into it, and so the
+                # result's ``sim_path`` does not depend on the caller's CWD.
+                sim_dir = os.path.abspath(os.fspath(sim_dir))
                 result = _run_entry_point(fn, args, kwargs, sim_dir)
                 if isinstance(result, dict):
                     result.setdefault("sim_dir_kept", True)

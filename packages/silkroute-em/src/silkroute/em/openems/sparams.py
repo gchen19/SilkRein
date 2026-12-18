@@ -23,23 +23,13 @@ from typing import Optional
 from .region import plan_region_mesh, region_of_net
 from .run import simulate_net
 
-# Passivity ceiling in dB — the calibrated rig-failure threshold used by both
-# solver gates (solar SR-288, stub notch SR-95): real MUR divergence overshoots
-# by tens of dB, so a small allowance over 0 dB stays discriminating while
-# tolerating numerical ripple on a matched line.
-PASSIVITY_MAX_DB = 0.5
+# The passivity ceiling and the rising-tail ceiling live with the rest of the
+# run-health rule in :mod:`.run_health` (#257); re-exported here, where every
+# caller before #257 imported them from.
+from .run_health import PASSIVITY_MAX_DB, RISING_TAIL_MAX_DB, engine_misses
 
-# Rising-tail ceiling in dB — measured 2026-07-18 on the microstrip coupon
-# (controlled matrix, scratchpad/diag_coupon_matrix.py): a slow MUR
-# instability on a MUR-marginal cropped board can pollute the whole spectrum
-# while passivity still squeaks under +0.5 dB (S21 phase −12° vs −87° known
-# answer at tail slope +55 dB; already −118° at +21.3 dB). The benign side:
-# the validated crop cavity rises +14.25 dB with 1 %-accurate poles, the
-# correct coupon window +1.5 dB, solar −8.4 dB. 18 dB is the midpoint of the
-# measured benign/broken gap (14.25 / 21.3) — a deliberately thin, honest
-# 2-point calibration; SR-301's pre-solve gate lane is where a stronger
-# discriminator lands.
-RISING_TAIL_MAX_DB = 18.0
+__all__ = ["PASSIVITY_MAX_DB", "RISING_TAIL_MAX_DB", "health_verdict",
+           "rf_net_sparams"]
 
 
 def health_verdict(result: dict, *,
@@ -79,30 +69,7 @@ def health_verdict(result: dict, *,
             f"non-passive S-parameters (max {max_s_db:+.1f} dB > "
             f"{passivity_max_db} dB) — rig failure, not physics")
 
-    if not engine.get("parsed"):
-        reasons.append("engine log missing or unparsed — no energy-decay "
-                       "evidence to trust the run on")
-    elif engine.get("healthy") is False:
-        reasons.append(
-            f"engine verdict {engine.get('verdict')!r} — discard: the "
-            "excitation was still injecting when the run ended; the "
-            "S-parameters are source tail")
-    elif engine.get("ended_at_peak") is True:
-        # SR-3499: the solver refuses these before any S-parameter is read
-        # (``refused: "energy_never_decayed"``); a result graded here anyway
-        # (a recorded one, a hand-built one) gets the same answer.
-        reasons.append(
-            f"engine energy ended at its peak ({engine.get('final_energy_db')} "
-            "dB after the excitation) — the run never decayed; discard")
-    elif (engine.get("verdict") == "rising"
-          and (engine.get("tail_slope_db") or 0.0) >= RISING_TAIL_MAX_DB):
-        reasons.append(
-            f"engine energy rising {engine.get('tail_slope_db')} dB over the "
-            f"tail (≥ {RISING_TAIL_MAX_DB} dB measured-broken threshold) — "
-            "a slow MUR instability is dominating the late-time field; the "
-            "spectrum is polluted even though passivity may hold. Shorten "
-            "nr_timesteps to the class-validated integration window or fix "
-            "the boundary condition")
+    reasons += engine_misses(engine)
 
     return {
         "trusted": not reasons,
