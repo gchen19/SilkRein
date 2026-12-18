@@ -1,8 +1,9 @@
 """The FastMCP instance and the cross-cutting tool plumbing (SR-604).
 
-Split out of ``server.py`` so the 139 tool bodies can live in per-domain
-modules under ``kicad_mcp/tools/`` without any of them importing ``server``
-(which would be circular).
+Split out of ``server.py`` so the tool bodies (139 at the split; 201 today, plus
+the 18 openEMS tools ``silkroute.em.openems.server.register`` adds) can live in
+per-domain modules under ``silkroute/server/tools/`` without any of them
+importing ``server`` (which would be circular).
 
 Import ordering is load-bearing: ``_install_structured_errors(mcp)`` runs at
 the bottom of the moved block, so ``mcp.tool`` is ALREADY wrapped by the time
