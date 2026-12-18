@@ -827,8 +827,8 @@ def build_project(
     report of which Layer-2 motif recognizers engaged vs. which refs fell back to
     the generic Layer-1 router: ``{"engaged": [{"template", "anchor_ref",
     "owns_refs", "owns_nets"}, ...], "fell_back_to_generic": [refs...],
-    "recognizers_tried": N, "recognizers_fired": N}``. Purely informational — it
-    never changes placement or routing.
+    "recognizers_tried": N, "recognizers_fired": N, "audit"}``
+    (``audit`` flags wrong motif claims). Informational only.
 
     **Board configuration (optional).** Add a ``"board"`` key to the
     spec to control the PCB's copper-layer count, stackup, outline, mounting

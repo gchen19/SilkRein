@@ -29,7 +29,8 @@ from kicad_mcp.authoring.sch_writer import build_sch
 
 _FX = Path(__file__).resolve().parent / "datasets" / "hand_authored_references"
 
-_L2_KEYS = {"engaged", "fell_back_to_generic", "recognizers_tried", "recognizers_fired"}
+_L2_KEYS = {"engaged", "fell_back_to_generic", "recognizers_tried", "recognizers_fired",
+            "audit"}
 _ENTRY_KEYS = {"template", "anchor_ref", "owns_refs", "owns_nets"}
 
 
@@ -73,6 +74,10 @@ def _assert_layer2_shape(layer2: dict, all_refs: set[str]) -> None:
     assert set(fell_back) == all_refs - owned
     tried, fired = layer2["recognizers_tried"], layer2["recognizers_fired"]
     assert 0 <= fired <= tried
+    # the report-only motif audit (sch_gd/motif_audit.py) ran and did not crash
+    audit = layer2["audit"]
+    assert "error" not in audit, audit.get("error")
+    assert isinstance(audit["ok"], bool) and isinstance(audit["findings"], list)
 
 
 # --- glue level (RunResult.layer2) ------------------------------------------

@@ -47,6 +47,7 @@ def _stage_legibility_score(
     _l2_engaged,
     _l2_tried,
     _l2_fired,
+    circuit=None,
 ) -> tuple:
     """Step 2 legibility: the whitespace penalties (global and net-aware), the Layer-0 legibility
     score and the production boundary score of the final geometry, and the pinned-pose report.
@@ -103,6 +104,13 @@ def _stage_legibility_score(
         "recognizers_tried": _l2_tried,
         "recognizers_fired": _l2_fired,
     }
+    if circuit is not None:
+        # Report-only motif audit (#191/#197/#198): wrong, partial or opaque claims.
+        from .motif_audit import audit_layer2
+        try:
+            layer2["audit"] = audit_layer2(circuit, catalog, _l2_engaged)
+        except Exception as exc:   # never crash the run on a diagnostic
+            layer2["audit"] = {"ok": None, "error": f"{type(exc).__name__}: {exc}"}
     return (
         whitespace_global,
         whitespace_netaware,

@@ -30,12 +30,12 @@ Notes on coverage:
   shunt-first only, so odd-order LP ladders are pi networks; there is no
   series-first (T) variant to fixture. Recognizers in later sessions should
   treat "ladder" as shunt-first.
-* **Active fixtures use the existing generic op-amp stand-in** — the
-  synthesizer's ``Connector_Generic:Conn_01x08`` symbol + SOIC-8 footprint
-  with a ``spice`` pin-role map (``3=in+ 2=in- 8=vcc 4=vee 1=out``). It
-  builds ERC/DRC-clean today, so the active corpus ships; the trade-off is
-  that ERC sees a connector, not an op-amp (no pin-direction semantics on
-  U refs), and the schematic shows a 1x8 header body.
+* **Active fixtures use the synthesizer's generic op-amp** — the stock
+  stock single op-amp ``Amplifier_Operational:OPA197xD`` symbol + SOIC-8
+  footprint with a ``spice`` pin-role map (``3=in+ 2=in- 7=vcc 4=vee
+  6=out``; 1/5/8 are no-connect). Until #191 it
+  was a ``Connector_Generic:Conn_01x08`` stand-in, which no op-amp motif
+  recognizer can read.
 
 Fixture JSON contract (``tests/datasets/filter_corpus/<name>.json``)::
 
