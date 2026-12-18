@@ -1165,7 +1165,7 @@ def route_with_intent(
     Returns ``autoroute``'s result for ``engine`` (DRC delta, ``drc_clean``)
     plus ``intent_applied`` (per target, read back), ``intent_ignored`` (every
     field an arm cannot express, with the reason — never dropped silently) and
-    ``intent_compiled`` (KRT soft-cost fields: compiled, not yet consumed).
+    ``intent_compiled`` (the KRT soft costs, order and via cost each krt run gets).
     The input board is untouched; it is staged with the intent's net classes
     beside the routed board. An invalid intent returns ``error:
     "invalid_intent"`` with structured ``errors`` and routes nothing."""
