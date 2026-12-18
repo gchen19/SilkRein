@@ -51,6 +51,11 @@ and ``trapezoid`` pads and stays on the safe side on the rounded ones.
 
 What it does not read is named: ``PadCopper.unread`` lists primitive kinds the
 reader does not know.
+
+A reader that can only take a box (#310) takes :func:`copper_box` /
+:func:`file_pad_box`: the smallest rectangle at the pad's own angle that holds
+the copper above — for a ``custom`` pad the anchor and every primitive, not the
+anchor alone. Every other pad gets the rectangle it got before, to the bit.
 """
 from __future__ import annotations
 
@@ -60,9 +65,18 @@ from dataclasses import dataclass
 
 from . import sexpr
 from .copper_geometry import Shape, pad_primitive_shapes, rect_delta, trapezoid_corners
-from .pad_rect import PadRect, iter_file_pad_rects, parse_at
+from .pad_rect import (
+    PadRect,
+    _unit,
+    file_pad_rect,
+    iter_file_pad_rects,
+    pad_rect_delta,
+    pad_shape_offset,
+    parse_at,
+)
 
-__all__ = ["PadCopper", "file_pad_copper", "iter_file_pad_copper", "shape_distance"]
+__all__ = ["PadCopper", "copper_box", "file_pad_box", "file_pad_copper",
+           "is_custom_pad", "iter_file_pad_copper", "shape_distance"]
 
 
 def _segment_distance(x: float, y: float, a, b) -> float:
@@ -187,3 +201,83 @@ def iter_file_pad_copper(doc) -> Iterator[tuple[list, list, PadCopper]]:
     :func:`~silkroute.core.pad_rect.iter_file_pad_rects` yields."""
     for fp, pad, rect in iter_file_pad_rects(doc):
         yield fp, pad, file_pad_copper(parse_at(fp), pad, rect)
+
+
+def is_custom_pad(pad: list) -> bool:
+    """Is this pad node a ``custom`` pad (an anchor plus primitives)?"""
+    return len(pad) > 3 and str(sexpr._sym(pad[3]) or pad[3]) == "custom"
+
+
+def _local_extent(shape: Shape, rect: PadRect) -> list[tuple[float, float]]:
+    """Points in the pad's own frame (:meth:`PadRect.to_local`) whose box is
+    the box of ``shape`` in that frame."""
+    if shape.op == "circle":
+        cx, cy, r = shape.args
+        u, v = rect.to_local(cx, cy)
+        return [(u - r, v - r), (u + r, v + r)]
+    if shape.op == "capsule":
+        a, b, width = shape.args
+        half = width / 2.0
+        out = []
+        for x, y in (a, b):
+            u, v = rect.to_local(x, y)
+            out += [(u - half, v - half), (u + half, v + half)]
+        return out
+    return [rect.to_local(x, y) for x, y in shape.args[0]]
+
+
+def copper_box(cu: PadCopper) -> PadRect:
+    """The smallest rectangle at the pad's own angle (``cu.rect.angle_deg``)
+    that holds the pad's copper. For a ``custom`` pad that is the anchor ∪
+    every primitive read; any other pad is ``cu.rect`` itself (a trapezoid
+    with a delta: the rectangle round its outline, as
+    :func:`~silkroute.core.pad_rect.trapezoid_bound` gives it).
+
+    A BOX, for a reader that can take nothing else: a comb pad's notches are
+    inside it. A primitive kind in ``cu.unread`` is not in it either."""
+    r = cu.rect
+    if cu.outline:
+        pts = [r.to_local(x, y) for x, y in cu.outline]
+    elif not cu.is_custom:
+        return r
+    else:
+        hw = r.w / 2.0
+        hh = hw if cu.anchor_circle else r.h / 2.0
+        pts = [(-hw, -hh), (hw, hh)]
+        for shape in cu.primitives:
+            pts += _local_extent(shape, r)
+    u0, u1 = min(u for u, _v in pts), max(u for u, _v in pts)
+    v0, v1 = min(v for _u, v in pts), max(v for _u, v in pts)
+    uc, vc = (u0 + u1) / 2.0, (v0 + v1) / 2.0
+    c, s = _unit(r.angle_deg)
+    return PadRect(r.cx + uc * c + vc * s, r.cy - uc * s + vc * c,
+                   u1 - u0, v1 - v0, r.angle_deg)
+
+
+def _with_at(pad: list, at: tuple[float, float, float]) -> list:
+    """A shallow copy of ``pad`` whose ``(at …)`` is ``at``."""
+    old = sexpr.first(pad, "at")
+    node = [old[0], *at]
+    return [node if c is old else c for c in pad]
+
+
+def file_pad_box(fp_at: tuple[float, float, float], pad: list,
+                 pad_at: tuple[float, float, float] | None = None) -> PadRect:
+    """The box of one pad node's copper (:func:`copper_box`), for the readers
+    that take a pad as a rectangle (#310). ``pad_at`` replaces the pad's own
+    ``(at x y A)`` — a reader working in the footprint's frame passes
+    ``fp_at = (0, 0, 0)`` and the pad turned by ``A - F``.
+
+    A pad that is not ``custom`` gets exactly
+    :func:`~silkroute.core.pad_rect.file_pad_rect` with its drill offset and
+    rect delta: the reading every such reader already made."""
+    at = parse_at(pad) if pad_at is None else pad_at
+    size = sexpr.first(pad, "size")
+    w, h = ((float(size[1]), float(size[2]))
+            if size is not None and len(size) >= 3 else (0.0, 0.0))
+    if not is_custom_pad(pad):
+        return file_pad_rect(fp_at, at, (w, h), pad_shape_offset(pad), pad_rect_delta(pad))
+    if pad_at is not None and sexpr.first(pad, "at") is not None:
+        pad = _with_at(pad, at)
+    rect = file_pad_rect(fp_at, at, (w, h), pad_shape_offset(pad))
+    return copper_box(file_pad_copper(fp_at, pad, rect))

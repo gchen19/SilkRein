@@ -207,13 +207,14 @@ def _corridor_refine_lines(
         # the lattice spans the pad as it lies on the board: exchanged at a
         # quarter turn, the turned rectangle's bounding box at any other angle
         # (SR-3460 — that one was taken as unrotated)
-        hx, hy = pad_rect_of(pad).aabb_half()
+        rect = pad_rect_of(pad)       # its copper: centre and size together (#310)
+        hx, hy = rect.aabb_half()
         pad_min_step = step if pad_min_step is None else min(pad_min_step,
                                                              step)
         # same default halo as the track bands: one trace width (covers the
         # carve gap — solar's is 0.16 mm)
         halo = halo_mm if halo_mm is not None else step * cells_across
-        cx, cy = pad.world_at
+        cx, cy = rect.cx, rect.cy
         for ax, c, half in (("x", cx, hx), ("y", cy, hy)):
             lo, hi = c - half - halo, c + half + halo
             n = int(math.ceil((hi - lo) / step))
