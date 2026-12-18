@@ -1574,8 +1574,9 @@ is brittle, and what to revisit.
 (`.kicad_pcb`) and Topola (Specctra DSN). Any router a user declares in the
 JSON file named by `$SILKROUTE_ROUTERS` runs the same way. Whatever a router
 says about its own result, the verdict is KiCad's DRC in place after a refill.
-`DEFAULT_BEST_ARMS` is `freerouting`, `krt`, `krt_then_fr` and `trouting`;
-every other external router joins `best` only through `best_arms`.
+`DEFAULT_BEST_ARMS` is `freerouting`, `krt`, `krt_then_fr`, `trouting` and the
+`trouting_then_krt` hybrid (SR-3389); every other external router or hybrid joins
+`best` only through `best_arms`.
 
 The bench records behind each line below:
 
