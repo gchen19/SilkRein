@@ -19,3 +19,8 @@ updates:
     groups:
       python:
         patterns: ["*"]
+    # mcp 2.x breaks the MCP server (70 test files fail to collect, #349);
+    # kicad_mcp pins mcp<2. Moving to mcp 2 is its own change.
+    ignore:
+      - dependency-name: mcp
+        update-types: ["version-update:semver-major"]
