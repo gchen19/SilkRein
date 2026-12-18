@@ -190,3 +190,96 @@ def test_inductor_clips_come_one_inductor_after_another():
     only_sw = _keepout(inductors=["L1", "L2"], switch_nets=["SW"])
     assert _inductor_clips(circuit, only_sw) == [
         (0, 106.05, -1), (0, 105.95, 1), (0, 106.05, -1)]
+
+
+# --- _bootcap_escape_clips ---------------------------------------------------
+
+def _bootcap_clips(circuit, keepout=None, *, drop=(), turn=None):
+    positions, by_ref = _placed(circuit)
+    for ref in drop:
+        del positions[ref]
+    for ref, rot in (turn or {}).items():
+        by_ref[ref].pcb_rotation_deg = rot
+    return [_rounded(clip) for clip in stitching._bootcap_escape_clips(
+        keepout or _keepout(), circuit, positions, by_ref)]
+
+
+def test_bootcap_clip_reaches_past_the_ic_pin_on_the_side_away_from_the_zone():
+    """C5 dragged to (103, 98): its SW pad (103.53, 98) is just outside the zone,
+    U1's SW pin is at (97.3, 98.095), the zone centre at y 100 is above both.
+    The zone keeps y >= 98.095 + 0.4."""
+    assert _bootcap_clips(_board(C5=DRAGGED)) == [(1, 98.495, 1)]
+
+
+def test_bootcap_clip_mirrors_when_the_zone_is_on_the_low_side():
+    """The same board mirrored in y = 100: U1 turned half round puts its SW pin
+    at (102.7, 101.905), C5 goes to (103, 102). The zone keeps y <= 101.905 - 0.4."""
+    mirrored = _board(C5=(DRAGGED[0], 200.0 - DRAGGED[1]))
+    assert _bootcap_clips(mirrored, turn={"U1": 180.0}) == [(1, 101.505, -1)]
+
+
+def test_bootcap_corridor_that_straddles_the_zone_centre_is_left_alone():
+    """C5 at (103, 102) with U1 unturned: the corridor from its SW pad (y 102) to
+    U1's SW pin (y 98.095) has the zone centre (y 100) between its ends, and one
+    half-plane would halve the zone."""
+    assert _bootcap_clips(_board(C5=(DRAGGED[0], 200.0 - DRAGGED[1]))) == []
+
+
+def test_bootcap_clip_is_on_x_when_the_corridor_runs_along_y():
+    """U1 turned half round puts its SW pin at (102.7, 101.905), almost straight
+    above C5's SW pad at (103.53, 98). The zone centre (x 106) is to the right of
+    both, so the zone keeps x >= 103.53 + 0.4."""
+    assert _bootcap_clips(_board(C5=DRAGGED), turn={"U1": 180.0}) == [(0, 103.93, 1)]
+
+
+@pytest.mark.parametrize("why, keepout, board", [
+    ("gate 1: no inductor, so not a real switcher",
+     {"inductors": []}, {"C5": DRAGGED}),
+    ("gate 2: R1 has no pad on the switch node",
+     {"loop_components": ["L1", "R1", "U1"]}, {"R1": DRAGGED}),
+    ("gate 3: the cap is nowhere near the zone",
+     {}, {"C5": (130.0, 130.0)}),
+    ("gate 3: the cap is inside the zone",
+     {}, {"C5": (105.5, 101.5)}),
+    ("no IC in the loop: nothing has five pads",
+     {"loop_components": ["C5", "L1", "R9"]}, {"C5": DRAGGED}),
+    ("no victim nets: the gate polygon does not resolve",
+     {"sensitive_nets": []}, {"C5": DRAGGED}),
+    ("a loop ref the circuit does not have is stepped over, and then no IC is left",
+     {"loop_components": ["C5", "L1", "U404"]}, {"C5": DRAGGED}),
+])
+def test_bootcap_clips_are_empty_when(why, keepout, board):
+    assert _bootcap_clips(_board(**board), _keepout(**keepout)) == [], why
+
+
+def test_bootcap_clips_are_empty_when_the_ic_or_the_cap_is_not_placed():
+    assert _bootcap_clips(_board(C5=DRAGGED), drop=("U1",)) == []
+    assert _bootcap_clips(_board(C5=DRAGGED), drop=("C5",)) == []
+
+
+def test_bootcap_clip_skips_a_pad_whose_net_has_no_pin_on_the_ic():
+    """R9 (SW to SNUB) at the dragged pose bridges the switch node, so it passes
+    gate 2. The pad just outside the zone is the one at x 103.53. Unturned that
+    is R9's SNUB pad, and U1 has no SNUB pin to open a corridor to. Turned half
+    round it is R9's SW pad, which gets the boot cap's clip."""
+    assert _bootcap_clips(_board(R9=DRAGGED)) == []
+    assert _bootcap_clips(_board(R9=DRAGGED), turn={"R9": 180.0}) == [(1, 98.495, 1)]
+
+
+def test_bootcap_gate_polygon_is_the_inductor_clipped_zone(monkeypatch):
+    """The rule asks for its gate polygon with the IC rectangle and the inductor
+    clips, and with nothing of its own."""
+    from kicad_mcp.analysis import layout_rules
+
+    asked: list[dict] = []
+    real = layout_rules.switcher_keepout_geometry
+
+    def spy(ko, positions, **kwargs):
+        asked.append(kwargs)
+        return real(ko, positions, **kwargs)
+
+    monkeypatch.setattr(layout_rules, "switcher_keepout_geometry", spy)
+    _bootcap_clips(_board(C5=DRAGGED))
+    assert len(asked) == 1
+    assert _rounded(asked[0]["exclude_rect"]) == IC_RECT
+    assert [_rounded(c) for c in asked[0]["escape_clips"]] == [(0, 106.05, -1)]

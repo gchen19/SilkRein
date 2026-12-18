@@ -597,6 +597,126 @@ def _inductor_escape_clips(
     return clips
 
 
+def _bootcap_escape_clips(
+        ko, circuit: CircuitSpec, positions: dict, by_ref: dict,
+) -> "list[tuple[int, float, int]]":
+    """Half-plane keeps freeing a boot/bootstrap capacitor's CROSS-keepout
+    corridor to the regulator's BST/SW pins (tps546c23 C5).
+
+    A boot cap placed datasheet-south (``role=boot``, ``side_hint=S`` — CBOOT
+    near the inductor) can land ON the switcher keep-out's boundary, on the
+    *wrong side* of it from the IC's BST/SW pins. FR over-honours the keep-out
+    as an all-net wall, so neither the BOOT nor the SW net can cross it (the
+    measured BOOT/SW each ``missing=1`` cooperative residual). Unlike
+    ``_inductor_escape_clips`` (which frees ONE pad's radial corridor), the
+    boot cap's corridor must reach a pin on the **far** side of the zone — so
+    the clip is pushed past the *IC pin*, not just the cap pad. Freeing the cap
+    pad alone is a no-op: the IC pin stays walled (a naive ``_free_trapped_pads``
+    extension was, and was reverted).
+
+    Three gates isolate the dragged-boot-cap signature so this is a no-op on
+    every other corpus switcher (the calibrated golds stay byte-identical):
+
+    1. ``ko.inductors`` non-empty — a genuine inductor-bearing switcher, not a
+       recipe/LDO-synthesized keep-out (excludes lt3045's VIN/GND input cap,
+       whose zone has no inductor).
+    2. the cap bridges the switch node — a pad on ``ko.switch_nets`` (a true
+       BST↔SW boot cap, not an unrelated 2-pin part in the loop).
+    3. the cap pad sits **just outside** the keep-out (``inside`` False, within
+       0.6 mm) — the dragged-onto-the-boundary signature. A boot cap placed
+       normally *inside* its quiet zone (adp5052's C3/C7/C10/C13) is left
+       alone: those route via the inductor-escape corridors and must not have
+       their golds perturbed."""
+    from silkroute.analysis.analysis.layout_rules import switcher_keepout_geometry
+
+    from . import footprint_geom as _geom
+    if not ko.inductors:                   # gate 1: real switcher only
+        return []
+    switch_nets = set(ko.switch_nets)
+    # The regulator IC = the most-pad loop component (>= 5 pads).
+    ic_ref, ic_pads = None, 0
+    for ref in ko.loop_components:
+        part = by_ref.get(ref)
+        if part is None:
+            continue
+        try:
+            npads = len(_geom.catalog_entry(part)["pads"])
+        except Exception:
+            continue
+        if npads > ic_pads:
+            ic_ref, ic_pads = ref, npads
+    if ic_ref is None or ic_pads < 5 or ic_ref not in positions:
+        return []
+    ic_pad_nets = {str(p): n.name for n in circuit.nets
+                   for r, p in n.nodes if r == ic_ref}
+    try:
+        ic_xy = _geom.pad_world_positions(
+            by_ref[ic_ref], at=positions[ic_ref],
+            rot_deg=_effective_pose(by_ref[ic_ref])[2])
+    except Exception:
+        return []
+    ic_xy = {str(k): v for k, v in ic_xy.items()}
+    # Gate polygon + centre: the inductor-clipped quiet zone (pre-bootcap).
+    gate = switcher_keepout_geometry(
+        ko, positions,
+        exclude_rect=_aggressor_ic_rect(ko, circuit, positions, by_ref),
+        escape_clips=_inductor_escape_clips(ko, circuit, positions, by_ref))
+    if gate is None:
+        return []
+    poly, (cx_, cy_) = gate.polygon, gate.center
+    clips: list[tuple[int, float, int]] = []
+    for ref in ko.loop_components:
+        if ref == ic_ref or ref.startswith("L"):
+            continue
+        part = by_ref.get(ref)
+        if part is None or ref not in positions:
+            continue
+        try:
+            cat = _geom.catalog_entry(part)["pads"]
+        except Exception:
+            continue
+        if len(cat) != 2:                  # boot caps are 2-terminal
+            continue
+        pad_nets = {str(p): n.name for n in circuit.nets
+                    for r, p in n.nodes if r == ref}
+        # gate 2: a genuine boot cap bridges the switch node.
+        if not any(nm in switch_nets for nm in pad_nets.values()):
+            continue
+        try:
+            pads = _geom.pad_world_positions(
+                part, at=positions[ref], rot_deg=_effective_pose(part)[2])
+        except Exception:
+            continue
+        for num, (px, py) in pads.items():
+            # gate 3: cap pad just OUTSIDE the zone (dragged onto the
+            # boundary). Inside-the-zone boot caps are left untouched.
+            if (_point_in_poly((px, py), poly)
+                    or _point_poly_min_dist((px, py), poly) >= 0.6):
+                continue
+            net = pad_nets.get(str(num))
+            ic_pts = [ic_xy[k] for k, nm in ic_pad_nets.items()
+                      if nm == net and k in ic_xy]
+            if not ic_pts:
+                continue
+            # nearest IC pin on this net = the corridor's far end
+            qx, qy = min(ic_pts, key=lambda q: (q[0] - px) ** 2
+                         + (q[1] - py) ** 2)
+            dx, dy = qx - px, qy - py
+            pidx = 0 if abs(dy) >= abs(dx) else 1   # axis ⟂ to corridor
+            e_cap = (px, py)[pidx]
+            e_ic = (qx, qy)[pidx]
+            c = (cx_, cy_)[pidx]
+            lo, hi = min(e_cap, e_ic), max(e_cap, e_ic)
+            m = 0.4                         # track + clearance breathing room
+            if c < lo:                      # zone on the low side: free above
+                clips.append((pidx, lo - m, -1))
+            elif c > hi:                    # zone on the high side: free below
+                clips.append((pidx, hi + m, +1))
+            # c between lo/hi: corridor straddles the zone centre — a single
+            # half-plane would halve the zone; leave it (not seen on corpus).
+    return clips
+
+
 def _generate_switcher_keepout_zones(
     circuit: CircuitSpec, *, layers: tuple[str, ...],
     recipe_keepouts: "list | None" = None,
@@ -674,120 +794,6 @@ def _generate_switcher_keepout_zones(
     positions = {p.ref: _effective_pose(p)[:2] for p in circuit.parts}
     by_ref = {p.ref: p for p in circuit.parts}
 
-    def _bootcap_escape_clips(ko) -> "list[tuple[int, float, int]]":
-        """Half-plane keeps freeing a boot/bootstrap capacitor's CROSS-keepout
-        corridor to the regulator's BST/SW pins (tps546c23 C5).
-
-        A boot cap placed datasheet-south (``role=boot``, ``side_hint=S`` — CBOOT
-        near the inductor) can land ON the switcher keep-out's boundary, on the
-        *wrong side* of it from the IC's BST/SW pins. FR over-honours the keep-out
-        as an all-net wall, so neither the BOOT nor the SW net can cross it (the
-        measured BOOT/SW each ``missing=1`` cooperative residual). Unlike
-        ``_inductor_escape_clips`` (which frees ONE pad's radial corridor), the
-        boot cap's corridor must reach a pin on the **far** side of the zone — so
-        the clip is pushed past the *IC pin*, not just the cap pad. Freeing the cap
-        pad alone is a no-op: the IC pin stays walled (a naive ``_free_trapped_pads``
-        extension was, and was reverted).
-
-        Three gates isolate the dragged-boot-cap signature so this is a no-op on
-        every other corpus switcher (the calibrated golds stay byte-identical):
-
-        1. ``ko.inductors`` non-empty — a genuine inductor-bearing switcher, not a
-           recipe/LDO-synthesized keep-out (excludes lt3045's VIN/GND input cap,
-           whose zone has no inductor).
-        2. the cap bridges the switch node — a pad on ``ko.switch_nets`` (a true
-           BST↔SW boot cap, not an unrelated 2-pin part in the loop).
-        3. the cap pad sits **just outside** the keep-out (``inside`` False, within
-           0.6 mm) — the dragged-onto-the-boundary signature. A boot cap placed
-           normally *inside* its quiet zone (adp5052's C3/C7/C10/C13) is left
-           alone: those route via the inductor-escape corridors and must not have
-           their golds perturbed."""
-        from . import footprint_geom as _geom
-        if not ko.inductors:                   # gate 1: real switcher only
-            return []
-        switch_nets = set(ko.switch_nets)
-        # The regulator IC = the most-pad loop component (>= 5 pads).
-        ic_ref, ic_pads = None, 0
-        for ref in ko.loop_components:
-            part = by_ref.get(ref)
-            if part is None:
-                continue
-            try:
-                npads = len(_geom.catalog_entry(part)["pads"])
-            except Exception:
-                continue
-            if npads > ic_pads:
-                ic_ref, ic_pads = ref, npads
-        if ic_ref is None or ic_pads < 5 or ic_ref not in positions:
-            return []
-        ic_pad_nets = {str(p): n.name for n in circuit.nets
-                       for r, p in n.nodes if r == ic_ref}
-        try:
-            ic_xy = _geom.pad_world_positions(
-                by_ref[ic_ref], at=positions[ic_ref],
-                rot_deg=_effective_pose(by_ref[ic_ref])[2])
-        except Exception:
-            return []
-        ic_xy = {str(k): v for k, v in ic_xy.items()}
-        # Gate polygon + centre: the inductor-clipped quiet zone (pre-bootcap).
-        gate = switcher_keepout_geometry(
-            ko, positions, exclude_rect=_aggressor_ic_rect(ko, circuit, positions, by_ref),
-            escape_clips=_inductor_escape_clips(ko, circuit, positions, by_ref))
-        if gate is None:
-            return []
-        poly, (cx_, cy_) = gate.polygon, gate.center
-        clips: list[tuple[int, float, int]] = []
-        for ref in ko.loop_components:
-            if ref == ic_ref or ref.startswith("L"):
-                continue
-            part = by_ref.get(ref)
-            if part is None or ref not in positions:
-                continue
-            try:
-                cat = _geom.catalog_entry(part)["pads"]
-            except Exception:
-                continue
-            if len(cat) != 2:                  # boot caps are 2-terminal
-                continue
-            pad_nets = {str(p): n.name for n in circuit.nets
-                        for r, p in n.nodes if r == ref}
-            # gate 2: a genuine boot cap bridges the switch node.
-            if not any(nm in switch_nets for nm in pad_nets.values()):
-                continue
-            try:
-                pads = _geom.pad_world_positions(
-                    part, at=positions[ref], rot_deg=_effective_pose(part)[2])
-            except Exception:
-                continue
-            for num, (px, py) in pads.items():
-                # gate 3: cap pad just OUTSIDE the zone (dragged onto the
-                # boundary). Inside-the-zone boot caps are left untouched.
-                if (_point_in_poly((px, py), poly)
-                        or _point_poly_min_dist((px, py), poly) >= 0.6):
-                    continue
-                net = pad_nets.get(str(num))
-                ic_pts = [ic_xy[k] for k, nm in ic_pad_nets.items()
-                          if nm == net and k in ic_xy]
-                if not ic_pts:
-                    continue
-                # nearest IC pin on this net = the corridor's far end
-                qx, qy = min(ic_pts, key=lambda q: (q[0] - px) ** 2
-                             + (q[1] - py) ** 2)
-                dx, dy = qx - px, qy - py
-                pidx = 0 if abs(dy) >= abs(dx) else 1   # axis ⟂ to corridor
-                e_cap = (px, py)[pidx]
-                e_ic = (qx, qy)[pidx]
-                c = (cx_, cy_)[pidx]
-                lo, hi = min(e_cap, e_ic), max(e_cap, e_ic)
-                m = 0.4                         # track + clearance breathing room
-                if c < lo:                      # zone on the low side: free above
-                    clips.append((pidx, lo - m, -1))
-                elif c > hi:                    # zone on the high side: free below
-                    clips.append((pidx, hi + m, +1))
-                # c between lo/hi: corridor straddles the zone centre — a single
-                # half-plane would halve the zone; leave it (not seen on corpus).
-        return clips
-
     def _free_trapped_pads(ko, poly) -> list:
         """Clip ``poly`` so no GENUINELY-trapped inductor pad — at its *placed*
         rotation — stays inside the quiet zone.
@@ -854,8 +860,10 @@ def _generate_switcher_keepout_zones(
     areas: list[dict] = []
     for ko in keepouts:
         area = switcher_keepout_geometry(
-            ko, positions, exclude_rect=_aggressor_ic_rect(ko, circuit, positions, by_ref),
-            escape_clips=_inductor_escape_clips(ko, circuit, positions, by_ref) + _bootcap_escape_clips(ko))
+            ko, positions,
+            exclude_rect=_aggressor_ic_rect(ko, circuit, positions, by_ref),
+            escape_clips=(_inductor_escape_clips(ko, circuit, positions, by_ref)
+                          + _bootcap_escape_clips(ko, circuit, positions, by_ref)))
         if area is None:
             continue
         poly = _free_trapped_pads(ko, area.polygon)
