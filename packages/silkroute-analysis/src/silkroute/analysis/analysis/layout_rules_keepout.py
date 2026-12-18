@@ -8,12 +8,20 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Optional
 
 from silkroute.analysis.analysis.annotate import _normalize_pin_name
 from silkroute.analysis.analysis.graph import NetGraph
 from silkroute.analysis.analysis.power_tree import identify_regulators
+from silkroute.core.board_route_rules import (  # noqa: F401 — moved to core (#338)
+    _DRU_BOARD_KEEPOUT_RE,
+    _DRU_EXCLUDED_NET_RE,
+    _board_pad_centres_by_net,
+    _dru_unquote,
+    _named_keepout_regions,
+    board_keepout_allow_nets_from_dru,
+    board_keepouts_from_project,
+)
 
 from .layout_rules_derive import (
     LayoutRulesPatch,
@@ -246,168 +254,6 @@ def board_keepout_dru_rules(areas) -> list[str]:
             f'\t(condition "{cond}")\n'
             f"\t(constraint disallow {' '.join(barred)}))")
     return blocks
-
-
-# A ``board_keepout_dru_rules`` rule, back-parsed: the area name plus every net
-# the condition excused via ``&& A.NetName != '…'``.
-_DRU_BOARD_KEEPOUT_RE = re.compile(
-    r'\(rule\s+"ko_[^"]*"\s*'
-    r"\(condition\s+\"A\.insideArea\('(?P<area>(?:[^'\\]|\\.)*)'\)"
-    r"(?P<excl>(?:\s*&&\s*A\.NetName\s*!=\s*'(?:[^'\\]|\\.)*')*)\"\)",
-    re.DOTALL,
-)
-_DRU_EXCLUDED_NET_RE = re.compile(r"A\.NetName\s*!=\s*'((?:[^'\\]|\\.)*)'")
-
-
-def _dru_unquote(s: str) -> str:
-    return s.replace("\\'", "'").replace("\\\\", "\\")
-
-
-def board_keepout_allow_nets_from_dru(dru_path) -> dict[str, list[str]]:
-    """``{area name: allow_nets}`` recovered from a ``.kicad_dru`` this module wrote.
-
-    SR-547. Like :func:`impedance_rules_from_dru`, this exists so a tool handed
-    only a ``.kicad_pcb`` — ``autoroute`` — can still recover the routing intent
-    the spec declared. The keep-out zone in the board file records its *name* and
-    geometry but not its ``allow_nets``; the DRU condition
-    ``A.insideArea('ANTENNA') && A.NetName != 'RF_ANT'`` records exactly that.
-    Missing/unreadable file or no ``ko_*`` rules ⇒ ``{}``.
-    """
-    from pathlib import Path as _Path
-    try:
-        text = _Path(dru_path).read_text()
-    except OSError:
-        return {}
-    out: dict[str, list[str]] = {}
-    for m in _DRU_BOARD_KEEPOUT_RE.finditer(text):
-        area = _dru_unquote(m.group("area"))
-        nets = [_dru_unquote(n)
-                for n in _DRU_EXCLUDED_NET_RE.findall(m.group("excl") or "")]
-        if nets:
-            out.setdefault(area, [])
-            for n in nets:
-                if n not in out[area]:
-                    out[area].append(n)
-    return out
-
-
-def _named_keepout_regions(doc, wanted) -> dict:
-    """``{zone name: (x0, y0, x1, y1)}`` for the named keep-out zones in ``doc``
-    whose name is in ``wanted`` — the polygon's bounding box, in mm."""
-    from silkroute.core import sexpr
-    regions: dict[str, tuple[float, float, float, float]] = {}
-    for zone in sexpr.find_all(doc, "zone"):
-        if sexpr.first(zone, "keepout") is None:
-            continue
-        name_node = sexpr.first(zone, "name")
-        if name_node is None or len(name_node) < 2:
-            continue
-        name = str(name_node[1]).strip('"')
-        if name not in wanted:
-            continue
-        pts = [(float(p[1]), float(p[2]))
-               for poly in sexpr.find_all(zone, "polygon")
-               for pt_scope in sexpr.find_all(poly, "pts")
-               for p in sexpr.find_all(pt_scope, "xy") if len(p) >= 3]
-        if len(pts) < 3:
-            continue
-        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-        regions[name] = (min(xs), min(ys), max(xs), max(ys))
-    return regions
-
-
-def _board_pad_centres_by_net(doc) -> dict:
-    """``{net name: [(x, y) mm]}`` pad centres from a parsed ``.kicad_pcb``.
-
-    Positions come from the shared pad parser (it folds the footprint's rotation
-    into pad-local coords — see CLAUDE.md); the net name comes off each pad's own
-    ``(net …)`` in whichever dialect the board is in — ``(net <id> "<name>")``
-    from our emitter, ``(net "<name>")`` from a KiCad 10 save (SR-1905: only the
-    first was read, so a re-saved board returned ``{}`` and every ``allow_nets``
-    corridor silently vanished). Raises :class:`pdn_parse.NetsNotReadable` when
-    the board has pads and none of them names a net.
-    """
-    from silkroute.analysis.analysis.pdn import _parse_pads
-    from silkroute.core import sexpr
-    from silkroute.core.analysis.pdn_parse import _net_name_of, _net_tables, _require_named_pad_nets
-    pads = _parse_pads(doc)
-    id_to_name, _ = _net_tables(doc)
-    pad_net: dict[tuple[str, str], str] = {}
-    for fp in sexpr.find_all(doc, "footprint"):
-        ref = None
-        for prop in sexpr.find_all(fp, "property"):
-            if len(prop) >= 3 and str(prop[1]).strip('"') == "Reference":
-                ref = str(prop[2]).strip('"')
-        if ref is None:
-            continue
-        for pad in fp:
-            if not isinstance(pad, list) or sexpr.tag_of(pad) != "pad":
-                continue
-            name = _net_name_of(pad, id_to_name).strip('"')
-            if name:
-                pad_net[(ref, str(pad[1]).strip('"'))] = name
-    out: dict[str, list[tuple[float, float]]] = {}
-    for (ref, num), pad in pads.items():
-        net = pad_net.get((ref, str(num)))
-        if net:
-            out.setdefault(net, []).append(tuple(pad.world_at))
-    _require_named_pad_nets(len(pads), len(out), "keep-out pad centres")
-    return out
-
-
-def board_keepouts_from_project(pcb_path) -> list[dict]:
-    """SR-547 — reconstruct the ``board_keepout_areas`` a router needs, from disk.
-
-    ``build_pcb`` returns these directly, but the ``autoroute`` MCP tool is
-    handed a bare ``.kicad_pcb``, so the corridors that let an ``allow_nets`` net
-    into its own keep-out have to be rebuilt from what the project persisted:
-    named keep-out zones (geometry) in the ``.kicad_pcb``, the ``allow_nets``
-    exception in the sibling ``.kicad_dru``, and pad positions + nets from the
-    board's footprints.
-
-    Only keep-outs that both carry ``allow_nets`` **and** have one of those nets'
-    pads inside them come back — those are the ones whose blanket DSN keep-out
-    needs carving. Anything missing (no DRU, unnamed zones, unparseable file) ⇒
-    ``[]``. The one thing that raises is :class:`pdn_parse.NetsNotReadable`
-    (SR-1905): the board HAS ``allow_nets`` keep-outs and pads, and no pad names a
-    net — returning ``[]`` there hands the router a blanket keep-out its own
-    net cannot enter, and reports nothing.
-    """
-    from silkroute.core.analysis.pdn_parse import NetsNotReadable
-    from silkroute.core.keepout_corridor import KEEPOUT_ALLOW_CORRIDOR_MM, corridor_rect
-    pcb = Path(pcb_path)
-    allow = board_keepout_allow_nets_from_dru(pcb.with_suffix(".kicad_dru"))
-    if not allow:
-        return []
-    try:
-        from silkroute.core import sexpr
-        doc = sexpr.load(pcb)
-        regions = _named_keepout_regions(doc, allow)
-        net_pads = _board_pad_centres_by_net(doc) if regions else {}
-    except NetsNotReadable:
-        raise
-    except Exception:
-        return []
-    if not regions:
-        return []
-
-    half = KEEPOUT_ALLOW_CORRIDOR_MM / 2.0
-    out: list[dict] = []
-    for name, region in regions.items():
-        lo_x, lo_y, hi_x, hi_y = region
-        rects: list[list[float]] = []
-        for net in allow[name]:
-            centres = net_pads.get(net) or []
-            inside = [c for c in centres
-                      if lo_x <= c[0] <= hi_x and lo_y <= c[1] <= hi_y]
-            outside = [c for c in centres if c not in inside]
-            for px, py in inside:
-                rects.append(corridor_rect(px, py, region, outside, half))
-        if rects:
-            out.append({"name": name, "rect_mm": list(region),
-                        "allow_nets": list(allow[name]),
-                        "allow_windows_mm": rects})
-    return out
 
 
 def derive_switcher_keepouts(graph: NetGraph) -> list[SwitcherKeepout]:

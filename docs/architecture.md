@@ -374,7 +374,8 @@ length-match / plane routing through KRT.
   2. optionally `ar/fanout_stage.route_fanned`;
   3. builds the `_fr_route` closure over `ar/orchestrator.autoroute`, with impedance,
      isolation and keep-out rules read from the project through
-     `analysis.layout_rules` and `ar/isolation_dsn.isolation_rules_from_project`;
+     `ar/board_constraints.read_board_constraints` (core's `board_route_rules`
+     plus `ar/isolation_dsn.isolation_rules_from_project`);
   4. `engine=="freerouting"` calls the closure directly. Any other engine calls
      `ar/engines.route_with_engine`;
   5. `route_verdict.stamp_clean_verdict` / `stamp_netclass_floor_check`, then
@@ -574,12 +575,11 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
      `.kicad_dru`, the isolation rules, the board keep-out corridors, and the
      post-route impedance audit.
    - The arm itself is the `_fr_route` closure handed to `route_with_engine`.
-   - [I] Any non-MCP caller of `route_with_engine` / `orchestrator.autoroute`
-     (authoring, layout recipes, `router_bench`) routes without those constraints
-     unless it rebuilds them.
-   - Candidate: a `make_fr_route(pcb, …)` factory in route (or layout, since
-     `analysis.layout_rules` is L1 and off-limits to route). That would also shrink the
-     393-line tool function.
+   - Since [gchen19/SilkRoute-public#338](https://github.com/gchen19/SilkRoute-public/issues/338)
+     `orchestrator.autoroute` reads any of the three sets its caller leaves `None`
+     off the board's own project (`ar/board_constraints.reads_board_constraints`),
+     so a non-MCP caller (authoring, layout recipes, `router_bench`, a backend's
+     `route_pcb`) gets them too. The readers moved to `core/board_route_rules.py`.
 2. **`best` has no overall budget** [V].
    - `_route_best` gives every non-KRT arm the "full timeout_s" (its own rule string).
      Only the KRT arms get `krt_arm_budget`. The arms run serially, and no `Deadline`
@@ -2350,16 +2350,16 @@ already exists.
    docstrings (`server/tools/routing.py`) and `LIMITATIONS.md:1315` say Java 21+.
    The pinned Freerouting 2.5.0 needs Java 25. An agent that follows the tool
    description will misdiagnose a failed route.
-3. **Routing constraints are assembled only in the MCP layer [V].** The impedance,
-   isolation and keep-out inputs are read in `server/tools/routing.py`, not in
-   `silkroute.route`, because route may import only core and two of the readers
-   live in analysis. `route_through_waypoints` routed without them until
-   [gchen19/SilkRoute-public#335](https://github.com/gchen19/SilkRoute-public/issues/335);
-   both tools now share one reader. Still without them: the other library
-   callers of `orchestrator.autoroute`: `FreeroutingJarBackend.route_pcb` (which
-   the cooperative-route tools' FR stage, length-match and diff-pair
-   use) and the routability oracle. The `engine=` arms and the hybrids get them
-   through `autoroute`'s `fr_route` closure. The fix is to move the two readers into a layer route can import.
+3. **Routing constraints reached the router only through the MCP tools [V, fixed].**
+   The impedance widths, `allow_nets` keep-out corridors and isolation rules were
+   read in `server/tools/routing.py`, because two of the readers lived in
+   analysis and route may import only core. `route_through_waypoints` and every
+   library caller of `orchestrator.autoroute` (`route_pcb` backends, the
+   routability oracle, scripts) routed without them. Fixed in
+   [gchen19/SilkRoute-public#335](https://github.com/gchen19/SilkRoute-public/issues/335)
+   and [gchen19/SilkRoute-public#338](https://github.com/gchen19/SilkRoute-public/issues/338):
+   the readers live in `core/board_route_rules.py`, and `orchestrator.autoroute`
+   reads any set its caller leaves `None` (`route/autorouter/board_constraints.py`).
 4. **The IPC DRC delta compares whole violation JSON and never refills [I].**
    `core/ipc` diffs DRC before and after with no zone refill. kicad-cli names
    different endpoints for the same open from run to run, so the delta may
