@@ -512,7 +512,7 @@ def _point_poly_min_dist(pt, poly) -> float:
 
 def _aggressor_ic_rect(
         ko, circuit: CircuitSpec, positions: dict, by_ref: dict,
-) -> "tuple[float, float, float, float] | None":
+) -> tuple[float, float, float, float] | None:
     """Courtyard AABB (grown 0.3 mm) of the IC on the switch net — the part
     whose pad ring the quiet zone must never cover (2026-06-09: the old
     loop-centroid circle swallowed the IC, walling off every pin)."""
@@ -546,7 +546,7 @@ def _aggressor_ic_rect(
 
 def _inductor_escape_clips(
         ko, circuit: CircuitSpec, positions: dict, by_ref: dict,
-) -> "list[tuple[int, float, int]]":
+) -> list[tuple[int, float, int]]:
     """Half-plane keeps freeing each placed inductor's NON-switch pads'
     escape corridors (session 13 L3). FR over-honours keep-outs as
     all-net walls, so the zone centred on the inductor walled its own
@@ -599,7 +599,7 @@ def _inductor_escape_clips(
 
 def _bootcap_escape_clips(
         ko, circuit: CircuitSpec, positions: dict, by_ref: dict,
-) -> "list[tuple[int, float, int]]":
+) -> list[tuple[int, float, int]]:
     """Half-plane keeps freeing a boot/bootstrap capacitor's CROSS-keepout
     corridor to the regulator's BST/SW pins (tps546c23 C5).
 
@@ -784,7 +784,7 @@ def _free_trapped_pads(
 
 
 def _detect_switcher_keepouts(
-        circuit: CircuitSpec, recipe_keepouts: "list | None",
+        circuit: CircuitSpec, recipe_keepouts: list | None,
 ) -> list:
     """The board's switcher keep-outs, before any geometry.
 

@@ -115,7 +115,7 @@ def test_aggressor_rect_skips_an_unplaced_part_and_an_unknown_land():
 
 def test_aggressor_rect_is_none_when_the_courtyard_cannot_be_read(monkeypatch):
     def refuse(*_a, **_k):
-        raise RuntimeError("no courtyard")
+        raise RuntimeError
 
     circuit = _board()
     positions, by_ref = _placed(circuit)
@@ -485,7 +485,7 @@ def test_bootcap_rule_gives_up_on_pads_it_cannot_place(monkeypatch, ref):
 
     def pads(part, *args, **kwargs):
         if part.ref == ref:
-            raise RuntimeError(f"no pads for {ref}")
+            raise RuntimeError(ref)
         return real(part, *args, **kwargs)
 
     monkeypatch.setattr(geom, "pad_world_positions", pads)

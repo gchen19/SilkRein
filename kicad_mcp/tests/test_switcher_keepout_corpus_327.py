@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 
 import pytest
+
 from tests import switcher_keepout_corpus_327 as corpus
 
 

@@ -19,13 +19,13 @@ of it from U1's left-hand pins, which is the dragged-boot-cap signature.
 from __future__ import annotations
 
 import pytest
-from tests import switcher_keepout_corpus_327 as corpus
 
 from kicad_mcp.analysis import layout_rules
 from kicad_mcp.analysis.layout_rules import SwitcherKeepout
 from kicad_mcp.authoring.pcb import footprint_geom as geom
 from kicad_mcp.authoring.pcb.stitching import _generate_switcher_keepout_zones
 from kicad_mcp.authoring.pcb_writer import parse_spec
+from tests import switcher_keepout_corpus_327 as corpus
 
 LAYERS = ("F.Cu", "B.Cu")
 IC_RECT = (95.975, 97.0, 104.025, 103.0)
@@ -95,7 +95,7 @@ def test_a_dragged_boot_cap_adds_one_clip_past_the_ic_pin(geometry_calls):
 def test_an_ic_whose_courtyard_cannot_be_read_gets_no_exclusion_rect(
         monkeypatch, geometry_calls):
     def refuse(*_a, **_k):
-        raise RuntimeError("no courtyard")
+        raise RuntimeError
 
     monkeypatch.setattr(geom, "courtyard_rect_world", refuse)
     _zones, areas = _generate_switcher_keepout_zones(_board(), layers=LAYERS)
@@ -108,7 +108,7 @@ def _refuse_pads_of(monkeypatch, ref: str) -> None:
 
     def pads(part, *args, **kwargs):
         if part.ref == ref:
-            raise RuntimeError(f"no pads for {ref}")
+            raise RuntimeError(ref)
         return real(part, *args, **kwargs)
 
     monkeypatch.setattr(geom, "pad_world_positions", pads)
