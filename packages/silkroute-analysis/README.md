@@ -11,8 +11,8 @@ Checks and calculations over a design that change nothing in it: power, signal i
 
 ## Owns
 
-Paths are today's, below `kicad_mcp/kicad_mcp/`; moved modules keep the same path below
-`src/silkroute/analysis/`.
+Paths are below `src/silkroute/analysis/`, the same path each module had below
+`kicad_mcp/kicad_mcp/` before the move.
 
 * Power: PDN graph, solver, ampacity, AC PDN, power tree, sequencing and enable trees (`analysis.pdn*`, `power_tree`, `sequence`, `enable_tree`).
 * Signal integrity without a field solver: impedance, lossy lines, IBIS models, eyes and reflections (`analysis.impedance`, `lossy_line`, `analysis.ibis*`).

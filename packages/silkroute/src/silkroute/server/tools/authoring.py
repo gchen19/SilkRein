@@ -94,10 +94,10 @@ def build_pcb(
     clearance, with thermal spokes unless ``pour_thermal=False`` (solid connect). Zones ship
     as outlines and need a refill (``KiCadCli.refill_zones`` / ``export gerbers
     --check-zones``) to materialise copper. ``generate_stitching=True`` adds a grid of GND
-    stitching vias at ``stitch_pitch_mm`` pitch — only where a via joins GND pours on two
-    layers; ``result["stitching"]`` reports the vias laid, the ones not laid, and why.
-    ``stitch_style="targeted"`` puts them beside capacitor / IC ground pads, then along the
-    pour perimeter, then a sparse fill. ``switcher_keepouts`` emits keep-out rule areas
+    stitching vias at ``stitch_pitch_mm`` pitch where a via joins two GND pours (a 2-layer
+    VCC/GND pair gets none); ``result["stitching"]`` reports what was laid and why not.
+    ``stitch_style="targeted"``: beside cap / IC ground pads, the pour perimeter, then a
+    sparse fill. No style damps VCC/GND cavity modes (#244). ``switcher_keepouts`` emits keep-out rule areas
     around switching regulators (``build_project`` writes the companion ``.kicad_dru``
     rules).
 
@@ -497,9 +497,9 @@ def build_project(
     strict_net_merge: bool | None = None,
     place_board: bool | None = None,
     placement: str = "cascade",
-    generate_pours: bool = False,
+    generate_pours: bool | None = None,
     pour_clearance_mm: float = 0.5,
-    pour_thermal: bool = True,
+    pour_thermal: bool | None = None,
     pour_power_planes: bool = False,
     pour_thermal_gap_mm: float = 0.5,
     pour_thermal_bridge_mm: float = 0.5,
@@ -577,6 +577,8 @@ def build_project(
     in the warnings. ``place_board=False`` emits the spec's positions as given.
     With ``place_board`` unset, a part that has its own position is emitted where the spec
     put it, ``pcb_`` fields included. Parts stacked on one point go to the placer.
+    A 2-layer board gets GND poured on B.Cu, pads solid (#163);
+    ``board.ground_pour: false`` or ``generate_pours=False`` opts out.
 
     ``fiducials`` (default off) auto-places the assembly fiducials: three asymmetric globals
     and a local beside each fine-pitch part. Pair with ``validate_against_fab(...,
@@ -872,27 +874,25 @@ def build_project(
     (force-directed global placement with adaptive clearance — clean + shorter
     on small boards, ~39 % shorter / possibly 1 residual net on large boards).
 
-    **Electrically-aware emission (all default off).**
-    These need a ``"board"`` config in the spec to take effect:
+    **Electrically-aware emission (opt-in; these need a ``"board"`` config).**
 
-    * ``generate_pours=True`` — emit zone outlines on the ``.kicad_pcb`` (a GND
-      return plane always; a power plane too on ≥4-layer boards when
-      ``pour_power_planes=True``). Zones ship as outlines; refill them
+    * ``generate_pours=True`` — zone outlines (GND; power too on ≥4
+      layers with ``pour_power_planes``). Zones ship as outlines; refill
       (``KiCadCli.refill_zones`` / ``export gerbers --check-zones``) to
-      materialise copper. The fill style is the same set of knobs ``build_pcb``
-      takes (SR-495): ``pour_clearance_mm``, ``pour_thermal``,
+      make copper. The fill knobs are ``build_pcb``'s
+      (SR-495): ``pour_clearance_mm``, ``pour_thermal``,
       ``pour_thermal_gap_mm`` / ``pour_thermal_bridge_mm``,
       ``pour_min_thickness_mm``, and ``pour_fill`` (``"solid"`` | ``"hatched"``)
       with its ``pour_hatch_*`` companions.
       **Set ``pour_thermal=False`` when the ground net lands on chip passives.**
       Thermal relief needs ≥2 spokes and a 0402/0603 land cannot fit them, so
-      the thermal default is a guaranteed ``starved_thermal`` DRC error there;
+      spokes (the default when a pour is asked for) are a ``starved_thermal`` there;
       solid connection also gives the lower-impedance return you want on a
       ground plane. Thermal spokes are for hand-rework and large thermal pads.
     * ``generate_stitching=True`` — a grid of GND stitching vias at
       ``stitch_pitch_mm`` (default 5 mm), clear of courtyards and drills (SR-495).
-      ``stitch_style="targeted"`` (SR-1902) instead puts them beside capacitor /
-      IC ground pads, then the pour perimeter, then a sparse fill.
+      ``stitch_style="targeted"`` (SR-1902): by cap / IC ground pads, the pour
+      edge, then sparse. A VCC/GND pair gets none; none damp cavity modes (#244).
     * ``crosstalk_rules=True`` — write aggressor↔victim clearance rules into a
       ``<project>.kicad_dru`` sidecar, with spacing derived from the emitted
       stackup to hold coupling under ``crosstalk_k_target`` (default 0.1).

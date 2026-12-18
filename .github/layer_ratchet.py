@@ -153,6 +153,9 @@ PACKAGE_RULES: dict[str, str] = {
     # the thermal-metric kinds the datasheet parser writes and the JEDEC
     # cross-check reads (SR-3092)
     "thermal_kinds": "core",
+    # the ``truncated`` marker of a capped tool result: the server writes it,
+    # the requirements trace reads counts through it (#208)
+    "result_marker": "core",
     "authoring.sch.net_roles": "core",
     # -- L1 parts: footprints, symbols, part data ---------------------------
     "footprints": "parts", "symbols": "parts", "connectors": "parts",

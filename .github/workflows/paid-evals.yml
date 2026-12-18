@@ -23,7 +23,10 @@ name: Paid evals (dispatch)
 # per profile pass and ~$0.55 for the flat surface; the scenario panel ~$1-3 a
 # run on sonnet (4 scenarios x trials).
 #
-# SECRET. ANTHROPIC_API_KEY (an API key, not a `claude setup-token` token).
+# SECRET. ANTHROPIC_API_KEY (an API key, not a `claude setup-token` token),
+# stored as a secret of the `paid-evals` environment, not of the repository.
+# That environment deploys only from `main`, so a workflow edited on another
+# branch cannot read the key. Every job that reads it names the environment.
 # The preflight probes it against the free models endpoint and stops before
 # any paid call when it is missing or rejected.
 
@@ -65,6 +68,7 @@ jobs:
   preflight:
     name: Key check + suite selection (free)
     if: github.repository == 'gchen19/SilkRoute-public'
+    environment: paid-evals
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -122,6 +126,7 @@ jobs:
     name: Tool selection
     needs: preflight
     if: contains(needs.preflight.outputs.expect, 'tool_selection')
+    environment: paid-evals
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -170,6 +175,7 @@ jobs:
     needs: preflight
     if: contains(needs.preflight.outputs.expect, 'scenarios')
     # Needs Claude Code, kicad-cli and Freerouting: the baseline box has all three.
+    environment: paid-evals
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     defaults:

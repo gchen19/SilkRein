@@ -737,7 +737,7 @@ def test_solar_charger_verify_recorded_as_evidence(tmp_path):
                 "sym-lib-table", "fp-lib-table"):
             shutil.copy(f, tmp_path / f.name)
     project = str(tmp_path / "solar_charger.kicad_pro")
-    result = _call("verify", {"project_path": project})
+    result = _call("verify", {"project_path": project, "max_rows": 0})   # whole: len() below
     if not (result.get("erc") or {}).get("report") or not (result.get("drc") or {}).get("report"):
         pytest.skip(f"kicad-cli ERC/DRC unavailable: {str(result)[:200]}")
     path = str(tmp_path / "solar.trace.json")
@@ -745,11 +745,13 @@ def test_solar_charger_verify_recorded_as_evidence(tmp_path):
         {"id": "SC-1", "text": "ERC shall be clean.", "verification_method": "analysis"},
         {"id": "SC-2", "text": "No unconnected items.", "verification_method": "analysis"}]})
     erc = _call("record_trace_check", {
-        "trace_path": path, "tool": "verify", "parameters": {"project_path": project},
+        "trace_path": path, "tool": "verify",
+        "parameters": {"project_path": project, "max_rows": 0},
         "result": result, "verdict_field": "erc_completeness.clean",
         "key_fields": ["erc_completeness.errors"], "requirement_ids": ["SC-1"]})
     drc = _call("record_trace_check", {
-        "trace_path": path, "tool": "verify", "parameters": {"project_path": project},
+        "trace_path": path, "tool": "verify",
+        "parameters": {"project_path": project, "max_rows": 0},
         "result": result, "verdict_field": "drc.report.unconnected_items.len()",
         "pass_when": {"op": "eq", "value": 0}, "requirement_ids": ["SC-2"]})
     clean = result["erc_completeness"]["clean"]

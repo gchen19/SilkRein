@@ -43,6 +43,7 @@ import numpy as np
 
 from . import sexpr
 from .copper_raster import rot
+from .pad_copper import PadCopper, copper_box, is_custom_pad, pad_node_copper
 
 #: Description of a pair entry, as kicad-cli writes it.
 PAIR_DESCRIPTION = "Missing connection between items"
@@ -74,6 +75,10 @@ class Item:
     pts: list = field(default_factory=list)
     poly: Any = None
     bbox: tuple = (0.0, 0.0, 0.0, 0.0)
+    #: a ``custom`` pad's copper (#311): ``(cx, cy)`` stays its ratsnest anchor
+    #: (the pad's position) and connectivity reads this shape instead of the
+    #: few-µm anchor rectangle
+    copper: PadCopper | None = None
 
     def anchors(self) -> list[tuple[float, float]]:
         """The points a ratsnest line may start from on this item."""
@@ -222,9 +227,13 @@ def _pad(node: list, fp_at, ref: str, table, copper: list[str]) -> Item | None:
     else:
         desc = f"{'NPTH' if ptype == 'np_thru_hole' else 'PTH'} pad {num} [{net}] of {ref}"
     r = math.hypot(w, h) / 2.0
+    bbox = (cx - r, cy - r, cx + r, cy + r)
+    copper = pad_node_copper(fp_at, node) if is_custom_pad(node) else None
+    if copper is not None:
+        x0, y0, x1, y1 = copper_box(copper).aabb()
+        bbox = (min(x0, bbox[0]), min(y0, bbox[1]), max(x1, bbox[2]), max(y1, bbox[3]))
     return Item("pad", net, layers, _uuid(node), desc=desc, cx=cx, cy=cy, w=w, h=h,
-                angle=prot, shape=_s(node[3]), radius=r,
-                bbox=(cx - r, cy - r, cx + r, cy + r))
+                angle=prot, shape=_s(node[3]), radius=r, bbox=bbox, copper=copper)
 
 
 def _zone_polys(node: list, table, copper: list[str]) -> list[Item]:
@@ -296,7 +305,12 @@ def read_items(pcb: Path | str) -> list[Item]:
 # -- geometry ------------------------------------------------------------------
 
 def _in_pad(pad: Item, xs: np.ndarray, ys: np.ndarray, tol: float = _EPS) -> np.ndarray:
-    """Mask of points inside ``pad``'s shape (``tol`` grown)."""
+    """Mask of points inside ``pad``'s shape (``tol`` grown); a custom pad's
+    shape is its copper, anchor ∪ primitives (#311)."""
+    if pad.copper is not None:
+        return np.array([pad.copper.distance(float(x), float(y)) <= tol
+                         for x, y in zip(np.ravel(xs), np.ravel(ys), strict=True)],
+                        dtype=bool).reshape(np.shape(xs))
     a = math.radians(pad.angle)
     c, s = math.cos(a), math.sin(a)
     dx, dy = xs - pad.cx, ys - pad.cy

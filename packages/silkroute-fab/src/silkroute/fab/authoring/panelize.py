@@ -68,6 +68,7 @@ from typing import Any
 import sexpdata
 from silkroute.core import sexpr
 from silkroute.core.authoring.board_spec import FabProfile, get_fab_profile
+from silkroute.core.pad_copper import file_pad_box, is_custom_pad
 from silkroute.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset, parse_at
 from silkroute.fab.authoring import panel_coupons
 from silkroute.fab.authoring.panel_project import copy_net_name, write_panel_project
@@ -881,6 +882,12 @@ def _pad_rects(source: SourceBoard) -> list[PadRect]:
                 continue
             centre, size = _coords(pad, "at"), _coords(pad, "size")
             if centre is None or size is None:
+                continue
+            if is_custom_pad(pad):
+                # #310: a custom pad's (size …) is its anchor; the box of its copper
+                x0, y0, x1, y1 = file_pad_box(fp_at, pad).aabb()
+                out.append(PadRect(ref=ref, number=str(pad[1]), layer=layer,
+                                   rect=(x0 - bx0, y0 - by0, x1 - bx0, y1 - by0)))
                 continue
             x0, y0, x1, y1 = file_pad_rect(
                 fp_at, parse_at(pad), size, pad_shape_offset(pad),

@@ -282,6 +282,10 @@ def simulate_microstrip(
             h_m=h * 1e-3, ground_lossy=False,   # ground = PEC z-min boundary
         )
 
+    from .run_health import run_misses
+    run_health = run_misses({"engine_health": engine_health,
+                             "s11_db": [float(x) for x in s11_db],
+                             "s21_db": [float(x) for x in s21_db]})
     return {
         "ok": True,
         "signal_net": signal_net,
@@ -297,7 +301,11 @@ def simulate_microstrip(
         "agreement": {
             "z0_deviation_pct": round(z0_dev, 2),
             "eps_eff_deviation_pct": round(eps_dev, 2),
-            "within_5pct": bool(z0_dev <= 5.0 and eps_dev <= 5.0),
+            # #257: a figure off a run that is not one to grade agrees with
+            # nothing, however close it lands — `run_health` says why.
+            "within_5pct": bool(z0_dev <= 5.0 and eps_dev <= 5.0
+                                and not run_health),
+            "run_health": run_health,
         },
         "loss_model": loss_model,
         "engine_health": engine_health,

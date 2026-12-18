@@ -7,7 +7,7 @@ The schematic engine: laying a circuit out as a legible KiCad schematic, and edi
 | Import | `silkroute.schematic` |
 | Layer | L2 |
 | May import | core, parts |
-| Imported by | firmware, authoring and the server |
+| Imported by | authoring and the server (the layer table also allows firmware, which no longer uses it) |
 
 ## Owns
 

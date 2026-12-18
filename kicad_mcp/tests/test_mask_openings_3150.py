@@ -444,7 +444,9 @@ def test_what_is_not_read_is_named_not_treated_as_covered_in_silence(tmp_path):
     rep = analyze_impedance(_write(tmp_path, "text", _LINES + text + custom))
     assert "mask_coverage" not in _net(rep)
     assert rep["mask_openings"]["not_read"] == {"gr_text": 1}
-    assert rep["mask_openings"]["approximated"] == {"pad_custom": 1}
+    # #311: a custom pad is read as its copper (here the anchor alone: it has
+    # no primitives), so it is no longer approximated
+    assert rep["mask_openings"].get("approximated", {}) == {}
     assert "vias are not read" in rep["mask_openings"]["rule"]
 
 

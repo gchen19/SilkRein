@@ -293,6 +293,14 @@ def test_health_verdict_does_not_trust_a_result_that_ended_at_its_peak():
 
 # --- the runs already on record ---------------------------------------------------
 
+def _refused_beside(record: dict) -> bool:
+    """A run committed WITH the refusal that discards it: ``gate_health_misses``
+    names the at-peak energy (#244 keeps its never-decayed 60k controls as
+    the evidence for re-running at 180k). That record agrees with the rule."""
+    return any("ended at its peak" in str(m)
+               for m in record.get("gate_health_misses") or ())
+
+
 def _recorded_healths() -> list[tuple[str, dict]]:
     files = subprocess.run(
         ["git", "ls-files", "-z", "--", "*.json"], cwd=REPO, check=True,
@@ -303,7 +311,9 @@ def _recorded_healths() -> list[tuple[str, dict]]:
         if isinstance(node, dict):
             if "final_energy_db" in node and "verdict" in node:
                 found.append((name, node))
-            for v in node.values():
+            for k, v in node.items():
+                if k == "engine_health" and _refused_beside(node):
+                    continue        # a discard kept as evidence, refusal named
                 walk(v, name)
         elif isinstance(node, list):
             for v in node:
@@ -327,7 +337,8 @@ def test_no_recorded_run_is_one_the_rule_refuses():
     tune histories, the return-path study): none ended within 0.5 dB of its
     peak, so none of them is refused whatever its sample count was. Measured
     when this was written: 59 records in 35 files, the highest end energy
-    -26.62 dB."""
+    -26.62 dB. A record whose ``gate_health_misses`` names the at-peak
+    refusal is the rule applied, not escaped, and is skipped."""
     found = _recorded_healths()
     assert len(found) >= 50, len(found)
     finals = [(h["final_energy_db"], name) for name, h in found

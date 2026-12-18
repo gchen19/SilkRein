@@ -1149,6 +1149,7 @@ def openems_synthesize_ifa(
     x_tol_ohm: float | None = None,
     verify_match: bool | None = None,
     emit_match: bool = False,
+    parts_model: str | None = None,
     solder_mask: dict | bool | None = None,
     fab_profile: str | None = None,
     sim_dir: str | None = None,
@@ -1224,7 +1225,10 @@ def openems_synthesize_ifa(
     ``series_reactance_zeroed_at_the_dip``; with the knob off,
     ``height_hint`` names it when X is the residual. An unmet objective
     also carries ``lumped_match`` (SR-2415), the L network at the feed;
-    ``verify_match`` / ``emit_match`` solve/emit it.
+    ``verify_match`` / ``emit_match`` solve/emit it. ``parts_model=
+    "typical_0402"`` (#82) adds ``lumped_match.real_part``: the pick graded
+    with real 0402 parts and pads beside ideal, ``REAL-PART SENSITIVE`` when
+    it matters (report-only: ``emit_match`` does not read it yet).
 
     ``antenna_depth_max_mm`` caps copper depth (SR-2626; see ``antenna_depth``).
 
@@ -1307,6 +1311,7 @@ def openems_synthesize_ifa(
         "x_tol_ohm": x_tol_ohm,
         # SR-2415: one verifying solve of the L match on the verdict mesh.
         "verify_match": verify_match,
+        "parts_model": parts_model,      # #82: real-part grading beside ideal
         # SR-2626: the antenna region's depth, the brief's other board bound.
         "antenna_depth_max_mm": antenna_depth_max_mm,
         # SR-3305 / SR-3500: the declared mask, else the fab profile's published coat.
@@ -1391,6 +1396,7 @@ def openems_antenna_gate(
     f_max_hz: float | None = None,
     write_verdict: bool = True,
     matching: str | None = "board",
+    parts_model: str = "ideal",
     sim_dir: str | None = None,
 ) -> dict:
     """Issue SR-767 — the end-to-end antenna **verdict**: PASS or REFUSED.
@@ -1448,6 +1454,8 @@ def openems_antenna_gate(
 
     * ``matching="board"`` (SR-2415) grades a board carrying its L match
       behind it: ``match: "lumped"``, ``bare`` keeps the raw figures.
+      ``parts_model="typical_0402"`` (#82) re-grades it with real 0402
+      parts + pads in ``lumped_match.real_part`` (report-only).
 
     Returns ``{ok, passed, reasons, s11, coverage, resonance, rules,
     mesh_cell, engine_health, loss_model, caveats, match, port_source,
@@ -1467,7 +1475,8 @@ def openems_antenna_gate(
             max_cells=max_cells, f_min_hz=f_min_hz, f_max_hz=f_max_hz,
             loss_tangent=loss_tangent, dielectric_model=dielectric_model,
             copper_conductivity_s_per_m=copper_conductivity_s_per_m,
-            write_verdict=write_verdict, sim_dir=sim_dir, matching=matching)
+            write_verdict=write_verdict, sim_dir=sim_dir, matching=matching,
+            parts_model=parts_model)
     except (ValueError, RuntimeError, OSError) as exc:
         return {"ok": False, "error": str(exc)}
 

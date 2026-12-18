@@ -24,6 +24,7 @@ from kicad_mcp.openems import sparams
 from kicad_mcp.openems.health import worst_engine_health
 from kicad_mcp.openems.region import region_of_net
 from kicad_mcp.openems.sparams import health_verdict, rf_net_sparams
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -349,6 +350,7 @@ def test_microstrip_coupon_through_wrapper_matches_known_answer():
     assert r["n_ports"] == 2
     assert r["plan"]["resolution_covers_traces"] is True
     assert r["health"]["trusted"], r["health"]
+    assert_run_healthy(r)                       # #257: the gate rule
 
     f = np.asarray(r["freq_hz"])
     phase = np.unwrap(np.deg2rad(np.asarray(r["s_deg"]["S21"])))
