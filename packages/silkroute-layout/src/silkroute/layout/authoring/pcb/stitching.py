@@ -717,6 +717,72 @@ def _bootcap_escape_clips(
     return clips
 
 
+def _free_trapped_pads(
+        ko, poly, circuit: CircuitSpec, positions: dict, by_ref: dict,
+        inner_escape_nets: set,
+) -> list:
+    """Clip ``poly`` so no GENUINELY-trapped inductor pad — at its *placed*
+    rotation — stays inside the quiet zone.
+
+    ``_inductor_escape_clips`` frees the inductor's NON-switch pad corridors
+    and deliberately keeps the switch side covered, but the SWITCH pad still
+    carries a mandatory short hop to the IC's SW pin. When the quiet circle
+    reaches past that pad toward the IC and the IC-courtyard exclude_rect
+    doesn't span the gap, the switch pad is walled in — no track AND no via
+    can escape it (measured on max38641: the switch pad sat 0.65 mm inside the
+    zone → SW net unroutable).
+
+    A pad is "trapped" only when its net has **no inner-layer plane escape**.
+    ``inner_escape_nets`` lists the nets the recipe vias straight down to an
+    inner copper plane (its ``inner_layer`` wide-nets — e.g. the bq25622 /
+    tps61235 SW node stitched to an In2 plane *under* the keep-out, which
+    ``copperpour allowed`` permits): those pads reach copper without crossing
+    the quiet-zone boundary, so the keep-out doesn't wall them and freeing
+    them would needlessly shrink it. Pads on such a net are skipped — keeping
+    the calibrated switcher golds' keep-outs intact — while a net with no
+    plane drop (max38641's SW/VOUT) is freed. For each remaining trapped pad,
+    clip the half-plane on its own (connection) side, keeping the zone over
+    the inductor body. A no-op on any board whose pads are already outside the
+    resolved zone or all reach an inner plane."""
+    from silkroute.analysis.analysis.layout_rules import _clip_half_plane
+
+    from . import footprint_geom as _geom
+    for ref in ko.inductors:
+        part = by_ref.get(ref)
+        if part is None or ref not in positions:
+            continue
+        cx, cy = positions[ref]          # the inductor's own centre
+        pad_nets = {str(p): n.name for n in circuit.nets
+                    for r, p in n.nodes if r == ref}
+        try:
+            pads = _geom.pad_world_positions(
+                part, at=positions[ref], rot_deg=_effective_pose(part)[2])
+            cat = _geom.catalog_entry(part)["pads"]
+        except Exception:
+            continue
+        sizes = {n: wh for n, (_at, wh) in lead_apertures(cat).items()}   # SR-2826
+        for num, (px, py) in pads.items():
+            if pad_nets.get(str(num)) in inner_escape_nets:
+                continue                 # vias down to an inner plane, not walled
+            if not _point_in_poly((px, py), poly):
+                continue
+            dx, dy = px - cx, py - cy
+            if abs(dx) < 1e-6 and abs(dy) < 1e-6:
+                continue
+            idx = 0 if abs(dx) >= abs(dy) else 1
+            half = (sizes.get(str(num), (0.0, 0.0))[idx]) / 2
+            if (dx if idx == 0 else dy) > 0:          # pad on + side
+                edge, sign = px if idx == 0 else py, -1
+                edge -= (half + 0.3)                  # keep p[idx] <= edge
+            else:                                      # pad on - side
+                edge = (px if idx == 0 else py) + half + 0.3
+                sign = +1                              # keep p[idx] >= edge
+            clipped = _clip_half_plane(poly, idx, edge, sign)
+            if len(clipped) >= 3:
+                poly = clipped
+    return poly
+
+
 def _generate_switcher_keepout_zones(
     circuit: CircuitSpec, *, layers: tuple[str, ...],
     recipe_keepouts: "list | None" = None,
@@ -794,68 +860,6 @@ def _generate_switcher_keepout_zones(
     positions = {p.ref: _effective_pose(p)[:2] for p in circuit.parts}
     by_ref = {p.ref: p for p in circuit.parts}
 
-    def _free_trapped_pads(ko, poly) -> list:
-        """Clip ``poly`` so no GENUINELY-trapped inductor pad — at its *placed*
-        rotation — stays inside the quiet zone.
-
-        ``_inductor_escape_clips`` frees the inductor's NON-switch pad corridors
-        and deliberately keeps the switch side covered, but the SWITCH pad still
-        carries a mandatory short hop to the IC's SW pin. When the quiet circle
-        reaches past that pad toward the IC and the IC-courtyard exclude_rect
-        doesn't span the gap, the switch pad is walled in — no track AND no via
-        can escape it (measured on max38641: the switch pad sat 0.65 mm inside the
-        zone → SW net unroutable).
-
-        A pad is "trapped" only when its net has **no inner-layer plane escape**.
-        ``inner_escape_nets`` lists the nets the recipe vias straight down to an
-        inner copper plane (its ``inner_layer`` wide-nets — e.g. the bq25622 /
-        tps61235 SW node stitched to an In2 plane *under* the keep-out, which
-        ``copperpour allowed`` permits): those pads reach copper without crossing
-        the quiet-zone boundary, so the keep-out doesn't wall them and freeing
-        them would needlessly shrink it. Pads on such a net are skipped — keeping
-        the calibrated switcher golds' keep-outs intact — while a net with no
-        plane drop (max38641's SW/VOUT) is freed. For each remaining trapped pad,
-        clip the half-plane on its own (connection) side, keeping the zone over
-        the inductor body. A no-op on any board whose pads are already outside the
-        resolved zone or all reach an inner plane."""
-        from silkroute.analysis.analysis.layout_rules import _clip_half_plane
-
-        from . import footprint_geom as _geom
-        for ref in ko.inductors:
-            part = by_ref.get(ref)
-            if part is None or ref not in positions:
-                continue
-            cx, cy = positions[ref]          # the inductor's own centre
-            pad_nets = {str(p): n.name for n in circuit.nets
-                        for r, p in n.nodes if r == ref}
-            try:
-                pads = _geom.pad_world_positions(
-                    part, at=positions[ref], rot_deg=_effective_pose(part)[2])
-                cat = _geom.catalog_entry(part)["pads"]
-            except Exception:
-                continue
-            sizes = {n: wh for n, (_at, wh) in lead_apertures(cat).items()}   # SR-2826
-            for num, (px, py) in pads.items():
-                if pad_nets.get(str(num)) in inner_escape_nets:
-                    continue                 # vias down to an inner plane, not walled
-                if not _point_in_poly((px, py), poly):
-                    continue
-                dx, dy = px - cx, py - cy
-                if abs(dx) < 1e-6 and abs(dy) < 1e-6:
-                    continue
-                idx = 0 if abs(dx) >= abs(dy) else 1
-                half = (sizes.get(str(num), (0.0, 0.0))[idx]) / 2
-                if (dx if idx == 0 else dy) > 0:          # pad on + side
-                    edge, sign = px if idx == 0 else py, -1
-                    edge -= (half + 0.3)                  # keep p[idx] <= edge
-                else:                                      # pad on - side
-                    edge = (px if idx == 0 else py) + half + 0.3
-                    sign = +1                              # keep p[idx] >= edge
-                clipped = _clip_half_plane(poly, idx, edge, sign)
-                if len(clipped) >= 3:
-                    poly = clipped
-        return poly
-
     zones: list[str] = []
     areas: list[dict] = []
     for ko in keepouts:
@@ -866,7 +870,8 @@ def _generate_switcher_keepout_zones(
                           + _bootcap_escape_clips(ko, circuit, positions, by_ref)))
         if area is None:
             continue
-        poly = _free_trapped_pads(ko, area.polygon)
+        poly = _free_trapped_pads(
+            ko, area.polygon, circuit, positions, by_ref, inner_escape_nets)
         if len(poly) >= 3 and poly != area.polygon:
             from dataclasses import replace as _dc_replace
             area = _dc_replace(area, polygon=poly)

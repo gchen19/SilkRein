@@ -283,3 +283,90 @@ def test_bootcap_gate_polygon_is_the_inductor_clipped_zone(monkeypatch):
     assert len(asked) == 1
     assert _rounded(asked[0]["exclude_rect"]) == IC_RECT
     assert [_rounded(c) for c in asked[0]["escape_clips"]] == [(0, 106.05, -1)]
+
+
+# --- _free_trapped_pads ------------------------------------------------------
+
+# Covers both pads of L1 at (106, 100): SW at x 105.05, VOUT at x 106.95.
+OVER_L1 = [(104.0, 98.0), (108.0, 98.0), (108.0, 102.0), (104.0, 102.0)]
+
+
+def _freed(circuit, poly, *, escape=(), keepout=None, drop=(), turn=None):
+    positions, by_ref = _placed(circuit)
+    for ref in drop:
+        del positions[ref]
+    for ref, rot in (turn or {}).items():
+        by_ref[ref].pcb_rotation_deg = rot
+    return stitching._free_trapped_pads(
+        keepout or _keepout(), poly, circuit, positions, by_ref, set(escape))
+
+
+def _extent(poly):
+    xs, ys = [x for x, _y in poly], [y for _x, y in poly]
+    return _rounded((min(xs), min(ys), max(xs), max(ys)))
+
+
+def test_free_trapped_pads_clips_the_zone_off_both_pads_of_a_walled_inductor():
+    """Each pad is 1.2 mm wide and gets 0.3 mm of room on its inner edge: the SW
+    pad keeps x >= 105.05 + 0.9, the VOUT pad keeps x <= 106.95 - 0.9. What is
+    left is the strip over the inductor body."""
+    assert _extent(_freed(_board(), OVER_L1)) == (105.95, 98.0, 106.05, 102.0)
+
+
+def test_free_trapped_pads_leaves_a_pad_that_drops_to_an_inner_plane():
+    """A net the recipe vias down to a plane under the zone is not walled in."""
+    board = _board()
+    assert _extent(_freed(board, OVER_L1, escape={"SW"})) == (104.0, 98.0, 106.05, 102.0)
+    assert _extent(_freed(board, OVER_L1, escape={"VOUT"})) == (105.95, 98.0, 108.0, 102.0)
+    assert _freed(board, OVER_L1, escape={"SW", "VOUT"}) == OVER_L1
+
+
+def test_free_trapped_pads_clips_on_y_for_an_inductor_placed_on_its_side():
+    """Turned a quarter, the pads are 0.95 mm above and below the centre, and the
+    clip is on y. This pins what the stage does today, which is not what it
+    should do: the pad's half-size along the clip axis is read off the UNTURNED
+    land (1.4 mm, the pad's height) where the turned pad is 1.2 mm along y. The
+    first pad (y 100.95) keeps y <= 100.95 - 0.7 - 0.3 = 99.95; the second
+    (y 99.05) would keep y >= 100.05, which leaves nothing, so that clip is
+    refused and the second pad stays covered. With the turned size the two clips
+    would leave 99.95..100.05, as they do for the unturned part. Changing it
+    changes output, so it is not this extraction's to change."""
+    pads = geom.pad_world_positions(
+        {p.ref: p for p in _board().parts}["L1"], at=(106.0, 100.0), rot_deg=90.0)
+    assert sorted(round(y, 6) for _x, y in pads.values()) == [99.05, 100.95]
+    freed = _freed(_board(), OVER_L1, turn={"L1": 90.0})
+    assert _extent(freed) == (104.0, 98.0, 108.0, 99.95)
+
+
+def test_free_trapped_pads_is_a_no_op_when_no_pad_is_inside():
+    far = [(120.0, 120.0), (124.0, 120.0), (124.0, 124.0), (120.0, 124.0)]
+    assert _freed(_board(), far) == far
+
+
+def test_free_trapped_pads_ignores_a_pad_on_the_part_centre():
+    """Pad 9 of the SOIC-8-EP inductor land is on the part centre: no side to
+    clip toward. This square covers that pad alone."""
+    centre = [(105.5, 99.5), (106.5, 99.5), (106.5, 100.5), (105.5, 100.5)]
+    assert _freed(_board("syn_buck_centre_pad"), centre) == centre
+
+
+def test_free_trapped_pads_refuses_a_clip_that_would_delete_the_zone():
+    """A sliver over the SW pad only: clipping to x >= 105.95 leaves nothing,
+    so the sliver stays."""
+    sliver = [(104.8, 99.8), (105.3, 99.8), (105.05, 100.3)]
+    assert stitching._point_in_poly((105.05, 100.0), sliver)
+    assert _freed(_board(), sliver) == sliver
+
+
+def test_free_trapped_pads_skips_what_is_not_there():
+    board = _board()
+    ghost = _keepout(inductors=["L404", "L1"])
+    assert _extent(_freed(board, OVER_L1, keepout=ghost)) == (105.95, 98.0, 106.05, 102.0)
+    assert _freed(board, OVER_L1, drop=("L1",)) == OVER_L1
+
+    spec = corpus._spec({"U1": "SOIC-8", "L1": "NO-SUCH-LAND"},
+                        {"SW": ["U1.1", "L1.1"], "VOUT": ["L1.2"]})
+    unknown = parse_spec(spec, strict=False)
+    for part in unknown.parts:
+        part.pcb_at_mm, part.pcb_rotation_deg = (106.0, 100.0), 0.0
+    assert _freed(unknown, OVER_L1) == OVER_L1
