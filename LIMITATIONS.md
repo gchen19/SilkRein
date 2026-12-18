@@ -1995,15 +1995,18 @@ We adopted the direct-emit path. Much cleaner surface.
   the bound, or `placement.decoupler_reseat.blocked` names what is in the way;
   nothing else is moved to make room, and a cap is never seated inside the
   escape ring the pin-order seating kept round its hub, so a ringed hub's caps
-  stay far and are reported blocked by the ring, #221). The re-seat does
+  stay far and are reported blocked by the ring, #221; nor in the lane in
+  front of another pin, 1.5 mm outward from a perimeter pad of a part with
+  three or more pads, so a cap at a fine-pitch row often has no pose and is
+  reported blocked by `<ref>'s pin escape`). The re-seat does
   not run on the `placement="global"` arm. They are not defaults: on a spec with no
   `sheet` / `subsystem` the inferred groups make a larger board (one rectangle
   per group, `inter_cluster_gap_mm` apart), connectors are put on their edges
   without regard to the group they serve, a second part on an already-served
   pin stays in the pack, and no routed comparison has been run for the
   grouping. The re-seat tried as a default failed the routed layout guard on
-  two of four boards (#162): the nearest legal pose is chosen with no regard
-  for the neighbouring pins' escape.
+  two of four boards (#162) when the nearest legal pose was chosen with no
+  regard for the neighbouring pins' escape; the lanes are the answer to that.
 - **Spec `annotations` use a PAGE-ABSOLUTE `at_mm`, on BOTH engines (SR-685).**
   A free-text callout is emitted at the sheet coordinate the spec names — it
   does not follow "the circuit", because neither placer honours the spec's part
