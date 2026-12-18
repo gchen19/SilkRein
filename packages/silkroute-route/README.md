@@ -28,7 +28,7 @@ Its own, in `pyproject.toml`. It bumps only when this package changes; the `silk
 
 ## Status
 
-Moved by SR-3089 (step 5 of SR-3084): all of `kicad_mcp/kicad_mcp/autorouter/`. The old `kicad_mcp.autorouter.*` names are aliases of the moved modules, and `kicad_mcp/autorouter/__init__.py` stays a real package that re-exports the same names, so `kicad_mcp.autorouter.<module>` keeps resolving to the moved file and the backend registry is filled once. The router reads layout's BGA escape plan through core's `escape_plan` interface and the SR-1895 net-class floor rule from core's `netclass_floors` (SR-3191). Two imports still leave the package and stay on the layer ratchet's crossing list: length matching reads analysis' `impedance` and `pdn` models.
+Moved by SR-3089 (step 5 of SR-3084): all of `kicad_mcp/kicad_mcp/autorouter/`. The old `kicad_mcp.autorouter.*` names are aliases of the moved modules, and `kicad_mcp/autorouter/__init__.py` stays a real package that re-exports the same names, so `kicad_mcp.autorouter.<module>` keeps resolving to the moved file and the backend registry is filled once. The router reads layout's BGA escape plan through core's `escape_plan` interface and the SR-1895 net-class floor rule from core's `netclass_floors` (SR-3191). Length matching reads its models from core (`silkroute.core.analysis.length_match`, `pdn_parse`), so the package imports nothing but core: `layer_ratchet.py --report` shows no crossing left.
 
 The package map, the layer table and the rules for adding code are in
 [`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the

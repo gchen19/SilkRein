@@ -11,8 +11,8 @@ Everything about a single part: its footprint, symbol, 3D model and datasheet, a
 
 ## Owns
 
-Paths are today's, below `kicad_mcp/kicad_mcp/`; moved modules keep the same path below
-`src/silkroute/parts/`.
+Paths are below `src/silkroute/parts/`, the same path each module had below
+`kicad_mcp/kicad_mcp/` before the move.
 
 * Footprint and symbol generation and libraries (`footprints/`, `symbols/`, `connectors/`, `library_server/`).
 * Part generation from datasheets and the part corpus (`extraction/`, `datasheets/`, `corpus/`).
@@ -42,7 +42,7 @@ SR-3090 (step 6) moved the 30 modules the schematic engine imports, so that `sil
 
 SR-3091 (step 7) moved the symbol catalog (`authoring.sch.symbol_catalog`) out of `silkroute-schematic`, because the board's decap inference reads it too. It also moved what the layout code imports: the 3D body generators, model index, attach and height lookups (`threed.attach`, `bodies`, `generate`, `heights`, `index`, `resolve`, `solids`) and the KLC silk marks (`footprints.klc_marks`).
 
-The rest moves in step 8 (SR-3092) and is still in `kicad_mcp/kicad_mcp/`.
+Step 8 (SR-3092) moved the rest, including the pin-function tables (`firmware/pin_functions`). Every old `kicad_mcp` path is an alias of the moved module, importable until v1.0.
 
 The package map, the layer table and the rules for adding code are in
 [`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the
