@@ -137,6 +137,11 @@ def ensure_project_file(
     written = [str(project)]
     if via is not None and via["action"] == "created":
         written.append(via["dru"])
+    # #100: a footprint's copper against its own NPTH pegs (own_npth_rule)
+    from silkroute.core.authoring.own_npth_rule import merge_own_npth_rules
+    own = merge_own_npth_rules(pcb)
+    if own is not None and own["action"] == "created":
+        written.append(own["dru"])
     return {**out, "ok": True, "project": str(project), "source": "fab_profile",
             "fab_profile": gen["profile"], "layers": gen["layers"],
-            "written": written, "via_hole_rule": via}
+            "written": written, "via_hole_rule": via, "own_npth_rules": own}

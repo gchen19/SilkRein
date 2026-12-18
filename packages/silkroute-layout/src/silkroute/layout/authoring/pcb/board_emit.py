@@ -502,6 +502,12 @@ def _pcb_result(
     pro_path = out.with_suffix(".kicad_pro")
     if emit_project and not pro_path.exists():
         _emit_bare_project(out, pro_path, circuit, result, warnings_out)
+    if emit_project:
+        # #100: a footprint's copper against its own NPTH pegs (own_npth_rule)
+        from silkroute.core.authoring.own_npth_rule import merge_own_npth_rules
+        own = merge_own_npth_rules(out)
+        if own is not None:
+            result["own_npth_rules"] = own
     if pour_skipped:
         result["pour_skipped"] = pour_skipped
     # SR-1796: what the stitch grid did — present exactly when stitching was asked

@@ -211,7 +211,7 @@ def generate_antenna_keepout(
     name: str = DEFAULT_KEEPOUT_NAME,
     layers: list[str] | None = None,
     replace_existing: bool = True,
-    tracks: str = "not_allowed",
+    tracks: str | None = None,
     vias: str = "not_allowed",
     pads: str = "allowed",
     copperpour: str = "not_allowed",
@@ -269,9 +269,16 @@ def generate_antenna_keepout(
     enforces, so without it the keep-out is advisory. The antenna's own signal
     nets are excused from it — the feed has to enter the region, that is the
     point — while its reference net is not.
+
+    ``tracks`` left at ``None``: ``not_allowed``, unless a track of an excused
+    net reaches into the area (and ``write_dru`` is on). KiCad 10.0.4 on holds
+    the zone's own ``tracks not_allowed`` against every net, feed included, so
+    then the zone allows tracks and the DRU rule alone bars the others (#100);
+    a warning says so. A router that reads only the zone loses that hint. Pass
+    ``tracks="not_allowed"`` to keep it regardless.
     """
     pcb_path = Path(pcb_path).resolve()
-    flags = {"tracks": tracks, "vias": vias, "pads": pads,
+    flags = {"tracks": tracks or "not_allowed", "vias": vias, "pads": pads,
              "copperpour": copperpour, "footprints": footprints}
     refusal = _refuse(pcb_path, flags, margin_mm)
     if refusal:
@@ -333,12 +340,11 @@ def generate_antenna_keepout(
                 f"one and replace_existing is off — their bboxes still merge "
                 f"into what antenna_keepout_matches_footprint grades")
 
-    zone = _emit_keepout_zone(
-        name,
-        [(rect[0], rect[1]), (rect[2], rect[1]),
-         (rect[2], rect[3]), (rect[0], rect[3])],
-        tuple(use_layers),
-        **flags)
+    zone, zone_flags = _keepout_zone(
+        name, rect, use_layers, flags, open_tracks_for=(
+            _entering_feeds(pcb, rect, use_layers, allow)
+            if tracks is None and write_dru else []),
+        warnings=warnings)
 
     text, dropped = (_drop_stale_fills(text, rect, use_layers)
                      if copperpour == "not_allowed" else (text, []))
@@ -356,7 +362,7 @@ def generate_antenna_keepout(
         "rect_source": source,
         "keepout_name": name,
         "layers": use_layers,
-        "flags": flags,
+        "flags": zone_flags,
         "allow_nets": allow,
         "removed_areas": removed,
         "stale_fills_dropped": dropped,
@@ -391,6 +397,48 @@ def generate_antenna_keepout(
             pcb_path, out, refilled=result["zone_refill"]["refilled"]))
 
     return result
+
+
+def _keepout_zone(name: str, rect: tuple, layers: list[str], flags: dict, *,
+                  open_tracks_for: list[str], warnings: list[str]) -> tuple[str, dict]:
+    """The zone's text and the flags it carries. With ``open_tracks_for`` (the
+    excused nets whose tracks enter), the zone allows tracks and the DRU rule
+    alone bars the other nets': KiCad 10.0.4 on holds a zone's own
+    ``tracks not_allowed`` against the antenna feed too (#100)."""
+    zone_flags = dict(flags)
+    if open_tracks_for:
+        zone_flags["tracks"] = "allowed"
+        warnings.append(
+            f"tracks of {open_tracks_for} enter the area, so the zone allows tracks "
+            f"and the .kicad_dru rule bars every other net's: KiCad 10.0.4 on holds "
+            f"a keep-out zone's own 'tracks not_allowed' against the antenna feed "
+            f"too. A router that reads only the zone (Freerouting) no longer "
+            f"sees it as a track keep-out; DRC still does")
+    zone = _emit_keepout_zone(
+        name,
+        [(rect[0], rect[1]), (rect[2], rect[1]),
+         (rect[2], rect[3]), (rect[0], rect[3])],
+        tuple(layers),
+        **zone_flags)
+    return zone, zone_flags
+
+
+def _entering_feeds(pcb: dict, rect: tuple, layers: list[str], allow: list[str]) -> list[str]:
+    """The excused nets (the antenna's own signals) with a track on a covered
+    layer that reaches into ``rect`` — its copper, not only its centreline."""
+    x0, y0, x1, y1 = rect
+    names = pcb["net_names"]
+    out = set()
+    for t in pcb["tracks"]:
+        net = names.get(t.net_id)
+        if net not in allow or t.layer not in layers:
+            continue
+        h = t.width_mm / 2.0
+        tx0, tx1 = sorted((t.start[0], t.end[0]))
+        ty0, ty1 = sorted((t.start[1], t.end[1]))
+        if tx0 - h < x1 and tx1 + h > x0 and ty0 - h < y1 and ty1 + h > y0:
+            out.add(net)
+    return sorted(out)
 
 
 def _refuse(pcb_path: Path, flags: dict, margin_mm: float) -> str | None:

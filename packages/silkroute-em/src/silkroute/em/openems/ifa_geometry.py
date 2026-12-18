@@ -1016,11 +1016,14 @@ def emit_ifa_board(result: dict, out_path: Path | str, *,
         f"\t\t(polygon (pts {gnd_rect}))",
         f'\t\t(filled_polygon (layer "B.Cu") (pts {gnd_rect})))',
         # SR-662: without this the pour refills over the radiator and shorts it.
+        # Pads allowed (#100): the antenna's own feed and short pads sit inside
+        # it. KiCad 10.0.0 did not flag them; 10.0.4 on reports each one as
+        # items_not_allowed. generate_antenna_keepout allows pads the same way.
         (f'\t(zone (net 0) (net_name "") (layers "F.Cu" "B.Cu") '
          f'(uuid "{u("keepout")}")'),
         "\t\t(hatch edge 0.5)",
         ("\t\t(keepout (tracks not_allowed) (vias not_allowed) "
-         "(pads not_allowed) (copperpour not_allowed) (footprints allowed))"),
+         "(pads allowed) (copperpour not_allowed) (footprints allowed))"),
         f"\t\t(polygon (pts {keep})))",
     ]
     for tag, (ax, ay, bx, by) in (
