@@ -2637,6 +2637,7 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - **Regulator identification is name-pattern based.** Missing an IC whose value doesn't match the regex (e.g. a regulator with an uncommon naming scheme) will leave it out of the tree. Workaround: add explicit annotation or extend `REGULATOR_VALUE_PATTERNS`.
 - **USB-C port controllers have bidirectional pins** tagged `pintype=power_in` even for pins that can act as outputs (DFP mode). Our regulator-output override catches TPS25810's case by name pattern, but this could mis-handle unusual roles.
 - **A rail whose loads are not `power_in` pins reads 0 consumers.** `+3V0_Display` on solar_charger shows `consumer_count: 0`. The cause is not name matching (as this entry used to say): all nine nodes on the rail are found. `build_power_tree` counts only pins whose function is `power_in` (`power_tree.py`), and that rail's loads are connector pins (J5, J6 — the display sits off-board) plus passives and a test point; the only IC on it is the source, U7 (pin 6 `power_out`). Cosmetic; doesn't affect causality.
+- **`verify_boot_sequence` checks coverage, not just order (#258).** A proposal must place every non-pseudo node of the causality graph and name nothing outside it: omitted nodes (`coverage.missing`), unknown names (`coverage.unknown`) and an empty proposal all make `ok` false. Before #258 omitted and unknown nodes were warnings, so `[]` or an all-typo proposal verified `ok: true`. `allow_partial=True` is the deliberate prefix check: omitted nodes stop failing `ok`, the result says `partial: true` / `complete: false` and still lists them, and a placed node's prerequisites must still be placed earlier. What it still does not judge: a node listed in two steps is a warning and its LAST step is the one checked; the "required" set is the causality graph as derived, so a rail or part the power/enable tree missed (see the regulator-pattern item above) is neither required nor accepted — naming it reads as `unknown`.
 
 ---
 
@@ -2689,6 +2690,25 @@ linking requirement → check → evidence. What it cannot do:
   `drc.report.unconnected_items.len() == 0` against "DRC shall be clean" proves
   zero unconnected items, not zero violations. The field and `pass_when` are
   in the file and in every export so a reviewer can see what was claimed.
+- **`.len()` of a cut list is read from the result's `truncated` block
+  (#208).** `verify` cuts its lists to 5 rows by default (#165), and
+  other tools do under `max_rows`. `drc.report.violations.len()` on such a
+  result records the number `truncated` holds for that list, the count taken
+  before the cut, and `record_trace_check` returns a warning naming the field
+  and the rows the result holds. A list the result did not cut, and a result
+  from `max_rows=0`, are counted by their rows as before. The check is
+  refused, and nothing recorded, where the total cannot be tied to the list:
+  the `truncated` number is not a count of at least the rows present, it
+  disagrees with the report's `counts.<list>.total`, the thing cut is text
+  (`autoroute`'s `backend_result.log`: the marker counts lines, `len()`
+  characters), or a `truncated` key that is not a path into the result ends
+  in the list's name (`report_bga_escape` keys by reference, `U1.rows`).
+  **Not covered:** a field that is not `.len()`. An index past the cut
+  (`….violations.7`) fails as out of range, and a check that reads one row's
+  value says nothing about the rows left out. The saved evidence file is the
+  result as passed, so a count recorded this way is backed by the result's
+  `truncated` block, not by rows in that file; pass the tool's
+  `full_report` file in `artifacts` to keep the rows.
 - **Stale covers the design since SR-2644, as far as the check named it.**
   The report re-hashes the evidence files (and every file a recorded fab
   `manifest.json` lists) and, per check, the design files recorded with it

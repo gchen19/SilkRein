@@ -37,6 +37,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from silkroute.core import result_marker
 from silkroute.core.fab_artifact import FabArtifact, sha256_file
 
 SCHEMA_NAME = "kicad_mcp.requirements_trace"
@@ -288,7 +289,13 @@ def upsert_requirements(trace: dict, requirements: Iterable[dict] = (),
 def read_field(result: Any, path: str) -> Any:
     """Read a dotted path out of a tool result. A numeric segment indexes a
     list; a final ``len()`` takes the length of a list / dict / string. Raises
-    :class:`TraceError` naming the segment that is not there and what is."""
+    :class:`TraceError` naming the segment that is not there and what is.
+
+    ``len()`` of a list the result's own ``truncated`` block names (a tool
+    called with ``max_rows``; ``verify`` by default) is the number that block
+    records, the count before the cut (#208). Where the block cannot be tied
+    to the list, that is a :class:`TraceError` too: a cut list is never
+    counted by its rows."""
     if not isinstance(path, str) or not path.strip():
         msg = "a result field path must be a non-empty string"
         raise TraceError(msg)
@@ -303,7 +310,8 @@ def read_field(result: Any, path: str) -> Any:
             if not isinstance(cur, (list, dict, str)):
                 msg = f"{path!r}: {where} is {type(cur).__name__}, has no length"
                 raise TraceError(msg)
-            return len(cur)
+            total = _cut_total(result, path)
+            return len(cur) if total is None else total
         if isinstance(cur, dict):
             if seg not in cur:
                 keys = sorted(str(k) for k in cur)[:30]
@@ -323,6 +331,39 @@ def read_field(result: Any, path: str) -> Any:
             raise TraceError(msg)
         walked.append(seg)
     return cur
+
+
+def _cut_total(result: Any, path: str) -> int | None:
+    """The count before the cut for a ``….len()`` path into a list the result
+    names in its ``truncated`` block; ``None`` for any other path."""
+    field, dot, last = path.rpartition(".")
+    if last != "len()" or not dot:
+        return None
+    try:
+        return result_marker.cut_total(result, field)
+    except result_marker.MarkerError as exc:
+        msg = f"{path!r}: {exc}"
+        raise TraceError(msg) from None
+
+
+def cut_count_warnings(result: Any, paths: Iterable[str]) -> list[str]:
+    """One warning, or none, naming each ``….len()`` path of ``paths`` whose
+    value came from the result's ``truncated`` block and not from its rows."""
+    told = []
+    for path in dict.fromkeys(paths):
+        total = _cut_total(result, path) if isinstance(path, str) else None
+        if total is not None:
+            rows = len(read_rows(result, path))
+            told.append(f"{path} = {total} (the result holds {rows} rows)")
+    if not told:
+        return []
+    return [f"the result is in summary form; read from its {result_marker.TRUNCATED} "
+            "block, the count before the cut, not from the rows: " + "; ".join(told)]
+
+
+def read_rows(result: Any, path: str) -> Any:
+    """What a ``….len()`` path takes the length of."""
+    return read_field(result, path.rpartition(".")[0])
 
 
 def _scalar(value: Any, path: str) -> Any:

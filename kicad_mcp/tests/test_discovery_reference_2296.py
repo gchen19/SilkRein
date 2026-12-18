@@ -47,7 +47,7 @@ def test_verify_explains_the_legacy_erc(design: Path):
     from kicad_mcp.tools.core import verify
 
     want = FINDINGS["verify"]
-    out = verify(str(design / "discovery.kicad_pcb"))
+    out = verify(str(design / "discovery.kicad_pcb"), max_rows=0)   # every row: counted below
     legacy = out["erc_completeness"]["legacy_schematic"]
     assert legacy["symbols_in_file"] == want["symbols_in_file"]
     assert legacy["placed_symbols"] == want["placed_symbols"]
