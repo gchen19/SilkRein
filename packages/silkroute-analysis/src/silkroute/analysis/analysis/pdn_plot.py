@@ -275,6 +275,24 @@ _DEAD = "#8c959f"      # copper on the rail that the source's copper never reach
 _BOX = {"boxstyle": "round,pad=0.2", "fc": "white", "ec": _FAINT, "alpha": 0.92}
 
 
+def _track_pieces(seg: list, va: float, vb: float, step_mm: float) -> list:
+    """Split a track edge into pieces about half a mesh step long, each
+    coloured by the drop at its middle (mV). A track is one uniform resistor
+    carrying one current, so the drop along it is linear in length: one
+    colour for the whole track would paint its middle at the mean of its ends
+    and hide a gradient of several mV on a long run."""
+    (x0, y0), (x1, y1) = seg
+    n = max(1, min(32, math.ceil(math.hypot(x1 - x0, y1 - y0) / max(step_mm / 2.0, 1e-3))))
+    out = []
+    for i in range(n):
+        t0, t1 = i / n, (i + 1) / n
+        tm = 0.5 * (t0 + t1)
+        out.append(([(x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0),
+                     (x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1)],
+                    (va + (vb - va) * tm) * 1e3))
+    return out
+
+
 def _dc_layer_artists(ax, field: dict, layer: str, norm, cmap) -> None:
     """Pour cells, tracks and vias of one layer, coloured by drop (mV)."""
     from matplotlib.collections import LineCollection, PolyCollection
@@ -304,14 +322,19 @@ def _dc_layer_artists(ax, field: dict, layer: str, norm, cmap) -> None:
             ax.add_collection(pc)
             pc.set_clip_path(edge)
     segs, vals, widths, dead = [], [], [], []
+    ends: dict = {}  # track end node -> (drop mV, widest track there, mm)
     for a, b, d in g.edges(data=True):
         if d.get("kind") != "track" or a[2] != layer:
             continue
         seg = [_node_xy(a), _node_xy(b)]
         if a in volts and b in volts:
-            segs.append(seg)
-            vals.append(0.5 * (volts[a] + volts[b]) * 1e3)
-            widths.append(d.get("width_mm", 0.2))
+            pieces = _track_pieces(seg, volts[a], volts[b], step)
+            segs.extend(p for p, _v in pieces)
+            vals.extend(v for _p, v in pieces)
+            widths.extend([d.get("width_mm", 0.2)] * len(pieces))
+            for n in (a, b):
+                w = max(d.get("width_mm", 0.2), ends.get(n, (0.0, 0.0))[1])
+                ends[n] = (volts[n] * 1e3, w)
         else:
             dead.append(seg)
     lw = field["pt_per_mm"]
@@ -320,10 +343,16 @@ def _dc_layer_artists(ax, field: dict, layer: str, norm, cmap) -> None:
                                          linestyles="--", zorder=3))
     if segs:
         # A track is drawn at its copper width, but never thinner than 1.5 pt.
-        lc = LineCollection(segs, cmap=cmap, norm=norm, zorder=4, capstyle="round",
+        # The pieces butt against each other (round caps would bead a wide
+        # track); a disc at each end node, in its own drop, rounds the ends.
+        lc = LineCollection(segs, cmap=cmap, norm=norm, zorder=4, capstyle="butt",
                             linewidths=[max(1.5, lw * w) for w in widths])
         lc.set_array(np.asarray(vals))
         ax.add_collection(lc)
+        xy = np.asarray([_node_xy(n) for n in ends])
+        ax.scatter(xy[:, 0], xy[:, 1], c=[v for v, _w in ends.values()], cmap=cmap,
+                   norm=norm, s=[max(1.5, lw * w) ** 2 for _v, w in ends.values()],
+                   marker="o", lw=0, zorder=4)
     vias = {d["at"] for a, b, d in g.edges(data=True)
             if d.get("kind") == "via" and layer in (a[2], b[2])}
     if vias:

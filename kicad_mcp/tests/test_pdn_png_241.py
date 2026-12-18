@@ -144,3 +144,16 @@ def test_no_png_call_never_imports_matplotlib():
     proc = subprocess.run([sys.executable, "-c", code], env=env, cwd=str(REPO),
                           capture_output=True, text=True, timeout=120, check=False)
     assert proc.returncode == 0, proc.stderr
+
+
+def test_track_is_coloured_by_a_linear_drop_along_it():
+    # One colour per track would paint a 0 -> 2.4 mV run at 1.2 mV end to end.
+    pieces = pdn_plot._track_pieces([(0.0, 0.0), (4.0, 0.0)], 0.0, 2.4e-3, step_mm=1.0)
+    assert len(pieces) == 8
+    assert pieces[0][0][0] == (0.0, 0.0)
+    assert pieces[-1][0][1] == (4.0, 0.0)
+    for (a, b), mv in pieces:
+        assert mv == pytest.approx(0.6 * 0.5 * (a[0] + b[0]), rel=1e-9)  # 0.6 mV/mm at the middle
+    # A short edge stays one piece, at the mean of its ends.
+    (_seg, mv), = pdn_plot._track_pieces([(0.0, 0.0), (0.1, 0.0)], 1e-3, 2e-3, step_mm=1.0)
+    assert mv == pytest.approx(1.5)
