@@ -1,0 +1,1204 @@
+{
+ "corpus": "pcbworld-d3",
+ "about": "PCBWorld D3 eval split (configs/datasets/d3.json, BSD-3-Clause, LGAI-Research/PCBWorld) over PCBench boards (MIT). Board files are NOT redistributed: fetch them with router_bench_corpus.py prepare.",
+ "pcbworld_commit": "57738250415db0d409f44aca36dd43af25432971",
+ "pcbench_url": "https://github.com/PCBench/PCBench.git",
+ "pcbench_commit": "dec3be75cbdef74787625f9043c7391cd473bb64",
+ "boards": [
+  {
+   "id": "0001_rufs__autosave-simple_kicad_schema_and_pcb_v1",
+   "tier": "A",
+   "pcbench": "rufs__autosave-simple_kicad_schema_and_pcb_v1",
+   "source": "https://github.com/mik4el/rufs",
+   "licenses": [
+    "Apache License 2.0"
+   ],
+   "layers": 2,
+   "sha256": "25abe143248c0594a6c85b304f5f095bf12cc3fc765d1095140c024ffa1b0dfe"
+  },
+  {
+   "id": "0002_rufs_simple_kicad_schema_and_pcb_v1",
+   "tier": "A",
+   "pcbench": "rufs_simple_kicad_schema_and_pcb_v1",
+   "source": "https://github.com/mik4el/rufs",
+   "licenses": [
+    "Apache License 2.0"
+   ],
+   "layers": 2,
+   "sha256": "e5749f343d0714ff1a4c6a1c59e9e091dcaf8f10ed015fdfc4191b8e5b7754df"
+  },
+  {
+   "id": "0003_kitspace_grove_adaptor",
+   "tier": "A",
+   "pcbench": "kitspace_grove_adaptor",
+   "source": "https://github.com/BeeHive-org/BeeHive",
+   "licenses": [
+    "MIT"
+   ],
+   "layers": 2,
+   "sha256": "906995b10f457aa605a8fe2becdc67f6e4329b2a2ddf9886e8a85631f77cd45a"
+  },
+  {
+   "id": "0004_S1G-Mod_JST_Adapter",
+   "tier": "A",
+   "pcbench": "S1G-Mod_JST_Adapter",
+   "source": "https://github.com/adamjvr/S1G-Mod",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "bc707ab723f691ebc79293aa321bce93de7e9df143a9d292f60267c90775a47e"
+  },
+  {
+   "id": "0005_AVR-Playground_hello_world",
+   "tier": "A",
+   "pcbench": "AVR-Playground_hello_world",
+   "source": "https://github.com/BonfaceKilz/AVR-Playground",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "3ceb4a6cc03b6dd07f4208cadb1d6bd27f1fefd235cea329265dfac5900354eb"
+  },
+  {
+   "id": "0006_raspberry_pi_pullup_button_pullup_shutdown_button",
+   "tier": "A",
+   "pcbench": "raspberry_pi_pullup_button_pullup_shutdown_button",
+   "source": "https://github.com/facelesstech/raspberry_pi_pullup_button",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "d8e93b13d212fd0ccddb6fd65ba97b42235f86d64fbfd4cb9d7f9b2bd79e6828"
+  },
+  {
+   "id": "0007_raspberry_pi_pullup_button_pullup_shutdown_button(revB)",
+   "tier": "A",
+   "pcbench": "raspberry_pi_pullup_button_pullup_shutdown_button(revB)",
+   "source": "https://github.com/facelesstech/raspberry_pi_pullup_button",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "95eb769bc81a48cd58559decfb1bc1ba3bd3080a62798047548a55549f9fe4d4"
+  },
+  {
+   "id": "0008_CapPCB_CapPcb",
+   "tier": "A",
+   "pcbench": "CapPCB_CapPcb",
+   "source": "https://github.com/vedderb/CapPCB",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "067078190ef93055ead6f29a04bc65aa9bb63fc49b410b81d955213db206e11b"
+  },
+  {
+   "id": "0009_SmartLaserCO2-PCB_WaterCool",
+   "tier": "A",
+   "pcbench": "SmartLaserCO2-PCB_WaterCool",
+   "source": "https://github.com/smartDIYs/SmartLaserCO2-PCB",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "e0c41e85dee786431c1e36faf0c365d868970c7b5fd16c49acb5fa7396e76f8f"
+  },
+  {
+   "id": "0010_SmartLaserCO2-PCB_OptAdjust",
+   "tier": "A",
+   "pcbench": "SmartLaserCO2-PCB_OptAdjust",
+   "source": "https://github.com/smartDIYs/SmartLaserCO2-PCB",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "b22e9b31b690863cfac2d73e30237542db8a411c094f3f90166caae17f5c78b2"
+  },
+  {
+   "id": "0011_PixyWirelessShield_Shield PIXY",
+   "tier": "A",
+   "pcbench": "PixyWirelessShield_Shield PIXY",
+   "source": "https://github.com/aeracoop/PixyWirelessShield",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "0414b425c479a1f6cd28f29cde5a51a4f10df5c0ab7670d95d9539f96bc05b28"
+  },
+  {
+   "id": "0012_kitspace_ir_sensor",
+   "tier": "A",
+   "pcbench": "kitspace_ir_sensor",
+   "source": "https://github.com/BeeHive-org/BeeHive",
+   "licenses": [
+    "MIT"
+   ],
+   "layers": 2,
+   "sha256": "cd4019d1c87964fd0f312f26d12cdc24d5e322aa43e1efe4f844ba6207d0cfcc"
+  },
+  {
+   "id": "0013_crossover-schiit-stack_xover4schiit",
+   "tier": "A",
+   "pcbench": "crossover-schiit-stack_xover4schiit",
+   "source": "https://github.com/introprose/crossover-schiit-stack",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "106bcd131d8a083305310a62966fa51e0fa37bb40fe613ce7f00b5d0f38491d5"
+  },
+  {
+   "id": "0014_hardware-designs_m-trigger",
+   "tier": "A",
+   "pcbench": "hardware-designs_m-trigger",
+   "source": "https://github.com/snowcap-electronics/hardware-designs",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "c05f9d37321697ac460e55f9393b2dbc3c404254ecbc4aabee94e33384b42166"
+  },
+  {
+   "id": "0015_kitspace_tt_opt101_module_b1",
+   "tier": "A",
+   "pcbench": "kitspace_tt_opt101_module_b1",
+   "source": "https://github.com/vektorious/test_tube_photometer",
+   "licenses": [
+    "Creative Commons"
+   ],
+   "layers": 2,
+   "sha256": "78c61fdcd6925b2fa4bbfb53a4427a8c8510e029569f2642a627db1711e5411f"
+  },
+  {
+   "id": "0016_breakout-boards_avr-isp-x2",
+   "tier": "A",
+   "pcbench": "breakout-boards_avr-isp-x2",
+   "source": "https://github.com/myelin/breakout-boards",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "c7cab1ca37f35a5cb4267ecb0e3a4eb6750f92f5c9b61b6dcb206ba4eae2a5b8"
+  },
+  {
+   "id": "0017_Blink-Eras_AVR_ISP_Pogo",
+   "tier": "A",
+   "pcbench": "Blink-Eras_AVR_ISP_Pogo",
+   "source": "https://github.com/kbob/Blink-Eras",
+   "licenses": [
+    "Creative Commons Attribution 4.0 International"
+   ],
+   "layers": 2,
+   "sha256": "02c233988efa9a05179eaada82baa318395cefca8afa3e512c3cfe8fbf13c372"
+  },
+  {
+   "id": "0018_Hardware_Playground_hy_adapter",
+   "tier": "A",
+   "pcbench": "Hardware_Playground_hy_adapter",
+   "source": "https://github.com/mtiutiu/Hardware_Playground",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "90de944e49ec00b99f7aca9feb35875e06a2ba2aae87dce294d4e99195e1e99e"
+  },
+  {
+   "id": "0019_CubeSAT-Reaction-Wheel_Edison_Motor_Servo",
+   "tier": "A",
+   "pcbench": "CubeSAT-Reaction-Wheel_Edison_Motor_Servo",
+   "source": "https://github.com/jalouke/CubeSAT-Reaction-Wheel",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "47b31c8dfa6dbd004503cd4f6dfc6958904f859ae6d94262d06e5920362a6653"
+  },
+  {
+   "id": "0020_Cherry-Mx-Bitboard_Cherry Mx Bitboard",
+   "tier": "A",
+   "pcbench": "Cherry-Mx-Bitboard_Cherry Mx Bitboard",
+   "source": "https://github.com/ogatatsu/Cherry-Mx-Bitboard",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "8b498c63491f1550fb57e7fe70a679e8c8700c8b0a2fd8a383877c375be3fb1d"
+  },
+  {
+   "id": "0021_RPi-PWM-Fan-interface_RPi PWM Fan interface",
+   "tier": "A",
+   "pcbench": "RPi-PWM-Fan-interface_RPi PWM Fan interface",
+   "source": "https://github.com/roens/RPi-PWM-Fan-interface",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "2b119dbe99825e5fdbeb2d12e2939255118a58b25f2a3a7a81167af15c640362"
+  },
+  {
+   "id": "0022_OpenVNAVI_motor unit",
+   "tier": "A",
+   "pcbench": "OpenVNAVI_motor unit",
+   "source": "https://github.com/davidanton/OpenVNAVI",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "d3f7419017f18a44b51461d3ccfba50d1676991b0a28c13f1a067e405d37e6a0"
+  },
+  {
+   "id": "0023_hardware-designs_si7021-board",
+   "tier": "A",
+   "pcbench": "hardware-designs_si7021-board",
+   "source": "https://github.com/snowcap-electronics/hardware-designs",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "c6ba3bd93d8d2da9fbbf9bb497a61a94b65d7b83bffee30f88ad3df6287f4aa7"
+  },
+  {
+   "id": "0024_memsarray_mems_modules",
+   "tier": "A",
+   "pcbench": "memsarray_mems_modules",
+   "source": "https://github.com/lfochamon/memsarray",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "9f4ec6d39bc144e27859f3714af3a4022dd574ca77d1f9ac48a28583eec619f1"
+  },
+  {
+   "id": "0025_kitspace_hum_temp_sensor",
+   "tier": "A",
+   "pcbench": "kitspace_hum_temp_sensor",
+   "source": "https://github.com/BeeHive-org/BeeHive",
+   "licenses": [
+    "MIT"
+   ],
+   "layers": 2,
+   "sha256": "db6f42112b5512fcdb2a83079dbbcdf92bd034e34f18d4e1b5bc3bc9641725dd"
+  },
+  {
+   "id": "0026_PCB_constant_current_ac_hv",
+   "tier": "A",
+   "pcbench": "PCB_constant_current_ac_hv",
+   "source": "https://github.com/theopenbar/PCB",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "26653306888ce0bde00e9e8df8f3b0b7a531b1b98132c206b0e24154d81dcbff"
+  },
+  {
+   "id": "0027_ID-FIX_scanConnect",
+   "tier": "A",
+   "pcbench": "ID-FIX_scanConnect",
+   "source": "https://github.com/volab/ID-FIX",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "ac96259faf0dcab77a03da9104ba405fcf6328025a8739ba439dfaa59be8208c"
+  },
+  {
+   "id": "0028_hardware-designs_c-trigger",
+   "tier": "A",
+   "pcbench": "hardware-designs_c-trigger",
+   "source": "https://github.com/snowcap-electronics/hardware-designs",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "a45c96eed0ce1004a3b0a44f11e5d7994e7b6c25502dc1fc8d6a26327f11f2c1"
+  },
+  {
+   "id": "0029_espeverywhere__autosave-espeverywhere_breakout",
+   "tier": "A",
+   "pcbench": "espeverywhere__autosave-espeverywhere_breakout",
+   "source": "https://github.com/IdleHandsProject/espeverywhere",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "3a89dbbb3b2b41fa2140e56840538029ba6ccaae68835c51a7847bbf2490257c"
+  },
+  {
+   "id": "0030_kitspace_sop8breakout",
+   "tier": "A",
+   "pcbench": "kitspace_sop8breakout",
+   "source": "https://github.com/jasiek/antenna-analyser",
+   "licenses": [
+    "License not found"
+   ],
+   "layers": 2,
+   "sha256": "5db01781e4b2c8b20ef535da47276f69e784982f8650f61b38de23fddf13f289"
+  },
+  {
+   "id": "0031_kitspace_Potentiometer_mount_4LED",
+   "tier": "A",
+   "pcbench": "kitspace_Potentiometer_mount_4LED",
+   "source": "https://github.com/BadenLab/LED-Zappelin",
+   "licenses": [
+    "CERN",
+    "GNU"
+   ],
+   "layers": 2,
+   "sha256": "e2dda167d98d3716d5e7f013a2ef07b50bc4063e3219ecb60512ee1a120e5a99"
+  },
+  {
+   "id": "0032_kitspace_Potentiometer_mount_8LED",
+   "tier": "A",
+   "pcbench": "kitspace_Potentiometer_mount_8LED",
+   "source": "https://github.com/BadenLab/LED-Zappelin",
+   "licenses": [
+    "CERN",
+    "GNU"
+   ],
+   "layers": 2,
+   "sha256": "e7ac60ce4a443f2dee7204aae756bdfbf86ff5b49a15f67b7327b8427863211a"
+  },
+  {
+   "id": "0033_breakout-boards_swd-to-wires",
+   "tier": "A",
+   "pcbench": "breakout-boards_swd-to-wires",
+   "source": "https://github.com/myelin/breakout-boards",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "9cad8874797225b7fd1b56fbdb47d21e70088dcf8505072a623d91915535598a"
+  },
+  {
+   "id": "0034_NavigationThing_NavigationThingBacklight",
+   "tier": "A",
+   "pcbench": "NavigationThing_NavigationThingBacklight",
+   "source": "https://github.com/yaqwsx/NavigationThing",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "34ef8e6e98160a6ee1f5a1e71eae13a1e8ebb75a8d8bd6e081c86e9350414bbf"
+  },
+  {
+   "id": "0035_KiCad-Like-a-Pro-Tutorial_rf24-breakout-v1",
+   "tier": "A",
+   "pcbench": "KiCad-Like-a-Pro-Tutorial_rf24-breakout-v1",
+   "source": "https://github.com/wicker/KiCad-Like-a-Pro-Tutorial",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "c5a98294f0b3be8a0a08734500f80b82dea0be5e94a051d36135969a70377a9f"
+  },
+  {
+   "id": "0036_nRF24breakoutBoard_nRF24-breakout",
+   "tier": "A",
+   "pcbench": "nRF24breakoutBoard_nRF24-breakout",
+   "source": "https://github.com/pilinux/nRF24breakoutBoard",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "a4b93ea9d24b343361181f57bbe1ce8a805e1924d982650a602ead54f5839a99"
+  },
+  {
+   "id": "0037_hardware-designs_spsgrf-board",
+   "tier": "A",
+   "pcbench": "hardware-designs_spsgrf-board",
+   "source": "https://github.com/snowcap-electronics/hardware-designs",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "e368c1d5b9946e139760fe1f806ba9ffc55ed2d6a8b7b58f33c701c3449bb201"
+  },
+  {
+   "id": "0038_PCB_serie_led_strip",
+   "tier": "A",
+   "pcbench": "PCB_serie_led_strip",
+   "source": "https://github.com/theopenbar/PCB",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "7838565a677ec988f43e7105b8778c969c13b3c3bcd0d08b1312573527891c2a"
+  },
+  {
+   "id": "0039_drawduino_drawduino",
+   "tier": "A",
+   "pcbench": "drawduino_drawduino",
+   "source": "https://github.com/Miceuz/drawduino",
+   "licenses": [
+    "Apache License 2.0"
+   ],
+   "layers": 2,
+   "sha256": "9fa992ac0180872c5ce5ddc0c4464503deadb5e5ee5bc742d89620d748fdee1b"
+  },
+  {
+   "id": "0040_oshtimer_transponder",
+   "tier": "A",
+   "pcbench": "oshtimer_transponder",
+   "source": "https://github.com/Informatic/oshtimer",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "a49d152c6b4066eb51b547f0701578583da4599461c04d0b49bc0a929051c81e"
+  },
+  {
+   "id": "0041_FogDrive_attiny45_slim",
+   "tier": "A",
+   "pcbench": "FogDrive_attiny45_slim",
+   "source": "https://github.com/DLFW/FogDrive",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "ea0de8201d709a1f8ad06780dd91cbf6bdf642ee752f7b8867c871fb41437218"
+  },
+  {
+   "id": "0042_starsynctrackers_reset_switch",
+   "tier": "A",
+   "pcbench": "starsynctrackers_reset_switch",
+   "source": "https://github.com/bluthen/starsynctrackers",
+   "licenses": [
+    "GNU Lesser General Public License v2.1"
+   ],
+   "layers": 2,
+   "sha256": "8f480671124531e68de9490798c7daef87ee13fe4eabf482f2620c80136ae49e"
+  },
+  {
+   "id": "0043_breakout-boards_swd-and-uart",
+   "tier": "A",
+   "pcbench": "breakout-boards_swd-and-uart",
+   "source": "https://github.com/myelin/breakout-boards",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "af508df9d6da50a6374fa75cf6900c36d43e72c85e1680b51a497ea3ef5219b0"
+  },
+  {
+   "id": "0044_blink-errr_blink-errr",
+   "tier": "A",
+   "pcbench": "blink-errr_blink-errr",
+   "source": "https://github.com/valerionew/blink-errr",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "f3e391aa3babcb3922a1769c53914ac6ae072c88c0d83db5b911e0c7ea052cde"
+  },
+  {
+   "id": "0045_retroreflectors_TANGOFLOCK",
+   "tier": "A",
+   "pcbench": "retroreflectors_TANGOFLOCK",
+   "source": "https://github.com/mossmann/retroreflectors",
+   "licenses": [
+    "GNU General Public License v2.0"
+   ],
+   "layers": 2,
+   "sha256": "bf00a8efa7daf67248055c1eee84f7e1cbbc0d5ccc5c367e1ff8079f0e56f74c"
+  },
+  {
+   "id": "0046_mearm-base-pcb_ServoPCB",
+   "tier": "A",
+   "pcbench": "mearm-base-pcb_ServoPCB",
+   "source": "https://github.com/mimeindustries/mearm-base-pcb",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "b096891e78157556e3db051298c571595c9098814af8dd6a4951011cc3a92b42"
+  },
+  {
+   "id": "0047_LoLin_Designs_LoLin",
+   "tier": "A",
+   "pcbench": "LoLin_Designs_LoLin",
+   "source": "https://github.com/tommck/LoLin_Designs",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "5f1315073f956f9782e1f96c8331a339dfdf5966e1fc8d53d4daed7e8084e16b"
+  },
+  {
+   "id": "0048_MySRaspiGW_MySRaspiGW",
+   "tier": "A",
+   "pcbench": "MySRaspiGW_MySRaspiGW",
+   "source": "https://github.com/emc2cube/MySRaspiGW",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "4bb7a98c599a0fbe8b1d8ebc4ec4b5ffc05772ff564a75c9a36fdfd418e2e127"
+  },
+  {
+   "id": "0049_MySRaspiGW_MySRaspiGW_PA_LNA",
+   "tier": "A",
+   "pcbench": "MySRaspiGW_MySRaspiGW_PA_LNA",
+   "source": "https://github.com/emc2cube/MySRaspiGW",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "a8df4d72251f24ef536edcb6c29456a43ef0e493b5400d4691aeb3f336a8b1a2"
+  },
+  {
+   "id": "0050_MySRaspiGW_MySRaspiGW_PA_LNA_Pimoroni",
+   "tier": "A",
+   "pcbench": "MySRaspiGW_MySRaspiGW_PA_LNA_Pimoroni",
+   "source": "https://github.com/emc2cube/MySRaspiGW",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "47256a13c69e9aebed7676c2e94b7faeb4187edea6212f99f255984b72aeece8"
+  },
+  {
+   "id": "0051_MySRaspiGW_MySRaspiGW_Pimoroni",
+   "tier": "A",
+   "pcbench": "MySRaspiGW_MySRaspiGW_Pimoroni",
+   "source": "https://github.com/emc2cube/MySRaspiGW",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "238a6558c0eee13dd9b807efe63fb81280eb3fdf48f25fe9ed05ae1a2bab64a8"
+  },
+  {
+   "id": "0052_breakout-boards_50-to-100",
+   "tier": "A",
+   "pcbench": "breakout-boards_50-to-100",
+   "source": "https://github.com/myelin/breakout-boards",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "b6717a080ed5f4535c45ba891bf2b75c929cae66d2e688345601c493b9da3659"
+  },
+  {
+   "id": "0053_mechkeys_lfk78-jtag",
+   "tier": "A",
+   "pcbench": "mechkeys_lfk78-jtag",
+   "source": "https://github.com/BalzGuenat/mechkeys",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "1e3b61119470d25c4be779d08d65841babfb940f8bc8622b4bf37514e2695001"
+  },
+  {
+   "id": "0054_induction-hob_temperature-sensor",
+   "tier": "A",
+   "pcbench": "induction-hob_temperature-sensor",
+   "source": "https://github.com/johannesc/induction-hob",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "3fdefbc820d61db908cf26b71491aa3347b3de4c1c02f3247b0c7d980c0d100d"
+  },
+  {
+   "id": "0055_dustbox_Dustbox",
+   "tier": "A",
+   "pcbench": "dustbox_Dustbox",
+   "source": "https://github.com/citizensense/dustbox",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "7759f87d4a8f8e06c8126f1d1aa6a8e46b5a5b04b946b8a3cc8b6de08f9c86d4"
+  },
+  {
+   "id": "0056_nrf2rfm69_nrf2rfm69",
+   "tier": "A",
+   "pcbench": "nrf2rfm69_nrf2rfm69",
+   "source": "https://github.com/tbowmo/nrf2rfm69",
+   "licenses": [
+    "Other"
+   ],
+   "layers": 2,
+   "sha256": "9f3bbe02552adab51f5e58a92ef37c552d08bea464114a4d98fd38c2fe9afcfd"
+  },
+  {
+   "id": "0057_tepmachcha_tepmachcha",
+   "tier": "A",
+   "pcbench": "tepmachcha_tepmachcha",
+   "source": "https://github.com/DAI-Maker-Lab/tepmachcha",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "ab3cd566c7455b78c8cb7fa36d69b6605befcb5c33f8652e54706489ae8a48e1"
+  },
+  {
+   "id": "0058_scimpy_powersupply",
+   "tier": "A",
+   "pcbench": "scimpy_powersupply",
+   "source": "https://github.com/maqifrnswa/scimpy",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "48b92f83282975d9a33557d482d09a0018f56b326f3b25c51e6ef2e01e09f73f"
+  },
+  {
+   "id": "0059_marlin-neopixel-bridge_ATtiny85_Marneo",
+   "tier": "A",
+   "pcbench": "marlin-neopixel-bridge_ATtiny85_Marneo",
+   "source": "https://github.com/c-/marlin-neopixel-bridge",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "684caed9b787361efb2fee815af0c6971f41673e2caf6cb29f31194f721739e8"
+  },
+  {
+   "id": "0060_Paperino_HW_paperino_breakout",
+   "tier": "A",
+   "pcbench": "Paperino_HW_paperino_breakout",
+   "source": "https://github.com/JohnnyKaramello/Paperino_HW",
+   "licenses": [
+    "Creative Commons Attribution 4.0 International"
+   ],
+   "layers": 2,
+   "sha256": "1cab8764aa20908e960c0aefd8dbd78439c32573302d9448d572a02f97c520c5"
+  },
+  {
+   "id": "0061_kitspace_temp_breakout",
+   "tier": "A",
+   "pcbench": "kitspace_temp_breakout",
+   "source": "https://github.com/BeeHive-org/BeeHive",
+   "licenses": [
+    "MIT"
+   ],
+   "layers": 2,
+   "sha256": "fe221417fc012772fb15833c1b4d40fd727aa315a939eed840ab8d610c4a6533"
+  },
+  {
+   "id": "0062_I2CTempsensor_sensors",
+   "tier": "A",
+   "pcbench": "I2CTempsensor_sensors",
+   "source": "https://github.com/nickjkl/I2CTempsensor",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "6af5ca550dcdcec0ad102fbc98daebe146b9fc9efde9034cd9f94c461a9b137a"
+  },
+  {
+   "id": "0063_stlinkv2_breakout_stlink_breakout",
+   "tier": "A",
+   "pcbench": "stlinkv2_breakout_stlink_breakout",
+   "source": "https://github.com/slightlynybbled/stlinkv2_breakout",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "a0b5a8fbd351ee9f33803141a23ace37a895d2857ba47c31749d8e94182be61d"
+  },
+  {
+   "id": "0064_kicad-guitar-preamp_Preamp-Instructables",
+   "tier": "A",
+   "pcbench": "kicad-guitar-preamp_Preamp-Instructables",
+   "source": "https://github.com/jatf2/kicad-guitar-preamp",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "c6ca223567302b08f3f42f307eeab5fe11d42c0310d436fec36347341c09ada7"
+  },
+  {
+   "id": "0065_DiscoDanceFloorV1_BusTerminator",
+   "tier": "A",
+   "pcbench": "DiscoDanceFloorV1_BusTerminator",
+   "source": "https://github.com/jgillick/DiscoDanceFloorV1",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "898bd92bbf96a9d003a34b6e7df6320668b3512536f622c7cbdf08918d1b599b"
+  },
+  {
+   "id": "0066_ESP8266-WS2811-LEDs_ws2811controller_panels",
+   "tier": "A",
+   "pcbench": "ESP8266-WS2811-LEDs_ws2811controller_panels",
+   "source": "https://github.com/Jeija/ESP8266-WS2811-LEDs",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "6cc3683dbdb141acf151884b29eb10a94085ec61de0cf79e1d941547165b94c6"
+  },
+  {
+   "id": "0067_radio_saw_dcc6c",
+   "tier": "A",
+   "pcbench": "radio_saw_dcc6c",
+   "source": "https://github.com/hedj/radio",
+   "licenses": [
+    "GNU General Public License v2.0"
+   ],
+   "layers": 4,
+   "sha256": "1760f7b398cc1f065686c51e7e9850b134b70cd696ed90ab5a1f0f39489edba9"
+  },
+  {
+   "id": "0068_AVR-ISP_pogo-plug_1.27mm_AVR-ISP_pogo-plug_1.27mm",
+   "tier": "A",
+   "pcbench": "AVR-ISP_pogo-plug_1.27mm_AVR-ISP_pogo-plug_1.27mm",
+   "source": "https://github.com/madworm/AVR-ISP_pogo-plug_1.27mm",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "e3bf7fe6102f66b5d9892c10be73b5913929e0f92ff7586023ece00c689316e0"
+  },
+  {
+   "id": "0069_C-BISCUIT_crowbar",
+   "tier": "A",
+   "pcbench": "C-BISCUIT_crowbar",
+   "source": "https://github.com/AllAboutCircuits/C-BISCUIT",
+   "licenses": [
+    "GNU General Public License v2.0"
+   ],
+   "layers": 2,
+   "sha256": "6da342619670cc71890b65221286bdb87232ab9313ac1aba09fdb51b13d19b4a"
+  },
+  {
+   "id": "0070_Raspberry-Pi-Soft-Power-Controller_Switching Supply TPS563208 MCI",
+   "tier": "A",
+   "pcbench": "Raspberry-Pi-Soft-Power-Controller_Switching Supply TPS563208 MCI",
+   "source": "https://github.com/baldengineer/Raspberry-Pi-Soft-Power-Controller",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "6711686bedaef8ab779898a61faa8860e92c13feddc5e23f1f333a9d2924c082"
+  },
+  {
+   "id": "0071_hackyflasher_Flasher",
+   "tier": "A",
+   "pcbench": "hackyflasher_Flasher",
+   "source": "https://github.com/splatski/hackyflasher",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "a0f55730b80330519eac8452ec496ae47a7285620c80a259e23e7ec7ef1ad53c"
+  },
+  {
+   "id": "0072_esp8266_wi07_3_adapter_esp",
+   "tier": "A",
+   "pcbench": "esp8266_wi07_3_adapter_esp",
+   "source": "https://github.com/mbialon/esp8266_wi07_3_adapter",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "5e7e818aa5f534e11d06dd154dc11bd5dfc01a29af73d527c9871c8f4b3b12f0"
+  },
+  {
+   "id": "0073_z2amiller_sensorboard_programmer",
+   "tier": "A",
+   "pcbench": "z2amiller_sensorboard_programmer",
+   "source": "https://github.com/z2amiller/sensorboard",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "146e93f9bdc0cc282e7992b501b24cf20626cd93bee6c8a2c1f81bf3164203c8"
+  },
+  {
+   "id": "0074_kitspace_12V5A_breakout",
+   "tier": "A",
+   "pcbench": "kitspace_12V5A_breakout",
+   "source": "https://github.com/BeeHive-org/BeeHive",
+   "licenses": [
+    "MIT"
+   ],
+   "layers": 2,
+   "sha256": "d894655368c1dddb39834973ab7e28d93f9ee3de53f2dc18a35ff83ab7182328"
+  },
+  {
+   "id": "0075_RPi-ATtiny85-Programmer_rpi_attiny85_programmer",
+   "tier": "A",
+   "pcbench": "RPi-ATtiny85-Programmer_rpi_attiny85_programmer",
+   "source": "https://github.com/IoT-Open/RPi-ATtiny85-Programmer",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "e77cad2eb68ed02e69892155002510a7a4abe1c4f9d44353765fd5ffb4a31f24"
+  },
+  {
+   "id": "0076_breakout-boards_usb-5v-3v3",
+   "tier": "A",
+   "pcbench": "breakout-boards_usb-5v-3v3",
+   "source": "https://github.com/myelin/breakout-boards",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "ef7f9e8934080ffe8f178f2c6b524d50d4df60dd4e84e63381d50611afc91c9c"
+  },
+  {
+   "id": "0077_HaveSome_PCB_HaveSomePCB",
+   "tier": "A",
+   "pcbench": "HaveSome_PCB_HaveSomePCB",
+   "source": "https://github.com/DeuxVis/HaveSome_PCB",
+   "licenses": [
+    "Other"
+   ],
+   "layers": 2,
+   "sha256": "6a8d1e7c60e17937850a886bc80c29a4ceee8db3aab4d6f6a89b1c1563315c4f"
+  },
+  {
+   "id": "0078_Hardware_Playground_buck_led_driver",
+   "tier": "A",
+   "pcbench": "Hardware_Playground_buck_led_driver",
+   "source": "https://github.com/mtiutiu/Hardware_Playground",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "aadae978d4434de176ac9c243723e5cbdc22c89ebe7ac1bff1aee3723d2c5611"
+  },
+  {
+   "id": "0079_Inkjet_InkjetBreakout",
+   "tier": "A",
+   "pcbench": "Inkjet_InkjetBreakout",
+   "source": "https://github.com/danielprint/Inkjet",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "e6ae99eeb4bc511f5bdf5a56c036b8c259c6001d3129e9b57d045365e20007a9"
+  },
+  {
+   "id": "0080_kitspace_RPi_shield",
+   "tier": "A",
+   "pcbench": "kitspace_RPi_shield",
+   "source": "https://github.com/matiasandina/FEDWatcher",
+   "licenses": [
+    "MIT"
+   ],
+   "layers": 2,
+   "sha256": "3556b5e3c57a6f91716e26cf30b7a6f904ea9eb3821d9ec645256ff2071cc2f9"
+  },
+  {
+   "id": "0081_everled_everled",
+   "tier": "A",
+   "pcbench": "everled_everled",
+   "source": "https://github.com/hexagon5un/everled",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "2415a52477d3e09e886866aeda21d4bf5ae5ffe11a1a324b5f73fb7af6dd28d4"
+  },
+  {
+   "id": "0082_firefly-jar_solar_lamp",
+   "tier": "A",
+   "pcbench": "firefly-jar_solar_lamp",
+   "source": "https://github.com/mogenson/firefly-jar",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "c26d67a327b36a23b7051b6aee5ddcb63925ae19fb5c91a26a4add51661ed4cf"
+  },
+  {
+   "id": "0083_DustSensorShield_DustSensorShield",
+   "tier": "A",
+   "pcbench": "DustSensorShield_DustSensorShield",
+   "source": "https://github.com/danfei/DustSensorShield",
+   "licenses": [
+    "Other"
+   ],
+   "layers": 2,
+   "sha256": "74201da0443839ef6612f69292a1ecde51e2fa51152c5520862939bee1864f02"
+  },
+  {
+   "id": "0084_kitspace__autosave-nunchuk_breakout",
+   "tier": "A",
+   "pcbench": "kitspace__autosave-nunchuk_breakout",
+   "source": "https://github.com/Jana-Marie/hoverboard-breakout",
+   "licenses": [
+    "GNU"
+   ],
+   "layers": 2,
+   "sha256": "dc359126d355b779e27e711dc833865cf838a826a084c8c9d14f0e5b1437c0d4"
+  },
+  {
+   "id": "0085_mini-whip_mini-whip-power-feed",
+   "tier": "A",
+   "pcbench": "mini-whip_mini-whip-power-feed",
+   "source": "https://github.com/vlad-ivanov-name/mini-whip",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "5c67c94a5e5c1c712cbbe91d8af2bdc7cdac01ba0f3e272afdb387b080f33695"
+  },
+  {
+   "id": "0086_BB-PWR-8009_BB-PWR-8009_revA",
+   "tier": "A",
+   "pcbench": "BB-PWR-8009_BB-PWR-8009_revA",
+   "source": "https://github.com/OLIMEX/BB-PWR-8009",
+   "licenses": [
+    "Apache License 2.0"
+   ],
+   "layers": 2,
+   "sha256": "8f72b1037d0d87ce7bf71d4fb1f2f2ed2f2c87cd1820e79afaa5aed21304e74c"
+  },
+  {
+   "id": "0087_solar-lanterns_proto1",
+   "tier": "A",
+   "pcbench": "solar-lanterns_proto1",
+   "source": "https://github.com/jithinbp/solar-lanterns",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "4e993a8e609ad898fa4f710b1005807ab798753a3c439f7cf9c9eef96c3ee9c8"
+  },
+  {
+   "id": "0088_DA_Lamp_attiny44a_servo_i2c",
+   "tier": "A",
+   "pcbench": "DA_Lamp_attiny44a_servo_i2c",
+   "source": "https://github.com/kevinphys/DA_Lamp",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "bd561a8733d1ff3271e8bac09cb62fd897b276c377fb28b710cd5d91f9e90689"
+  },
+  {
+   "id": "0089_cobwebb-junction-box_CobwebbJunctionBox",
+   "tier": "A",
+   "pcbench": "cobwebb-junction-box_CobwebbJunctionBox",
+   "source": "https://github.com/efosmark/cobwebb-junction-box",
+   "licenses": [
+    "Other"
+   ],
+   "layers": 2,
+   "sha256": "13ba8c523070014e21116ac68e29204e2514364dfdd6cb7e51d04fcda1297268"
+  },
+  {
+   "id": "0090_keyboard_converter_adapter_ibm4704_converter_adapter_ibm4704",
+   "tier": "A",
+   "pcbench": "keyboard_converter_adapter_ibm4704_converter_adapter_ibm4704",
+   "source": "https://github.com/tmk/keyboard_converter_adapter_ibm4704",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "45e4d38c82e2be0d24c77f6c26f7fefbca1f322f5afb1f0f581861b6127664d9"
+  },
+  {
+   "id": "0091_rufs_dra818v_breakout_board",
+   "tier": "A",
+   "pcbench": "rufs_dra818v_breakout_board",
+   "source": "https://github.com/mik4el/rufs",
+   "licenses": [
+    "Apache License 2.0"
+   ],
+   "layers": 2,
+   "sha256": "e7a0611a5871f9d3ff28cdaa000da082f28f94c0b6d87cf19249add34447e2a6"
+  },
+  {
+   "id": "0092_DerKnopf_power-supply",
+   "tier": "A",
+   "pcbench": "DerKnopf_power-supply",
+   "source": "https://github.com/hzeller/DerKnopf",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "ad65963c728de858a649eeda860ee483b916ab09e8ec58c5a39f3e41e3b064c7"
+  },
+  {
+   "id": "0093_kitspace_nunchuk_breakout",
+   "tier": "A",
+   "pcbench": "kitspace_nunchuk_breakout",
+   "source": "https://github.com/Jana-Marie/hoverboard-breakout",
+   "licenses": [
+    "GNU"
+   ],
+   "layers": 2,
+   "sha256": "4a0d039634332b2bd8b70438e19e106c76d0daa55b8a3d21eb1a808a8b6f55c1"
+  },
+  {
+   "id": "0094_kitspace_gas_sensor",
+   "tier": "A",
+   "pcbench": "kitspace_gas_sensor",
+   "source": "https://github.com/BeeHive-org/BeeHive",
+   "licenses": [
+    "MIT"
+   ],
+   "layers": 2,
+   "sha256": "f2cf1564e5076ffb880e09df7bc6dc82f4553b36cb7df38f06823cc85c87d353"
+  },
+  {
+   "id": "0095_PsuFanController_FanController",
+   "tier": "A",
+   "pcbench": "PsuFanController_FanController",
+   "source": "https://github.com/bbtinkerer/PsuFanController",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "7aa264cd13cced49777ebb34bc88f2e4a9e137cdad207bff233dd72ef7bffc4d"
+  },
+  {
+   "id": "0097_bristle_bot_light_follow_bristle_bot",
+   "tier": "A",
+   "pcbench": "bristle_bot_light_follow_bristle_bot",
+   "source": "https://github.com/facelesstech/bristle_bot_light_follow",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "616b5550d1d84c63fbcf6f09f6b72da1f96a730854c80b77f95b116452cb59fd"
+  },
+  {
+   "id": "0098_MSGEQ7-Breakout-Board_MSGEQ7_Breakout_Board",
+   "tier": "A",
+   "pcbench": "MSGEQ7-Breakout-Board_MSGEQ7_Breakout_Board",
+   "source": "https://github.com/rheingoldheavy/MSGEQ7-Breakout-Board",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "da2566097570f5e9f556e467436a3e0afceb0f4af37ada9de5c1d772c6318e13"
+  },
+  {
+   "id": "0099_SparkSwitch_SparkProtectionSwitch",
+   "tier": "A",
+   "pcbench": "SparkSwitch_SparkProtectionSwitch",
+   "source": "https://github.com/vedderb/SparkSwitch",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "b66c9243038a4e2f0092dda18e86544b65f5533bec384d49149a0ef08f56f63e"
+  },
+  {
+   "id": "0100_smt-zvs-driver_IH10-mc",
+   "tier": "A",
+   "pcbench": "smt-zvs-driver_IH10-mc",
+   "source": "https://github.com/hardboiledfrog/smt-zvs-driver",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "3752cfd3c2917f5fbada9948c28d0bc4404289a8026b6c4ed7e31f0068d1407b"
+  },
+  {
+   "id": "0113_maytal_Maytal",
+   "tier": "B",
+   "pcbench": "maytal_Maytal",
+   "source": "https://github.com/DAI-Maker-Lab/maytal",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "c64eaa372695fedc506f8410670fada547404c8c9220007fba699e478dc13f73"
+  },
+  {
+   "id": "0144_ottawa-badges-2016_ottawa-badge-tagger-2016",
+   "tier": "B",
+   "pcbench": "ottawa-badges-2016_ottawa-badge-tagger-2016",
+   "source": "https://github.com/rglenn/ottawa-badges-2016",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "50b7f445cdd14fcf109efc10f02482cd36aa5bdb4b4b7575e536f0847bdeb9ff"
+  },
+  {
+   "id": "0174_sensorboard_DiffIR",
+   "tier": "B",
+   "pcbench": "sensorboard_DiffIR",
+   "source": "https://github.com/quixotic120/sensorboard",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "40ff1f8ab3a61c75aca06d0e1b4304e87e006250980a6f4532468912be43824b"
+  },
+  {
+   "id": "0203_MOD-MPU9150_mod-mpu9150",
+   "tier": "B",
+   "pcbench": "MOD-MPU9150_mod-mpu9150",
+   "source": "https://github.com/OLIMEX/MOD-MPU9150",
+   "licenses": [
+    "Apache License 2.0"
+   ],
+   "layers": 2,
+   "sha256": "6008cf9dfde866828abdd06b4baf50d5b46a0edf8b943b6f9bb7da083755b5bc"
+  },
+  {
+   "id": "0232_ATtiny461Breakout_ATTiny461DevBoard",
+   "tier": "B",
+   "pcbench": "ATtiny461Breakout_ATTiny461DevBoard",
+   "source": "https://github.com/ffleurey/ATtiny461Breakout",
+   "licenses": [
+    "GNU Lesser General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "3731cf8fbcd89a178a9398ea0294e264d7736996240b8f2356f3c1ce75ce3462"
+  },
+  {
+   "id": "0260_NiMH-Charger_NiMH Charger",
+   "tier": "B",
+   "pcbench": "NiMH-Charger_NiMH Charger",
+   "source": "https://github.com/deefstes/NiMH-Charger",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "be1985bae186d29785e16c498a882b087bc6b15d978dd586ec5f37a48a69a600"
+  },
+  {
+   "id": "0288_raspberrypi-3-usb-hub_usb_hub",
+   "tier": "B",
+   "pcbench": "raspberrypi-3-usb-hub_usb_hub",
+   "source": "https://github.com/ar13pit/raspberrypi-3-usb-hub",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "495bb4fca5b90fad0fb18be81789a9b141aad6cfb4fd5f6587763f9ddfbe7950"
+  },
+  {
+   "id": "0316_kicad-workshop_fancyboard",
+   "tier": "B",
+   "pcbench": "kicad-workshop_fancyboard",
+   "source": "https://github.com/xil-se/kicad-workshop",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "b0255804f6c9bc11823a0b00921d209f8096ead4e273722856dff0fe4e96fdd8"
+  },
+  {
+   "id": "0344_mavbridge_mavbridge",
+   "tier": "B",
+   "pcbench": "mavbridge_mavbridge",
+   "source": "https://github.com/festlv/mavbridge",
+   "licenses": [
+    "MIT License"
+   ],
+   "layers": 2,
+   "sha256": "da96310c6d2107e288c2db7ce74ac176603ed7804d53506e714623c700adcc9f"
+  },
+  {
+   "id": "0376_cat-trainer_teensy_base_pcb",
+   "tier": "B",
+   "pcbench": "cat-trainer_teensy_base_pcb",
+   "source": "https://github.com/james481/cat-trainer",
+   "licenses": [
+    "BSD 3-Clause Clear License"
+   ],
+   "layers": 2,
+   "sha256": "dfa8e4dee03788688f3170cd874da90e3f559bbc4792dc50b1d1f61b656bfd2b"
+  },
+  {
+   "id": "0400_laptimer58_Chickadee",
+   "tier": "C",
+   "pcbench": "laptimer58_Chickadee",
+   "source": "https://github.com/chickadee-tech/laptimer58",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "c4656b703b77c978ecfc2d65534512740743dd8bcc46aab57fcba8cbb3522f88"
+  },
+  {
+   "id": "0423_induction-hob_temperature-sender",
+   "tier": "C",
+   "pcbench": "induction-hob_temperature-sender",
+   "source": "https://github.com/johannesc/induction-hob",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "54afd3fc33916970e7389a936c8dfb384fa77fb722ec2eac4ab9abf6cb31b9f0"
+  },
+  {
+   "id": "0448_uedaino_uedaino",
+   "tier": "C",
+   "pcbench": "uedaino_uedaino",
+   "source": "https://github.com/fabkominka/uedaino",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "a0b4136ac6cfbe652856bd07cfbd151e23db48c18250fde5ddc55f96cf418e97"
+  },
+  {
+   "id": "0473_data-manager_data-manager",
+   "tier": "C",
+   "pcbench": "data-manager_data-manager",
+   "source": "https://github.com/LibreSolar/data-manager",
+   "licenses": [
+    "Creative Commons Attribution Share Alike 4.0 International"
+   ],
+   "layers": 2,
+   "sha256": "04f5d8c10a84dd4645645f30dace9c03520f15f34ad7e4c064ad98f07b3de9f7"
+  },
+  {
+   "id": "0496_kitspace_f-91w",
+   "tier": "C",
+   "pcbench": "kitspace_f-91w",
+   "source": "https://github.com/carrotIndustries/pluto",
+   "licenses": [
+    "GNU"
+   ],
+   "layers": 2,
+   "sha256": "2aa406229f771ca0742ce7fca1638ee7f00dda1b271ddb9580e2f518ed457d0c"
+  },
+  {
+   "id": "0520_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD_negative",
+   "tier": "C",
+   "pcbench": "RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD_negative",
+   "source": "https://github.com/ReclaimerLabs/RGBMatrixPanelCPLD-PhotonBackpack",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "7115f50eb0e6f9d80fb8096c2db12c3d9b9b26215228f50a65f4a2f2ecb087a3"
+  },
+  {
+   "id": "0546_ozinverter_ozinverterkicad",
+   "tier": "C",
+   "pcbench": "ozinverter_ozinverterkicad",
+   "source": "https://github.com/jdevine82/ozinverter",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "3c9c2f36bcb1587aa38bd8bed4efa9b991b4b1c0f3a30ba6b982e73d6a13d37c"
+  },
+  {
+   "id": "0571_Brushless_ESC_Brushless_ESC",
+   "tier": "C",
+   "pcbench": "Brushless_ESC_Brushless_ESC",
+   "source": "https://github.com/FordPrfkt/Brushless_ESC",
+   "licenses": [
+    "GNU General Public License v2.0"
+   ],
+   "layers": 2,
+   "sha256": "d007352cd9688bfe20420a48d6f77bf609217c959cb861507c97c69b1661b4ee"
+  },
+  {
+   "id": "0599_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD",
+   "tier": "C",
+   "pcbench": "RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD",
+   "source": "https://github.com/ReclaimerLabs/RGBMatrixPanelCPLD-PhotonBackpack",
+   "licenses": [],
+   "layers": 2,
+   "sha256": "fa0bc187285721ce57264dbf7b006ee6a0e2b23456a9d294c352dff0372f9c2c"
+  },
+  {
+   "id": "0626_TOBS_HybridChargeController",
+   "tier": "C",
+   "pcbench": "TOBS_HybridChargeController",
+   "source": "https://github.com/soldesign/TOBS",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "layers": 2,
+   "sha256": "bb607405090a5d2f1452d3e3fb4fc2d7008e2eb0656c0b8617c0b40d1b206c94"
+  }
+ ]
+}

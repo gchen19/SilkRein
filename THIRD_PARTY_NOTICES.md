@@ -152,6 +152,17 @@ library item it stays under CC BY-SA 4.0
   from upstream design files, with the repository, commit and SHA-256 of each
   file; the files themselves are fetched at test time, not committed. Their
   READMEs record the licence analysis.
+- `kicad_mcp/scripts/corpora/pcbworld_d3_eval.json` (#141) lists the 119
+  boards of PCBWorld's D3 evaluation split
+  (https://github.com/LGAI-Research/PCBWorld, `configs/datasets/d3.json`,
+  BSD-3-Clause, Copyright (c) 2026 LG Management Development Institute
+  Co., Ltd. (LG AI Research)) with each board's tier, upstream
+  source, licence names and the SHA-256 of its PCBench file
+  (https://github.com/PCBench/PCBench, MIT). The boards are fetched and
+  converted at bench time by `kicad_mcp/scripts/router_bench_corpus.py` and are
+  never committed: each keeps its upstream licence, and many name none.
+  PCBWorld's GPLv3 routing engine and its non-commercial model checkpoints are
+  not used.
 
 ## Datasheet facts
 
