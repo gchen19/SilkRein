@@ -5174,9 +5174,8 @@ What this does not cover:
 
 ## Project structure
 
-- User has the solar_charger project duplicated across:
-  - `~/SilkRoute/solar_charger/` (the repo copy)
-  - `~/Documents/TI solar charger/solar_charger/` (KiCad's
-    actually-open copy during testing)
-  IPC mutations affect whichever copy KiCad has open, not necessarily the
-  repo one. Worth reconciling before anyone onboards to this repo.
+- **IPC acts on the board KiCad has open, not on a path.** A second copy of
+  `solar_charger/` outside the repo (one KiCad's recent-files list opens, say)
+  is a different board to every IPC tool and test. Open the repo's
+  `solar_charger/` in the PCB Editor before running IPC tests, or their
+  mutations land on the other copy.
