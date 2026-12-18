@@ -3709,11 +3709,15 @@ flow depends on them, neither is a gate.
   SPI data line is called `DATA`, and **all four UART nets end, past their
   22 Ω resistors, on header `J8` (`Pin_5`…`Pin_8`)** — a pin name that says
   neither TX nor RX. The walk is made and reported in the TODO; it cannot
-  invent a direction. That is also why the `MCU_LPUART_TX`/`RX` pair on
-  PB10/PB11, which the owner confirmed is swapped (SR-2618), is not written:
-  it stays `undetermined`. "The pin's only UART function" is deliberately
-  NOT taken as the answer when the direction is unknown — on that pair it
-  would have produced a valid-looking `lpuart1_rx_pb10`.
+  invent a direction. That is also why the `MCU_LPUART_RX`/`TX` pair on
+  PB10/PB11 is not written: it stays `undetermined`. "The pin's only UART
+  function" is deliberately NOT taken as the answer when the direction is
+  unknown. Until SR-2618 the board had that pair crossed at U1
+  (`MCU_LPUART_TX` on PB10, which is `LPUART1_RX` only), and that rule would
+  have written a valid-looking `lpuart1_rx_pb10` on the net named TX. The
+  pair has since been swapped in the schematic and on the board, so
+  each pin now has the function its net names; the rows are `undetermined`
+  only because of `J8`.
 - **One hop, resistors and ferrite beads only.** A series part is a two-pin
   part whose reference starts `R` or `FB`, or whose symbol name says ferrite.
   A resistor array (`RN1`), a solder jumper, an analog switch, a level
@@ -3839,10 +3843,13 @@ flow depends on them, neither is a gate.
 - **`undetermined` is not a pass, and a UART whose far end names no
   direction is undetermined.** Whose TX a net names is read from the pin at the far end;
   `MCU_UART_TX -> R34.1` ends on a resistor, so the row states what the pin
-  can be and stops. On `solar_charger` that leaves `MCU_LPUART_TX` on PB10 —
-  a pin that is `LPUART1_RX` only — reported as `as_named_from_the_mcu:
-  unavailable`, not as a violation: if the name is the far end's, the wiring
-  is right. Since SR-2597 the resistor IS walked (one hop), and on this board
+  can be and stops. A net named TX on a pin that is RX only is reported as
+  `as_named_from_the_mcu: unavailable`, not as a violation: if the name is
+  the far end's, the wiring is right. `solar_charger` had exactly that until
+  SR-2618 (`MCU_LPUART_TX` on PB10, `LPUART1_RX` only); the pair was crossed
+  and has been swapped, so today its four UART rows (PB6, PB7, PB10, PB11)
+  all read `available` and the board has no violation. Since
+  SR-2597 the resistor IS walked (one hop), and on this board
   it reaches header `J8`, whose pins name no direction — so the rows are
   still `undetermined`, now saying what the walk found. A pin with no UART in
   either direction IS a violation without the direction.
