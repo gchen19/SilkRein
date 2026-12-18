@@ -1782,16 +1782,17 @@ def _missing_golden_fixtures() -> list[str]:
 
 
 # --- KiCad-version drift ------------------------------------------------------
-# Red under KiCad 10.0.8 (the release the KiCad PPA ships, which the hosted
-# runners install), green under the 10.0.0 that the self-hosted gate pins.
-# Measured 2026-12-10: the same ids fail on private main in a clean
-# ubuntu:24.04 + PPA container and pass on the 10.0.0 box. Emitted only when
-# kicad-cli reports a version other than KICAD_PINNED, so the pinned gate still
-# runs them. Each one is a real finding against current KiCad; remove its entry
-# when it is fixed. Empty since #100: every id was fixed and re-measured on
-# 10.0.0, 10.0.4 (official AppImage) and 10.0.9. Keep the mechanism for the
+# Ids that fail under a KiCad release other than the one the local gate box
+# runs (KICAD_PINNED). The hosted runners install whatever the KiCad PPA ships,
+# so a new release can turn them red before the gate box moves. Emitted only
+# when kicad-cli reports a version other than KICAD_PINNED, so the pinned gate
+# still runs them. Each one is a real finding against current KiCad; remove
+# its entry when it is fixed.
+# Empty since #100: the 21 ids that 10.0.8 / 10.0.9 turned red were fixed and
+# re-measured on 10.0.0, 10.0.4 (official AppImage) and 10.0.9, and the pin
+# moved from 10.0.0 to 10.0.9, the PPA's release. Keep the mechanism for the
 # next release.
-KICAD_PINNED = "10.0.0"
+KICAD_PINNED = "10.0.9"
 KICAD_DRIFT_DESELECT: dict[str, str] = {}
 
 
