@@ -9,8 +9,10 @@ What is pinned here:
 * the default pour is the board ``generate_pours=True, pour_thermal=False``
   writes (one code path, byte-identical), and ``ground_pour`` on the result
   names net, layer and pad connection;
-* the default pour connects pads SOLID, a pour that was asked for keeps its
-  thermal spokes, and ``pour_thermal`` given says it for either;
+* the default pour connects pads SOLID — and since #324 so does a pour that
+  was asked for on a 2-layer board
+  (``test_asked_ground_pour_solid_324.py``) — and ``pour_thermal`` given says
+  it for either;
 * a routed through-hole ground pad whose surrounding fill a track has cut off
   is ``starved_thermal`` on spokes and no error on the default board;
 * both opt-outs (``board.ground_pour: false``, ``generate_pours=False``) write
@@ -228,9 +230,10 @@ def test_default_board_has_no_drc_error_after_a_refill(tmp_path):
 # --- how pads join the pour -----------------------------------------------------
 
 @needs_stock
-def test_unset_pour_thermal_is_solid_only_on_a_default_pour():
-    """``resolve`` leaves a plain bool behind: spokes unless the pour is the
-    default one, and a stated ``pour_thermal`` wins either way."""
+def test_unset_pour_thermal_is_solid_on_a_two_layer_ground_pour():
+    """``resolve`` leaves a plain bool behind: solid on a 2-layer board's ground
+    pour (default, or asked for since #324), spokes otherwise, and a stated
+    ``pour_thermal`` wins either way."""
     from silkroute.authoring.authoring.project_builder_options import _BuildOptions
 
     def thermal(spec, **kw):
@@ -240,8 +243,9 @@ def test_unset_pour_thermal_is_solid_only_on_a_default_pour():
     assert _BuildOptions().pour_thermal is None
     assert thermal(_spec()) is False                                # default pour
     assert thermal(_spec(), pour_thermal=True) is True
-    assert thermal(_spec(), generate_pours=True) is True            # asked for
-    assert thermal(_spec(ground_pour=True)) is True
+    assert thermal(_spec(), generate_pours=True) is False           # asked for (#324)
+    assert thermal(_spec(ground_pour=True)) is False
+    assert thermal(_spec(), generate_pours=True, pour_thermal=True) is True
     assert thermal(_spec(), generate_pours=True, pour_thermal=False) is False
     assert thermal(_spec(), generate_pours=False) is True           # no pour: unchanged
     assert thermal(_spec(layers=4, fab_profile="jlcpcb_4layer")) is True
@@ -255,13 +259,13 @@ def test_pad_connection_follows_who_asked(tmp_path):
     by_spec, by_spec_pcb = _build(tmp_path, "by_spec", _spec(ground_pour=True))
 
     assert "(connect_pads yes" in default_pcb and "(thermal_gap" not in default_pcb
-    for pcb in (spokes_pcb, asked_pcb, by_spec_pcb):
-        assert "(connect_pads yes" not in pcb and "(thermal_gap" in pcb
-    # a pour that was asked for is the board it always was
-    assert asked_pcb == by_spec_pcb == spokes_pcb
-    assert default["ground_pour"]["pad_connection"] == "solid"
-    for result in (spokes, asked, by_spec):
-        assert result["ground_pour"]["pad_connection"] == "thermal"
+    assert "(connect_pads yes" not in spokes_pcb and "(thermal_gap" in spokes_pcb
+    # #324: a pour that was asked for is the default pour's board, not the
+    # spoked one it was before
+    assert asked_pcb == by_spec_pcb == default_pcb
+    for result in (default, asked, by_spec):
+        assert result["ground_pour"]["pad_connection"] == "solid"
+    assert spokes["ground_pour"]["pad_connection"] == "thermal"
 
 
 @needs_stock
