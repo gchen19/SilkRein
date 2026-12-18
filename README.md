@@ -141,7 +141,11 @@ selects real in-stock MPNs via the triage engine, landing a board at ERC 0.
 datasheet-recipe aware (companion decaps, FB dividers, output-cap rows) and
 decoupling-loop aware (tucks each decap tight to its device power **and** GND
 pin). It emits an unrouted PCB with an `Edge.Cuts` outline (auto bounding-box,
-or a fixed `BoardSpec.size_mm`). From there:
+or a fixed `BoardSpec.size_mm`). A 2-layer board also carries a GND pour
+outline on `B.Cu` by default (#163), pads joined solid: the result's
+`ground_pour` says net, layer and why; `"board": {"ground_pour": false}` or `generate_pours=False` opts out,
+and boards with more layers get no pour unless asked (limits in
+`LIMITATIONS.md`). From there:
 
 1. **`autoroute` / `cooperative_route`** — `autoroute` routes headlessly and
    returns a DRC delta + routed `.kicad_pcb`. Its `engine=` picks the router:

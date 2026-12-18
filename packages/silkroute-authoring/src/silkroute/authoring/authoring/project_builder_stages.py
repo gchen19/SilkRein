@@ -32,6 +32,7 @@ from silkroute.authoring.authoring.emit_scans import (
     _scan_wires_across_flags,
     stacked_symbol_warnings,
 )
+from silkroute.authoring.authoring.ground_pour_default import note_ground_pour
 from silkroute.authoring.authoring.recipe_stamps import (
     _mark_hdi_report,
     _maybe_route_feedback,
@@ -130,7 +131,7 @@ def _hoist_stackup(result: dict, pcb_result: dict) -> None:
     which stackup it had been given. No ``board`` block ⇒ nothing is added.
     SR-3112: ``layer_count`` too, present only when ``layers`` was left unset and
     a part or net is not served by the default 2."""
-    for key in ("board_thickness_mm", "stackup", "layer_count"):
+    for key in ("board_thickness_mm", "stackup", "layer_count", "ground_pour"):
         if key in pcb_result:
             result[key] = pcb_result[key]
 
@@ -932,6 +933,7 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
                           identity)
     note_bga_escape(pcb_result, pcb_path, circuit)        # SR-2550: reads the final board
     note_stackup_decision(pcb_result, pcb_path, circuit)  # SR-3112: reads it too
+    note_ground_pour(pcb_result, pcb_path, circuit, recipes.ground_pour)   # #163
     return _BoardResult(pro_result=pro_result, pcb_result=pcb_result, dru_path=dru_path,
                         xtalk_report=_xtalk_report, net_names=_names)
 
