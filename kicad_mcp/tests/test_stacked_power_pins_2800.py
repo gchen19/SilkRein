@@ -21,8 +21,8 @@ flag to a carrier it would be drawn up the pin of (``serialize_glyphs``).
 
 ``finish_occupancy.STACKED_TIP_SIBLINGS_OWN`` (OFF, waits for SR-2840) is the other way
 out — the glyph may leave the tip because its stacked siblings stop being foreign pin
-tips to it — together with ``serialize_glyphs.FLAG_CARRIER_OFF_OWN_PIN`` (OFF, same
-issue), which keeps the flag it then hands on off the next glyph's pin. Both settings
+tips to it — together with ``serialize_glyphs.FLAG_CARRIER_OFF_OWN_PIN`` (ON since
+#318), which keeps the flag it then hands on off the next glyph's pin. Both settings
 are held to "one glyph, nothing drawn into a pin" below.
 """
 from __future__ import annotations
@@ -205,15 +205,17 @@ def test_the_served_stack_is_exempt_only_when_enrolled(monkeypatch):
     assert not blocked()
 
 
-def test_a_flag_is_not_handed_to_a_carrier_on_its_own_pin_when_enrolled(monkeypatch):
+def test_a_flag_is_not_handed_to_a_carrier_on_its_own_pin(monkeypatch):
+    """Enrolled by #318 (ON by default): a carrier on its own pin tip is refused."""
     at = (100.0, 100.0)
     under_pin = PowerSym(at=at, net="GND", sym_at=at, outward=(0.0, 1.0))
     stubbed = PowerSym(at=at, net="GND", sym_at=(100.0, 102.54), outward=(0.0, 1.0),
                        stub=[at, (100.0, 102.54)])
-    assert not serialize_glyphs._carrier_draws_flag_up_its_pin(under_pin)   # OFF
-    monkeypatch.setattr(serialize_glyphs, "FLAG_CARRIER_OFF_OWN_PIN", True)
+    assert serialize_glyphs.FLAG_CARRIER_OFF_OWN_PIN
     assert serialize_glyphs._carrier_draws_flag_up_its_pin(under_pin)
     assert not serialize_glyphs._carrier_draws_flag_up_its_pin(stubbed)
+    monkeypatch.setattr(serialize_glyphs, "FLAG_CARRIER_OFF_OWN_PIN", False)
+    assert not serialize_glyphs._carrier_draws_flag_up_its_pin(under_pin)   # switched off
 
 
 def test_enrolled_usb_front_end_c_frees_the_glyph_and_draws_nothing_into_a_pin(

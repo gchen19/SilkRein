@@ -56,6 +56,14 @@ from .obstacle_pool import Kind, ObstaclePool
 #: across the pin axis, never along it) stays under this.
 INTO_PIN_MIN_MM = 1.5
 
+#: #318 — how much further the box must reach along −outward than along +outward.
+#: A glyph turned sideways has a box symmetric about the anchor along the pin axis,
+#: and the two reaches differ only by float noise (2.159 mm each way for a +3V3
+#: across C5's pin on usb_hs_si, one of them 3e-14 larger): a strict ``>`` reported
+#: it. A glyph really drawn back along its pin reaches 1.5+ mm one way and ~0 the
+#: other, so a 0.01 mm margin moves nothing else.
+_TIE_TOL_MM = 0.01
+
 
 def _unit(dx: float, dy: float) -> tuple[float, float] | None:
     if abs(dx) >= abs(dy) and abs(dx) > 1e-6:
@@ -103,7 +111,7 @@ def detect_glyphs_into_own_pin(pool: ObstaclePool) -> list[Violation]:
             inward = (-outward[0], -outward[1])
             far_in = _reach(g.bbox, g.anchor, inward)
             far_out = _reach(g.bbox, g.anchor, outward)
-            if far_in < INTO_PIN_MIN_MM or far_in <= far_out:
+            if far_in < INTO_PIN_MIN_MM or far_in <= far_out + _TIE_TOL_MM:
                 continue
             out.append(Violation(
                 tier=Tier.HARD,
