@@ -82,6 +82,21 @@ def _posed_body_overlap(parts, ref, catalog, *, stub_half_mm: float = 0.75):
     return None
 
 
+def _reconcile_flags(power_symbols, ctx, catalog, diag) -> list:
+    """#191: one motif PWR_FLAG per net, and none on a net a part pin drives."""
+    from .motif_flag_reconcile import circuit_pin_type, driven_nets, reconcile_motif_flags
+    driven = driven_nets(ctx.circuit.nets, circuit_pin_type(ctx.circuit, catalog, _lib_id))
+    kept, dropped = reconcile_motif_flags(list(power_symbols), driven)
+    for d in dropped if diag is not None else ():
+        diag.record(component="motif_flag_reconcile", subject=d["net"], decision="dropped",
+                    rule=d["reason"],
+                    rationale=(f"a motif PWR_FLAG on {d['net']} was dropped: "
+                               + ("an output / power_out pin already drives the net"
+                                  if d["reason"] == "driven_net"
+                                  else "another motif already flagged the net")))
+    return kept
+
+
 def _hold_posed_caps(parts, cap_refs, _user_posed, _l2_engaged, catalog, diag):
     """``(free_caps, reference_caps)`` — the decap passes' movable set with every
     cap a spec ``draw`` holds taken out of it.
@@ -683,7 +698,7 @@ def _stage_layer2_templates(
             if ref in parts:
                 parts[ref] = replace(parts[ref], mirror=mir)
         template_wires = list(app.wires)
-        template_power_symbols = list(app.power_symbols)
+        template_power_symbols = _reconcile_flags(app.power_symbols, ctx, catalog, diag)
         template_labels = list(app.labels)
         template_label_nets = frozenset(app.label_nets)
         template_annotation_hints = dict(app.annotation_hints)

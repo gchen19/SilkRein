@@ -80,6 +80,8 @@ from silkroute.core.authoring.board_spec import (
 from silkroute.core.authoring.sch.net_roles import is_ground_net, is_power_net
 from silkroute.core.board_load_check import with_board_load
 from silkroute.core.drc import carry_project
+from silkroute.core.pad_copper import is_custom_pad, pad_node_copper
+from silkroute.core.pad_outline import copper_polygons, inscribed_disc
 from silkroute.core.pad_rect import file_pad_rect, pad_shape_offset
 
 # --- must-cover net classification ------------------------------------------
@@ -175,7 +177,8 @@ class ProbePoint:
     descending order of how much the test house wants to use it.
     ``sides`` — the copper sides the feature is reachable from
     (``{"F"}`` / ``{"B"}`` / both for a through feature).
-    ``diameter_mm`` — the landing target's smaller dimension.
+    ``diameter_mm`` — the landing target's smaller dimension (a ``custom``
+    pad: the diameter of the largest disc inside its copper, #311).
     """
     kind: str
     ref: str
@@ -337,6 +340,12 @@ def _read_footprint(fp: list, geo: BoardProbeGeometry) -> None:
             # position; a through-hole pad is probed at its lead, in the hole.
             rect = file_pad_rect((fx, fy, frot), (px, py, prot), (0.0, 0.0), offset)
             at = (rect.cx, rect.cy)
+        if pad_type != "thru_hole" and is_custom_pad(pad):
+            # #311: a custom pad's ``(size …)`` is only its anchor (5 µm on a
+            # comb). The probe target is the largest disc inside the copper
+            # (anchor ∪ primitives): its centre is where the probe lands.
+            x, y, r = inscribed_disc(copper_polygons(pad_node_copper((fx, fy, frot), pad)))
+            at, dia = (x, y), 2.0 * r
         geo.points.append(ProbePoint(
             kind=_point_kind(ref, lib_id, pad_type),
             ref=ref, pad=str(pad[1]), net=net_name,

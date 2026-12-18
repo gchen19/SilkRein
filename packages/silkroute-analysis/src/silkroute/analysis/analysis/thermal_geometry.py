@@ -58,6 +58,8 @@ from pathlib import Path
 
 from silkroute.core import sexpr
 from silkroute.core.analysis.pdn_parse import pad_rect_of
+from silkroute.core.pad_copper import copper_box, is_custom_pad, pad_node_copper
+from silkroute.core.pad_outline import copper_polygons, union_area_perimeter
 from silkroute.core.pad_rect import file_pad_rect, pad_shape_offset, parse_at
 
 #: A pad must be this many times the median lead area to count as an exposed
@@ -154,11 +156,14 @@ def _pad_layers(pad: list) -> list:
 
 
 def _iter_pads(doc: list):
-    """Yield ``(number, w, h, x, y, layers)`` for every pad with a real size.
+    """Yield ``(number, w, h, x, y, layers, area)`` for every pad with a real size.
 
     ``(x, y)`` is the centre of the pad's COPPER: a drill ``(offset …)`` moves
     the shape off the pad's ``(at …)``, turned by the pad's angle (SR-3531) — the
-    envelope and the exposed pad's ``at_mm`` are where the metal is."""
+    envelope and the exposed pad's ``at_mm`` are where the metal is. ``area`` is
+    ``w · h``, except for a ``custom`` pad (#311): its ``(size …)`` is only the
+    anchor, so ``w, h, x, y`` are the box round its copper (anchor ∪ primitives,
+    the envelope can take only a box) and ``area`` is the copper's own."""
     for pad in sexpr.find_all(doc, "pad"):
         if len(pad) < 2:
             continue
@@ -172,11 +177,17 @@ def _iter_pads(doc: list):
             continue
         x = _num(at[1]) if at and len(at) > 2 else 0.0
         y = _num(at[2]) if at and len(at) > 2 else 0.0
+        if is_custom_pad(pad):
+            cu = pad_node_copper((0.0, 0.0, 0.0), pad)
+            box = copper_box(cu)
+            area = union_area_perimeter(copper_polygons(cu))[0]
+            yield number, box.w, box.h, box.cx, box.cy, _pad_layers(pad), area
+            continue
         offset = pad_shape_offset(pad)
         if offset[0] or offset[1]:
             rect = file_pad_rect((0.0, 0.0, 0.0), (x, y, parse_at(pad)[2]), (w, h), offset)
             x, y = rect.cx, rect.cy
-        yield number, w, h, x, y, _pad_layers(pad)
+        yield number, w, h, x, y, _pad_layers(pad), w * h
 
 
 def _body_area_mm2(doc: list) -> float | None:
@@ -296,12 +307,12 @@ def thermal_geometry_from_footprint(
 
     # Group by pad number — one logical pad may be several rectangles.
     grouped: dict[str, dict] = {}
-    for number, w, h, x, y, layers in pads:
+    for number, w, h, x, y, layers, metal in pads:
         g = grouped.setdefault(number, {
             "number": number, "area_mm2": 0.0, "size_mm": (w, h),
             "at_mm": (x, y), "layers": layers, "n_rects": 0,
         })
-        g["area_mm2"] += w * h
+        g["area_mm2"] += metal
         g["n_rects"] += 1
         # Keep the largest single rectangle as the representative shape.
         if w * h >= g["size_mm"][0] * g["size_mm"][1]:
@@ -384,6 +395,8 @@ def _apertures_by_number(pads, ic_ref: str) -> dict:
 
 
 def _area(p) -> float:
+    if getattr(p, "copper", None) is not None:      # a custom pad's metal (#311)
+        return union_area_perimeter(copper_polygons(p.copper))[0]
     w, h = getattr(p, "size_mm", None) or (0.0, 0.0)
     return float(w) * float(h)
 

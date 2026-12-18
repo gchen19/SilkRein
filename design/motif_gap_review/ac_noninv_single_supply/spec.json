@@ -1,0 +1,281 @@
+{
+  "_comment": "AC-coupled single-supply non-inverting amplifier with mid-supply bias (gain 1+Rf/Rg = 11 in-band, unity at DC). Input: Cin (VIN->NP) DC-blocks the source; R1 (+5V->NP) and R2 (NP->GND) bias +IN at Vcc/2. Gain: Rf (OUT->NN), Rg (NN->NG), Cg (NG->GND) so the DC gain is 1 (the output idles at Vcc/2). Output: Cout (OUT->VOUT) DC-blocks the output, Rl (VOUT->GND) references it. Single +5V supply: V+ = +5V, V- = GND. Textbook drawing: signal left->right: Cin horizontal into +IN, the R1/R2 bias divider drawn as a vertical column (+5V at top, GND at bottom) whose tap meets the +IN wire; Rf over/under the op-amp from OUT to -IN, Rg then Cg dropping vertically from -IN to GND below; Cout horizontal at the output with Rl dropping to GND. Mis-claim risk: rc_highpass claims Cin + R2 (series-C, shunt-R to GND at a node that is really the op-amp's +IN) and Cout + Rl; bias_string/por_rc may grab the divider; opamp_noninverting expects Rg to GND and so declines Rg+Cg. References: TI SBOA224 'AC coupled (HPF) non-inverting amplifier circuit', TI TIPD185 / TIDU871. Op-amps are OPA197xD (single unit, KiCad stock): 2=-IN, 3=+IN, 6=OUT, 7=V+, 4=V-; 1/5/8 are no_connect.",
+  "_lib_symbols": {},
+  "parts": [
+    {
+      "ref": "Cin",
+      "value": "1uF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        85,
+        85
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Input DC-block: VIN -> NP (+IN)."
+    },
+    {
+      "ref": "R1",
+      "value": "100k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        70
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Mid-supply bias, top: +5V -> NP."
+    },
+    {
+      "ref": "R2",
+      "value": "100k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        100,
+        100
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Mid-supply bias, bottom: NP -> GND."
+    },
+    {
+      "ref": "U1",
+      "value": "OPA197x",
+      "symbol": "Amplifier_Operational:OPA197xD",
+      "footprint": "SOIC-8",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        120,
+        85
+      ],
+      "purpose": "Non-inverting gain stage on a single +5V supply (V- = GND). Pins: 2=-IN 3=+IN 6=OUT 7=V+ 4=V-."
+    },
+    {
+      "ref": "Rf",
+      "value": "100k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        120,
+        70
+      ],
+      "rotation_deg": 90.0,
+      "purpose": "Feedback resistor OUT -> NN."
+    },
+    {
+      "ref": "Rg",
+      "value": "10k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        110,
+        100
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Gain-set resistor NN -> NG."
+    },
+    {
+      "ref": "Cg",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        110,
+        110
+      ],
+      "role": "filter",
+      "purpose": "AC ground for Rg: NG -> GND (DC gain = 1, output idles at Vcc/2)."
+    },
+    {
+      "ref": "Cout",
+      "value": "10uF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        140,
+        85
+      ],
+      "rotation_deg": 90.0,
+      "role": "filter",
+      "purpose": "Output DC-block: OUT -> VOUT."
+    },
+    {
+      "ref": "Rl",
+      "value": "100k",
+      "symbol": "Device:R",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        150,
+        95
+      ],
+      "rotation_deg": 0.0,
+      "purpose": "Output reference / bleed: VOUT -> GND."
+    },
+    {
+      "ref": "Cvp",
+      "value": "100nF",
+      "symbol": "Device:C",
+      "footprint": "0402",
+      "subsystem": "analog",
+      "sheet": "main",
+      "at_mm": [
+        130,
+        70
+      ],
+      "role": "decoupling",
+      "purpose": "+5V bypass at U1 pin 7."
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN",
+      "nodes": [
+        [
+          "Cin",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "NP",
+      "nodes": [
+        [
+          "Cin",
+          "2"
+        ],
+        [
+          "R1",
+          "2"
+        ],
+        [
+          "R2",
+          "1"
+        ],
+        [
+          "U1",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "NN",
+      "nodes": [
+        [
+          "U1",
+          "2"
+        ],
+        [
+          "Rf",
+          "1"
+        ],
+        [
+          "Rg",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "NG",
+      "nodes": [
+        [
+          "Rg",
+          "2"
+        ],
+        [
+          "Cg",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VOA",
+      "nodes": [
+        [
+          "U1",
+          "6"
+        ],
+        [
+          "Rf",
+          "2"
+        ],
+        [
+          "Cout",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "VOUT",
+      "nodes": [
+        [
+          "Cout",
+          "2"
+        ],
+        [
+          "Rl",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "+5V",
+      "nodes": [
+        [
+          "R1",
+          "1"
+        ],
+        [
+          "U1",
+          "7"
+        ],
+        [
+          "Cvp",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "GND",
+      "nodes": [
+        [
+          "R2",
+          "2"
+        ],
+        [
+          "Cg",
+          "2"
+        ],
+        [
+          "Rl",
+          "2"
+        ],
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "Cvp",
+          "2"
+        ]
+      ]
+    }
+  ]
+}
