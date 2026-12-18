@@ -54,10 +54,10 @@ def test_a_narrow_run_on_a_classed_net_is_listed_with_its_length(tmp_path):
     recs = route_verdict.narrow_class_tracks(b, b)
     assert recs == [
         {"netclass": "HighCurrent_Power", "net": "+5V", "field": "routed_track_width",
-         "value": 0.15, "floor": 0.5, "rule": "net class track_width",
+         "value": 0.15, "floor": 0.5,
          "length_mm": 10.0, "segments": 5, "layers": ["F.Cu"]},
         {"netclass": "Ground", "net": "GND", "field": "routed_track_width",
-         "value": 0.3, "floor": 0.4, "rule": "net class track_width",
+         "value": 0.3, "floor": 0.4,
          "length_mm": 3.0, "segments": 1, "layers": ["B.Cu"]},
     ]
 
@@ -97,8 +97,9 @@ def test_the_stamp_lists_the_run_in_below_floor_warns_once_and_is_idempotent(tmp
     below = r["netclass_floor_check"]["below_floor"]
     assert [(x["net"], x["value"], x["length_mm"]) for x in below] == [
         ("+5V", 0.15, 10.0), ("GND", 0.3, 3.0)]
-    assert len(r["warnings"]) == 2
-    assert "'+5V'" in r["warnings"][0] and "10 mm of track at 0.15 mm" in r["warnings"][0]
+    (w,) = r["warnings"]                               # one warning, however many runs
+    assert w.startswith("routed track width: 2 run(s) on 2 net(s)")
+    assert "worst: '+5V', 10 mm at 0.15 mm, class 0.5 mm" in w
     # no routed board / no project: untouched
     assert route_verdict.stamp_routed_track_widths({"ok": False}, src) == {"ok": False}
     assert route_verdict.stamp_routed_track_widths(

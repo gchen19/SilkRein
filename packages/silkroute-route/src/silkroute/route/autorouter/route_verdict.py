@@ -232,7 +232,7 @@ def narrow_class_tracks(routed_pcb: Path | str, project_pcb: Path | str) -> list
             continue
         r = runs.setdefault((name, round(width, 4)), {
             "netclass": cls, "net": name, "field": "routed_track_width",
-            "value": round(width, 4), "floor": floor, "rule": "net class track_width",
+            "value": round(width, 4), "floor": floor,
             "length_mm": 0.0, "segments": 0, "layers": []})
         r["length_mm"] += _track_length({t: (float(x), float(y))
                                          for t, x, y in _PT.findall(body)})
@@ -245,10 +245,15 @@ def narrow_class_tracks(routed_pcb: Path | str, project_pcb: Path | str) -> list
     return out
 
 
+#: Prefix of the one warning :func:`stamp_routed_track_widths` adds.
+_NARROW_WARNING = "routed track width:"
+
+
 def stamp_routed_track_widths(result: Any, project_pcb: Path | str | None) -> Any:
     """Add :func:`narrow_class_tracks` of the board in ``result["pcb_out"]`` to
     ``result["netclass_floor_check"]["below_floor"]`` (replacing any earlier
-    ``routed_track_width`` records, so it is idempotent) and warn once per run.
+    ``routed_track_width`` records, so it is idempotent) and add one warning
+    that counts them and names the worst (length × shortfall).
     A result with no routed board on disk, or no project file, is untouched."""
     if not isinstance(result, dict) or project_pcb is None:
         return result
@@ -261,17 +266,18 @@ def stamp_routed_track_widths(result: Any, project_pcb: Path | str | None) -> An
     chk = result.setdefault("netclass_floor_check", {"below_floor": []})
     chk["below_floor"] = [r for r in chk.get("below_floor") or []
                           if r.get("field") != "routed_track_width"] + recs
-    for r in recs:
-        w = (f"net {r['net']!r} (class {r['netclass']!r}, track_width {r['floor']:g} mm) "
-             f"has {r['length_mm']:g} mm of track at {r['value']:g} mm on "
-             f"{', '.join(r['layers'])} ({r['segments']} segment(s)) — narrower than its "
-             "class. The router necked it (Freerouting retries a failed connection at "
-             "the board's minimum width, and its fanout stage necks to a fraction of "
-             "the class width); KiCad's DRC does not flag it, because a class "
-             "track_width is a default, not a constraint. Widen or reroute it if the "
-             "net carries current.")
-        if w not in (result.get("warnings") or []):
-            result.setdefault("warnings", []).append(w)
+    warnings = [w for w in result.get("warnings") or []
+                if not w.startswith(_NARROW_WARNING)]
+    if recs:
+        worst = max(recs, key=lambda r: r["length_mm"] * (r["floor"] - r["value"]))
+        nets = len({r["net"] for r in recs})
+        warnings.append(
+            f"{_NARROW_WARNING} {len(recs)} run(s) on {nets} net(s) are narrower than "
+            f"their net class (worst: {worst['net']!r}, {worst['length_mm']:g} mm at "
+            f"{worst['value']:g} mm, class {worst['floor']:g} mm); see "
+            "netclass_floor_check.below_floor. KiCad's DRC does not flag them.")
+    if warnings or "warnings" in result:
+        result["warnings"] = warnings
     return result
 
 
