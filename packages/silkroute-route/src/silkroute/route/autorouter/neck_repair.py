@@ -136,8 +136,8 @@ def widen_sub_min_tracks(text: str, tracks: list[dict], min_track_mm: float,
 
 
 def _errors(report: dict) -> list[dict]:
-    return [v for v in (report.get("violations") or [])
-            if str(v.get("severity", "error")) == "error"]
+    from .route_verdict import is_routing_error  # #186: pad-only mask bridges are warnings
+    return [v for v in (report.get("violations") or []) if is_routing_error(v)]
 
 
 def _by_type(report: dict) -> Counter:

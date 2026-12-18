@@ -21,7 +21,7 @@ zero-size rectangle and a zero-area polygon are copper to KiCad's DRC and board
 statistics, but its gerber plot draws nothing for them. They are left out of every
 figure here and listed, one record each, in ``not_plotted``. Which items those are
 depends on the KiCad that plots (#132): the report reads the board with the
-``PLOT_RULES`` row of the installed kicad-cli (``method.plot_rules``) — on 10.0.8 and
+``PLOT_RULES`` row of the installed kicad-cli (``method.plot_rules``) — on 10.0.4 and
 later a zero-length stroke is plotted, as its pen's dot, and so it is counted.
 
 **Zone fills.** A zone with no stored fill is NOT copper on a film until something

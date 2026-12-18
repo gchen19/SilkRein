@@ -26,7 +26,7 @@ measured gerber area (rasterised at 0.01 mm). The arc rows that need a direction
 filled 20 × 10 mm "cover" over the half of the board one bulge would land in, so the
 two directions differ by 1.5π − π/4 mm².
 
-Later KiCads plot some rows the way their DRC reads them (#132): 10.0.8 no longer
+Later KiCads plot some rows the way their DRC reads them (#132): 10.0.4 no longer
 simplifies a polygon (the spike is plotted, and a point list that encloses nothing is
 its pen's stroke) and plots a width-0 line of no length as its 0.1 mm dot; 10.0.9 also
 plots an arc whose mid point is an end as the straight run. ``_CHANGED_IN`` lists those
@@ -236,7 +236,7 @@ _STRAIGHT = 200.0 + 1.5 + math.pi / 8   # 1 mm pen along the 3 mm run, half unde
 #: The rows a later KiCad plots differently (#132), by the first measured KiCad that
 #: does: ``case`` → (``not_counted`` kind, area). Each is what KiCad's DRC reads.
 _CHANGED_IN: dict[str, dict[str, tuple[str | None, float]]] = {
-    "10.0.8": {
+    "10.0.4": {  # and 10.0.8, measured the same
         "w0_gr_line_zero_length": (None, _PEN_DOT),
         "gr_poly_spike": (None, _SPIKE_PLOTTED),
         "fp_poly_spike_turned_footprint": (None, _SPIKE_PLOTTED),

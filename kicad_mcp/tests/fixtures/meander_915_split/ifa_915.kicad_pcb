@@ -65,7 +65,7 @@
 		(filled_polygon (layer "B.Cu") (pts (xy 0.5 0.5) (xy 89.5 0.5) (xy 89.5 60.0) (xy 0.5 60.0))))
 	(zone (net 0) (net_name "") (layers "F.Cu" "B.Cu") (uuid "25fc1d43-64cd-5817-909c-19ead8f61369")
 		(hatch edge 0.5)
-		(keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints allowed))
+		(keepout (tracks not_allowed) (vias not_allowed) (pads allowed) (copperpour not_allowed) (footprints allowed))
 		(polygon (pts (xy 0 60.0) (xy 90.0 60.0) (xy 90.0 74.3) (xy 0 74.3))))
 	(gr_line (start 0 0) (end 90.0 0) (stroke (width 0.1) (type solid)) (layer "Edge.Cuts") (uuid "e6cb006e-5d22-5473-8d1b-c7cb823cde90"))
 	(gr_line (start 90.0 0) (end 90.0 74.3) (stroke (width 0.1) (type solid)) (layer "Edge.Cuts") (uuid "dc60e16a-beb1-5224-9942-f2f8c5a5a597"))

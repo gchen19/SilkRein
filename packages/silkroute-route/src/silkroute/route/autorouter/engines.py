@@ -69,6 +69,7 @@ from .orchestrator import (
     keep_route_artifacts,
 )
 from .routability import KiCadRoutingToolsBackend
+from .route_verdict import is_routing_error
 
 ENGINES = ("freerouting", "krt", "krt_guarded", "krt_then_fr", "best")
 #: What ``best`` runs unless told otherwise. ``krt_then_fr`` joined in SR-1527,
@@ -88,8 +89,8 @@ ENGINES = ("freerouting", "krt", "krt_guarded", "krt_then_fr", "best")
 #: 43 vs 53 mm). It costs 5 s on a small board and 2.5-10 min on 4 cores on a
 #: 30+ part one, so it is the slowest arm; where it is not installed
 #: (``.github/provision_trouting.py``) the census row is ``unavailable`` in ms.
-#: SR-3323: it runs through ``trouting_planes_shim.py`` so ``--plane-cost`` prices the
-#: board's plane layers, not Trouting's own guess (B.Cu on 8 of the 11 bench boards).
+#: SR-3323: ``--plane-layers`` (SR-147) makes ``--plane-cost`` price the board's
+#: plane layers, not Trouting's own guess (B.Cu on 8 of the 11 bench boards).
 #: ``gridless`` is NOT a default (SR-3388, design/router_bench/2026-12-08-3388-gridless-best-arm.md):
 #: it clears the zero-error bar on lm2662 and tps25810, but only on tie-breakers
 #: (2.7 mm less track; one via less for 15.7 mm more), costs up to 470 s on
@@ -254,7 +255,7 @@ def m5_key(result: dict) -> M5Key | None:
         unconnected = len(after.get("unconnected_items", []) or [])
     errors = sum((result.get("drc_errors_by_type") or {}).values()) if result.get(
         "drc_errors_by_type") is not None else sum(
-        1 for v in after.get("violations", []) if v.get("severity") == "error")
+        1 for v in after.get("violations", []) if is_routing_error(v))
     vias, track = result.get("vias"), result.get("track_mm")
     if vias is None or track is None:
         out = result.get("pcb_out")

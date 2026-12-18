@@ -1016,7 +1016,9 @@ is brittle, and what to revisit.
   ⚠ ~~Taking a stripline point is impossible — `simulate_coupled_lines` is
   microstrip-only~~ → **rig built (SR-609)**: `emit_coupled_stripline_pcb` /
   `openems_emit_coupled_stripline` write a buried-strip fixture (In1.Cu between
-  F.Cu/B.Cu pours), and the solver reads microstrip-vs-stripline off the
+  F.Cu/In2.Cu pours over an empty B.Cu since issue #85 — the three-copper-layer
+  board it wrote before did not load in KiCad, which takes only an even
+  copper count), and the solver reads microstrip-vs-stripline off the
   **stackup** — copper above *and* below the signal layer — switching to
   `STRIPLINE_BC` (PEC on both z faces), `AddStripLinePort`, and the stripline
   closed forms. **VALIDATED against the engine**: εeff reads 4.400–4.401 vs an
@@ -1610,28 +1612,26 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
   A `$SILKROUTE_ROUTERS` router that writes only at the end needs its own
   `deadline_headroom_s`. The default is 0, which leaves the plain 80 % rule.
-- **Trouting's plane layers are its own guess, and only a shim corrects them
-  (SR-3323).**
-  - `Board.find_planes` (pin `f8c9a95`) gives each big-pour net the LOWEST
+- **Trouting's plane layers are its own guess unless they are named
+  (SR-3323, SR-147).**
+  - Left to itself, `Board.find_planes` gives each big-pour net the LOWEST
     layer within 10 % of its biggest pour. That layer is B.Cu on 8 of the 11
     bench boards, including solar_charger.
   - So `--plane-cost 1000` priced the bottom routing layer, and 374-413
     signal segments (about 950 mm, 46 nets) went through solar_charger's
     In1/In2.
-  - `trouting_planes_shim.py` replaces that layer set with
-    `detect_plane_layers` by monkeypatching `Board.find_planes`. It exits 3
-    when the hook is missing.
-  - Upstream `main` is still `f8c9a95` (v0.4.9, read 2026-12-08) and has no
-    option that names the planes.
+  - The adapter passes `--plane-layers` with the layers `detect_plane_layers`
+    finds (Trouting 0.5.1, upstream TommyHolt/trouting#5). Until SR-147 a
+    shim monkeypatched `Board.find_planes` to the same effect. Only the
+    layers' price changes: which net taps which pour is still Trouting's
+    own reading.
   - A KiCad no-tracks rule area is no substitute. Trouting folds it into the
     distance field its via check reads on every layer, so a whole-layer one
     would also forbid every through via (read from the code, not run).
-  - A draft upstream issue asking for `--plane-layers` is in the SR-3388
-    record. Whether to post it is the user's decision.
-- **`allow_plane_layer_routing` cannot steer the external routers.** Only the
-  shim and `best`'s plane veto act on them:
-  - **Trouting:** the flag only switches the shim's pricing off. Planes are
-    priced (`--plane-cost 1000`), never forbidden.
+- **`allow_plane_layer_routing` cannot steer the external routers.** Only
+  Trouting's `--plane-layers` and `best`'s plane veto act on them:
+  - **Trouting:** the flag only names no plane layers, so none is priced.
+    Planes are priced (`--plane-cost 1000`), never forbidden.
   - **GridLess:** has no layer option at all. It put 0 segments on a plane
     layer on all 11 boards, by its own behaviour.
   - **Topola:** is handed the same SR-1824 per-class `use_layer` DSN
@@ -1643,18 +1643,21 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
   KiCad's DRC does not flag a track that splits a pour, because the pour
   refills around it. The adapter's `plane_layers` report is the only count.
-- **The plane veto, and what it leaves (SR-3323).** `selection_key` puts an arm
+- **The plane veto, and what it leaves (SR-3323, SR-147).** `selection_key` puts an arm
   with signal tracks on a plane layer into the same veto tier as an arm with
   DRC errors, unless `allow_plane_layer_routing` is set. The census row
   carries `plane_veto`. Vetoed arms still compete on the M5 key when every arm
   is vetoed.
-  - On solar_charger that is the shipped case. Trouting with the shim is
-    **0u / 0e, 242 vias, with 7 plane segments left**: 10 mm on In1, from
-    3 nets (+3V0, TPS25810_LD_DET_N, TPS61235P_INACT), each ≤ 5 mm.
+  - On solar_charger that is the shipped case. Trouting with its plane
+    layers named is **0u / 0e, 242 vias, with 7 plane segments left**: 10 mm
+    on In1, from 3 nets (+3V0, TPS25810_LD_DET_N, TPS61235P_INACT), each
+    ≤ 5 mm. 0.5.1's `--plane-layers` routes all 11 bench boards the same as
+    the SR-3323 shim did
+    (`design/router_bench/2026-12-14-147-trouting-0-5-1.md`).
   - FR (121u / 16e) and KRT (14u / 81e) are vetoed by errors, so `best`
     still hands back Trouting's board, 7 short slots in the GND plane
     included.
-  - On the corpus the shim took adp5052's 7 plane segments to 0. No other
+  - On the corpus, naming the planes took adp5052's 7 plane segments to 0. No other
     pick moved.
 - **Topola's tracks are 0.2 mm, and its runs differ (SR-3298).**
   - It routes every net at the DSN default 0.2 mm, under the 0.3-0.5 mm
@@ -3089,7 +3092,10 @@ EVB (`design/openems_2223_chip_antenna_surrogate_2026-10-24.md`):
   (vendor % × η_user/η_EVB) says what the plane did, not what the product
   measures.
 - **The board is reduced**: outer-layer reference-pour outlines minus
-  copperpour keepouts as axis-aligned rectangles, the clearance, the chip's
+  copperpour keepouts as axis-aligned rectangles, clipped to the board
+  outline inset by the project's `min_copper_edge_clearance` (else KiCad's
+  0.5 mm) — where KiCad's filler stops a pour drawn to the edge (issue #85;
+  stored fills are not read), the clearance, the chip's
   pads, the stackup's total dielectric (inner planes not drawn), stitching
   walls only when ≥ 4 reference vias exist. Other copper, components, a
   non-rectangular outline and the real feed routing are absent;
@@ -3575,6 +3581,29 @@ what it is.
   `.kicad_dru`, or appends to the user's own when no rule of that name is
   there, and reports it as `via_hole_rule` (`project_file.py`). A fab with no
   via-only floor (generic, PCBWay) gets no `.kicad_dru`.
+
+---
+
+## A footprint's own NPTH pegs get a relaxed hole clearance, per reference (#100)
+
+kicad-cli 10.0.9 reports the stock GCT USB4105 USB-C footprint's GND pads
+(A1/B12, A12/B1) 0.1944 mm from its own locating pegs against the board's
+0.25 mm hole clearance; 10.0.0 does not, and the footprint file is the same in
+both. The spacing is the vendor's land pattern, so `build_pcb`, `build_project`
+and `ensure_project_file` add one `.kicad_dru` rule per footprint that carries
+both NPTH holes and copper pads, `hole_clearance (min 0.15mm)` between that
+footprint's own items and its own NPTH holes
+(`authoring/own_npth_rule.py`).
+
+- **Per reference, by name.** A KiCad rule cannot compare two items' parents:
+  `A.Parent.Reference == B.Parent.Reference` and
+  `A.memberOfFootprint(B.Parent.Reference)` parse on 10.0.9 and match nothing. A
+  part renamed after the build keeps a rule that names its old reference;
+  rebuild, or rename the rule.
+- **Routers do not read it.** As with the via-hole rule, they hold the board's
+  rule, which only leaves more room.
+- Another footprint's pad, a track or a via next to the peg is still held to
+  the board rule; the 0.15 mm floor still fails a pad moved onto its own peg.
 
 ---
 

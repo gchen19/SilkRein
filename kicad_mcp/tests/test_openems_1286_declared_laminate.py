@@ -137,13 +137,14 @@ def test_the_default_fixture_declares_no_laminate_at_all(tmp_path, emit, geom):
 def test_the_stripline_declares_the_laminate_on_BOTH_dielectrics(tmp_path):
     """The stripline emitter writes two dielectric layers and hardcoded the
     literal twice — a fix that reached only the first would still ship a board
-    that contradicts itself."""
+    that contradicts itself. (Three since issue #85: the backing core under
+    the In2.Cu plane that makes the copper count even carries it too.)"""
     pcb = emit_coupled_stripline_pcb(tmp_path / "sl.kicad_pcb", b_mm=0.4,
                                      eps_r=ROGERS["eps_r"],
                                      loss_tangent=ROGERS["tan_d"],
                                      material=ROGERS["material"])
     lines = _dielectrics(pcb)
-    assert len(lines) == 2, lines
+    assert len(lines) == 3, lines
     assert all("(loss_tangent 0.0037)" in ln for ln in lines), lines
 
 

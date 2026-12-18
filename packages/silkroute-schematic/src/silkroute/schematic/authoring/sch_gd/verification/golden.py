@@ -369,6 +369,77 @@ def updating() -> bool:
     return os.environ.get("SCH_GD_UPDATE_GOLDENS") == "1"
 
 
+# --- stock-library variants (#100) --------------------------------------------
+#
+# An emitted sheet embeds the stock symbols it uses in ``lib_symbols``, copied
+# from the KiCad libraries installed beside kicad-cli. When a KiCad release
+# redraws one (10.0.9's TL431DBZ: shorter pins plus a line), the sheet changes
+# with no change of ours: the embedded copy, and the fields the placer sets
+# around that symbol's body. A variant golden under
+# ``stock_variants/<fixture>.<tag>.canon.sch`` records that release's sheet. It
+# is accepted only if, against the main golden, it differs in ``lib_symbols``
+# and in the placed instances OF THE SYMBOLS WHOSE LIBRARY ENTRY CHANGED, and
+# nowhere else: every other part, wire, label and glyph must be identical. So a
+# variant absorbs a library redraw, never a change of ours. Record one with
+# ``SCH_GD_RECORD_STOCK_VARIANT=<tag>``.
+
+STOCK_VARIANT_DIR = GOLDEN_DIR / "stock_variants"
+
+
+def differs_only_by_stock(golden: str, canon: str) -> bool:
+    """``canon`` is ``golden`` but for redrawn stock symbols (see above)."""
+    from silkroute.core import sexpr
+
+    g, c = sexpr.loads(golden), sexpr.loads(canon)
+    if len(g) != len(c):
+        return False
+
+    def libs(tree) -> dict:
+        node = next((n for n in tree if isinstance(n, list)
+                     and sexpr.tag_of(n) == "lib_symbols"), [])
+        return {n[1]: n for n in node[1:] if isinstance(n, list) and len(n) > 1}
+
+    lg, lc = libs(g), libs(c)
+    changed = {k for k in lg.keys() | lc.keys() if lg.get(k) != lc.get(k)}
+    for a, b in zip(g, c, strict=True):
+        if a == b:
+            continue
+        tag = sexpr.tag_of(a) if isinstance(a, list) else None
+        if tag != (sexpr.tag_of(b) if isinstance(b, list) else None):
+            return False
+        if tag == "lib_symbols":
+            continue
+        if tag == "symbol" and sexpr.value_of(a, "lib_id") in changed \
+                and sexpr.value_of(a, "lib_id") == sexpr.value_of(b, "lib_id"):
+            continue
+        return False
+    return True
+
+
+def _stock_variant_match(fixture: str, canon: str, golden: str) -> str | None:
+    """The name of the stock-library variant ``canon`` matches, if one does and it
+    differs from ``golden`` only by redrawn stock symbols."""
+    for vp in sorted(STOCK_VARIANT_DIR.glob(f"{fixture}.*.canon.sch")):
+        if canon == vp.read_text() and differs_only_by_stock(golden, canon):
+            return vp.name
+    return None
+
+
+def _record_stock_variant(fixture: str, canon: str, golden: str) -> GoldenResult | None:
+    """Under ``SCH_GD_RECORD_STOCK_VARIANT=<tag>``, write ``canon`` as a variant,
+    refused unless it differs from ``golden`` only by redrawn stock symbols."""
+    tag = os.environ.get("SCH_GD_RECORD_STOCK_VARIANT")
+    if not tag or canon == golden:
+        return None
+    if not differs_only_by_stock(golden, canon):
+        return GoldenResult(fixture, False, "STOCK VARIANT REFUSED: the emit differs "
+                            "beyond the redrawn stock symbols",
+                            _diff(golden, canon, f"{fixture}.golden", f"{fixture}.emitted"))
+    STOCK_VARIANT_DIR.mkdir(parents=True, exist_ok=True)
+    (STOCK_VARIANT_DIR / f"{fixture}.{tag}.canon.sch").write_text(canon)
+    return GoldenResult(fixture, True, f"WROTE stock variant {tag}")
+
+
 # --- result types -----------------------------------------------------------
 
 @dataclass
@@ -408,6 +479,12 @@ def check_emit_golden(fixture: str, combo: Optional[dict] = None) -> GoldenResul
     golden = gp.read_text()
     if canon == golden:
         return GoldenResult(fixture, True, "byte-identical (canonical)")
+    recorded = _record_stock_variant(fixture, canon, golden)
+    if recorded is not None:
+        return recorded
+    variant = _stock_variant_match(fixture, canon, golden)
+    if variant is not None:
+        return GoldenResult(fixture, True, f"byte-identical to stock variant {variant}")
     return GoldenResult(
         fixture, False, "EMIT-GOLDEN MISMATCH",
         _diff(golden, canon, f"{fixture}.golden", f"{fixture}.emitted"),
@@ -433,6 +510,13 @@ def check_selection_golden(fixture: str) -> GoldenResult:
         notes.append(f"COMBO CHANGED {rec_combo} -> {combo} (diagnostic)")
     if canon == golden:
         return GoldenResult(fixture, True, "auto byte-identical; " + ("; ".join(notes) or "combo stable"))
+    recorded = _record_stock_variant(fixture, canon, golden)
+    if recorded is not None:
+        return recorded
+    variant = _stock_variant_match(fixture, canon, golden)
+    if variant is not None:
+        return GoldenResult(fixture, True, f"auto byte-identical to stock variant {variant}; "
+                            + ("; ".join(notes) or "combo stable"))
     return GoldenResult(
         fixture, False, "SELECTION-GOLDEN MISMATCH; " + ("; ".join(notes) or "combo stable"),
         _diff(golden, canon, f"{fixture}.golden", f"{fixture}.auto"),

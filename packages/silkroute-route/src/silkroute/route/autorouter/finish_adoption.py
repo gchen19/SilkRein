@@ -71,10 +71,12 @@ _COPPER_HEADS = ("segment", "arc", "via")
 
 
 def errors_by_type(report: dict | None) -> dict[str, int]:
-    """DRC ERROR counts by violation type (warnings excluded)."""
+    """DRC ERROR counts by violation type (warnings excluded); pad-only
+    solder-mask bridges are warnings here (#186)."""
+    from .route_verdict import is_routing_error
     out: dict[str, int] = {}
     for v in ((report or {}).get("violations") or []):
-        if str(v.get("severity", "error")) == "error":
+        if is_routing_error(v):
             t = str(v.get("type", "?"))
             out[t] = out.get(t, 0) + 1
     return dict(sorted(out.items()))

@@ -1782,58 +1782,18 @@ def _missing_golden_fixtures() -> list[str]:
 
 
 # --- KiCad-version drift ------------------------------------------------------
-# Red under KiCad 10.0.8 (the release the KiCad PPA ships, which the hosted
-# runners install), green under the 10.0.0 that the self-hosted gate pins.
-# Measured 2026-12-10: the same ids fail on private main in a clean
-# ubuntu:24.04 + PPA container and pass on the 10.0.0 box. Emitted only when
-# kicad-cli reports a version other than KICAD_PINNED, so the pinned gate still
-# runs them. Each one is a real finding against current KiCad; remove its entry
-# when it is fixed.
-KICAD_PINNED = "10.0.0"
-KICAD_DRIFT_DESELECT: dict[str, str] = {
-    "tests/test_antenna_keepout_stale_fill_3224.py::test_asset_tag_saved_board_is_drc_clean_without_a_refill":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_bga_layers_routed_2995.py::test_a_routed_lfbga100_closes_every_field_net_on_the_two_layers_estimated":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_bga_layers_routed_3014.py::test_every_bga216_signal_leaves_the_field_on_two_layers":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_bga_layers_routed_3014.py::test_the_best_two_layer_board_is_one_off_field_leg_short":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_check_placement_1892.py::test_agent_board_is_legal_under_kicad_drc":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_check_placement_1892.py::test_drc_agrees_and_is_not_repeated":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_corpus_reference_drc.py::test_reference_board_matches_its_declared_drc_state[lt8640s/good_placement]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_golden_harness.py::test_emit_golden_fast[tl431_shunt_ref]":
-        "stock kicad-symbols TL431DBZ gained a polyline",
-    "tests/test_golden_harness.py::test_selection_golden_slow[tl431_shunt_ref]":
-        "stock kicad-symbols TL431DBZ gained a polyline",
-    "tests/test_kicad_builtin_derived_3093.py::test_kicad_loads_it_and_draws_the_same":
-        "kicad-cli sym export svg on a derived library",
-    "tests/test_mask_openings_3150.py::test_the_openings_are_the_apertures_of_kicads_own_mask_gerber":
-        "KiCad's mask gerber apertures differ",
-    "tests/test_openems_3396_counterpoise_inset.py::test_the_emitted_board_is_drc_clean_stored_and_refilled[bare]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_openems_3396_counterpoise_inset.py::test_the_emitted_board_is_drc_clean_stored_and_refilled[lumped_match]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_openems_3396_counterpoise_inset.py::test_the_pre_fix_emission_is_the_control":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_outline_fit_1899.py::test_rp2040_min_64_by_36_has_no_pre_routing_drc_error":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_pin_order_1917.py::test_build_project_reports_the_arrangement_and_is_drc_clean":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_planted_defects_2542.py::test_manifest_drc_matches_a_remeasure[daq_node-signal_on_plane__4_tracks]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_planted_defects_2542.py::test_manifest_drc_matches_a_remeasure[rp2040_min-power_narrowed__one_net]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-    "tests/test_rail_value_slot_2387.py::test_no_rail_name_touches_other_text_or_a_no_connect[flasher_astable]":
-        "sch export svg text extents",
-    "tests/test_rename_power_net_2659.py::test_custom_rail_and_ground_round_trip":
-        "netlist pin count 60 vs 61",
-    "tests/test_usb_c_16p_land_3051.py::test_a_board_with_real_usb_nets_has_no_short[16P]":
-        "new DRC verdict (hole_clearance / items_not_allowed / remeasure)",
-}
+# Ids that fail under a KiCad release other than the one the local gate box
+# runs (KICAD_PINNED). The hosted runners install whatever the KiCad PPA ships,
+# so a new release can turn them red before the gate box moves. Emitted only
+# when kicad-cli reports a version other than KICAD_PINNED, so the pinned gate
+# still runs them. Each one is a real finding against current KiCad; remove
+# its entry when it is fixed.
+# Empty since #100: the 21 ids that 10.0.8 / 10.0.9 turned red were fixed and
+# re-measured on 10.0.0, 10.0.4 (official AppImage) and 10.0.9, and the pin
+# moved from 10.0.0 to 10.0.9, the PPA's release. Keep the mechanism for the
+# next release.
+KICAD_PINNED = "10.0.9"
+KICAD_DRIFT_DESELECT: dict[str, str] = {}
 
 
 def kicad_cli_version() -> str | None:

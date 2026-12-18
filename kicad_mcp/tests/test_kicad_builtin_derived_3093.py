@@ -363,7 +363,12 @@ def test_kicad_loads_it_and_draws_the_same(tmp_path):
         src.write_text(flatten_symbol(lib, name))
         merge_library_files(flat, src)
     assert _svgs(flat, tmp_path / "o2") == want != {}
-    alone = tmp_path / "alone.kicad_sym"  # what was handed over before
+    # What was handed over before: the derived symbol without its parent. In a
+    # directory of its own, because KiCad 10.0.9 resolves a missing parent
+    # from a sibling .kicad_sym in the same directory (Mine.kicad_sym holds
+    # ROOT3093), and 10.0.0 does not (#100).
+    alone = tmp_path / "handed_over" / "alone.kicad_sym"
+    alone.parent.mkdir()
     alone.write_text(_lib(KID))
     with pytest.raises(AssertionError):
         _svgs(alone, tmp_path / "o3")

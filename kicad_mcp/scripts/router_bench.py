@@ -48,6 +48,11 @@ Usage (from ``kicad_mcp/``; FR is a shared resource on this box — one user)::
         --krt-dir /path/to/KiCadRoutingTools-0.22 --out rows.jsonl --work /tmp/rb
     .venv/bin/python scripts/router_bench.py report rows.jsonl   # markdown table
 
+Real boards (#141): ``--corpus pcbworld-d3 --subset pr50`` adds PCBWorld's D3
+eval boards as ``d3:<id>`` (``router_bench_corpus.py``: fetched + converted to
+KiCad 10 at bench time, never committed); the report then adds a clean-pass
+table per tier, with ``any`` (virtual best) and the human ``reference``.
+
 ``--reuse-pre`` skips the build when ``<work>/<board>/pre.kicad_pcb`` exists
 (add an engine to an existing sweep without a 4-minute sch_gd rebuild).
 Rows are JSONL, one per (board, engine, rep), flushed as they land.
@@ -85,6 +90,8 @@ from kicad_mcp.autorouter.fixed_wiring import (stamp_fixed_wiring_file,  # noqa:
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend  # noqa: E402
 from kicad_mcp.cli import KiCadCli  # noqa: E402
 
+import router_bench_corpus as corpus  # noqa: E402
+
 LIB = PKG / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
 #: SR-1724: boards benched from a COMMITTED, already-routed ``.kicad_pcb`` rather
 #: than a spec + recipe build. The pre-route board is that file with every track,
@@ -119,11 +126,34 @@ def _copy_pair(src: Path, dst: Path) -> None:
         shutil.copy(pro, dst.with_suffix(".kicad_pro"))
 
 
-def _drc_census(cli: KiCadCli, pcb: Path, rules_from) -> dict:
-    rep = cli.drc(pcb, report_path=pcb.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=rules_from).report or {}
+#: #141: the copper a router lays. A mask aperture that exposes one of these
+#: next to another net's pad is a manufacturing short risk.
+ROUTED_COPPER = ("Track", "Arc", "Via")
+
+
+def mask_bridge_is_error(v: dict) -> bool:
+    """#141 policy for ``solder_mask_bridge``: a WARNING when the aperture holds
+    only pads (a footprint / mask-margin property, no router involved), an ERROR
+    when one of the bridged items is routed copper — a track, arc or via of
+    another net exposed in a pad's opening, which solder can short at assembly.
+    Classified on ``items[*].description`` (the top-level ``description`` is only
+    the rule's message and never names the item kind)."""
+    return any(str(it.get("description", "")).startswith(ROUTED_COPPER)
+               for it in v.get("items", []) or [])
+
+
+def census(rep: dict) -> dict:
+    """Unconnected + ERROR census of a ``kicad-cli pcb drc`` JSON report, with
+    pad-only solder-mask bridges demoted to warnings (:func:`mask_bridge_is_error`)."""
     unc = rep.get("unconnected_items", []) or []
-    errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
+    errs, pad_bridges = [], 0
+    for v in rep.get("violations", []) or []:
+        if v.get("severity") != "error":
+            continue
+        if v.get("type") == "solder_mask_bridge" and not mask_bridge_is_error(v):
+            pad_bridges += 1
+            continue
+        errs.append(v)
     kinds: dict[str, int] = {}
     for v in errs:
         kinds[str(v.get("type"))] = kinds.get(str(v.get("type")), 0) + 1
@@ -133,7 +163,14 @@ def _drc_census(cli: KiCadCli, pcb: Path, rules_from) -> dict:
             d = it.get("description", "")
             nets.add(d.split("[", 1)[1].split("]", 1)[0] if "[" in d else "?")
     return {"unconnected": len(unc), "drc_errors": len(errs), "drc_kinds": kinds,
+            "mask_bridge_pad_only": pad_bridges,
             "floor": len(unc) + len(errs), "unc_nets": sorted(nets)[:12]}
+
+
+def _drc_census(cli: KiCadCli, pcb: Path, rules_from) -> dict:
+    rep = cli.drc(pcb, report_path=pcb.with_suffix(".drc.json"),
+                  schematic_parity=False, rules_from=rules_from).report or {}
+    return census(rep)
 
 
 def build_pre(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
@@ -141,6 +178,8 @@ def build_pre(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
     Returns the context every engine arm and the grader need."""
     if name in FIXTURE_BOARDS:
         return _build_pre_fixture(name, work, cli, reuse=reuse)
+    if name.startswith(corpus.PREFIX):
+        return _build_pre_corpus(name, work, cli, reuse=reuse)
     from render_nogold_placements import _load
     from render_nogold_wiring import _route_plan
 
@@ -184,14 +223,27 @@ def build_pre(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
     return ctx
 
 
-def _build_pre_fixture(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
+def _build_pre_corpus(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
+    """#141: a ``d3:<id>`` board of the PCBWorld D3 corpus — converted to KiCad 10
+    on first use (:mod:`router_bench_corpus`), then stripped like a fixture. The
+    human routing it came with is graded too, as ``reference``."""
+    src, entry = corpus.resolve_board(name)
+    ctx = _build_pre_fixture(name, work, cli, reuse=reuse, src=src,
+                             bdir=work / entry["id"])
+    ctx["tier"] = entry["tier"]
+    ctx["reference"] = _drc_census(cli, src, src)
+    return ctx
+
+
+def _build_pre_fixture(name: str, work: Path, cli: KiCadCli, *, reuse: bool,
+                       src: Path | None = None, bdir: Path | None = None) -> dict:
     """SR-1724: the pre-route board of a :data:`FIXTURE_BOARDS` entry. It is the
     committed board with its routing stripped; the project and rules files ride
     along, so DRC grades against the design's own rules."""
     from kicad_mcp.autorouter.tools import strip_tracks_and_vias
 
-    src = FIXTURE_BOARDS[name]
-    bdir = work / name
+    src = src or FIXTURE_BOARDS[name]
+    bdir = bdir or work / name
     bdir.mkdir(parents=True, exist_ok=True)
     pre = bdir / "pre.kicad_pcb"
     ctx = {"pre": pre, "circuit": None, "recipe": None, "bound": None,
@@ -532,10 +584,11 @@ def run(a) -> int:
         emit({"board": name, "event": "built", "build_secs": ctx["build_secs"],
               "reused_pre": ctx.get("reused_pre", False), "pre_sha": ctx["pre_sha"],
               "route_nets": ctx["route_nets"], "stem": ctx["stem"],
-              "baseline": ctx["baseline"]})
+              "baseline": ctx["baseline"], "tier": ctx.get("tier"),
+              "reference": ctx.get("reference")})
         for rep in range(a.reps):
             for eng in a.engines:
-                routed = a.work / name / f"{eng}.rep{rep}.kicad_pcb"
+                routed = ctx["pre"].parent / f"{eng}.rep{rep}.kicad_pcb"
                 for f in (routed, routed.with_suffix(".kicad_pro")):
                     if f.exists():
                         f.unlink()
@@ -552,6 +605,57 @@ def run(a) -> int:
                 emit(row)
     fh.close()
     return 0
+
+
+def is_clean(r: dict) -> bool:
+    """#141: a clean pass — the router ran, nothing is left unconnected and DRC
+    in place finds no error the stripped pre-route board did not already have."""
+    return bool(r.get("ok")) and "error" not in r and r.get("unconnected") == 0 \
+        and (r.get("net_new_errors") or 0) <= 0
+
+
+def clean_pass_table(rows: list[dict]) -> list[str]:
+    """#141: clean-pass rate per engine per corpus tier, the number published
+    routing results are quoted in. A (board, engine) counts only if EVERY rep
+    is clean; a board with no row for an engine counts as not clean. ``any`` is
+    the virtual best — clean by at least one engine, what ``engine="best"`` could
+    reach at most. ``reference`` is the board's own human routing, held to the
+    same net-new rule against the same stripped baseline."""
+    built = {r["board"]: r for r in rows if r.get("event") == "built" and r.get("tier")}
+    if not built:
+        return []
+    engines: list[str] = []
+    clean: dict[tuple[str, str], bool] = {}
+    for r in rows:
+        if r.get("board") in built and "engine" in r:
+            if r["engine"] not in engines:
+                engines.append(r["engine"])
+            key = (r["board"], r["engine"])
+            clean[key] = clean.get(key, True) and is_clean(r)
+    tiers = sorted({b["tier"] for b in built.values()})
+    cols = [*engines, "any", "reference"]
+    out = ["", "Clean pass (0 unconnected, 0 net-new DRC errors), boards per tier:", "",
+           "| tier | boards | " + " | ".join(cols) + " |",
+           "|---|---|" + "---|" * len(cols)]
+    for tier in [*tiers, "all"]:
+        bs = [b for b, r in built.items() if tier in ("all", r["tier"])]
+        cells = []
+        for col in cols:
+            if col == "reference":
+                n = sum(_reference_clean(built[b]) for b in bs)
+            elif col == "any":
+                n = sum(any(clean.get((b, e)) for e in engines) for b in bs)
+            else:
+                n = sum(bool(clean.get((b, col))) for b in bs)
+            cells.append(f"{n} ({100 * n / len(bs):.0f}%)")
+        out.append(f"| {tier} | {len(bs)} | " + " | ".join(cells) + " |")
+    return out
+
+
+def _reference_clean(built: dict) -> bool:
+    ref, base = built.get("reference") or {}, built.get("baseline") or {}
+    return bool(ref) and ref.get("unconnected") == 0 \
+        and ref.get("drc_errors", 1) <= base.get("drc_errors", 0)
 
 
 def report(paths: list[Path]) -> int:
@@ -600,6 +704,8 @@ def report(paths: list[Path]) -> int:
         print("⚠ Rule canaries (SR-1455) — the router said failed=0, KiCad's DRC disagreed:")
         for r in canaries:
             print(f"- {r['board']} / {r['engine']}: {r['rule_canary']}")
+    for line in clean_pass_table(rows):
+        print(line)
     versions = {r["engine"]: r.get("engine_version") for r in rows if r.get("engine_version")}
     if versions:
         print()
@@ -607,11 +713,52 @@ def report(paths: list[Path]) -> int:
     return 0
 
 
+def _board_dir(work: Path, board: str) -> Path:
+    return work / board.removeprefix(corpus.PREFIX)
+
+
+def regrade(rows_path: Path, work: Path, out: Path) -> int:
+    """#141: re-score saved rows from the DRC reports the run left in ``work``
+    (``pre.drc.json``, ``<engine>.rep<n>.drc.json``, the corpus reference's
+    ``board.drc.json``) under the current :func:`census` — a grading change
+    without a re-route. A row whose report is missing is kept and marked."""
+    rows = [json.loads(ln) for ln in rows_path.read_text().splitlines() if ln.strip()]
+    base: dict[str, dict] = {}
+
+    def load(path: Path) -> dict | None:
+        return census(json.loads(path.read_text())) if path.exists() else None
+
+    with out.open("w") as fh:
+        for r in rows:
+            b = r.get("board")
+            if r.get("event") == "built":
+                bdir = _board_dir(work, b)
+                r["baseline"] = load(bdir / "pre.drc.json") or r["baseline"]
+                if b.startswith(corpus.PREFIX):
+                    ref = load(corpus.converted_dir(b) / "board.drc.json")
+                    r["reference"] = ref or r.get("reference")
+                base[b] = r["baseline"]
+            elif "engine" in r and r.get("ok"):
+                g = load(_board_dir(work, b) / f"{r['engine']}.rep{r['rep']}.drc.json")
+                if g is None:
+                    r["regrade_missing"] = True
+                else:
+                    r.update(g)
+                    r["net_new_errors"] = g["drc_errors"] - base[b]["drc_errors"]
+                    r["net_new_floor"] = g["unconnected"] + r["net_new_errors"]
+            fh.write(json.dumps(r, default=str) + "\n")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="build + route + grade")
-    r.add_argument("boards", nargs="+")
+    r.add_argument("boards", nargs="*")
+    r.add_argument("--corpus", choices=[corpus.CORPUS], default=None,
+                   help="#141: add a real-board corpus's boards (d3:<id>)")
+    r.add_argument("--subset", default="pr50",
+                   help="corpus subset: pr50 | all | a | b | c (router_bench_corpus.py)")
     r.add_argument("--engines", default="fr,krt_pin")
     r.add_argument("--reps", type=int, default=1)
     r.add_argument("--out", type=Path, required=True)
@@ -620,12 +767,22 @@ def main(argv=None) -> int:
     r.add_argument("--reuse-pre", action="store_true")
     r.add_argument("--krt-dir", type=Path, default=None)
     r.add_argument("--fr-jar", type=Path, default=None)
+    g = sub.add_parser("regrade", help="re-score rows from the run's saved DRC reports")
+    g.add_argument("rows", type=Path)
+    g.add_argument("--work", type=Path, required=True)
+    g.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("report", help="markdown table from JSONL rows")
     p.add_argument("rows", nargs="+", type=Path)
     a = ap.parse_args(argv)
     if a.cmd == "run":
         a.engines = [e.strip() for e in a.engines.split(",") if e.strip()]
+        if a.corpus:
+            a.boards += [corpus.PREFIX + i for i in corpus.subset(corpus.load_manifest(), a.subset)]
+        if not a.boards:
+            ap.error("name boards, or pass --corpus")
         return run(a)
+    if a.cmd == "regrade":
+        return regrade(a.rows, a.work, a.out)
     return report(a.rows)
 
 
