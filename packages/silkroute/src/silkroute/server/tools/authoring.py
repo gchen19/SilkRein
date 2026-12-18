@@ -577,7 +577,7 @@ def build_project(
     in the warnings. ``place_board=False`` emits the spec's positions as given.
     With ``place_board`` unset, a part that has its own position is emitted where the spec
     put it, ``pcb_`` fields included. Parts stacked on one point go to the placer.
-    A 2-layer board gets GND poured on B.Cu, pads solid (#163; ``ground_pour``);
+    A 2-layer board gets GND poured on B.Cu, pads solid (#163);
     ``board.ground_pour: false`` or ``generate_pours=False`` opts out.
 
     ``fiducials`` (default off) auto-places the assembly fiducials: three asymmetric globals
