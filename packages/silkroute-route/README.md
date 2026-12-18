@@ -17,6 +17,7 @@ Everything below lives in `src/silkroute/route/autorouter/` (it was `kicad_mcp/k
 * KiCadRoutingTools (`autorouter.krt_*`) and the cooperative router, the `engine=` choice and `best` (`autorouter.engines`, `orchestrator`, `cooperative`).
 * Fanout, per-net finish, residual routing, neck and via repair, length matching, diff pairs, planes and pour confirmation.
 * External routers (`autorouter.external`, `external_arm`): the built-in `topola`, `gridless` and `trouting` specs (`BUILTIN_SPECS`) and any declared in the JSON file named by `$SILKROUTE_ROUTERS`. Each is an `engine=` of its own, found through its env vars and never downloaded; `router_backends` lists them.
+* The board's own routing constraints (`autorouter.board_constraints`): `orchestrator.autoroute` reads the impedance widths, `allow_nets` keep-out corridors and isolation rules a caller leaves `None` off the board's `.kicad_dru` / `.kicad_pro`, so every caller routes under them (pass `[]` for none).
 * Two-stage pipelines (`autorouter.hybrid`, `HYBRIDS`): engine A routes, A's error nets are ripped, engine B finishes around A's locked copper (`trouting_then_krt`, `trouting_then_fr`, `fr_then_trouting`, ...). `best` runs `DEFAULT_BEST_ARMS` (`engines.py`: `freerouting`, `krt`, `krt_then_fr`, `trouting`, `trouting_then_krt`); the rest join through `best_arms`.
 * Routability checks and the routing verdict (`autorouter.routability*`, `route_verdict`).
 

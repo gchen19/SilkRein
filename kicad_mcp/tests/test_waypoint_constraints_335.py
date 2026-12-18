@@ -43,7 +43,7 @@ def test_the_tool_hands_the_boards_corridors_and_rules_to_the_steer(
     assert corridor["name"] == "ANTENNA" and corridor["allow_nets"] == ["RF_ANT"]
     assert res["board_keepout_corridors"] == [corridor]
     # The board declares no impedance rule: nothing is invented for it.
-    assert seen["si_impedance_widths"] is None and "impedance_widths" not in res
+    assert seen["si_impedance_widths"] == [] and "impedance_widths" not in res
 
 
 def test_the_tool_refuses_a_board_whose_nets_cannot_be_read(tmp_path, monkeypatch):

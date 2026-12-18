@@ -50,22 +50,17 @@ def _stamp_absent_route_nets(res, pcb_path, route_nets):
 
 
 def _board_route_constraints(pcb_path):
-    """The routing constraints read off the board's own project (#335).
+    """The routing constraints read off the board's own project (#335, #338).
 
     Returns ``(imp_rules, board_keepouts, iso_rules)``: the SR-544 impedance
-    widths from ``<stem>.kicad_dru``, the SR-547 ``allow_nets`` keep-out
-    corridors and the SR-751 isolation rules. Read here because route may not
-    import analysis; ``autoroute`` and ``route_through_waypoints`` both use it.
-    Raises ``NetsNotReadable`` (SR-1931) when the corridors cannot be rebuilt.
+    widths, the SR-547 ``allow_nets`` keep-out corridors and the SR-751
+    isolation rules, read by :mod:`silkroute.route.autorouter.board_constraints`
+    (the router reads the same when a caller passes none). Raises
+    ``NetsNotReadable`` (SR-1931) when the corridors cannot be rebuilt.
     """
-    from silkroute.analysis.analysis.layout_rules import (
-        board_keepouts_from_project,
-        impedance_rules_from_dru,
-    )
-    from silkroute.route.autorouter.isolation_dsn import isolation_rules_from_project
-    imp_rules = impedance_rules_from_dru(Path(pcb_path).with_suffix(".kicad_dru"))
-    board_keepouts = board_keepouts_from_project(pcb_path)
-    return imp_rules, board_keepouts, isolation_rules_from_project(pcb_path)
+    from silkroute.route.autorouter.board_constraints import read_board_constraints
+    got = read_board_constraints(pcb_path)
+    return got["si_impedance_widths"], got["board_keepouts"], got["isolation_rules"]
 
 
 def _stamp_route_constraints(result, imp_rules, board_keepouts, routed):
@@ -1105,9 +1100,9 @@ def autoroute(
             route_nets=route_nets,
             allow_plane_layer_routing=allow_plane_layer_routing,
             board_edge_clearance_mm=board_edge_clearance_mm,
-            si_impedance_widths=imp_rules or None,
-            isolation_rules=iso_rules or None,
-            board_keepouts=board_keepouts or None,
+            si_impedance_widths=imp_rules,     # [] = none: read once, here
+            isolation_rules=iso_rules,
+            board_keepouts=board_keepouts,
             confirm_pour_traces=confirm_pour_traces,
         )
 
@@ -1265,8 +1260,8 @@ def route_through_waypoints(
     try:
         res = _rtw(pcb_path, FreeroutingJarBackend(), wps, out_pcb=out_pcb, passes=passes,
                    timeout_s=timeout_s, route_other_nets=route_other_nets,
-                   isolation_rules=iso_rules or None, board_keepouts=board_keepouts or None,
-                   si_impedance_widths=imp_rules or None)
+                   isolation_rules=iso_rules, board_keepouts=board_keepouts,
+                   si_impedance_widths=imp_rules)
         return stamp_clean_verdict(_stamp_route_constraints(
             res, imp_rules, board_keepouts, res.get("pcb_out") if res.get("ok") else None))
     except DetachedBoardError as exc:
