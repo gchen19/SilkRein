@@ -358,6 +358,7 @@ class _Reseater:
         #: nets with a second pad to reach: only their pads need a way out
         self.routed = frozenset(net.name for net in nets if len(net.nodes) > 1)
         self._lanes: dict[str, list[tuple]] = {}
+        self._shapes: dict[str, tuple] = {}
 
     def side(self, ref) -> str:
         if ref in self.back:
@@ -378,9 +379,27 @@ class _Reseater:
                 if self.net_of.get((ref, pad)) in self.routed for box in boxes]
         return got
 
+    def shape(self, ref) -> tuple:
+        """``(courtyard, {pad: rect}, reach)`` of ``ref`` where it sits now.
+        ``reach`` is the box outside which a cap pad or courtyard cannot touch
+        it: its courtyard, pads and lanes, grown by the pad clearance. One pose
+        is tested against every part, and a blocked cap tries hundreds."""
+        got = self._shapes.get(ref)
+        if got is None:
+            part = self.by_ref[ref]
+            pos, rot = self.positions[ref], self.rotations.get(ref, part.rotation_deg)
+            rect, pads = _rect(part, pos, rot), _pad_rects(part, pos, rot)
+            boxes = [rect, *pads.values(), *(box for _pad, _net, box in self.lanes(ref))]
+            grow = _PAD_CLEARANCE_MM
+            reach = (min(b[0] for b in boxes) - grow, min(b[1] for b in boxes) - grow,
+                     max(b[2] for b in boxes) + grow, max(b[3] for b in boxes) + grow)
+            got = self._shapes[ref] = (rect, pads, reach)
+        return got
+
     def moved(self, ref) -> None:
-        """``ref`` was re-seated: its lanes are where it is now."""
+        """``ref`` was re-seated: its lanes and shape are where it is now."""
         self._lanes.pop(ref, None)
+        self._shapes.pop(ref, None)
 
     def walled(self, ref, mine: dict, nets: dict, served=None) -> bool:
         """Would the cap, its pads at ``mine`` on nets ``nets``, put another
@@ -410,16 +429,21 @@ class _Reseater:
         out.extend(f"{hub}'s escape ring" for hub, band in self.ring_boxes().items()
                    if any(_hits(r, band) for r in mine.values()))
         nets = {a: self.net_of.get((cap.ref, a)) for a in mine}
-        for ref, other in self.by_ref.items():
-            if ref == cap.ref or self.side(ref) != self.side(cap.ref):
+        spans = [box, *mine.values()]
+        x0, y0 = min(b[0] for b in spans), min(b[1] for b in spans)
+        x1, y1 = max(b[2] for b in spans), max(b[3] for b in spans)
+        side = self.side(cap.ref)
+        for ref in self.by_ref:
+            if ref == cap.ref or self.side(ref) != side:
                 continue
+            rect, theirs, reach = self.shape(ref)
+            if x1 < reach[0] or x0 > reach[2] or y1 < reach[1] or y0 > reach[3]:
+                continue                                  # out of reach: nothing to test
             if self.walled(ref, mine, nets, served):
                 out.append(f"{ref}'s pin escape")
-            o_pos, o_rot = self.positions[ref], self.rotations.get(ref, other.rotation_deg)
-            if _hits(box, _rect(other, o_pos, o_rot)):
+            if _hits(box, rect):
                 out.append(ref)
                 continue
-            theirs = _pad_rects(other, o_pos, o_rot)
             if any(self.net_of.get((cap.ref, a)) != self.net_of.get((ref, b))
                    and geom.rect_gap(ra, rb) < _PAD_CLEARANCE_MM
                    for a, ra in mine.items() for b, rb in theirs.items()):
@@ -451,6 +475,7 @@ class _Reseater:
         local = {r: geom.pad_world_positions(cap, at=(0.0, 0.0), rot_deg=r).get(cap_pad)
                  for r in ((rot0 + k * 90.0) % 360.0 for k in range(4))}
         seen: dict[str, int] = {}
+        tried: dict[tuple, list[str]] = {}      # the lattice is finer than the grid
         best = None
         for dx, dy in _lattice(bound - _RESEAT_MARGIN_MM, _RESEAT_STEP_MM):
             for rot, off in local.items():
@@ -462,7 +487,9 @@ class _Reseater:
                 d = math.dist((pos[0] + off[0], pos[1] + off[1]), target_xy)
                 if d > bound - _RESEAT_MARGIN_MM or (best is not None and d >= best[2]):
                     continue
-                why = self.blockers(cap, pos, rot, served)
+                why = tried.get((pos, rot))
+                if why is None:
+                    why = tried[(pos, rot)] = self.blockers(cap, pos, rot, served)
                 if not why:
                     best = (pos, rot, d)
                 for w in why:

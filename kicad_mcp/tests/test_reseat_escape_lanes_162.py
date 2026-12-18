@@ -191,3 +191,32 @@ def test_the_lanes_change_the_pose_and_spare_the_served_pin(daq, monkeypatch):
             hits += 1
             assert (pl0.positions[cap], pl0.rotations[cap]) != (pl.positions[cap], pl.rotations[cap])
     assert hits >= 3, hits      # the old nearest pose walled pins in on at least three caps
+
+
+def test_a_pose_is_not_measured_against_the_whole_board_again(monkeypatch):
+    """The re-seat is on by default, so its cost is every build's. It tested
+    each lattice pose (four to a grid point) against every part's courtyard and
+    pads, measured afresh: 2.7 million pad-rect calls and 55 s on this 89-part
+    board, whose placement otherwise takes half a second. A part's shape is now
+    measured once, a part out of reach is skipped and a grid pose is tried once."""
+    calls = {"pads": 0, "poses": 0}
+    real_pads, real_blockers = fg._pad_rects, fg._Reseater.blockers
+
+    def pads(*a, **k):
+        calls["pads"] += 1
+        return real_pads(*a, **k)
+
+    def blockers(self, *a, **k):
+        calls["poses"] += 1
+        return real_blockers(self, *a, **k)
+
+    monkeypatch.setattr(fg, "_pad_rects", pads)
+    monkeypatch.setattr(fg._Reseater, "blockers", blockers)
+    _circuit, pl = _daq(True)
+    done = pl.report["decoupler_reseat"]
+    caps = len(done["reseated"]) + len(done["blocked"])
+    assert caps >= 20 and len(done["blocked"]) >= 10        # blocked caps scan the lattice
+    # a 3 mm disc on a 0.5 mm grid is ~113 points, four rotations each
+    assert calls["poses"] <= caps * 113 * 4, calls
+    # one call per pose for the cap itself, and one or two per part for the board
+    assert calls["pads"] <= calls["poses"] + 3 * len(pl.positions), calls
