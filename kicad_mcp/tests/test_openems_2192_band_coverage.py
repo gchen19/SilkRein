@@ -41,6 +41,7 @@ from kicad_mcp.openems.ifa_coverage import (
 from kicad_mcp.openems.ifa_laws import _joint_cost
 from kicad_mcp.openems.ifa_sim import simulate_ifa
 from kicad_mcp.openems.ifa_tune import R_TOL_OHM_DEFAULT, _match_objective, tune_ifa
+from tests.util.ifa_edge import no_edge_limit
 from tests.util.rebind import rebind_everywhere
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "openems_2192"
@@ -177,6 +178,7 @@ def _replay_e(monkeypatch, *, extra=None):
         return extra(i, arm_mm, feed_frac)
 
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
+    no_edge_limit(monkeypatch)   # #116: no copper laid out
     return served
 
 
@@ -239,6 +241,7 @@ def test_a_declared_band_makes_converged_mean_covered(monkeypatch):
         return run
 
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
+    no_edge_limit(monkeypatch)   # #116: no copper laid out
     t = tune_ifa(max_iter=2, band_hz=LORA, **E_KW)
     assert t["ok"]
     # The band and bar reached every solve.

@@ -39,6 +39,7 @@ from kicad_mcp.openems.ifa import (
 )
 from kicad_mcp.openems.ifa_tune import VERDICT_MESH_RES_BG_MM, VERDICT_MESH_RES_FINE_MM
 from tests._fdtd_gate_health import assert_run_healthy
+from tests.util.ifa_edge import no_edge_limit
 from tests.util.rebind import rebind_everywhere
 
 F0 = 2.45e9
@@ -590,6 +591,7 @@ def _fake_antenna(monkeypatch, *, r_ref_ohm, c_mm_hz, tap_pull=0.0,
         }
 
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
+    no_edge_limit(monkeypatch)   # #116: no copper laid out
     return calls
 
 
@@ -750,6 +752,7 @@ def test_two_d_search_stops_when_its_own_law_is_falsified(monkeypatch):
                               "bw_10db_hz": 0.0}}
 
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
+    no_edge_limit(monkeypatch)   # #116: no copper laid out
     t = tune_ifa(f0_hz=868e6, max_iter=10, tol_pct=1.0, tune_tap=True,
                  height_mm=5.0)
     assert t["ok"] and not t["converged"]
@@ -837,6 +840,7 @@ def _fake_mesh_biased_antenna(monkeypatch, *, c_mm_hz, bias_pct=2.0,
         return run
 
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
+    no_edge_limit(monkeypatch)   # #116: no copper laid out
     return calls
 
 
@@ -1185,6 +1189,7 @@ def _fake_folded_antenna(monkeypatch, *, r_ref_ohm, c_mm_hz, height_mm=5.0):
         }
 
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
+    no_edge_limit(monkeypatch)   # #116: no copper laid out
     return calls
 
 
@@ -1248,6 +1253,7 @@ def test_a_within_segment_law_break_probes_the_next_segment(monkeypatch):
         }
 
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
+    no_edge_limit(monkeypatch)   # #116: no copper laid out
     t = tune_ifa(f0_hz=868e6, max_iter=12, tol_pct=1.5, tune_tap=True,
                  match_target_db=-10.0, arm_iter_per_tap=3,
                  meander=_FOLD_1094, height_mm=5.0, arm_mm=_ARM_1094)
@@ -1286,6 +1292,7 @@ def test_arm_loop_refuses_to_fit_on_a_condemned_spectrum(monkeypatch, verdict):
         }
 
     rebind_everywhere(monkeypatch, _IFA, "simulate_ifa", fake)
+    no_edge_limit(monkeypatch)   # #116: no copper laid out
     t = tune_ifa(f0_hz=F0, max_iter=6, tol_pct=1.0, height_mm=5.0)
     assert t["ok"] is False
     assert verdict in t["error"] and "SR-1157" not in t["error"]
