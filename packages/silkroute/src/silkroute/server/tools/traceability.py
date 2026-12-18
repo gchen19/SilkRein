@@ -175,7 +175,8 @@ def record_trace_check(
     "ne" | "lt" | "le" | "gt" | "ge" | "in" | "truthy" | "falsy", "value":
     …}`` — which is stored beside the value; without it the outcome is
     ``inconclusive``, not pass. ``key_fields`` are more paths into the same
-    result, stored as the key numbers.
+    result, stored as the key numbers. ``len()`` of a list the result's
+    ``truncated`` names is the count before the cut, or is refused (#208).
 
     **Evidence is files with SHA-256.** With ``save_result`` (default) the
     result is written to ``<trace>.evidence/<check id>_<tool>.json``.
@@ -222,6 +223,7 @@ def record_trace_check(
         warnings.append(
             f"{verdict_field} = {ev['verdict']['value']!r} decides nothing by itself: "
             "pass pass_when to state the criterion (the requirement stays unverified)")
+    warnings += tr.model.cut_count_warnings(result, [verdict_field, *(key_fields or ())])
     if not check["requirement_ids"]:
         warnings.append("tied to no requirement; the report will list it")
     if design is None:
