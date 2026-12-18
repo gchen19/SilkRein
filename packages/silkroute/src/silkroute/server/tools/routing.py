@@ -760,8 +760,9 @@ def autoroute(
     confirm_width_mm: float | None = None,
     max_rows: int = 0,
 ) -> dict:
-    """Route ``pcb_path`` and return a DRC delta — Freerouting by default,
-    KiCadRoutingTools or a best-of-both by ``engine``.
+    """Route ``pcb_path`` and return a DRC delta — Freerouting by default (needs
+    Java 25+; ``autorouter_diagnostics`` checks it), KiCadRoutingTools or a
+    best-of-both by ``engine``.
 
     **``max_rows``** (#165, default 0 = complete): ``> 0`` cuts ``drc_before`` /
     ``drc_after`` to ``counts`` + that many rows and writes the complete result
@@ -1007,8 +1008,6 @@ def autoroute(
     pads name no net at all is refused before anything is routed or written:
     ``ok: False``, ``stage: "read_board_nets"``, ``error:
     "board_nets_not_readable"`` and the reader's message in ``reason``.
-
-    Requires Java 21+ (Freerouting). Check ``autorouter_diagnostics`` first if unsure.
     """
     from silkroute.analysis.analysis.layout_rules import (
         board_keepouts_from_project as _bkos_from_project,
@@ -1230,7 +1229,7 @@ def route_through_waypoints(
 
     Also returns ``pcb_out``, ``skipped``, ``routed_nets``, ``unconnected``,
     ``drc_errors``, ``unconnected_before`` / ``_after``, ``partial``.
-    Requires Java 21+ (Freerouting).
+    Requires Java 25+ (Freerouting).
     """
     from silkroute.core.drc import DetachedBoardError
     from silkroute.route.autorouter.route_verdict import stamp_clean_verdict

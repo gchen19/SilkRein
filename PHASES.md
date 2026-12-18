@@ -116,8 +116,8 @@ populated side and a fabrication drawing as PDF (`fab_drawings.py`), also as
 `export` kinds `assembly_drawing` / `fab_drawing`.
 
 ## Phase 6 — Autorouter bridge (Freerouting) · DONE
-`AutorouterBackend` protocol + `FreeroutingJarBackend` (reuses KiCad's plugin
-jar; needs Java 21). DSN export → route → SES import → DRC delta via
+`AutorouterBackend` protocol + `FreeroutingJarBackend` (reused KiCad's plugin
+jar on Java 21 at the time; today the pinned 2.5.0 jar, SR-2117, needs Java 25). DSN export → route → SES import → DRC delta via
 `autoroute(...)`. Runs **headless + dialog-free** (load-bearing `freerouting.json`
 + `-host kicad-mcp` + `-mt 1`). Honest bar: monotonic progress on dense boards
 (Freerouting hits local minima; accept partial). `list_unrouted_nets`,
