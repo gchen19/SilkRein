@@ -50,7 +50,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-ipc = ["kicad-python>=0.3.0"]
+ipc = ["kicad-python>=0.9.3"]
 # scipy is pinned here (not just in a dev's ambient venv) so CI and local
 # match: the collection gate imports every test module, so the day any
 # collected module gains a top-level `import scipy` it must resolve on the
