@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schematic reading test</title>
+<style>
+ :root{--bg:#f4f5f7;--card:#fff;--ink:#1c2330;--dim:#5d6878;--line:#d5dae2;--accent:#0b62d6;--ok:#16794a;--warn:#a85a00}
+ *{box-sizing:border-box}
+ html,body{height:100%;margin:0}
+ body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+ button{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}
+ button:hover{border-color:var(--accent)} button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+ button:disabled{opacity:.45;cursor:default}
+ button.on kbd{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#fafbfc}
+ #top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+ #top h1{font-size:16px;margin:0 6px 0 0}
+ #save{font-size:13px;color:var(--dim)} #save.bad{color:var(--warn);font-weight:600}
+ #bar2{display:flex;gap:8px;align-items:center;padding:6px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+ #pane{flex:1;min-height:240px;padding:8px 14px;display:flex}
+ .view{flex:1;position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:grab;touch-action:none}
+ .view.drag{cursor:grabbing}
+ .view img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+ #ask{display:flex;flex-direction:column;gap:8px;padding:10px 14px 14px;background:var(--card);border-top:1px solid var(--line)}
+ #qtext{font-size:17px;font-weight:600}
+ #row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ #answer{flex:1;min-width:280px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+ #hint{font-size:13px;color:var(--dim)}
+ #intro,#between{position:fixed;inset:0;background:rgba(20,26,36,.55);display:flex;align-items:center;justify-content:center;z-index:5}
+ .box{background:var(--card);max-width:760px;max-height:92vh;overflow:auto;border-radius:10px;padding:20px 26px}
+ .box h2{margin:0 0 8px}
+ #raw{width:100%;height:140px;font:12px ui-monospace,monospace}
+ #done{color:var(--ok);font-weight:600}
+</style></head><body>
+<div id="top">
+ <h1>Schematic reading test</h1>
+ <b id="prog"></b>
+ <span style="flex:1"></span>
+ <span id="done"></span>
+ <span id="save"></span>
+ <button id="help">Instructions</button>
+ <button id="dl">Download answers JSON</button>
+</div>
+<div id="bar2">
+ <b id="title"></b>
+ <span style="flex:1"></span>
+ <span id="zm" style="font-size:13px;color:var(--dim)"></span>
+ <button id="zout" title="zoom out">&minus;</button><button id="zin" title="zoom in">+</button>
+ <button id="fit" title="whole sheet (F)">Fit</button>
+</div>
+<div id="pane"><div class="view" id="view"></div></div>
+<div id="ask">
+ <div id="qtext"></div>
+ <div id="row">
+  <input id="answer" type="text" maxlength="300" autocomplete="off" spellcheck="false" placeholder="type your answer, then Enter">
+  <button id="submit" class="on">Submit <kbd>Enter</kbd></button>
+  <button id="cant">Can't tell</button>
+ </div>
+ <div id="hint">Parts: reference designators separated by commas (e.g. <code>R1, C3</code>). A path: in order. A net: its name. A value: as printed.</div>
+</div>
+<div id="intro"><div class="box">
+ <h2>Reading schematic drawings</h2>
+ <p>You will see a series of schematic drawings, one at a time. Under each drawing there are questions about it,
+ <b>one at a time</b>: which parts connect to a pin, which parts are on a net, what value a part has, and so on.
+ Answer from the drawing, as you would read a schematic in KiCad. Two pins are connected when a wire joins
+ them, or when they carry net labels or power symbols with the same name.</p>
+ <p><b>Each question is timed</b>, from when it appears until you submit. Work at a normal reading pace: accurately
+ first, then quickly. If the drawing does not let you tell, press <b>Can't tell</b>; that is a valid answer.
+ You cannot go back to a question once it is submitted.</p>
+ <p><b>Viewing.</b> Scroll to zoom, drag to pan, double-click or <kbd>F</kbd> to fit the whole sheet. Zooming and
+ panning are allowed and recorded.</p>
+ <p>Answers are saved in this browser as you go; you can stop between drawings and come back. When all are
+ answered, click <b>Download answers JSON</b>.</p>
+ <p><button id="start" class="on">Start</button></p>
+ <details><summary>If the download button does nothing</summary>
+ <p>Copy this text into a file named <code id="aname"></code>:</p><textarea id="raw" readonly></textarea></details>
+</div></div>
+<div id="between" style="display:none"><div class="box">
+ <h2 id="btitle"></h2>
+ <p>The next drawing is a different circuit. Its questions start when you press Continue.</p>
+ <p><button id="cont" class="on">Continue</button></p>
+</div></div>
+<script>
+"use strict";
+const BALLOT = /*DATA*/;
+const STORE = "silkroute_reader_" + BALLOT.ballot_id + "_" + BALLOT.build;
+const $ = id => document.getElementById(id);
+const now = () => performance.timeOrigin + performance.now();
+let state = {answers: {}, views: {}, sheet: 0, q: 0, started: false, shown_at: null, hidden_ms: 0};
+let canStore = true;
+function load() { try { const s = localStorage.getItem(STORE); if (s) state = Object.assign(state, JSON.parse(s)); } catch (e) { canStore = false; } }
+function persist() {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); canStore = true; } catch (e) { canStore = false; }
+  $("save").textContent = canStore ? "saved in this browser" : "autosave unavailable: download before closing";
+  $("save").className = canStore ? "" : "bad";
+  $("raw").value = JSON.stringify(exportObj(), null, 1);
+}
+function exportObj() {
+  return {schema: "silkroute.reading_ballot.v1", ballot_id: BALLOT.ballot_id, build: BALLOT.build,
+          exported_at: new Date().toISOString(), sheets: BALLOT.sheets.length, answers: state.answers, views: state.views};
+}
+const total = BALLOT.sheets.reduce((n, s) => n + s.questions.length, 0);
+function answered() { return Object.values(state.answers).reduce((n, s) => n + Object.keys(s).length, 0); }
+
+// ---------------------------------------------------------------- viewer (one sheet, zoom/pan logged)
+const v = {z: 1, cx: .5, cy: .5};
+function cur() { return BALLOT.sheets[state.sheet]; }
+function fitScale() { const r = $("view").getBoundingClientRect(), s = cur(); return Math.min(r.width / s.w, r.height / s.h) * 0.98; }
+function layout() {
+  const s = cur(), img = $("view").querySelector("img"); if (!s || !img) return;
+  const r = $("view").getBoundingClientRect(), sc = fitScale() * v.z;
+  img.style.width = s.w * sc + "px"; img.style.height = s.h * sc + "px";
+  img.style.left = r.width / 2 - v.cx * s.w * sc + "px"; img.style.top = r.height / 2 - v.cy * s.h * sc + "px";
+  $("zm").textContent = "zoom " + v.z.toFixed(2) + "x";
+}
+function logView(kind) {
+  if (!state.started || !cur()) return;
+  const s = cur(), q = s.questions[state.q], log = state.views[s.id] || (state.views[s.id] = []);
+  const last = log[log.length - 1], t = Math.round(now());
+  if (last && last.kind === kind && kind === "pan" && t - last.t < 400) { last.t = t; last.cx = +v.cx.toFixed(3); last.cy = +v.cy.toFixed(3); return; }
+  log.push({t, q: q ? q.id : null, kind, z: +v.z.toFixed(3), cx: +v.cx.toFixed(3), cy: +v.cy.toFixed(3)});
+}
+function fit() { v.z = 1; v.cx = .5; v.cy = .5; layout(); logView("fit"); }
+function zoomBy(f, ex, ey) {
+  const s = cur(), box = $("view").getBoundingClientRect(), fs = fitScale(), z2 = Math.max(0.5, Math.min(8 / fs, v.z * f));
+  if (ex !== undefined) {
+    const dx = ex - box.left - box.width / 2, dy = ey - box.top - box.height / 2;
+    v.cx += dx / (s.w * fs) * (1 / v.z - 1 / z2); v.cy += dy / (s.h * fs) * (1 / v.z - 1 / z2);
+  }
+  v.z = z2; layout(); logView("zoom");
+}
+(function () {
+  const box = $("view");
+  box.addEventListener("wheel", e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.25 : 0.8, e.clientX, e.clientY); }, {passive: false});
+  box.addEventListener("dblclick", fit);
+  let drag = null;
+  box.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY}; box.classList.add("drag"); box.setPointerCapture(e.pointerId); });
+  box.addEventListener("pointermove", e => {
+    if (!drag) return; const s = cur(), sc = fitScale() * v.z;
+    v.cx -= (e.clientX - drag.x) / (s.w * sc); v.cy -= (e.clientY - drag.y) / (s.h * sc);
+    drag = {x: e.clientX, y: e.clientY}; layout(); logView("pan");
+  });
+  const end = () => { drag = null; box.classList.remove("drag"); };
+  box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+})();
+$("zin").onclick = () => zoomBy(1.5); $("zout").onclick = () => zoomBy(1 / 1.5); $("fit").onclick = fit;
+window.addEventListener("resize", layout);
+
+// ---------------------------------------------------------------- questions (one at a time, timed)
+let hiddenAt = null;
+document.addEventListener("visibilitychange", () => {   // time with the page hidden is not reading time
+  if (document.hidden) hiddenAt = now();
+  else if (hiddenAt !== null) { state.hidden_ms += now() - hiddenAt; hiddenAt = null; persist(); }
+});
+function showSheet() {
+  const s = cur();
+  $("view").innerHTML = "";
+  const img = new Image(); img.draggable = false; img.alt = "schematic drawing"; img.src = s.src;
+  img.onload = layout; $("view").appendChild(img);
+  v.z = 1; v.cx = .5; v.cy = .5; layout();
+  $("title").textContent = "Drawing " + (state.sheet + 1) + " of " + BALLOT.sheets.length;
+}
+function showQuestion() {
+  const s = cur();
+  if (!s) { finish(); return; }
+  const q = s.questions[state.q];
+  $("qtext").textContent = "Q" + (state.q + 1) + " of " + s.questions.length + ": " + q.text;
+  $("answer").value = ""; $("answer").focus();
+  if (state.shown_at === null) { state.shown_at = now(); state.hidden_ms = 0; logView("shown"); }
+  paint(); persist();
+}
+function submit(cant) {
+  const s = cur(); if (!s || !state.started) return;
+  const q = s.questions[state.q], txt = $("answer").value.trim();
+  if (!cant && !txt) { $("answer").focus(); return; }
+  const t = now(), secs = (t - state.shown_at - state.hidden_ms) / 1000;
+  (state.answers[s.id] || (state.answers[s.id] = {}))[q.id] = {
+    answer: cant ? "CANT_TELL" : txt, cant_tell: !!cant, shown_at: Math.round(state.shown_at), submitted_at: Math.round(t),
+    seconds: +secs.toFixed(2), hidden_seconds: +(state.hidden_ms / 1000).toFixed(2)};
+  logView("submit");
+  state.shown_at = null; state.hidden_ms = 0;
+  state.q += 1;
+  if (state.q >= s.questions.length) {
+    state.sheet += 1; state.q = 0; persist();
+    if (state.sheet >= BALLOT.sheets.length) { finish(); return; }
+    $("btitle").textContent = "Drawing " + state.sheet + " of " + BALLOT.sheets.length + " done";
+    $("between").style.display = "flex"; paint(); return;
+  }
+  showQuestion();
+}
+function finish() {
+  $("qtext").textContent = "All questions answered. Click Download answers JSON.";
+  $("answer").disabled = true; $("submit").disabled = true; $("cant").disabled = true; paint(); persist();
+}
+function paint() {
+  const n = answered();
+  $("prog").textContent = n + " / " + total + " answered";
+  $("done").textContent = n === total ? "All answered: download the answers" : "";
+  $("dl").classList.toggle("on", n === total);
+}
+$("submit").onclick = () => submit(false);
+$("cant").onclick = () => submit(true);
+$("answer").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submit(false); } });
+$("cont").onclick = () => { $("between").style.display = "none"; showSheet(); showQuestion(); };
+$("help").onclick = () => { $("intro").style.display = "flex"; };
+$("start").onclick = () => {
+  $("intro").style.display = "none";
+  if (!state.started) { state.started = true; }
+  if (state.sheet < BALLOT.sheets.length) { showSheet(); showQuestion(); } else finish();
+};
+$("dl").onclick = () => {
+  persist();
+  const blob = new Blob([JSON.stringify(exportObj(), null, 1) + "\n"], {type: "application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = BALLOT.answers_name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+document.addEventListener("keydown", e => {
+  if (e.target === $("answer") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($("intro").style.display !== "none" || $("between").style.display !== "none") return;
+  if (e.key.toLowerCase() === "f") fit();
+});
+window.__reader = {state: () => state, exportObj, submit};     // for a headless check
+$("aname").textContent = BALLOT.answers_name;
+load();
+if (state.started) {           // resumed: the open question's clock restarts (time away is not reading time)
+  state.shown_at = null; $("intro").style.display = "none";
+  if (state.sheet < BALLOT.sheets.length) { showSheet(); showQuestion(); } else finish();
+}
+paint(); persist();
+</script></body></html>
