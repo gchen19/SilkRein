@@ -50,6 +50,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import require_openems_solver_run
 
 F0 = 915e6
@@ -142,6 +143,7 @@ def test_a_coarse_fold_at_915_mhz_converges_from_its_bracket():
 
     assert t["converged"] is True, (t.get("stop_reason"), t["history"])
     best = t["best"]
+    assert_run_healthy(best)                    # #257: grade the run first
     res = best["resonance"]
     assert abs(res["detuning_pct"]) <= 1.5
     # The law, graded over the solves it walked — not assumed.
@@ -185,6 +187,7 @@ def test_the_915_mhz_fold_polished_on_the_verdict_mesh_matches_and_fits(tmp_path
         (pol, ("the rig disagreement SR-1127 measured has vanished — if the "
                "rigs now agree, the polish stage may no longer be needed"))
     best = t["best"]
+    assert_run_healthy(best)                    # #257: grade the run first
     res = best["resonance"]
     assert abs(res["detuning_pct"]) <= 1.5
     assert res["s11_at_f0_db"] <= -10.0, res
@@ -229,6 +232,7 @@ def test_the_emitted_915_mhz_fold_passes_the_antenna_gate(tmp_path):
                      resolution_mm=0.6, min_gap_mm=0.2,
                      sim_dir=str(tmp_path / "gate"))
     assert g.get("ok"), g.get("error")
+    assert_run_healthy(g)                       # #257: grade the run first
     assert g["recipe"]["air_margin_mm"] > 80.0, "λ0/4 at 915 MHz, not 30 mm"
     # SR-1095: the run itself must be trustworthy — budget measured and raised
     # to cover the excitation, engine not condemned, port passive. A refusal

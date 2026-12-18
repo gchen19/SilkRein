@@ -37,6 +37,7 @@ import numpy as np
 import pytest
 
 from kicad_mcp.openems.debye import tan_delta_profile
+from tests._fdtd_gate_health import assert_run_healthy
 
 REPO = Path(__file__).resolve().parents[2]
 COUPON = (REPO / "kicad_mcp" / "examples" / "phase_7c_openems"
@@ -206,6 +207,7 @@ def test_coupon_ab_grades_every_loss_model_against_the_flat_answer(tmp_path):
         r = simulate_microstrip(COUPON, sim_dir=str(tmp_path / name),
                                 **common, **kw)
         assert r["ok"], (name, r.get("error"))
+        assert_run_healthy(r)                   # #257: grade the run first
         runs[name] = r
 
     freqs = np.array(runs["lossless"]["freq_hz"])

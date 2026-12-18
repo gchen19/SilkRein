@@ -112,12 +112,15 @@ def main() -> int:
 
     print("2. checks (real runs)")
     params = {"project_path": PROJECT}
-    verify = _call("verify", params)
-    _record("verify", params, verify, requirement_ids=["SC-REQ-001"],
+    # max_rows=0: the checks below count rows with len(), and verify cuts its
+    # lists to 5 rows by default (#165)
+    verify_params = {**params, "max_rows": 0}
+    verify = _call("verify", verify_params)
+    _record("verify", verify_params, verify, requirement_ids=["SC-REQ-001"],
             verdict_field="erc_completeness.clean",
             key_fields=["erc_completeness.errors", "erc_completeness.kicad_errors",
                         "erc_completeness.net_merges"])
-    _record("verify", params, verify, requirement_ids=["SC-REQ-002"],
+    _record("verify", verify_params, verify, requirement_ids=["SC-REQ-002"],
             verdict_field="drc.report.unconnected_items.len()",
             pass_when={"op": "eq", "value": 0},
             key_fields=["drc.report.violations.len()",

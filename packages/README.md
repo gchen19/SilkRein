@@ -77,7 +77,7 @@ The full rules, with the bump table and what CI checks, are in
 * The old `kicad_mcp` name stays importable until v1.0. The legacy file becomes a
   one-line alias that hands back the moved module, so both names are the same module
   object and a monkeypatch through either patches both.
-* Code that has not moved is still in `kicad_mcp/kicad_mcp/`.
+* Nothing is left to move: `kicad_mcp/kicad_mcp/` holds only the aliases and `ci_solver_job`.
 * To ask which package a module belongs to, moved or not:
 
       kicad_mcp/.venv/bin/python .github/layer_ratchet.py --which kicad_mcp.authoring.pcb_writer
@@ -103,5 +103,5 @@ The full rules, with the bump table and what CI checks, are in
 | `.github/version_ratchet.py` | a version goes down, a package bumps without the release, a `==` pin is wrong, a dependency breaks the layer table, or `kicad-mcp` differs from the release |
 | `uv lock --check` (lint job) | `uv.lock` is stale |
 
-`layer_ratchet.py --report` lists the crossings that are left. The later steps of SR-3084
-bring them down to zero.
+`layer_ratchet.py --report` lists the crossings that are left; since step 8 of SR-3084 there
+are none, so any new crossing fails CI.

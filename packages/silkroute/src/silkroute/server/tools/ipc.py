@@ -141,14 +141,19 @@ def ipc_add_via(
     y_mm: float,
     run_drc: bool = True,
     batched: bool = False,
+    diameter_mm: float | None = None,
+    drill_mm: float | None = None,
 ) -> dict:
     """Create a via at (x_mm, y_mm) on ``net`` spanning ``layer_from`` → ``layer_to``.
 
-    Diameter + drill come from the net's netclass. Requires at least one
-    existing via on the board to seed the padstack proto (see LIMITATIONS.md).
+    Diameter + drill are ``diameter_mm`` / ``drill_mm`` when given, else the
+    net's netclass via size, else 0.45/0.30 mm — ``size_source`` says which.
+    The returned ``diameter_nm`` / ``drill_nm`` are read back from the created
+    via; ``size_matches_request`` is false (with a warning) if KiCad changed them.
     """
     return ipc.add_via(net, layer_from, layer_to, x_mm, y_mm,
-                       run_drc=run_drc, batched=batched)
+                       run_drc=run_drc, batched=batched,
+                       diameter_mm=diameter_mm, drill_mm=drill_mm)
 
 
 @mcp.tool()

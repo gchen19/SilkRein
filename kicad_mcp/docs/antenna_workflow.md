@@ -300,6 +300,22 @@ re-gated with `rules_only=True` first.
   was checked by hand from the solve directory: the refused 2.2 nH + 51 pF
   match buys 15.4 % on the gate's sweep (predicted 14.3 %), a real gain,
   too small to pass.
+  **Real parts (#82, SR-3394).** `parts_model="typical_0402"` on
+  `openems_synthesize_ifa` and `openems_antenna_gate` grades the same
+  network again with real 0402 parts (the Coilcraft 0402HP equivalent
+  circuit, a GJM15-class C with 0.32 nH ESL and 0.22 Ω ESR), the pad C at
+  each node and the shunt part's ground via, both computed from the stackup
+  (0.04 pF and 0.72 nH on 1.0 mm FR4). The result is `lumped_match.real_part`,
+  `ideal` and `typical` side by side. It is flagged `sensitive` (REAL-PART
+  SENSITIVE in `detail`, a gate warning) when the two verdicts differ, when
+  the antenna-plane |ΔZ(f0)| is over 2.5 Ω, or when a part's SRF is below
+  1.5 × the top of the band. It is **report-only**: `passed`, the pick and
+  `emit_match` still read the ideal grade. The default `"ideal"` adds
+  nothing. Read it at 5 GHz. On r9 wifi5 the gate's −13.51 dB PASS becomes
+  −11.99 dB with the parts alone, −9.71 dB with the 0.04 pF pad alone, and
+  REFUSED at −7.59 dB with both and the via. Below 2.5 GHz the pads and via
+  alone are worth about 4–10 Ω, so most lte_mid matches come out
+  `sensitive` by the |ΔZ| trigger while their verdicts hold.
 - `tap_reach` (SR-2381) — present only when the FOLD bounded the tap (a SR-1094
   limb-bounded step or segment cross): `wanted_arc_mm` (what the tap law
   asked for), `segment_arc_mm` / `first_segment_mm` (what the fold lets it

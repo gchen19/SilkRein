@@ -265,7 +265,7 @@ def _rlc_sim(port, *, f_res=2.455e9, r=48.0, q=7.0):
     return {"ok": True,
             "z_in_freq_ohm": {"freq_hz": f.tolist(), "re": [r] * len(f),
                               "im": x.tolist()},
-            "engine_health": {"healthy": True, "verdict": "decayed"},
+            "engine_health": {"parsed": True, "healthy": True, "verdict": "decayed"},
             "mesh": {"estimated_cells": 1}, "warnings": [], "sim_path": None,
             "loss_model": {"lossless": False, "loss_tangent": 0.02,
                            "dielectric_model": "constant_kappa",
