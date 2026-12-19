@@ -45,10 +45,31 @@ The first source that has a value wins:
 2. `NAME_FILE`, the path of a file holding the key, such as
    `MOUSER_API_KEY_FILE=/run/secrets/mouser_key` for Docker, Kubernetes or
    systemd. If that file cannot be read the supplier is off and the reason says so.
-3. The key directory above. `SILKROUTE_CREDENTIALS_DIR` moves it.
+3. `NAME_COMMAND`, a command that prints the key. See the next section.
+4. The key directory above. `SILKROUTE_CREDENTIALS_DIR` moves it.
 
-A key read from a file is not put into the environment, so the programs the
+A key read from a file or a command is not put into the environment, so the programs the
 server starts (KiCad, routers, solvers) do not inherit it.
+
+## Password managers and keyrings
+
+To keep no plaintext key on disk, set `NAME_COMMAND` in the server's environment
+(the `env` block of the MCP client's config is fine: it holds the command, not
+the key):
+
+| Store | `MOUSER_API_KEY_COMMAND` |
+|---|---|
+| 1Password | `op read "op://Private/Mouser/api key"` |
+| pass | `pass show mouser/api-key` |
+| GNOME Keyring / KWallet | `secret-tool lookup service mouser` |
+| macOS Keychain | `security find-generic-password -s mouser -w` |
+
+The command runs without a shell, so pipes and `$VARIABLES` do not work; put
+those in a script and name the script. Its whole output is the key. It has 60
+seconds to answer, which leaves time to approve a prompt. A key is then held in
+memory until the server stops; a failure is retried after a minute. The server
+gives the command no terminal, so the store must unlock through its own window
+or already be unlocked.
 
 ## What to avoid
 
@@ -66,9 +87,60 @@ Deleting the file or rewriting history does not make a published key safe.
 ## What this does not protect against
 
 A key file is plaintext, readable by any program running as you. That includes
-an agent with shell access. Run the agent in a container or under another user
-if that matters to you. DigiKey's short-lived access token is also cached, in
+an agent with shell access. A password manager or keyring protects a stolen disk
+or backup, but while it is unlocked a program running as you can usually ask it
+for the key too. To keep the keys from the agent, restrict the agent: see the next
+section. DigiKey's short-lived access token is also cached, in
 `~/.kicad_mcp_digikey_token.json` (mode 600).
 
 `ANTHROPIC_API_KEY` is not handled here. It bills per call, so pass it to the
 one process that needs it.
+
+## Hiding the keys from the agent
+
+In Claude Code, the Bash sandbox can hide the key files from the agent's shell
+commands. Local MCP servers run outside that sandbox, so this server can still
+read them. On Linux it needs `bubblewrap` and `socat`. In `~/.claude/settings.json`:
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.config/silkroute/credentials/**)",
+      "Read(~/.kicad_mcp_digikey_token.json)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "credentials": {
+      "files": [
+        { "path": "~/.config/silkroute/credentials", "mode": "deny" },
+        { "path": "~/.kicad_mcp_digikey_token.json", "mode": "deny" }
+      ]
+    }
+  }
+}
+```
+
+- The `Read` rules cover Claude Code's own file tools; the `sandbox` block covers
+  shell commands and the programs they start.
+- `allowUnsandboxedCommands: false` stops a blocked command from being rerun
+  outside the sandbox, which auto mode can otherwise approve without asking. Some
+  tools, such as `gh` and Docker, may then need their own exceptions. Every
+  exception is a way around this.
+- Check it: ask the agent to list the key directory with a shell command. It
+  should come back empty or be refused.
+
+Two gaps remain. The server's own tools open files outside the sandbox, so set
+`KICAD_MCP_WORKSPACE_ROOT` to your project folder. And an agent that can edit the
+code the server runs can change what it does at the next start, so run the server
+from an install the agent cannot write to.
+
+Putting only the server in a container does not help if the agent can use Docker
+or `sudo` on the host: either one gives it the key. If the server already runs in
+a container, pass keys as secret files with `NAME_FILE`.
+
+See [Claude Code's sandboxing docs](https://code.claude.com/docs/en/sandboxing.md)
+for the current settings.

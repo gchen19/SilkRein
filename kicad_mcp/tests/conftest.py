@@ -71,6 +71,7 @@ os.environ.setdefault("SILKROUTE_FR_PASS_CAPS", "off")
 os.environ["SILKROUTE_CREDENTIALS_DIR"] = os.path.join(os.path.dirname(__file__), "_no_credentials")
 for _name in ("DIGIKEY_CLIENT_ID", "DIGIKEY_CLIENT_SECRET", "MOUSER_API_KEY", "PCBWAY_API_KEY"):
     os.environ.pop(f"{_name}_FILE", None)
+    os.environ.pop(f"{_name}_COMMAND", None)
 
 #: Set to any non-empty value to keep the suite's bare ``mkdtemp()`` calls in
 #: the system temp directory — i.e. to reproduce pre-SR-907 behaviour exactly.

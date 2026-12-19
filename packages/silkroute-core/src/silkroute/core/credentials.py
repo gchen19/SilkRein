@@ -4,10 +4,12 @@ A key is looked up by its environment-variable name, first hit wins:
 
 1. ``NAME`` in the environment;
 2. the file named by ``NAME_FILE`` (the Docker / systemd secrets convention);
-3. ``<name in lower case>`` in :func:`credentials_dir`.
+3. the output of the command in ``NAME_COMMAND`` (a password manager or OS
+   keyring); run without a shell, and once per process;
+4. ``<name in lower case>`` in :func:`credentials_dir`.
 
 The value goes to the caller only. It is never copied into ``os.environ``, so
-the processes the server starts do not inherit a key that came from a file,
+the processes the server starts do not inherit a key that came from a file or command,
 and nothing here logs or prints one.
 
 ``ANTHROPIC_API_KEY`` is not a supplier key and is deliberately not handled:
@@ -22,8 +24,12 @@ import argparse
 import getpass
 import logging
 import os
+import shlex
+import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 __all__ = ["DIR_ENV", "SUPPLIER_KEYS", "credential", "credentials_dir", "missing_reason", "store"]
@@ -33,6 +39,15 @@ log = logging.getLogger(__name__)
 #: Overrides the directory the per-key files live in.
 DIR_ENV = "SILKROUTE_CREDENTIALS_DIR"
 SUPPLIER_KEYS = ("DIGIKEY_CLIENT_ID", "DIGIKEY_CLIENT_SECRET", "MOUSER_API_KEY", "PCBWAY_API_KEY")
+
+#: Long enough to approve a password manager's prompt.
+COMMAND_TIMEOUT_S = 60.0
+#: How long a failed command is remembered, so one tool call prompts once.
+COMMAND_RETRY_S = 60.0
+_command_lock = threading.Lock()
+#: command -> (monotonic time, value, problem). Backends are rebuilt on every
+#: tool call; without this each call would prompt again.
+_command_results: dict[str, tuple[float, str | None, str | None]] = {}
 
 
 def credentials_dir() -> Path:
@@ -61,6 +76,35 @@ def _read(path: Path) -> tuple[str | None, str | None]:
     return value, None
 
 
+def _run(command: str) -> tuple[str | None, str | None]:
+    """``(value, problem)`` of one key command. The problem never quotes the
+    command or what it printed: either can hold a secret."""
+    try:
+        # Windows parses the string itself; shlex would eat its backslashes.
+        argv = command if os.name == "nt" else shlex.split(command)
+        # stdin is the MCP protocol stream in a stdio server: never share it.
+        done = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True,
+                              timeout=COMMAND_TIMEOUT_S, check=False)
+        value = done.stdout.decode("utf-8").strip()
+    except subprocess.TimeoutExpired:
+        return None, f"no answer in {COMMAND_TIMEOUT_S:g} s"
+    except (OSError, ValueError) as exc:
+        return None, f"could not run ({type(exc).__name__})"
+    if done.returncode:
+        return None, f"exit code {done.returncode}"
+    return (value, None) if value else (None, "printed nothing")
+
+
+def _from_command(command: str) -> tuple[str | None, str | None]:
+    with _command_lock:
+        known = _command_results.get(command)
+        if known and (known[1] or time.monotonic() - known[0] < COMMAND_RETRY_S):
+            return known[1], known[2]
+        value, problem = _run(command)
+        _command_results[command] = (time.monotonic(), value, problem)
+        return value, problem
+
+
 def _lookup(name: str) -> tuple[str | None, str]:
     """``(value, source)``; with no value, ``source`` says why, or is empty."""
     value = os.environ.get(name, "").strip()
@@ -71,6 +115,10 @@ def _lookup(name: str) -> tuple[str | None, str]:
         # An explicit file that fails is reported, not papered over by another source.
         value, problem = _read(Path(named).expanduser())
         return value, f"{name}_FILE: {problem}" if problem else f"{name}_FILE ({named})"
+    command = os.environ.get(f"{name}_COMMAND", "").strip()
+    if command:
+        value, problem = _from_command(command)
+        return value, f"{name}_COMMAND: {problem}" if problem else f"{name}_COMMAND"
     path = credentials_dir() / name.lower()
     if not path.exists():
         return None, ""
