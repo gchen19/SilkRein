@@ -56,9 +56,10 @@ def _ac_result() -> dict:
 def test_ac_plot_redraws_the_graded_curve():
     res = _ac_result()
     f, ztot, per_cap = pdn_plot._ac_curves(res)
-    stride = max(1, len(f) // 60)
-    assert np.allclose(f[::stride], res["freq_hz"], rtol=1e-6)
-    assert np.allclose(ztot[::stride], res["z_ohm"], rtol=1e-9)
+    at = np.searchsorted(f, res["freq_hz"])         # every returned point is drawn
+    assert np.array_equal(f[at], res["freq_hz"]) and len(f) > res["points"]
+    assert np.allclose(ztot[at], res["z_ohm"], rtol=1e-5)
+    assert ztot.max() == pytest.approx(max(res["z_ohm"]), rel=1e-5)
     assert [ref for ref, _z in per_cap] == ["C1", "C2"]
 
 

@@ -429,6 +429,33 @@ def test_unavoidable_tab_pad_overlap_is_flagged(tmp_path: Path):
     assert Path(r["path"]).is_file()
 
 
+def _crowded_top_edge(tmp_path: Path) -> Path:
+    return _toy_pcb(tmp_path, _edge_board([2 + 1.9 * i for i in range(10)]), name="crowded")
+
+
+def test_vscore_panel_reports_no_tab_conflicts(tmp_path: Path):
+    """#109: no tabs are placed, so no tab can land on a pad."""
+    r = panelize(_crowded_top_edge(tmp_path), tmp_path / "p.kicad_pcb",
+                 {"rows": 2, "cols": 2, "gap_mm": 0, "break_method": "v_score",
+                  "fab_profile": JLC})
+    assert r["tab_count"] == 0
+    assert r["tab_pad_conflicts"] == []
+    assert not [w for w in r["warnings"] if "break tab" in w]
+
+
+@pytest.mark.parametrize("panel,clash", [
+    ({"rows": 1, "cols": 2, "rail_sides": "none"}, False),       # top edge = panel edge
+    ({"rows": 1, "cols": 2, "rail_sides": "left_right"}, False),
+    ({"rows": 2, "cols": 1, "rail_sides": "none"}, True),        # the rows share a street
+    ({"rows": 1, "cols": 1, "rail_sides": "top_bottom"}, True),
+])
+def test_a_tab_conflict_needs_a_street_on_that_edge(tmp_path: Path, panel, clash):
+    r = panelize(_crowded_top_edge(tmp_path), tmp_path / "p.kicad_pcb",
+                 {**panel, "fab_profile": JLC})
+    assert r["tab_count"] > 0
+    assert bool(r["tab_pad_conflicts"]) is clash
+
+
 def test_pads_clear_of_the_edge_produce_no_conflicts(tmp_path: Path):
     src = _toy_pcb(tmp_path, name="clean")
     r = panelize(src, tmp_path / "clean-panel.kicad_pcb", PANEL_2X2)
@@ -465,6 +492,17 @@ def test_vscore_panel_has_no_streets_and_documents_its_lines(tmp_path: Path):
     assert '(19 "Cmts.User" user "User.Comments")' in text
     # 1 vertical + 3 horizontal score lines, each with a label, + the layer row.
     assert text.count('"Cmts.User"') == 2 * (1 + 3) + 1
+
+
+def test_vscore_panel_keeps_one_comments_layer_row(tmp_path: Path):
+    """#109: a source board that already enables Cmts.User got a second row."""
+    src = _toy_pcb(tmp_path, name="cm")
+    row = '(19 "Cmts.User" user "User.Comments")'
+    src.write_text(src.read_text().replace("(layers\n", f"(layers\n    {row}\n", 1))
+    r = panelize(src, tmp_path / "cm-panel.kicad_pcb",
+                 {"rows": 1, "cols": 2, "gap_mm": 0, "break_method": "v_score",
+                  "fab_profile": JLC})
+    assert Path(r["path"]).read_text().count(row) == 1
 
 
 def test_vscore_panel_drc_is_clean(cli: KiCadCli, tmp_path: Path):
@@ -573,3 +611,36 @@ def test_fab_profiles_expose_their_panel_minimums():
     assert profiles[JLC]["max_panel_size_mm"] == [400.0, 500.0]
     assert profiles["generic_2layer"]["min_panel_rail_mm"] == 3.0
     assert profiles["generic_2layer"]["max_panel_size_mm"] is None
+
+
+# --- strings the panel carries over from the source (#109) ------------------
+
+KIT_N3 = (Path(__file__).resolve().parents[2] / "renders" / "router_comparison-2026-06-20"
+          / "n3_fixture" / "kit_n3.kicad_pcb")
+
+
+@pytest.mark.parametrize("panel", [
+    {},
+    {"rows": 2, "cols": 2, "break_method": "tab_route", "rail_sides": "all"},
+    {"rows": 2, "cols": 2, "break_method": "v_score", "gap_mm": 0},
+])
+def test_a_board_with_a_line_break_in_its_text_panels_to_a_loadable_board(
+        cli: KiCadCli, tmp_path: Path, panel: dict):
+    """kit_n3 carries the silkscreen text ``"JTAG_EN\\n"``. The panel used to write
+    that escape as a raw line break, which KiCad refuses, so every panel of the
+    board failed to load."""
+    src = tmp_path / KIT_N3.name
+    src.write_bytes(KIT_N3.read_bytes())
+    out = Path(panelize(src, tmp_path / "panel.kicad_pcb", panel)["path"])
+    copies = panel.get("rows", 1) * panel.get("cols", 1)
+    assert out.read_text().count('"JTAG_EN\\n"') == copies
+    load = cli.export_pos(out, tmp_path / "panel.csv")
+    assert load.ok, load.stderr
+
+
+def test_a_net_name_that_needs_escaping_survives_the_panel_net_table(tmp_path: Path):
+    src = _toy_pcb(tmp_path, name="esc")
+    src.write_text(src.read_text().replace('"MID"', '"MI\\"D"'))
+    r = panelize(src, tmp_path / "esc-panel.kicad_pcb", PANEL_2X2)
+    names = {name for _, name in read_source_board(r["path"]).nets}
+    assert {f'MI"D_{k}' for k in range(1, 5)} <= names

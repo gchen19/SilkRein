@@ -84,7 +84,14 @@ def test_diff_solar_gerbers_vs_pcb():
     d = diff.to_dict()
     names = {c["name"] for c in d["checks"]}
     assert {"copper_layer_set", "board_outline_size", "drill_count_consistent"} <= names
-    assert d["ok"], [c for c in d["checks"] if not c["ok"]] + d["warnings"]
+    # The committed bundle is older than the committed board: one via moved, so
+    # every count agrees and its drill file is still stale (#282).
+    failed = [c for c in d["checks"] if not c["ok"]]
+    assert [c["name"] for c in failed] == ["drill_positions"], failed + d["warnings"]
+    detail = failed[0]["detail"]
+    assert (detail["matched"], detail["board_holes"]) == (300, 301)
+    assert [h["at_mm"] for h in detail["holes_without_hit"]] == [[143.95, 110.0]]
+    assert [h["at_mm"] for h in detail["hits_without_hole"]] == [[142.6, 106.2]]
 
 
 def test_diff_wrong_pcb_path_errors():

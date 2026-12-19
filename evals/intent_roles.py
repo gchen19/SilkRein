@@ -22,7 +22,11 @@ by net name or refdes number:
                    divider's bottom leg), ``supply`` (a rail), ``other`` (any
                    net but ground: a pull-up) or ``any`` (a series resistor);
                    ``value_below`` counts only parts of a smaller value
-                   (farads for a capacitor: a high-frequency decoupler, SR-3271)
+                   (farads for a capacitor: a high-frequency decoupler, SR-3271);
+                   ``via_zero_ohm`` also accepts a pin whose net a fitted
+                   0 ohm resistor joins to a supply rail that has such a part
+                   (a CH340's V3 at a 3.3 V supply); a dict there may name pins
+                   the rail must ``not_with``
 ``on_ground``      the pin is on the ground net
 ``net``            ``count`` nets whose NAME matches reach (``through``) a pin
                    of every ``has`` selector and hold none of ``lacks`` — only
@@ -61,6 +65,9 @@ _GROUND_PIN = re.compile(
 _GROUND_NET = re.compile(r"(?i)(^|/)((A|D|P|S)?GND(A|D|_\w+)?|VSSA?|0V)$")
 _GENERIC_PIN = re.compile(r"(?i)^(pin_?)?\d*$")
 _POWER_TYPES = ("power_in", "power_out")
+#: A resistor value that is exactly zero. Not ``_farads``: ``0,05R`` and ``0R05``
+#: are current shunts, and a ``0603`` in the Value field is a size.
+_ZERO_OHM = re.compile(r"(?i)0+([.,]0+)?(r0*|ohms?|\u03a9|\u2126)?")
 #: How many failing pins one assertion lists.
 _SAMPLE = 8
 
@@ -80,7 +87,8 @@ class Netlist:
             lib = (src.get("lib"), src.get("part")) if src is not None else ("", "")
             self.comps[str(comp.get("ref"))] = {
                 "value": comp.findtext("value") or "", "lib": lib,
-                "part": f"{lib[0]}:{lib[1]}", "pins": []}
+                "part": f"{lib[0]}:{lib[1]}", "pins": [],
+                "dnp": any(p.get("name") == "dnp" for p in comp.findall("property"))}
         self.pins: dict[tuple[str, str], dict] = {}
         self.nets: dict[str, list[tuple[str, str]]] = {}
         for net in root.iter("net"):
@@ -225,6 +233,17 @@ class Netlist:
                 found.add(ref)
         return found
 
+    def zero_ohm_rails(self, net: str) -> set[str]:
+        """Supply rails one fitted two-pin 0 ohm resistor away from ``net``."""
+        out = set()
+        for ref in self.parts_to(net, {"resistor"}, "supply"):
+            comp = self.comps[ref]
+            first = (comp["value"].split() or [""])[0]
+            if (len(comp["pins"]) == 2 and not comp.get("dnp")
+                    and _ZERO_OHM.fullmatch(first)):
+                out |= {self.pins[(ref, n)]["net"] for n in comp["pins"]} - {net}
+        return out
+
     def label(self, pin: tuple[str, str]) -> str:
         info = self.pins[pin]
         name = f" ({info['name']})" if info["name"] else ""
@@ -278,6 +297,18 @@ def _below(nl: Netlist, parts: set[str], limit: float) -> tuple[set[str], set[st
     return kept, unread
 
 
+def _linked_rail(nl: Netlist, a: dict, net: str) -> str | None:
+    """The rail ``via_zero_ohm`` accepts for ``net``: 0 ohm away and itself tied
+    to one of the assertion's parts."""
+    rule = a.get("via_zero_ohm")
+    if not rule:
+        return None
+    avoid = {nl.pins[p]["net"] for p in nl.select(rule["not_with"])} \
+        if isinstance(rule, dict) else set()
+    return next((rail for rail in sorted(nl.zero_ohm_rails(net) - avoid)
+                 if nl.parts_to(rail, set(a["kinds"]), a.get("to", "ground"))), None)
+
+
 def _check_tied(nl: Netlist, a: dict, subject: list) -> tuple[bool, dict]:
     kinds, to = set(a["kinds"]), a.get("to", "ground")
     alt = {nl.pins[p]["net"]: p[0] for p in nl.select(a["or_connected_to"])} \
@@ -286,7 +317,7 @@ def _check_tied(nl: Netlist, a: dict, subject: list) -> tuple[bool, dict]:
     for pin in subject:
         per_net.setdefault(nl.pins[pin]["net"], []).append(pin)
     good, bad, total_parts = [], [], set()
-    below, unread = a.get("value_below"), set()
+    below, unread, linked = a.get("value_below"), set(), {}
     for net, pins in per_net.items():
         parts = nl.parts_to(net, kinds, to)
         if below is not None:
@@ -295,10 +326,14 @@ def _check_tied(nl: Netlist, a: dict, subject: list) -> tuple[bool, dict]:
         total_parts |= parts
         need = int(a.get("min_parts", 1)) * (len(pins) if a.get("per_pin") else 1)
         hit = len(parts) >= need or (net in alt and alt[net] not in {p[0] for p in pins})
+        if not hit and (rail := _linked_rail(nl, a, net)):
+            hit, linked[net] = True, rail
         (good if hit else bad).extend(pins)
     ok = _quantify(a.get("quantifier", "each"), len(good), len(subject))
     detail = {"tied": len(good), "of": len(subject), "parts": len(total_parts),
               "untied": [nl.label(p) for p in bad[:_SAMPLE]]}
+    if linked:
+        detail["via_zero_ohm"] = linked
     if below is not None:
         detail["value_below"] = float(below)
         detail["unread_values"] = sorted(unread)[:_SAMPLE]
@@ -340,7 +375,8 @@ _ASSERTION_KEYS = {
     "connected": {"from", "to", "through", "quantifier", "if_absent"},
     "not_connected": {"from", "to", "through"},
     "tied": {"pin", "kinds", "to", "quantifier", "if_absent", "per_pin",
-             "min_parts", "extra_total", "or_connected_to", "value_below"},
+             "min_parts", "extra_total", "or_connected_to", "value_below",
+             "via_zero_ohm"},
     "on_ground": {"pin", "quantifier", "if_absent"},
     "net": {"name", "count", "has", "lacks", "through"},
 }
@@ -373,6 +409,16 @@ def lint_roles(assertions: list[dict]) -> list[str]:
         for key in _SELECTORS_IN:
             if key in a and not (key == "to" and a["check"] == "tied"):
                 unknown += selector(f"{where}.{key}", a[key])
+        if "via_zero_ohm" in a:
+            link, path = a["via_zero_ohm"], f"{where}.via_zero_ohm"
+            if isinstance(link, dict):
+                unknown += [f"{path}.{k}" for k in sorted(link) if k != "not_with"]
+                unknown += selector(f"{path}.not_with", link.get("not_with"))
+            elif link is not True:
+                unknown.append(f"{path}={link!r}")
+            # A shared rail cannot show one capacitor per pin, or of a value.
+            unknown += [f"{path} (with {k})" for k in (
+                "per_pin", "min_parts", "extra_total", "value_below") if k in a]
         for key in ("has", "lacks"):
             for j, sel in enumerate(a.get(key, [])):
                 unknown += selector(f"{where}.{key}[{j}]", sel)
@@ -407,6 +453,8 @@ def evaluate(root: ET.Element, assertions: list[dict]) -> dict:
            "not_assessed": [r["id"] for r in results if "skipped" in r],
            "failed": failed,
            "passed": [r["id"] for r in assessed if r["pass"]]}
+    if (linked := {r["id"]: r["via_zero_ohm"] for r in assessed if "via_zero_ohm" in r}):
+        out["via_zero_ohm"] = linked     # said, so a reader can see what was accepted
     if not assessed:
         out["error"] = "no assertion could be assessed on this schematic"
     return out

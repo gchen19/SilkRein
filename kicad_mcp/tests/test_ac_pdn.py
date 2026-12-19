@@ -161,6 +161,10 @@ def _write_pdn_board(path: Path, cap_specs: list[tuple]) -> None:
         '\t(zone (net 1) (net_name "+3V3") (layer "In1.Cu")',
         '\t\t(uuid "00000000-0000-0000-0000-0000000000a1")',
         '\t\t(polygon (pts (xy 10 10) (xy 50 10) (xy 50 40) (xy 10 40))))',
+        # ... facing a GND pour of the same outline on F.Cu, 0.1 mm away.
+        '\t(zone (net 2) (net_name "GND") (layer "F.Cu")',
+        '\t\t(uuid "00000000-0000-0000-0000-0000000000a2")',
+        '\t\t(polygon (pts (xy 10 10) (xy 50 10) (xy 50 40) (xy 10 40))))',
         ")",
     ]) + "\n"
     path.write_text(pcb)

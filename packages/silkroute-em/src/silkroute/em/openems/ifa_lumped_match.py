@@ -907,7 +907,8 @@ def gate_match_view(pcb_path, antenna_ref: str, matching, zf: dict, *, f0_hz: fl
                                              kw={"f0_hz": f0_hz, "band_hz": band_hz,
                                                  "z_ref_ohm": z0, "s11_max_db": s11_max_db,
                                                  "resonance_tol_pct": resonance_tol_pct})
-    bare = {k: bare_verdict.get(k) for k in ("passed", "reasons", "s11", "coverage", "resonance")}
+    bare = {k: bare_verdict.get(k) for k in (
+        "passed", "reasons", "s11", "coverage", "resonance", "nearest_feature")}
     return {"match": "lumped", "verdict": v, "block": block, "bare": bare}
 
 

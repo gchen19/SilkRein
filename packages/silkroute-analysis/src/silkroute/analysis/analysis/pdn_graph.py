@@ -8,13 +8,11 @@ import dataclasses
 import itertools
 import math
 from collections.abc import Iterable
-from typing import Optional
 
 import networkx as nx
 import numpy as np
 from silkroute.core.analysis.pdn_constants import (
     _DEFAULT_BOARD_THICKNESS_MM,
-    _FILL_STITCH_TOL_MM,
     _MAX_MESH_NODES,
     _PAD_SNAP_TOL_MM,
     _PLANE_STITCH_OHM,
@@ -29,20 +27,13 @@ from silkroute.core.analysis.pdn_parse import (
     _Track,
     _Via,
     _Zone,
-    pad_rect_of,
     zone_copper_polygons,
 )
 
+from .pdn_contacts import pad_joints, pour_strips, relief_void
+from .pdn_mesh import _mesh_island, _node_xy, _qkey
+
 # --- graph construction ----------------------------------------------------
-
-
-def _qkey(x_mm: float, y_mm: float, layer: str) -> tuple[int, int, str]:
-    """Quantize (x, y) to 1 µm precision + bind to a copper layer."""
-    return (
-        round(x_mm / _POS_QUANTUM_MM),
-        round(y_mm / _POS_QUANTUM_MM),
-        layer,
-    )
 
 
 def _via_barrel_area_m2(drill_mm: float, plating_um: float = DEFAULT_VIA_PLATING_UM) -> float:
@@ -73,6 +64,30 @@ def _via_barrel_resistance_ohm(
     return rho_ohm_m * (length_mm / 1000.0) / area
 
 
+def _track_mm(tr: _Track) -> float:
+    return math.hypot(tr.end[0] - tr.start[0], tr.end[1] - tr.start[1])
+
+
+def track_ohm(tr: _Track, copper_thickness_m, rho: float) -> float | None:
+    """A whole track's resistance ``ρ·L / (w·t)``; ``None`` for one with no
+    length or width."""
+    length_m = _track_mm(tr) / 1000.0
+    if length_m <= 0 or tr.width_mm <= 0:
+        return None
+    return rho * length_m / (
+        (tr.width_mm / 1000.0) * copper_t_for_layer(copper_thickness_m, tr.layer))
+
+
+def add_track_edge(g: nx.Graph, a, b, r_ohm: float, tr: _Track, length_mm: float) -> None:
+    """One track stretch. Parallel tracks between the same two points combine
+    by 1/R sum."""
+    existing = g.get_edge_data(a, b)
+    if existing is not None and "resistance" in existing:
+        r_ohm = 1.0 / (1.0 / existing["resistance"] + 1.0 / r_ohm)
+    g.add_edge(a, b, resistance=r_ohm, kind="track", width_mm=tr.width_mm,
+               length_mm=length_mm, layer=tr.layer)
+
+
 def _build_graph(
     tracks: list[_Track], vias: list[_Via], net_id: int,
     copper_layers: list[str],
@@ -97,30 +112,13 @@ def _build_graph(
     # Tracks: one edge per segment, resistance = ρ·L / (w·t).
     # Units: L, w in metres after unit conversion.
     for tr in tracks:
-        if tr.net_id != net_id:
+        r_ohm = track_ohm(tr, copper_thickness_m, rho)
+        if tr.net_id != net_id or r_ohm is None:
             continue
-        dx_mm = tr.end[0] - tr.start[0]
-        dy_mm = tr.end[1] - tr.start[1]
-        length_m = math.hypot(dx_mm, dy_mm) / 1000.0
-        if length_m <= 0 or tr.width_mm <= 0:
-            continue
-        width_m = tr.width_mm / 1000.0
-        r_ohm = rho * length_m / (width_m * copper_t_for_layer(copper_thickness_m, tr.layer))
         a = _qkey(tr.start[0], tr.start[1], tr.layer)
         b = _qkey(tr.end[0], tr.end[1], tr.layer)
-        if a == b:
-            continue
-        # Parallel tracks between the same endpoint pair combine by 1/R sum.
-        existing = g.get_edge_data(a, b)
-        if existing is not None and "resistance" in existing:
-            g_combined = 1.0 / existing["resistance"] + 1.0 / r_ohm
-            g.add_edge(a, b, resistance=1.0 / g_combined,
-                       kind="track", width_mm=tr.width_mm,
-                       length_mm=length_m * 1000.0)
-        else:
-            g.add_edge(a, b, resistance=r_ohm, kind="track",
-                       width_mm=tr.width_mm, length_mm=length_m * 1000.0,
-                       layer=tr.layer)
+        if a != b:
+            add_track_edge(g, a, b, r_ohm, tr, _track_mm(tr))
 
     # Vias: connect every layer pair the via touches. The via's total
     # resistance is split across its layer-pair edges so the full cross-stack
@@ -173,43 +171,6 @@ def _point_in_poly(x: float, y: float, poly: list[tuple[float, float]]) -> bool:
     return inside
 
 
-def _points_in_poly(px: np.ndarray, py: np.ndarray, poly: np.ndarray) -> np.ndarray:
-    """Vectorised even-odd :func:`_point_in_poly` over many points (#238).
-
-    A KiCad ``filled_polygon`` is *fractured*: its holes (anti-pads, thermal
-    reliefs, clearance moats) are joined to the outer ring by zero-width slits,
-    so one even-odd ring answers "is this point copper" with the holes taken
-    out. Fills run to 15 k vertices on solar_charger, which is why this walks
-    the edges and vectorises over the points.
-    """
-    inside = np.zeros(px.shape, dtype=bool)
-    xj, yj = poly[-1]
-    for xi, yi in poly:
-        crosses = (yi > py) != (yj > py)
-        if crosses.any():
-            xint = (xj - xi) * (py - yi) / (yj - yi + 1e-30) + xi
-            inside ^= crosses & (px < xint)
-        xj, yj = xi, yi
-    return inside
-
-
-def _dist_to_poly_edges(x: float, y: float, poly: np.ndarray) -> float:
-    """Shortest distance (mm) from ``(x, y)`` to the polygon's boundary."""
-    a = poly
-    b = np.roll(poly, -1, axis=0)
-    ab = b - a
-    ap = np.array([x, y]) - a
-    denom = (ab * ab).sum(axis=1)
-    t = np.clip((ap * ab).sum(axis=1) / np.where(denom > 0, denom, 1.0), 0.0, 1.0)
-    d = ap - ab * t[:, None]
-    return float(np.sqrt((d * d).sum(axis=1)).min())
-
-
-def _node_xy(key: tuple[int, int, str]) -> tuple[float, float]:
-    """Recover world mm from a quantized graph-node key."""
-    return (key[0] * _POS_QUANTUM_MM, key[1] * _POS_QUANTUM_MM)
-
-
 _BASIS_NAME = {"fill": "filled", "outline": "outline"}
 
 
@@ -228,102 +189,6 @@ def _zone_pieces(net_zones: list[_Zone]) -> list[tuple[int, str, list, str]]:
             polys = [np.asarray(p, dtype=float) for p in polys if len(p) >= 3]
             pieces.append((zi, layer, polys, _BASIS_NAME[source]))
     return pieces
-
-
-def _grid_axis(lo: float, hi: float, step: float) -> np.ndarray:
-    """Grid coordinates across ``[lo, hi]`` at ``step``, centred in the span so
-    a polygon narrower than one step still gets its middle sampled."""
-    n = int((hi - lo) / step) + 1
-    off = ((hi - lo) - (n - 1) * step) / 2.0
-    return lo + off + step * np.arange(n)
-
-
-def _mesh_island(
-    graph: nx.Graph, poly: np.ndarray, layer: str, step: float, r_sheet: float,
-) -> list[tuple[int, int, str]]:
-    """Mesh one copper polygon into a 4-neighbour resistor grid; return its
-    node keys (empty when no grid point lands inside it)."""
-    xmin, ymin = poly.min(axis=0)
-    xmax, ymax = poly.max(axis=0)
-    if xmax - xmin <= 0 or ymax - ymin <= 0:
-        return []
-    gx = _grid_axis(xmin, xmax, step)
-    gy = _grid_axis(ymin, ymax, step)
-    mx, my = np.meshgrid(gx, gy, indexing="ij")
-    inside = _points_in_poly(mx.ravel(), my.ravel(), poly).reshape(mx.shape)
-    mesh: dict[tuple[int, int], tuple[int, int, str]] = {}
-    for gi, gj in zip(*np.nonzero(inside), strict=True):
-        key = _qkey(float(gx[gi]), float(gy[gj]), layer)
-        graph.add_node(key)
-        mesh[(int(gi), int(gj))] = key
-    # 4-neighbour resistor edges (right + down avoids double-add). An edge is
-    # copper only if its midpoint is too: two nodes either side of a slot or
-    # an anti-pad row narrower than the step must not be bridged (#238).
-    pairs = [(key, mesh.get((gi + di, gj + dj)), gi + di / 2, gj + dj / 2)
-             for (gi, gj), key in mesh.items() for di, dj in ((1, 0), (0, 1))]
-    pairs = [p for p in pairs if p[1] is not None]
-    if pairs:
-        mid_x = np.interp([p[2] for p in pairs], np.arange(len(gx)), gx)
-        mid_y = np.interp([p[3] for p in pairs], np.arange(len(gy)), gy)
-        ok = _points_in_poly(mid_x, mid_y, poly)
-        for (key, nb, _mx, _my), good in zip(pairs, ok, strict=True):
-            if good:
-                graph.add_edge(key, nb, resistance=r_sheet, kind="plane", layer=layer)
-    return list(mesh.values())
-
-
-def _stitch_island(
-    graph: nx.Graph, poly: np.ndarray, island_nodes: list, pre_nodes: list,
-    mesh_set: set, basis: str, step: float,
-) -> None:
-    """Tie every track / via / earlier-pour node on this layer that sits on the
-    island to the island's mesh.
-
-    A node strictly inside the copper always stitches. On a *filled* basis a
-    track or via node within ``_FILL_STITCH_TOL_MM`` of the island also
-    stitches: a thermal-relief via sits in a hole of the fill and reaches the
-    copper through spokes the grid does not resolve. An earlier pour's mesh
-    node must be inside — overlapping pours of one net touch, neighbours across
-    a split do not.
-
-    A track or via node is tied to every mesh node within its gap to the copper
-    plus ``0.75·step`` — the ring of copper around its hole — not just the
-    nearest one (#238). On a fill the nearest node can be a one-node sliver
-    between two anti-pads that the grid cut loose, and a via tied only to that
-    reads as all but open; the ring is what the spokes and annulus reach.
-    """
-    if not pre_nodes or not island_nodes:
-        return
-    pts = np.array([_node_xy(n) for n in pre_nodes])
-    inside = _points_in_poly(pts[:, 0], pts[:, 1], poly)
-    gap = np.where(inside, 0.0, np.inf)
-    if basis == "filled":
-        lo = poly.min(axis=0) - _FILL_STITCH_TOL_MM
-        hi = poly.max(axis=0) + _FILL_STITCH_TOL_MM
-        for i, node in enumerate(pre_nodes):
-            if inside[i] or node in mesh_set:
-                continue
-            x, y = pts[i]
-            if lo[0] <= x <= hi[0] and lo[1] <= y <= hi[1]:
-                d = _dist_to_poly_edges(x, y, poly)
-                if d <= _FILL_STITCH_TOL_MM:
-                    gap[i] = d
-    near = np.nonzero(np.isfinite(gap))[0]
-    if not len(near):
-        return
-    mesh_xy = np.array([_node_xy(k) for k in island_nodes])
-    for i in near:
-        node = pre_nodes[i]
-        d2 = ((mesh_xy - pts[i]) ** 2).sum(axis=1)
-        if node in mesh_set:
-            ties = [int(d2.argmin())]
-        else:
-            reach = gap[i] + 0.75 * step
-            ties = list(np.nonzero(d2 <= reach * reach)[0]) or [int(d2.argmin())]
-        for j in ties:
-            nb = island_nodes[int(j)]
-            if nb != node:
-                graph.add_edge(node, nb, resistance=_PLANE_STITCH_OHM, kind="stitch")
 
 
 def _mesh_step(pieces: list, resolution_mm: float) -> tuple[float, bool]:
@@ -350,15 +215,22 @@ def _add_zones_to_graph(
     resolution_mm: float,
     copper_thickness_m: float | dict[str, float],
     temp_c: float = 20.0,
+    pads: Iterable[_Pad] = (),
+    tracks: Iterable[_Track] = (),
 ) -> dict:
-    """Mesh every pour on ``net_id`` into ``graph`` and stitch existing
-    track/via nodes that land on the copper to the nearest mesh node.
+    """Mesh every pour on ``net_id`` into ``graph``.
+
+    The pour is only meshed here; :func:`.pdn_build.build_rail_graph` joins the
+    rail's tracks, vias and pads to it. ``pads`` (the rail's) are looked at to
+    find the thermal reliefs, whose hole and spokes are left out of the grid and
+    listed on ``graph.graph["pad_joints"]``; ``tracks`` (the rail's) say which
+    spokes lie under a track.
 
     What is meshed is the copper the filler produced — each ``filled_polygon``
     island on its own — when the board carries fills, and the drawn outline
     only when it does not (#238, :func:`zone_copper_polygons`). Each copper
-    polygon becomes a square resistor grid (4-neighbour edges, edge resistance
-    = sheet resistance ρ/t, ρ scaled to ``temp_c``). One global grid spacing is
+    polygon becomes a closed resistor grid (:mod:`.pdn_mesh`, sheet resistance
+    ρ/t, ρ scaled to ``temp_c``). One global grid spacing is
     chosen so the *total* node count across every pour-layer on the net stays
     under ``_MAX_MESH_NODES`` — a multi-layer GND plane (one pour per layer,
     all stitched together by vias) is a single component, and its graph and
@@ -370,8 +242,7 @@ def _add_zones_to_graph(
     pour-layer naming its basis and island counts. ``islands_unmeshed`` counts
     copper islands too small for a grid node; ``islands_fragmented`` counts
     islands whose grid fell apart (a neck narrower than the step). Every island
-    is recorded on ``graph.graph["pour_islands"]`` for :func:`_snap_pad_to_graph`
-    and :func:`_drop_floating_islands`.
+    is recorded on ``graph.graph["pour_islands"]`` with its :class:`PourMesh`.
     """
     info: dict = {"meshed": 0, "mesh_nodes": 0, "coarsened": False,
                   "step_mm": None, "layers": set(), "copper_basis": None,
@@ -386,9 +257,9 @@ def _add_zones_to_graph(
     step, info["coarsened"] = _mesh_step(pieces, resolution_mm)
     info["step_mm"] = round(step, 4)
     registry = graph.graph.setdefault("pour_islands", [])
-    mesh_set: set = set()
-    for island in registry:
-        mesh_set.update(island["nodes"])
+    joints = graph.graph.setdefault("pad_joints", [])
+    pads = [p for p in pads if p.net_id == net_id]
+    tracks = [t for t in tracks if t.net_id == net_id]
 
     for zi, layer, polys, basis in pieces:
         r_sheet = copper_rho_at(temp_c) / copper_t_for_layer(copper_thickness_m, layer)
@@ -397,21 +268,19 @@ def _add_zones_to_graph(
         info["zones"].append(entry)
         n_nodes = 0
         for poly in polys:
-            # Snapshot pre-existing nodes on this layer for stitching after we
-            # add the mesh (so we don't stitch the island to itself).
-            pre_nodes = [n for n in graph.nodes if isinstance(n, tuple) and n[2] == layer]
-            nodes = _mesh_island(graph, poly, layer, step, r_sheet)
-            if not nodes:
+            found = pad_joints(pads, net_zones[zi], poly, layer, basis, tracks)
+            mesh = _mesh_island(graph, poly, layer, step, r_sheet, basis=basis,
+                                voids=[relief_void(j) for j in found if not j.solid],
+                                strips=pour_strips(tracks, layer, poly))
+            if mesh is None:
                 info["islands_unmeshed"] += 1
                 continue
             entry["islands_meshed"] += 1
-            n_nodes += len(nodes)
-            if nx.number_connected_components(graph.subgraph(nodes)) > 1:
-                info["islands_fragmented"] += 1
+            n_nodes += len(mesh.keys)
+            info["islands_fragmented"] += mesh.fragments > 1
             registry.append({"net_id": net_id, "layer": layer, "poly": poly,
-                             "basis": basis, "nodes": nodes})
-            _stitch_island(graph, poly, nodes, pre_nodes, mesh_set, basis, step)
-            mesh_set.update(nodes)
+                             "basis": basis, "nodes": mesh.keys, "mesh": mesh})
+            joints.extend((mesh, j, r_sheet) for j in found)
         if n_nodes:
             info["meshed"] += 1
             info["mesh_nodes"] += n_nodes
@@ -430,19 +299,18 @@ def _drop_floating_islands(graph: nx.Graph, terminals) -> int:
     other island that does — carries no current. The grounded-source solve
     already ignores it (it only factors the source's component); removing it
     keeps it out of everything else that walks the graph and lets the report
-    say how much copper was floating (#238). Only components made purely of
-    pour mesh go; a stray track is left alone.
+    say how much copper was floating (#238). A component with a track or a via
+    in it is left alone.
     """
     islands = graph.graph.get("pour_islands") or []
     if not islands:
         return 0
-    mesh_set: set = set()
-    for island in islands:
-        mesh_set.update(island["nodes"])
-    keep = {t for t in terminals if t is not None}
+    wired = {n for a, b, d in graph.edges(data=True)
+             if d.get("kind") in ("track", "via") for n in (a, b)}
+    keep = wired | {t for t in terminals if t is not None}
     dropped = 0
     for comp in list(nx.connected_components(graph)):
-        if comp & keep or not comp <= mesh_set:
+        if not keep.isdisjoint(comp):
             continue
         dropped += sum(1 for island in islands if island["nodes"]
                        and island["nodes"][0] in comp)
@@ -452,50 +320,6 @@ def _drop_floating_islands(graph: nx.Graph, terminals) -> int:
             island for island in islands
             if island["nodes"] and island["nodes"][0] in graph]
     return dropped
-
-
-def _snap_to_island(
-    pad: _Pad, graph: nx.Graph, pad_layers: list[str], net_id: int | None,
-) -> tuple[int, int, str] | None:
-    """Pour fallback against the meshed islands (#238).
-
-    The pad snaps to the island it sits on — or, on a filled basis, the island
-    within reach of its thermal-relief spokes (half its diagonal plus
-    ``_FILL_STITCH_TOL_MM``) — and then to that island's nearest mesh node. It
-    never jumps to a neighbouring island across a split, which a nearest-node
-    search over the whole layer would.
-    """
-    # Measured from the pad's COPPER, its centre and its size together
-    # (#310): a drill offset or a custom pad's primitives put the land off
-    # ``world_at``, which is the pad's position.
-    rect = pad_rect_of(pad)
-    wx, wy = rect.cx, rect.cy
-    half_diag = 0.5 * math.hypot(rect.w, rect.h)
-    best = None
-    best_d = float("inf")
-    for island in graph.graph.get("pour_islands") or []:
-        if net_id is not None and island["net_id"] != net_id:
-            continue
-        if island["layer"] not in pad_layers or not island["nodes"]:
-            continue
-        poly = island["poly"]
-        if _points_in_poly(np.array([wx]), np.array([wy]), poly)[0]:
-            d = 0.0
-        elif island["basis"] == "filled":
-            d = _dist_to_poly_edges(wx, wy, poly)
-            if d > half_diag + _FILL_STITCH_TOL_MM:
-                continue
-        else:
-            continue
-        if d < best_d:
-            best_d, best = d, island
-    if best is None:
-        return None
-    nodes = [n for n in best["nodes"] if n in graph]
-    if not nodes:
-        return None
-    xy = np.array([_node_xy(n) for n in nodes])
-    return nodes[int(((xy - (wx, wy)) ** 2).sum(axis=1).argmin())]
 
 
 # A node this close to a custom pad's copper is on it (mm).
@@ -509,7 +333,7 @@ def _snap_on_copper(pad: _Pad, graph: nx.Graph,
     millimetres from the anchor, past the snap tolerance round ``world_at``."""
     ax, ay = pad.world_at
     best, best_d2 = None, float("inf")
-    for node in graph.nodes:
+    for node in graph.graph.get("wire_nodes", graph.nodes):
         if node[2] not in pad_layers:
             continue
         x, y = _node_xy(node)
@@ -523,16 +347,18 @@ def _snap_on_copper(pad: _Pad, graph: nx.Graph,
 
 def _snap_pad_to_graph(
     pad: _Pad, graph: nx.Graph, copper_layers: list[str],
-    zones: Optional[list[_Zone]] = None, net_id: Optional[int] = None,
-) -> Optional[tuple[int, int, str]]:
-    """Map a pad's world position to the closest graph node on a compatible
-    layer.
+) -> tuple[int, int, str] | None:
+    """The graph node standing for a pad: the one at its position, which
+    :func:`.pdn_contacts.attach_pads` made when any copper touches the pad, else
+    the nearest track end or via within the snap tolerance.
 
-    Returns ``None`` if no conductor terminates within snap tolerance —
-    which usually means the pad is floating (unconnected). When ``zones`` is
-    provided, a pad sitting on its net's pour snaps to the nearest mesh node
-    even beyond the track tolerance: it's physically on the copper.
+    Returns ``None`` when neither exists — the pad is floating. In a graph that
+    names its ``wire_nodes`` (:func:`.pdn_build.build_rail_graph`) only those
+    and the pads' own nodes count: pour copper that merely passes near a pad
+    does not connect it (#271).
     """
+    wires = graph.graph.get("wire_nodes")
+    pads = graph.graph.get("pad_nodes", ())
     pad_layers = []
     for ly in pad.layers:
         if ly == "*.Cu":
@@ -545,7 +371,7 @@ def _snap_pad_to_graph(
     # Fast path: exact quantized match on any accessible layer.
     for ly in pad_layers:
         candidate = _qkey(pad.world_at[0], pad.world_at[1], ly)
-        if candidate in graph:
+        if candidate in graph and (wires is None or candidate in wires or candidate in pads):
             return candidate
 
     # Slow path: search within tolerance.
@@ -554,7 +380,7 @@ def _snap_pad_to_graph(
     pad_y = pad.world_at[1] / _POS_QUANTUM_MM
     best = None
     best_d2 = tol2_um
-    for node in graph.nodes:
+    for node in graph.nodes if wires is None else wires:
         nx_, ny_, nl = node
         if nl not in pad_layers:
             continue
@@ -565,37 +391,7 @@ def _snap_pad_to_graph(
     if best is not None:
         return best
     if pad.copper is not None:
-        best = _snap_on_copper(pad, graph, pad_layers)
-        if best is not None:
-            return best
-
-    # Pour fallback: the pad isn't near a track, but if it's on its net's pour
-    # the copper reaches it. A graph meshed by _add_zones_to_graph knows its
-    # islands: snap to the one the pad sits on (#238), never across a split.
-    if zones and "pour_islands" in graph.graph:
-        return _snap_to_island(pad, graph, pad_layers, net_id)
-    # A hand-built graph (no island registry): nearest node on a shared layer
-    # of a pour whose outline holds the pad.
-    if zones:
-        wx, wy = pad.world_at
-        for zone in zones:
-            if net_id is not None and zone.net_id != net_id:
-                continue
-            shared = [ly for ly in zone.layers if ly in pad_layers]
-            if not shared or not _point_in_poly(wx, wy, zone.outline):
-                continue
-            cand = None
-            cand_d2 = float("inf")
-            for node in graph.nodes:
-                if node[2] not in shared or graph.degree(node) == 0:
-                    continue
-                nx_, ny_ = _node_xy(node)
-                d2 = (nx_ - wx) ** 2 + (ny_ - wy) ** 2
-                if d2 < cand_d2:
-                    cand_d2 = d2
-                    cand = node
-            if cand is not None:
-                return cand
+        return _snap_on_copper(pad, graph, pad_layers)
     return None
 
 
@@ -606,31 +402,45 @@ def _pad_copper_layers(pad: _Pad, copper_layers: list[str]) -> list[str]:
     return [ly for ly in copper_layers if ly in pad.layers]
 
 
+def _pad_barrel_ohm(pad: _Pad, length_mm: float, rho: float) -> float:
+    """The plating of a pad's hole over ``length_mm``: ``ρ·L / A`` with ``A`` the
+    plating's cross-section, a slot's counting its straight sides too. ~0 Ω when
+    the board gives no drill."""
+    short, long = sorted(pad.drill_mm)
+    area = _via_barrel_area_m2(short)
+    if area <= 0 or length_mm <= 0:
+        return _PLANE_STITCH_OHM
+    area += 2.0 * (long - short) * 1e-3 * DEFAULT_VIA_PLATING_UM * 1e-6
+    return max(rho * length_mm * 1e-3 / area, _PLANE_STITCH_OHM)
+
+
 def _add_pad_barrels(
     graph: nx.Graph, pads: Iterable[_Pad], net_id: int,
-    copper_layers: list[str], zones: list[_Zone] | None = None,
+    copper_layers: list[str], *,
+    board_thickness_mm: float = _DEFAULT_BOARD_THICKNESS_MM, temp_c: float = 20.0,
 ) -> int:
     """Join each plated through-hole pad's per-layer copper with barrel edges.
 
-    A THT pad's plated barrel (and, once populated, the soldered lead in it)
-    ties every layer it spans together, but tracks only add nodes per layer —
-    so without these edges a pad whose copper on the first layer the snap
-    tries is a dead-end stub never saw its real path on another layer (#245).
+    A THT pad's plated barrel ties every layer it spans together, but tracks
+    only add nodes per layer — so without these edges a pad whose copper on the
+    first layer the snap tries is a dead-end stub never saw its real path on
+    another layer (#245).
 
     For each pad on ``net_id`` spanning two or more copper layers, every layer
-    is snapped on its own (exact node, then snap tolerance, then the pour
-    fallback — :func:`_snap_pad_to_graph` restricted to that layer) and the
-    anchors are chained in stack order. Only existing nodes are joined, so a
-    layer with no copper at the pad adds nothing, and SMD pads (one layer) are
-    untouched. Call after :func:`_add_zones_to_graph` so pours are anchors too.
+    is snapped on its own (:func:`_snap_pad_to_graph` restricted to that layer)
+    and the anchors are chained in stack order. Only existing nodes are joined,
+    so a layer with no copper at the pad adds nothing, and SMD pads (one layer)
+    are untouched.
 
-    The edge is ~0 Ω (``_PLANE_STITCH_OHM``), not a via barrel: the pad's
-    drill isn't parsed, and a populated pin's lead + solder fill carries the
-    current through the hole at a small fraction of the plating's resistance
-    (itself ~0.3 mΩ for a 1 mm drill), well below the track mΩ that set the
-    drop. Edges are ``kind="pad_barrel"``; an existing edge (a via in the pad)
-    is kept. Returns the number of barrel edges added."""
+    Each edge is the plating between its two layers (#271), the copper layers
+    taken as evenly spaced through the board like a via's: ~0.35 mΩ through a
+    1 mm hole in a 1.6 mm board. A soldered lead carries part of the current and
+    is not modelled, so this is the high side for a populated pad. Edges are
+    ``kind="pad_barrel"``; an existing edge (a via in the pad) is kept. Returns
+    the number of barrel edges added."""
     added = 0
+    rho = copper_rho_at(temp_c)
+    gap_mm = board_thickness_mm / max(1, len(copper_layers) - 1)
     for pad in pads:
         if pad.net_id != net_id or pad.kind in ("np_thru_hole", "connect"):
             continue
@@ -640,14 +450,14 @@ def _add_pad_barrels(
         anchors: list[tuple[int, int, str]] = []
         for ly in layers:
             one = dataclasses.replace(pad, layers=[ly])
-            node = _snap_pad_to_graph(one, graph, copper_layers,
-                                      zones=zones, net_id=net_id)
-            if node is not None and node not in anchors:
+            node = _snap_pad_to_graph(one, graph, copper_layers)
+            if node is not None:
                 anchors.append(node)
         for a, b in itertools.pairwise(anchors):
             if graph.has_edge(a, b):
                 continue
-            graph.add_edge(a, b, resistance=_PLANE_STITCH_OHM, kind="pad_barrel",
-                           at=pad.world_at, ref=pad.ref, pad=pad.number)
+            span = abs(copper_layers.index(b[2]) - copper_layers.index(a[2])) * gap_mm
+            graph.add_edge(a, b, resistance=_pad_barrel_ohm(pad, span, rho),
+                           kind="pad_barrel", at=pad.world_at, ref=pad.ref, pad=pad.number)
             added += 1
     return added

@@ -1137,11 +1137,12 @@ def test_dialogue_matches_question_text_and_prefers_the_longest_term(
         "layers": {"answer": "2", "match": ["copper layers"]}}))
     d = dialogue_server.load_dialogue(path)
 
-    # Mentions both subjects; the longer, more specific term decides.
+    # Mentions both subjects: both are answered, the more specific term first.
     res = dialogue_server.resolve_answer(
         d, "What size, and how many copper layers?", None)
     assert res["matched_topic"] == "layers"
-    assert sorted(res["candidates"]) == ["layers", "size"]
+    assert res["matched_topics"] == ["layers", "size"]
+    assert res["answer"] == "2\n45x20"
 
 
 def test_dialogue_singular_plural(tmp_path: Path):
