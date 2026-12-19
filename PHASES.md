@@ -768,9 +768,11 @@ default suite (pinned fixtures + deselected markers, mirroring `freerouting` /
   edited plan in a few hundred ms; `placement_plan=` on `build_pcb` / `build_project`
   emits it (byte-identical to the direct build on the four guard specs). `autoroute`
   runs a geometric placement preflight first (`placement_preflight="warn"` reports,
-  `"refuse"` stops). Measured: `design/placement_plan_370.md`. Deferred: a plan at
-  `build_project` level (recipe anchors), a default refusal on pad shorts, calibrated
-  bounds for the undeclared-decoupler and companion rules.
+  `"refuse"` stops). Measured: `design/placement_plan_370.md`. `plan_project_placement` /
+  `plan_placement(build_project_options=…)` (#381) plans a `build_project` build, recipe
+  anchors included. Deferred: a default refusal on pad shorts (#380), calibrated bounds
+  for the undeclared-decoupler and companion rules (#379), the reference-silk pass on a
+  planned build.
 - **Requirements traceability (SR-2591) · SHIPPED.** Decision recorded on the
   issue: ONE canonical JSON trace (requirement → check → evidence, stable ids)
   is the source of truth; everything else is an export. `kicad_mcp/traceability/`

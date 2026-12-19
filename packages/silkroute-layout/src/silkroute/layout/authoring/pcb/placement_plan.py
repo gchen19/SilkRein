@@ -70,8 +70,9 @@ def _sidecar(out_path):
         return None
 
 
-def _sources(bp, sidecar) -> dict[str, str]:
-    """``{ref: source}`` for the plan's parts."""
+def _sources(bp, sidecar, anchor_refs=frozenset()) -> dict[str, str]:
+    """``{ref: source}`` for the plan's parts. ``anchor_refs`` are the parts a
+    caller's anchors (layout recipes, #381) placed."""
     refs = list(dict.fromkeys(p.ref for p in bp.circuit.parts))
     if not bp.place_board or bp.placement_report is None:
         return dict.fromkeys(refs, "spec")
@@ -89,7 +90,7 @@ def _sources(bp, sidecar) -> dict[str, str]:
             out[ref] = "constraints"
         elif ref in kept or ref in held_by_guard:
             out[ref] = "spec"
-        elif ref in locked:
+        elif ref in locked or ref in anchor_refs:
             out[ref] = "anchor"
         else:
             out[ref] = "placer"
@@ -111,11 +112,12 @@ def _outline(bp) -> tuple[dict, bool]:
     return out, requested
 
 
-def plan_from_board_plan(bp, out_path, *, rules: bool = True, clearance=None) -> dict:
+def plan_from_board_plan(bp, out_path, *, rules: bool = True, clearance=None,
+                         anchor_refs=frozenset()) -> dict:
     """The plan dict for a :class:`board_emit._BoardPlan` (module docstring)."""
     out_path = Path(out_path)
     sidecar = _sidecar(out_path)
-    sources = _sources(bp, sidecar)
+    sources = _sources(bp, sidecar, anchor_refs)
     parts: dict[str, dict] = {}
     for p in bp.circuit.parts:
         if p.ref in parts:

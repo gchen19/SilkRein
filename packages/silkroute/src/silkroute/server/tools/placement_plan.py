@@ -25,18 +25,22 @@ def plan_placement(
     placement: str = "cascade",
     refine: bool = False,
     write: bool = True,
+    build_project_options: dict | None = None,
 ) -> dict:
     """Plan a board's placement WITHOUT emitting the board, and check it (#370).
 
     Runs the first half of ``build_pcb`` — parse, pin binding, the board placer,
     the outline fit — and returns where every part would go, who decided it, and
     what the placement rules say. ``out_path`` is the ``.kicad_pcb`` the build
-    WOULD write: its ``.constraints.json`` sidecar and ``.kicad_pro`` are read,
-    and ``write`` puts the plan in ``<stem>.placement.json`` beside it. No
-    board is written. About 1 s on 40 parts.
+    WOULD write: its ``.constraints.json`` sidecar is read, and ``write`` puts
+    the plan in ``<stem>.placement.json`` beside it. No board is written.
 
-    ``place_board`` / ``placement`` / ``refine`` are ``build_pcb``'s.
-    ``place_board=False`` plans the spec's own poses (a hand placement).
+    ``place_board`` / ``placement`` / ``refine`` are ``build_pcb``'s;
+    ``place_board=False`` plans the spec's own poses. Planning a
+    ``build_project`` build? Pass its other keywords as
+    ``build_project_options`` (``{}`` for none): layout recipes, placer
+    overrides and the project's rules then shape the plan as they will the
+    board (#381). Without it a recipe build's plan is wrong.
 
     Returns ``{ok, errors, warnings, placed, outline, parts: {ref: {x_mm, y_mm,
     rotation_deg, layer, footprint, source}}, sources, placement, rules,
@@ -45,13 +49,11 @@ def plan_placement(
     * ``source`` — ``constraints`` (sidecar anchor), ``spec`` (``pcb_at_mm``
       held, or every part with the placer off), ``anchor`` (recipe), ``placer``.
     * ``rules[name]`` — ``{severity, count, rows}``. Errors: ``stacked``,
-      ``collisions`` (a pair KiCad DRC would report; ``kicad`` says which),
-      ``off_outline`` (a pad past a requested outline), ``constraints`` (a
-      sidecar pose / edge / region not honoured). Warnings: ``spacing``
-      (margins overlap only), ``courtyard_over_edge``, ``decoupler_far`` (> 3 mm,
-      declared or inferred), ``crystal_far`` (> 12 mm to its IC pin, through a
-      series resistor too), ``companion_far`` (a load / reset cap > 5 mm),
-      ``edge_connector`` (a declared edge part off its edge), ``keep_together``.
+      ``collisions`` (KiCad DRC would report it), ``off_outline``,
+      ``constraints`` (a sidecar pose not honoured). Warnings: ``spacing``,
+      ``courtyard_over_edge``, ``decoupler_far`` (declared, > 3 mm),
+      ``crystal_far`` (> 12 mm), ``companion_far`` (> 5 mm),
+      ``edge_connector``, ``keep_together``.
     * ``measured`` — every decoupler, crystal, companion and connector
       distance, passing ones too. ``placement`` — the placer's own verdict.
 
@@ -61,6 +63,21 @@ def plan_placement(
     ``check_placement_plan``; build it with ``placement_plan=<path>`` on
     ``build_pcb`` / ``build_project``.
     """
+    if build_project_options is not None:
+        from pathlib import Path
+
+        from silkroute.authoring.authoring.placement_plan_project import plan_project_placement
+        from silkroute.core.path_policy import guard_kwargs
+        out = Path(out_path)
+        # the keywords are build_project's: confine the paths among them as its
+        # own call would (the policy sees this argument as one opaque dict)
+        build_project_options = dict(build_project_options)
+        guard_kwargs(build_project_options, "build_project")
+        return plan_project_placement(
+            spec, out.parent, write=write, **{
+                "project_name": out.stem, "place_board": place_board,
+                "placer": _placer_config(placement, refine=refine),
+                **build_project_options})
     from silkroute.layout.authoring.pcb.placement_plan import plan_placement as _plan
     # as ``place_board`` (the tool) does: a named strategy carries ``refine`` in
     # its config; the default cascade (``None``) takes the ``refine`` shorthand
