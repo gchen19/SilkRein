@@ -177,9 +177,11 @@ LANES: dict[str, Lane] = {
         shards=(Shard("hosted-slow", tuple(HOSTED_SLOW), parts=len(HOSTED_SLOW),
                       workers="1"),),
     ),
-    # Freerouting + bbox routing tests (17-42 min on the old box).
+    # Freerouting + bbox routing tests (17-42 min on the old box), plus the
+    # ``krt`` ones: this is the one lane that installs KRT, so in the default
+    # lane, which also collects them, they only skip (#356).
     "routing": Lane(
-        markers="(freerouting or bbox) and not openems",
+        markers="(freerouting or bbox or krt) and not openems",
         needs=("freerouting",),
         shards=(Shard("routing", REMAINDER),),
     ),

@@ -11,11 +11,12 @@ All entry points return plain dicts so they're JSON-serializable for MCP.
 Mutation pattern: every mutating call writes the in-memory board to a temp
 ``.kicad_pcb`` (via ``board.get_as_string()``) before and after the commit,
 runs ``kicad-cli pcb drc`` on each, and returns a structured delta. This
-avoids modifying the user's on-disk project files.
+avoids modifying the user's on-disk project files. The DRC refills the board's
+pours in memory first, so both sides are graded against the fill KiCad would
+draw now, not the one stored before the mutation (#248).
 """
 from __future__ import annotations
 
-import json
 import shutil
 import tempfile
 import threading
@@ -25,7 +26,9 @@ from typing import Any, Optional
 
 from .cli import KiCadCli
 from .drc import DRC_COULD_NOT_RUN
-from .unrun_check import CHECK_ERROR_KEY, check_error, mark
+from .drc_delta import match_violations
+from .unrun_check import CHECK_ERROR_KEY, check_error, mark, unrun
+from .via_net_check import attach, check_via_nets
 
 
 @dataclass
@@ -38,6 +41,8 @@ class _BatchState:
     label: str
     drc_before: Optional[dict] = None
     operations: list[dict] = field(default_factory=list)
+    #: Vias staged by ``add_via``, ``{id: {at_mm, net}}``: what ``end_batch`` checks (#264).
+    vias: dict[str, dict] = field(default_factory=dict)
 
 
 _active_batch: Optional[_BatchState] = None
@@ -299,10 +304,16 @@ def _project_path(board) -> Optional[Path]:
 def _snapshot_and_drc(board, cli: KiCadCli, workdir: Path, label: str) -> dict:
     """Serialize the in-memory board to a temp .kicad_pcb and run DRC on it.
 
-    Returns the parsed DRC report (or ``{"error": ...}``).
+    Returns the parsed DRC report (or ``{"error": ...}``). A board with a filled
+    zone is refilled in memory for the check (#248): the stored fill predates the
+    mutation, so a track laid through a pour would be a clearance error that the
+    next refill carves away. ``zones_refilled`` on the report says whether it was;
+    a board with no filled zone skips the cost.
     """
     pcb_path = workdir / f"{label}.kicad_pcb"
-    pcb_path.write_text(board.get_as_string())
+    text = board.get_as_string()
+    pcb_path.write_text(text)
+    refill = "(filled_polygon" in text
 
     # SR-1202: the open project's rules travel with the temp snapshot, through
     # the shared helper. A board with no project on disk is refused (SR-2410):
@@ -310,19 +321,22 @@ def _snapshot_and_drc(board, cli: KiCadCli, workdir: Path, label: str) -> dict:
     proj_src = _project_path(board)
     report_path = workdir / f"{label}.drc.json"
     res = cli.drc(pcb_path, report_path=report_path, schematic_parity=False,
-                  rules_from=proj_src if proj_src is not None else pcb_path)
+                  rules_from=proj_src if proj_src is not None else pcb_path,
+                  refill_zones=refill)
     if res.report is None:
         return {"error": res.stderr or res.stdout, "returncode": res.returncode}
+    res.report["zones_refilled"] = refill
     return res.report
 
 
-def _violation_key(v: dict) -> str:
-    """Stable identity for a DRC violation, for set-diffing before/after."""
-    return json.dumps(v, sort_keys=True)
-
-
 def _drc_delta(before: dict, after: dict) -> dict:
-    """Compute added/removed/unchanged violation sets + headline counts."""
+    """Compute added/removed/moved/unchanged violation lists + headline counts.
+
+    Violations are matched by their items' uuids (:mod:`.drc_delta`), so one that
+    only changed place or measured value is under ``moved`` with both readings, and
+    ``added`` holds only violations that did not exist before. ``refilled`` is true
+    when every report was graded after a zone refill.
+    """
     def bucket(report: dict, kind: str) -> list[dict]:
         return report.get(kind, []) if isinstance(report, dict) else []
 
@@ -330,34 +344,36 @@ def _drc_delta(before: dict, after: dict) -> dict:
     for kind in ("violations", "unconnected_items"):
         before_items = bucket(before, kind)
         after_items = bucket(after, kind)
-        before_keys = {_violation_key(v): v for v in before_items}
-        after_keys = {_violation_key(v): v for v in after_items}
-
-        added = [after_keys[k] for k in after_keys.keys() - before_keys.keys()]
-        removed = [before_keys[k] for k in before_keys.keys() - after_keys.keys()]
-        unchanged = len(before_keys.keys() & after_keys.keys())
+        m = match_violations(before_items, after_items,
+                             opens=kind == "unconnected_items")
 
         delta["by_kind"][kind] = {
             "before_count": len(before_items),
             "after_count": len(after_items),
-            "added_count": len(added),
-            "removed_count": len(removed),
-            "unchanged_count": unchanged,
-            "added": added,
-            "removed": removed,
+            "added_count": len(m.added),
+            "removed_count": len(m.removed),
+            "moved_count": len(m.moved),
+            "unchanged_count": m.unchanged,
+            "added": m.added,
+            "removed": m.removed,
+            "moved": m.moved,
         }
 
     totals_before = sum(d["before_count"] for d in delta["by_kind"].values())
     totals_after = sum(d["after_count"] for d in delta["by_kind"].values())
     totals_added = sum(d["added_count"] for d in delta["by_kind"].values())
     totals_removed = sum(d["removed_count"] for d in delta["by_kind"].values())
+    totals_moved = sum(d["moved_count"] for d in delta["by_kind"].values())
     delta["totals"] = {
         "before": totals_before,
         "after": totals_after,
         "added": totals_added,
         "removed": totals_removed,
+        "moved": totals_moved,
         "net": totals_after - totals_before,
     }
+    graded = [rep for rep in (before, after) if rep]
+    delta["refilled"] = bool(graded) and all(rep.get("zones_refilled") for rep in graded)
     return delta
 
 
@@ -369,6 +385,19 @@ def _snapshot_failures() -> tuple[type[BaseException], ...]:
     except ImportError:
         return DRC_COULD_NOT_RUN
     return (*DRC_COULD_NOT_RUN, errors.ApiError, errors.ConnectionError)
+
+
+def _check_live_vias(board, cli: KiCadCli, vias: list[dict]) -> dict:
+    """:func:`.via_net_check.check_via_nets` on the live board (#264). KiCad may have
+    put a via that touches another net's fill on that net already, so ``vias``
+    carries the nets that were ASKED for."""
+    with tempfile.TemporaryDirectory(prefix="kicad_mcp_live_vias_") as td:
+        path = Path(td) / "board.kicad_pcb"
+        try:
+            path.write_text(board.get_as_string())
+        except Exception as exc:
+            return unrun(exc, expected=_snapshot_failures(), what="via net check")
+        return check_via_nets(path, expected=vias, cli=cli)
 
 
 def _delta_or_unrun(before: dict | None, after: dict | None) -> dict:
@@ -508,6 +537,7 @@ def end_batch(run_drc: bool = True) -> dict:
     Returns per-operation echoes plus the structured DRC delta the same shape
     as single mutations. If ``begin_batch`` was called with ``run_drc=False``,
     only the ``after`` snapshot is taken (delta is against an empty baseline).
+    Vias the batch added are checked as in :func:`add_via` (``via_net_check``).
     """
     global _active_batch
     with _BATCH_LOCK:
@@ -548,6 +578,11 @@ def end_batch(run_drc: bool = True) -> dict:
             result["drc_delta"] = _delta_or_unrun(batch.drc_before, drc_after)
         if defect:
             result["warnings"] = defect
+
+        if batch.vias:
+            attach(result, _check_live_vias(batch.board, batch.cli, list(batch.vias.values()))
+                   if run_drc else {"checked": False, "skipped": True,
+                                    "reason": "run_drc=False"})
 
         shutil.rmtree(batch.workdir, ignore_errors=True)
         _active_batch = None
@@ -813,13 +848,49 @@ def _via_summary(v) -> dict:
     }
 
 
-def _netclass_width(board, net) -> int:
-    """Default track width for ``net`` from its netclass (nanometers)."""
-    nc = board.get_netclass_for_nets(net)
-    entry = nc.get(net.name) if isinstance(nc, dict) else None
+# Fallback track width when the netclass lookup gives nothing (#279: it is
+# reported as ``width_source: "default"``, with a warning).
+_DEFAULT_TRACK_WIDTH_NM = 200_000
+
+
+def _netclass_entry(board, net):
+    """``net``'s kipy ``NetClass``, or ``None`` when KiCad does not give one."""
+    from kipy import errors
+    try:
+        nc = board.get_netclass_for_nets(net)
+    except (errors.ApiError, errors.ConnectionError):
+        return None
+    return nc.get(net.name) if isinstance(nc, dict) else None
+
+
+def _resolve_track_width(board, net, width_mm: float | None = None) -> tuple[int, str]:
+    """``(width_nm, source)``; source is ``explicit`` (caller), ``netclass`` or
+    ``default`` (#279)."""
+    if width_mm is not None:
+        return round(float(width_mm) * 1e6), "explicit"
     # kipy's NetClass.track_width is ``None`` when the class does not set it.
-    width = getattr(entry, "track_width", None) if entry is not None else None
-    return int(width) if width else 200_000  # 0.2 mm fallback
+    width = getattr(_netclass_entry(board, net), "track_width", None)
+    return (int(width), "netclass") if width else (_DEFAULT_TRACK_WIDTH_NM, "default")
+
+
+def _report_track_width(result: dict, created: list[dict], requested_nm: int,
+                        source: str) -> None:
+    """Say how wide the created tracks are and where that number came from (#279).
+
+    ``width_nm`` is what KiCad made, not the request: one number when every
+    segment agrees, else ``None`` (each ``created`` entry has its own).
+    """
+    widths = {t["width_nm"] for t in created}
+    result["width_nm"] = next(iter(widths)) if len(widths) == 1 else None
+    result["requested_width_nm"] = requested_nm
+    result["width_source"] = source
+    if source == "default":
+        result.setdefault("warnings", []).append(
+            f"no netclass track width for this net: used the built-in "
+            f"{requested_nm / 1e6:g} mm")
+    if widths - {requested_nm}:
+        result.setdefault("warnings", []).append(
+            f"created track widths are {sorted(widths)} nm, requested {requested_nm} nm")
 
 
 # Fallback via size when the netclass lookup gives nothing (issue #247: it is
@@ -834,12 +905,7 @@ def _netclass_via(board, net) -> tuple[int | None, int | None]:
     Either value is ``None`` when the lookup fails or the class does not set
     it — the caller decides the fallback and reports it (#247).
     """
-    from kipy import errors
-    try:
-        nc = board.get_netclass_for_nets(net)
-    except (errors.ApiError, errors.ConnectionError):
-        return None, None
-    entry = nc.get(net.name) if isinstance(nc, dict) else None
+    entry = _netclass_entry(board, net)
     if entry is None:
         return None, None
     dia = getattr(entry, "via_diameter", None)
@@ -902,8 +968,10 @@ def add_track(
     """Add a chain of tracks connecting ``points_mm`` on ``net`` / ``layer``.
 
     ``points_mm`` is a list of ``[x, y]`` pairs. For N points, N-1 straight
-    segments are created. ``width_mm`` defaults to the net's netclass width.
-    Returns the list of created track summaries.
+    segments are created. ``width_mm`` defaults to the net's netclass width, else
+    0.2 mm; ``width_source`` says which, with a warning on the fallback (#279).
+    ``width_nm`` is the width of the tracks KiCad created. Returns the list of
+    created track summaries.
     """
     board, err = _get_board_for_mutation(batched)
     if err:
@@ -923,7 +991,7 @@ def add_track(
     except ValueError as e:
         return {"ok": False, "reason": str(e)}
 
-    width_nm = int(width_mm * 1e6) if width_mm is not None else _netclass_width(board, n)
+    width_nm, width_source = _resolve_track_width(board, n, width_mm)
 
     tracks_to_create = []
     for a, b in zip(pts[:-1], pts[1:]):
@@ -953,7 +1021,7 @@ def add_track(
         return result
     result["net"] = net
     result["layer"] = _layer_name(layer_id)
-    result["width_nm"] = width_nm
+    _report_track_width(result, created_summaries, width_nm, width_source)
     result["created_count"] = len(created_summaries)
     result["created"] = created_summaries
     return result
@@ -992,7 +1060,8 @@ def reroute_net(net: str, strategy: str = "straight_line", run_drc: bool = True,
         can observe DRC without calling a real autorouter.
 
     This is not a real autorouter. DRC violations are expected for anything
-    more complex than a 2-pad net; straight_line ignores obstacles.
+    more complex than a 2-pad net; straight_line ignores obstacles. The width is
+    reported as in :func:`add_track` (``width_nm``, ``width_source``).
     """
     board, err = _get_board_for_mutation(batched)
     if err:
@@ -1021,7 +1090,7 @@ def reroute_net(net: str, strategy: str = "straight_line", run_drc: bool = True,
                     "reason": f"straight_line needs ≥2 pads on {net!r}, found {len(pads)}"}
         from kipy.board_types import BoardLayer
         layer_id = BoardLayer.BL_F_Cu
-        width_nm = _netclass_width(board, n)
+        width_nm, width_source = _resolve_track_width(board, n)
         pad_positions = [(p.position.x, p.position.y) for p in pads]
         for (ax, ay), (bx, by) in zip(pad_positions[:-1], pad_positions[1:]):
             t = Track()
@@ -1057,49 +1126,112 @@ def reroute_net(net: str, strategy: str = "straight_line", run_drc: bool = True,
     if strategy == "straight_line":
         result["layer"] = _layer_name(layer_id)
         result["pad_count"] = len(pads)
+        _report_track_width(result, created_summaries, width_nm, width_source)
     return result
 
 
 # --- via mutations ---
 
 
-def _seed_padstack_proto(board, net):
-    """Return a padstack protobuf to copy the STRUCTURE from — prefer a via on
-    the same net, else any via on the board; ``None`` if the board has none.
-    Its size is always overwritten (#247).
+def _copper_span(board, layer_from: str,
+                 layer_to: str) -> tuple[list[int], list[int], str | None]:
+    """``(span, all_copper, error)``: the enabled copper layers a via from
+    ``layer_from`` to ``layer_to`` passes, top to bottom, and the board's whole
+    copper stack.
+
+    ``BoardLayer`` numbers copper in stack order (F.Cu, In1 … In30, B.Cu).
     """
-    same_net = [v for v in board.get_vias() if v.net.name == net.name]
-    pool = same_net or list(board.get_vias())
-    if not pool:
-        return None
-    return pool[0].padstack.proto
+    from kipy import errors
+    from kipy.board_types import is_copper_layer
+    try:
+        from_id, to_id = _resolve_layer(layer_from), _resolve_layer(layer_to)
+        copper = sorted(int(x) for x in board.get_enabled_layers() if is_copper_layer(int(x)))
+    except (errors.ApiError, errors.ConnectionError) as exc:
+        return [], [], f"cannot read the board's layers: {type(exc).__name__}: {exc}"
+    except ValueError as exc:
+        return [], [], str(exc)
+    for layer in (from_id, to_id):
+        if layer not in copper:
+            return [], copper, f"{_layer_name(layer)} is not a copper layer of this board"
+    if from_id == to_id:
+        return [], copper, "a via needs two different copper layers"
+    lo, hi = sorted((from_id, to_id))
+    return [x for x in copper if lo <= x <= hi], copper, None
 
 
-def _new_via_padstack(v, seed_proto, from_id, to_id, dia_nm, drill_nm) -> str:
-    """Give ``v`` its padstack and the size ``add_via`` promises (#247).
+#: Via build options of ``add_via``: option -> (proto enum, set, not set, left to
+#: the board's own setting).
+_VIA_OPTIONS = {
+    "tented": ("SolderMaskMode", "SMM_MASKED", "SMM_UNMASKED", "SMM_FROM_DESIGN_RULES"),
+    "filled": ("ViaDrillFillingMode", "VDFM_FILLED", "VDFM_UNFILLED",
+               "VDFM_FROM_DESIGN_RULES"),
+    "capped": ("ViaDrillCappingMode", "VDCM_CAPPED", "VDCM_UNCAPPED",
+               "VDCM_FROM_DESIGN_RULES"),
+}
 
-    A via on the board seeds the padstack structure when there is one; the
-    diameter and drill are then OVERWRITTEN — the seed's own size used to
-    reach the board silently. With no via to copy, kipy's default ``Via()``
-    padstack (normal, F.Cu template) is completed with a circular pad and
-    drill. Returns ``"seed"`` or ``"fresh"``.
+
+def _build_via_padstack(v, span: list[int], dia_nm: int, drill_nm: int,
+                        options: dict[str, bool | None]) -> None:
+    """Write every padstack field of a new via (#247, #279).
+
+    No via already on the board is copied: its fill, cap, tenting, zone
+    connection and layer set used to reach the new via silently. What the caller
+    leaves at ``None`` is ``*_FROM_DESIGN_RULES``, KiCad's "use the board setup".
     """
     from kipy.proto.board import board_types_pb2 as bt
 
-    source = "fresh"
-    if seed_proto is not None:
-        v.padstack.proto.CopyFrom(seed_proto)
-        source = "seed"
-    v.padstack.drill.start_layer = from_id
-    v.padstack.drill.end_layer = to_id
-    v.diameter = dia_nm  # forces PST_NORMAL: one size on every copper layer
+    def mode(option: str) -> int:
+        enum, on, off, board_default = _VIA_OPTIONS[option]
+        given = options.get(option)
+        return getattr(bt, enum).Value(board_default if given is None else on if given else off)
+
+    ps = v.padstack.proto
+    ps.Clear()
+    v.diameter = dia_nm  # makes it PST_NORMAL: one size on every copper layer
     v.drill_diameter = drill_nm
-    pad = v.padstack.copper_layers[0]
-    if pad.shape == bt.PSS_UNKNOWN:
-        pad.shape = bt.PSS_CIRCLE
-    if v.padstack.drill.shape == bt.DS_UNKNOWN:
-        v.padstack.drill.shape = bt.DS_CIRCLE
-    return source
+    v.padstack.layers = span
+    ps.copper_layers[0].shape = bt.PSS_CIRCLE
+    ps.drill.start_layer, ps.drill.end_layer = span[0], span[-1]
+    ps.drill.shape = bt.DS_CIRCLE
+    ps.drill.filled = mode("filled")
+    ps.drill.capped = mode("capped")
+    ps.unconnected_layer_removal = bt.ULR_KEEP
+    ps.zone_settings.zone_connection = bt.ZCS_INHERITED
+    for side in (ps.front_outer_layers, ps.back_outer_layers):
+        side.solder_mask_mode = mode("tented")
+        side.solder_paste_mode = bt.SPM_FROM_DESIGN_RULES
+        side.plugging_mode = bt.VPM_FROM_DESIGN_RULES
+        side.covering_mode = bt.VCM_FROM_DESIGN_RULES
+
+
+def _via_build(v) -> dict:
+    """How a via is built: its type, padstack layers and the ``_VIA_OPTIONS``, each
+    ``True``, ``False`` or ``"board_default"``."""
+    from kipy.board_types import ViaType
+    from kipy.proto.board import board_types_pb2 as bt
+
+    def read(option: str, value: int) -> bool | str:
+        enum, on, off, _default = _VIA_OPTIONS[option]
+        values = getattr(bt, enum)
+        return {values.Value(on): True, values.Value(off): False}.get(value, "board_default")
+
+    ps = v.padstack.proto
+    return {
+        "type": ViaType.Name(v.type),
+        "padstack_layers": [_layer_name(int(x)) for x in ps.layers],
+        "filled": read("filled", ps.drill.filled),
+        "capped": read("capped", ps.drill.capped),
+        "tented_front": read("tented", ps.front_outer_layers.solder_mask_mode),
+        "tented_back": read("tented", ps.back_outer_layers.solder_mask_mode),
+    }
+
+
+def _option_mismatches(got: dict, options: dict[str, bool | None]) -> list[str]:
+    """Warnings for build options the caller set and the created via does not have."""
+    keys = {"filled": ["filled"], "capped": ["capped"], "tented": ["tented_front", "tented_back"]}
+    return [f"created via has {key}={got.get(key)!r}, requested {given}"
+            for option, given in options.items() if given is not None
+            for key in keys[option] if got.get(key) is not given]
 
 
 def _read_back_via(board, summary: dict, batched: bool) -> tuple[dict, str]:
@@ -1115,7 +1247,7 @@ def _read_back_via(board, summary: dict, batched: bool) -> tuple[dict, str]:
         except (errors.ApiError, errors.ConnectionError):
             on_board = None
         if on_board is not None:
-            return _via_summary(on_board), "board"
+            return {**_via_summary(on_board), **_via_build(on_board)}, "board"
     return summary, "create_items"
 
 
@@ -1129,6 +1261,9 @@ def add_via(
     batched: bool = False,
     diameter_mm: float | None = None,
     drill_mm: float | None = None,
+    tented: bool | None = None,
+    filled: bool | None = None,
+    capped: bool | None = None,
 ) -> dict:
     """Create a through-or-blind via at (x_mm, y_mm) on ``net``.
 
@@ -1136,12 +1271,23 @@ def add_via(
     net's netclass via size, else 0.45 / 0.30 mm; ``size_source`` (and the
     per-number ``size_sources``) say which (#247). ``layer_from`` /
     ``layer_to`` define the copper layer span (e.g. ``"F.Cu"`` → ``"B.Cu"``
-    is a through via on a 2-layer board).
+    is a through via, whatever lies between); both must be copper layers this
+    board has.
+
+    ``tented`` / ``filled`` / ``capped`` left at ``None`` follow the board setup.
+    The padstack is built from these arguments alone: nothing is copied from a
+    via already on the board (#279).
 
     The reported ``diameter_nm`` / ``drill_nm`` are read back from the
     created via, not echoed from the request; ``requested_*`` carry what was
-    asked for and ``size_matches_request`` compares the two. An existing via
-    seeds the padstack structure when there is one (``padstack_source``).
+    asked for and ``size_matches_request`` compares the two. ``created[0]``
+    also carries the via's type, padstack layers and build flags as KiCad holds
+    them; a flag that differs from the request is a warning.
+
+    With ``run_drc`` the board is read back for the via's net (#264): ``ok`` is
+    ``False`` with ``error: "via_net_changed"`` when KiCad holds it on another net
+    or it meets another net's copper, which DRC does not report. The via is still
+    on the board. A batched via is checked by ``end_batch``.
     """
     board, err = _get_board_for_mutation(batched)
     if err:
@@ -1152,11 +1298,9 @@ def add_via(
     n = _lookup_net(board, net)
     if n is None:
         return {"ok": False, "reason": f"net {net!r} not found"}
-    try:
-        from_id = _resolve_layer(layer_from)
-        to_id = _resolve_layer(layer_to)
-    except ValueError as e:
-        return {"ok": False, "reason": str(e)}
+    span, copper, span_err = _copper_span(board, layer_from, layer_to)
+    if span_err:
+        return {"ok": False, "reason": span_err}
 
     via_dia, via_drill, sources, size_err = _resolve_via_size(
         board, n, diameter_mm, drill_mm)
@@ -1166,20 +1310,22 @@ def add_via(
     v = Via()
     v.position = Vector2.from_xy_mm(x_mm, y_mm)
     v.net = n
-    padstack_source = _new_via_padstack(
-        v, _seed_padstack_proto(board, n), from_id, to_id, via_dia, via_drill)
-    v.type = ViaType.VT_THROUGH if (from_id, to_id) == (_resolve_layer("F.Cu"),
-                                                         _resolve_layer("B.Cu")) \
-        else ViaType.VT_BLIND_BURIED
+    v.type = ViaType.VT_THROUGH if span == copper else ViaType.VT_BLIND_BURIED
+    options = {"tented": tented, "filled": filled, "capped": capped}
+    _build_via_padstack(v, span, via_dia, via_drill, options)
 
     created_summaries: list[dict] = []
 
     def apply(commit):
         for c in board.create_items(v):
-            created_summaries.append(_via_summary(c))
+            created_summaries.append({**_via_summary(c), **_via_build(c)})
+        if batched and _active_batch is not None:
+            _active_batch.vias.update((s["id"], asked) for s in created_summaries)
 
+    asked = {"at_mm": [x_mm, y_mm], "net": net}
+    cli = KiCadCli()
     result = _run_with_drc(
-        board, KiCadCli(),
+        board, cli,
         f"add_via {net} @ ({x_mm:.2f},{y_mm:.2f})", apply, run_drc,
         batched=batched,
     )
@@ -1191,8 +1337,8 @@ def add_via(
             board, created_summaries[0], batched)
     got = created_summaries[0] if created_summaries else {}
     result["net"] = net
-    result["layer_from"] = _layer_name(from_id)
-    result["layer_to"] = _layer_name(to_id)
+    result["layer_from"] = _layer_name(span[0])
+    result["layer_to"] = _layer_name(span[-1])
     result["diameter_nm"] = got.get("diameter_nm")
     result["drill_nm"] = got.get("drill_diameter_nm")
     result["size_read_from"] = read_from
@@ -1200,15 +1346,20 @@ def add_via(
     result["requested_drill_nm"] = via_drill
     result["size_source"] = _overall_size_source(sources)
     result["size_sources"] = sources
-    result["padstack_source"] = padstack_source
+    result["padstack_source"] = "fresh"  # never a copy of another via (#279)
     result["size_matches_request"] = (
         result["diameter_nm"] == via_dia and result["drill_nm"] == via_drill)
     if not result["size_matches_request"]:
         result.setdefault("warnings", []).append(
             f"created via is {result['diameter_nm']}/{result['drill_nm']} nm, "
             f"requested {via_dia}/{via_drill} nm")
+    if got and (off := _option_mismatches(got, options)):
+        result.setdefault("warnings", []).extend(off)
     result["created_count"] = len(created_summaries)
     result["created"] = created_summaries
+    if not batched:
+        attach(result, _check_live_vias(board, cli, [asked]) if run_drc else {
+            "checked": False, "skipped": True, "reason": "run_drc=False"})
     return result
 
 
@@ -1224,6 +1375,8 @@ def delete_via(via_id: str, run_drc: bool = True, batched: bool = False) -> dict
 
     def apply(commit):
         board.remove_items(v)
+        if batched and _active_batch is not None:
+            _active_batch.vias.pop(summary["id"], None)
 
     result = _run_with_drc(board, KiCadCli(), f"delete_via {via_id[:8]}",
                            apply, run_drc, batched=batched)

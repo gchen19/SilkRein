@@ -145,15 +145,16 @@ def test_inductor_clip_frees_the_output_pad_and_keeps_the_switch_pad_covered():
     (270.0, None),
 ])
 def test_inductor_clip_follows_the_placed_rotation(rot, clip):
-    """The clip is on the side the pad is on *as placed*. The pad's half-size is
-    read along the clip axis from the unturned land (1.4 mm tall: 0.7 + 0.3)."""
+    """The clip is on the side the pad is on *as placed*, and the pad's half-size is
+    read along the clip axis as placed too (#333): turned a quarter, the 1.2 x 1.4 mm
+    pad is 1.2 mm along y, so 0.6 + 0.3 as at 0 degrees."""
     circuit = _board()
     by_ref = {p.ref: p for p in circuit.parts}
     by_ref["L1"].pcb_rotation_deg = rot
     if clip is None:
         _px, py = geom.pad_world_positions(by_ref["L1"], at=(106.0, 100.0), rot_deg=rot)["2"]
         assert abs(py - 100.0) == pytest.approx(0.95)
-        clip = (1, round(py - 1.0, 6), -1) if py > 100.0 else (1, round(py + 1.0, 6), 1)
+        clip = (1, round(py - 0.9, 6), -1) if py > 100.0 else (1, round(py + 0.9, 6), 1)
     assert _inductor_clips(circuit) == [clip]
 
 
@@ -326,19 +327,35 @@ def test_free_trapped_pads_leaves_a_pad_that_drops_to_an_inner_plane():
 
 def test_free_trapped_pads_clips_on_y_for_an_inductor_placed_on_its_side():
     """Turned a quarter, the pads are 0.95 mm above and below the centre, and the
-    clip is on y. This pins what the stage does today, which is not what it
-    should do: the pad's half-size along the clip axis is read off the UNTURNED
-    land (1.4 mm, the pad's height) where the turned pad is 1.2 mm along y. The
-    first pad (y 100.95) keeps y <= 100.95 - 0.7 - 0.3 = 99.95; the second
-    (y 99.05) would keep y >= 100.05, which leaves nothing, so that clip is
-    refused and the second pad stays covered. With the turned size the two clips
-    would leave 99.95..100.05, as they do for the unturned part. Changing it
-    changes output, so it is not this extraction's to change."""
+    clip is on y. The pad is 1.2 mm along y as placed, so both pads are freed and
+    the strip over the body is what is left, as for the unturned part. Until #333
+    the 1.4 mm height of the unturned land was used: the first pad's clip took
+    0.1 mm too much, the second would have left nothing, and that pad stayed
+    covered."""
     pads = geom.pad_world_positions(
         {p.ref: p for p in _board().parts}["L1"], at=(106.0, 100.0), rot_deg=90.0)
     assert sorted(round(y, 6) for _x, y in pads.values()) == [99.05, 100.95]
-    freed = _freed(_board(), OVER_L1, turn={"L1": 90.0})
-    assert _extent(freed) == (104.0, 98.0, 108.0, 99.95)
+    for rot in (90.0, 270.0):
+        freed = _freed(_board(), OVER_L1, turn={"L1": rot})
+        assert _extent(freed) == (104.0, 99.95, 108.0, 100.05)
+
+
+def test_pad_half_along_is_the_turned_pads_bounding_box():
+    """#333: width and height swap on a quarter turn, a half turn changes nothing,
+    an angle between reads the bounding box, and a pad's own angle in the
+    footprint adds to the part's."""
+    sizes = {"1": (1.2, 3.4)}
+
+    def half(rot, entry=None):
+        return tuple(stitching._pad_half_along(entry or {}, sizes, 1, idx, rot)
+                     for idx in (0, 1))
+
+    assert half(0.0) == half(180.0) == (0.6, 1.7)
+    assert half(90.0) == half(270.0) == (1.7, 0.6)
+    diagonal = round((0.6 + 1.7) / math.sqrt(2.0), 9)
+    assert half(45.0) == pytest.approx((diagonal, diagonal))
+    assert half(0.0, {"pad_angles": {"1": 90.0}}) == (1.7, 0.6)
+    assert stitching._pad_half_along({}, sizes, "9", 0, 90.0) == 0.0
 
 
 def test_free_trapped_pads_is_a_no_op_when_no_pad_is_inside():

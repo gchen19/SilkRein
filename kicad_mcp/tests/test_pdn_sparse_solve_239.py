@@ -71,8 +71,8 @@ def test_dense_and_sparse_agree_on_a_mesh():
 
 def test_sheet_matches_analytic_rho_over_t_l_over_w():
     """Done-when: R = ρ/t · L/W on a 20 × 10 mm sheet, meshed at 0.1 mm —
-    20 k nodes, which the dense path (2,500-node cap) could never reach. The
-    grid's end-column error shrinks with the step: (ncols−1)/nrows → L/W."""
+    20 k nodes, which the dense path (2,500-node cap) could never reach — and
+    at every coarser step, since the closed grid is exact on a rectangle (#270)."""
     t = 35e-6
     analytic = COPPER_RHO_OHM_M / t * 20 / 10
     errs = []
@@ -82,8 +82,7 @@ def test_sheet_matches_analytic_rho_over_t_l_over_w():
         r = _effective_resistances(g, "S", ["T"])["T"]
         errs.append(abs(r - analytic) / analytic)
     assert info["mesh_nodes"] >= 20_000
-    assert errs[-1] < 0.011, errs
-    assert errs[0] > errs[1] > errs[2], errs
+    assert max(errs) < 1e-4, errs
 
 
 def test_cap_no_longer_coarsens_a_board_sized_plane():
@@ -94,9 +93,8 @@ def test_cap_no_longer_coarsens_a_board_sized_plane():
     info = _add_zones_to_graph(nx.Graph(), [zone], 1, resolution_mm=1.0,
                                copper_thickness_m=35e-6)
     assert info["coarsened"] is False and info["step_mm"] == 1.0
-    # 80 × 60 nodes a layer: the grid is half-open (a node on the far edge
-    # reads as outside the polygon).
-    assert info["mesh_nodes"] == 4 * 80 * 60
+    # A closed grid: a node on each edge (#270).
+    assert info["mesh_nodes"] == 4 * 81 * 61
     assert _MAX_MESH_NODES >= 100_000
 
 
@@ -117,16 +115,18 @@ def _solar_batt():
 @pytest.mark.parametrize("coupled", [False, True])
 @pytest.mark.parametrize("board", ["plane", "solar_batt"])
 def test_analyze_pdn_dense_and_sparse_agree(tmp_path, monkeypatch, board, coupled):
-    """Done-when: dense and sparse agree to < 0.1 % on the PDN fixtures."""
+    """Done-when: dense and sparse agree to < 0.1 % on the PDN fixtures. One
+    solve at 1 mm: the finer meshes of the convergence test are more than a
+    dense matrix can hold."""
     if board == "plane":
         pcb, load = _plane_board(tmp_path)
     else:
         if not SOLAR_PCB.is_file():
             pytest.skip("solar_charger PCB missing")
         pcb, load = _solar_batt()
-    sparse = analyze_pdn(pcb, dict(load), coupled=coupled)
+    sparse = analyze_pdn(pcb, dict(load), coupled=coupled, check_convergence=False)
     monkeypatch.setattr(ps, "_solve", _dense_solve)
-    dense = analyze_pdn(pcb, dict(load), coupled=coupled)
+    dense = analyze_pdn(pcb, dict(load), coupled=coupled, check_convergence=False)
     assert sparse["ok"] and dense["ok"]
     for a, b in zip(sparse["paths"], dense["paths"], strict=True):
         assert a["reachable"] and b["reachable"]
@@ -137,9 +137,8 @@ def test_analyze_pdn_dense_and_sparse_agree(tmp_path, monkeypatch, board, couple
 @pytest.mark.skipif(not SOLAR_PCB.is_file(), reason="solar_charger PCB missing")
 def test_solar_gnd_solves_uncoarsened_and_refines_a_cut_fill():
     """Done-when: solar_charger's 4-layer GND solves at the requested 1 mm or
-    finer with ``coarsened: False``. On the filled copper (#238) the 1 mm grid
-    leaves the USB source on a sliver, so the mesh refines itself to 0.5 mm and
-    every sink is reached."""
+    finer with ``coarsened: False``. The mesh refines itself when the
+    answer asks for it, and every sink is reached."""
     res = analyze_pdn(SOLAR_PCB, {
         "net": "GND", "source": {"ref": "J1", "pad": "B12"},
         "sinks": [{"ref": "U1", "pad": "35", "current_a": 1.0},

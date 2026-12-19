@@ -9,6 +9,7 @@ a 0.15 mm F.Cu stub leaving each pad toward nothing.
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,9 @@ from kicad_mcp.analysis.pdn import (
 
 # ρ·L/(w·t) of the B.Cu path, 10 mm × 0.5 mm × 35 µm ≈ 9.83 mΩ.
 B_CU_R_MOHM = COPPER_RHO_OHM_M * 0.010 / (0.5e-3 * DEFAULT_COPPER_THICKNESS_M) * 1000
+# ρ·L/A of one barrel (#271): 1.6 mm of 25 µm plating round the 1 mm hole.
+BARREL_R_MOHM = COPPER_RHO_OHM_M * 1.6e-3 / (
+    math.pi * (0.525e-3 ** 2 - 0.5e-3 ** 2)) * 1000
 
 
 def _footprint(ref: str, x: float, pad1_type: str = "thru_hole") -> str:
@@ -96,7 +100,9 @@ def test_tht_pad_with_fcu_stub_reaches_bcu_path(tmp_path, coupled, source, sink)
     assert result["ok"], result
     path = result["paths"][0]
     assert path["reachable"], path
-    assert path["resistance_mohm"] == pytest.approx(B_CU_R_MOHM, rel=1e-4)
+    # Both pads' nodes are on F.Cu, so the load goes down one barrel and up the other.
+    assert path["resistance_mohm"] == pytest.approx(
+        B_CU_R_MOHM + 2 * BARREL_R_MOHM, rel=1e-4)
     assert result["total_current_a"] == pytest.approx(3.0)
     assert {s["layer"] for s in path.get("path_segments", [])} <= {"B.Cu"}
 

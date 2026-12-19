@@ -7,7 +7,7 @@ One JSON file is the source of truth::
                                          tool version, timestamp)
 
 Its shape is the versioned JSON Schema beside this module
-(``schema/requirements_trace-1.1.schema.json``); :func:`load` and :func:`save`
+(``schema/requirements_trace-1.2.schema.json``); :func:`load` and :func:`save`
 both validate against it, plus the cross-references a schema cannot express
 (unique ids, parents that exist and do not loop, checks that name real
 requirements).
@@ -41,7 +41,7 @@ from silkroute.core import result_marker
 from silkroute.core.fab_artifact import FabArtifact, sha256_file
 
 SCHEMA_NAME = "kicad_mcp.requirements_trace"
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 SCHEMA_PATH = (Path(__file__).resolve().parent / "schema"
                / f"requirements_trace-{SCHEMA_VERSION}.schema.json")
 
@@ -593,7 +593,7 @@ def record_check(trace: dict, trace_path: Path | str, *, tool: str, result: Any,
     }
     if design_inputs:
         check["evidence"]["design_inputs"] = design_inputs
-        trace["schema_version"] = SCHEMA_VERSION      # 1.1: the field is new
+        trace["schema_version"] = SCHEMA_VERSION      # 1.1 added the field, 1.2 its covers
     trace["checks"].append(check)
     trace["updated_at"] = stamp
     return check

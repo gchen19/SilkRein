@@ -31,6 +31,7 @@ def build_pcb(
     placement: str = "cascade",
     generate_pours: bool = False,
     pour_clearance_mm: float = 0.5,
+    pour_copper_clearance_mm: float | None = None,
     pour_thermal: bool = True,
     pour_power_planes: bool = False,
     pour_thermal_gap_mm: float = 0.5,
@@ -90,12 +91,13 @@ def build_pcb(
     ``outline_fit.placement_overlap_refs``). Read these before routing.
 
     **Copper pours + stitching + switcher keep-outs (all default off).**
-    ``generate_pours=True`` emits zone outlines (a GND return plane always; a power plane
-    too on ≥4-layer boards when ``pour_power_planes=True``) at ``pour_clearance_mm``
-    clearance, with thermal spokes unless ``pour_thermal=False`` (solid connect). Zones ship
-    as outlines and need a refill (``KiCadCli.refill_zones`` / ``export gerbers
-    --check-zones``) to materialise copper. ``generate_stitching=True`` adds a grid of GND
-    stitching vias at ``stitch_pitch_mm`` pitch where a via joins two GND pours (a 2-layer
+    ``generate_pours`` emits zone outlines (a GND return plane always; a power plane
+    too on ≥4-layer boards with ``pour_power_planes``) ``pour_clearance_mm`` from the
+    board EDGE and ``pour_copper_clearance_mm`` from other copper, thermal
+    spokes unless ``pour_thermal=False``. Zones ship as outlines; refill
+    (``KiCadCli.refill_zones`` / ``export gerbers
+    --check-zones``) to make copper. ``generate_stitching`` adds a grid of GND
+    stitching vias at ``stitch_pitch_mm`` where a via joins two GND pours (a 2-layer
     VCC/GND pair gets none); ``result["stitching"]`` reports what was laid and why not.
     ``stitch_style="targeted"``: beside cap / IC ground pads, the pour perimeter, then a
     sparse fill. No style damps VCC/GND cavity modes (#244). ``switcher_keepouts`` emits keep-out rule areas
@@ -145,6 +147,7 @@ def build_pcb(
         spec, out_path, place_board=place_board, placer=placer,
         generate_pours=generate_pours,
         pour_clearance_mm=pour_clearance_mm,
+        pour_copper_clearance_mm=pour_copper_clearance_mm,
         pour_thermal=pour_thermal,
         pour_power_planes=pour_power_planes,
         pour_style=style,
@@ -505,6 +508,7 @@ def build_project(
     placement: str = "cascade",
     generate_pours: bool | None = None,
     pour_clearance_mm: float = 0.5,
+    pour_copper_clearance_mm: float | None = None,
     pour_thermal: bool | None = None,
     pour_power_planes: bool = False,
     pour_thermal_gap_mm: float = 0.5,
@@ -892,15 +896,16 @@ def build_project(
       layers with ``pour_power_planes``). Zones ship as outlines; refill
       (``KiCadCli.refill_zones`` / ``export gerbers --check-zones``) to
       make copper. The fill knobs are ``build_pcb``'s
-      (SR-495): ``pour_clearance_mm``, ``pour_thermal``,
+      (SR-495): ``pour_clearance_mm`` (board edge),
+      ``pour_copper_clearance_mm``, ``pour_thermal``,
       ``pour_thermal_gap_mm`` / ``pour_thermal_bridge_mm``,
       ``pour_min_thickness_mm``, and ``pour_fill`` (``"solid"`` | ``"hatched"``)
       with its ``pour_hatch_*`` companions.
       **Set ``pour_thermal=False`` when the ground net lands on chip passives.**
       Thermal relief needs ≥2 spokes and a 0402/0603 land cannot fit them, so
       spokes (the default above 2 layers) are a ``starved_thermal`` there;
-      solid connection also gives the lower-impedance return you want on a
-      ground plane. Thermal spokes are for hand-rework and large thermal pads.
+      solid also gives a lower-impedance return.
+      Spokes are for hand-rework and large thermal pads.
     * ``generate_stitching=True`` — a grid of GND stitching vias at
       ``stitch_pitch_mm`` (default 5 mm), clear of courtyards and drills (SR-495).
       ``stitch_style="targeted"`` (SR-1902): by cap / IC ground pads, the pour
@@ -1063,6 +1068,7 @@ def build_project(
                 placer=_placer_config(placement),
                 generate_pours=generate_pours,
                 pour_clearance_mm=pour_clearance_mm,
+                pour_copper_clearance_mm=pour_copper_clearance_mm,
                 pour_thermal=pour_thermal,
                 pour_power_planes=pour_power_planes,
                 pour_style=pour_style,

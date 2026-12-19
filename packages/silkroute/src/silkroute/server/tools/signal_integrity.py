@@ -291,6 +291,7 @@ def analyze_pdn_tool(
     zone_resolution_mm: float = 1.0,
     coupled: bool = False,
     out_png: str | bool | None = None,
+    check_convergence: bool | None = None,
 ) -> dict:
     """Phase 7b — DC voltage-drop analysis for one power net.
 
@@ -320,11 +321,11 @@ def analyze_pdn_tool(
     one of ``load`` / ``discover``.
 
     Returns per-sink resistance/V_drop/power, a worst-case summary, and an
-    ``all_within_budget`` flag. Tracks + vias are always modeled; with
-    ``include_zones`` (default) copper pours are meshed at
-    ``zone_resolution_mm`` and the rail's resistance uses true 2-D effective
-    resistance, so plane-distributed power resolves instead of reporting "no
-    connected path" (``plane_aware`` + a ``mesh`` summary). Copper per layer is
+    ``all_within_budget`` flag. With ``include_zones`` (default) the filled
+    pours are meshed at ``zone_resolution_mm``, halved until the answer settles
+    within 5 %: ``mesh.convergence`` says how far it still
+    moved (``check_convergence``: ``True`` refines past 25k nodes, ``False``
+    never). ``thermal_relief`` gives a terminal's spokes. Copper per layer is
     the board stackup's unless ``copper_thickness_m`` (``stackup_source``).
 
     With ``coupled`` (opt-in), all sinks draw their real current in one
@@ -337,7 +338,8 @@ def analyze_pdn_tool(
     """
     solve = {"copper_thickness_m": copper_thickness_m, "via_resistance_ohm": via_resistance_ohm,
              "include_zones": include_zones, "zone_resolution_mm": zone_resolution_mm}
-    result = analyze_pdn(pcb_path, load, discover=discover, coupled=coupled, **solve)
+    result = analyze_pdn(pcb_path, load, discover=discover, coupled=coupled,
+                         check_convergence=check_convergence, **solve)
     return attach_dc_png(result, pcb_path, out_png, **solve)
 
 
@@ -354,6 +356,7 @@ def analyze_all_power_rails_tool(
     zone_resolution_mm: float = 1.0,
     coupled: bool = False,
     max_rows: int = 0,
+    check_convergence: bool | None = None,
 ) -> dict:
     """Phase 7b — batch analyze_pdn across every rail in ``currents``.
 
@@ -362,7 +365,8 @@ def analyze_all_power_rails_tool(
     regulator tree. Rail voltage is inferred from the net name (e.g.
     ``+3V3`` → 3.3 V, ``VBUS`` → 5.0 V) unless overridden via
     ``rail_voltages``. ``coupled`` runs each rail's sinks through a single
-    simultaneous nodal solve (see ``analyze_pdn_tool``).
+    simultaneous nodal solve; ``check_convergence`` and each rail's ``mesh``
+    block are ``analyze_pdn_tool``'s.
 
     ``discover`` (SR-653) adds auto-discovered rails for callers who know a net
     pattern and a current but not the board's refdes/pad names — either one
@@ -394,6 +398,7 @@ def analyze_all_power_rails_tool(
         include_zones=include_zones,
         zone_resolution_mm=zone_resolution_mm,
         coupled=coupled,
+        check_convergence=check_convergence,
     )), max_rows, pcb_path)
 
 
@@ -514,7 +519,9 @@ def segment_currents_tool(
     back-computes each segment's current from the node-voltage drop across it,
     so a shared trunk carries the sum of the leaf currents. Returns
     ``{ok, net, total_current_a, segments: [{at_mm, layer, width_mm, length_mm,
-    current_a}], warnings}``. Copper per layer comes from the board stackup
+    current_a}], mesh, warnings}``. The mesh is ``analyze_pdn``'s, refined alike;
+    a track on the rail's own pour carries its width's share of the sheet
+    current. Copper per layer comes from the board stackup
     unless ``copper_thickness_m`` is given (``stackup_source`` on the result).
     """
     return segment_currents(
@@ -817,7 +824,7 @@ def generate_rf_fence(
     pitch_mm: Optional[float] = None,
     via_size_mm: float = 0.6,
     via_drill_mm: float = 0.3,
-    clearance_mm: float = 0.3,
+    clearance_mm: float | None = None,
     dielectric_eps_r: Optional[float] = None,
     verify: bool = True,
 ) -> dict:
@@ -833,9 +840,13 @@ def generate_rf_fence(
     passes by construction; an explicit ``pitch_mm`` is honoured if tighter.
     ``offset_mm`` must stay below λ_g/20 (validated).
 
-    Candidate vias that would collide with foreign copper (tracks, vias,
-    pads at ``clearance_mm``) are skipped and reported — a skip can open a
-    fence gap, which the verification honestly grades. The result carries
+    A via goes only where the board's own rules allow one (``rules``): clear
+    of foreign copper, pour fills, holes, the outline and via rule areas, and
+    in the reference pour. ``clearance_mm`` raises the copper clearance, never
+    lowers it. The rest are in ``vias_skipped`` / ``skipped_by`` — a skip can
+    open a fence gap, which the verification honestly grades. ``ok`` is false
+    (``via_net_changed``) if KiCad loads a via on another net, which DRC does
+    not report. The result carries
     ``fence_check_before`` / ``fence_check_after`` (the A3 rule re-run on
     input and output — ``after.status == "pass"`` is the gate) plus the
     standard ``drc_delta``. The input board is never modified; output lands
@@ -929,7 +940,7 @@ def analyze_ac_pdn_tool(
     rail: str,
     v_ripple_v: float,
     i_transient_a: float,
-    return_net: str = "GND",
+    return_net: str | None = None,
     cap_models: Optional[dict] = None,
     vrm: Optional[dict] = None,
     include_plane_cap: bool = True,
@@ -939,37 +950,39 @@ def analyze_ac_pdn_tool(
     load_ref: str | None = None,
     load_at_mm: list[float] | None = None,
     out_png: str | bool | None = None,
+    return_nets: list[str] | None = None,
+    cap_geometry: dict | None = None,
+    z_target_points: list[list[float]] | None = None,
 ) -> dict:
-    """Phase 7b — AC PDN impedance profile (target-impedance method).
+    """Phase 7b — AC PDN impedance profile (target-impedance method, lumped RLC).
 
-    Verifies a power rail's decoupling in the frequency domain: discovers the
-    rail's bypass caps from the PCB (a ``C*`` part bridging ``rail`` ↔
-    ``return_net``), models each as a series R-L-C from per-package ESR/ESL
-    defaults — overridable per ref via ``cap_models={ref: {esr, esl, c}}`` —
-    adds the plane capacitance (stackup × pour area) and a VRM branch
-    (``vrm={r, l}``, default a few mΩ/nH), and sweeps ``|Z(f)|`` against
-    ``Z_target = v_ripple_v / i_transient_a``. No field solver — lumped RLC.
+    Finds the rail's bypass caps on the PCB (a ``C*`` part bridging ``rail`` ↔ a
+    return net), models each as a series R-L-C (per-package ESR/ESL, or
+    ``cap_models={ref: {esr, esl, c}}``), adds the plane capacitance and a
+    regulator branch (``vrm={r, l}``), and sweeps ``|Z(f)|`` against ``Z_target =
+    v_ripple_v / i_transient_a``. Returns the curve, ``peak``,
+    ``anti_resonances``, the caps, and ``within_target`` / ``margin`` at the
+    ``worst`` point.
 
-    Returns the ``Z(f)`` curve, the global peak, anti-resonance peaks, the
-    discovered caps (with self-resonant frequencies), and the within-target
-    verdict + margin. A rail that breaches the target tells you to add / move
-    decoupling; more caps in parallel measurably lower the peak.
+    With no ``return_net`` / ``return_nets``, every ground-named net counts as
+    one node: read ``return_nets`` on the result. ``plane_pairs`` lists the
+    facing rail / return pours. ``vrm_model: "default"`` means a generic 2 mΩ +
+    2 nH stood in for the regulator.
 
-    The lumped plane model holds only below the plane pair's first cavity mode
-    (#240): ``plane_cavity_f10_hz`` / ``plane_cavity_f01_hz`` come from the rail
-    pour's extent and the stack's εr, and sweep points above f10 are flagged
-    ``out_of_model`` (per point, aligned with ``freq_hz``) and left out of
-    ``peak`` / ``within_target`` / ``margin`` / ``anti_resonances`` — field-solve
-    that band with openEMS.
+    ``cap_geometry={ref: {pin_to_cap_mm, cap_to_via_mm, [plane_depth_mm,
+    trace_width_mm, via_radius_mm, n_return_vias]}}`` adds each mounting loop to
+    the ESL (the board is not read for it). ``z_target_points=[[freq_hz, ohm],
+    ...]`` (rising; log-log between, level outside) replaces the flat target.
 
-    ``load_ref`` (the IC the rail feeds) or ``load_at_mm`` ``[x, y]`` adds each
-    cap's plane spreading inductance to the load (#242): a cap far from the
-    load gets a larger branch inductance, reported per cap as ``load_sep_mm`` /
-    ``spreading_l_h``.
+    Points above the planes' first cavity mode (``plane_cavity_f10_hz``) are
+    flagged ``out_of_model`` and left out of the verdict: field-solve that band
+    with openEMS.
 
-    ``out_png`` (#241): ``True`` (→ ``renders/pcb/<date>/pdn-<board>/``) or a
-    path draws log-log |Z(f)| (Z_target, each cap faint, peaks, the band above
-    f10 shaded); its path is ``png`` on the result (``png_error`` if it failed).
+    ``load_ref`` (the IC) or ``load_at_mm`` ``[x, y]`` adds each cap's plane
+    spreading inductance to the load (``load_sep_mm``, ``spreading_l_h``).
+
+    ``out_png``: ``True`` (→ ``renders/pcb/<date>/pdn-<board>/``) or a path draws
+    log-log |Z(f)|; see ``png`` / ``png_error``.
     """
     return attach_ac_png(analyze_ac_pdn(
         pcb_path, rail,
@@ -977,6 +990,9 @@ def analyze_ac_pdn_tool(
         i_transient_a=i_transient_a,
         return_net=return_net,
         cap_models=cap_models,
+        cap_geometry=cap_geometry,
+        return_nets=return_nets,
+        z_target_points=z_target_points,
         vrm=vrm,
         include_plane_cap=include_plane_cap,
         f_start_hz=f_start_hz,
