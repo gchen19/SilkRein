@@ -96,6 +96,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "rules_from",                 # board / .kicad_pro / dir to copy rules from
         "trace_path",                                             # SR-2591
         "reqif_path",                 # trace_requirements: ReqIF read (SR-2644)
+        "plan_path", "placement_plan",   # a .placement.json plan read back (#370)
     )},
     # outputs — every one is a write surface
     **{n: _r(PATH) for n in (
