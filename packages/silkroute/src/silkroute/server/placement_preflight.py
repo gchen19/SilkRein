@@ -24,6 +24,8 @@ holes, which no placement changes.
 """
 from __future__ import annotations
 
+from silkroute.core.unrun_check import TOOL_FAILURES, unrun
+
 MODES = ("warn", "refuse", "off")
 _ROWS = 5
 _SECTIONS = ("courtyard_overlaps", "pad_conflicts", "outside_outline",
@@ -44,8 +46,8 @@ def placement_preflight(pcb_path, mode: str = "warn") -> dict | None:
     try:
         chk = check_placement(pcb_path, run_drc=False)
     except Exception as exc:     # the preflight never costs a route
-        return {"mode": mode, "checked": False, "refused": False,
-                "reason": f"{type(exc).__name__}: {exc}"}
+        return unrun(exc, expected=(*TOOL_FAILURES, ValueError),
+                     what="placement preflight", mode=mode, refused=False)
     if not chk.get("ok"):
         return {"mode": mode, "checked": False, "refused": False,
                 "reason": chk.get("reason")}
