@@ -2,8 +2,8 @@
 
 Report-only, a sibling of :mod:`.motif_audit`: it reads the Layer-2 engagement report
 (``layer2["engaged"]``) the same way — an engagement holds the refs in ``owns_refs`` —
-and changes nothing that is placed, wired or emitted. Stage 2 (a declared motif tried
-first on its parts) is a separate change.
+and changes nothing that is placed, wired or emitted. Stage 2 (#406, the declaration
+steering the build) is :mod:`.declared_motif_steer`.
 
 One entry per cluster that declares a ``motif``, with ``status``:
 
@@ -19,6 +19,12 @@ One entry per cluster that declares a ``motif``, with ``status``:
     ``template:anchor``). Reported even when the declared motif also engaged;
 ``not_engaged``
     the declared motif engaged on none of the listed parts, and nothing else holds them;
+``applied``
+    #406: ``matched``, for a motif the declaration steers
+    (``layer2_templates/declared.py``'s ``STEERABLE``; ``steered: true`` on the row).
+    A steerable declaration that would end ``not_engaged`` or ``foreign`` refuses the
+    build instead (``declared_motif_steer``), so on a successful build only ``applied``
+    or ``partial`` occur for one;
 ``unknown_motif``
     the name is not a registered motif (``build_project`` refuses that before it draws;
     this is the backstop for a direct ``run_on_spec`` call).
@@ -35,6 +41,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from .layer2_templates.declared import STEERABLE
 from .motif_audit import _NEUTRAL_MOTIFS
 
 #: Motifs the glue stages report in ``layer2["engaged"]`` that are not Layer-2
@@ -93,6 +100,7 @@ def _check_one(cluster, engaged: list[dict], registered: frozenset) -> dict:
     else:
         status = "matched"
     where = f" on {anchor}" if anchor else ""
+    steered = motif in STEERABLE
     detail = {
         "matched": f"{motif}{where} owns {sorted(owned)}" + (
             "; supporting: " + "; ".join(f"{r} held by {', '.join(h)}"
@@ -104,7 +112,9 @@ def _check_one(cluster, engaged: list[dict], registered: frozenset) -> dict:
                     + "; ".join(f"{r} is held by {', '.join(h)}"
                                 for r, h in foreign.items())),
     }[status]
-    return {**row, "status": status, "owned": sorted(owned), "missing": missing,
+    if steered and status == "matched":
+        status = "applied"            # #406: the declaration steered Layer-2 to this
+    return {**row, "status": status, "steered": steered, "owned": sorted(owned), "missing": missing,
             "foreign": foreign, "support": support,
             "engagements": [_holder(e) for e in mine],
             "detail": f"cluster {cluster.name!r}: {detail}"}
@@ -124,7 +134,7 @@ def check_declared_motifs(clusters: Iterable, engaged: Iterable[dict]) -> list[d
 def declared_motif_warnings(rows: Iterable[dict]) -> list[str]:
     """One warning line per declaration that did not come out ``matched``."""
     return [f"declared motif {r['status']}: {r['detail']}"
-            for r in rows or () if r.get("status") != "matched"]
+            for r in rows or () if r.get("status") not in ("matched", "applied")]
 
 
 def note_declared_motifs(layer2: dict, circuit, engaged) -> None:

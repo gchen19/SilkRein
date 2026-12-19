@@ -21,8 +21,9 @@ build checks the name before anything is written
 
 Folding (``spec_model``'s ``cluster_spec`` module says why): each member's ``subsystem``
 becomes the cluster's ``name`` — the member's own value, when it differs, is recorded on
-``ClusterSpec.board_subsystems`` for the board placer — and a member with no ``sheet``
-takes the cluster's. A spec without the key returns ``()`` and touches no part.
+``ClusterSpec.board_subsystems`` for the board placer; a member with none takes the
+cluster name on the board too (``cluster_spec``'s docstring, #406) — and a member with no
+``sheet`` takes the cluster's. A spec without the key returns ``()`` and touches no part.
 """
 from __future__ import annotations
 

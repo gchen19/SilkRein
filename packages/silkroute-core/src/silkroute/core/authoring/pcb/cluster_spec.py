@@ -17,12 +17,21 @@ What ``parse_spec`` does with one (``silkroute.parts.authoring.pcb.cluster_parse
 
 A member whose own ``subsystem`` names something else keeps that value for the BOARD:
 :attr:`ClusterSpec.board_subsystems` records it, and the board tail puts it back
-(:func:`board_subsystems_restored`). The cluster wins on the page; the board placer reads
-the part's own ``subsystem`` as it did before the block existed.
+(:func:`board_subsystems_restored`). For such a member the cluster wins on the page only
+and the board placer reads the part's own ``subsystem`` as before the block existed.
+
+A member with NO ``subsystem`` of its own is different (#406, found in #367): the
+cluster name is its effective ``subsystem`` everywhere, the BOARD included, so a cluster
+over such parts DOES group them on the board (``placement_prefs.group_by: "function"``).
+That is deliberate: moving a spec's ``subsystem`` strings into a ``clusters`` block is a
+no-op for the page and the board alike (``test_spec_clusters_365``'s byte-identity
+build). A cluster that should not group the board must list parts that each name their
+own ``subsystem``.
 
 ``motif`` / ``anchor`` declare the Layer-2 motif the author expects on the parts. Stage 1
-(this module's consumer ``sch_gd/declared_motif_check.py``) only CHECKS the declaration
-against the engagement report; nothing is drawn differently because of it.
+(``sch_gd/declared_motif_check.py``) checks the declaration against the engagement report;
+Stage 2 (#406, ``sch_gd/declared_motif_steer.py``) makes it steer the build — or refuse it
+with ``motif_not_applicable``.
 """
 from __future__ import annotations
 
@@ -39,14 +48,15 @@ class ClusterSpec:
     parts: tuple[str, ...]
     #: the sheet every member lands on; ``None`` ⇒ the members' own (at most one)
     sheet: str | None = None
-    #: caption for the cluster box; recorded, not yet drawn (the box still shows ``name``)
+    #: caption for the cluster box (#406: drawn in place of ``name`` on the shipped sheet)
     title: str | None = None
     #: a registered Layer-2 motif the author expects on these parts
     motif: str | None = None
     #: the part the motif hangs on; one of ``parts``; only with ``motif``
     anchor: str | None = None
     #: ``{ref: subsystem}`` for members whose own ``subsystem`` differs from ``name``:
-    #: what the board placer keeps reading
+    #: what the board placer keeps reading. A member with no ``subsystem`` is not here —
+    #: it takes ``name`` on the board too (module docstring)
     board_subsystems: dict[str, str] = field(default_factory=dict)
 
 

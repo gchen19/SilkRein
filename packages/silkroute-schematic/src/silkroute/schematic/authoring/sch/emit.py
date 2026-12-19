@@ -191,9 +191,13 @@ def effective_part_bbox(
 def emit_subsystem_box(
     name: str, bbox: tuple[float, float, float, float], seed: str,
     *, margin: float = SUBSYSTEM_BOX_MARGIN,
-    title_height: float = SUBSYSTEM_TITLE_HEIGHT,
+    title_height: float = SUBSYSTEM_TITLE_HEIGHT, text: str | None = None,
 ) -> tuple[str, str]:
     """R1 + R2: emit (rectangle …) framing ``bbox`` + (text_box "<name>" …) header.
+
+    ``text`` (#406): the caption to draw instead of ``name`` — a declared cluster's
+    ``title``. The text_box's position, size and UUID do not depend on it, so the
+    scored title strip is the same either way.
 
     ``bbox`` is the union of every part's *effective* bbox (body + pin
     allowance) inside the subsystem, in world mm. Expanded by ``margin``
@@ -228,7 +232,7 @@ def emit_subsystem_box(
     title_x = round(rx0 + 1.27, 4)
     title_w = max(round(rx1 - rx0 - 2.54, 4), 20.0)
     text = (
-        f'\t(text_box "{escape(name)}"\n'
+        f'\t(text_box "{escape(name if text is None else text)}"\n'
         f"\t\t(at {title_x} {title_y} 0)\n"
         f"\t\t(size {title_w} {title_height})\n"
         f"\t\t(stroke (width 0) (type solid))\n"
