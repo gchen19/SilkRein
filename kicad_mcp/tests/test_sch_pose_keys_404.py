@@ -214,3 +214,22 @@ def test_schematic_to_spec_writes_the_sch_keys_on_request(tmp_path):
         assert "at_mm" not in b and "rotation_deg" not in b
         assert (b["sch_at_mm"], b["sch_rotation_deg"]) == (a["at_mm"], a["rotation_deg"])
     assert not sch_to_spec(sch, pose_keys="pcb")["ok"]
+
+
+def test_schematic_overrides_read_the_sch_keys(tmp_path):
+    """#403's reporter reads the schematic view: a ``sch_*`` key wins over the legacy
+    one and the row names the key the author wrote."""
+    from silkroute.authoring.authoring import schematic_overrides as so
+    spec = {"parts": [{"ref": "R1", "at_mm": [0, 0], "sch_at_mm": [10, 10]},
+                      {"ref": "R2", "sch_at_mm": [20, 10]},
+                      {"ref": "R3", "at_mm": [30, 10], "sch_at_mm": [99, 99],
+                       "sch_rotation_deg": 90}]}
+    lock = tmp_path / "l.json"
+    lock.write_text(json.dumps({"version": 1, "parts": {
+        "R1": {"at_mm": [110, 60], "rotation_deg": 0}, "R2": {"at_mm": [120, 60],
+                                                             "rotation_deg": 0},
+        "R3": {"at_mm": [130, 60], "rotation_deg": 0}}}))
+    rows = so.schematic_overrides(spec, {"files": {"lock": str(lock)}})
+    assert [(r["part"], r["key"]) for r in rows] == [("R3", "sch_at_mm"),
+                                                    ("R3", "sch_rotation_deg")]
+    assert rows[0]["asked"] == [99.0, 99.0]

@@ -772,7 +772,11 @@ def _multi_sheet_multi_unit_gate(opts: _BuildOptions, conflicts: dict, warnings:
            f"{format_sheet_conflicts(conflicts)}. Give all of the ref's units the same "
            "'sheet' (a unit with no 'sheet' inherits its siblings').")
     if opts.schematic:
-        raise NotImplementedError(msg)
+        from silkroute.authoring.authoring.sch_refusals import SheetPlanRefusal
+        raise SheetPlanRefusal(          # #403: still a NotImplementedError
+            "sheet_plan", msg, parts=sorted(conflicts),
+            detail={"unit_sheets": {r: list(s) for r, s in sorted(conflicts.items())}},
+            hint="give every unit of each named ref the same 'sheet'")
     warnings.append(f"{_SHEET_ONLY_PREFIX}{msg}")
 
 

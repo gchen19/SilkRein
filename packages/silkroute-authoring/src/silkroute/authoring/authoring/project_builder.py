@@ -50,6 +50,7 @@ from silkroute.authoring.authoring.project_builder_stages import (
     sheets_work_bound,
 )
 from silkroute.authoring.authoring.sch_pins_note import pins_refusal
+from silkroute.authoring.authoring.schematic_overrides import with_schematic_overrides
 from silkroute.core.board_load_check import with_board_load
 from silkroute.layout.authoring.pcb_writer import CircuitSpec
 from silkroute.parts.authoring.symbol_text import symbol_snapshot
@@ -243,12 +244,13 @@ def build_project(
                 _files_left(board, sch=multi_result["root_path"], sub_sheets=[
                     s["path"] for s in multi_result["sub_sheets"]])) from exc.__cause__
         antenna = _grade_antennas(spec, board.pcb_result["path"])
-        return _finished(board, _with_package_pins(pkg_pins, _multi_sheet_result(
+        return with_schematic_overrides(spec_dict_for_gd, _finished(     # #403
+            board, _with_package_pins(pkg_pins, _multi_sheet_result(
             opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
             strict_defaults=strict_defaults, iso_report=iso_report, multi_result=multi_result,
             board=board, lethal=lethal, recipe_report=recipes.report,
             auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
-            objective_warnings=recipes.objective_warnings, antenna=antenna)))
+            objective_warnings=recipes.objective_warnings, antenna=antenna))))
 
     sch_result, reuse = _emit_schematic_single(
         opts, circuit, spec, spec_dict_for_gd, rules.sch_path)
@@ -271,12 +273,13 @@ def build_project(
             _files_left(board, sch=sch_result["path"],
                         lock=sch_result["lock_path"])) from exc.__cause__
     antenna = _grade_antennas(spec, board.pcb_result["path"])   # SR-1715: on both paths now
-    return _finished(board, _with_package_pins(pkg_pins, _single_sheet_result(
+    return with_schematic_overrides(spec_dict_for_gd, _finished(     # #403
+        board, _with_package_pins(pkg_pins, _single_sheet_result(
         opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
         strict_defaults=strict_defaults, iso_report=iso_report, sch_result=sch_result,
         reuse=reuse, board=board, lethal=lethal, recipe_report=recipes.report,
         auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
-        objective_warnings=recipes.objective_warnings, antenna=antenna)))
+        objective_warnings=recipes.objective_warnings, antenna=antenna))))
 
 
 def _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,

@@ -1194,18 +1194,17 @@ def sheets_work_bound(multi_result: dict) -> dict:
 def refusal_with_context(exc: ValueError, block: dict | None, files: dict) -> ValueError:
     """The refusal ``exc`` with what the build left (SR-2570) and its ``work_bound`` (SR-3114).
 
-    A net merge is refused with a plain ``ValueError``. When the pin-tip declash ran out
+    A net merge is refused with a ``SchematicBuildError`` (#403). When the declash ran out
     of rounds with pin tips of two nets still on one point, that merge is the bound's
     doing — there is no valid sheet to fall back to — so it comes back as a structured
     refusal naming the stage, its count and its limit. Any other error is unchanged."""
     if not isinstance(exc, EmitBlockRefusal):
         hits = [h for h in (block or {}).get("hits", ()) if h["stage"] == "pin_tip_declash"]
         if not hits:
+            exc.files, exc.work_bound = files, block     # #403: the tool reports them
             return exc
-        refusal = EmitBlockRefusal(
-            f"{exc} (schematic work bound: the pin-tip declash used all "
-            f"{hits[0]['limit']} re-runs)",
-            gate="strict_net_merge", stage="pin_tip_declash", items=hits)
+        from silkroute.authoring.authoring.sch_refusals import declash_refusal
+        refusal = declash_refusal(exc, hits)       # #403: keeps a SchematicBuildError's code
         refusal.__cause__ = exc
         exc = refusal
     exc.files, exc.work_bound = files, block
