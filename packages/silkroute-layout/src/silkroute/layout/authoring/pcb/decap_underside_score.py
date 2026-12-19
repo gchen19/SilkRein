@@ -57,6 +57,9 @@ def rescore_with_underside(score: BoardScore, parts, positions, rotations, outli
         keepout_violations=score.keepout_violations + _touches(full.keepout_violations, under),
         footprints_in_keepout=(score.footprints_in_keepout          # SR-3528
                                + _touches(full.footprints_in_keepout, under)),
+        courtyard_contacts=(score.courtyard_contacts                # #377
+                            + [c for c in full.courtyard_contacts
+                               if any(r in under for r in c)]),
         hpwl=full.hpwl,
     )
 
