@@ -10,6 +10,16 @@ and **run the proxy-vs-oracle ρ gate before any decap-placement objective is
 written**. Thread C/RUDY nearly shipped in Phase 15 on a plausible-but-unvalidated
 proxy; B1 applies the same gate to the PDN side.
 
+> **Correction, 2026-12-18 (#285).** The ρ table and the peak heights below were
+> read off an 80-point-per-decade grid. The peak is a sharp anti-resonance, so
+> its sampled height was mostly where the grid fell. With peaks refined (and,
+> the same to three digits, on a 100 000-per-decade sweep) the 80 placements
+> read ρ = **0.93** parallel L, 0.79 sum, 0.71 HF-cap, 0.71 max √(L/C), 0.33
+> max L. So conclusion 2 is wrong: the parallel effective L does rank the
+> oracle. The B2 finding holds to within 2 %: all-near is the floor on three of
+> the four test banks, and on the 2-cap bank the radial stack is 1.6 % lower.
+> The five-fixture placement trial was not re-run.
+
 ## What was built
 
 - `ac_pdn.mounting_loop_inductance(pin_to_cap_mm, cap_to_via_mm, *,

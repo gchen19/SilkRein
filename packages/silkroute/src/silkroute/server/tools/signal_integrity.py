@@ -929,7 +929,7 @@ def analyze_ac_pdn_tool(
     rail: str,
     v_ripple_v: float,
     i_transient_a: float,
-    return_net: str = "GND",
+    return_net: str | None = None,
     cap_models: Optional[dict] = None,
     vrm: Optional[dict] = None,
     include_plane_cap: bool = True,
@@ -939,21 +939,39 @@ def analyze_ac_pdn_tool(
     load_ref: str | None = None,
     load_at_mm: list[float] | None = None,
     out_png: str | bool | None = None,
+    return_nets: list[str] | None = None,
+    cap_geometry: dict | None = None,
+    z_target_points: list[list[float]] | None = None,
 ) -> dict:
     """Phase 7b — AC PDN impedance profile (target-impedance method).
 
     Verifies a power rail's decoupling in the frequency domain: discovers the
-    rail's bypass caps from the PCB (a ``C*`` part bridging ``rail`` ↔
-    ``return_net``), models each as a series R-L-C from per-package ESR/ESL
+    rail's bypass caps from the PCB (a ``C*`` part bridging ``rail`` ↔ a return
+    net), models each as a series R-L-C from per-package ESR/ESL
     defaults — overridable per ref via ``cap_models={ref: {esr, esl, c}}`` —
-    adds the plane capacitance (stackup × pour area) and a VRM branch
-    (``vrm={r, l}``, default a few mΩ/nH), and sweeps ``|Z(f)|`` against
-    ``Z_target = v_ripple_v / i_transient_a``. No field solver — lumped RLC.
+    adds the plane capacitance and a VRM branch (``vrm={r, l}``), and sweeps
+    ``|Z(f)|`` against ``Z_target = v_ripple_v / i_transient_a``. No field
+    solver — lumped RLC.
 
-    Returns the ``Z(f)`` curve, the global peak, anti-resonance peaks, the
-    discovered caps (with self-resonant frequencies), and the within-target
-    verdict + margin. A rail that breaches the target tells you to add / move
+    Returns the ``Z(f)`` curve, the global ``peak``, anti-resonance peaks, the
+    discovered caps (with self-resonant frequencies), the ``worst`` point
+    against the target, and the within-target verdict + margin there. Peaks are
+    refined, so ``points_per_decade`` does not move them, and each is a point
+    of the returned curve. A rail that breaches the target tells you to add / move
     decoupling; more caps in parallel measurably lower the peak.
+
+    ``return_net`` / ``return_nets`` name the return side; with neither, every
+    ground-named net (GND, AGND, PGND …) counts as one node — read
+    ``return_nets`` on the result. Plane capacitance is ε·A/d per pair of
+    facing rail / return pour layers (``A`` = overlap of the fills, ``d`` = that
+    pair's gap), listed in ``plane_pairs``. ``vrm_model: "default"`` means no
+    ``vrm`` was given and a generic 2 mΩ + 2 nH stood in for the regulator.
+
+    ``cap_geometry={ref: {pin_to_cap_mm, cap_to_via_mm, [plane_depth_mm,
+    trace_width_mm, via_radius_mm, n_return_vias]}}`` adds each cap's mounting
+    loop to its ESL (the board is not read for it). ``z_target_points=[[freq_hz,
+    ohm], ...]`` (rising frequencies; log-log between, level outside) replaces
+    the flat target, e.g. one that rises above the regulator's bandwidth.
 
     The lumped plane model holds only below the plane pair's first cavity mode
     (#240): ``plane_cavity_f10_hz`` / ``plane_cavity_f01_hz`` come from the rail
@@ -977,6 +995,9 @@ def analyze_ac_pdn_tool(
         i_transient_a=i_transient_a,
         return_net=return_net,
         cap_models=cap_models,
+        cap_geometry=cap_geometry,
+        return_nets=return_nets,
+        z_target_points=z_target_points,
         vrm=vrm,
         include_plane_cap=include_plane_cap,
         f_start_hz=f_start_hz,
