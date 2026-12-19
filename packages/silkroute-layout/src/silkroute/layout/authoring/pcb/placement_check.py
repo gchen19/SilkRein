@@ -24,7 +24,10 @@ that list. This is that list and nothing else — no score, no ranking:
   area). KiCad reports it as ``items_not_allowed`` from 10.0.4; 10.0.0's DRC
   does not check keep-out flags at all;
 * ``drc`` — ``kicad-cli pcb drc`` errors of the kinds a placement owns (every
-  item a pad, a footprint or the board edge), with the measured value.
+  item a pad, a footprint or the board edge), with the measured value. One whose
+  items ALL belong to one footprint (a USB-C receptacle's pads against its own
+  mounting holes) goes to ``drc.footprint_internal`` as a warning, not an error
+  (#378): moving the part cannot change it.
 
 ``ok`` answers "could the board be read and checked", ``legal`` answers "is it
 clean". An unreadable board is ``ok: False`` with a ``reason`` — never an
@@ -83,6 +86,12 @@ _NOT_PLACEMENT_PREFIXES = ("lib_footprint", "silk", "text_", "footprint_type", "
 _ROUTED_ITEM = re.compile(r"^(Track|Via|Zone|Arc|Segment)\b", re.IGNORECASE)
 _PAD_ITEM = re.compile(r"pad (\S+) (?:\[[^\]]*\] )?of (\S+)", re.IGNORECASE)
 _FP_ITEM = re.compile(r"^Footprint (\S+)")
+# A pad with no number in KiCad's item text ("NPTH pad of J1", a mounting hole).
+_BARE_PAD_ITEM = re.compile(r"\bpad (?:\[[^\]]*\] )?of (\S+)", re.IGNORECASE)
+_INTERNAL_NOTE = (
+    "Inside one footprint: every item is that footprint's own, so no placement changes it. "
+    "Fix the footprint or waive the rule; it does not count in errors or make legal false. "
+    "One warning per footprint.")
 _MEASURE = re.compile(r"(\d+\.\d+) mm; actual (-?\d+\.\d+) mm")
 
 
@@ -355,6 +364,29 @@ def _drc_item(desc: str) -> str:
     return "edge" if "Edge.Cuts" in desc else desc[:40]
 
 
+def _drc_owner(desc: str) -> str | None:
+    """The ref a DRC item belongs to — a pad (``Pad A1 [GND] of J1``, ``NPTH pad of
+    J1``) or a footprint (``Footprint J1``) — or ``None`` when the text names no
+    footprint (the board edge, a rule area, anything not recognised)."""
+    m = _PAD_ITEM.search(desc) or _BARE_PAD_ITEM.search(desc) or _FP_ITEM.match(desc)
+    return m.group(m.lastindex) if m else None
+
+
+def _internal_ref(items: list[dict], parts) -> str | None:
+    """#378: the one footprint that owns EVERY item of a KiCad violation, else ``None``.
+
+    Needs two DISTINCT items or more — a lone item's other party is implicit (a
+    keep-out, the edge), and an item reported against itself (one uuid twice, as
+    KiCad does on a pile of stacked parts) hides the real collider — and an owner
+    on the board for each; an item with no readable owner is not internal."""
+    keys = {i.get("uuid") or (i.get("description"), str(i.get("pos"))) for i in items}
+    owners = {_drc_owner(str(i.get("description", ""))) for i in items}
+    if len(items) < 2 or len(keys) != len(items) or len(owners) != 1:
+        return None
+    ref = owners.pop()
+    return ref if ref is not None and ref in parts else None
+
+
 def _drc_unchecked(drc: dict) -> list[str]:
     """The ``unchecked`` rows of a DRC that did not run (SR-3328: a defect says so)."""
     if drc["ran"]:
@@ -391,31 +423,49 @@ def _drc(board: PlacedBoard, listed: set, in_keepout: frozenset = frozenset()) -
         return {"ran": False, "reason": "kicad-cli produced no DRC report"}
     by_kind: dict[str, int] = {}
     items: list[dict] = []
+    internal: list[dict] = []
     dup = 0
     for v in report["violations"]:
         kind = str(v.get("type", ""))
         descs = [str(i.get("description", "")) for i in v.get("items", [])]
         if kind.startswith(_NOT_PLACEMENT_PREFIXES) or any(_ROUTED_ITEM.match(d) for d in descs):
             continue
-        by_kind[kind] = by_kind.get(kind, 0) + 1
         row = {"kind": kind, "items": [_drc_item(d) for d in descs]}
+        ref = _internal_ref(v.get("items", []), board.parts)
+        if ref is not None:
+            internal.append({"kind": kind, "ref": ref, **_drc_where(v), "items": row["items"]})
+            continue
+        by_kind[kind] = by_kind.get(kind, 0) + 1
         if frozenset(row["items"]) in listed or (
                 kind == "items_not_allowed" and len(row["items"]) == 1
                 and row["items"][0] in in_keepout
                 and all(_FP_ITEM.match(d) for d in descs)):
             dup += 1
             continue
-        pos = next((i.get("pos") for i in v.get("items", [])
-                    if "Edge.Cuts" not in str(i.get("description", "")) and i.get("pos")), None)
-        if pos:
-            row["at"] = [_r(pos["x"]), _r(pos["y"])]
-        m = _MEASURE.search(str(v.get("description", "")))
-        if m:
-            row["need_mm"], row["actual_mm"] = _r(m.group(1)), _r(m.group(2))
-        items.append(row)
+        items.append({**row, **_drc_where(v)})
     items.sort(key=lambda r: (r["kind"], r["items"]))
-    return {"ran": True, "rules": rules, "errors": sum(by_kind.values()),
-            "by_kind": dict(sorted(by_kind.items())), "listed_above": dup, "items": items}
+    internal.sort(key=lambda r: (r["ref"], r["kind"], r["items"]))
+    out = {"ran": True, "rules": rules, "errors": sum(by_kind.values()),
+           "by_kind": dict(sorted(by_kind.items())), "listed_above": dup, "items": items}
+    if internal:
+        out.update(footprint_internal=internal, footprint_internal_count=len(internal),
+                   footprint_internal_refs=sorted({r["ref"] for r in internal}),
+                   footprint_internal_note=_INTERNAL_NOTE)
+    return out
+
+
+def _drc_where(v: dict) -> dict:
+    """``at`` (the first item off the board edge) and ``need_mm`` / ``actual_mm`` of a
+    KiCad DRC violation, the keys it has."""
+    row: dict = {}
+    pos = next((i.get("pos") for i in v.get("items", [])
+                if "Edge.Cuts" not in str(i.get("description", "")) and i.get("pos")), None)
+    if pos:
+        row["at"] = [_r(pos["x"]), _r(pos["y"])]
+    m = _MEASURE.search(str(v.get("description", "")))
+    if m:
+        row["need_mm"], row["actual_mm"] = _r(m.group(1)), _r(m.group(2))
+    return row
 
 
 def _mst_edges(points) -> list[tuple]:
@@ -515,6 +565,16 @@ def _bga_escape(board: PlacedBoard, spec: dict | None) -> dict | None:
     return summarize(res)
 
 
+def _drc_rows(drc: dict, out: dict) -> None:
+    """The ``drc`` section of the result, its row lists capped at ``_MAX_ROWS``."""
+    for key in ("items", "footprint_internal"):
+        rows = drc.get(key) or []
+        if len(rows) > _MAX_ROWS:
+            out.setdefault("truncated", {})[f"drc.{key}"] = len(rows)
+            drc[key] = rows[:_MAX_ROWS]
+    out["drc"] = drc
+
+
 def check_placement(pcb_path: Path | str, *, spec: dict | None = None,
                     run_drc: bool = True) -> dict:
     """Legality of a placed board, with refs and board coordinates (mm).
@@ -531,8 +591,10 @@ def check_placement(pcb_path: Path | str, *, spec: dict | None = None,
     what a fab or KiCad would reject (overlaps, shorts, clearance, pads past the
     edge, holes in courtyards, parts in a rule area that bars footprints — the
     board's or another part's own (SR-3528), DRC errors not already listed
-    above); ``warnings`` counts
-    courtyards past the edge with every pad inside, the ratsnest warning, and
+    above, but not ``drc.footprint_internal``: a DRC error whose items all belong
+    to one footprint, which no placement changes, #378); ``warnings`` counts
+    courtyards past the edge with every pad inside, the ratsnest warning, one per
+    footprint in ``drc.footprint_internal_refs``, and
     one per ``bga_escape`` warning (a ball field no dogbone via fits), and one
     per ``decouplers.far`` cap — a spec ``decouples`` cap whose pad sits more
     than ``decouplers.bound_mm`` from the pin it names (SR-2564; needs ``spec``).
@@ -568,10 +630,13 @@ def check_placement(pcb_path: Path | str, *, spec: dict | None = None,
     out["counts"] = {"courtyard_overlaps": len(overlaps), "pad_conflicts": len(conflicts),
                      "outside_outline": len(outline["rows"]), "pth_in_courtyard": len(pth),
                      "footprints_in_keepout": len(in_keepout),
-                     "drc_errors": drc.get("errors", 0)}
+                     "drc_errors": drc.get("errors", 0),
+                     "drc_footprint_internal": drc.get("footprint_internal_count", 0)}
     out["errors"] = (len(overlaps) + len(conflicts) + len(pth) + len(in_keepout)
                      + len(edge_errors) + drc_extra)
-    out["warnings"] = len(edge_warnings) + int(ratsnest["warning"])
+    # #378: one warning per footprint whose own items break a DRC rule.
+    out["warnings"] = (len(edge_warnings) + int(ratsnest["warning"])
+                       + len(drc.get("footprint_internal_refs") or ()))
     escape = _bga_escape(board, spec)
     if escape is not None:
         out["bga_escape"] = escape
@@ -589,12 +654,7 @@ def check_placement(pcb_path: Path | str, *, spec: dict | None = None,
     _outline_rows(outline, out)
     _capped(pth, out, "pth_in_courtyard")
     _capped(in_keepout, out, "footprints_in_keepout")
-    if drc.get("items"):
-        items = drc.pop("items")
-        drc["items"] = items[:_MAX_ROWS]
-        if len(items) > _MAX_ROWS:
-            out.setdefault("truncated", {})["drc.items"] = len(items)
-    out["drc"] = drc
+    _drc_rows(drc, out)
     out["ratsnest"] = ratsnest
     out["unchecked"] = unchecked
     out["legal"] = out["errors"] == 0 and not unchecked
