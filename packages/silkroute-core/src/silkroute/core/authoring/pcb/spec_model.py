@@ -14,6 +14,7 @@ from ..isolation import (
     IsolationSpec,
 )
 from ..ratings import PartRatings
+from .cluster_spec import ClusterSpec
 
 # --- spec data model ---
 
@@ -582,6 +583,10 @@ class CircuitSpec:
     # against it, Layer 3 (SR-750) derives required creepage/clearance from it.
     # ``None`` ⇒ no safety-spacing intent (byte-identical).
     isolation: IsolationSpec | None = None
+    # #365: the declared ``clusters`` block (``cluster_spec.ClusterSpec``). Empty ⇒
+    # no block (byte-identical); parse has already folded it into each member's
+    # ``subsystem`` / ``sheet``, this keeps the declaration itself.
+    clusters: tuple[ClusterSpec, ...] = ()
 
 
 # Phase 4c-text-4 Decision #3 Tier 1: per-design strictness baseline. The

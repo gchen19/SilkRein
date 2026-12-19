@@ -20,6 +20,7 @@ from silkroute.authoring.authoring.build_warnings import (
     _controlled_impedance_warnings,
     _pin_pad_agreement_warnings,
 )
+from silkroute.authoring.authoring.declared_clusters import stamp_declared_motifs
 from silkroute.authoring.authoring.emit_scans import (
     EmitBlockRefusal,
     _scan_lethal_other,
@@ -61,6 +62,7 @@ from silkroute.core.authoring.netlist_partition import (
     partition_warnings,
     with_net_names,
 )
+from silkroute.core.authoring.pcb.cluster_spec import board_subsystems_restored
 from silkroute.core.authoring.via_hole_rule import via_hole_clearance_mm
 from silkroute.layout.authoring import pcb_writer
 from silkroute.layout.authoring.net_settings import (
@@ -858,7 +860,9 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     their DRC filters respect the keep-outs), route feedback, every strategic recipe stamp
     in its measured order, the gate escape, the silk ladder LAST, and the HDI report.
     ``sub_sheets`` is the multi-sheet path's ``[(instance_uuid, name)]``, ``None`` otherwise
-    (``build_pro`` treats ``None`` as omitted)."""
+    (``build_pro`` treats ``None`` as omitted). #365: a cluster member is grouped on the
+    board by its own ``subsystem``, not its cluster's (``board_subsystems_restored``)."""
+    circuit = board_subsystems_restored(circuit)
     project_name = opts.project_name
     switcher_keepouts = opts.switcher_keepouts
     crosstalk_rules = opts.crosstalk_rules
@@ -1172,6 +1176,7 @@ def _multi_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         result["warnings"] += antenna.warnings
     _hoist_work_bound(result, sheets_work_bound(multi_result))       # SR-3114
     sheet_reuse.stamp(result, sub_sheets=multi_result.get("sub_sheets"))        # SR-3275
+    stamp_declared_motifs(result, sub_sheets=multi_result.get("sub_sheets"))    # #365
     note_spec_pose_change(result, merged_lock_yield(multi_result["sub_sheets"]), circuit.parts)
     note_lock_nudged(result, [r for sub in multi_result["sub_sheets"]          # SR-3663
                               for r in sub.get("lock_nudged", ())])
@@ -1336,6 +1341,7 @@ def _single_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         result["warnings"] += pin_gate_warnings(result["lever_selection"])
     _hoist_work_bound(result, sch_result.get("work_bound"), reused=_reuse is not None)
     sheet_reuse.stamp(result, single=sch_result.get("schematic_reuse"))         # SR-3275
+    stamp_declared_motifs(result, single=sch_result)                            # #365
     # SR-1231: only when the caller asked, so every existing result shape holds.
     if _reuse is not None:
         result["schematic_reused"] = _reuse

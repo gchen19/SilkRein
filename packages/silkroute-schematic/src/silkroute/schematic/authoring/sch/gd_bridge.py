@@ -811,6 +811,10 @@ def _build_sch_via_sch_gd(
         # recognizers engaged (template / anchor_ref / owns_refs / owns_nets) vs.
         # which refs fell back to the generic Layer-1 router.
         "layer2": getattr(res, "layer2", {}) or {},
+        # #365 Stage 1: the spec's declared motifs against that report (absent when
+        # the spec declares none) — also hoisted here so a sub-sheet can carry it.
+        **({"declared_motifs": _dm} if (_dm := (getattr(res, "layer2", None) or {})
+                                         .get("declared_motifs")) else {}),
         # SR-708: the lever-selection verdict — DID the auto-selector run, and if
         # not, why (``size_gate`` / ``explicit_levers`` / ``malformed_spec``),
         # plus the combo it landed on and, under a budget, whether the search

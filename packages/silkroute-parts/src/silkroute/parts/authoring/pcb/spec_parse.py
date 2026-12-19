@@ -32,6 +32,7 @@ from silkroute.core.authoring.pcb.spec_model import (
 from silkroute.core.authoring.ratings import parse_part_ratings
 from silkroute.core.lib_id_policy import LibIdRefused
 from silkroute.parts.authoring import library_footprint as _library_footprint
+from silkroute.parts.authoring.pcb.cluster_parse import parse_clusters
 from silkroute.parts.authoring.pcb.footprint_catalog import FOOTPRINT_CATALOG
 from silkroute.parts.authoring.pcb.footprint_registry import (
     UnregisteredFootprintError,
@@ -282,6 +283,8 @@ def parse_spec(obj: dict, *, strict: bool = True,
                      | {nn.isolation_domain for nn in nets
                         if nn.isolation_domain is not None})
     isolation = parse_isolation(obj.get("isolation"), known_domains)
+    # #365: the declared ``clusters`` block, folded into the members' subsystem/sheet.
+    clusters, parts = parse_clusters(obj.get("clusters"), parts)
 
     return CircuitSpec(
         parts=parts, nets=nets, metadata=metadata, annotations=annotations,
@@ -292,6 +295,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
         board=board,
         placement_prefs=placement_prefs,
         isolation=isolation,
+        clusters=clusters,
     )
 
 
