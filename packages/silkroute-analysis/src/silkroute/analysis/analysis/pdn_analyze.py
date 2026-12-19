@@ -4,36 +4,27 @@ Split out of :mod:`pdn` (SR-1666); re-exported there.
 """
 from __future__ import annotations
 
-import math
-import time
 from pathlib import Path
 from typing import Optional
 
 import networkx as nx
 from silkroute.core.analysis.board_stackup import reads_board_copper
 from silkroute.core.analysis.pdn_constants import (
-    _DEFAULT_BOARD_THICKNESS_MM,
     _DEFAULT_ZONE_RESOLUTION_MM,
-    _MAX_MESH_NODES,
-    _MIN_ZONE_RESOLUTION_MM,
     _PAD_SNAP_TOL_MM,
-    _ZONE_REFINE_BUDGET_S,
-    COPPER_RHO_OHM_M,
     DEFAULT_VIA_RESISTANCE_OHM,
-    copper_t_for_layer,
 )
 from silkroute.core.analysis.pdn_parse import (
     _parse_pcb,
 )
 
-from .pdn_graph import (
-    _add_pad_barrels,
-    _add_zones_to_graph,
-    _build_graph,
-    _drop_floating_islands,
-    _qkey,
-    _snap_pad_to_graph,
+from .pdn_build import (
+    RailGraph,
+    build_refined_rail,
+    mesh_report,
+    track_current,
 )
+from .pdn_graph import _drop_floating_islands, _track_mm
 from .pdn_solver import (
     _effective_resistances,
     _nodal_analysis,
@@ -64,16 +55,23 @@ def segment_currents(
     physics dictates. The actionable input to a topology-aware ampacity check
     (vs. ``check_ampacity``'s conservative full-net-current bound).
 
+    The graph is the one :func:`analyze_pdn` solves, refined the same way when a
+    fill neck cuts a terminal off (#272), so the two agree on what is reachable.
+    ``mesh`` is the same block it returns, ``None`` without a pour. Over its own
+    pour a track is part of the sheet (#347): its current there is the sheet's
+    current inside the track's width, and ``current_a`` is the highest along the
+    segment.
+
     Requires an explicit ``source`` (no regulator-tree auto-resolution here).
     Returns ``{ok, net, total_current_a, segments: [{at_mm, layer, width_mm,
-    length_mm, current_a}], warnings}`` or a structured ``{ok: False, error}``.
+    length_mm, current_a}], mesh, warnings}`` or a structured
+    ``{ok: False, error}``.
     """
     if isinstance(load, dict):
         load = PDNLoad.from_dict(load)
     pcb = _parse_pcb(pcb_path)
     net_names = pcb["net_names"]
     name_to_id = {name: nid for nid, name in net_names.items()}
-    copper_layers = pcb["copper_layers"]
 
     net_id = name_to_id.get(load.net)
     if net_id is None:
@@ -88,57 +86,32 @@ def segment_currents(
         return {"ok": False, "net": load.net,
                 "error": "segment_currents needs an explicit source {ref, pad}"}
 
-    graph = _build_graph(pcb["tracks"], pcb["vias"], net_id, copper_layers,
-                         copper_thickness_m, via_resistance_ohm)
-    zones = pcb.get("zones", [])
-    if include_zones and zones:
-        _add_zones_to_graph(graph, zones, net_id, resolution_mm=zone_resolution_mm,
-                            copper_thickness_m=copper_thickness_m)
-
     pads = pcb["pads"]
-    _add_pad_barrels(graph, pads.values(), net_id, copper_layers,
-                     zones=zones if include_zones else None)
     source_pad = pads.get((load.source_ref, load.source_pad))
-    source_node = (
-        _snap_pad_to_graph(source_pad, graph, copper_layers, zones=zones, net_id=net_id)
-        if source_pad else None
-    )
+    sink_pads = [pads.get((s.ref, s.pad)) for s in load.sinks]
+    rail = build_refined_rail(
+        pcb, net_id, source=source_pad, sinks=[p for p in sink_pads if p is not None],
+        zone_resolution_mm=zone_resolution_mm, include_zones=include_zones,
+        copper_thickness_m=copper_thickness_m, via_resistance_ohm=via_resistance_ohm)
+    source_node = rail.node(source_pad)
     if source_node is None:
         return {"ok": False, "net": load.net,
                 "error": f"source pad {load.source_ref}.{load.source_pad} "
                          f"not found or unrouted"}
 
-    warnings: list[str] = []
-    current_by_node: dict[tuple[int, int, str], float] = {}
-    for sink in load.sinks:
-        sink_pad = pads.get((sink.ref, sink.pad))
-        node = (
-            _snap_pad_to_graph(sink_pad, graph, copper_layers, zones=zones, net_id=net_id)
-            if sink_pad else None
-        )
-        if node is None:
-            warnings.append(f"sink {sink.ref}.{sink.pad} unrouted — excluded")
-            continue
-        current_by_node[node] = current_by_node.get(node, 0.0) + sink.current_a
-
-    voltages = _node_voltages(graph, source_node, current_by_node)
+    current_by_node, warnings = sink_currents(rail, source_node, load, sink_pads)
+    voltages = _node_voltages(rail.graph, source_node, current_by_node)
 
     segments: list[dict] = []
-    for tr in pcb["tracks"]:
-        if tr.net_id != net_id or tr.width_mm <= 0:
-            continue
-        a = _qkey(tr.start[0], tr.start[1], tr.layer)
-        b = _qkey(tr.end[0], tr.end[1], tr.layer)
-        if a == b or a not in voltages or b not in voltages:
-            continue  # zero-length or on an unsolved (unrouted) branch
-        length_m = math.hypot(tr.end[0] - tr.start[0], tr.end[1] - tr.start[1]) / 1000.0
-        t_cu = copper_t_for_layer(copper_thickness_m, tr.layer)
-        r = COPPER_RHO_OHM_M * length_m / ((tr.width_mm / 1000.0) * t_cu)
-        current = abs(voltages[a] - voltages[b]) / r if r > 0 else 0.0
+    grids: dict = {}
+    for tr, pieces in rail.tracks:
+        current = track_current(rail, pieces, voltages, grids)
+        if current is None:
+            continue  # on an unsolved (unrouted) branch
         segments.append({
             "layer": tr.layer,
             "width_mm": round(tr.width_mm, 4),
-            "length_mm": round(length_m * 1000.0, 3),
+            "length_mm": round(_track_mm(tr), 3),
             "current_a": current,
             "at_mm": [round((tr.start[0] + tr.end[0]) / 2.0, 3),
                       round((tr.start[1] + tr.end[1]) / 2.0, 3)],
@@ -149,8 +122,28 @@ def segment_currents(
         "net": load.net,
         "total_current_a": sum(s.current_a for s in load.sinks),
         "segments": segments,
-        "warnings": warnings,
+        "mesh": mesh_report(rail),
+        "warnings": warnings + rail.warnings,
     }
+
+
+def sink_currents(rail: RailGraph, source_node, load: PDNLoad,
+                  sink_pads: list) -> tuple[dict, list[str]]:
+    """``(current drawn at each node, warnings)``. A sink nothing reaches from
+    the source is left out, and said so: its current is in no conductor here."""
+    reached = nx.node_connected_component(rail.graph, source_node)
+    currents: dict[tuple[int, int, str], float] = {}
+    warnings: list[str] = []
+    for sink, pad in zip(load.sinks, sink_pads, strict=True):
+        node = rail.node(pad)
+        if node is None:
+            warnings.append(f"sink {sink.ref}.{sink.pad} unrouted — excluded")
+        elif node not in reached:
+            warnings.append(f"sink {sink.ref}.{sink.pad} has no connected path from "
+                            f"the source — its current is excluded")
+        else:
+            currents[node] = currents.get(node, 0.0) + sink.current_a
+    return currents, warnings
 
 
 # --- source auto-resolution ------------------------------------------------
@@ -234,6 +227,8 @@ def _discover_kwargs(
         "include_zones": include_zones,
         "zone_resolution_mm": zone_resolution_mm,
         "temp_c": temp_c,
+        # Ranking pads does not need a second, finer solve.
+        "check_convergence": False,
     }
 
 
@@ -248,6 +243,7 @@ def analyze_pdn(
     include_zones: bool = True,
     zone_resolution_mm: float = _DEFAULT_ZONE_RESOLUTION_MM,
     coupled: bool = False,
+    check_convergence: bool | None = None,
     temp_c: float = 20.0,
     solve_self_heating: bool = False,
     ambient_c: float = 20.0,
@@ -276,6 +272,20 @@ def analyze_pdn(
     computed as the **effective resistance** (2-D current spreading through
     the sheet), not a single shortest path. Track-and-via-only nets keep the
     exact shortest-path result.
+
+    ``mesh.convergence`` says how far the answer still moves with the grid
+    (#270). The rail is solved again at half the step; when no sink's
+    resistance moves by more than ``threshold_pct`` the asked step stands, else
+    the finer mesh replaces it and is tested in turn. ``max_change_pct`` is the
+    largest change over the last halving, with a warning when it is still above
+    the threshold. By default (``check_convergence=None``) this stops at
+    25,000 mesh nodes; past that the block says ``checked: False`` and why, or
+    reports the last change found. ``True`` goes on up to the node cap,
+    ``False`` solves once at the asked step.
+
+    A terminal pad on a thermal relief carries ``thermal_relief`` (its spokes'
+    widths and their parallel resistance, #271), on its sink entry or on
+    ``source``.
 
     With ``coupled`` (opt-in), every sink's drop is computed from a *single
     simultaneous nodal solve* with all sinks drawing their real current at
@@ -333,7 +343,8 @@ def analyze_pdn(
             zone_resolution_mm=zone_resolution_mm, temp_c=temp_c, coupled=coupled,
             solve_self_heating=solve_self_heating, ambient_c=ambient_c,
             thermal_resistance_c_per_w=thermal_resistance_c_per_w,
-            max_self_heating_iters=max_self_heating_iters, self_heating_tol_c=self_heating_tol_c
+            max_self_heating_iters=max_self_heating_iters, self_heating_tol_c=self_heating_tol_c,
+            check_convergence=check_convergence
         )
 
 
@@ -356,14 +367,13 @@ def analyze_pdn(
             via_resistance_ohm=via_resistance_ohm, include_zones=include_zones,
             zone_resolution_mm=zone_resolution_mm, coupled=coupled, ambient_c=ambient_c,
             thermal_resistance_c_per_w=thermal_resistance_c_per_w,
-            self_heating_tol_c=self_heating_tol_c
+            self_heating_tol_c=self_heating_tol_c, check_convergence=check_convergence
         )
 
 
     pcb = _parse_pcb(pcb_path)
     net_names = pcb["net_names"]
     name_to_id = {name: nid for nid, name in net_names.items()}
-    copper_layers = pcb["copper_layers"]
 
     net_id = name_to_id.get(load.net)
     if net_id is None:
@@ -412,14 +422,13 @@ def analyze_pdn(
                 + (" (auto-resolved from regulator tree)" if auto_resolved else "")
             ),
         }
-    warnings, graph, zones, mesh_info, has_zone = _pdn_build_refined(
-        pcb=pcb, net_id=net_id, copper_layers=copper_layers, copper_thickness_m=copper_thickness_m,
+    rail = _pdn_build_refined(
+        pcb=pcb, net_id=net_id, copper_thickness_m=copper_thickness_m,
         via_resistance_ohm=via_resistance_ohm, temp_c=temp_c, include_zones=include_zones,
-        zone_resolution_mm=zone_resolution_mm, load=load, source_pad=source_pad,
-    )
-    source_node = _snap_pad_to_graph(
-        source_pad, graph, copper_layers, zones=zones, net_id=net_id,
-    )
+        zone_resolution_mm=zone_resolution_mm, check_convergence=check_convergence,
+        load=load, source_pad=source_pad)
+    warnings, graph, has_zone = rail.warnings, rail.graph, rail.has_zone
+    source_node = rail.node(source_pad)
     if source_node is None:
         return {
             "ok": False,
@@ -433,8 +442,7 @@ def analyze_pdn(
         }
 
     (paths_report, total_current, budget_drop_v, sink_nodes, eff, nodal) = _pdn_sink_setup(
-        load=load, pads=pads, graph=graph, copper_layers=copper_layers, zones=zones, net_id=net_id,
-        has_zone=has_zone, coupled=coupled, source_node=source_node, mesh_info=mesh_info
+        load=load, pads=pads, rail=rail, coupled=coupled, source_node=source_node
     )
 
     total_current = _pdn_sink_paths(
@@ -442,12 +450,16 @@ def analyze_pdn(
         coupled=coupled, nodal=nodal, graph=graph, source_node=source_node, has_zone=has_zone,
         eff=eff, budget_drop_v=budget_drop_v, total_current=total_current
     )
+    for entry in paths_report:
+        relief = rail.relief(pads.get((entry["sink"]["ref"], entry["sink"]["pad"])))
+        if relief:
+            entry["thermal_relief"] = relief
 
     return _pdn_report(
         paths_report=paths_report, load=load, auto_resolved=auto_resolved,
         budget_drop_v=budget_drop_v, copper_thickness_m=copper_thickness_m,
-        via_resistance_ohm=via_resistance_ohm, total_current=total_current, has_zone=has_zone,
-        coupled=coupled, mesh_info=mesh_info, warnings=warnings
+        via_resistance_ohm=via_resistance_ohm, total_current=total_current, rail=rail,
+        source_pad=source_pad, coupled=coupled, warnings=warnings
     )
 
 
@@ -467,6 +479,7 @@ def _pdn_discover(
     thermal_resistance_c_per_w,
     max_self_heating_iters,
     self_heating_tol_c,
+    check_convergence=None,
 ):
     """Discovery mode: refuse an explicit load alongside it, run rail discovery on the board, pick
     the requested (or only) rail, and re-enter analyze_pdn with the discovered load; every path
@@ -510,6 +523,7 @@ def _pdn_discover(
         thermal_resistance_c_per_w=thermal_resistance_c_per_w,
         max_self_heating_iters=max_self_heating_iters,
         self_heating_tol_c=self_heating_tol_c,
+        check_convergence=check_convergence,
     )
     result["discovery"] = found
     result.setdefault("warnings", []).extend(rail.get("warnings", []))
@@ -530,6 +544,7 @@ def _pdn_self_heating(
     ambient_c,
     thermal_resistance_c_per_w,
     self_heating_tol_c,
+    check_convergence=None,
 ):
     """Self-heating: iterate analyze_pdn at the copper temperature the dissipated power implies
     (ambient plus theta times power) until it moves less than the tolerance or the iteration cap
@@ -540,6 +555,7 @@ def _pdn_self_heating(
     t_est = float(temp_c)
     history: list[float] = []
     converged = False
+    settled_mm = zone_resolution_mm
     last_result: Optional[dict] = None
     iters = 0
     for iters in range(1, max_self_heating_iters + 1):
@@ -548,13 +564,17 @@ def _pdn_self_heating(
             copper_thickness_m=copper_thickness_m,
             via_resistance_ohm=via_resistance_ohm,
             include_zones=include_zones,
-            zone_resolution_mm=zone_resolution_mm,
+            zone_resolution_mm=settled_mm,
             coupled=coupled,
             temp_c=t_est,
             solve_self_heating=False,
+            check_convergence=check_convergence if iters == 1 else False,
         )
         if not last_result.get("ok"):
             return last_result
+        # Temperature scales every resistance alike, so the mesh that settled
+        # the first pass serves the others.
+        settled_mm = (last_result.get("mesh") or {}).get("step_mm") or settled_mm
         # Total copper power dissipated on the net (mW → W).
         total_power_w = sum(
             p.get("power_dissipated_mw", 0.0)
@@ -579,6 +599,7 @@ def _pdn_self_heating(
         coupled=coupled,
         temp_c=t_est,
         solve_self_heating=False,
+        check_convergence=check_convergence,
     )
     if not last_result.get("ok"):
         return last_result
@@ -609,202 +630,28 @@ def _pdn_self_heating(
     return last_result
 
 
-def _pdn_build_graph(
-    *,
-    pcb,
-    net_id,
-    copper_layers,
-    copper_thickness_m,
-    via_resistance_ohm,
-    temp_c,
-    include_zones,
-    zone_resolution_mm,
-    load,
-) -> tuple:
-    """The conductor graph of the rail: tracks and vias (temperature-scaled copper resistivity),
-    with the net's copper pours meshed into it at the zone resolution when zones are included;
-    warns when the net has no routed copper.
-
-    Extracted verbatim from ``analyze_pdn`` (SR-1828).
-    """
-    warnings: list[str] = []
-
-    # Build the conductor graph for this net only.
-    graph = _build_graph(
-        pcb["tracks"], pcb["vias"], net_id, copper_layers,
-        copper_thickness_m, via_resistance_ohm,
-        board_thickness_mm=pcb.get("board_thickness_mm", _DEFAULT_BOARD_THICKNESS_MM),
-        temp_c=temp_c,
-    )
-
-    # Splice copper pours into the graph as resistor meshes (the 7c-style
-    # plane-aware extension). Nets with a pour switch to effective-resistance
-    # solving below; track-only nets keep shortest-path.
-    zones = pcb.get("zones", [])
-    mesh_info = {"meshed": 0}
-    if include_zones and zones:
-        mesh_info = _add_zones_to_graph(
-            graph, zones, net_id,
-            resolution_mm=zone_resolution_mm,
-            copper_thickness_m=copper_thickness_m,
-            temp_c=temp_c,
-        )
-        if mesh_info.get("coarsened"):
-            warnings.append(
-                f"pour mesh coarsened past {zone_resolution_mm} mm to stay "
-                f"under {_MAX_MESH_NODES} nodes — resistance is slightly "
-                f"conservative; pass a larger zone_resolution_mm to silence."
-            )
-        warnings.extend(_copper_basis_warnings(mesh_info))
-    has_zone = mesh_info.get("meshed", 0) > 0
-    # #245: a THT pad's barrel joins its layers — before any pad snaps.
-    _add_pad_barrels(graph, pcb["pads"].values(), net_id, copper_layers,
-                     zones=zones if include_zones else None)
-
-    if graph.number_of_edges() == 0:
-        warnings.append(
+def _pdn_build_refined(*, pcb, net_id, load, source_pad, **build) -> RailGraph:
+    """The rail's conductor graph from the shared builder
+    (:func:`.pdn_build.build_refined_rail`), refined until it reaches every
+    terminal it can, with a warning when the net has no copper at all."""
+    sinks = [pcb["pads"].get((s.ref, s.pad)) for s in load.sinks]
+    rail = build_refined_rail(pcb, net_id, source=source_pad,
+                              sinks=[p for p in sinks if p is not None], **build)
+    if rail.graph.number_of_edges() == 0:
+        rail.warnings.append(
             f"net {load.net!r} has no tracks, vias, or pours — did you run "
             f"autoroute / pour fill first?"
         )
-
-    # Auto-resolve the source pad from 12a's regulator tree when the caller
-    # didn't declare one. Needs a sibling .kicad_pro to read the netlist.
-    return warnings, graph, zones, mesh_info, has_zone
-
-
-def _fill_cut_a_terminal(graph, zones, *, pads, load, source_pad, copper_layers, net_id) -> bool:
-    """Whether the source or a sink pad is cut off from the source's copper.
-
-    Only asked of a fill mesh the grid broke apart (#239): there, a terminal
-    on the far side of a neck narrower than the step reads as open when the
-    copper is not.
-    """
-    src = _snap_pad_to_graph(source_pad, graph, copper_layers, zones=zones, net_id=net_id)
-    if src is None:
-        return True
-    comp = nx.node_connected_component(graph, src)
-    for sink in load.sinks:
-        pad = pads.get((sink.ref, sink.pad))
-        if pad is None:
-            continue
-        node = _snap_pad_to_graph(pad, graph, copper_layers, zones=zones, net_id=net_id)
-        if node is None or node not in comp:
-            return True
-    return False
-
-
-def _pdn_build_refined(*, source_pad, **build) -> tuple:
-    """:func:`_pdn_build_graph`, re-meshed at half the step while a fill neck
-    cuts a terminal off (#239).
-
-    The filled copper (#238) has necks between anti-pads far below the 1 mm
-    default step; on solar_charger's GND the 1 mm grid leaves the USB source
-    on a 6-node sliver. When the grid fragmented a fill island and a terminal
-    reads as cut off, the mesh is rebuilt at half the step, down to
-    ``_MIN_ZONE_RESOLUTION_MM``, while the next mesh stays under
-    ``_MAX_MESH_NODES`` and the time spent stays under
-    ``_ZONE_REFINE_BUDGET_S``. Every refinement is a warning and
-    ``mesh.refined_from_mm``. A terminal still cut off when refining stops is
-    a warning naming why it stopped (``mesh.still_cut_off``): with no island
-    broken apart on the grid, refining cannot help — that is an open in the
-    copper as this model sees it, not a neck.
-    """
-    t0 = time.monotonic()
-    asked = build["zone_resolution_mm"]
-    stop = None
-    while True:
-        built = _pdn_build_graph(**build)
-        _w, graph, zones, mesh_info, has_zone = built
-        if (not has_zone or mesh_info.get("coarsened")
-                or mesh_info.get("copper_basis") == "outline"
-                or not _fill_cut_a_terminal(
-                    graph, zones, pads=build["pcb"]["pads"], load=build["load"],
-                    source_pad=source_pad, copper_layers=build["copper_layers"],
-                    net_id=build["net_id"])):
-            break
-        stop = _refine_stop_reason(mesh_info, t0)
-        if stop is not None:
-            break
-        build = {**build, "zone_resolution_mm": mesh_info["step_mm"] / 2.0}
-    step = build["zone_resolution_mm"]
-    if step != asked:
-        mesh_info["refined_from_mm"] = asked
-    if stop is None and step != asked:
-        _w.append(
-            f"pour mesh refined from {asked} mm to {step} mm: a fill neck "
-            f"narrower than the step cut a terminal off the source "
-            f"({time.monotonic() - t0:.1f} s spent meshing).")
-    elif stop is not None:
-        mesh_info["still_cut_off"] = stop
-        refined = f" (refined from {asked} mm)" if step != asked else ""
-        _w.append(
-            f"a terminal is still cut off the source on the {step} mm mesh"
-            f"{refined}, and refining stopped: {stop}.")
-    return built
-
-
-def _refine_stop_reason(mesh_info: dict, t0: float) -> str | None:
-    """Why a mesh with a terminal cut off is not refined further, or ``None``
-    to refine. The first reason means the grid is not what cuts it — the
-    copper is (a real open, or a layer change the model does not see)."""
-    if not (mesh_info.get("islands_fragmented") or mesh_info.get("islands_unmeshed")):
-        return ("no fill island is broken apart on the grid, so a finer mesh "
-                "cannot reconnect it — this looks like a real open in the "
-                "copper, not a resolution artefact")
-    finer = mesh_info["step_mm"] / 2.0
-    tail = " — it may be a neck narrower still, or a real open"
-    if finer < _MIN_ZONE_RESOLUTION_MM - 1e-9:
-        return f"the {_MIN_ZONE_RESOLUTION_MM} mm resolution floor{tail}"
-    if 4 * mesh_info.get("mesh_nodes", 0) > _MAX_MESH_NODES:
-        return f"a finer mesh would pass {_MAX_MESH_NODES} nodes{tail}"
-    if time.monotonic() - t0 > _ZONE_REFINE_BUDGET_S:
-        return f"the {_ZONE_REFINE_BUDGET_S:g} s meshing budget is spent{tail}"
-    return None
-
-
-def _copper_basis_warnings(mesh_info: dict) -> list[str]:
-    """Say when the pour mesh is not the real copper (#238): an outline-meshed
-    pour (the board was never refilled), a fill island too small for the grid,
-    or one whose grid fell apart at a neck narrower than the step."""
-    out: list[str] = []
-    outline = sorted({e["layer"] for e in mesh_info.get("zones", [])
-                      if e["basis"] == "outline"})
-    if outline:
-        out.append(
-            f"pour on {', '.join(outline)} has no filled copper in the file — "
-            f"meshed its drawn outline, which counts every anti-pad, thermal "
-            f"relief and clearance moat as copper: the IR drop is optimistic. "
-            f"Refill the zones (KiCad: Edit → Fill All Zones) and re-run."
-        )
-    step = mesh_info.get("step_mm")
-    if mesh_info.get("islands_unmeshed"):
-        out.append(
-            f"{mesh_info['islands_unmeshed']} pour island(s) are smaller than "
-            f"the {step} mm mesh step and carry no node — pass a smaller "
-            f"zone_resolution_mm to resolve them."
-        )
-    if mesh_info.get("islands_fragmented"):
-        out.append(
-            f"{mesh_info['islands_fragmented']} pour island(s) break apart on "
-            f"the {step} mm mesh (a neck narrower than the step) — the drop "
-            f"through them is pessimistic or unreachable; pass a smaller "
-            f"zone_resolution_mm."
-        )
-    return out
+    return rail
 
 
 def _pdn_sink_setup(
     *,
     load,
     pads,
-    graph,
-    copper_layers,
-    zones,
-    net_id,
-    has_zone,
+    rail,
     coupled,
     source_node,
-    mesh_info=None,
 ) -> tuple:
     """Per-sink setup: the drop budget from the rail voltage, each sink pad snapped to a graph
     node, and (per mode) the zone-aware effective resistances or the coupled nodal solve that
@@ -812,6 +659,7 @@ def _pdn_sink_setup(
 
     Extracted verbatim from ``analyze_pdn`` (SR-1828).
     """
+    graph, has_zone = rail.graph, rail.has_zone
     paths_report: list[dict] = []
     total_current = 0.0
     budget_drop_v = load.rail_voltage_v * (load.max_drop_pct / 100.0)
@@ -820,17 +668,11 @@ def _pdn_sink_setup(
     # resistance solve covers all of them when a pour is in play.
     sink_nodes: dict[int, Optional[tuple[int, int, str]]] = {}
     for sink in load.sinks:
-        sink_pad = pads.get((sink.ref, sink.pad))
-        if sink_pad is None:
-            sink_nodes[id(sink)] = None
-            continue
-        sink_nodes[id(sink)] = _snap_pad_to_graph(
-            sink_pad, graph, copper_layers, zones=zones, net_id=net_id,
-        )
+        sink_nodes[id(sink)] = rail.node(pads.get((sink.ref, sink.pad)))
 
     # A pour island no terminal reaches carries no current: drop it (#238).
-    if has_zone and mesh_info is not None:
-        mesh_info["islands_dropped"] = _drop_floating_islands(
+    if has_zone:
+        rail.mesh_info["islands_dropped"] = _drop_floating_islands(
             graph, [source_node, *sink_nodes.values()])
 
     # Effective resistance (true 2-D spreading) for pour-bearing nets; the
@@ -1040,9 +882,9 @@ def _pdn_report(
     copper_thickness_m,
     via_resistance_ohm,
     total_current,
-    has_zone,
+    rail,
+    source_pad,
     coupled,
-    mesh_info,
     warnings,
 ):
     """Assemble the report: the worst reachable sink, totals, the budget verdict, the mesh and
@@ -1052,6 +894,8 @@ def _pdn_report(
     """
     reachable = [p for p in paths_report if p.get("reachable")]
     worst: Optional[dict] = None
+    mesh = mesh_report(rail)
+    relief = rail.relief(source_pad)
     if reachable:
         worst = max(reachable, key=lambda p: p["voltage_drop_mv"])
     return {
@@ -1060,6 +904,7 @@ def _pdn_report(
         "source": {
             "ref": load.source_ref, "pad": load.source_pad,
             "auto_resolved": auto_resolved,
+            **({"thermal_relief": relief} if relief else {}),
         },
         "rail_voltage_v": load.rail_voltage_v,
         "budget_drop_v": budget_drop_v,
@@ -1067,24 +912,9 @@ def _pdn_report(
         "copper_thickness_m": copper_thickness_m,
         "via_resistance_ohm": via_resistance_ohm,
         "total_current_a": total_current,
-        "plane_aware": has_zone,
+        "plane_aware": rail.has_zone,
         "coupled": coupled,
-        "mesh": {
-            "zones_meshed": mesh_info.get("meshed", 0),
-            "mesh_nodes": mesh_info.get("mesh_nodes", 0),
-            "layers": mesh_info.get("layers", []),
-            "step_mm": mesh_info.get("step_mm"),
-            "refined_from_mm": mesh_info.get("refined_from_mm"),
-            "still_cut_off": mesh_info.get("still_cut_off"),
-            "coarsened": mesh_info.get("coarsened", False),
-            # What was meshed (#238): "filled" copper, the drawn "outline"
-            # (an upper bound), or "mixed"; one row per pour-layer.
-            "copper_basis": mesh_info.get("copper_basis"),
-            "zones": mesh_info.get("zones", []),
-            "islands_dropped": mesh_info.get("islands_dropped", 0),
-            "islands_unmeshed": mesh_info.get("islands_unmeshed", 0),
-            "islands_fragmented": mesh_info.get("islands_fragmented", 0),
-        } if has_zone else None,
+        "mesh": mesh,
         "paths": paths_report,
         "worst": {
             "ref": worst["sink"]["ref"], "pad": worst["sink"]["pad"],
@@ -1173,6 +1003,7 @@ def analyze_all_power_rails(
     include_zones: bool = True,
     zone_resolution_mm: float = _DEFAULT_ZONE_RESOLUTION_MM,
     coupled: bool = False,
+    check_convergence: bool | None = None,
 ) -> dict:
     """Batch DC voltage-drop analysis across every rail in ``currents``.
 
@@ -1239,6 +1070,7 @@ def analyze_all_power_rails(
             include_zones=include_zones,
             zone_resolution_mm=zone_resolution_mm,
             coupled=coupled,
+            check_convergence=check_convergence,
         ))
 
     discovery: list[dict] = []
@@ -1249,6 +1081,7 @@ def analyze_all_power_rails(
             "include_zones": include_zones,
             "zone_resolution_mm": zone_resolution_mm,
             "coupled": coupled,
+            "check_convergence": check_convergence,
         }
         for spec in _discover_specs(discover, rail_voltages, max_drop_pct):
             found, rails = _discovered_rails(
@@ -1291,8 +1124,9 @@ def _explain_path(graph: nx.Graph, nodes: list) -> dict:
 
     Pour-mesh edges (``kind="plane"``) are collapsed into a single
     ``plane_edges`` count rather than emitting one zero-information segment per
-    grid hop; ``stitch`` edges (the ~0 Ω pad/via→mesh links) and ``pad_barrel`` edges (a
-    THT pad's ~0 Ω layer-to-layer join, #245) are skipped.
+    grid hop; ``stitch`` edges (the ~0 Ω pad/via→copper links), ``spoke`` edges
+    (reported as ``thermal_relief``) and ``pad_barrel`` edges (a THT pad's
+    layer-to-layer join, #245) are skipped.
     """
     segments = []
     via_count = 0
@@ -1307,7 +1141,7 @@ def _explain_path(graph: nx.Graph, nodes: list) -> dict:
             via_count += 1
         elif kind == "plane":
             plane_edges += 1
-        elif kind in ("stitch", "pad_barrel"):
+        elif kind in ("stitch", "spoke", "pad_barrel"):
             continue
         else:
             total_length += data.get("length_mm", 0.0)

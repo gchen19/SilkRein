@@ -694,7 +694,9 @@ def stitch_planes(
     ``clearance_mm``/``track_width_mm`` default to the board's netclass
     rules. The input board is never modified — output lands at ``out_pcb``
     (default sibling ``<stem>.stitched.kicad_pcb``) with both rule sidecars;
-    ``drc_delta`` verifies (zones refilled first). The ``stitch`` result block
+    ``drc_delta`` verifies (zones refilled first), and ``via_net_check`` that
+    KiCad keeps every new via on its net: ``ok`` is false (``via_net_changed``)
+    when it does not, which DRC never reports. The ``stitch`` result block
     reports ``pours``/``plane_nets`` seen and ``vias``/``traces``/
     ``escaped_pads`` added.
     """
@@ -785,10 +787,17 @@ def autoroute(
     confirm_pour: bool = False,
     confirm_width_mm: float | None = None,
     max_rows: int = 0,
+    placement_preflight: str = "warn",
 ) -> dict:
     """Route ``pcb_path`` and return a DRC delta — Freerouting by default (needs
     Java 25+; ``autorouter_diagnostics`` checks it), KiCadRoutingTools or a
     best-of-both by ``engine``.
+
+    **``placement_preflight``** (#370): ``"warn"`` (default) checks the placement
+    first (~0.2 s) and reports overlaps / shorts / parts off the board in
+    ``result["placement_preflight"]``; ``"refuse"`` does not route such a
+    board (``error: "illegal_placement"``), ``"auto"`` (#380) refuses only a
+    short / clearance / hole-in-courtyard / pad off the board; ``"off"`` skips it.
 
     **``max_rows``** (#165, default 0 = complete): ``> 0`` cuts ``drc_before`` /
     ``drc_after`` to ``counts`` + that many rows and writes the complete result
@@ -1050,10 +1059,15 @@ def autoroute(
         return stamp_clean_verdict({
             "ok": False, "stage": "design_rules", "pcb_in": str(pcb_path),
             "reason": str(exc), "error": "detached_board"})
+    from silkroute.server import placement_preflight as _pf
+    pre = _pf.placement_preflight(pcb_path, placement_preflight)
+    if pre and pre["refused"]:
+        return stamp_clean_verdict(_pf.refusal(pcb_path, pre))
     backend = FreeroutingJarBackend()
     if fanout:
         from silkroute.route.autorouter.fanout_stage import route_fanned
-        kw = {"passes": passes, "timeout_s": timeout_s, "verify": verify,
+        kw = {"placement_preflight": "off",
+              "passes": passes, "timeout_s": timeout_s, "verify": verify,
               "cooperative": cooperative, "route_nets": route_nets,
               "board_edge_clearance_mm": board_edge_clearance_mm, "engine": engine,
               "best_arms": best_arms, "allow_builtin_rules": allow_builtin_rules,
@@ -1066,6 +1080,8 @@ def autoroute(
             fr_version=getattr(backend, "version", None), planner=_escape_planner())
         if staged and isinstance(fanned, dict):
             fanned["design_rules_staged"] = [str(p) for p in staged]
+        if pre and isinstance(fanned, dict):
+            fanned["placement_preflight"] = pre
         return summarize_autoroute(fanned, max_rows)
     # SR-1903: read BEFORE routing, off the user's own project file (never written).
     floor_check = netclass_floor_check(pcb_path)
@@ -1141,6 +1157,8 @@ def autoroute(
     stamp_routed_track_widths(result, pcb_path)      # #246: what the router LAID
     if staged and isinstance(result, dict):
         result["design_rules_staged"] = [str(p) for p in staged]
+    if pre and isinstance(result, dict):
+        result["placement_preflight"] = pre
     return summarize_autoroute(
         stamp_clean_verdict(_stamp_absent_route_nets(result, pcb_path, route_nets)), max_rows)
 

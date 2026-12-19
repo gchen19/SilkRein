@@ -32,8 +32,8 @@ def _cap(ref: str, x: float, y: float) -> str:
 def _write_board(path: Path, caps: list[tuple[str, float, float]], *,
                  pour: bool = True) -> Path:
     """Load U1 with its +3V3 pad at (10, 20) over a 60 × 30 mm +3V3 pour on
-    In1.Cu, 0.1 mm above the GND plane (F.Cu ↔ In1.Cu prepreg is the thinnest
-    gap); ``caps`` = [(ref, x, y)] of each cap's +3V3 pad."""
+    In1.Cu, 0.1 mm under an equal GND pour on F.Cu;
+    ``caps`` = [(ref, x, y)] of each cap's +3V3 pad."""
     u1 = (
         '\t(footprint "Package_SO:SOIC-8" (layer "F.Cu") (at 9 20)\n'
         '\t\t(property "Reference" "U1" (at 0 -3 0) (layer "F.SilkS"))\n'
@@ -43,6 +43,9 @@ def _write_board(path: Path, caps: list[tuple[str, float, float]], *,
     zone = [
         '\t(zone (net 1) (net_name "+3V3") (layer "In1.Cu")',
         '\t\t(uuid "00000000-0000-0000-0000-0000000000a1")',
+        '\t\t(polygon (pts (xy 5 5) (xy 65 5) (xy 65 35) (xy 5 35))))',
+        '\t(zone (net 2) (net_name "GND") (layer "F.Cu")',
+        '\t\t(uuid "00000000-0000-0000-0000-0000000000a2")',
         '\t\t(polygon (pts (xy 5 5) (xy 65 5) (xy 65 35) (xy 5 35))))',
     ] if pour else []
     path.write_text("\n".join([

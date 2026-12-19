@@ -790,13 +790,16 @@ def _count_copper(pcb_path: Path) -> dict:
 
 def diagnose(b: ToyBuild, **kw) -> dict:
     """KRT read-only probe: which nets fail and whether the failure is
-    ``placement_bound`` (the T8 classification canary)."""
+    ``placement_bound`` (the T8 classification canary). ``already_connected``
+    names the nets KRT had nothing to route on, because a pour on the pads' own
+    layer joins them; they are in none of the ``summary`` counts (#356)."""
     from silkroute.route.autorouter.routability import diagnose_routability
     kw = dict(TOYS[b.name].diag_kw, **kw)
     r = diagnose_routability(b.pcb, **kw)
     return {"available": bool(r.get("available", r.get("ok"))),
             "failed": [f.get("net") for f in (r.get("failed") or [])],
             "placement_bound": r.get("placement_bound") or [],
+            "already_connected": (r.get("census") or {}).get("already_connected") or [],
             "summary": r.get("summary")}
 
 

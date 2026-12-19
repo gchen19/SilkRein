@@ -138,6 +138,15 @@ both take it; `interactive_ipc` holds the read-only board queries (`board_summar
 mutations, so only `layout` has them; and `verification` (`verify`, the renders, `export`)
 is in every profile but `sourcing`.
 
+## Server `instructions` (#402)
+
+The server sends a short MCP `instructions` text at `initialize`: the order of work
+(build, `verify`, render and look, route, release) and which tool answers which question.
+It is under 250 words and is rendered from the tools the process registered, so a
+sentence naming a tool the active profile withholds is left out. The text is in
+`packages/silkroute/src/silkroute/server/instructions.py`; whether a client shows it to the
+model is the client's choice.
+
 ## Result size: `max_rows` on the tools with long lists (#165)
 
 A tool profile cuts what the server sends on every turn; `max_rows` cuts what one call
@@ -152,6 +161,25 @@ caller asks, and 5 is the cap its size was measured at: 21.6 KB complete, 5.6 KB
 on the 17-part board of `tests/fixtures/payload_165`. Count rows with `counts`
 (`drc.report.counts.unconnected_items.total`) or with the number `truncated` holds for
 the list, never with the length of a list that `truncated` names.
+
+`verify` also returns two summary blocks (#402), the same at every `max_rows`:
+
+* `bring_up`: boot straps, boot sequence, power cycles, floating control pins and voltage
+  mismatches, run on one net graph. Each check has a `status` (`findings`, `no_findings`,
+  `partly_assessed`, `not_assessed`, `failed`), its counts, up to three `worst` rows, and
+  the `tool` that returns everything (`tool_not_served` under a profile without it).
+  `assessed` and `not_assessed` name the checks. Pins and rails resolve by name, so a
+  check that recognised nothing is `not_assessed` with the reason, never a zero. A
+  voltage mismatch on a part with several supplies, one of which matches the other end,
+  is counted as `undecided`: `check_voltage_mismatch_tool` reads one rail per part.
+* `legibility`: LETHAL and HARD counts by kind over every sheet of the project, as
+  `score_schematic(sheet, lens="eyeball")` reports them. A sheet larger than 4 MB, or one
+  reached after 10 s of scoring, is named in `not_scored`.
+
+Neither changes the ERC or DRC result, and an exception in one is reported inside it. They
+add about 1 s (one netlist export plus the scoring) and 1.4 to 3 KB of result text; the capped result on
+the 17-part board above is now 7.3 KB. The code is
+`packages/silkroute/src/silkroute/server/verify_summary.py`.
 
 `record_trace_check` does that itself (#208): a field ending in `.len()` that points at a
 list `truncated` names records the count before the cut, for any tool's summary form, and

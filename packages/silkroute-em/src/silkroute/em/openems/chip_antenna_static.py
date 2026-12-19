@@ -950,7 +950,10 @@ def emit_chip_antenna_board(
     body along y in a copperpour keepout of the catalog clearance (or
     ``clearance_mm = (length, width)`` to draw a different one), FEED pad
     toward the plane, a feed track, a tee matching chain (``matching``) and
-    a GND pour on both layers with a few stitching vias. ``position`` is
+    a GND pour on both layers with a few stitching vias. The tee carries the
+    part's own catalog EVB values (``matching.evb_values``, #352); a part whose
+    catalog network is not a series-shunt-series tee, or records none, is
+    refused with ``matching=True`` rather than drawn with another part's values. ``position`` is
     ``"corner"`` (bottom-right), ``"edge"`` (bottom edge, centred) or
     ``"centre"``. Acceptance 2 of SR-2223 is run on this board.
 
@@ -1023,13 +1026,7 @@ def emit_chip_antenna_board(
         items += [
             track(cx, feed_y, cx, y_m, "ANT", 0.5),
             track(cx, y_m, round(cx - 1.0, 4), y_m, "ANT", 0.5),
-            fp("L2", "Inductor_SMD:L_0402_1005Metric", round(cx - 1.5, 4), y_m, 0, [
-                pad("1", 0.5, 0, 0.6, 0.6, "ANT"), pad("2", -0.5, 0, 0.6, 0.6, "N1")], "3.9nH"),
-            fp("L1", "Inductor_SMD:L_0402_1005Metric", round(cx - 2.0, 4),
-               round(y_m - 1.2, 4), 90, [
-                pad("1", 0.5, 0, 0.6, 0.6, "N1"), pad("2", -0.5, 0, 0.6, 0.6, "GND")], "2.7nH"),
-            fp("C1", "Capacitor_SMD:C_0402_1005Metric", round(cx - 3.0, 4), y_m, 0, [
-                pad("1", 0.5, 0, 0.6, 0.6, "N1"), pad("2", -0.5, 0, 0.6, 0.6, "RF")], "1.0pF"),
+            *_tee_footprints(_catalog_tee(e), fp, pad, cx, y_m),
             track(round(cx - 2.0, 4), y_m, round(cx - 2.5, 4), y_m, "N1", 0.5),
             track(round(cx - 2.0, 4), y_m, round(cx - 2.0, 4), round(y_m - 0.7, 4), "N1", 0.5),
             track(round(cx - 3.5, 4), y_m, round(cx - 16.0, 4), y_m, "RF"),
@@ -1079,4 +1076,44 @@ def emit_chip_antenna_board(
     return choice.label({
         "path": str(out), "antenna_ref": "AE1", "board_mm": [L, W],
         "clearance": keep, "chip": {"centre": [cx, cy], "axis": "y", "feed_dir": -1},
-        "feed_width_mm": w50, "matching": matching, "position": position})
+        "feed_width_mm": w50, "matching": matching, "position": position,
+        "matching_drawn": ([{"role": el["role"], "value": el["label"], "mpn": el["mpn"]}
+                            for el in _catalog_tee(e)] if matching else None)})
+
+
+_TEE_LIB = {"L": "Inductor_SMD:L_0402_1005Metric", "C": "Capacitor_SMD:C_0402_1005Metric"}
+
+
+def _tee_footprints(tee: list[dict], fp: Callable, pad: Callable,
+                    cx: float, y_m: float) -> list[str]:
+    """The tee's three parts, source → antenna as the catalog lists them, drawn
+    antenna side first. Refs keep the 2450AT18A EVB's (L2, L1, C1) where the
+    kinds match it, so that part's board is unchanged."""
+    src, shunt, ant = tee
+
+    def part(el: dict, ref_l: str, ref_c: str, x: float, y: float, rot: int, pads: list) -> str:
+        ref = ref_l if el["kind"] == "L" else ref_c
+        return fp(ref, _TEE_LIB[el["kind"]], x, y, rot, pads, el["label"].replace(" ", ""))
+
+    return [
+        part(ant, "L2", "C2", round(cx - 1.5, 4), y_m, 0, [
+            pad("1", 0.5, 0, 0.6, 0.6, "ANT"), pad("2", -0.5, 0, 0.6, 0.6, "N1")]),
+        part(shunt, "L1", "C3", round(cx - 2.0, 4), round(y_m - 1.2, 4), 90, [
+            pad("1", 0.5, 0, 0.6, 0.6, "N1"), pad("2", -0.5, 0, 0.6, 0.6, "GND")]),
+        part(src, "L3", "C1", round(cx - 3.0, 4), y_m, 0, [
+            pad("1", 0.5, 0, 0.6, 0.6, "N1"), pad("2", -0.5, 0, 0.6, 0.6, "RF")]),
+    ]
+
+
+def _catalog_tee(e: ChipAntenna) -> list[dict]:
+    """The part's catalog EVB network, source → antenna, when it is the tee
+    :func:`emit_chip_antenna_board` draws; a ``ValueError`` naming what the
+    catalog records otherwise."""
+    from .chip_matching import network_from_catalog
+    net = network_from_catalog(e)
+    if net is None or net["topology"] != "tee":
+        got = "no parseable matching values" if net is None else f"a {net['topology']} network"
+        msg = (f"{e.mpn}: the catalog records {got}; only a series-shunt-series tee is "
+               "drawn. Pass matching=False for the bare feed")
+        raise ValueError(msg)
+    return net["elements"]

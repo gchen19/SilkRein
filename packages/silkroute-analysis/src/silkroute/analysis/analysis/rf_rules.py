@@ -111,8 +111,9 @@ def _region_of_nets(pcb: dict, sig_ids: set[int]) -> Optional[tuple]:
     ys: list[float] = []
     for t in pcb["tracks"]:
         if t.net_id in sig_ids:
-            xs += [t.start[0], t.end[0]]
-            ys += [t.start[1], t.end[1]]
+            path = t.path()               # an arc's bulge is in the box too (#265)
+            xs += [p[0] for p in path]
+            ys += [p[1] for p in path]
     for v in pcb["vias"]:
         if v.net_id in sig_ids:
             xs.append(v.at[0])

@@ -1,0 +1,2119 @@
+[
+ {
+  "pcb": "runs/afe4ch/A/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.369,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.51
+ },
+ {
+  "pcb": "runs/afe4ch/A/afe4ch_placed.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.066,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": false,
+  "drc_reason": "DRC on afe4ch_placed.kicad_pcb: no design rules \u2014 there is n",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 0.07
+ },
+ {
+  "pcb": "runs/afe4ch/B_retry/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.11,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.57
+ },
+ {
+  "pcb": "runs/afe4ch/C/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.147,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.76
+ },
+ {
+  "pcb": "runs/afe4ch/D/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.138,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 3.41
+ },
+ {
+  "pcb": "runs/afe4ch/D2/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.206,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.4
+ },
+ {
+  "pcb": "runs/rp2040_min/A/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.273,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 3.83
+ },
+ {
+  "pcb": "runs/rp2040_min/A/rp2040_min_placed.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.145,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": false,
+  "drc_reason": "DRC on rp2040_min_placed.kicad_pcb: no design rules \u2014 there ",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 0.14
+ },
+ {
+  "pcb": "runs/rp2040_min/B/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.236,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.38
+ },
+ {
+  "pcb": "runs/rp2040_min/C/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.238,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.11
+ },
+ {
+  "pcb": "runs/rp2040_min/D/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.202,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.24
+ },
+ {
+  "pcb": "runs/rp2040_min/D2/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.28,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.28
+ },
+ {
+  "pcb": "runs_r3/afe4ch/A_haiku/afe4ch.kicad_pcb",
+  "ok": false,
+  "geo_errors": null,
+  "geo_counts": null,
+  "geo_s": 0.008,
+  "geo_unchecked": null,
+  "parts": null,
+  "drc_ran": null,
+  "drc_reason": null,
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": null,
+  "full_s": 0.01
+ },
+ {
+  "pcb": "runs_r3/afe4ch/A_haiku/afe4ch_placed.kicad_pcb",
+  "ok": false,
+  "geo_errors": null,
+  "geo_counts": null,
+  "geo_s": 0.008,
+  "geo_unchecked": null,
+  "parts": null,
+  "drc_ran": null,
+  "drc_reason": null,
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": null,
+  "full_s": 0.01
+ },
+ {
+  "pcb": "runs_r3/afe4ch/A_opus/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.204,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.19
+ },
+ {
+  "pcb": "runs_r3/afe4ch/A_opus/afe4ch_placed.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.115,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": false,
+  "drc_reason": "DRC on afe4ch_placed.kicad_pcb: no design rules \u2014 there is n",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 0.11
+ },
+ {
+  "pcb": "runs_r3/afe4ch/A_sonnet/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.204,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.1
+ },
+ {
+  "pcb": "runs_r3/afe4ch/A_sonnet/afe4ch_placed.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.111,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": false,
+  "drc_reason": "DRC on afe4ch_placed.kicad_pcb: no design rules \u2014 there is n",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 0.11
+ },
+ {
+  "pcb": "runs_r3/afe4ch/E/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.14,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 5.49
+ },
+ {
+  "pcb": "runs_r3/afe4ch/E_haiku/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 2245,
+  "geo_counts": {
+   "courtyard_overlaps": 861,
+   "pad_conflicts": 1290,
+   "outside_outline": 0,
+   "pth_in_courtyard": 94,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.198,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 1103,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 2245,
+  "full_s": 3.94
+ },
+ {
+  "pcb": "runs_r3/afe4ch/E_opus/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.147,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.2
+ },
+ {
+  "pcb": "runs_r3/afe4ch/E_opus/afe4ch.unrouted.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.093,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": false,
+  "drc_reason": "DRC on afe4ch.unrouted.kicad_pcb: no design rules \u2014 there is",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 0.09
+ },
+ {
+  "pcb": "runs_r3/afe4ch/E_sonnet/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 5,
+  "geo_counts": {
+   "courtyard_overlaps": 5,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.16,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 5,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 5,
+  "full_s": 4.82
+ },
+ {
+  "pcb": "runs_r3/afe4ch/E_sonnet/pcb_unrouted.kicad_pcb",
+  "ok": true,
+  "geo_errors": 5,
+  "geo_counts": {
+   "courtyard_overlaps": 5,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.092,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": false,
+  "drc_reason": "DRC on pcb_unrouted.kicad_pcb: no design rules \u2014 there is no",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 5,
+  "full_s": 0.09
+ },
+ {
+  "pcb": "runs_r3/daq_node/A/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.294,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 5.18
+ },
+ {
+  "pcb": "runs_r3/daq_node/A/daq_node_placed.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.237,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.58
+ },
+ {
+  "pcb": "runs_r3/daq_node/Br/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.549,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.7
+ },
+ {
+  "pcb": "runs_r3/daq_node/D2/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.93,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 5.92
+ },
+ {
+  "pcb": "runs_r3/daq_node/E/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.42,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.16
+ },
+ {
+  "pcb": "runs_r3/daq_node/E/daq_node.unrouted.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.273,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": false,
+  "drc_reason": "DRC on daq_node.unrouted.kicad_pcb: no design rules \u2014 there ",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 0.24
+ },
+ {
+  "pcb": "runs_r3/rp2040_min/A_haiku/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 1,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.078,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 2,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 1,
+  "full_s": 4.25
+ },
+ {
+  "pcb": "runs_r3/rp2040_min/A_opus/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 3,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.162,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.33
+ },
+ {
+  "pcb": "runs_r3/rp2040_min/A_opus/rp2040_min_placed.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 3,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.133,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 3.97
+ },
+ {
+  "pcb": "runs_r3/rp2040_min/A_sonnet/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.335,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.64
+ },
+ {
+  "pcb": "runs_r3/rp2040_min/A_sonnet/rp2040_min_placed.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.13,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": false,
+  "drc_reason": "DRC on rp2040_min_placed.kicad_pcb: no design rules \u2014 there ",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 0.13
+ },
+ {
+  "pcb": "runs_r3/rp2040_min/E/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.238,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.06
+ },
+ {
+  "pcb": "runs_r3/rp2040_min/E_haiku_rebuilt/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 2,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 2,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.223,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 6,
+  "full_s": 5.7
+ },
+ {
+  "pcb": "runs_r3/rp2040_min/E_opus/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.271,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.19
+ },
+ {
+  "pcb": "runs_r3/rp2040_min/E_opus/rp2040_min.unrouted.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.116,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": false,
+  "drc_reason": "DRC on rp2040_min.unrouted.kicad_pcb: no design rules \u2014 ther",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 0.12
+ },
+ {
+  "pcb": "runs_r3/rp2040_min/E_sonnet/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.236,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.32
+ },
+ {
+  "pcb": "runs_r4/afe4ch/E_fable/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.174,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 5.05
+ },
+ {
+  "pcb": "runs_r4/afe4ch/E_haiku/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 14,
+  "geo_counts": {
+   "courtyard_overlaps": 9,
+   "pad_conflicts": 4,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.194,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 14,
+  "drc_extra": 1,
+  "drc_extra_kinds": [
+   "copper_edge_clearance"
+  ],
+  "full_errors": 15,
+  "full_s": 4.66
+ },
+ {
+  "pcb": "runs_r4/afe4ch/E_opus/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.154,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.66
+ },
+ {
+  "pcb": "runs_r4/afe4ch/E_sonnet/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.187,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.26
+ },
+ {
+  "pcb": "runs_r4/daq_node/E_fable/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.449,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 93,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 6.6
+ },
+ {
+  "pcb": "runs_r4/daq_node/E_opus/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.555,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.83
+ },
+ {
+  "pcb": "runs_r4/daq_node/E_sonnet/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.438,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.42
+ },
+ {
+  "pcb": "runs_r4/rp2040_min/E_fable/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.229,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.37
+ },
+ {
+  "pcb": "runs_r4/rp2040_min/E_haiku/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 2190,
+  "geo_counts": {
+   "courtyard_overlaps": 780,
+   "pad_conflicts": 1163,
+   "outside_outline": 40,
+   "pth_in_courtyard": 207,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.169,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 1205,
+  "drc_extra": 27,
+  "drc_extra_kinds": [
+   "clearance",
+   "hole_clearance",
+   "npth_inside_courtyard"
+  ],
+  "full_errors": 2217,
+  "full_s": 4.77
+ },
+ {
+  "pcb": "runs_r4/rp2040_min/E_opus/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.27,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.26
+ },
+ {
+  "pcb": "runs_r4/rp2040_min/E_sonnet/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 7,
+  "geo_counts": {
+   "courtyard_overlaps": 4,
+   "pad_conflicts": 3,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.334,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 8,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 11,
+  "full_s": 4.97
+ },
+ {
+  "pcb": "runs_r4_api/rp2040_min/E_opus_api/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 3,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.243,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.83
+ },
+ {
+  "pcb": "runs_r5/afe4ch/E_fable/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.147,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.4
+ },
+ {
+  "pcb": "runs_r5/afe4ch/E_opus/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.156,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 9.7
+ },
+ {
+  "pcb": "runs_r5/afe4ch/E_sonnet/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.132,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 3.96
+ },
+ {
+  "pcb": "runs_r5/daq_node/E_fable/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.604,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.52
+ },
+ {
+  "pcb": "runs_r5/daq_node/E_opus/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.596,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.01
+ },
+ {
+  "pcb": "runs_r5/daq_node/E_sonnet/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.453,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 6.33
+ },
+ {
+  "pcb": "runs_r5/rp2040_min/E_fable/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.199,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.39
+ },
+ {
+  "pcb": "runs_r5/rp2040_min/E_opus/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.247,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.28
+ },
+ {
+  "pcb": "runs_r5/rp2040_min/E_sonnet/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.209,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.68
+ },
+ {
+  "pcb": "runs_r5_example/rs485_node/E_opus/rs485_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.112,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 45,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 3.69
+ },
+ {
+  "pcb": "runs_r5_example/rs485_node/E_opus/rs485_node_unrouted.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.08,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 45,
+  "drc_ran": false,
+  "drc_reason": "DRC on rs485_node_unrouted.kicad_pcb: no design rules \u2014 ther",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 0.08
+ },
+ {
+  "pcb": "runs_r6/afe4ch/E_fable/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.101,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.5
+ },
+ {
+  "pcb": "runs_r6/afe4ch/E_fable/afe4ch_routed.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.181,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": false,
+  "drc_reason": "DRC on afe4ch_routed.kicad_pcb: no design rules \u2014 there is n",
+  "drc_errors_total": null,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 0.14
+ },
+ {
+  "pcb": "runs_r6/afe4ch/E_opus/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.145,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.41
+ },
+ {
+  "pcb": "runs_r6/afe4ch/E_sonnet/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.164,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.66
+ },
+ {
+  "pcb": "runs_r6/daq_node/E_fable/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.579,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.58
+ },
+ {
+  "pcb": "runs_r6/daq_node/E_opus/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.603,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.53
+ },
+ {
+  "pcb": "runs_r6/daq_node/E_sonnet/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.499,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.75
+ },
+ {
+  "pcb": "runs_r6/rp2040_min/E_fable/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.294,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.74
+ },
+ {
+  "pcb": "runs_r6/rp2040_min/E_opus/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.276,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.62
+ },
+ {
+  "pcb": "runs_r6/rp2040_min/E_sonnet/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 1,
+  "geo_counts": {
+   "courtyard_overlaps": 1,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.228,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 5,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 5,
+  "full_s": 6.45
+ },
+ {
+  "pcb": "runs_r7/afe4ch/E_fable/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.15,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 6.13
+ },
+ {
+  "pcb": "runs_r7/afe4ch/E_opus/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.168,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 6.82
+ },
+ {
+  "pcb": "runs_r7/afe4ch/E_sonnet/afe4ch.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.181,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 42,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 0,
+  "drc_extra": 0,
+  "drc_extra_kinds": [],
+  "full_errors": 0,
+  "full_s": 4.3
+ },
+ {
+  "pcb": "runs_r7/daq_node/E_fable/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.495,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 4.96
+ },
+ {
+  "pcb": "runs_r7/daq_node/E_opus/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.572,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.62
+ },
+ {
+  "pcb": "runs_r7/daq_node/E_sonnet/daq_node.kicad_pcb",
+  "ok": true,
+  "geo_errors": 8,
+  "geo_counts": {
+   "courtyard_overlaps": 7,
+   "pad_conflicts": 1,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.648,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 89,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 13,
+  "drc_extra": 5,
+  "drc_extra_kinds": [
+   "clearance",
+   "hole_clearance"
+  ],
+  "full_errors": 13,
+  "full_s": 5.78
+ },
+ {
+  "pcb": "runs_r7/rp2040_min/E_fable/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.243,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 6.49
+ },
+ {
+  "pcb": "runs_r7/rp2040_min/E_opus/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.264,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 5.53
+ },
+ {
+  "pcb": "runs_r7/rp2040_min/E_sonnet/rp2040_min.kicad_pcb",
+  "ok": true,
+  "geo_errors": 0,
+  "geo_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "geo_s": 0.283,
+  "geo_unchecked": [
+   "drc: run_drc=False"
+  ],
+  "parts": 40,
+  "drc_ran": true,
+  "drc_reason": null,
+  "drc_errors_total": 4,
+  "drc_extra": 4,
+  "drc_extra_kinds": [
+   "hole_clearance"
+  ],
+  "full_errors": 4,
+  "full_s": 6.3
+ }
+]

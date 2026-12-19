@@ -98,6 +98,13 @@ class BoardScore:
     #: counted in that tier of :meth:`lex_tuple`, so the refine never trades one
     #: in; listed apart, so a ``courtyard_overlaps`` row is always a pair.
     footprints_in_keepout: list[Violation] = field(default_factory=list)
+    #: #377 — the same-side pairs whose envelopes overlap by a positive area at
+    #: or under :data:`OVERLAP_EPS_MM2`, so in no tier. Not a violation and not
+    #: in :meth:`lex_tuple` (the refine's key, and so every placement, is
+    #: unchanged) or :meth:`to_dict`: KiCad's ``courtyards_overlap`` fires on
+    #: 0.01 mm of DEPTH, and two courtyards meeting 0.01 mm deep along an edge
+    #: overlap by ~0.008 mm². ``outline_fit.placement_legality`` judges them.
+    courtyard_contacts: list[list[str]] = field(default_factory=list)
 
     def lex_tuple(self) -> tuple[int, int, int, int]:
         return (
@@ -302,6 +309,7 @@ def score_board(
     locked: frozenset[str] = frozenset(locked_refs or ())
     constraint_viol: list[Violation] = []
     courtyard_overlaps: list[Violation] = []
+    contacts: list[list[str]] = []
     off_board: list[Violation] = []
     keepout: list[Violation] = []
 
@@ -342,6 +350,8 @@ def score_board(
                         detail=f"{a.ref}/{b.ref} {ENVELOPE_NOUN}s overlap {area:.3f} mm²",
                         value=area,
                     ))
+            elif area > 0.0:
+                contacts.append([a.ref, b.ref])
 
     # Tier 1 — each courtyard AABB must sit fully inside the board outline. A
     # locked part off-board is an infeasible user constraint (it can't be moved
@@ -476,6 +486,7 @@ def score_board(
     score = BoardScore(
         constraint_violations=constraint_viol,
         courtyard_overlaps=courtyard_overlaps,
+        courtyard_contacts=contacts,
         off_board_parts=off_board,
         keepout_violations=keepout,
         footprints_in_keepout=_footprints_in_keepout(

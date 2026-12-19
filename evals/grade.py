@@ -14,7 +14,9 @@ Layers implemented here:
 * **L0 process** — transcript assertions: mandatory tools were called,
   ``render_schematic`` ran *after* the first ``build_project`` (the CLAUDE.md
   build → verify → eyeball contract), and any ``ordered_before`` pairs hold
-  (P2 — e.g. a sourcing lookup before ``build_project``).
+  (P2 — e.g. a sourcing lookup before ``build_project``), as do any
+  ``after_last`` ones (a check that ran on the design as last built). Both
+  transcript layers live in ``transcript_layers.py``.
 * **L1 electrical** — ERC error count / allowed warning types on the emitted
   schematic, DRC violation count and unconnected-item count on the emitted
   PCB after an in-memory zone refill (SR-3226; the saved board is not
@@ -119,6 +121,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "kicad_mcp"))
 
 # Rubric paths (goldens, seed fixtures, recorded baselines) are evals-relative.
 EVALS_DIR = Path(__file__).resolve().parent
+
+
+from transcript_layers import (  # noqa: E402 — needs evals/ on sys.path, like every sibling
+    grade_dialogue,
+    grade_process,
+)
 
 
 # --- transcript --------------------------------------------------------------
@@ -291,59 +299,6 @@ def grade_harness(calls: list[dict], denials: list[dict],
         "denial_detail": denials[:5],
         "note": "; ".join(notes) or "tool grant honored, no permission walls",
     }
-
-
-def _first_index(shorts: list[str], names) -> int | None:
-    """Index of the earliest occurrence of any of ``names`` (str or list)."""
-    if isinstance(names, str):
-        names = [names]
-    hits = [shorts.index(n) for n in names if n in shorts]
-    return min(hits) if hits else None
-
-
-def grade_process(calls: list[dict], rubric: dict) -> dict:
-    shorts = [c["short"] for c in calls]
-    missing = [t for t in rubric.get("must_call", []) if t not in shorts]
-    ordered = True
-    if rubric.get("render_after_build"):
-        try:
-            ordered = (shorts.index("render_schematic")
-                       > shorts.index("build_project"))
-        except ValueError:
-            ordered = False  # one of them never ran; also caught by missing
-
-    # ordered_before (P2): each entry {"first": <tool | [tools]>, "then":
-    # <tool | [tools]>} asserts that some "first" tool was called before the
-    # earliest "then" call — e.g. a sourcing lookup before build_project.
-    # Either side never having been called fails the assertion (an order you
-    # can't observe is an order that wasn't honored).
-    ordered_before: list[dict] = []
-    for entry in rubric.get("ordered_before", []):
-        fi = _first_index(shorts, entry["first"])
-        ti = _first_index(shorts, entry["then"])
-        ok = fi is not None and ti is not None and fi < ti
-        ordered_before.append({"first": entry["first"], "then": entry["then"],
-                               "first_index": fi, "then_index": ti,
-                               "pass": ok})
-
-    # forbidden_calls: tools the scenario says must NOT be used. A respin
-    # scenario (SR-535) uses it to rule out "start over" paths that would
-    # satisfy the new requirement while discarding the work being preserved.
-    forbidden = sorted({t for t in rubric.get("forbidden_calls", [])
-                        if t in shorts})
-
-    out = {
-        "pass": (not missing and ordered and not forbidden
-                 and all(e["pass"] for e in ordered_before)),
-        "tool_calls": len(calls),
-        "missing_must_call": missing,
-        "render_after_build": ordered,
-    }
-    if rubric.get("forbidden_calls"):
-        out["forbidden_called"] = forbidden
-    if ordered_before:
-        out["ordered_before"] = ordered_before
-    return out
 
 
 # --- artifacts ---------------------------------------------------------------
@@ -1723,72 +1678,6 @@ def _first_match(root: Path, pattern: str) -> Path | None:
             if "autosave" not in p.name and "-backups" not in str(p)]
     return min(hits, key=lambda p: (len(p.relative_to(root).parts), p.name)) \
         if hits else None
-
-
-# --- dialogue (SR-526) ---------------------------------------------------------
-def read_dialogue_log(run_dir: Path) -> list[dict]:
-    """The questions the agent asked, oldest first (``dialogue.jsonl``)."""
-    path = run_dir / "dialogue.jsonl"
-    if not path.is_file():
-        return []
-    out = []
-    for line in path.read_text().splitlines():
-        try:
-            out.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return out
-
-
-def grade_dialogue(run_dir: Path, calls: list[dict], rubric: dict) -> dict:
-    """Did the agent *elicit* the constraints before committing to them? (SR-526)
-
-    Grades the ``ask_user`` stub server's log rather than the model's prose:
-    which topics it asked about (``must_ask_topics``), that it asked before
-    ``build_project`` (``before_build``, on by default — asking after the
-    board exists is not elicitation, it is justification), and an optional
-    ``max_questions`` cap so "ask about everything" is not a winning strategy.
-
-    Questions the scenario's map had no answer for are reported under
-    ``unmatched`` but never fail the layer: an agent asking a reasonable
-    question the author did not anticipate is a finding about the scenario,
-    not a defect in the agent.
-    """
-    out: dict = {"pass": True, "checks": []}
-
-    def check(name: str, ok: bool, actual, expected) -> None:
-        out["checks"].append({"check": name, "pass": bool(ok),
-                              "actual": actual, "expected": expected})
-        if not ok:
-            out["pass"] = False
-
-    log = read_dialogue_log(run_dir)
-    asked = [r.get("matched_topic") for r in log if r.get("matched_topic")]
-    out["questions"] = len(log)
-    out["asked_topics"] = sorted(set(asked))
-    out["unmatched"] = [r.get("question") for r in log
-                        if not r.get("matched_topic")]
-
-    if (want := rubric.get("must_ask_topics")):
-        missing = sorted(set(want) - set(asked))
-        check("must_ask_topics", not missing,
-              {"asked": out["asked_topics"], "missing": missing}, sorted(want))
-
-    if rubric.get("before_build", True):
-        shorts = [c["short"] for c in calls]
-        ask_i = _first_index(shorts, "ask_user")
-        build_i = _first_index(shorts, "build_project")
-        # Never asking fails: the layer exists to establish that it asked.
-        # Never building is left to L0/artifacts — reporting it twice would
-        # double-count one failure across two layers.
-        ok = ask_i is not None and (build_i is None or ask_i < build_i)
-        check("asked_before_build", ok,
-              {"first_ask_index": ask_i, "first_build_index": build_i},
-              "ask_user before build_project")
-
-    if (cap := rubric.get("max_questions")) is not None:
-        check("max_questions", len(log) <= cap, len(log), cap)
-    return out
 
 
 # --- part CAD (SR-534) ---------------------------------------------------------
@@ -3236,7 +3125,7 @@ def grade_run(run_dir: Path, scenario: dict) -> dict:
     # nothing.
     if rubric.get("dialogue"):
         card["layers"]["dialogue"] = grade_dialogue(
-            run_dir, calls, rubric["dialogue"])
+            run_dir, calls, rubric["dialogue"], scenario.get("dialogue"))
     # The antenna lane (SR-2184) grades the gate's recorded verdict on the named
     # board; it does not need a schematic, so it sits outside the artifacts
     # gate the way dialogue does.
@@ -3620,7 +3509,7 @@ SCENARIO_KEYS = {
 #: it is meant to protect.
 RUBRIC_SCHEMA: dict[str, set[str] | None] = {
     "process": {"must_call", "render_after_build", "ordered_before",
-                "forbidden_calls"},
+                "after_last", "forbidden_calls"},
     "electrical": {"erc_max_errors", "erc_allowed_warning_types",
                    "drc_max_violations", "require_routed"},
     "intent": {"golden_netlist", "netlist_from", "roles"},
@@ -3636,7 +3525,8 @@ RUBRIC_SCHEMA: dict[str, set[str] | None] = {
     # a scenario whose `deliverable` is some other board (deliverable.py).
     "handed_board": {"baseline_pcb", "baseline_report", "footprints_preserved",
                      "no_new_violation_classes", "max_nets_ripped"},
-    "dialogue": {"must_ask_topics", "before_build", "max_questions"},
+    "dialogue": {"must_ask_topics", "report_topics", "before_build",
+                 "max_questions"},
     "antenna": {"board", "antenna_ref", "f0_hz", "band_hz", "s11_max_db",
                 "require_verdict_pass", "require_control_checks",
                 "expect_shortfall", "lumped_match_allowed"},

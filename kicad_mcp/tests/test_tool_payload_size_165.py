@@ -44,8 +44,10 @@ TOOLS = ("autoroute", "verify", "analyze_all_power_rails_tool", "recommend_stack
 #: decision: cut the new block in ``result_detail``, or raise the number here
 #: with the reason. The complete form has no ceiling: it is the full report.
 CEILING = {
-    "autoroute": 8300,                          # measured 7200 (complete: 22595)
-    "verify": 6500,                             # 5605 (21639)
+    # measured 7200 (complete: 22595); #370: 8258 by then, + placement_preflight
+    "autoroute": 8400,
+    # 5605 (21639); #402: + the bring_up and legibility blocks
+    "verify": 8600,
     "analyze_all_power_rails_tool": 12700,      # 11087 (20166)
     "recommend_stackup": 12300,                 # 10677 (18459)
     "build_project": 10000,                     # 8686 (16942)
@@ -141,8 +143,10 @@ def test_an_explicit_zero_is_still_the_complete_result(verify_seam):
     call, seen = verify_seam
     got = call(max_rows=0)
     assert seen == [0]
+    absent = {"status": "not_assessed", "reason": "no schematic found"}
     assert got == {"erc": {"skipped": "no schematic found"},
                    "erc_completeness": {"skipped": "no schematic found"},
+                   "bring_up": absent, "legibility": absent,
                    "drc": {"skipped": "no PCB found"}}
 
 
