@@ -33,6 +33,19 @@ class _Track:
     width_mm: float
     layer: str
     net_id: int
+    # #265: a track ARC's mid point; ``None`` on a straight segment. ``start`` /
+    # ``end`` stay the arc's ends, so a reader that takes them as a segment has the
+    # chord: good enough for a DC resistance, too far from the copper for a
+    # clearance, which reads :meth:`path`.
+    mid: tuple[float, float] | None = None
+
+    def path(self, max_err_mm: float = 0.002) -> list[tuple[float, float]]:
+        """The centreline as points: the two ends of a segment, an arc as chords
+        within ``max_err_mm`` of it."""
+        if self.mid is None:
+            return [self.start, self.end]
+        from ..copper_raster import arc_points
+        return arc_points(self.start, self.mid, self.end, max_err_mm)
 
 
 @dataclass
@@ -343,6 +356,11 @@ def _track_layer(node: list) -> str:
     return next((str(x) for x in spec[1:] if str(x).endswith(".Cu")), "F.Cu")
 
 
+def _arc_mid(node: list) -> tuple[float, float] | None:
+    mid = sexpr.first(node, "mid")
+    return (_num(mid[1]), _num(mid[2])) if mid is not None and len(mid) >= 3 else None
+
+
 def _parse_pcb(pcb_path: Path | str) -> dict:
     """Extract the minimum we need for PDN analysis from ``.kicad_pcb``.
 
@@ -386,8 +404,9 @@ def _parse_pcb(pcb_path: Path | str) -> dict:
             net_id=net_id,
         ))
 
-    # Arcs — treat as chord-length tracks. Real arc length differs by a small
-    # percent; for PDN this is inside the noise of DC-only analysis.
+    # Arcs — ``start`` / ``end`` make a chord-length track: real arc length differs
+    # by a small percent, inside the noise of a DC-only analysis. ``mid`` keeps the
+    # bulge for the readers that measure a distance (#265, ``_Track.path``).
     for arc in sexpr.find_all(doc, "arc"):
         start = sexpr.first(arc, "start")
         end = sexpr.first(arc, "end")
@@ -402,6 +421,7 @@ def _parse_pcb(pcb_path: Path | str) -> dict:
             width_mm=_num(sexpr.value_of(arc, "width", 0.2)),
             layer=_track_layer(arc),
             net_id=net_id,
+            mid=_arc_mid(arc),
         ))
 
     vias: list[_Via] = []

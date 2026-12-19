@@ -817,7 +817,7 @@ def generate_rf_fence(
     pitch_mm: Optional[float] = None,
     via_size_mm: float = 0.6,
     via_drill_mm: float = 0.3,
-    clearance_mm: float = 0.3,
+    clearance_mm: float | None = None,
     dielectric_eps_r: Optional[float] = None,
     verify: bool = True,
 ) -> dict:
@@ -833,9 +833,13 @@ def generate_rf_fence(
     passes by construction; an explicit ``pitch_mm`` is honoured if tighter.
     ``offset_mm`` must stay below λ_g/20 (validated).
 
-    Candidate vias that would collide with foreign copper (tracks, vias,
-    pads at ``clearance_mm``) are skipped and reported — a skip can open a
-    fence gap, which the verification honestly grades. The result carries
+    A via goes only where the board's own rules allow one (``rules``): clear
+    of foreign copper, pour fills, holes, the outline and via rule areas, and
+    in the reference pour. ``clearance_mm`` raises the copper clearance, never
+    lowers it. The rest are in ``vias_skipped`` / ``skipped_by`` — a skip can
+    open a fence gap, which the verification honestly grades. ``ok`` is false
+    (``via_net_changed``) if KiCad loads a via on another net, which DRC does
+    not report. The result carries
     ``fence_check_before`` / ``fence_check_after`` (the A3 rule re-run on
     input and output — ``after.status == "pass"`` is the gate) plus the
     standard ``drc_delta``. The input board is never modified; output lands

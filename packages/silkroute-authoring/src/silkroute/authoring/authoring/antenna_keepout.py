@@ -41,6 +41,7 @@ Two things here are not in the fence's shape, and both are load-bearing:
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -434,10 +435,11 @@ def _entering_feeds(pcb: dict, rect: tuple, layers: list[str], allow: list[str])
         if net not in allow or t.layer not in layers:
             continue
         h = t.width_mm / 2.0
-        tx0, tx1 = sorted((t.start[0], t.end[0]))
-        ty0, ty1 = sorted((t.start[1], t.end[1]))
-        if tx0 - h < x1 and tx1 + h > x0 and ty0 - h < y1 and ty1 + h > y0:
-            out.add(net)
+        for (ax, ay), (bx, by) in pairwise(t.path()):      # an arc by its chords (#265)
+            if (min(ax, bx) - h < x1 and max(ax, bx) + h > x0
+                    and min(ay, by) - h < y1 and max(ay, by) + h > y0):
+                out.add(net)
+                break
     return sorted(out)
 
 

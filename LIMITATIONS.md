@@ -260,7 +260,8 @@ is brittle, and what to revisit.
   (`core.via_net_check`: a kicad-cli re-save plus declared-net geometry) and
   return `ok: False`, `error: "via_net_changed"`. ⚠ `verify=False` (return path:
   `verify_nets=False`) leaves it out, and a live-board `ipc_add_via` does not run
-  it. ~~openEMS field validation pending~~ → the
+  it. `generate_rf_fence` picks its sites with the same `SiteChecker` (#265),
+  except that a foreign pour with no stored fill does not block a fence via. ~~openEMS field validation pending~~ → the
   return-path *physics* is now openEMS-validated (issue SR-91,
   `design/openems_return_path_2026-07-13.md`): a signal trace crossing a finite
   slot in its reference plane shows **frequency-growing insertion loss** (return-
