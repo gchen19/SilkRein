@@ -93,7 +93,8 @@ def build_pcb(
     ``generate_pours=True`` emits zone outlines (a GND return plane always; a power plane
     too on ≥4-layer boards when ``pour_power_planes=True``) ``pour_clearance_mm`` from the
     board EDGE and ``pour_copper_clearance_mm`` from other copper, thermal
-    spokes unless ``pour_thermal=False``. Zones ship as outlines and need a refill (``KiCadCli.refill_zones`` / ``export gerbers
+    spokes unless ``pour_thermal=False``. Zones ship as outlines and need a refill
+    (``KiCadCli.refill_zones`` / ``export gerbers
     --check-zones``) to materialise copper. ``generate_stitching=True`` adds a grid of GND
     stitching vias at ``stitch_pitch_mm`` pitch where a via joins two GND pours (a 2-layer
     VCC/GND pair gets none); ``result["stitching"]`` reports what was laid and why not.
@@ -891,7 +892,8 @@ def build_project(
       **Set ``pour_thermal=False`` when the ground net lands on chip passives.**
       Thermal relief needs ≥2 spokes and a 0402/0603 land cannot fit them, so
       spokes (the default above 2 layers) are a ``starved_thermal`` there;
-      solid connection also gives a lower-impedance return. Thermal spokes are for hand-rework and large thermal pads.
+      solid connection also gives a lower-impedance return.
+      Thermal spokes are for hand-rework and large thermal pads.
     * ``generate_stitching=True`` — a grid of GND stitching vias at
       ``stitch_pitch_mm`` (default 5 mm), clear of courtyards and drills (SR-495).
       ``stitch_style="targeted"`` (SR-1902): by cap / IC ground pads, the pour
