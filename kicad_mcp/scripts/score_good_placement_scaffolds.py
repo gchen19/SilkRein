@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
-"""SR-1639 — score every hand-authored reference and write/refresh the ledger.
+"""SR-1639 — score every generated ``good_placement`` scaffold sheet; write the ledger.
 
-    python scripts/score_hand_references.py            # print the table
-    python scripts/score_hand_references.py --update   # rewrite the committed ledger
+    python scripts/score_good_placement_scaffolds.py            # print the table
+    python scripts/score_good_placement_scaffolds.py --update   # rewrite the committed ledger
 
-The references are what ``hand_reference_metrics`` calls "the authoritative
-what-good-looks-like" and what ``beats_reference`` compares the machine to. This
-scores the TARGET with the same production lens that grades the machine, records
-each one's lex + its lethal/HARD kinds, and separately counts how many of the
-``inter_net_wire_crossing`` LETHALs sit on a JUNCTION — the number that says
-whether that class is a drawing defect or the ruler pricing a plain crossover.
+``good_placement.kicad_sch`` is emitter output, not a hand drawing (#195): the
+hand work in those projects is the board placement. The human reference sheets
+are the 18 ``hand_wired.kicad_sch``, which this script does not read. (It and
+its ledger were named ``score_hand_references.py`` and
+``hand_reference_scores.json`` until then.)
+
+This scores each sheet with the production lens, records its lex + its
+lethal/HARD kinds, and separately counts how many of the
+``inter_net_wire_crossing`` LETHALs sit on a JUNCTION.
 
 No emit and no render: 43 checked-in sheets, ~45 s.
 
 SR-1870: the ``eyeball`` column now carries the caption ruler
 (``detect_wire_through_caption``, SR-1289, made honest in SR-1802) because it comes
 from ``schematic_inspect._lens_kwargs("eyeball", ...)``, i.e. whatever
-``EYEBALL_SCORE_KWARGS`` says. 17 of the 43 references moved on that column when
-the flag was adopted (hand sheets carry real caption strike-throughs). SR-1870 then
+``EYEBALL_SCORE_KWARGS`` says. 17 of the 43 sheets moved on that column when
+the flag was adopted. SR-1870 then
 split the benign perpendicular half into ``wire_crosses_annotation_band``, which
 moves no tier, so the column is unchanged by that split;
 ``production`` moved on none, which is why the ledger's ratchet — production-only
@@ -42,8 +45,8 @@ for p in (str(PKG), str(HERE)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-HAND = PKG / "tests" / "datasets" / "hand_authored_references"
-LEDGER = PKG / "tests" / "goldens" / "hand_reference_scores.json"
+FIXTURES = PKG / "tests" / "datasets" / "hand_authored_references"
+LEDGER = PKG / "tests" / "goldens" / "good_placement_scaffold_scores.json"
 #: ``(junction (at X Y)`` — KiCad's connection dot.
 JUNCTION = re.compile(r"\(junction\s*\(at ([\d.-]+) ([\d.-]+)\)")
 #: How close a violation's location must be to a junction to count as "on" it.
@@ -66,7 +69,7 @@ def _score(d: Path, lens: str):
     from kicad_mcp.authoring.sch.boundary_score import score_schematic
     kw = schematic_inspect._lens_kwargs(lens, detect_net_merge=True,
                                         detect_annotation_stack=False)
-    # SR-1699: a hand reference is READ, not emitted — a crossing with no dot is
+    # SR-1699: a checked-in sheet is READ, not emitted — a crossing with no dot is
     # not a connection, so it is scored SOFT (the emitter keeps avoiding them).
     return score_schematic(d / "good_placement.kicad_sch", spec=_spec_for(d),
                            crossing_needs_junction=True, **kw)
@@ -80,7 +83,7 @@ def _junctions(d: Path) -> set:
 
 def collect() -> dict:
     refs, cross_total, cross_on_junction, unloadable = {}, 0, 0, []
-    for d in sorted(p for p in HAND.iterdir() if p.is_dir()):
+    for d in sorted(p for p in FIXTURES.iterdir() if p.is_dir()):
         if not (d / "good_placement.kicad_sch").exists():
             continue
         try:
@@ -107,7 +110,7 @@ def collect() -> dict:
                         "junctions_on_sheet": len(juncs),
                         "kinds": dict(sorted(kinds.items()))}
     return {
-        "references": refs,
+        "scaffolds": refs,
         "unloadable": unloadable,
         "inter_net_wire_crossing": {"total": cross_total,
                                     "on_a_junction": cross_on_junction},
@@ -119,10 +122,10 @@ def main(argv=None) -> int:
     ap.add_argument("--update", action="store_true", help="rewrite the committed ledger")
     a = ap.parse_args(argv)
     data = collect()
-    refs = data["references"]
+    refs = data["scaffolds"]
     tot = [sum(r["production"][i] for r in refs.values()) for i in range(4)]
     carriers = [k for k, r in refs.items() if r["production"][0] or r["production"][1]]
-    print(f"{len(refs)} references scored; production L/H/S/C = {tot}")
+    print(f"{len(refs)} scaffold sheets scored; production L/H/S/C = {tot}")
     print(f"{len(carriers)} carry a LETHAL or HARD; "
           f"inter_net_wire_crossing {data['inter_net_wire_crossing']['total']} "
           f"({data['inter_net_wire_crossing']['on_a_junction']} on a junction)")
@@ -132,6 +135,9 @@ def main(argv=None) -> int:
     for u in data["unloadable"]:
         print(f"  UNLOADABLE {u['fixture']}: {u['error'][:80]}")
     if a.update:
+        # the dated ``note_*`` keys say why rows moved: keep them
+        old = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
+        data |= {k: v for k, v in old.items() if k.startswith("note_")}
         LEDGER.write_text(json.dumps(data, indent=1) + "\n")
         print(f"\n-> {LEDGER}")
     return 0
