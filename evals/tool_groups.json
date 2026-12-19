@@ -207,6 +207,7 @@
         "openems_status",
         "openems_synthesize_ifa",
         "openems_antenna_gate",
+        "openems_emit_chip_antenna_board",
         "openems_chip_antenna_check"
       ]
     },

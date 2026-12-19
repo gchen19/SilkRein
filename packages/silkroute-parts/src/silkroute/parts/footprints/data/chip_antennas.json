@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "_readme": [
-    "Issue #1100 (lane A1 of #584) -- chip / ceramic / flex antenna identification catalog.",
+    "Issue SR-1100 (lane A1 of SR-584) -- chip / ceramic / flex antenna identification catalog.",
     "",
     "Loaded and validated by `kicad_mcp/footprints/antenna_catalog.py`; every entry must pass",
     "`validate_entry` (tests/test_antenna_catalog.py runs it over the whole file).",
@@ -17,10 +17,10 @@
     "     parallel to the antenna body's long axis, `width_mm` perpendicular to it. `all_layers`",
     "     is null unless the document states the layer scope.",
     "  4. Gain / efficiency are the vendor's numbers ON THE VENDOR'S EVB (`evb.board_mm`). They",
-    "     do not transfer to another ground plane -- the plane is half the radiator (#584).",
+    "     do not transfer to another ground plane -- the plane is half the radiator (SR-584).",
     "  5. Matching values are EVB starting points. Every vendor here says re-tune on the product."
   ],
-  "provenance": "Curated from manufacturer datasheets fetched 2026-09-06 (curl + pdftotext -layout; clearance rectangles read from pdftoppm rasters of the layout pages). Chip-antenna part numbers, datasheet revisions and recommended layouts DRIFT -- Johanson re-numbered its whole line (2450AT18A100 -> 2450AT18A0100001E) and re-characterised gain between revisions, and Taiyo Yuden renamed AH316M245001-T to TSA5NA2K2G45NS001T. Treat every entry as a pointer to re-verify against the current datasheet before committing a layout. Cellular rows (taoglas-pa-710-a, johanson-0830at54a2200001e, johanson-2000at18a0075001e, ignion-nn03-310) were fetched 2026-10-24 the same way (#2190).",
+  "provenance": "Curated from manufacturer datasheets fetched 2026-09-06 (curl + pdftotext -layout; clearance rectangles read from pdftoppm rasters of the layout pages). Chip-antenna part numbers, datasheet revisions and recommended layouts DRIFT -- Johanson re-numbered its whole line (2450AT18A100 -> 2450AT18A0100001E) and re-characterised gain between revisions, and Taiyo Yuden renamed AH316M245001-T to TSA5NA2K2G45NS001T. Treat every entry as a pointer to re-verify against the current datasheet before committing a layout. Cellular rows (taoglas-pa-710-a, johanson-0830at54a2200001e, johanson-2000at18a0075001e, ignion-nn03-310) were fetched 2026-10-24 the same way (SR-2190).",
   "entries": [
     {
       "id": "johanson-2450at18a0100001e",
@@ -44,7 +44,7 @@
       "matching": {"required": true, "topology": "tee (series-shunt-series) slots recommended",
         "evb_values": "1.0 pF series (QSCF500Q1R0B1GV001T), 2.7 nH shunt (LRC0402CS2N7GV001T), 3.9 nH series (LRC0402CS3N9GV001T)",
    "evb_values_order": "source_to_antenna",
-   "evb_values_order_note": "datasheet p.3 raster (Rev 4.0): 50 ohm GCPW -> 1.0 pF series -> 2.7 nH shunt to GND -> 3.9 nH series -> antenna FEED pad; read 2026-10-26 (#2251)",
+   "evb_values_order_note": "datasheet p.3 raster (Rev 4.0): 50 ohm GCPW -> 1.0 pF series -> 2.7 nH shunt to GND -> 3.9 nH series -> antenna FEED pad; read 2026-10-26 (SR-2251)",
         "note": "EVB values only -- 'the matching values on client's PCB will be different'"},
       "feed": {"terminals": {"1": "FEED", "2": "NC (must be soldered for anchoring)"}, "line": "50 ohm GCPW"},
       "mounting": {"locations": ["corner"], "note": "'Recommended mounting locations: PCB Corner'"},
@@ -393,7 +393,7 @@
       "source": "Electrical values and dimensions from the TYCOMPAS product page HTML (ds.yuden.co.jp/TYCOMPAS/or/detail?pn=TSA5NA2K2G45NS001T) fetched 2026-09-06 via curl and grepped directly; datasheet D/N PG20230131-O04 (2 pages, drawings only) and Antenna Design Guide PG20240202-O04 fetched from the page's download links via curl + pdftotext -layout. The Octopart-hosted 'AH316M245001-T' PDF turned out to be the AF816M157502 GPS spec sheet and was discarded.",
       "verified": true,
       "verified_on": "2026-09-06",
-      "notes": ["TYCOMPAS lists 'Previous Part Number: AH316M245001-T'.", "S-parameter file offered on the product page (download?pn=TSA5NA2K2G45NS001T&fileType=Spara_file) -- input for lane B1 of #584."]
+      "notes": ["TYCOMPAS lists 'Previous Part Number: AH316M245001-T'.", "S-parameter file offered on the product page (download?pn=TSA5NA2K2G45NS001T&fileType=Spara_file) -- input for lane B1 of SR-584."]
     },
     {
       "id": "yageo-ant3216ll00r2400a",
@@ -525,7 +525,7 @@
       "datasheet": {"url": "https://www.content.molex.com/dxdam/literature/987650-5892.pdf", "title": "2.4/5GHz Wi-Fi Flexible Antenna with Balanced Transmission, Series 146153", "doc_id": "987650-5892", "revision": null, "date": "2015-08"},
       "supplier_ids": {"lcsc": null, "mouser": null, "digikey": null},
       "lifecycle": null,
-      "source": "Molex product literature Order No. 987650-5892 (Printed 2015.08) fetched 2026-09-06 via WebFetch (binary saved) + pdftotext -layout. This is the marketing/ordering sheet, not the product drawing: thickness 0.10 mm and 34.90 x 9.00 mm are from its Specifications block. Molex's pdm_docs product-spec host timed out on every attempt that day, so the 47948 / 146187 series named in #1100 were NOT fetched and are not seeded.",
+      "source": "Molex product literature Order No. 987650-5892 (Printed 2015.08) fetched 2026-09-06 via WebFetch (binary saved) + pdftotext -layout. This is the marketing/ordering sheet, not the product drawing: thickness 0.10 mm and 34.90 x 9.00 mm are from its Specifications block. Molex's pdm_docs product-spec host timed out on every attempt that day, so the 47948 / 146187 series named in SR-1100 were NOT fetched and are not seeded.",
       "verified": true,
       "verified_on": "2026-09-06",
       "notes": ["Series 146153 covers cable lengths 50 / 100 / 150 / 200 / 250 / 300 mm (146153-0050 … -0300)."]
@@ -651,7 +651,7 @@
       "verified": true,
       "verified_on": "2026-10-24",
       "notes": ["Johanson reuses Doc# 36S0021B across its chip-antenna datasheets; the part number, not the Doc#, identifies the document.",
-                "Seeded for the 1.7-2.2 GHz lane (#2190) as the one single-band chip Johanson lists there; it covers 75 MHz of it."]
+                "Seeded for the 1.7-2.2 GHz lane (SR-2190) as the one single-band chip Johanson lists there; it covers 75 MHz of it."]
     },
     {
       "id": "ignion-nn03-310",
