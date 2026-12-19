@@ -133,3 +133,32 @@ def check_spec(spec: dict) -> dict:
     """
     from silkroute.authoring.authoring.spec_check import check_spec as _check_spec
     return _check_spec(spec)
+
+
+@mcp.tool()
+def plan_spec(spec: dict, seed_poses: bool = False, infer_clusters: bool = False) -> dict:
+    """Plan a circuit spec BEFORE building it: no KiCad, no files, about a second.
+
+    Fills ONLY fields the spec leaves empty, each with the answer the build itself
+    reaches, so the plan becomes readable and editable; never overwrites a value.
+    Returns ``{spec, report}``: run ``check_spec`` on ``spec``, then ``build_project``.
+
+    * ``sheets`` — the build's sheet plan: planned pages as part ``sheet`` plus a
+      ``sheets`` block (``split: never``) when no part names a sheet; else just the
+      block for the authored sheets, in root page order.
+    * ``clusters`` — one per authored ``subsystem``; ``infer_clusters=True`` also
+      writes the inferred (Louvain) grouping on a multi-sheet plan. ``motif`` /
+      ``anchor`` only where the motif forecast says the declaration is ``matched``.
+    * nets — ``net_style: global`` on unstyled cross-sheet nets; per-sheet
+      ``direction`` on hierarchical nets whose pin types name the driver.
+    * ``seed_poses=True`` — a coarse ``at_mm`` / ``rotation_deg`` per unposed part
+      (blocks in flow order, anchor first, passives by the pin they attach to).
+      sch_gd reads the positions only on a sheet of ONE block; and ``at_mm`` is the
+      board position of a part with no ``pcb_at_mm``, so seed poses change the board
+      (``report.warnings``).
+
+    ``report`` has ``sheets`` / ``clusters`` / ``nets`` / ``poses`` sections of
+    ``filled`` / ``kept`` / ``skipped`` rows ``{field, value, reason}``.
+    """
+    from silkroute.authoring.authoring.spec_plan import plan_spec as _plan_spec
+    return _plan_spec(spec, seed_poses=seed_poses, infer_clusters=infer_clusters)

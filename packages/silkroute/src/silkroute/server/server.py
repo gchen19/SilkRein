@@ -221,6 +221,7 @@ from silkroute.server.tools.query import (
     describe_net,
     describe_region,
     find_footprints,
+    plan_spec,
 )
 from silkroute.server.tools.quoting import (
     compare_fab_quotes,
