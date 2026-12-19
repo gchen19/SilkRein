@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 # build_pcb path (build_pcb emits unrouted boards); a standalone callable.
 # SR-604: these moved out of this module's own body into sibling modules; the
 # call sites below are unchanged.
+from silkroute.authoring.authoring.declared_clusters import refuse_unknown_motifs
 from silkroute.authoring.authoring.emit_scans import (
     resolve_strict_defaults,
 )
@@ -826,6 +827,7 @@ def _parse_and_gate(opts: _BuildOptions, spec) -> tuple[_BuildOptions, CircuitSp
         circuit = pcb_writer.parse_spec(spec, strict=opts.strict_footprints)
     else:
         circuit = spec
+    refuse_unknown_motifs(circuit)        # #365: a declared motif must be registered
 
     # SR-968 — multi-unit symbol refusal gate. Runs BEFORE any file is written:
     # a spec that wires units the chosen engine cannot emit without bonding
