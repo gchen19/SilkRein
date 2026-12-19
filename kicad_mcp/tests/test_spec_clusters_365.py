@@ -294,3 +294,80 @@ def test_build_project_puts_the_check_on_the_result(tmp_path):
     (row,) = r["declared_motifs"]
     assert row["status"] == "foreign"
     assert any(w.startswith("declared motif foreign:") for w in r["warnings"])
+
+
+# --- multi-sheet: the slice, the planner and the board view --------------------------
+
+def test_planner_drops_clusters_and_the_build_puts_them_back():
+    """``plan_sheet_assignments`` rebuilds ``CircuitSpec`` without ``clusters``;
+    ``_plan_sheets`` restores them, so the board tail can still read
+    ``board_subsystems``."""
+    from silkroute.authoring.authoring.declared_clusters import keep_declared_clusters
+
+    from kicad_mcp.authoring.sch.cluster_sheet_planner import plan_sheet_assignments
+    parts = [_p(f"U{i}", subsystem=f"blk{i}") for i in range(10)] + [_p("R1", subsystem="own")]
+    circuit = parse_spec({"parts": parts, "nets": [],
+                          "clusters": [{"name": "decl", "parts": ["R1"]}]})
+    planned, _ = plan_sheet_assignments(circuit, {p.ref: (80.0, 80.0) for p in circuit.parts})
+    assert planned.clusters == ()
+    kept = keep_declared_clusters(planned, circuit.clusters)
+    assert kept.clusters == circuit.clusters
+    assert {p.ref: p.subsystem for p in board_subsystems_restored(kept).parts}["R1"] == "own"
+    assert keep_declared_clusters(planned, ()) is planned
+
+
+def _two_sheet_spec() -> dict:
+    spec = copy.deepcopy(golden.load_spec("opamp_integrator"))
+    for p in spec["parts"]:
+        p.pop("sheet", None)
+    amp = [p["ref"] for p in spec["parts"]]
+    out_net = next(n for n in spec["nets"] if n["name"] == "OUT")
+    gnd = next(n for n in spec["nets"] if n["name"] == "GND")
+    spec["parts"] += [
+        {"ref": "R9", "value": "1k", "footprint": "0603", "symbol": "Device:R",
+         "subsystem": "own"},
+        {"ref": "C9", "value": "10n", "footprint": "0603", "symbol": "Device:C"}]
+    out_net["nodes"].append(["R9", "1"])
+    spec["nets"].append({"name": "LP_OUT", "nodes": [["R9", "2"], ["C9", "1"]]})
+    gnd["nodes"].append(["C9", "2"])
+    spec["clusters"] = [
+        {"name": "amp", "sheet": "amp", "parts": amp,
+         "motif": "opamp_integrator", "anchor": "U1"},
+        {"name": "lp", "sheet": "filt", "parts": ["R9", "C9"], "motif": "rc_lowpass"}]
+    return spec
+
+
+@_needs_opamp_lib
+def test_multi_sheet_build_checks_each_sheet_and_keeps_the_board_subsystem(
+        tmp_path, monkeypatch):
+    """Two clusters on two sheets: each sub-sheet parses its slice of the block (the
+    other sheet's refs are cut out), each reports its declaration tagged with its
+    sheet, and the board tail sees the declared clusters (R9 keeps ``own``)."""
+    import silkroute.authoring.authoring.project_builder_stages as stages
+    seen = []
+    real = stages.board_subsystems_restored
+
+    def spy(circuit):
+        seen.append(circuit.clusters)
+        out = real(circuit)
+        seen.append({p.ref: p.subsystem for p in out.parts})
+        return out
+    monkeypatch.setattr(stages, "board_subsystems_restored", spy)
+    r = _build(_two_sheet_spec(), tmp_path)
+    assert {s["name"] for s in r["files"]["sub_sheets"]} == {"amp", "filt"}
+    rows = {row["cluster"]: row for row in r["declared_motifs"]}
+    assert rows["amp"]["sheet"] == "amp" and rows["amp"]["status"] == "matched", rows["amp"]
+    assert rows["lp"]["sheet"] == "filt"
+    assert [c.name for c in seen[0]] == ["amp", "lp"]
+    assert seen[1]["R9"] == "own" and seen[1]["C9"] == "lp"
+
+
+@_needs_opamp_lib
+def test_board_only_identity_slices_the_block_per_sheet():
+    """``spec_schematic_identity`` predicts a board-only build's fields through the same
+    per-sheet slice; a block naming the other sheet's refs must not refuse there."""
+    from silkroute.authoring.authoring.spec_schematic_identity import identity_from_spec
+    spec = _two_sheet_spec()
+    ident = identity_from_spec(parse_spec(spec, strict=False), spec)
+    assert ident["fields"]["R9"]["Subsystem"] == "lp"
+    assert ident["fields"]["U1"]["Subsystem"] == "amp"

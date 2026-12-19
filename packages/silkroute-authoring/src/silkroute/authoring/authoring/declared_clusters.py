@@ -19,6 +19,8 @@ there are done here:
 """
 from __future__ import annotations
 
+import dataclasses
+
 
 def refuse_unknown_motifs(circuit) -> None:
     """Raise ``ValueError`` when a cluster declares a motif nobody registered."""
@@ -35,6 +37,16 @@ def refuse_unknown_motifs(circuit) -> None:
             msg = (f"clusters[{i}] ({c.name!r}) declares motif {c.motif!r}, which is not a "
                    f"registered motif; registered: {', '.join(names)}")
             raise ValueError(msg)
+
+
+def keep_declared_clusters(circuit, clusters):
+    """``circuit`` with ``clusters`` back on it. The sub-sheet partitioner and the sheet
+    planner rebuild ``CircuitSpec`` from its parts and nets and drop the field; without
+    it the board tail could not give a member its own ``subsystem`` back. The same
+    object when nothing was dropped (every spec without the block)."""
+    if not clusters or getattr(circuit, "clusters", ()) == clusters:
+        return circuit
+    return dataclasses.replace(circuit, clusters=clusters)
 
 
 def stamp_declared_motifs(result: dict, *, single: dict | None = None,

@@ -20,7 +20,10 @@ from silkroute.authoring.authoring.build_warnings import (
     _controlled_impedance_warnings,
     _pin_pad_agreement_warnings,
 )
-from silkroute.authoring.authoring.declared_clusters import stamp_declared_motifs
+from silkroute.authoring.authoring.declared_clusters import (
+    keep_declared_clusters,
+    stamp_declared_motifs,
+)
 from silkroute.authoring.authoring.emit_scans import (
     EmitBlockRefusal,
     _scan_lethal_other,
@@ -408,6 +411,7 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     # ``sheet`` inherits its siblings', every unit takes the ref's subsystem —
     # so the partitioner and the planner below move the ref whole; a ref whose
     # units DECLARE different sheets is the one shape refused (see the gate).
+    _declared_clusters = circuit.clusters                      # #365
     circuit, _mu_conflicts = _unify_multi_unit_atoms(circuit)
 
     # Phase 4c-3a: if every part is missing ``sheet`` but ``subsystem`` is
@@ -492,6 +496,7 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     # the flat path as before.)
     if _mu_conflicts and None not in _author_sheets:
         _multi_sheet_multi_unit_gate(opts, _mu_conflicts, _auto_split_warnings)
+    circuit = keep_declared_clusters(circuit, _declared_clusters)  # #365: planners drop it
     return circuit, hierarchical, _auto_split_info
 
 
@@ -860,8 +865,7 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     their DRC filters respect the keep-outs), route feedback, every strategic recipe stamp
     in its measured order, the gate escape, the silk ladder LAST, and the HDI report.
     ``sub_sheets`` is the multi-sheet path's ``[(instance_uuid, name)]``, ``None`` otherwise
-    (``build_pro`` treats ``None`` as omitted). #365: a cluster member is grouped on the
-    board by its own ``subsystem``, not its cluster's (``board_subsystems_restored``)."""
+    (``build_pro`` treats ``None`` as omitted). #365: board groups by a member's own subsystem."""
     circuit = board_subsystems_restored(circuit)
     project_name = opts.project_name
     switcher_keepouts = opts.switcher_keepouts
