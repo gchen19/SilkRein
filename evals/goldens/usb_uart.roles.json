@@ -142,7 +142,13 @@
         "not_ground": true
       },
       "if_absent": "skip",
-      "why": "Every IC supply pin (KiCad pin type power_in / power_out, not on ground) has a capacitor from its net to ground."
+      "via_zero_ohm": {
+        "not_with": {
+          "kind": "connector",
+          "pin": "(?i)^VBUS"
+        }
+      },
+      "why": "Every IC supply pin (KiCad pin type power_in / power_out, not on ground) has a capacitor from its net to ground. A pin that a fitted 0 ohm resistor joins to a decoupled supply rail also counts, because that is how the CH340 datasheet wires V3 at a 3.3 V supply (V3 to VCC); not onto VBUS, where the same datasheet says V3 takes a capacitor and must not meet VCC."
     },
     {
       "id": "four_signals_on_header",
