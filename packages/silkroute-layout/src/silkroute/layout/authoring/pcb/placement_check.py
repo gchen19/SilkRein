@@ -372,12 +372,16 @@ def _drc_owner(desc: str) -> str | None:
     return m.group(m.lastindex) if m else None
 
 
-def _internal_ref(descs: list[str], parts) -> str | None:
-    """#378: the one footprint that owns EVERY item of a violation, else ``None``.
-    Needs two items or more (a lone item's other party is implicit: a keep-out, the
-    edge) and an owner on the board for each; an item with no owner is not internal."""
-    owners = {_drc_owner(d) for d in descs}
-    if len(descs) < 2 or len(owners) != 1:
+def _internal_ref(items: list[dict], parts) -> str | None:
+    """#378: the one footprint that owns EVERY item of a KiCad violation, else ``None``.
+
+    Needs two DISTINCT items or more — a lone item's other party is implicit (a
+    keep-out, the edge), and an item reported against itself (one uuid twice, as
+    KiCad does on a pile of stacked parts) hides the real collider — and an owner
+    on the board for each; an item with no readable owner is not internal."""
+    keys = {i.get("uuid") or (i.get("description"), str(i.get("pos"))) for i in items}
+    owners = {_drc_owner(str(i.get("description", ""))) for i in items}
+    if len(items) < 2 or len(keys) != len(items) or len(owners) != 1:
         return None
     ref = owners.pop()
     return ref if ref is not None and ref in parts else None
@@ -427,7 +431,7 @@ def _drc(board: PlacedBoard, listed: set, in_keepout: frozenset = frozenset()) -
         if kind.startswith(_NOT_PLACEMENT_PREFIXES) or any(_ROUTED_ITEM.match(d) for d in descs):
             continue
         row = {"kind": kind, "items": [_drc_item(d) for d in descs]}
-        ref = _internal_ref(descs, board.parts)
+        ref = _internal_ref(v.get("items", []), board.parts)
         if ref is not None:
             internal.append({"kind": kind, "ref": ref, **_drc_where(v), "items": row["items"]})
             continue

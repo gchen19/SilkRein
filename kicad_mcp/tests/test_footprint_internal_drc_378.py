@@ -51,14 +51,28 @@ def test_owner_of_each_item_kind(desc, owner):
     (["Pad 1 of X9 on F.Cu", "NPTH pad of X9"], None),  # not a part on the board
 ])
 def test_internal_only_when_every_item_has_the_same_known_owner(descs, ref):
-    assert _internal_ref(descs, PARTS) == ref
+    items = [{"description": d, "uuid": f"u{n}"} for n, d in enumerate(descs)]
+    assert _internal_ref(items, PARTS) == ref
+
+
+def test_an_item_reported_against_itself_is_not_internal():
+    """On a pile of stacked parts KiCad 10.0.9 reports ``clearance`` between SW2 pad 1
+    and itself (one uuid, twice; runs_r4 rp2040_min E_haiku): the real collider is
+    hidden, so the row stays an error. Two distinct pads with one name are fine."""
+    same = {"description": "Pad 1 [RUN] of SW2 on F.Cu", "uuid": "a", "pos": {"x": 1, "y": 2}}
+    assert _internal_ref([same, dict(same)], {"SW2": None}) is None
+    other = {**same, "uuid": "b", "pos": {"x": 7, "y": 2}}
+    assert _internal_ref([same, other], {"SW2": None}) == "SW2"
+    no_uuid = [{k: v for k, v in i.items() if k != "uuid"} for i in (same, same)]
+    assert _internal_ref(no_uuid, {"SW2": None}) is None
 
 
 def _violation(kind, *descs, need=0.25, actual=0.194):
     return {"type": kind, "severity": "error",
             "description": f"Hole clearance violation (board setup constraints hole clearance "
                            f"{need:.4f} mm; actual {actual:.4f} mm)",
-            "items": [{"description": d, "pos": {"x": 7.38, "y": 19.8}} for d in descs]}
+            "items": [{"description": d, "uuid": f"u{n}", "pos": {"x": 7.38, "y": 19.8}}
+                      for n, d in enumerate(descs)]}
 
 
 @needs_board
