@@ -1,7 +1,7 @@
 """Requirements traceability (SR-2591): one JSON trace, exports from it.
 
 ``requirement -> check -> evidence`` with stable ids, in one JSON file whose
-shape is ``schema/requirements_trace-1.0.schema.json``. See :mod:`.model` for
+shape is ``schema/requirements_trace-1.2.schema.json``. See :mod:`.model` for
 the file and the two rules it enforces, :mod:`.report` for coverage,
 :mod:`.exports` / :mod:`.reqif` for the CSV, HTML and ReqIF renderings, and
 :mod:`.suggest` for the requirement-kind table and the mapping from the

@@ -131,6 +131,77 @@ def test_default_band_is_narrow_and_centred():
     assert lo < F0 < hi and (hi - lo) / F0 == pytest.approx(0.04)
 
 
+# --- which feature is "the resonance" (#359) ---------------------------------
+
+def _crossing_below_the_dip(f):
+    """Through the features the gate recorded on the antenna demo's untuned arm
+    (``docs/demos/antenna/transcript.jsonl``): a 12.5 Ω series crossing at
+    2.3275 GHz, the sweep's one dip (−13.98 dB, 33.4 − j1.7 Ω) at 2.747 GHz."""
+    at = [1.34e9, 2.3275e9, 2.55e9, 2.7122e9, 2.7474e9, 2.9e9, 3.3765e9, 3.54e9]
+    return complex(np.interp(f, at, [3.0, 12.54, 25.0, 33.05, 33.4, 24.0, 11.1, 11.0]),
+                   np.interp(f, at, [-80.0, 0.0, 14.0, 0.0, -1.75, -14.0, 0.0, 6.0]))
+
+
+def test_the_dip_outranks_a_low_r_crossing_nearer_f0():
+    f0 = 2.44e9
+    sw = _sweep(_crossing_below_the_dip, lo=1.34e9, hi=3.54e9)
+    v = antenna_verdict(*sw, f0_hz=f0, band_hz=BLE, s11_max_db=-10.0)
+    assert v["passed"] is False
+    assert v["resonance"]["kind"] == "s11_minimum"
+    assert v["resonance"]["detuning_pct"] == pytest.approx(12.6, abs=0.5)
+    near = v["nearest_feature"]
+    assert near["kind"] == "im_z_series_crossing"
+    assert near["detuning_pct"] == pytest.approx(-4.61, abs=0.1)
+    # The tolerance still grades the nearest feature: inside ±5 %, no reason.
+    assert not any("outside" in r for r in v["reasons"])
+    # Outside it, the reason leads with the dip and names the other one.
+    tight = antenna_verdict(*sw, f0_hz=f0, band_hz=BLE, resonance_tol_pct=3.0)
+    (why,) = [r for r in tight["reasons"] if "outside ±3" in r]
+    assert why.startswith("resonance (s11_minimum") and "-4.6 %" in why
+    assert why.index("+12.") < why.index("-4.6 %")
+
+
+def _trace(name):
+    doc = json.loads((_HERE / "fixtures" / name).read_text())
+    return doc["result"]["best"]["resonance"]
+
+
+@pytest.mark.parametrize("name", [
+    "openems_2763/lte_low_r6.ifa_result.json",      # crossing at -0.6 %, dip +8.0 %
+    # |S11| slides to -14 / -12 dB against the end of the window at +37 %; the
+    # mode the tuner tracked is the 3 ohm crossing, and the gate keeps it.
+    "openems_2625/lora_r5.ifa_result.json",
+    "openems_2775/lora_r7.ifa_result.json",
+])
+def test_gate_and_tuner_name_the_same_resonance_on_a_recorded_sweep(name):
+    res = _trace(name)
+    tr = res["band_trace"]
+    f0 = res["f_res_hz"] / (1.0 + res["detuning_pct"] / 100.0)
+    v = antenna_verdict(tr["f_hz"], tr["re_z_ohm"], tr["im_z_ohm"], f0_hz=f0)
+    assert v["resonance"]["kind"] == res["f_res_from"]
+    assert v["resonance"]["detuning_pct"] == pytest.approx(res["detuning_pct"], abs=0.1)
+
+
+def test_a_wide_match_whose_dip_is_past_the_tolerance_still_passes():
+    """The verdict must not move with the reported resonance: this Wi-Fi 5
+    sweep covers its band with the dip 5.2 % low and a crossing on f0."""
+    tr = _trace("openems_2625/wifi5_r5.ifa_result.json")["band_trace"]
+    v = antenna_verdict(tr["f_hz"], tr["re_z_ohm"], tr["im_z_ohm"], f0_hz=5.5e9)
+    assert v["passed"] is True, v["reasons"]
+    assert v["resonance"]["detuning_pct"] < -5.0
+    assert abs(v["nearest_feature"]["detuning_pct"]) < 1.0
+
+
+def test_of_two_genuine_dips_the_one_nearest_f0_is_the_resonance():
+    """A deeper dip far above is the counterpoise's, not the antenna's."""
+    at = [1.0e9, F0, 2.8e9, 3.2e9, 3.4e9]
+    def z(f):
+        return complex(np.interp(f, at, [400.0, 75.0, 400.0, 50.0, 5.0]), 1.0)
+    v = antenna_verdict(*_sweep(z), f0_hz=F0, band_hz=BLE)
+    assert abs(v["s11"]["f_min_hz"] - F0) > 0.5e9       # the deepest is not it
+    assert abs(v["resonance"]["detuning_pct"]) < 1.0 and v["passed"] is True
+
+
 # --- the record beside the board --------------------------------------------
 
 def _fake_pcb(tmp_path: Path, text: str = "(kicad_pcb (version 20241229))\n"):

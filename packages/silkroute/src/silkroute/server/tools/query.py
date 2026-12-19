@@ -52,7 +52,12 @@ def describe_net(net_name: str) -> dict:
 
 @mcp.tool()
 def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
-    """Return footprints / tracks / vias whose bbox or endpoint lies in the rect."""
+    """Return the footprints / tracks / vias / zones that reach into the rect.
+
+    Copper counts at its full width, so a track passing straight through is
+    listed. Each track, arc and via says ``relation``: ``inside`` | ``crosses``.
+    A zone's ``filled_layers_in_region`` names the layers with copper there.
+    """
     return queries.describe_region(x_mm, y_mm, w_mm, h_mm)
 
 

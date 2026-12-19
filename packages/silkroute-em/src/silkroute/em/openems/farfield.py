@@ -670,6 +670,12 @@ def _check_resonance_mode(mode: str) -> None:
 _DIP_PROMINENCE_DB = 0.5
 
 
+#: |S11| at or below this (dB) is a match the antenna radiates on, so the dip
+#: IS the resonance; shallower, only Im(Z) = 0 means anything. Shared by the
+#: tuner (:func:`_port_resonance`) and the antenna gate (#359).
+REAL_DIP_DB = -6.0
+
+
 def _im_z_crossings(band, re_z, im_z) -> list:
     """Im(Z) sign changes, linearly interpolated, with ``Re(Z) > 0``.
 
@@ -736,7 +742,7 @@ def _resonance_candidates(band, s11_db, re_z, im_z, crossings: list,
 
 
 def _port_resonance(port, path: str, f0_hz: float, *, span: float = 0.4,
-                    n_freq: int = 161, dip_db: float = -6.0,
+                    n_freq: int = 161, dip_db: float = REAL_DIP_DB,
                     mode: str = "series", track_hz: float | None = None,
                     trace: bool = False, band_hz: tuple | None = None,
                     bar_db: float | None = None) -> tuple:

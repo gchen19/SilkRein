@@ -68,11 +68,13 @@ def test_e_lora_915_coverage_reproduces_the_hand_computed_gap():
     assert gap[1] == pytest.approx(906.1e6, abs=0.3e6)
     assert cov["covered_frac"] == pytest.approx(0.842, abs=0.01)
     assert cov["worst_db"] == -9.83 and cov["worst_f_hz"] == 902e6
-    # The edges at the bar around f0, clipped to the band (the hand-computed
-    # −10 dB band ran 906.1–929.6 MHz; the band stops at 928).
+    # The edges at the bar around f0 are the hand-computed −10 dB band,
+    # 906.1–929.6 MHz: past the brief's 928 MHz (#287). Coverage stops at it.
     lo, hi = cov["edges_at_bar_hz"]
     assert lo == pytest.approx(906.1e6, abs=0.3e6)
-    assert hi == 928e6
+    assert hi == pytest.approx(929.6e6, abs=0.3e6)
+    assert cov["covered_spans_hz"][0][1] == 928e6
+    assert cov["bandwidth_clipped_by_sweep"] is False
     assert cov["bandwidth_at_bar_hz"] == pytest.approx(hi - lo)
     assert "uncovered 902.0-905.9 MHz" in describe_coverage(cov)
 
@@ -119,6 +121,34 @@ def test_edges_are_interpolated_between_grid_points_not_snapped():
     full = band_coverage(f, s, bar_db=-10.0, band_hz=(1.6e9, 3.4e9))
     assert full["covered"] is True and full["covered_frac"] == 1.0
     assert full["uncovered_spans_hz"] == []
+
+
+def test_a_covered_band_reports_the_antennas_width_not_the_bands():
+    """#287: every passing antenna reported exactly the band it was asked
+    for, so its margin against detuning read as zero."""
+    f = [1e9, 2e9, 3e9, 4e9, 5e9]
+    s = [0.0, -20.0, -20.0, 0.0, 0.0]
+    cov = band_coverage(f, s, bar_db=-10.0, band_hz=(1.8e9, 3.2e9))
+    assert cov["covered"] is True and cov["covered_spans_hz"] == [[1.8e9, 3.2e9]]
+    assert cov["edges_at_bar_hz"] == [1.5e9, 3.5e9]
+    assert cov["bandwidth_at_bar_hz"] == 2e9
+    assert cov["bandwidth_clipped_by_sweep"] is False
+    # f0 still picks the span when the band holds two.
+    two = band_coverage([1, 2, 3, 4, 5, 6, 7], [0, -20, 0, 0, -30, 0, 0], bar_db=-10.0,
+                        band_hz=(1.8, 5.2), f0_hz=2.0)
+    assert two["edges_at_bar_hz"] == [1.5, 2.5]
+
+
+@pytest.mark.parametrize(("s", "edges"), [
+    ([-20.0, -20.0, 0.0, 0.0], [1e9, 2.5e9]),
+    ([0.0, 0.0, -20.0, -20.0], [2.5e9, 4e9]),
+])
+def test_a_width_that_runs_into_the_sweeps_end_is_flagged(s, edges):
+    band = (1.5e9, 2e9) if edges[0] == 1e9 else (3e9, 3.5e9)
+    cov = band_coverage([1e9, 2e9, 3e9, 4e9], s, bar_db=-10.0, band_hz=band)
+    assert cov["edges_at_bar_hz"] == edges
+    assert cov["bandwidth_clipped_by_sweep"] is True
+    assert cov["band_clipped_by_sweep"] is False       # the band itself was swept
 
 
 # --- 2. coverage as the objective -------------------------------------------
@@ -289,7 +319,9 @@ def test_the_gate_verdict_carries_coverage_and_the_old_width_agrees():
     assert cov["uncovered_spans_hz"][0][0] == 902e6
     assert cov["worst_db"] == v["s11"]["in_band_max_db"] == -9.83
     assert v["s11"]["bandwidth_at_bar_hz"] == cov["bandwidth_at_bar_hz"]
-    assert cov["bandwidth_at_bar_hz"] == pytest.approx(21.9e6, abs=0.5e6)
+    # 905.9-929.6 MHz: the antenna's own width, past the 928 MHz band edge.
+    assert cov["bandwidth_at_bar_hz"] == pytest.approx(23.7e6, abs=0.5e6)
+    assert v["s11"]["bandwidth_clipped_by_sweep"] is False
 
 
 class _FakePort:

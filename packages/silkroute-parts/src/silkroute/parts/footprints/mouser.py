@@ -38,8 +38,9 @@ refuses any ``display_only`` backend):
     into a saved spec. The :attr:`MouserBackend.display_only` marker exists so a
     future caller can assert this. Treat results as display-time; re-query live.
   * **§6 — call limits ("you will not exceed the number of calls assigned to
-    you").** Enforced in-process by :class:`_RateLimiter` (default 30/min,
-    1000/day, overridable per the key's actual quota): the per-minute ceiling
+    you").** Enforced per KEY by :mod:`.mouser_rate` (default 30/min,
+    1000/day, overridable per the key's actual quota), over every backend
+    instance, thread and process on this machine: the per-minute ceiling
     blocks until a slot frees; the daily ceiling raises
     :class:`MouserRateLimitError`. A naive per-part loop over a 100+ part BOM
     WILL hit these — batch / throttle accordingly. (Also §4: don't "impact the
@@ -62,26 +63,25 @@ from __future__ import annotations
 import json
 import os
 import re
-import time
-from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Optional
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from silkroute.parts.footprints.backends import FootprintArtifact, FootprintQuery
+from silkroute.parts.footprints.mouser_rate import (
+    MAX_CALLS_PER_DAY,
+    MAX_CALLS_PER_MINUTE,
+    MouserRateLimitError,
+    _RateLimiter,
+    shared_window,
+)
 from silkroute.parts.footprints.supply_cassette import cassette_available, supply_cassette
 from silkroute.parts.footprints.vendor_aliases import WIRELESS_MFG_ALIASES
 
 DEFAULT_BASE_URL = "https://api.mouser.com"
 DEFAULT_API_VERSION = "1"
-
-# Mouser API ToS default rate limits (https://www.mouser.com/apiterms/ §6).
-# §6 ties the real ceiling to "the number of calls assigned to you" — these are
-# the documented defaults and are overridable per-instance (see MouserBackend).
-MAX_CALLS_PER_MINUTE = 30
-MAX_CALLS_PER_DAY = 1000
 
 # Mouser caps a keyword search at 50 records per call.
 MAX_RECORDS_PER_CALL = 50
@@ -119,78 +119,6 @@ def _http_get_json(url: str) -> dict:
     req = Request(url, method="GET", headers={"Accept": "application/json"})
     with urlopen(req, timeout=30) as resp:
         return json.loads(resp.read().decode("utf-8"))
-
-
-# --- rate limiter ----------------------------------------------------------
-
-
-class MouserRateLimitError(RuntimeError):
-    """Raised when the per-day Mouser call ceiling is reached (can't be slept
-    out within a request)."""
-
-
-class _RateLimiter:
-    """Sliding-window limiter enforcing the Mouser ToS call ceilings.
-
-    Two windows: a 60 s window capped at ``per_minute`` and an 86400 s window
-    capped at ``per_day``. :meth:`acquire` drops stale timestamps, then:
-
-      * if the *minute* window is full, sleeps until its oldest call ages out
-        (a short, bounded wait), then retries;
-      * if the *day* window is full, raises :class:`MouserRateLimitError`
-        (sleeping out hours inside a request is never the right behavior).
-
-    ``time_fn`` / ``sleep_fn`` are injectable so tests can drive the clock
-    deterministically without real sleeps.
-    """
-
-    _MINUTE = 60.0
-    _DAY = 86400.0
-
-    def __init__(
-        self,
-        *,
-        per_minute: int = MAX_CALLS_PER_MINUTE,
-        per_day: int = MAX_CALLS_PER_DAY,
-        time_fn: Callable[[], float] = time.monotonic,
-        sleep_fn: Callable[[float], None] = time.sleep,
-    ) -> None:
-        self._per_minute = per_minute
-        self._per_day = per_day
-        self._time = time_fn
-        self._sleep = sleep_fn
-        self._minute_calls: deque[float] = deque()
-        self._day_calls: deque[float] = deque()
-
-    def _prune(self, now: float) -> None:
-        while self._minute_calls and now - self._minute_calls[0] >= self._MINUTE:
-            self._minute_calls.popleft()
-        while self._day_calls and now - self._day_calls[0] >= self._DAY:
-            self._day_calls.popleft()
-
-    def acquire(self) -> None:
-        """Block until a call slot is free, or raise on the daily ceiling."""
-        now = self._time()
-        self._prune(now)
-
-        if len(self._day_calls) >= self._per_day:
-            wait = self._DAY - (now - self._day_calls[0])
-            raise MouserRateLimitError(
-                f"Mouser daily limit of {self._per_day} calls reached; "
-                f"resets in ~{int(wait)} s"
-            )
-
-        # Sleep out the minute window if needed (bounded, retry-once is enough
-        # since a single sleep clears the oldest call from the window).
-        if len(self._minute_calls) >= self._per_minute:
-            wait = self._MINUTE - (now - self._minute_calls[0])
-            if wait > 0:
-                self._sleep(wait)
-            now = self._time()
-            self._prune(now)
-
-        self._minute_calls.append(now)
-        self._day_calls.append(now)
 
 
 # --- price / availability parsing -----------------------------------------
@@ -582,9 +510,16 @@ class MouserBackend:
         self._api_version = str(api_version)
         # §6: the real ceiling is "the number of calls assigned to you" — let a
         # caller match their key's actual quota rather than the documented default.
+        # The ceilings are this instance's; the calls they count are the key's.
         self._limiter = rate_limiter or _RateLimiter(
             per_minute=calls_per_minute, per_day=calls_per_day,
+            window=shared_window(self._api_key),
         )
+        #: Seconds this backend's calls waited for a per-minute slot.
+        self.rate_limit_waited_s: float = 0.0
+
+    def _acquire(self) -> None:
+        self.rate_limit_waited_s += self._limiter.acquire()
 
     # -- secret hygiene ------------------------------------------------------
 
@@ -679,7 +614,7 @@ class MouserBackend:
             }}
 
         try:
-            self._limiter.acquire()
+            self._acquire()
         except MouserRateLimitError as exc:
             return ([], {"error": str(exc), "rate_limited": True})
 
@@ -748,7 +683,7 @@ class MouserBackend:
                 "mouserPaysCustomsAndDuties": bool(customs_paid),
             }}
             try:
-                self._limiter.acquire()
+                self._acquire()
             except MouserRateLimitError as exc:
                 errors.append(str(exc))
                 return (out, {"requested": len(cleaned), "returned": len(out),
@@ -786,7 +721,7 @@ class MouserBackend:
         if not avail:
             return ({}, {"error": reason})
         try:
-            self._limiter.acquire()
+            self._acquire()
         except MouserRateLimitError as exc:
             return ({}, {"error": str(exc), "rate_limited": True})
         try:

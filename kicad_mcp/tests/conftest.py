@@ -65,6 +65,10 @@ os.environ.setdefault("KICAD_MCP_STALENESS", "0")
 # run of the same job; a suite that routes a board twice must not read what
 # an earlier test (or the user) learned. Its tests point it at a tmp file.
 os.environ.setdefault("SILKROUTE_FR_PASS_CAPS", "off")
+# #255: the Mouser call window persists in the user's cache directory. A test's
+# fake calls must never land there. Assigned, not defaulted: a developer who
+# exports a real state directory must not have it written to either.
+os.environ["SILKROUTE_MOUSER_RATE_STATE"] = "off"
 
 #: Set to any non-empty value to keep the suite's bare ``mkdtemp()`` calls in
 #: the system temp directory — i.e. to reproduce pre-SR-907 behaviour exactly.
@@ -125,6 +129,16 @@ def seeded_footprints(*keys: str):
                 sym_table.pop(k, None)
             else:
                 sym_table[k] = v
+
+
+@pytest.fixture(autouse=True)
+def _fresh_mouser_windows():
+    """#255: the Mouser limiter counts per key for the life of the process, so
+    the suite's many ``api_key="k"`` backends would add up to a real 60 s wait."""
+    yield
+    rate = sys.modules.get("silkroute.parts.footprints.mouser_rate")
+    if rate is not None:
+        rate._WINDOWS.clear()
 
 
 @pytest.fixture(scope="session", autouse=True)

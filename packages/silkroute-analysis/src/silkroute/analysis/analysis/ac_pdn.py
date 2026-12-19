@@ -30,7 +30,10 @@ from pathlib import Path
 from typing import Optional
 
 import numpy as np
+from silkroute.analysis.analysis import ac_pdn_sweep
+from silkroute.analysis.analysis.annotate import classify_net
 from silkroute.analysis.analysis.pdn import _parse_pcb
+from silkroute.analysis.analysis.plane_pairs import find_plane_pairs
 from silkroute.core import sexpr
 from silkroute.core.analysis.board_stackup import safe_resolve_board_stackup
 from silkroute.core.analysis.pdn_parse import (
@@ -343,58 +346,16 @@ def mounted_cap_esl(
 # --- the solve --------------------------------------------------------------
 
 
-def _branch_impedance(branch: dict, f: np.ndarray) -> np.ndarray:
-    kind = branch["kind"]
-    if kind == "vrm":
-        return vrm_impedance(f, branch["r"], branch["l"])
-    # cap + plane_cap are both series R-L-C.
-    return cap_impedance(f, branch["c"], branch["esr"], branch["esl"])
-
-
 def pdn_impedance_profile(branches: list[dict], f: np.ndarray) -> np.ndarray:
-    """``|Z(f)|`` of every branch in parallel: ``Y = Σ 1/Zᵢ``, ``Z = 1/Y``."""
-    y = np.zeros_like(f, dtype=complex)
-    for branch in branches:
-        y = y + 1.0 / _branch_impedance(branch, f)
-    return np.abs(1.0 / y)
+    """``|Z(f)|`` of every branch in parallel: ``Y = Σ 1/Zᵢ``, ``Z = 1/Y``.
 
-
-def _local_maxima(z: np.ndarray) -> list[int]:
-    """Interior local-maximum indices of ``|Z|`` — the anti-resonance peaks."""
-    return [i for i in range(1, len(z) - 1)
-            if z[i] > z[i - 1] and z[i] >= z[i + 1]]
-
-
-def _graded_verdict(f: np.ndarray, zmag: np.ndarray, z_target: float,
-                    in_model: np.ndarray) -> dict:
-    """Peak, anti-resonances, verdict and margin over the in-model points only.
-
-    ``in_model`` is the per-point mask of the band the lumped model can grade
-    (all True without a plane cavity). Anti-resonances above the ceiling are
-    listed apart (``anti_resonances_out_of_model``) and never name the worst
-    peak; with no in-model point at all the verdict is ``None``, not a pass."""
-    anti: list[dict] = []
-    anti_oom: list[dict] = []
-    for i in _local_maxima(zmag):
-        (anti if in_model[i] else anti_oom).append({
-            "freq_hz": round(float(f[i]), 2),
-            "z_ohm": float(zmag[i]),
-            "breaches_target": bool(zmag[i] > z_target),
-        })
-    anti.sort(key=lambda a: a["z_ohm"], reverse=True)
-    anti_oom.sort(key=lambda a: a["z_ohm"], reverse=True)
-    idx = np.flatnonzero(in_model)
-    if idx.size == 0:
-        return {"peak": None, "within_target": None, "margin": None,
-                "anti": anti, "anti_oom": anti_oom}
-    peak_idx = int(idx[np.argmax(zmag[idx])])
-    zpk = float(zmag[peak_idx])
-    return {
-        "peak": {"freq_hz": round(float(f[peak_idx]), 2), "z_ohm": round(zpk, 6)},
-        "within_target": bool(np.all(zmag[idx] <= z_target)),
-        "margin": round(float(z_target / zpk) if zpk > 0 else float("inf"), 3),
-        "anti": anti, "anti_oom": anti_oom,
-    }
+    One array expression over the branches' series R-L-C (a VRM has no C), the
+    same impedances as :func:`cap_impedance` / :func:`vrm_impedance`."""
+    r, ind, inv_c = np.array([
+        (b["r"], b["l"], 0.0) if b["kind"] == "vrm" else (b["esr"], b["esl"], 1.0 / b["c"])
+        for b in branches], float).T[:, :, None]
+    w = 2.0 * math.pi * f
+    return np.abs(1.0 / np.sum(1.0 / (r + 1j * (w * ind - inv_c / w)), axis=0))
 
 
 def analyze_pdn_impedance(
@@ -409,6 +370,7 @@ def analyze_pdn_impedance(
     points_per_decade: int = 50,
     warnings: Optional[list[str]] = None,
     model_ceiling_hz: float | None = None,
+    z_target_points: list | None = None,
 ) -> dict:
     """Compute |Z(f)| for an explicit branch set and grade it vs Z_target.
 
@@ -417,9 +379,17 @@ def analyze_pdn_impedance(
     near-ideal plane-capacitance branch. The pure engine behind
     :func:`analyze_ac_pdn`; testable against hand-computed RLC math.
 
-    ``Z_target = v_ripple_v / i_transient_a`` (flat). Returns the downsampled
-    ``Z(f)`` curve, the global peak, the anti-resonance peaks, and the
-    within-target verdict + margin.
+    ``Z_target = v_ripple_v / i_transient_a`` (flat), unless ``z_target_points``
+    (``[[freq_hz, ohm], ...]``, rising frequencies) gives a target that moves
+    with frequency: straight lines on log-log axes, level outside the list. Then
+    ``z_target_ohm`` is the list's lowest target and the verdict compares each
+    frequency with its own.
+
+    Returns the downsampled ``Z(f)`` curve, the global ``peak``, the
+    anti-resonance peaks, the ``worst`` point against the target, and the
+    within-target verdict + margin there. Every peak is refined (#285), so its
+    height does not depend on ``points_per_decade``, and every reported peak is
+    a point of the returned curve.
 
     ``model_ceiling_hz`` (#240) is the highest frequency the lumped model can
     grade — the plane pair's first cavity mode. Sweep points above it are
@@ -430,7 +400,11 @@ def analyze_pdn_impedance(
     every point, as before.
     """
     warnings = list(warnings or [])
-    z_target = v_ripple_v / i_transient_a if i_transient_a > 0 else float("inf")
+    z_flat = v_ripple_v / i_transient_a if i_transient_a > 0 else float("inf")
+    try:
+        points = ac_pdn_sweep.target_points(z_target_points)
+    except (TypeError, ValueError) as exc:
+        return {"ok": False, "error": f"z_target_points: {exc}", "warnings": warnings}
 
     branches: list[dict] = []
     if vrm is not None:
@@ -446,24 +420,18 @@ def analyze_pdn_impedance(
         return {"ok": False, "error": "no branches — need at least one cap, "
                 "VRM, or plane capacitance", "warnings": warnings}
 
-    n_decades = math.log10(f_stop_hz / f_start_hz)
-    n_points = max(2, int(points_per_decade * n_decades) + 1)
-    f = np.logspace(math.log10(f_start_hz), math.log10(f_stop_hz), n_points)
-    zmag = pdn_impedance_profile(branches, f)
+    grid = ac_pdn_sweep.sweep_grid(f_start_hz, f_stop_hz, points_per_decade)
+    n_points = int(grid.size)
     ceiling = float("inf") if model_ceiling_hz is None else float(model_ceiling_hz)
-    in_model = f <= ceiling
-    n_oom = int(np.count_nonzero(~in_model))
+    graded = ac_pdn_sweep.graded_sweep(
+        branches, lambda f: pdn_impedance_profile(branches, f),
+        lambda f: ac_pdn_sweep.target_curve(z_flat, points, f), grid, ceiling,
+        [f for f, _z in points])
+    n_oom = graded["n_oom"]
     if n_oom:
         warnings.append(
             f"{n_oom} of {n_points} sweep points (> {ceiling / 1e9:.3g} GHz) "
             f"are {OUT_OF_MODEL_WARNING}; they are excluded from the verdict")
-    graded = _graded_verdict(f, zmag, z_target, in_model)
-
-    # Downsample the curve for the report (~60 points).
-    stride = max(1, n_points // 60)
-    curve_f = [round(float(x), 2) for x in f[::stride]]
-    curve_z = [float(x) for x in zmag[::stride]]
-    curve_oom = [not bool(x) for x in in_model[::stride]]
 
     cap_report = []
     for cap in caps:
@@ -475,27 +443,28 @@ def analyze_pdn_impedance(
             "esl_h": cap["esl"],
             "srf_hz": round(self_resonant_freq(cap["c"], cap["esl"]), 1),
             "source": cap.get("source", "default"),
-            **{k: cap[k] for k in ("load_sep_mm", "spreading_l_h") if k in cap},
+            **{k: cap[k] for k in ("return_net", "load_sep_mm", "spreading_l_h")
+               if k in cap},
         })
 
     return {
         "ok": True,
-        "z_target_ohm": z_target,
+        "z_target_ohm": min(z for _f, z in points) if points else z_flat,
+        "z_target_points": [list(p) for p in points] or None,
         "v_ripple_v": v_ripple_v,
         "i_transient_a": i_transient_a,
         "f_start_hz": f_start_hz,
         "f_stop_hz": f_stop_hz,
         "points": n_points,
         "peak": graded["peak"],
+        "worst": graded["worst"],
         "within_target": graded["within_target"],
         "margin": graded["margin"],
-        "anti_resonances": graded["anti"][:6],
-        "anti_resonances_out_of_model": graded["anti_oom"][:6],
+        "anti_resonances": graded["anti"],
+        "anti_resonances_out_of_model": graded["anti_oom"],
         "model_ceiling_hz": None if model_ceiling_hz is None else ceiling,
         "out_of_model_points": n_oom,
-        "freq_hz": curve_f,
-        "z_ohm": curve_z,
-        "out_of_model": curve_oom,
+        **graded["curve"],
         "branches": {
             "caps": cap_report,
             "vrm": vrm,
@@ -560,16 +529,16 @@ def _resolve_net_id(name_to_id: dict[str, int], net: str) -> Optional[int]:
 def _discover_decoupling_caps(
     pcb_path: Path | str, rail_net_id: int, return_net_ids: set[int],
 ) -> tuple[list[dict], list[str]]:
-    """Find C* parts with one pad on the rail and one on the return net.
+    """Find C* parts with one pad on the rail and one on a return net.
 
-    Returns ``([{ref, value_f, package, footprint}], warnings)``.
+    Returns ``([{ref, value_f, package, footprint, return_net}], warnings)``.
     """
     doc = sexpr.load(pcb_path)
     # The SAME tables ``_parse_pcb`` hands the caller its rail / return ids
     # from, so a name-only pad ``(net "+3V3")`` (KiCad 10's save — no net
     # table) resolves to the id the caller is asking about. Reading the
     # declared table alone found zero caps on every such board (SR-1931).
-    _, name_to_id = _net_tables(doc)
+    net_names, name_to_id = _net_tables(doc)
 
     caps: list[dict] = []
     warnings: list[str] = []
@@ -593,6 +562,7 @@ def _discover_decoupling_caps(
         caps.append({
             "ref": ref, "value_f": c,
             "package": package_from_footprint(lib), "footprint": lib,
+            "return_net": net_names[min(pad_nets & return_net_ids)],
         })
     return caps, warnings
 
@@ -610,64 +580,50 @@ def _polygon_area_mm2(pts: list[tuple[float, float]]) -> float:
     return abs(area) / 2.0
 
 
-def _rail_plane_area_mm2(rail_zones) -> tuple[float, str]:
-    """Copper area (mm²) of the rail's pours, and what it was measured on (#238).
-
-    Each pour counts its filled copper — anti-pads, thermal reliefs and moats
-    taken out — on its fullest layer (a pour still counts once, as the outline
-    sum did). A pour with no fills in the file falls back to its outline, an
-    upper bound. Returns ``(area, basis)`` with ``basis`` ``"filled"``,
-    ``"outline"`` or ``"mixed"``.
-    """
-    total = 0.0
-    bases = set()
-    for z in rail_zones:
-        best = 0.0
-        for layer in z.layers:
-            polys, source = zone_copper_polygons(z, layer)
-            bases.add("filled" if source == "fill" else "outline")
-            best = max(best, sum(_polygon_area_mm2(p) for p in polys))
-        total += best
-    basis = bases.pop() if len(bases) == 1 else ("mixed" if bases else "outline")
-    return total, basis
+def _rail_plane_area_mm2(rail_zones) -> float:
+    """Copper area (mm²) of the rail's pours: each on its fullest layer, filled
+    copper where the file has it, its outline otherwise (#238)."""
+    return sum(max((sum(_polygon_area_mm2(p) for p in zone_copper_polygons(z, layer)[0])
+                    for layer in z.layers), default=0.0)
+               for z in rail_zones)
 
 
-def _rail_plane_cap(pcb, rail_id, gap, warnings) -> tuple[float, float, str | None]:
-    """Plane capacitance of the rail's pours over the thinnest plane-pair gap:
-    ``(farads, area_mm2, basis)``; ``(0, 0, None)`` with no pour or no gap."""
+def _plane_pair_report(pairs) -> list[dict]:
+    """The result's ``plane_pairs`` rows, largest capacitance first (#273)."""
+    return [{"layers": [p.rail_layer, p.return_layer],
+             "overlap_mm2": round(p.overlap_mm2, 4), "gap_mm": round(p.gap_mm, 6),
+             "eps_r": round(p.eps_r, 4),
+             "capacitance_f": plane_capacitance(p.overlap_mm2, p.eps_r, p.gap_mm)}
+            for p in pairs]
+
+
+def _plane_fields(pcb: dict, rail_id: int, board_geo: dict, include: bool,
+                  warnings: list[str]) -> tuple[float, dict]:
+    """``(plane capacitance F, result keys)``: every rail / return layer pair in
+    parallel (#273), with a warning where a poured rail has none or an upper
+    bound."""
     rail_zones = [z for z in pcb.get("zones", []) if z.net_id == rail_id]
-    if not rail_zones:
-        return 0.0, 0.0, None
-    if gap is None:
-        warnings.append(
-            "include_plane_cap: no stackup / plane-pair dielectric "
-            "resolved — plane capacitance omitted")
-        return 0.0, 0.0, None
-    area, basis = _rail_plane_area_mm2(rail_zones)
-    if basis != "filled":
-        warnings.append(
-            "include_plane_cap: a rail pour has no filled copper in the file — "
-            "its outline area was used, an upper bound on the plane "
-            "capacitance; refill the zones")
-    d_mm, eps_r = gap
-    return plane_capacitance(area, eps_r, d_mm), area, basis
-
-
-def _thinnest_inter_copper_dielectric(stackup) -> Optional[tuple[float, float]]:
-    """(thickness_mm, eps_r) of the thinnest dielectric sitting between two
-    copper layers — the dominant plane-pair gap. ``None`` if none."""
-    kinds = [l.kind for l in stackup]
-    best: Optional[tuple[float, float]] = None
-    for i, layer in enumerate(stackup):
-        if layer.kind != "dielectric" or layer.eps_r is None or layer.thickness_mm <= 0:
-            continue
-        if "copper" in kinds[:i] and "copper" in kinds[i + 1:]:
-            # Confirm immediate neighbours are copper (a true plane pair).
-            prev_cu = any(stackup[j].kind == "copper" for j in range(i - 1, -1, -1))
-            next_cu = any(stackup[j].kind == "copper" for j in range(i + 1, len(stackup)))
-            if prev_cu and next_cu and (best is None or layer.thickness_mm < best[0]):
-                best = (layer.thickness_mm, layer.eps_r)
-    return best
+    if not include:
+        rail_zones = []
+    pairs = _plane_pair_report(board_geo["pairs"]) if rail_zones else []
+    basis = board_geo["pair_basis"] if rail_zones else None
+    if rail_zones:
+        warnings.extend(board_geo["pair_warnings"])
+        if not pairs:
+            warnings.append(
+                "include_plane_cap: no return-net pour faces the rail's pour across "
+                "a known dielectric — plane capacitance omitted")
+        elif basis != "filled":
+            warnings.append(
+                "include_plane_cap: a rail or return pour has no filled copper in "
+                "the file — its outline area was used, an upper bound on the plane "
+                "capacitance; refill the zones")
+    return sum(p["capacitance_f"] for p in pairs), {
+        "plane_area_mm2": _rail_plane_area_mm2(rail_zones),    # the rail's own copper
+        "plane_overlap_mm2": round(sum(p["overlap_mm2"] for p in pairs), 4),
+        "plane_pairs": pairs,
+        "plane_copper_basis": basis,        # "filled" | "outline" | "mixed" (#238)
+    }
 
 
 def rail_plane_cavity(rail_zones, gap: tuple[float, float] | None) -> dict | None:
@@ -721,8 +677,11 @@ def _board_loop_geometry(pcb_path, pcb: dict, return_ids: set,
                          rail_id: int | None = None) -> dict:
     """The stackup facts the AC PDN solve reads off the board (SR-2554).
 
-    One accessor for the plane-pair gap and the cap mounting-loop height: the
-    board's stackup, or the emitter's default stack marked assumed. The loop
+    One accessor for the plane pairs and the cap mounting-loop height: the
+    board's stackup, or the emitter's default stack marked assumed. ``gap`` is
+    the ``(thickness_mm, eps_r)`` of the rail's **main** plane pair, the one
+    with the most capacitance (#273); the cavity and the spreading inductance
+    use it. It was the thinnest dielectric anywhere in the stack. The loop
     height is :func:`resolve_return_plane` from F.Cu over the return net's own
     pours — it used to be ``mounting_loop_inductance``'s 0.2 mm default even on
     a board whose stackup said otherwise.
@@ -731,11 +690,15 @@ def _board_loop_geometry(pcb_path, pcb: dict, return_ids: set,
     pours = {ly for z in pcb.get("zones", []) if z.net_id in return_ids
              for ly in z.layers}
     plane = resolve_return_plane(list(stack.layers), pours)
-    gap = _thinnest_inter_copper_dielectric(stack.layers)
+    notes: list[str] = []
+    pairs, basis = find_plane_pairs(pcb.get("zones", []), rail_id, return_ids,
+                                    stack.layers, notes)
+    gap = (pairs[0].gap_mm, pairs[0].eps_r) if pairs else None
     # #240: the rail's plane-pair cavity bounds the band the lumped model grades.
     cavity = rail_plane_cavity(
         [z for z in pcb.get("zones", []) if z.net_id == rail_id], gap)
-    return {"stack": stack, "gap": gap, "return_plane": plane, "cavity": cavity}
+    return {"stack": stack, "gap": gap, "return_plane": plane, "cavity": cavity,
+            "pairs": pairs, "pair_basis": basis, "pair_warnings": notes}
 
 
 # --- plane spreading inductance to the load (#242) ---------------------------
@@ -805,8 +768,8 @@ def _apply_load_spreading(pcb: dict, rail_id: int, board_geo: dict, caps: list[d
 
     The load is ``load_at_mm`` or ``load_ref``'s pads on the rail; a cap's
     separation is from its own rail pad to the **nearest** load rail pad (a
-    pad stands in for its via). The pair's separation is the plane-pair gap
-    (``board_geo["gap"]``); a rail with no plane cavity gets no term and a
+    pad stands in for its via). The pair's separation is the main plane pair's
+    gap (``board_geo["gap"]``); a rail with no plane cavity gets no term and a
     warning — its current runs in traces, which this does not model. Each cap
     gains ``load_sep_mm`` and ``spreading_l_h``. Returns the ``load`` report,
     or ``None`` when no load was named."""
@@ -814,8 +777,8 @@ def _apply_load_spreading(pcb: dict, rail_id: int, board_geo: dict, caps: list[d
         return None
     cavity = board_geo.get("cavity")
     if cavity is None:
-        warnings.append("load given but the rail has no plane pair (no pour or no "
-                        "stackup) — plane spreading inductance not added")
+        warnings.append("load given but the rail has no plane pair (no pour facing "
+                        "a return pour) — plane spreading inductance not added")
         return {"ref": load_ref, "applied": False, "reason": "no plane pair"}
     found = _load_points(pcb, rail_id, load_ref, load_at_mm, warnings)
     if found is None:
@@ -857,8 +820,9 @@ def _cap_branches(discovered: list[dict], cap_models: dict, cap_geometry: dict,
         source = "override" if override else "default"
         if esl_val is None:
             esl_val = esl_d
-            geom = cap_geometry.get(d["ref"])
-            if geom:
+            geom = cap_geometry.get(d["ref"]) or {}
+            # A geometry with only a via radius is for the spreading term.
+            if "pin_to_cap_mm" in geom:
                 loop_kw = {k: geom[k] for k in (
                     "plane_depth_mm", "trace_width_mm", "via_radius_mm",
                     "n_return_vias") if k in geom}
@@ -875,8 +839,56 @@ def _cap_branches(discovered: list[dict], cap_models: dict, cap_geometry: dict,
             "esl": esl_val,
             "package": d["package"] or pkg_used,
             "source": source,
+            "return_net": d["return_net"],
         })
     return caps
+
+
+_CAP_GEOMETRY_KEYS = frozenset({
+    "pin_to_cap_mm", "cap_to_via_mm", "plane_depth_mm", "trace_width_mm",
+    "via_radius_mm", "n_return_vias"})
+
+
+def _cap_geometry_error(cap_geometry: dict) -> str | None:
+    """What is wrong with a caller's ``cap_geometry``, or ``None``."""
+    for ref, geom in cap_geometry.items():
+        if not isinstance(geom, dict):
+            return f"cap_geometry[{ref!r}] must be an object"
+        unknown = sorted(set(geom) - _CAP_GEOMETRY_KEYS)
+        if unknown:
+            return (f"cap_geometry[{ref!r}]: unknown {unknown}; "
+                    f"known: {sorted(_CAP_GEOMETRY_KEYS)}")
+        if ("pin_to_cap_mm" in geom) != ("cap_to_via_mm" in geom):
+            return (f"cap_geometry[{ref!r}] needs both pin_to_cap_mm and "
+                    "cap_to_via_mm for the mounting loop")
+    return None
+
+
+def _return_net_ids(name_to_id: dict[str, int], rail_id: int, return_net: str | None,
+                    return_nets: list[str] | None,
+                    warnings: list[str]) -> dict[str, int]:
+    """``{name: id}`` of the rail's return nets (#285).
+
+    The named nets when the caller gives any; otherwise every net the power
+    tree's own name rule (:func:`classify_net`) calls ground."""
+    asked = [n for n in (return_net, *(return_nets or ())) if n]
+    if not asked:
+        found = {n: i for n, i in sorted(name_to_id.items())
+                 if i != rail_id and classify_net(n) == "ground"}
+        if len(found) > 1:
+            warnings.append(
+                f"return nets {', '.join(found)} (every ground-named net) are taken "
+                "as one node — pass return_nets to choose")
+        return found
+    id_to_name = {i: n for n, i in name_to_id.items()}
+    found = {}
+    for name in asked:
+        nid = _resolve_net_id(name_to_id, name)
+        if nid is None:
+            warnings.append(f"return net {name!r} not found in pcb — ignored")
+        elif nid != rail_id:
+            found[id_to_name[nid]] = nid
+    return found
 
 
 def analyze_ac_pdn(
@@ -885,7 +897,7 @@ def analyze_ac_pdn(
     *,
     v_ripple_v: float,
     i_transient_a: float,
-    return_net: str = "GND",
+    return_net: str | None = None,
     cap_models: Optional[dict[str, dict]] = None,
     cap_geometry: Optional[dict[str, dict]] = None,
     vrm: Optional[dict] = None,
@@ -895,16 +907,34 @@ def analyze_ac_pdn(
     points_per_decade: int = 50,
     load_ref: str | None = None,
     load_at_mm: tuple[float, float] | None = None,
+    return_nets: list[str] | None = None,
+    z_target_points: list | None = None,
 ) -> dict:
     """AC PDN impedance profile for one power rail on a routed board.
 
     Discovers the rail's decoupling caps from the PCB (a ``C*`` part with a pad
-    on ``rail`` and a pad on ``return_net``), models each as a series R-L-C
+    on ``rail`` and a pad on a return net), models each as a series R-L-C
     using per-package ESR/ESL defaults — overridable per ref via
-    ``cap_models={ref: {esr, esl, c}}`` — adds the plane capacitance (from the
-    stackup + the rail's pour area) and a VRM branch (``{r, l}``, default a few
-    mΩ / nH), and sweeps ``|Z(f)|`` against ``Z_target = v_ripple_v /
-    i_transient_a``.
+    ``cap_models={ref: {esr, esl, c}}`` — adds the plane capacitance and a VRM
+    branch (``{r, l}``), and sweeps ``|Z(f)|`` against ``Z_target = v_ripple_v /
+    i_transient_a``, or against ``z_target_points`` (see
+    :func:`analyze_pdn_impedance`).
+
+    **Return nets (#285).** ``return_net`` and / or ``return_nets`` name them.
+    With neither, every net the power tree calls ground counts (``GND``,
+    ``AGND``, ``PGND`` …), all as one node; the result lists ``return_nets``,
+    each cap names its own, and more than one adds a warning.
+
+    **Plane capacitance (#273).** Each rail pour is paired with the return
+    copper it faces on the layers above and below: ``C = ε·A/d`` with ``A`` the
+    overlap of the two fills and ``d`` / ``ε`` that layer pair's dielectric.
+    The pairs add in parallel and are listed in ``plane_pairs``. A rail pour
+    that faces no return pour has no plane capacitance and no cavity, and the
+    result warns.
+
+    **VRM (#285).** Without ``vrm`` the branch is 2 mΩ + 2 nH whatever the
+    regulator; ``vrm_model`` then reads ``"default"`` (else ``"caller"``) and
+    the result warns. No part data carries a regulator's output impedance.
 
     Returns the :func:`analyze_pdn_impedance` report plus the discovered cap
     list, or a structured ``{ok: False, error}`` (rail not found, no caps).
@@ -919,19 +949,19 @@ def analyze_ac_pdn(
     historical package-only ESL (byte-identical). An explicit ``cap_models``
     ``esl`` override still wins (the caller pinned it exactly).
 
-    **Validity band (#240).** A rail with a pour over a resolved plane-pair
-    dielectric gets ``plane_cavity`` (:func:`rail_plane_cavity`) and
+    **Validity band (#240).** A rail with a pour facing a return pour gets
+    ``plane_cavity`` (:func:`rail_plane_cavity`) and
     ``plane_cavity_f10_hz`` / ``plane_cavity_f01_hz``; sweep points above f10
     are ``out_of_model`` and left out of the verdict (see
     :func:`analyze_pdn_impedance`). This holds with ``include_plane_cap=False``
     too: dropping the branch does not remove the cavity from the board. A rail
-    with no pour, or no stackup, has ``plane_cavity: None`` and is graded
-    across the whole sweep as before.
+    with no plane pair has ``plane_cavity: None`` and is graded across the whole
+    sweep.
 
     **Distance to the load (#242).** ``load_ref`` (the load's reference — its
     pads on the rail are the load) or ``load_at_mm`` (one ``(x, y)``) adds to
     every cap's ESL the plane spreading inductance between the cap and the
-    load, :func:`plane_spreading_inductance` over the plane-pair gap, so moving
+    load, :func:`plane_spreading_inductance` over the main pair's gap, so moving
     a cap away from the load raises its branch inductance and shows in
     ``|Z(f)|``. Each cap reports ``load_sep_mm`` and ``spreading_l_h`` (already
     inside ``esl_h``), and the result carries ``load``. Unset ⇒ no term, the
@@ -948,15 +978,26 @@ def analyze_ac_pdn(
         return {"ok": False, "rail": rail,
                 "error": f"rail {rail!r} not found in pcb "
                          f"(available: {sorted(name_to_id)[:10]}…)"}
-    return_ids = set()
-    for cand in (return_net, f"/{return_net}", return_net.lstrip("/")):
-        if cand in name_to_id:
-            return_ids.add(name_to_id[cand])
-    if not return_ids:
+    geometry_error = _cap_geometry_error(cap_geometry)
+    if geometry_error:
+        return {"ok": False, "rail": rail, "error": geometry_error}
+    net_warnings: list[str] = []
+    returns = _return_net_ids(name_to_id, rail_id, return_net, return_nets, net_warnings)
+    if not returns:
+        asked = [n for n in (return_net, *(return_nets or ())) if n]
         return {"ok": False, "rail": rail,
-                "error": f"return net {return_net!r} not found in pcb"}
+                "error": f"return net {', '.join(map(repr, asked))} not found in pcb"
+                         if asked else
+                         "no ground-named net in pcb — pass return_nets"}
+    return_ids = set(returns.values())
 
     discovered, warnings = _discover_decoupling_caps(pcb_path, rail_id, return_ids)
+    warnings = net_warnings + warnings
+    found_refs = {d["ref"] for d in discovered}
+    stray = sorted(set(cap_geometry) - found_refs)
+    if stray:
+        warnings.append(f"cap_geometry for {', '.join(stray)}: not a decoupling cap of "
+                        "this rail — ignored")
     board_geo = _board_loop_geometry(pcb_path, pcb, return_ids, rail_id)
     warnings.extend(board_geo["stack"].warnings)
 
@@ -964,36 +1005,43 @@ def analyze_ac_pdn(
     load = _apply_load_spreading(pcb, rail_id, board_geo, caps, cap_geometry,
                                  load_ref, load_at_mm, warnings)
 
-    # Plane capacitance from the rail's pour area × the thinnest plane-pair gap.
-    plane_cap_f, area, plane_basis = 0.0, 0.0, None
-    if include_plane_cap:
-        plane_cap_f, area, plane_basis = _rail_plane_cap(
-            pcb, rail_id, board_geo["gap"], warnings)
+    plane_cap_f, plane = _plane_fields(pcb, rail_id, board_geo, include_plane_cap,
+                                       warnings)
 
     if not caps and plane_cap_f <= 0:
         return {"ok": False, "rail": rail,
-                "error": f"no decoupling caps found on {rail!r}↔{return_net!r} "
+                "error": f"no decoupling caps found on {rail!r}↔{'/'.join(returns)} "
                          f"and no plane capacitance — nothing to analyze",
                 "warnings": warnings}
+
+    vrm_model = "default" if vrm is None else "caller"
+    if vrm is None:
+        vrm = {"r": _DEFAULT_VRM_R_OHM, "l": _DEFAULT_VRM_L_H}
+        warnings.append(
+            f"no vrm given — the regulator is a generic {_DEFAULT_VRM_R_OHM * 1e3:g} mΩ "
+            f"+ {_DEFAULT_VRM_L_H * 1e9:g} nH, not this board's part; pass vrm={{r, l}}")
 
     result = analyze_pdn_impedance(
         caps=caps,
         v_ripple_v=v_ripple_v,
         i_transient_a=i_transient_a,
-        vrm=vrm if vrm is not None else {"r": _DEFAULT_VRM_R_OHM, "l": _DEFAULT_VRM_L_H},
+        vrm=vrm,
         plane_cap_f=plane_cap_f,
         f_start_hz=f_start_hz,
         f_stop_hz=f_stop_hz,
         points_per_decade=points_per_decade,
         warnings=warnings,
         model_ceiling_hz=(board_geo["cavity"] or {}).get("f10_hz"),
+        z_target_points=z_target_points,
     )
+    if not result["ok"]:
+        return {**result, "rail": rail}
     result["rail"] = rail
-    result["return_net"] = return_net
+    result["return_net"] = return_net or "/".join(returns)
+    result["return_nets"] = list(returns)
+    result["vrm_model"] = vrm_model
     result["cap_count"] = len(caps)
-    result["plane_area_mm2"] = area
-    result["plane_copper_basis"] = plane_basis     # "filled" | "outline" | "mixed" (#238)
-    result.update(board_geo["stack"].provenance(), **_cavity_fields(board_geo["cavity"]),
+    result.update(plane, **board_geo["stack"].provenance(), **_cavity_fields(board_geo["cavity"]),
                   load=load)
     result["return_plane"] = {"depth_mm": board_geo["return_plane"].depth_mm,
                               "layer": board_geo["return_plane"].layer,
