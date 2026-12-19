@@ -40,6 +40,11 @@ re-measured. What 2.4+/2.5 needs from the invocation (all in
   `track_width`). It is off, and failed connections retry at the board's
   `min_track_width` via `--router.neck_width_um` — that is also what makes 2.5.0
   beat 2.2.4 (opens: neck-down off 26, jar neck-down 15, retry 10).
+  The retry re-routes the WHOLE connection at that width, not a short neck
+  at a pad: on a wide class (a 0.5 mm `+5V`) it can leave a 10 mm run at
+  0.15 mm, which KiCad's DRC does not flag (#246). `autoroute` lists every
+  track narrower than its net's class in `netclass_floor_check.below_floor`
+  (`field: "routed_track_width"`, with `length_mm`) and warns; read it.
 - The SMD fanout pre-pass stays at the jar default (ON): OFF measured 37 opens.
 - **The fanout stage is told `--router.fanout.fallback_to_board_vias=false` (#292).**
   The jar's default (`true`) appends the board's first via rule (the DSN's

@@ -21,11 +21,25 @@ the classes they write, but a hand-made or older ``.kicad_pro`` can still carry
 a class whose via or track is under ``board.design_settings.rules`` — and both
 routers lay class geometry verbatim. Detection only: the clamp of PR SR-1908 run
 on a COPY of each class; the user's project file is never written.
+
+**A routed track narrower than its net's class** (:func:`narrow_class_tracks`,
+#246). The check above reads the class DEFINITIONS, so a legal class whose net
+the router laid narrower went unreported: Freerouting 2.5's neck retry
+(``--router.neck_width_um``, SR-2117) re-routes a connection that failed at class
+width at the board's minimum width over its whole length, and its fanout stage's
+micro-neckdown (SR-2332) necks to 3/4, 3/5 or 1/2 of the class width. KiCad's DRC
+flags neither — a class ``track_width`` is a default, not a constraint. So the
+routed board is scanned too: :func:`stamp_routed_track_widths` adds one
+``below_floor`` record per (net, width) with ``field: "routed_track_width"``,
+the run's total ``length_mm`` and segment count, and a warning.
 """
 from __future__ import annotations
 
 import copy
 import json
+import math
+import re
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
@@ -162,6 +176,144 @@ def stamp_netclass_floor_check(result: Any, check: dict) -> Any:
     for w in check["warnings"]:
         if w not in (result.get("warnings") or []):
             result.setdefault("warnings", []).append(w)
+    return result
+
+
+#: KiCad writes widths at 0.1 µm; a track this close under its class is at it.
+_WIDTH_TOL_MM = 1e-4
+_TRACK_HEAD = re.compile(r"^[ \t]*\((segment|arc)(?![\w])", re.MULTILINE)
+_NET_TABLE = re.compile(r'^[ \t]*\(net\s+(\d+)\s+"((?:[^"\\]|\\.)*)"\s*\)', re.MULTILINE)
+_PT = re.compile(r"\((start|mid|end)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\)")
+_W = re.compile(r"\(width\s+([-\d.eE+]+)\)")
+_LAYER = re.compile(r'\(layer\s+"?([^\s()"]+)"?\)')
+_NET = re.compile(r'\(net\s+(?:"((?:[^"\\]|\\.)*)"|(\d+))\s*\)')
+
+
+def _blocks(text: str):
+    """Every top-level ``(segment …)`` / ``(arc …)`` block's text."""
+    for m in _TRACK_HEAD.finditer(text):
+        depth, i, in_str = 0, m.start(1) - 1, False
+        while i < len(text):
+            ch = text[i]
+            if ch == '"':
+                in_str = not in_str
+            elif not in_str and ch in "()":
+                depth += 1 if ch == "(" else -1
+                if depth == 0:
+                    break
+            i += 1
+        yield text[m.start(1) - 1:i + 1]
+
+
+def _track_length(pts: dict) -> float:
+    a, b = pts.get("start"), pts.get("end")
+    if a is None or b is None:
+        return 0.0
+    if (c := pts.get("mid")) is not None:           # arc: two chords, close enough
+        return math.dist(a, c) + math.dist(c, b)
+    return math.dist(a, b)
+
+
+def _class_widths(doc: dict) -> tuple[dict[str, float], list[tuple[str, str]], dict]:
+    ns = doc.get("net_settings") or {}
+    widths = {}
+    for c in ns.get("classes") or []:
+        if isinstance(c, dict) and c.get("name") and isinstance(c.get("track_width"), int | float):
+            widths[str(c["name"])] = float(c["track_width"])
+    pats = [(str(p.get("pattern")), str(p.get("netclass")))
+            for p in ns.get("netclass_patterns") or []
+            if isinstance(p, dict) and p.get("pattern") and p.get("netclass")]
+    assigned = ns.get("netclass_assignments")
+    return widths, pats, assigned if isinstance(assigned, dict) else {}
+
+
+def _class_of(net: str, pats: list[tuple[str, str]], assigned: dict) -> str:
+    if isinstance(assigned.get(net), str):
+        return assigned[net]
+    if isinstance(assigned.get(net), list) and assigned[net]:
+        return str(assigned[net][0])
+    for pat, cls in pats:
+        if pat == net or fnmatchcase(net, pat):
+            return cls
+    return "Default"
+
+
+def narrow_class_tracks(routed_pcb: Path | str, project_pcb: Path | str) -> list[dict]:
+    """Tracks on ``routed_pcb`` narrower than the ``track_width`` of their net's
+    class in ``project_pcb``'s sibling ``.kicad_pro`` (#246).
+
+    One record per (net, width): ``{netclass, net, field: "routed_track_width",
+    value, floor, rule, length_mm, segments, layers}`` — ``value`` the laid width,
+    ``floor`` the class width, ``length_mm`` the total length at that width.
+    ``[]`` when either file is unreadable. Read-only."""
+    try:
+        doc = json.loads(Path(project_pcb).with_suffix(".kicad_pro").read_text())
+        text = Path(routed_pcb).read_text()
+    except (OSError, ValueError):
+        return []
+    if not isinstance(doc, dict):
+        return []
+    widths, pats, assigned = _class_widths(doc)
+    names = {m.group(1): m.group(2) for m in _NET_TABLE.finditer(text)}
+    runs: dict[tuple[str, float], dict] = {}
+    for body in _blocks(text):
+        w, net = _W.search(body), _NET.search(body)
+        if w is None or net is None:
+            continue
+        name = net.group(1) if net.group(1) is not None else names.get(net.group(2), "")
+        cls = _class_of(name, pats, assigned) if name else None
+        floor = widths.get(cls) if cls else None
+        width = float(w.group(1))
+        if floor is None or width >= floor - _WIDTH_TOL_MM:
+            continue
+        r = runs.setdefault((name, round(width, 4)), {
+            "netclass": cls, "net": name, "field": "routed_track_width",
+            "value": round(width, 4), "floor": floor,
+            "length_mm": 0.0, "segments": 0, "layers": []})
+        r["length_mm"] += _track_length({t: (float(x), float(y))
+                                         for t, x, y in _PT.findall(body)})
+        r["segments"] += 1
+        if (lay := _LAYER.search(body)) and lay.group(1) not in r["layers"]:
+            r["layers"].append(lay.group(1))
+    out = sorted(runs.values(), key=lambda r: (r["net"], r["value"]))
+    for r in out:
+        r["length_mm"] = round(r["length_mm"], 3)
+    return out
+
+
+#: Prefix of the one warning :func:`stamp_routed_track_widths` adds.
+_NARROW_WARNING = "routed track width:"
+
+
+def stamp_routed_track_widths(result: Any, project_pcb: Path | str | None) -> Any:
+    """Add :func:`narrow_class_tracks` of the board in ``result["pcb_out"]`` to
+    ``result["netclass_floor_check"]["below_floor"]`` (replacing any earlier
+    ``routed_track_width`` records, so it is idempotent) and add one warning
+    that counts them and names the worst (length × shortfall).
+    A result with no routed board on disk, or no project file, is untouched."""
+    if not isinstance(result, dict) or project_pcb is None:
+        return result
+    routed = result.get("pcb_out") or result.get("out_pcb")
+    if not routed or not Path(routed).is_file():
+        return result
+    if not Path(project_pcb).with_suffix(".kicad_pro").is_file():
+        return result
+    recs = narrow_class_tracks(routed, project_pcb)
+    chk = result.setdefault("netclass_floor_check", {"below_floor": []})
+    chk["below_floor"] = [r for r in chk.get("below_floor") or []
+                          if r.get("field") != "routed_track_width"] + recs
+    warnings = [w for w in result.get("warnings") or []
+                if not w.startswith(_NARROW_WARNING)]
+    if recs:
+        worst = max(recs, key=lambda r: r["length_mm"] * (r["floor"] - r["value"]))
+        nets = len({r["net"] for r in recs})
+        warnings.append(
+            f"{_NARROW_WARNING} {len(recs)} run(s) on {nets} net(s) are narrower than "
+            f"their net class (worst: {worst['net']!r}, {worst['length_mm']:g} mm at "
+            f"{worst['value']:g} mm, class {worst['floor']:g} mm); see "
+            "netclass_floor_check.below_floor. KiCad's DRC does not flag them.")
+    if warnings or "warnings" in result:
+        result["warnings"] = warnings
     return result
 
 
