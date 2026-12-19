@@ -156,3 +156,20 @@ lists. The placer's own `legal` verdict still has that floor (follow-up below).
    courtyard overlaps are sometimes deliberate.
 6. **Calibrate the undeclared-decoupler and companion bounds against an outcome** (PDN
    impedance or routed result), not against a distance somebody picked.
+
+## Addendum (#380) — which findings are ever deliberate
+
+`e5` ran the geometric check on the 174 readable tracked boards and split the findings by kind.
+
+| finding | boards | deliberate |
+|---|---|---|
+| pad `short` | 7 | 0 (stacked boards) |
+| pad `clearance` | 5 | 0 |
+| `pth_in_courtyard` | 3 | 0 |
+| `pad_off_board` | 4 | 0 |
+| courtyard overlap and nothing else | 16 | at least 10 |
+
+Thirteen boards carry one of the first four and none is a board somebody meant.
+`placement_preflight="auto"` refuses exactly those (`blocking`) and routes the rest.
+It is a mode, not the default: no Freerouting test was run with it, and a fixture that
+routes a stack on purpose would be refused. Flipping the default is #380's decision.

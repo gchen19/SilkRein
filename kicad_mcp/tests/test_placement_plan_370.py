@@ -249,6 +249,25 @@ def test_preflight_reports_and_refuses(tmp_path):
         pf.placement_preflight(bad, "maybe")
 
 
+def test_auto_refuses_what_nobody_places_on_purpose(tmp_path):
+    """#380: ``"auto"`` routes a courtyard overlap and refuses a pad short."""
+    (tmp_path / "ov").mkdir()
+    (tmp_path / "sh").mkdir()
+    # courtyards overlap, pads 0.6 mm apart on the long axis: no pad conflict
+    overlap = _board(tmp_path / "ov", (50.0, 50.0, 0.0), (50.0, 51.4, 0.0))
+    pre = pf.placement_preflight(overlap, "auto")
+    assert pre["errors"] > 0 and pre["blocking"] == 0 and pre["refused"] is False
+    assert pre["counts"] == {"courtyard_overlaps": 1}
+    assert pf.placement_preflight(overlap, "refuse")["refused"] is True
+    # C2's pad 1 (net N2) on C1's pad 1 (net N1): a short
+    short = _board(tmp_path / "sh", (50.0, 50.0, 0.0), (50.4, 50.0, 0.0))
+    pre = pf.placement_preflight(short, "auto")
+    assert pre["blocking"] >= 1 and pre["refused"] is True
+    assert pre["counts"]["pad_conflicts"] >= 1
+    res = pf.refusal(short, pre)
+    assert res["error"] == "illegal_placement" and f"{pre['blocking']} error(s)" in res["reason"]
+
+
 def test_preflight_passes_a_legal_board_and_survives_an_unreadable_one(tmp_path):
     good = _board(tmp_path, (50.0, 50.0, 0.0), (60.0, 50.0, 0.0))
     pre = pf.placement_preflight(good, "refuse")
