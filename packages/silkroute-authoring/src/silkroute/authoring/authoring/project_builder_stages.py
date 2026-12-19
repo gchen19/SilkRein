@@ -20,10 +20,7 @@ from silkroute.authoring.authoring.build_warnings import (
     _controlled_impedance_warnings,
     _pin_pad_agreement_warnings,
 )
-from silkroute.authoring.authoring.declared_clusters import (
-    keep_declared_clusters,
-    stamp_declared_motifs,
-)
+from silkroute.authoring.authoring.declared_clusters import keep_declared_clusters, stamp_declared_motifs
 from silkroute.authoring.authoring.emit_scans import (
     EmitBlockRefusal,
     _scan_lethal_other,
