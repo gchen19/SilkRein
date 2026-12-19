@@ -694,7 +694,9 @@ def stitch_planes(
     ``clearance_mm``/``track_width_mm`` default to the board's netclass
     rules. The input board is never modified — output lands at ``out_pcb``
     (default sibling ``<stem>.stitched.kicad_pcb``) with both rule sidecars;
-    ``drc_delta`` verifies (zones refilled first). The ``stitch`` result block
+    ``drc_delta`` verifies (zones refilled first), and ``via_net_check`` that
+    KiCad keeps every new via on its net: ``ok`` is false (``via_net_changed``)
+    when it does not, which DRC never reports. The ``stitch`` result block
     reports ``pours``/``plane_nets`` seen and ``vias``/``traces``/
     ``escaped_pads`` added.
     """

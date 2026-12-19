@@ -788,6 +788,8 @@ def _pcb_pours(
                 thermal=pour_thermal, power_planes=pour_power_planes,
                 ground_all_layers=generate_stitching,
                 style=pour_style or _DEFAULT_POUR_STYLE))
+        # #264: no via-net check here. KiCad re-nets a via that touches another net's
+        # STORED fill, and this board has outlines only, no fill and no track yet.
         if generate_stitching:
             # SR-1796: stitch only where a via joins two fills of the stitched net.
             # The pours are read back from what this build emitted (``lines``), not

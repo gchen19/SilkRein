@@ -252,9 +252,15 @@ is brittle, and what to revisit.
   fill void left by island removal or a thermal pattern still counts). Another
   net's pour IS an obstacle (its stored fill, else its outline): measured on
   solar_charger, a GND via dropped inside a stale `+BATT` fill is loaded by
-  KiCad 10 on `+BATT` — zero DRC errors, the stitch silently a power via. The
-  same holds for a via touching a foreign track; only via-on-via overlap is
-  reported (`shorting_items`). ~~openEMS field validation pending~~ → the
+  KiCad 10 on `+BATT` — zero DRC errors, the stitch silently a power via. A via
+  touching a foreign track keeps its net on KiCad 10.0.9, but bare DRC reports no
+  error there either; only via-on-via overlap is (`shorting_items`). Since #264
+  the via-writing tools (`add_return_path_vias`, `generate_rf_fence`,
+  `stitch_planes`, `route_planes`, `repair_planes`) read their output back
+  (`core.via_net_check`: a kicad-cli re-save plus declared-net geometry) and
+  return `ok: False`, `error: "via_net_changed"`. ⚠ `verify=False` (return path:
+  `verify_nets=False`) leaves it out, and a live-board `ipc_add_via` does not run
+  it. ~~openEMS field validation pending~~ → the
   return-path *physics* is now openEMS-validated (issue SR-91,
   `design/openems_return_path_2026-07-13.md`): a signal trace crossing a finite
   slot in its reference plane shows **frequency-growing insertion loss** (return-

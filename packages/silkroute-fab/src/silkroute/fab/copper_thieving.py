@@ -36,6 +36,11 @@ balance pattern, and what board houses add on their own panel rails. Tying it to
 couple; KiCad then drops every island that does not touch that net's copper on the
 same layer, so in an empty cell a GND-tied zone fills little or nothing. Neither is
 a fab rule — ask the fab.
+
+**No via-net check (#264).** KiCad moves a via that touches another net's stored fill
+onto that net without a DRC error. This tool writes zones and no via, and the only fill
+it stores is the one KiCad's filler carved round the vias already there, so it cannot
+make that case.
 """
 from __future__ import annotations
 
