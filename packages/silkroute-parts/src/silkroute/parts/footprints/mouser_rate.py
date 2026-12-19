@@ -13,7 +13,7 @@ the call times live in one :class:`_CallWindow` per key:
 The state file is ``<hash>.json`` under ``$XDG_CACHE_HOME`` (else ``~/.cache``)
 ``/kicad_mcp/mouser_rate/``; ``$SILKROUTE_MOUSER_RATE_STATE`` names another
 directory, or ``off`` for no file. It holds call *times* only: no Mouser
-content (§4), and the key appears solely as a SHA-256 digest (§2). A file that
+content (§4), and the key appears solely as a PBKDF2 digest (§2). A file that
 cannot be read, locked or written never blocks a call: the window falls back
 to this process's memory.
 """
@@ -186,16 +186,22 @@ def _state_dir() -> Path | None:
     return base / "kicad_mcp" / "mouser_rate"
 
 
+def _file_id(api_key: str) -> str:
+    """The state file's name for a key: the same in every process, and slow to
+    test a guessed key against. Costs about 0.1 s, once per key and process."""
+    return hashlib.pbkdf2_hmac("sha256", api_key.encode(), b"silkroute mouser rate window",
+                               200_000, dklen=16).hex()
+
+
 def shared_window(api_key: str | None) -> _CallWindow:
     """The one window of ``api_key``. Without a key nothing can be called, so
     the window is a private, empty one."""
     if not api_key:
         return _CallWindow()
-    digest = hashlib.sha256(b"silkroute mouser rate window\0" + api_key.encode()).hexdigest()
     with _WINDOWS_LOCK:
-        window = _WINDOWS.get(digest)
+        window = _WINDOWS.get(api_key)
         if window is None:
             root = _state_dir()
-            window = _CallWindow(root / f"{digest[:32]}.json" if root else None)
-            _WINDOWS[digest] = window
+            window = _CallWindow(root / f"{_file_id(api_key)}.json" if root else None)
+            _WINDOWS[api_key] = window
         return window
