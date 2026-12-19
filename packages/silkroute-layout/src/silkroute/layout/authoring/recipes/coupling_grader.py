@@ -80,14 +80,6 @@ class CouplingComparison:
         return asdict(self)
 
 
-def _pad_node(pcb, graph, copper_layers, zones, net_id, ref_pad):
-    from silkroute.analysis.analysis.pdn import _snap_pad_to_graph
-    pad = pcb["pads"].get(ref_pad)
-    if pad is None:
-        return None
-    return _snap_pad_to_graph(pad, graph, copper_layers, zones=zones, net_id=net_id)
-
-
 def grade_ground_coupling(
     pcb_path: "str | Path",
     *,
@@ -105,10 +97,8 @@ def grade_ground_coupling(
         _DEFAULT_ZONE_RESOLUTION_MM,
         DEFAULT_COPPER_THICKNESS_M,
         DEFAULT_VIA_RESISTANCE_OHM,
-        _add_pad_barrels,
-        _add_zones_to_graph,
-        _build_graph,
         _parse_pcb,
+        build_refined_rail,
     )
 
     pcb = _parse_pcb(pcb_path)
@@ -128,23 +118,18 @@ def grade_ground_coupling(
         g.note = f"return net {return_net!r} not found"
         return g
 
-    graph = _build_graph(pcb["tracks"], pcb["vias"], net_id, pcb["copper_layers"],
-                         DEFAULT_COPPER_THICKNESS_M, DEFAULT_VIA_RESISTANCE_OHM)
-    zones = pcb.get("zones", [])
-    if zones:
-        _add_zones_to_graph(graph, zones, net_id,
-                            resolution_mm=_DEFAULT_ZONE_RESOLUTION_MM,
-                            copper_thickness_m=DEFAULT_COPPER_THICKNESS_M)
-    cl = pcb["copper_layers"]
-    _add_pad_barrels(graph, pcb["pads"].values(), net_id, cl, zones=zones)
-    a = _pad_node(pcb, graph, cl, zones, net_id, aggressor_pad)
-    v = _pad_node(pcb, graph, cl, zones, net_id, victim_pad)
-    r = _pad_node(pcb, graph, cl, zones, net_id, reference_pad)
+    pads = [pcb["pads"].get(p) for p in (reference_pad, aggressor_pad, victim_pad)]
+    rail = build_refined_rail(
+        pcb, net_id, source=pads[0], sinks=[p for p in pads[1:] if p is not None],
+        zone_resolution_mm=_DEFAULT_ZONE_RESOLUTION_MM,
+        copper_thickness_m=DEFAULT_COPPER_THICKNESS_M,
+        via_resistance_ohm=DEFAULT_VIA_RESISTANCE_OHM)
+    r, a, v = (rail.node(p) for p in pads)
     if a is None or v is None or r is None:
         g.note = "aggressor / victim / reference pad not found or unrouted"
         return g
     z = coupling_transfer_impedance(
-        graph, reference_node=r, aggressor_node=a, victim_node=v,
+        rail.graph, reference_node=r, aggressor_node=a, victim_node=v,
         current_a=current_a)
     g.transfer_impedance_ohm = (round(z, 9) if z is not None else None)
     g.reachable = z is not None

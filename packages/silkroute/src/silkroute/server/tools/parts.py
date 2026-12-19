@@ -555,6 +555,13 @@ def download_jlc_parts_snapshot(dest: Optional[str] = None) -> dict:
     return download_jlc_snapshot(Path(dest) if dest else None)
 
 
+def _rate_wait(backend) -> dict:
+    """``{"rate_limit_waited_s": s}`` when the key's per-minute ceiling held a
+    call back, else nothing (#255)."""
+    waited = getattr(backend, "rate_limit_waited_s", 0.0)
+    return {"rate_limit_waited_s": round(waited, 1)} if waited else {}
+
+
 @mcp.tool()
 def find_parts_mouser(
     keywords: str,
@@ -577,9 +584,8 @@ def find_parts_mouser(
     persist these results (don't write the price/stock into a saved spec, a file,
     or a provenance sidecar; this is also why ``resolve_circuit_mpns`` refuses
     the Mouser backend). Re-query live when you need fresh data. Each listing is
-    attributed to Mouser (``source`` + ``attribution`` fields) and its
-    product/datasheet links must not be obscured (§5). Calls are rate-limited to
-    the key's quota (default 30/min, 1000/day, §6).
+    attributed to Mouser; its links must not be obscured (§5). Calls are limited
+    per key (default 30/min, 1000/day, §6).
 
     Requires ``MOUSER_API_KEY`` (free Search API key from
     https://www.mouser.com/api-hub/; loaded via the ``mouser-key`` shell helper).
@@ -599,7 +605,8 @@ def find_parts_mouser(
     currency, price_breaks, quantity_available, availability, product_status,
     datasheet_url, product_url, category, rohs_status, alternate_mpns,
     parameters), and on failure ``error`` + ``reason`` (plus
-    ``rate_limited: True`` when a Mouser rate ceiling was hit).
+    ``rate_limited: True`` at the daily ceiling). Past 30 calls a minute
+    it waits for a slot (``rate_limit_waited_s``).
     """
     from silkroute.parts.footprints.mouser import ATTRIBUTION, MouserBackend
 
@@ -629,6 +636,7 @@ def find_parts_mouser(
         "display_only": True,        # ToS §4: do not persist these results
         "attribution": ATTRIBUTION,  # ToS §5: conspicuous source attribution
         "listings": [l.to_dict() for l in listings],
+        **_rate_wait(backend),
     }
 
 
@@ -687,6 +695,7 @@ def lookup_parts_mouser(
         "display_only": True,
         "attribution": ATTRIBUTION,
         "listings": [l.to_dict() for l in listings],
+        **_rate_wait(backend),
     }
 
 
@@ -735,7 +744,7 @@ def price_bom_mouser(
         lines, search_fn=backend.search_part_numbers,
         build_qty=build_qty, customs_paid=customs_paid,
     )
-    return report.to_dict()
+    return {**report.to_dict(), **_rate_wait(backend)}
 
 
 # --- bare-board fab quoting (epic SR-266) -------------------------------------
@@ -825,7 +834,7 @@ def generate_part_from_mouser(
     gp_dict = gp.to_dict() if hasattr(gp, "to_dict") else {"result": str(gp)}
     return {"ok": bool(getattr(gp, "ok", False)),
             "mouser": mouser_view,        # display-only (ToS §4)
-            "generate_part": gp_dict}
+            "generate_part": gp_dict, **_rate_wait(backend)}
 
 
 @mcp.tool()

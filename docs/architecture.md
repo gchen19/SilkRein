@@ -229,7 +229,8 @@ surface. It decides nothing about a design.
 - `_run_with_drc(board, cli, label, apply_fn, run_drc, batched)` at `:389` runs the
   unbatched path in this order:
   1. `_snapshot_and_drc` writes `board.get_as_string()` to a temp `.kicad_pcb` and runs
-     `cli.drc(..., rules_from=<the open project>)`;
+     `cli.drc(..., rules_from=<the open project>)`, with an in-memory zone refill when
+     the board has a filled zone (#248);
   2. `board.begin_commit()`, then `apply_fn(commit)`, then `push_commit`
      (`drop_commit` if anything raises);
   3. it snapshots and runs DRC again;
@@ -237,8 +238,9 @@ surface. It decides nothing about a design.
 - Batched calls (`batched=True`) append to the module-global `_active_batch` under
   `_BATCH_LOCK`. `begin_batch` (`:462`), `end_batch` (`:505`) and `rollback_batch`
   manage the batch.
-- `_drc_delta` keys each violation on `json.dumps(v, sort_keys=True)`, i.e. its whole
-  JSON, uuids and positions included.
+- `_drc_delta` matches violations by type, severity and item uuids
+  (`core/drc_delta.py`, shared with `copper_thieving`). One that only changed position
+  or measured value is listed under `moved`, not `added` + `removed` (#248).
 - The user's saved file is never written.
 
 **Spec model** [V]
@@ -310,16 +312,12 @@ surface. It decides nothing about a design.
      modules re-derive net tables by regex instead.
    - Candidate: promote it to a named public `board_model` module and deprecate the `_`
      imports.
-3. **The IPC `drc_delta` is noisy** [V mechanism, I impact].
-   - `ipc._drc_delta` identifies a violation by its full JSON. Yet
-     `drc_anchor_canon`'s own docstring records that kicad-cli names *different
-     endpoints* for the same open from run to run.
-   - So `added`/`removed` can list opens that did not change. Neither the IPC snapshot
-     nor the router path canonicalises.
-   - The IPC snapshot also **does not refill** zones [V, no `refill` in `ipc.py`].
-     `LIMITATIONS.md` §"Known Phase 1 limitations" still lists that as open.
+3. **The IPC `drc_delta` was noisy** — fixed in #248: both snapshots are graded after a
+   refill, a violation is identified by its items' uuids, and an open that kicad-cli
+   redraws between other endpoints of its net is `moved`. The router path still
+   canonicalises nothing.
 4. **Two shapes of DRC delta exist.**
-   - `ipc._drc_delta` gives added/removed sets.
+   - `ipc._drc_delta` gives added/removed/moved lists.
    - `ar/route_verdict.simple_drc_delta` gives counts only. Its docstring says it
      "matches the shape used in ipc.move_footprint", but it does not: it has no
      added/removed [V].
@@ -896,7 +894,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
 
 **g. Traceability** (`traceability/`, 12 modules)
-- One JSON trace file (schema `requirements_trace-1.1`) links requirement → check (tool + params) → evidence (verdict read from a named field, plus file SHA-256s).
+- One JSON trace file (schema `requirements_trace-1.2`) links requirement → check (tool + params) → evidence (verdict read from a named field, plus file SHA-256s).
 - It imports from ReqIF and Doorstop and exports CSV, HTML, JUnit, ReqIF and XLSX.
 - `synthesis_trace.record_synthesis` is called from `tools/synthesis.py:250`.
 
@@ -1866,8 +1864,9 @@ It runs stages in this order:
 - `inspect_gerbers` gives the layer set, outline bbox, per-layer apertures and object counts,
   approximate copper area, and a drill histogram. It uses gerbonara, or a header-only stdlib
   fallback marked `degraded: true`.
-- `diff_gerbers_vs_pcb` checks the copper-layer set, outline against Edge.Cuts, drill plausibility
-  and the manifest SHA cross-check.
+- `diff_gerbers_vs_pcb` checks the copper-layer set, outline against Edge.Cuts, the drill
+  count per plating and size, each hole's position (`F/drill_positions.py`) and the manifest SHA
+  cross-check.
 - `render_gerbers` writes PNGs under `renders/gerber/<date>/<label>/` and has no fallback.
 
 **C. Copper.**

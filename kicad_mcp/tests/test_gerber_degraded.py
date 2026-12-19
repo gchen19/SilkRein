@@ -201,6 +201,7 @@ def test_degraded_diff_all_checks_pass(bundle, pcb):
         "copper_layer_set",
         "board_outline_size",
         "drill_count_consistent",
+        "drill_positions",
         "manifest_sha256",
     }
     assert d["ok"], [c for c in d["checks"] if not c["ok"]] + d["warnings"]
@@ -307,4 +308,7 @@ def test_degraded_diff_solar_gerbers_vs_pcb():
     assert d["degraded"] is True
     names = {c["name"] for c in d["checks"]}
     assert {"copper_layer_set", "board_outline_size", "drill_count_consistent"} <= names
-    assert d["ok"], [c for c in d["checks"] if not c["ok"]] + d["warnings"]
+    # One via moved since the committed bundle was plotted (#282).
+    failed = [c for c in d["checks"] if not c["ok"]]
+    assert [c["name"] for c in failed] == ["drill_positions"], failed + d["warnings"]
+    assert failed[0]["detail"]["matched"] == 300
