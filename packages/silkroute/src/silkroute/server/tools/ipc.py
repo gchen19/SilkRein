@@ -108,7 +108,8 @@ def ipc_add_track(
     """Add a chain of tracks connecting ``points_mm`` on ``net`` / ``layer``.
 
     Each consecutive pair becomes one straight segment. ``width_mm`` defaults
-    to the net's netclass width.
+    to the net's netclass width, else 0.2 mm with a warning: ``width_source`` says
+    which. ``width_nm`` is the width KiCad created.
     """
     return ipc.add_track(net, layer, points_mm, width_mm=width_mm,
                          run_drc=run_drc, batched=batched)
@@ -128,7 +129,8 @@ def ipc_reroute_net(net: str, strategy: str = "straight_line", run_drc: bool = T
 
     ``strategy="delete_only"`` removes all existing tracks. ``strategy="straight_line"``
     additionally chains pad centers with straight F.Cu segments — a dumb
-    placeholder to exercise DRC, not a real autorouter.
+    placeholder to exercise DRC, not a real autorouter. ``width_source`` says where
+    its track width came from.
     """
     return ipc.reroute_net(net, strategy=strategy, run_drc=run_drc, batched=batched)
 
@@ -144,6 +146,9 @@ def ipc_add_via(
     batched: bool = False,
     diameter_mm: float | None = None,
     drill_mm: float | None = None,
+    tented: bool | None = None,
+    filled: bool | None = None,
+    capped: bool | None = None,
 ) -> dict:
     """Create a via at (x_mm, y_mm) on ``net`` spanning ``layer_from`` → ``layer_to``.
 
@@ -151,10 +156,13 @@ def ipc_add_via(
     net's netclass via size, else 0.45/0.30 mm — ``size_source`` says which.
     The returned ``diameter_nm`` / ``drill_nm`` are read back from the created
     via; ``size_matches_request`` is false (with a warning) if KiCad changed them.
+    ``tented`` / ``filled`` / ``capped`` left unset follow the board setup; nothing
+    is copied from a via already on the board.
     """
     return ipc.add_via(net, layer_from, layer_to, x_mm, y_mm,
                        run_drc=run_drc, batched=batched,
-                       diameter_mm=diameter_mm, drill_mm=drill_mm)
+                       diameter_mm=diameter_mm, drill_mm=drill_mm,
+                       tented=tented, filled=filled, capped=capped)
 
 
 @mcp.tool()

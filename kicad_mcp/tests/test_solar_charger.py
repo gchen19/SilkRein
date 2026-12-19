@@ -222,6 +222,8 @@ def test_ipc_add_and_delete_track():
         assert c["net"] == "GND"
         assert "F_Cu" in c["layer"]
         assert c["width_nm"] > 0
+    assert res["width_source"] in ("netclass", "default")
+    assert res["width_nm"] == res["requested_width_nm"] == created[0]["width_nm"]
     ids = [c["id"] for c in created]
     print(f"add_track: {len(ids)} segments, first id={ids[0][:8]}")
 
@@ -296,6 +298,34 @@ def test_ipc_add_and_delete_via():
     d = ipc.delete_via(v["id"], run_drc=False)
     assert d["ok"], d.get("reason")
     assert d["deleted"]["id"] == v["id"]
+
+
+def test_ipc_add_via_on_a_board_with_no_vias():
+    """#279: the padstack kipy's bare ``Via()`` becomes must survive a real KiCad.
+
+    Open any board WITHOUT vias that has a net (a scratch copy) to run this one.
+    """
+    _require_ipc()
+    board, err = ipc._connect_board()
+    assert err is None, err
+    if list(board.get_vias()):
+        pytest.skip("the open board has vias; open one without any")
+    net = next((n.name for n in board.get_nets() if n.name), None)
+    if net is None:
+        pytest.skip("the open board has no named net")
+    res = ipc.add_via(net, "F.Cu", "B.Cu", 200.0, 210.0, run_drc=False,
+                      diameter_mm=0.6, drill_mm=0.3, filled=False, capped=False)
+    try:
+        assert res["ok"], res.get("reason")
+        assert res["size_read_from"] == "board" and res["size_matches_request"]
+        assert (res["diameter_nm"], res["drill_nm"]) == (600_000, 300_000)
+        assert "warnings" not in res, res["warnings"]
+        v = res["created"][0]
+        assert v["type"] == "VT_THROUGH" and v["net"] == net
+        assert v["filled"] is False and v["capped"] is False
+    finally:
+        for v in res.get("created", []):
+            assert ipc.delete_via(v["id"], run_drc=False)["ok"]
 
 
 def test_ipc_add_via_bad_layer():

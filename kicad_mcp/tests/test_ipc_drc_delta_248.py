@@ -79,7 +79,8 @@ def test_an_open_redrawn_on_its_net_is_moved_and_one_more_is_added():
     assert kind["moved"][0]["changed"] == ["endpoints"]
     extra = op("d", "e")
     extra["items"][0]["pos"]["x"] = 20.0
-    kind = ipc._drc_delta(_rep(opens=[old]), _rep(opens=[redrawn, extra]))["by_kind"]["unconnected_items"]
+    delta = ipc._drc_delta(_rep(opens=[old]), _rep(opens=[redrawn, extra]))
+    kind = delta["by_kind"]["unconnected_items"]
     assert (kind["added_count"], kind["moved_count"]) == (1, 1)
     # nothing of the kind for real violations: other items are another violation
     assert len(match_violations([old], [redrawn]).added) == 1
