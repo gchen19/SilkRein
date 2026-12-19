@@ -261,6 +261,173 @@ def refuse_inapplicable(spec: dict) -> None:
             detail=f["detail"], hint=f["hint"])
 
 
+# --- a holder that already draws the motif ----------------------------------------------
+
+#: How near a held cap's supply pin must be drawn to the IC supply pin it decouples.
+#: Two ways count, the two ways the corpus draws a bypass cap at its pin:
+#:
+#: * WIRED — one connected run of the net's own wires joins the cap's supply pin tip to
+#:   the IC pin tip, and the tips are at most :data:`DECAP_WIRED_MM` apart (Manhattan).
+#:   This is the comb tooth, the coupled-mirror decap row and the connector-IC
+#:   compaction (measured 17.8-27.9 mm on mcu_quad_decoupling's comb, 20.3 mm on
+#:   ams1117's compaction);
+#: * GLYPHED — both tips carry the net (wire / power symbol / label) and lie at most
+#:   :data:`DECAP_GLYPH_MM` apart (Euclidean): the decoupler snap's own drawing.
+#:
+#: ``tests/test_declared_motif_steer_406.py`` checks the test against every cap the
+#: ``decoupler`` recognizer itself draws on the corpus fixtures it runs.
+DECAP_WIRED_MM = 38.1
+DECAP_GLYPH_MM = 22.86
+_TOUCH_MM = 0.01
+
+
+def _on(xy, pt) -> bool:
+    return abs(xy[0] - pt[0]) <= _TOUCH_MM and abs(xy[1] - pt[1]) <= _TOUCH_MM
+
+
+def _on_segment(pt, a, b) -> bool:
+    (x0, y0), (x1, y1) = a, b
+    if abs(x0 - x1) <= _TOUCH_MM:
+        return abs(pt[0] - x0) <= _TOUCH_MM and min(y0, y1) - _TOUCH_MM <= pt[1] <= max(
+            y0, y1) + _TOUCH_MM
+    if abs(y0 - y1) <= _TOUCH_MM:
+        return abs(pt[1] - y0) <= _TOUCH_MM and min(x0, x1) - _TOUCH_MM <= pt[0] <= max(
+            x0, x1) + _TOUCH_MM
+    return _on(pt, a) or _on(pt, b)
+
+
+def attached(geometry, net: str, pt) -> bool:
+    """Is the pin tip ``pt`` drawn into ``net`` on the sheet — a wire of the net through
+    or ending on it, or a power symbol / label of the net standing on it?"""
+    if any(w.net == net and _on_segment(pt, w.a, w.b) for w in geometry.wires):
+        return True
+    if any(ps.net == net and _on(ps.at, pt) for ps in geometry.power_symbols):
+        return True
+    return any(lab.net == net and _on(lab.at, pt) for lab in geometry.labels)
+
+
+def wired_together(geometry, net: str, a, b) -> bool:
+    """Do the drawn wires of ``net`` join ``a`` to ``b`` in one connected run (segments
+    meeting end to end or end on segment)?"""
+    segs = [(w.a, w.b) for w in geometry.wires if w.net == net]
+    start = [i for i, (p, q) in enumerate(segs) if _on_segment(a, p, q)]
+    seen, todo = set(start), list(start)
+    while todo:
+        p, q = segs[todo.pop()]
+        if _on_segment(b, p, q):
+            return True
+        for k, (r, t) in enumerate(segs):
+            if k not in seen and (_on_segment(p, r, t) or _on_segment(q, r, t)
+                                  or _on_segment(r, p, q) or _on_segment(t, p, q)):
+                seen.add(k)
+                todo.append(k)
+    return False
+
+
+def drawn_as_decoupler(cap: str, circuit, parts: dict, catalog, geometry) -> dict | None:
+    """The structural + geometric test (#406): ``cap`` is drawn as a decoupler on the
+    shipped sheet when it is a two-pin cap with one pin on ground and the other on a net
+    ``N`` that reaches a pin of a part with three or more pins (the consumer IC), both its
+    pins are drawn into their nets (:func:`attached`), and its supply pin is drawn AT one
+    such IC pin — wired to it or glyphed beside it (see :data:`DECAP_WIRED_MM`). Returns
+    the evidence (``ic``, ``pin``, ``net``, ``how``, ``distance_mm``), or ``None``."""
+    from ..sch.geometry import pin_world_position
+    nodes = [(n.name, str(pad)) for n in circuit.nets for r, pad in n.nodes
+             if real_ref(r) == cap]
+    part = next((p for r, p in parts.items() if real_ref(r) == cap), None)
+    if part is None or len(nodes) != 2 or part_kind(part, catalog) != "C":
+        return None
+    gnd = [x for x in nodes if _is_ground_net(x[0])]
+    sup = [x for x in nodes if not _is_ground_net(x[0])]
+    if len(gnd) != 1 or len(sup) != 1:
+        return None
+    (net, pad), (gnet, gpad) = sup[0], gnd[0]
+    try:
+        tip, gtip = pin_world_position(part, pad, catalog), pin_world_position(part, gpad, catalog)
+    except Exception:  # an unresolvable pin is not drawn as anything
+        return None
+    if not (attached(geometry, net, tip) and attached(geometry, gnet, gtip)):
+        return None
+    pins_of: dict[str, int] = {}
+    for n in circuit.nets:
+        for r, _p in n.nodes:
+            pins_of[real_ref(r)] = pins_of.get(real_ref(r), 0) + 1
+    best = None
+    for n in circuit.nets:
+        if n.name != net:
+            continue
+        for r, ic_pad in n.nodes:
+            if real_ref(r) == cap or pins_of.get(real_ref(r), 0) < 3 or r not in parts:
+                continue
+            try:
+                at = pin_world_position(parts[r], str(ic_pad), catalog)
+            except Exception:
+                continue
+            man = abs(at[0] - tip[0]) + abs(at[1] - tip[1])
+            euc = ((at[0] - tip[0]) ** 2 + (at[1] - tip[1]) ** 2) ** 0.5
+            if man <= DECAP_WIRED_MM and wired_together(geometry, net, tip, at):
+                how, d = "wired", man
+            elif euc <= DECAP_GLYPH_MM and attached(geometry, net, at):
+                how, d = "glyphed", euc
+            else:
+                continue
+            if best is None or d < best["distance_mm"]:
+                best = {"ic": real_ref(r), "pin": str(ic_pad), "net": net, "how": how,
+                        "distance_mm": round(d, 2)}
+    return best
+
+
+def _is_ground_net(name) -> bool:
+    from ._util import _is_ground
+    return _is_ground(name)
+
+
+def _holder_of(row: dict, ref: str, combo: dict) -> str:
+    """Who holds ``ref``: the engagement report's holder, else the part-owning lever the
+    build ran with (the connector-IC compaction reports no engagement)."""
+    hs = (row.get("foreign") or {}).get(ref)
+    if hs:
+        return hs[0].split(":", 1)[0]
+    on = sorted(k for k in OWNING_LEVERS if combo.get(k))
+    return on[0] if len(on) == 1 else "unreported"
+
+
+def satisfy_by_holders(spec: dict, res) -> None:
+    """Rewrite, in place, each declared ``decoupler`` row of ``res`` that a lever holds but
+    draws as a decoupler (:func:`drawn_as_decoupler` on every cap the decoupler does not
+    own): ``status: "applied"`` with ``via`` naming the holder and ``drawn`` the
+    evidence. The sheet is not touched — a declaration never makes a sheet worse than the
+    undeclared build. Only ``decoupler`` has such holders today: the levers that place
+    other motifs' parts (``stat_fanout``, ``lane_arbiter``, ``quad_ic_carrier``) draw a
+    different structure, so those keep the drop-and-rebuild."""
+    rows = (getattr(res, "layer2", None) or {}).get("declared_motifs") or ()
+    todo = [r for r in rows if r.get("motif") == "decoupler"
+            and r.get("status") in ("not_engaged", "foreign", "partial")]
+    if not todo:
+        return
+    circuit, _catalog, _parts = _prepare(spec)
+    combo = dict((getattr(res, "lever_selection", None) or {}).get("combo") or {})
+    for r in todo:
+        # A cap the decoupler posed and a lever then re-placed is in both ``owned`` and
+        # ``foreign``: the lever's drawing is the one that ships.
+        held = [ref for ref in r.get("parts") or ()
+                if ref in (r.get("foreign") or {}) or ref not in set(r.get("owned") or ())]
+        holders = {ref: _holder_of(r, ref, combo) for ref in held}
+        if any(h not in HOLDER_LEVER and h not in OWNING_LEVERS for h in holders.values()):
+            continue                  # a recognizer took the cap as something else
+        drawn = {ref: drawn_as_decoupler(ref, circuit, res.parts, res.catalog, res.geometry)
+                 for ref in held}
+        if not held or any(v is None for v in drawn.values()):
+            continue
+        via = sorted(set(holders.values()))
+        r.update(status="applied", steered=True, via=via[0] if len(via) == 1 else via,
+                 drawn=drawn, foreign={}, missing=[],
+                 detail=(f"cluster {r['cluster']!r}: decoupler applied via "
+                         f"{', '.join(via)} — " + "; ".join(
+                             f"{ref} at {d['ic']}.{d['pin']} ({d['net']}, "
+                             f"{d['distance_mm']} mm)" for ref, d in drawn.items())))
+
+
 # --- after lever selection ------------------------------------------------------------
 
 def _unmet(res) -> list[dict]:
@@ -329,8 +496,11 @@ def steer_result(spec: dict, res, kwargs: dict, *, combo: dict | None, explicit:
         ctx["hex_label_nets"] = frozenset(ctx["hex_label_nets"])
 
     def rebuild(cand: dict):
-        return ship_build(spec, _run_once(spec, **cand, **ctx), **cand, **ctx)
+        out = ship_build(spec, _run_once(spec, **cand, **ctx), **cand, **ctx)
+        satisfy_by_holders(spec, out)
+        return out
 
+    satisfy_by_holders(spec, res)
     return honour_declared(spec, res, rebuild, combo=combo, explicit=explicit)
 
 

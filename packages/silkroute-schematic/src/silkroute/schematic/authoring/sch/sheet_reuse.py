@@ -364,6 +364,7 @@ def pinned_build(spec: dict, combo: dict, selection: dict, lever_kw: dict):
     panel builds and the goldens."""
     from silkroute.parts.authoring.symbol_text import symbol_snapshot
 
+    from ..sch_gd.declared_motif_steer import declares_motif, satisfy_by_holders
     from ..sch_gd.glue import CONTEXT_KWARGS, _run_once
     from ..sch_gd.selection import ship_build
     ctx = {k: v for k, v in lever_kw.items()
@@ -375,6 +376,8 @@ def pinned_build(spec: dict, combo: dict, selection: dict, lever_kw: dict):
         res = _run_once(spec, diag=diag, **combo, **ctx)
         res = ship_build(spec, res, diag=diag, **combo, **ctx)
     res.lever_selection = dict(selection)
+    if declares_motif(spec):            # #406: the same reading run_on_spec gives
+        satisfy_by_holders(spec, res)
     return res
 
 

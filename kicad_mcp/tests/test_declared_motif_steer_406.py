@@ -6,7 +6,11 @@ One test (group) per acceptance bullet of the issue:
   precondition without a build, comes back ``applied``, and draws the same sheet the
   recognizer path draws (the same cluster with no ``motif``);
 * a fixture whose recognizer engagement lever selection drops today (``ams1117``: the
-  connector-IC compaction takes the decaps from the decoupler) engages when declared;
+  connector-IC compaction takes the decaps from the decoupler) is satisfied when declared:
+  the lever draws them as decouplers (a geometric test on the shipped sheet), so the
+  sheet is the undeclared one. A holder that does not draw the motif (the lane arbiter
+  parking ``regulator_with_fb_and_indicator``'s output caps far from VOUT) is dropped and
+  the build redone;
 * a declaration the parts cannot form raises ``motif_not_applicable`` naming the failed
   precondition — and the pure check (no build) reports the same finding;
 * inside the Layer-2 pass another recognizer may not place a declared cluster's parts;
@@ -196,10 +200,15 @@ def _ams1117(motif: bool) -> dict:
     return spec
 
 
-def test_lever_selection_no_longer_drops_a_declared_decoupler():
-    """``ams1117``: selection picks ``connector_ic_compact``, which puts C1/C2 on the
-    decoupler's exclusion list — no decoupler engages (Stage 1 read ``not_engaged``).
-    Declared, the build is redone without that lever and the decoupler owns both caps."""
+def _sheet(res) -> str:
+    return golden._serialize(res)
+
+
+def test_a_lever_that_draws_the_caps_as_decouplers_satisfies_the_declaration():
+    """``ams1117``: selection picks ``connector_ic_compact``, which takes C1/C2 from the
+    decoupler (Stage 1 read ``not_engaged``) and wires each to its regulator pin. That IS
+    a decoupler drawing, so the declaration is satisfied as it stands: ``applied`` via the
+    lever, no override, and the same sheet as the undeclared build."""
     from silkroute.schematic.authoring.sch_gd.declared_motif_check import (
         check_declared_motifs,
     )
@@ -216,22 +225,103 @@ def test_lever_selection_no_longer_drops_a_declared_decoupler():
     res = run_on_spec(_ams1117(True))
     (row,) = res.layer2["declared_motifs"]
     assert row["status"] == "applied", row
+    assert row["via"] == "connector_ic_compact"
+    assert {r: (d["ic"], d["pin"], d["how"]) for r, d in row["drawn"].items()} == {
+        "C1": ("U1", "3", "wired"), "C2": ("U1", "2", "wired")}
+    assert "declared_motif_override" not in res.lever_selection
+    assert res.lever_selection["combo"] == base.lever_selection["combo"]
+    assert _sheet(res) == _sheet(base)
+    # an explicit combo with that lever is satisfied the same way
+    res2 = run_on_spec(_ams1117(True), connector_ic_compact=True)
+    assert res2.layer2["declared_motifs"][0]["via"] == "connector_ic_compact"
+
+
+@pytest.mark.slow     # four auto-selected builds, ~70 s
+@pytest.mark.parametrize(("fixture", "cluster", "via"), [
+    ("diff_pair_mirror", {"name": "driver", "parts": ["Cdrv"]}, "coupled_mirror"),
+    ("mcu_quad_decoupling", {"name": "mcu", "parts": ["C1"]}, "comb"),
+])
+def test_comb_and_coupled_mirror_satisfy_a_declared_decoupler(fixture, cluster, via):
+    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    plain, _ = _load(fixture)
+    spec = copy.deepcopy(plain)
+    spec["clusters"] = [{**cluster, "motif": "decoupler"}]
+    base, res = run_on_spec(plain), run_on_spec(spec)
+    (row,) = res.layer2["declared_motifs"]
+    assert (row["status"], row["via"]) == ("applied", via), row
+    assert "declared_motif_override" not in res.lever_selection
+    assert _sheet(res) == _sheet(base)
+
+
+@pytest.mark.slow     # two auto-selected builds + the rebuild, ~40 s
+def test_a_lever_that_parks_the_caps_away_from_the_pin_is_dropped():
+    """``regulator_with_fb_and_indicator``: the lane arbiter holds the output caps C3/C4
+    and draws them ~96 mm from the regulator's VOUT pin, on a label — not a decoupler
+    drawing. The declaration drops the lever and the decoupler poses them."""
+    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    spec, _ = _load("regulator_with_fb_and_indicator")
+    spec["clusters"] = [{"name": "reg", "parts": ["C3", "C4"], "motif": "decoupler"}]
+    res = run_on_spec(spec)
+    (row,) = res.layer2["declared_motifs"]
+    assert row["status"] == "applied" and "via" not in row, row
+    assert res.lever_selection["declared_motif_override"]["dropped"] == ["lane_arbiter"]
+
+
+def _no_decoupler_drawing(monkeypatch):
+    """A holder that does NOT draw the caps as decouplers (synthetic: no fixture has one)."""
+    monkeypatch.setattr(steer, "drawn_as_decoupler", lambda *a, **k: None)
+
+
+def test_a_holder_that_does_not_draw_the_motif_is_dropped(monkeypatch):
+    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    _no_decoupler_drawing(monkeypatch)
+    res = run_on_spec(_ams1117(True))
+    (row,) = res.layer2["declared_motifs"]
+    assert row["status"] == "applied" and "via" not in row, row
     assert row["owned"] == ["C1", "C2"]
     over = res.lever_selection["declared_motif_override"]
     assert over["dropped"] == ["connector_ic_compact"]
     assert over["clusters"] == ["caps"]
-    assert "connector_ic_compact" not in res.lever_selection["combo"]
 
 
-def test_explicit_levers_that_take_the_parts_refuse_the_build():
+def test_explicit_levers_that_take_the_parts_refuse_the_build(monkeypatch):
     """The caller named the lever: it is not second-guessed, the build is refused."""
     from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    _no_decoupler_drawing(monkeypatch)
     with pytest.raises(SchematicBuildError) as err:
         run_on_spec(_ams1117(True), connector_ic_compact=True)
     d = err.value.detail
     assert (d["precondition"], d["status"], d["explicit_levers"]) == (
         "survives_levers", "not_engaged", True)
     assert d["tried"] == [{"connector_ic_compact": True}]
+
+
+def test_drawn_as_decoupler_needs_the_cap_at_the_pin():
+    """The geometric half of the test: the same cap moved away from its regulator pin
+    (its wire now ends nowhere near it) is no longer drawn as its decoupler."""
+    import dataclasses
+
+    from silkroute.schematic.authoring.sch_gd.glue import _run_once
+    spec = _ams1117(False)
+    res = _run_once(spec, connector_ic_compact=True, port_labels=True)
+    circuit, _, _ = steer._prepare(spec)
+    d = steer.drawn_as_decoupler("C2", circuit, res.parts, res.catalog, res.geometry)
+    assert (d["ic"], d["how"]) == ("U1", "wired")
+    x, y = res.parts["C2"].at_mm
+    res.parts["C2"] = dataclasses.replace(res.parts["C2"], at_mm=(x - 50.8, y + 50.8))
+    assert steer.drawn_as_decoupler("C2", circuit, res.parts, res.catalog, res.geometry) is None
+    assert steer.drawn_as_decoupler("U1", circuit, res.parts, res.catalog, res.geometry) is None
+
+
+def test_wired_together_follows_one_run_of_the_net():
+    from kicad_mcp.authoring.sch_gd.ir import Geometry, WireSeg
+    g = Geometry(wires=[WireSeg((0, 0), (10, 0), "V"), WireSeg((10, 0), (10, 5), "V"),
+                        WireSeg((5, 0), (5, -5), "V"), WireSeg((20, 0), (30, 0), "V"),
+                        WireSeg((10, 5), (20, 0), "W")])
+    assert steer.wired_together(g, "V", (0, 0), (10, 5))
+    assert steer.wired_together(g, "V", (5, -5), (10, 5))    # a T onto the run
+    assert not steer.wired_together(g, "V", (0, 0), (30, 0))
+    assert steer.attached(g, "V", (7, 0)) and not steer.attached(g, "W", (7, 0))
 
 
 def test_fallbacks_drop_named_holders_first_then_every_owner_then_all():
