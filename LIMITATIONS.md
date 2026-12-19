@@ -2760,8 +2760,9 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 ## Requirements trace — what the JSON file does and does not prove (SR-2591)
 
 `trace_requirements` / `record_trace_check` / `report_requirements_trace` keep
-one JSON file (`kicad_mcp/traceability/schema/requirements_trace-1.1.schema.json`;
-1.1 adds `evidence.design_inputs`, and a 1.0 file is a valid 1.1 file)
+one JSON file (`kicad_mcp/traceability/schema/requirements_trace-1.2.schema.json`;
+1.1 added `evidence.design_inputs`, 1.2 its `covers`; a 1.0 or 1.1 file is a
+valid 1.2 file)
 linking requirement → check → evidence. What it cannot do:
 
 - **It does not run or re-run anything.** `record_trace_check` stores the field
@@ -2800,10 +2801,18 @@ linking requirement → check → evidence. What it cannot do:
   project-directory paths in the check's `parameters` (top level and one
   level in), else the trace's `project.path`. A project directory is every
   `.kicad_sch` and `.kicad_pcb` directly in it, re-listed by the report, so
-  an added sheet counts; a single named file is that file only (a DRC on the
-  `.kicad_pcb` is not staled by a schematic edit). Not hashed:
-  `.kicad_pro` / `.kicad_prl` (KiCad rewrites them on open), library
-  symbols and footprints, design files in sub-directories. A check whose
+  an added sheet counts; a single named file does not bring in the other kind
+  (a DRC on the `.kicad_pcb` is not staled by a schematic edit). Since #256
+  each file also brings what grades it: a schematic, every sheet it reaches
+  through `Sheetfile` in any directory; a board, its same-stem `.kicad_dru`;
+  both, the same-stem `.kicad_pro`'s grading settings (board rules, severities,
+  exclusions, net classes, ERC settings — hashed as canonical JSON, so view
+  state, colours and presets do not count). That extract is one hash: a net
+  class edit also stales an ERC recorded on the schematic, and a KiCad save
+  that writes out defaults the file did not hold is a change. A check recorded
+  before #256 is still compared on its own files only, so it does not go stale
+  by itself; the report names it in `design_rules_not_recorded` until it is
+  recorded again. Not hashed: `.kicad_prl`, library symbols and footprints. A check whose
   parameters name no design and whose trace has no project is listed under
   `design_not_recorded` and cannot go stale this way.
 - **Parent requirements roll up, nothing else is inferred.** A requirement

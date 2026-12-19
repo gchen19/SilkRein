@@ -181,13 +181,13 @@ def record_trace_check(
     **Evidence is files with SHA-256.** With ``save_result`` (default) the
     result is written to ``<trace>.evidence/<check id>_<tool>.json``.
     ``artifacts`` adds files the tool produced (a report, a PDF, a netlist);
-    each gets the ``path / size_bytes / sha256 / category`` row of
-    ``export_fab_package``'s manifest. Pass that package's ``manifest.json``
-    and every file it lists is re-verified by the report too.
+    pass an ``export_fab_package`` ``manifest.json`` and every file it lists
+    is re-verified by the report too.
 
     **The design is hashed** (SR-2644): ``design_files`` (sch / pcb / pro /
     dir), else paths in ``parameters``, else the trace's project; editing it
-    later stales the check (``design_changed``).
+    later stales the check (``design_changed``). Sub-sheets, ``.kicad_dru``
+    and the ``.kicad_pro``'s rules count too, its view state does not.
 
     ``requirement_ids`` may be empty: the check is then reported as tied to no
     requirement. Running the same tool with the same parameters again
@@ -251,10 +251,8 @@ def report_requirements_trace(
     runs no check.
 
     * ``uncovered`` — active requirements with no check. Each may carry
-      ``suggested_checks``: ``{kind, basis, tools: [{tool, shows}]}`` from a
-      table of requirement kinds (``basis: "declared"`` = the requirement's
-      own ``kind``, ``"keyword"`` = guessed from its text). A SUGGESTION:
-      nothing ran.
+      ``suggested_checks`` from a table of requirement kinds (``basis:
+      "keyword"`` = guessed from its text). A SUGGESTION: nothing ran.
     * ``orphan_checks`` — checks with no requirement.
     * ``failed`` — the verdict field did not meet ``pass_when``.
     * ``stale`` — evidence that no longer holds, with ``problems``:
@@ -268,6 +266,8 @@ def report_requirements_trace(
       ``retired``), ``basis`` and its current ``checks``. A requirement takes
       the WORST of its current checks; one with no check of its own but with
       children takes the worst of its children (``basis: "children"``).
+    * ``design_rules_not_recorded`` — older records that a rule or sub-sheet
+      edit does not stale; record them again.
     * ``evidence_not_retained``, ``unknown_tools``, ``check_states``.
 
     ``ok`` only when every active requirement is ``verified``.
@@ -278,9 +278,8 @@ def report_requirements_trace(
     ``verifies`` relations, ``parent`` as hierarchy) and ``reqifz`` (zip).
     Only if named in ``formats`` (SR-2674): ``junit`` (``.junit.xml``: suite
     per requirement, case per check; failed / stale = failure, inconclusive /
-    uncovered = skipped) and ``xlsx`` (the CSV matrix). ``exports`` lists
-    ``{format, path, size_bytes, sha256}``. The JSON trace is the source of
-    truth.
+    uncovered = skipped) and ``xlsx`` (the CSV matrix). The JSON trace is the
+    source of truth.
     """
     from silkroute.analysis import traceability as tr
     path = Path(trace_path)
@@ -294,6 +293,9 @@ def report_requirements_trace(
                 _confine(str(tr.model.resolve_path(art["path"], path.parent)))
             for root in design.get("roots", []):
                 _confine(str(tr.model.resolve_path(root, path.parent)))
+            if design:
+                for found in tr.design_inputs.watched_files(design, path.parent):
+                    _confine(str(found))
     evaluation = tr.evaluate(trace, path, registered_tools=_registered())
     out = {"trace_path": str(path), "title": trace["title"],
            "schema_version": trace["schema_version"], **evaluation}
