@@ -983,17 +983,26 @@ def _clash(axis: str, edge: str, slot: int, centre: float, span: float,
     }
 
 
-def _tab_offsets(spec: PanelSpec, pads: list[PadRect], w: float, h: float
-                 ) -> tuple[list[float], list[float], list[dict]]:
+def _tabbed_edges(spec: PanelSpec, rails: tuple[float, ...]) -> set[str]:
+    """Board edges with a street — the only ones a tab can touch (#109): none on
+    a V-score panel, and not an outer edge with no rail."""
+    inner = (spec.cols > 1, spec.rows > 1) * 2
+    edges = zip(("left", "top", "right", "bottom"), rails, inner, strict=True)
+    return {e for e, rail, between in edges if spec.gap_mm > 0 and (rail > 0 or between)}
+
+
+def _tab_offsets(spec: PanelSpec, pads: list[PadRect], w: float, h: float,
+                 tabbed: set[str]) -> tuple[list[float], list[float], list[dict]]:
     """Board-local tab centres for the x and y edges, plus the flagged clashes.
 
     One set of offsets serves EVERY copy: a street is shared by the two boards
     either side of it, so the tab pattern has to be identical on both or the
     tabs would not line up. The forbidden set is therefore the union of the two
-    edges a given street axis serves.
+    edges a given street axis serves; an edge no tab can touch forbids nothing.
     """
     depth = spec.tab_keepout_mm
-    forbidden = _edge_forbidden(pads, w, h, depth)
+    forbidden = {edge: rows if edge in tabbed else []
+                 for edge, rows in _edge_forbidden(pads, w, h, depth).items()}
     span, n = spec.tab_width_mm, spec.tabs_per_edge
     xs, x_bad = _place_tabs(w, n, span, forbidden["top"] + forbidden["bottom"])
     ys, y_bad = _place_tabs(h, n, span, forbidden["left"] + forbidden["right"])
@@ -1051,7 +1060,8 @@ def plan_panel(spec: PanelSpec, source: SourceBoard
     rails = _rail_widths(spec)
     origins, panel_size = _board_origins(spec, w, h, rails)
     streets = _streets(spec, origins, w, h, rails, panel_size)
-    x_off, y_off, clashes = _tab_offsets(spec, _pad_rects(source), w, h)
+    x_off, y_off, clashes = _tab_offsets(spec, _pad_rects(source), w, h,
+                                         _tabbed_edges(spec, rails))
     tabs = _build_tabs(spec, streets, origins, x_off, y_off)
     layout = PanelLayout(spec=spec, board_size_mm=(w, h), panel_size_mm=panel_size,
                          rails=rails, origins=origins, streets=streets, tabs=tabs)
@@ -1243,7 +1253,7 @@ def _net_table(source: SourceBoard, count: int
             new_name = copy_net_name(name, k + 1)
             id_map[old_id] = next_id
             name_map[name] = new_name
-            lines.append(f'\t(net {next_id} "{new_name}")')
+            lines.append(f"\t(net {next_id} {sexpr.quote(new_name)})")
             next_id += 1
         for name in source.name_only_nets:
             name_map[name] = copy_net_name(name, k + 1)
@@ -1258,7 +1268,7 @@ def _header_blocks(source: SourceBoard, *, need_cmts: bool) -> list[str]:
         if node is None:
             continue
         text = dumps(node, 1)
-        if tag == "layers" and need_cmts:
+        if tag == "layers" and need_cmts and '"Cmts.User"' not in text:
             lines = text.split("\n")
             lines.insert(len(lines) - 1, _CMTS_USER_LAYER)
             text = "\n".join(lines)
