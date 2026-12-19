@@ -37,6 +37,7 @@ from silkroute.parts.authoring.pcb.footprint_registry import (
     UnregisteredFootprintError,
     catalog_entry,
 )
+from silkroute.parts.authoring.pcb.sheets_block_parse import parse_sheets_block
 
 # --- spec parsing / describe_circuit ---
 
@@ -286,6 +287,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
     return CircuitSpec(
         parts=parts, nets=nets, metadata=metadata, annotations=annotations,
         junctions=junctions,
+        sheets=parse_sheets_block(obj, parts),                         # #364
         review_strictness=(
             str(review_strictness_val) if review_strictness_val is not None else None
         ),
