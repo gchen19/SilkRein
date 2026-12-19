@@ -2739,8 +2739,20 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   generic diodes (`Device:D` to both rails) or a plain zener is not recognised;
   give the part `role: "protection"` in the spec, or waive the pin. An IC's
   internal ESD cells never count.
-- **No rating check.** A recognised clamp counts whatever its working voltage,
-  capacitance or IEC 61000-4-2 level — a 24 V TVS on a 3.3 V line passes.
+- **The rating check is working voltage only (#252).** Each credited clamp gets
+  `rating.verdict`: `below_line` (error), `far_above_line` (warning), `ok`, or
+  `unchecked` when either voltage is unknown — counted in `ratings_unchecked`,
+  never a pass. Capacitance and IEC 61000-4-2 level are still not read. The
+  clamp's voltage comes from `ratings.voltage_v`, a `VRWM` property, or part
+  numbers that state it: SMAJ / SMBJ / SMCJ / SMDJ / SMF, P4KE / P6KE / 1.5KE
+  (A grade; the name is the *breakdown* voltage, x 0.855), Nexperia
+  PESD`n`V / PTVS`n`V, onsemi ESD9B5.0-style. USBLC6, TPD4E05, PRTR5V0, SP05xx
+  and RClamp are `unchecked` until declared: their digits are not the working
+  voltage, or not reliably. The line voltage is nominal, from the net name
+  (`VBUS` reads 5 V, so a USB-PD port negotiating more must be judged by hand;
+  `VBAT` states none), a pull-up, or the one supply of the ICs directly on the
+  line. The last is the IC's bound, not a level: a 3.3 V clamp on USB data into
+  a 5 V MCU warns, and line transceivers (RS-232/485, CAN, LIN) are skipped.
 - **No placement check.** A clamp three series parts or 40 mm of trace away
   from the pin is worth less; the report gives `hops` and `via`, not distance.
   The walk crosses a resistor only when its value parses and is <= 1 kΩ.

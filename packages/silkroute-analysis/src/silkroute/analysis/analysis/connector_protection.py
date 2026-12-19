@@ -42,12 +42,21 @@ Recognition is deliberately auditable: every protection part found is listed
 in ``protection_parts`` with what recognised it (``role``, ``library``,
 ``symbol``, ``value``, ``description``). A part recognised as protection that
 has no pin on ground or a rail does not shunt anything and is not counted.
+
+Does the clamp fit the line
+    Each credited clamp carries a ``rating`` (#252,
+    :mod:`~silkroute.analysis.analysis.clamp_rating`): its working voltage
+    against the line's. The pin stays ``protected``; a misfit is its own finding
+    in ``clamp_ratings``, counted in ``error_count`` / ``warning_count``, and
+    one with an unknown voltage is counted in ``ratings_unchecked``.
 """
 from __future__ import annotations
 
 import re
 from collections.abc import Iterable
 
+from silkroute.analysis.analysis import clamp_rating
+from silkroute.analysis.analysis.annotate import annotate
 from silkroute.analysis.analysis.graph import NetGraph
 
 SERIES_RESISTOR_MAX_OHM = 1000.0
@@ -363,11 +372,24 @@ class _Walker:
                 if not any(f["ref"] == ref for f in found):
                     found.append({"ref": ref, "kind": kind, "hops": hop,
                                   "via": list(via), "net": n})
+        for row in found:
+            if row["kind"] != "fuse":
+                row["rating"] = self._rating(row, net, klass, own_ref)
         return found
 
-    def victims(self, net: str, own_ref: str) -> list[str]:
+    def _rating(self, clamp: dict, net: str, klass: str, own_ref: str) -> dict:
+        # Only ICs on the line itself: one behind a divider does not see it.
+        direct = [] if klass == "power" else self.victims(net, own_ref, direct=True)
+        return clamp_rating.rate(
+            clamp_rating.clamp_vrwm(self.g.components[clamp["ref"]]),
+            clamp_rating.line_voltage(self.g, [clamp["net"], net], direct, _is_rail))
+
+    def victims(self, net: str, own_ref: str, *, direct: bool = False) -> list[str]:
+        """Semiconductors ``net`` reaches through any passive chain, or with
+        ``direct`` only through the series parts the protection walk crosses."""
         out: set[str] = set()
-        for n, _, via in self.reach(net, any_passive=True, hops=_VICTIM_HOPS):
+        for n, _, via in self.reach(net, any_passive=not direct,
+                                    hops=self.max_hops if direct else _VICTIM_HOPS):
             for node in self.g.nodes_on(n):
                 ref = node["ref"]
                 comp = self.g.components.get(ref, {})
@@ -426,6 +448,32 @@ def _exposure(comp: dict, ref: str, ext: set, intl: set
     return None
 
 
+def _rating_finding(ref: str, net: str, rating: dict) -> dict:
+    """``{severity, detail}`` of one clamp rating; ``severity`` is None for a
+    clamp that fits and for one that could not be checked."""
+    vrwm, line, src = rating["vrwm_v"], rating["line_v"], rating["source"]
+    if rating["verdict"] == "unchecked":
+        need = []
+        if vrwm is None:
+            need.append("the clamp's working voltage (declare ratings.voltage_v, or a "
+                        f"`{clamp_rating.VRWM_PROPERTY}` property)")
+        if line is None:
+            need.append("the line voltage (no rail name, pull-up or single IC supply gives it)")
+        return {"severity": None, "detail": f"{ref} on net {net!r} not checked: "
+                                            f"unknown {' and '.join(need)}"}
+    told = (f"{ref} on net {net!r}: working voltage {vrwm:g} V ({src['vrwm']}) "
+            f"on a {line:g} V line ({src['line']})")
+    if rating["verdict"] == "below_line":
+        # An IC's supply bounds the line, it does not state it.
+        named = not src["line"].startswith("supply of")
+        return {"severity": "error" if named else "warning",
+                "detail": f"{told} — it conducts in normal operation"}
+    if rating["verdict"] == "far_above_line":
+        return {"severity": "warning",
+                "detail": f"{told} — it clamps far too high to protect what is behind it"}
+    return {"severity": None, "detail": told}
+
+
 class _Report:
     """The lists a run accumulates, plus the waiver ledger
     (``key -> [reason, source, used]``)."""
@@ -439,6 +487,18 @@ class _Report:
         self.unprotected: list[dict] = []
         self.waived: list[dict] = []
         self.no_victim: list[dict] = []
+        #: ``(clamp, pin's net) -> row``: one finding however many pins share it
+        self.ratings: dict[tuple[str, str], dict] = {}
+
+    def take_ratings(self, w: _Walker, pin: str, net: str, prot: list[dict]) -> None:
+        for clamp in prot:
+            if "rating" not in clamp:
+                continue
+            row = self.ratings.setdefault((clamp["ref"], net), {
+                "ref": clamp["ref"], "value": w.g.components[clamp["ref"]].get("value"),
+                "net": net, "pins": [], **clamp["rating"],
+                **_rating_finding(clamp["ref"], net, clamp["rating"])})
+            row["pins"].append(pin)
 
     def take_property_waivers(self, ref: str, comp: dict) -> None:
         found, bad = parse_waiver_property(_prop(comp, WAIVER_PROPERTY) or "")
@@ -458,6 +518,7 @@ class _Report:
             return {**row, "status": "not_required"}
         prot = w.protection_for(net, klass, ref)
         if prot:
+            self.take_ratings(w, f"{ref}.{pin}", net, prot)
             return {**row, "status": "protected", "protection": prot}
         victims = w.victims(net, ref) if klass == "signal" else []
         if klass == "signal" and not victims:
@@ -516,6 +577,8 @@ def check_connector_protection(
     if error:
         return {"ok": False, "error": error}
 
+    if not graph.net_tags:
+        annotate(graph)                 # pull-up levels, for the clamp ratings
     w = _Walker(graph, int(max_series_hops))
     rep = _Report(waivers)
     test_points = 0
@@ -555,10 +618,13 @@ def check_connector_protection(
          "nets": sorted({n for _, n in w.pins.get(ref, ())})}
         for ref, (kind, by) in sorted(w.prot.items(),
                                       key=lambda kv: _pin_sort(kv[0]))]
+    ratings = list(rep.ratings.values())
+    findings = [f["severity"] for f in (*rep.unprotected, *ratings)]
     return {
         "ok": True,
-        "error_count": sum(u["severity"] == "error" for u in rep.unprotected),
-        "warning_count": sum(u["severity"] == "warning" for u in rep.unprotected),
+        "error_count": findings.count("error"),
+        "warning_count": findings.count("warning"),
+        "ratings_unchecked": sum(r["verdict"] == "unchecked" for r in ratings),
         "waived_count": len(rep.waived),
         "external_count": len(rep.connectors),
         "internal_count": len(rep.internal),
@@ -568,6 +634,7 @@ def check_connector_protection(
                              "fuse", "common-mode choke"],
                  "never_enters": ["ground", "power rail (from a signal pin)"]},
         "unprotected": rep.unprotected,
+        "clamp_ratings": ratings,
         "waived": rep.waived,
         "no_victim": rep.no_victim,
         "unused_waivers": unused,
