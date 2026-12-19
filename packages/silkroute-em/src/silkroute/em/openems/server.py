@@ -1272,7 +1272,7 @@ def openems_synthesize_ifa(
     ``stop_reason``. Polish is the way past it.
     """
     from .ifa_geometry import SIM_DIR_POLICIES, board_edge_clearance_mm, prune_sim_dirs
-    from .ifa_lumped_match import emit_refusal
+    from .ifa_lumped_match import emit_caution, emit_refusal
     from .ifa_result_view import DETAIL_LEVELS, finish_ifa_result
     if keep_sim_dirs not in SIM_DIR_POLICIES:
         return {"ok": False, "error": (f"keep_sim_dirs must be one of "
@@ -1355,6 +1355,8 @@ def openems_synthesize_ifa(
             # what it predicted; the board goes out bare.
             t.setdefault("warnings", []).append(refusal)
             lm = None
+        elif caution := emit_caution(lm):              # #114: emitted, but thin
+            t.setdefault("warnings", []).append(caution)
         try:
             t["board"] = emit_ifa_board(t, out_pcb, lumped_match=lm)
         except (ValueError, OSError) as exc:

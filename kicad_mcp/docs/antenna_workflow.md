@@ -305,6 +305,28 @@ re-gated with `rules_only=True` first.
   44.5 % (bare 45.0 %); the gate's 0.9 − 4.1j Ω offset at f0, added to the
   tuner sweep, reproduces it. The 2.5 Ω is fitted on seven boards and the
   margin is thin (worst gain −3.5 points on round-6 D, +1.4 on round-5 C).
+  `matched.margin_db` (#114) is how far the predicted worst point sits inside
+  the bar (negative: short of it; at f0 without a band). `thin_margin` is
+  true when the prediction meets the bar but the same ±2.5 Ω ring takes it
+  below (`robustness.margin_db_min` < 0). `detail` then says THIN MARGIN, and
+  `emit_match` **still emits** the match, with a warning, because bare covers
+  less. Round-9 C is the case: −6.57 dB predicted at a −6 dB bar, −5.63 dB on
+  the gate. Every distinct board of rounds 4–9 that predicted the bar met
+  behind a match that was not FRAGILE:
+
+  | board | bar | predicted worst | margin | ring margin | gate worst | gate − predicted | gate |
+  |---|---|---|---|---|---|---|---|
+  | B, round 4 | −10 | −10.48 | 0.48 | 0.00 | −11.28 | −0.80 | pass |
+  | B, rounds 5–8 | −10 | −12.45 | 2.45 | 2.05 | −13.71 | −1.26 | pass |
+  | B, round 9 | −10 | −13.66 | 3.66 | 3.23 | −13.51 | +0.15 | pass |
+  | C, round 6 | −6 | −7.98 | 1.98 | 1.23 | −7.35 | +0.63 | pass |
+  | C, round 8 | −6 | −7.29 | 1.29 | 0.48 | −6.74 | +0.55 | pass |
+  | C, round 9 | −6 | −6.57 | 0.57 | **−0.06** | −5.63 | +0.94 | **refused** |
+
+  The gap is signed: the gate read B *better* than predicted in rounds 4–8
+  and C worse every time. So there is no dB floor; 1.0 dB would also flag
+  round-4 B, which passed. The evidence is thin (one refusal, and round-4 B
+  sits at exactly 0.00), which is a second reason it warns and does not refuse.
   To check a refusal or an applied match against the gate, read the gate's
   own sweep: the gate writes it to `<board>.antenna_zin.json` (`zin_path`
   on the verdict, SR-2951), and `antenna_gate.load_zin_sweep(pcb, "AE1")`
