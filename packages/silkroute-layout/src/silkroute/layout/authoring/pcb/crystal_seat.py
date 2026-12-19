@@ -16,29 +16,60 @@ rotations; the legal one with the shortest longer pad-to-pin leg wins, and only
 if it beats the crystal's legalized pose. A seat may not reach past the other
 parts' bounding box either — it would grow the board outline. A spec with any relative (recipe)
 anchor is skipped wholesale, as ``infer_decouples`` is.
+
+#376: a leg whose net carries no IC pin is followed through one two-pin series
+part (the damping resistor on XOUT: ``rp2040_min``'s Y1 -> R1 -> U1.21) to the
+pin behind it, and the crystal is seated at that pin pair by the same rules. The
+series part itself is anchored next to the IC pin through SR-2829's soft
+relative anchor (``companion_infer``, kind ``"series"``) and seated after the
+crystal, as its load caps are.
 """
 from __future__ import annotations
 
 import math
+import re
 
 from .decap_infer import _natural
 from .placer_anchor_geom import _is_ground_net
 
 _SEARCH_RADIUS_MM = 8.0
+# #376: a series part a crystal leg may be followed through to its IC pin.
+_SERIES_RE = re.compile(r"(R|FB|L)\d")
 
 
 def infer_crystal_anchors(parts, nets, constraints) -> dict[str, tuple]:
     """``{Y_ref: (ic_ref, ((y_pad, ic_pad), (y_pad, ic_pad)))}`` — a crystal
-    whose two non-ground pads each share a net with a pin of the same IC."""
+    whose two non-ground pads each reach a pin of the same IC: on the pad's own
+    net, or (#376) through one two-pin series part when that net carries no IC
+    pin at all (:func:`infer_crystal_series` names the part)."""
+    return {y: (u, pairs) for y, (u, pairs, _via) in _crystal_legs(parts, nets,
+                                                                  constraints).items()}
+
+
+def infer_crystal_series(parts, nets, constraints) -> dict[str, tuple[str, str, str]]:
+    """#376: ``{series_ref: (Y_ref, ic_ref, ic_pad)}`` — the damping resistor
+    (or bead / inductor) a seated crystal reaches its IC pin through."""
+    out: dict[str, tuple[str, str, str]] = {}
+    for y, (u, pairs, via) in _crystal_legs(parts, nets, constraints).items():
+        for (_yp, upad), r in zip(pairs, via, strict=True):
+            if r is not None:
+                out[r] = (y, u, upad)
+    return out
+
+
+def _crystal_legs(parts, nets, constraints) -> dict[str, tuple]:
+    """``{Y_ref: (ic_ref, pairs, via)}``; ``via`` names each leg's series part
+    (``None`` for a leg wired straight to the pin)."""
     fixed = getattr(constraints, "fixed", None) or {}
     if any(getattr(c, "relative_to", None) for c in fixed.values()):
         return {}
     pins_of: dict[str, list[tuple[str, str]]] = {}
+    nodes_of: dict[str, list[tuple[str, str]]] = {}
     for n in nets:
-        if _is_ground_net(n.name):
-            continue
         for r, pd in n.nodes:
-            pins_of.setdefault(str(r), []).append((str(pd), n.name))
+            nodes_of.setdefault(str(r), []).append((str(pd), n.name))
+            if not _is_ground_net(n.name):
+                pins_of.setdefault(str(r), []).append((str(pd), n.name))
     by_net = {n.name: n for n in nets}
     by_ref = {p.ref: p for p in parts}
     out: dict[str, tuple] = {}
@@ -48,27 +79,55 @@ def infer_crystal_anchors(parts, nets, constraints) -> dict[str, tuple]:
         sig = pins_of.get(ref, [])
         if len(sig) != 2 or sig[0][1] == sig[1][1]:
             continue
-        hit = _shared_ic(sig, by_net, by_ref)
+        own = {net for _pad, net in sig}
+        legs = [_leg_pins(ref, net, own, by_net, by_ref, nodes_of, fixed) for _pad, net in sig]
+        hit = _shared_ic(sig, legs)
         if hit is not None:
             out[ref] = hit
     return out
 
 
-def _shared_ic(sig, by_net, by_ref):
-    """The first IC (natural order) with a pin on both of ``sig``'s nets."""
-    ic_pins: list[dict[str, str]] = []
-    for _pad, net in sig:
-        pins: dict[str, str] = {}
-        for node, pd in by_net[net].nodes:
-            r = str(node)
-            if r.startswith("U") and r in by_ref:
-                pins.setdefault(r, str(pd))
-        ic_pins.append(pins)
-    common = sorted(set(ic_pins[0]) & set(ic_pins[1]), key=_natural)
+def _ic_pins(net, by_ref) -> dict[str, str]:
+    pins: dict[str, str] = {}
+    for node, pd in net.nodes:
+        r = str(node)
+        if r.startswith("U") and r in by_ref:
+            pins.setdefault(r, str(pd))
+    return pins
+
+
+def _leg_pins(y_ref, net_name, own, by_net, by_ref, nodes_of, fixed):
+    """``({ic_ref: ic_pad}, via)`` for one crystal leg: the IC pins on the net,
+    else those one two-pin series part (R / FB / L, unpinned, its other pad on a
+    non-ground net that is not the crystal's other leg — a feedback resistor
+    across the crystal is no series part) away. A leg wired to a pin is never
+    followed further, so a directly wired crystal is inferred as before #376."""
+    pins = _ic_pins(by_net[net_name], by_ref)
+    if pins:
+        return pins, None
+    for node in sorted({str(r) for r, _pd in by_net[net_name].nodes}, key=_natural):
+        if (node == y_ref or node in fixed or node not in by_ref
+                or not _SERIES_RE.match(node)):
+            continue
+        mine = nodes_of.get(node, [])
+        far = [nm for _pd, nm in mine if nm != net_name]
+        if (len(mine) != 2 or len(far) != 1 or _is_ground_net(far[0])
+                or far[0] in own):
+            continue
+        pins = _ic_pins(by_net[far[0]], by_ref)
+        if pins:
+            return pins, node
+    return {}, None
+
+
+def _shared_ic(sig, legs):
+    """The first IC (natural order) with a pin on both legs."""
+    (pa, va), (pb, vb) = legs
+    common = sorted(set(pa) & set(pb), key=_natural)
     if not common:
         return None
     u = common[0]
-    return u, ((sig[0][0], ic_pins[0][u]), (sig[1][0], ic_pins[1][u]))
+    return u, ((sig[0][0], pa[u]), (sig[1][0], pb[u])), (va, vb)
 
 
 def seat_oscillators(parts, nets, constraints, by_ref, positions, rotations, half,
@@ -85,6 +144,9 @@ def seat_oscillators(parts, nets, constraints, by_ref, positions, rotations, hal
     from .companion_infer import infer_companion_anchors, place_inferred_companions
     inferred = infer_companion_anchors(parts, nets, constraints)
     loads = {c: v[1] for c, v in inferred.items() if v[0] == "crystal" and c not in skip}
+    # #376: a crystal's series resistor is seated after it, as its load caps are.
+    loads.update({c: v[0] for c, v in infer_crystal_series(parts, nets, constraints).items()
+                  if c in inferred and inferred[c][0] == "series" and c not in skip})
     others = frozenset(inferred) - frozenset(loads)
     state = (positions, rotations, half, *boxes)
     saved = [dict(d) for d in state]
