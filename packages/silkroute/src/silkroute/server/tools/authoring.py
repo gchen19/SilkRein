@@ -31,6 +31,7 @@ def build_pcb(
     placement: str = "cascade",
     generate_pours: bool = False,
     pour_clearance_mm: float = 0.5,
+    pour_copper_clearance_mm: float | None = None,
     pour_thermal: bool = True,
     pour_power_planes: bool = False,
     pour_thermal_gap_mm: float = 0.5,
@@ -90,9 +91,10 @@ def build_pcb(
 
     **Copper pours + stitching + switcher keep-outs (all default off).**
     ``generate_pours=True`` emits zone outlines (a GND return plane always; a power plane
-    too on ≥4-layer boards when ``pour_power_planes=True``) at ``pour_clearance_mm``
-    clearance, with thermal spokes unless ``pour_thermal=False`` (solid connect). Zones ship
-    as outlines and need a refill (``KiCadCli.refill_zones`` / ``export gerbers
+    too on ≥4-layer boards when ``pour_power_planes=True``) inset ``pour_clearance_mm`` from
+    the board edge and ``pour_copper_clearance_mm`` from other copper (unset: the board's
+    default clearance), with thermal spokes unless ``pour_thermal=False`` (solid connect). Zones
+    ship as outlines and need a refill (``KiCadCli.refill_zones`` / ``export gerbers
     --check-zones``) to materialise copper. ``generate_stitching=True`` adds a grid of GND
     stitching vias at ``stitch_pitch_mm`` pitch where a via joins two GND pours (a 2-layer
     VCC/GND pair gets none); ``result["stitching"]`` reports what was laid and why not.
@@ -139,6 +141,7 @@ def build_pcb(
         spec, out_path, place_board=place_board, placer=placer,
         generate_pours=generate_pours,
         pour_clearance_mm=pour_clearance_mm,
+        pour_copper_clearance_mm=pour_copper_clearance_mm,
         pour_thermal=pour_thermal,
         pour_power_planes=pour_power_planes,
         pour_style=style,
@@ -499,6 +502,7 @@ def build_project(
     placement: str = "cascade",
     generate_pours: bool | None = None,
     pour_clearance_mm: float = 0.5,
+    pour_copper_clearance_mm: float | None = None,
     pour_thermal: bool | None = None,
     pour_power_planes: bool = False,
     pour_thermal_gap_mm: float = 0.5,
@@ -880,7 +884,8 @@ def build_project(
       layers with ``pour_power_planes``). Zones ship as outlines; refill
       (``KiCadCli.refill_zones`` / ``export gerbers --check-zones``) to
       make copper. The fill knobs are ``build_pcb``'s
-      (SR-495): ``pour_clearance_mm``, ``pour_thermal``,
+      (SR-495): ``pour_clearance_mm`` (inset from the board EDGE),
+      ``pour_copper_clearance_mm`` (gap to other copper), ``pour_thermal``,
       ``pour_thermal_gap_mm`` / ``pour_thermal_bridge_mm``,
       ``pour_min_thickness_mm``, and ``pour_fill`` (``"solid"`` | ``"hatched"``)
       with its ``pour_hatch_*`` companions.
@@ -1046,6 +1051,7 @@ def build_project(
                 placer=_placer_config(placement),
                 generate_pours=generate_pours,
                 pour_clearance_mm=pour_clearance_mm,
+                pour_copper_clearance_mm=pour_copper_clearance_mm,
                 pour_thermal=pour_thermal,
                 pour_power_planes=pour_power_planes,
                 pour_style=pour_style,

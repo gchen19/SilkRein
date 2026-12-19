@@ -93,6 +93,10 @@ if TYPE_CHECKING:
 _BARE_BOARD_SHEET_UUID = "00000000-0000-0000-0000-000000000001"
 
 
+#: ``pour_clearance_mm`` unless a caller gives one: the pours' inset from the edge.
+_DEFAULT_POUR_INSET_MM = 0.5
+
+
 @symbol_snapshot()
 def build_pcb(
     spec: dict | CircuitSpec,
@@ -107,7 +111,8 @@ def build_pcb(
     infer_connectors: bool | None = None,
     center_on_page: bool = True,
     generate_pours: bool = False,
-    pour_clearance_mm: float = 0.5,
+    pour_clearance_mm: float = _DEFAULT_POUR_INSET_MM,
+    pour_copper_clearance_mm: float | None = None,
     pour_thermal: bool = True,
     pour_power_planes: bool = False,
     pour_style: "PourStyle | None" = None,
@@ -152,6 +157,12 @@ def build_pcb(
     then completes. Either way the historical bare
     ``KeyError('<footprint>')`` from a catalog subscript mid-emit is gone.
     A spec with every footprint registered is unaffected in both modes.
+
+    ``pour_clearance_mm`` insets a pour's OUTLINE from the board edge.
+    ``pour_copper_clearance_mm`` (#267) is the gap the pour keeps from other nets'
+    copper, written as the zone's own clearance; ``None`` (default) is the board's
+    default clearance, as before. KiCad uses the larger of it and the netclass's,
+    so it widens the gap and cannot narrow it.
 
     Returns ``{ok, path, part_count, net_count, bytes, outline_bbox_mm}``.
     The resulting PCB has no tracks; it has no zones either unless
@@ -232,7 +243,8 @@ def build_pcb(
         generate_pours=generate_pours, generate_stitching=generate_stitching,
         pour_specs=pour_specs, outline_bbox=outline_bbox, net_entries=net_entries,
         eff_margin=eff_margin, board=board, pour_clearance_mm=pour_clearance_mm, circuit=circuit,
-        lines=lines, pour_thermal=pour_thermal, pour_power_planes=pour_power_planes,
+        pour_copper_clearance_mm=pour_copper_clearance_mm, warnings_out=warnings_out, lines=lines,
+        pour_thermal=pour_thermal, pour_power_planes=pour_power_planes,
         pour_style=pour_style, stitch_pitch_mm=stitch_pitch_mm, wide_via_specs=wide_via_specs,
         stitch_style=stitch_style, stitch_priority_refs=stitch_priority_refs,
         wide_via_declined=wide_via_declined,
@@ -688,6 +700,28 @@ def _stitch_style_kwargs(stitch_style, priority_refs, board) -> dict:
                 via_drill_mm=_STITCH_VIA_DRILL_MM)}
 
 
+def _pour_copper_clearance(asked: float | None, board_mm: float, inset_mm: float,
+                           warnings_out: list | None) -> float:
+    """The clearance every pour zone is written with (#267): what was asked for, else
+    the board's default. Says so in ``warnings_out`` where a caller could take the
+    edge inset for it, or asked for less than KiCad will keep."""
+    note = None
+    if asked is None:
+        if inset_mm != _DEFAULT_POUR_INSET_MM and inset_mm > board_mm:
+            note = (f"pour_clearance_mm={inset_mm:g} insets the pours from the board edge "
+                    f"only; they keep {board_mm:g} mm from other copper "
+                    "(pour_copper_clearance_mm sets that gap)")
+    elif asked < 0:
+        msg = f"pour_copper_clearance_mm must be >= 0, got {asked:g}"
+        raise ValueError(msg)
+    elif asked < board_mm:
+        note = (f"pour_copper_clearance_mm={asked:g} is below the board's {board_mm:g} mm "
+                "default clearance; KiCad keeps the larger of the two")
+    if note and warnings_out is not None:
+        warnings_out.append(note)
+    return board_mm if asked is None else float(asked)
+
+
 def _pcb_pours(
     *,
     generate_pours,
@@ -708,6 +742,8 @@ def _pcb_pours(
     stitch_style="grid",
     stitch_priority_refs=None,
     wide_via_declined=None,
+    pour_copper_clearance_mm=None,
+    warnings_out=None,
 ):
     """Phase 16 copper pours and via stitching (opt-in): the ground return plane, an inner power
     plane on four or more layers, recipe pour specs and the GND stitch-via grid, recording pours
@@ -733,6 +769,8 @@ def _pcb_pours(
         if board is not None:
             from silkroute.core.authoring.board_spec import resolve_design_rules
             pad_clr = resolve_design_rules(board).default_clearance_mm or 0.3
+        pour_clr = _pour_copper_clearance(pour_copper_clearance_mm, pad_clr, pour_clearance_mm,
+                                          warnings_out)
         board_layers = board.layers if board is not None else 2
         # Phase 17 D5: an explicit per-net/per-layer pour list takes precedence
         # over the GND-plane + optional-power-plane strategy. Stitching (if on)
@@ -740,16 +778,18 @@ def _pcb_pours(
         if pour_specs:
             zlines, pour_skipped = _emit_pour_specs(
                 name_to_id, edge_rect, pour_specs, layers=board_layers,
-                clearance_mm=pour_clearance_mm, pad_clearance_mm=pad_clr,
+                clearance_mm=pour_clearance_mm, pad_clearance_mm=pour_clr,
                 circuit=circuit)
             lines.extend(zlines)
         elif generate_pours or generate_stitching:
             lines.extend(_generate_pour_zones(
                 circuit, name_to_id, edge_rect, layers=board_layers,
-                clearance_mm=pour_clearance_mm, pad_clearance_mm=pad_clr,
+                clearance_mm=pour_clearance_mm, pad_clearance_mm=pour_clr,
                 thermal=pour_thermal, power_planes=pour_power_planes,
                 ground_all_layers=generate_stitching,
                 style=pour_style or _DEFAULT_POUR_STYLE))
+        # #264: no via-net check here. KiCad re-nets a via that touches another net's
+        # STORED fill, and this board has outlines only, no fill and no track yet.
         if generate_stitching:
             # SR-1796: stitch only where a via joins two fills of the stitched net.
             # The pours are read back from what this build emitted (``lines``), not

@@ -35,6 +35,7 @@ from silkroute.core.analysis.pdn_parse import (
     _net_tables,
 )
 from silkroute.core.sexpr import insert_before_final_paren as _insert_before_final_paren
+from silkroute.core.via_net_check import attach, check_via_nets
 from silkroute.layout.authoring.pcb_writer import (
     _STITCH_VIA_DRILL_MM,
     _STITCH_VIA_SIZE_MM,
@@ -141,6 +142,8 @@ def add_return_path_vias(
     via_size_mm: float = _STITCH_VIA_SIZE_MM,
     via_drill_mm: float = _STITCH_VIA_DRILL_MM,
     ref_net_id: int | None = None,
+    verify_nets: bool = True,
+    cli=None,
 ) -> dict:
     """Pair a ``reference_net`` (GND) stitch via to each high-speed signal via.
 
@@ -175,8 +178,13 @@ def add_return_path_vias(
     If no reference net is found the board is copied through with a warning;
     if it has pads and no readable net at all, ``ok`` is ``False``.
 
+    The written board is read back through kicad-cli (``via_net_check``, #264): a
+    companion KiCad loads on another net, or one that meets another net's copper,
+    makes ``ok`` ``False`` with ``error: "via_net_changed"``, because KiCad's own
+    DRC reports neither. ``verify_nets=False`` leaves that out.
+
     Returns ``{ok, added, signal_vias, skipped_existing, skipped, reference_net,
-    reference_net_id, added_vias, rules, warnings}``; each ``added_vias`` entry
+    reference_net_id, added_vias, rules, via_net_check, warnings}``; each ``added_vias`` entry
     names the ``site`` it took (``kind``, ``radius_mm``, ``angle_deg``,
     ``rank``). Deterministic: same input →
     byte-identical output (no randomness, vias emitted in board order with stable
@@ -272,7 +280,7 @@ def add_return_path_vias(
     pcb_out.parent.mkdir(parents=True, exist_ok=True)
     pcb_out.write_text(out_text)
 
-    return {
+    return attach({
         "ok": True,
         "added": len(added_blocks),
         "signal_vias": len(sig_vias),
@@ -284,7 +292,8 @@ def add_return_path_vias(
         "rules": checker.rules.as_dict(),
         "warnings": warnings,
         "path": str(pcb_out),
-    }
+    }, check_via_nets(pcb_out, baseline=pcb_in, cli=cli) if verify_nets
+        else {"checked": False, "skipped": True, "reason": "verify_nets=False"})
 
 
 def _first_legal_site(checker: SiteChecker, sites: list[dict], sx: float, sy: float,

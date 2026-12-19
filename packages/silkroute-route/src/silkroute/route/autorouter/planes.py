@@ -18,7 +18,9 @@ DRC notes mirror the other router wrappers: sidecar ``.kicad_pro`` /
 ``.kicad_dru`` are staged next to the mutated copy so DRC reads the board's
 real rules, and zones are refilled before the after-DRC — load-bearing here,
 since kicad-cli DRC is zone-blind on unfilled pours and every one of these
-tools exists to serve a pour.
+tools exists to serve a pour. DRC does not see a via that lands in a stale fill
+of another net (KiCad moves it onto that net and reports nothing), so ``verify``
+also runs :func:`silkroute.core.via_net_check.check_via_nets` (#264).
 """
 from __future__ import annotations
 
@@ -27,6 +29,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from silkroute.core.cli import KiCadCli
+from silkroute.core.via_net_check import attach, check_via_nets
 
 from ._verify import drc_before_after, ship_routed
 from .routability import KiCadRoutingToolsBackend
@@ -36,7 +39,9 @@ def _run_plane_tool(pcb, out_pcb, default_suffix: str, stats_keys: tuple,
                     call, verify: bool, backend, cli,
                     result_key: str) -> dict:
     """Shared skeleton: availability → temp workdir → backend call →
-    DRC delta (``verify``) → ship board + rule sidecars."""
+    via-net check + DRC delta (``verify``) → ship board + rule sidecars. A via KiCad
+    would load on another net makes ``ok`` False (``via_net_changed``, #264); the
+    board is shipped all the same, for the caller to look at."""
     backend = backend or KiCadRoutingToolsBackend()
     ok, reason = backend.available()
     if not ok:
@@ -63,6 +68,10 @@ def _run_plane_tool(pcb, out_pcb, default_suffix: str, stats_keys: tuple,
         if not br.ok:
             result["reason"] = br.reason
             return result
+        # #264: the board as KRT wrote it, BEFORE the verify below refills and saves it
+        # with any re-netted via already on its new net
+        attach(result, check_via_nets(routed, baseline=pcb, cli=cli) if verify else
+               {"checked": False, "skipped": True, "reason": "verify=False"})
         if verify:
             result.update(drc_before_after(pcb, routed, cli, workdir))
         result.update(ship_routed(pcb, routed, out_final))

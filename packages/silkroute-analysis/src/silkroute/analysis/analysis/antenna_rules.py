@@ -55,6 +55,7 @@ Issue SR-745 adds the fourth rule, which slice C could not write:
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 from pathlib import Path
 
 from silkroute.core import sexpr
@@ -376,8 +377,8 @@ def _rule_clear(doc, pcb, geo, keepouts, antenna_ref, allow_nets) -> dict:
         if pcb["net_names"].get(t.net_id) in allow_nets:
             continue
         for box, k in boxes:
-            if t.layer in k.layers and _seg_hits_area(
-                    t.start, t.end, box, k.outline):
+            if t.layer in k.layers and any(
+                    _seg_hits_area(a, b, box, k.outline) for a, b in pairwise(t.path())):
                 intruders.append({
                     "kind": "track", "layer": t.layer,
                     "net": pcb["net_names"].get(t.net_id, str(t.net_id)),

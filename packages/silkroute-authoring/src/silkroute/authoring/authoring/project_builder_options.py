@@ -144,6 +144,10 @@ class _BuildOptions:
     cut into fragments, and a routed pad whose spokes only reach fragments
     touching nothing else is KiCad's ``starved_thermal``.
 
+    ``pour_clearance_mm`` is the pours' inset from the board edge, and
+    ``pour_copper_clearance_mm`` (#267) the gap they keep from other nets' copper
+    (``None``: the board's default clearance).
+
     ``pour_clearance_mm`` / ``pour_thermal`` / ``pour_style`` (SR-495) are the
     remaining :func:`~kicad_mcp.authoring.pcb_writer.build_pcb` pour knobs, now
     reachable from the one-call path (they default to ``build_pcb``'s own
@@ -592,6 +596,7 @@ class _BuildOptions:
     center_on_page: bool = True
     generate_pours: bool | None = None
     pour_clearance_mm: float = 0.5
+    pour_copper_clearance_mm: float | None = None
     pour_thermal: bool | None = None
     pour_power_planes: bool = False
     pour_style: "PourStyle | None" = None

@@ -17,78 +17,41 @@ below λ_g/20; that's validated, not guessed.
 
 Same post-route text-append contract as :mod:`authoring.return_path` (the
 targeted return-via sibling): the input board is never modified, candidate
-vias that would collide with foreign copper are skipped (reported — a skip
-can open a fence gap, which the after-check will honestly fail), and the
-result carries the fence check before/after plus a DRC delta.
+vias with no legal site are skipped (reported — a skip can open a fence gap,
+which the after-check will honestly fail), and the result carries the fence
+check before/after, a DRC delta and the via-net check (#264).
+
+Legal means what it means for a return-path companion (#265,
+:class:`.return_path_sites.SiteChecker`): clear of foreign copper in its real
+shape (turned and custom pads, arcs, stored pour fills), of every hole, of the
+``Edge.Cuts`` outline and of via-barring rule areas, under the board's own
+``.kicad_pro`` / ``.kicad_dru`` rules, and inside the reference pour.
 """
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Optional
 
-from silkroute.core import sexpr
 from silkroute.core.analysis.board_stackup import resolve_board_stackup
 from silkroute.analysis.analysis.pdn import _parse_pcb
-from silkroute.core.analysis.pdn_parse import _loads_board_text, _net_ref_tokens, pad_rect_of
+from silkroute.core.analysis.pdn_parse import _loads_board_text, _net_ref_tokens
 from silkroute.analysis.analysis.rf_rules import (
     _region_of_nets, check_rf_structure_layout, lambda_g_mm)
+from silkroute.core.via_net_check import attach, check_via_nets
 from silkroute.layout.authoring.pcb_writer import (
     _STITCH_VIA_DRILL_MM,
     _STITCH_VIA_SIZE_MM,
     _emit_via,
 )
 from silkroute.authoring.authoring.return_path import _insert_before_final_paren
+from silkroute.authoring.authoring.return_path_sites import (
+    SiteChecker,
+    read_site_rules,
+    tally,
+)
 from silkroute.authoring.project_file import ensure_project_file
-
-# Edge.Cuts graphic tags and the coordinate-bearing children scanned for the
-# outline bbox.
-_EDGE_TAGS = ("gr_line", "gr_rect", "gr_arc", "gr_poly", "gr_circle")
-_COORD_TAGS = ("start", "end", "mid", "center")
-
-
-def _edge_cuts_bbox(pcb_path: Path) -> Optional[tuple]:
-    """Bounding box (x0, y0, x1, y1) of the board's ``Edge.Cuts`` outline
-    graphics, or ``None`` when the board carries no outline. Exact for the
-    rectangular outlines the emitter produces; for non-rectangular boards it
-    is a coarse guard (over-permissive on concave regions — the DRC delta
-    still catches those)."""
-    try:
-        doc = sexpr.load(pcb_path)
-    except Exception:
-        return None
-    xs: list[float] = []
-    ys: list[float] = []
-    for tag in _EDGE_TAGS:
-        for node in sexpr.find_all(doc, tag):
-            layer = sexpr.first(node, "layer")
-            if not (layer is not None and len(layer) >= 2
-                    and str(layer[1]) == "Edge.Cuts"):
-                continue
-            for ct in _COORD_TAGS:
-                c = sexpr.first(node, ct)
-                if c is not None and len(c) >= 3:
-                    xs.append(float(c[1]))
-                    ys.append(float(c[2]))
-            pts = sexpr.first(node, "pts")
-            if pts is not None:
-                for xy in sexpr.find_all(pts, "xy"):
-                    if len(xy) >= 3:
-                        xs.append(float(xy[1]))
-                        ys.append(float(xy[2]))
-    if not xs:
-        return None
-    return (min(xs), min(ys), max(xs), max(ys))
-
-
-def _point_segment_dist(px, py, ax, ay, bx, by) -> float:
-    vx, vy = bx - ax, by - ay
-    L2 = vx * vx + vy * vy
-    if L2 <= 0:
-        return math.hypot(px - ax, py - ay)
-    t = max(0.0, min(1.0, ((px - ax) * vx + (py - ay) * vy) / L2))
-    return math.hypot(px - (ax + t * vx), py - (ay + t * vy))
-
 
 def _perimeter_ring(region, offset_mm, pitch_mm) -> list[tuple[float, float]]:
     """Via centers on the region rect expanded by ``offset_mm``, spaced ≤
@@ -109,6 +72,49 @@ def _perimeter_ring(region, offset_mm, pitch_mm) -> list[tuple[float, float]]:
     return pts
 
 
+def _fence_sites(pcb_path: Path, reference_net: str, ring: list, via_size_mm: float,
+                 via_drill_mm: float, clearance_mm: float | None) -> dict:
+    """The ring positions where a through via is legal (#265): ``{added: [{at}],
+    skipped: [{at, blocked_by}], rules, warnings}``.
+
+    The via must land in the reference pour on two layers, or on as many as the
+    net is poured on when that is fewer: a fence is also drawn before its pours
+    exist, and then there is nothing to test it against."""
+    rules = read_site_rules(pcb_path)
+    if clearance_mm is not None:
+        rules = replace(rules, clearance_mm=max(rules.clearance_mm, clearance_mm))
+    checker = SiteChecker(pcb_path, reference_net, via_size_mm=via_size_mm,
+                          via_drill_mm=via_drill_mm, rules=rules,
+                          unfilled_pours_block=False)
+    span = checker.order
+    poured = checker.poured_layers(span)
+    warnings = []
+    if not checker.outline:
+        warnings.append("no Edge.Cuts outline found (none, or it does not close) — fence "
+                        "positions not checked against the board edge")
+    if len(poured) < 2:
+        warnings.append(
+            f"{reference_net} is poured on {poured[0] if poured else 'no copper layer'}"
+            f"{' only' if poured else ''}: the fence vias join no two planes until "
+            "it is poured on a second layer")
+    added: list[dict] = []
+    skipped: list[dict] = []
+    for x, y in ring:
+        why = checker.check(x, y, span, [v["at"] for v in added],
+                            min_pours=min(2, len(poured)))
+        if why is None:
+            added.append({"at": [x, y]})
+        else:
+            skipped.append({"at": [x, y], "blocked_by": why})
+    if skipped:
+        by = ", ".join(f"{n} {k}" for k, n in sorted(tally(
+            v["blocked_by"] for v in skipped).items()))
+        warnings.append(f"{len(skipped)} fence via(s) skipped ({by}) — the fence check "
+                        "grades the resulting gap(s)")
+    return {"added": added, "skipped": skipped, "rules": rules.as_dict(),
+            "warnings": warnings}
+
+
 def generate_rf_fence(
     pcb_path: Path | str,
     *,
@@ -121,7 +127,7 @@ def generate_rf_fence(
     pitch_mm: Optional[float] = None,
     via_size_mm: float = _STITCH_VIA_SIZE_MM,
     via_drill_mm: float = _STITCH_VIA_DRILL_MM,
-    clearance_mm: float = 0.3,
+    clearance_mm: float | None = None,
     dielectric_eps_r: Optional[float] = None,
     verify: bool = True,
 ) -> dict:
@@ -130,8 +136,15 @@ def generate_rf_fence(
     The structure is named by signal ``nets`` (region = their routed copper's
     snug bbox) and/or an explicit ``region`` ``(x0, y0, x1, y1)`` in mm —
     the same convention as ``check_rf_structure_layout``. Returns
-    ``{ok, pcb_out, pro_out, vias_added, vias_skipped, pitch_mm, lambda_g_mm,
-    fence_check_before?, fence_check_after?, drc_delta?, warnings}``.
+    ``{ok, pcb_out, pro_out, vias_added, vias_skipped, skipped_by, rules,
+    pitch_mm, lambda_g_mm, fence_check_before?, fence_check_after?, drc_delta?,
+    via_net_check, warnings}``.
+
+    A ring position is taken only where a via is legal under the board's own
+    rules (``rules`` says which; ``clearance_mm`` raises the copper clearance
+    above them, never below). The rest are in ``vias_skipped``, each with
+    ``blocked_by``. ``ok`` is ``False`` with ``error: "via_net_changed"`` when
+    KiCad loads an emitted via on another net.
     """
     pcb_path = Path(pcb_path).resolve()
     if not pcb_path.exists():
@@ -184,45 +197,9 @@ def generate_rf_fence(
     auto_pitch = 2.0 * math.sqrt(fence_thresh ** 2 - offset_mm ** 2)
     pitch = min(pitch_mm or auto_pitch, auto_pitch, lam / 10.0)
 
-    # Collision guard: skip ring positions that would land the via barrel
-    # within ``clearance_mm`` of foreign copper (tracks, vias, pads on other
-    # nets). Skips are reported; the after-check grades the resulting gap.
-    r_via = via_size_mm / 2.0
-    foreign_tracks = [t for t in pcb["tracks"] if t.net_id != ref_id]
-    foreign_vias = [v for v in pcb["vias"] if v.net_id != ref_id]
-    # each with the centre of its copper (a drill offset moves it off the pad)
-    foreign_pads = [(p, pad_rect_of(p)) for p in pcb["pads"].values()
-                    if p.net_id is not None and p.net_id != ref_id]
-
-    def _collides(x: float, y: float) -> Optional[str]:
-        for t in foreign_tracks:
-            d = _point_segment_dist(x, y, *t.start, *t.end)
-            if d < r_via + t.width_mm / 2.0 + clearance_mm:
-                return f"track net {pcb['net_names'].get(t.net_id, t.net_id)}"
-        for v in foreign_vias:
-            if math.hypot(x - v.at[0], y - v.at[1]) < (
-                    r_via + (v.size_mm or via_size_mm) / 2.0 + clearance_mm):
-                return f"via net {pcb['net_names'].get(v.net_id, v.net_id)}"
-        for p, rect in foreign_pads:
-            if p.copper is not None:
-                # #310: a custom pad is its anchor AND primitives — the
-                # distance to that copper, not to a disc round the anchor
-                hit = p.copper.distance(x, y) < r_via + clearance_mm
-            else:
-                half = max(p.size_mm) / 2.0 if any(p.size_mm) else 0.5
-                hit = math.hypot(x - rect.cx, y - rect.cy) < r_via + half + clearance_mm
-            if hit:
-                return f"pad {p.ref}.{p.number}"
-        return None
-
-    # Board-edge guard: a fence ring around a structure near the edge must
-    # not emit vias outside (or hard against) Edge.Cuts. Bbox of the outline
-    # graphics, shrunk by the via radius + clearance.
-    outline = _edge_cuts_bbox(pcb_path)
-    if outline is None:
-        warnings.append("no Edge.Cuts outline found — fence positions not "
-                        "checked against the board edge")
-    edge_margin = r_via + clearance_mm
+    sites = _fence_sites(pcb_path, reference_net, _perimeter_ring(region, offset_mm, pitch),
+                         via_size_mm, via_drill_mm, clearance_mm)
+    warnings.extend(sites["warnings"])
 
     # SR-1905 — write the vias in the board's own net dialect. ``ref_id`` is a
     # synthetic id on a board KiCad 10 saved (no net table); a bare ``(net N)``
@@ -231,27 +208,9 @@ def generate_rf_fence(
     # does not put on the reference net.
     text = pcb_path.read_text()
     ref_tok = _net_ref_tokens(_loads_board_text(text)).get(reference_net, ref_id)
-    ring = _perimeter_ring(region, offset_mm, pitch)
-    blocks: list[str] = []
-    added: list[dict] = []
-    skipped: list[dict] = []
-    for x, y in ring:
-        if outline is not None and not (
-                outline[0] + edge_margin <= x <= outline[2] - edge_margin
-                and outline[1] + edge_margin <= y <= outline[3] - edge_margin):
-            skipped.append({"at": [x, y], "blocked_by": "board edge"})
-            continue
-        hit = _collides(x, y)
-        if hit is not None:
-            skipped.append({"at": [x, y], "blocked_by": hit})
-            continue
-        blocks.append(_emit_via(ref_tok, x, y,
-                                size_mm=via_size_mm, drill_mm=via_drill_mm))
-        added.append({"at": [x, y]})
-    if skipped:
-        warnings.append(
-            f"{len(skipped)} fence via(s) skipped (foreign copper / board "
-            "edge) — the fence check below grades the resulting gap(s)")
+    added, skipped = sites["added"], sites["skipped"]
+    blocks = [_emit_via(ref_tok, *v["at"], size_mm=via_size_mm, drill_mm=via_drill_mm)
+              for v in added]
 
     out = (Path(out_pcb).resolve() if out_pcb
            else pcb_path.with_name(f"{pcb_path.stem}.fenced.kicad_pcb"))
@@ -276,6 +235,8 @@ def generate_rf_fence(
         "region": [round(v, 3) for v in region],
         "vias_added": added,
         "vias_skipped": skipped,
+        "skipped_by": tally(v["blocked_by"] for v in skipped),
+        "rules": sites["rules"],
         "warnings": warnings,
     }
 
@@ -299,5 +260,5 @@ def generate_rf_fence(
             staged = Path(td) / out.name
             shutil.copy(out, staged)
             result.update(drc_before_after(pcb_path, staged, cli, Path(td)))
-
-    return result
+        return attach(result, check_via_nets(out, baseline=pcb_path, cli=cli))
+    return attach(result, {"checked": False, "skipped": True, "reason": "verify=False"})

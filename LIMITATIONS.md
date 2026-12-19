@@ -161,7 +161,9 @@ is brittle, and what to revisit.
   interplane capacitance can add a PDN anti-resonance (measured: a small,
   thick-core-split 0.45 nF plane *raised* peak |Z|) — hence opt-in + grade with
   `analyze_ac_pdn`. Outline insets from the board edge by `pour_clearance_mm`
-  (0.5); a board too small to inset emits no pour. Polygon outlines pour to
+  (0.5), which is not the gap to other copper: that is `pour_copper_clearance_mm`
+  (#267; unset = the board's default clearance, and KiCad keeps the larger of it
+  and the net class's, so it only widens). A board too small to inset emits no pour. Polygon outlines pour to
   their AABB (convex/rect is the V1 case, like the Edge.Cuts emitter).
 - **`analyze_ac_pdn` plane-cap validity band — quasi-static, below the first
   cavity mode only.** The plane pair is modelled as a single lumped
@@ -267,9 +269,16 @@ is brittle, and what to revisit.
   fill void left by island removal or a thermal pattern still counts). Another
   net's pour IS an obstacle (its stored fill, else its outline): measured on
   solar_charger, a GND via dropped inside a stale `+BATT` fill is loaded by
-  KiCad 10 on `+BATT` — zero DRC errors, the stitch silently a power via. The
-  same holds for a via touching a foreign track; only via-on-via overlap is
-  reported (`shorting_items`). ~~openEMS field validation pending~~ → the
+  KiCad 10 on `+BATT` — zero DRC errors, the stitch silently a power via. A via
+  touching a foreign track keeps its net on KiCad 10.0.9, but bare DRC reports no
+  error there either; only via-on-via overlap is (`shorting_items`). Since #264
+  the via-writing tools (`add_return_path_vias`, `generate_rf_fence`,
+  `stitch_planes`, `route_planes`, `repair_planes`) read their output back
+  (`core.via_net_check`: a kicad-cli re-save plus declared-net geometry) and
+  return `ok: False`, `error: "via_net_changed"`. ⚠ `verify=False` (return path:
+  `verify_nets=False`) leaves it out, and a live-board `ipc_add_via` does not run
+  it. `generate_rf_fence` picks its sites with the same `SiteChecker` (#265),
+  except that a foreign pour with no stored fill does not block a fence via. ~~openEMS field validation pending~~ → the
   return-path *physics* is now openEMS-validated (issue SR-91,
   `design/openems_return_path_2026-07-13.md`): a signal trace crossing a finite
   slot in its reference plane shows **frequency-growing insertion loss** (return-
