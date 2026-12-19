@@ -761,6 +761,16 @@ default suite (pinned fixtures + deselected markers, mirroring `freerouting` /
   (`refuse_if_fixed`). The board *placer* now also reads it (Phase 16 A1):
   coordinate-bearing entries become hard placement anchors. Deferred: soft
   (tolerance-pull) anchors; Freerouting fixed-ref fencing.
+- **Placement plan (#370) · SHIPPED.** `plan_placement` runs `build_pcb`'s first half
+  (parse, pin binding, placer, outline fit) and returns every part's pose with its
+  `source` (`constraints` / `spec` / `anchor` / `placer`) and a rule verdict, written as
+  `<name>.placement.json`; no board is emitted. `check_placement_plan` re-checks an
+  edited plan in a few hundred ms; `placement_plan=` on `build_pcb` / `build_project`
+  emits it (byte-identical to the direct build on the four guard specs). `autoroute`
+  runs a geometric placement preflight first (`placement_preflight="warn"` reports,
+  `"refuse"` stops). Measured: `design/placement_plan_370.md`. Deferred: a plan at
+  `build_project` level (recipe anchors), a default refusal on pad shorts, calibrated
+  bounds for the undeclared-decoupler and companion rules.
 - **Requirements traceability (SR-2591) · SHIPPED.** Decision recorded on the
   issue: ONE canonical JSON trace (requirement → check → evidence, stable ids)
   is the source of truth; everything else is an export. `kicad_mcp/traceability/`

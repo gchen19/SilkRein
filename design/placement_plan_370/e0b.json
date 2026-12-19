@@ -1,0 +1,1070 @@
+[
+ {
+  "pcb": "design/ground_truth_rubrics_2026-06-08/bq_board/base/bq.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 12,
+  "counts": {},
+  "s": 0.07
+ },
+ {
+  "pcb": "design/ground_truth_rubrics_2026-06-08/bq_board/recipe/bq.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 12,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "evals/examples/antenna_ifa_ble/20261026_185229Z_default_091b7cc8_gk2e902w/workdir/ble_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "evals/examples/antenna_ifa_ble/20261026_202618Z_default_091b7cc8_v0nflh_p/workdir/ble_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "evals/examples/antenna_ifa_lora_915/20261026_220057Z_default_091b7cc8_0f8nmank/workdir/lora_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "evals/examples/antenna_ifa_lora_915/20261026_220057Z_default_091b7cc8_0f8nmank/workdir/lora_ifa_a8.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "evals/examples/antenna_ifa_lora_915/20261027_051914Z_default_091b7cc8__7hi_187/workdir/lora_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "evals/examples/antenna_ifa_lte_low/20261027_032652Z_default_091b7cc8_799xy5jr/workdir/lte_low_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "evals/examples/antenna_ifa_lte_mid/20261027_015859Z_default_091b7cc8_nvldok52/workdir/lte_mid_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "evals/examples/antenna_ifa_wifi5/20261026_212437Z_default_091b7cc8_6_u12b1x/workdir/wifi5_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "evals/examples/antenna_ifa_wifi_dual/20261027_010318Z_default_091b7cc8_p3m4vdp3/workdir/wifi_dual_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "evals/examples/ne555_pwm_tht/20260724_171051Z_sonnet_41d4d466/workdir/ne555_pwm.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 9,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "evals/examples/ne555_pwm_tht/20260724_180919Z_opus_05ab0e68/workdir/_t2/ne555_pwm.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 9,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "evals/examples/ne555_pwm_tht/20260724_180919Z_opus_05ab0e68/workdir/_try_schgd/ne555_pwm.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 7,
+  "parts": 9,
+  "counts": {
+   "courtyard_overlaps": 5,
+   "pth_in_courtyard": 2
+  },
+  "s": 0.01
+ },
+ {
+  "pcb": "evals/examples/ne555_pwm_tht/20260724_180919Z_opus_05ab0e68/workdir/ne555_pwm.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 9,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "evals/examples/rf_layout_rules/20260823_190956Z_sonnet_03ccb136/workdir/tag_pcb_antenna.fenced.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 22,
+  "counts": {
+   "bga_escape_warnings": 1
+  },
+  "s": 0.09
+ },
+ {
+  "pcb": "evals/examples/rf_layout_rules/20260823_190956Z_sonnet_03ccb136/workdir/tag_pcb_antenna.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 22,
+  "counts": {
+   "bga_escape_warnings": 2
+  },
+  "s": 0.12
+ },
+ {
+  "pcb": "evals/fixtures/fab_release_seed/project/ne555_pwm.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 9,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "evals/fixtures/planted_defects/buck_5v_2a/project/buck_5v.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 12,
+  "counts": {},
+  "s": 0.04
+ },
+ {
+  "pcb": "evals/fixtures/planted_defects/connector_constrained/project/usb_uart.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 11,
+  "counts": {
+   "outside_outline": 1
+  },
+  "s": 0.04
+ },
+ {
+  "pcb": "evals/fixtures/planted_defects/mcu_blink_swd/project/mcu_blink.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 11,
+  "counts": {},
+  "s": 0.03
+ },
+ {
+  "pcb": "evals/fixtures/planted_defects/ne555_pwm_tht/project/ne555_pwm.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 9,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "evals/fixtures/repair_drc_seed/project/ne555_pwm.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 9,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "evals/fixtures/rf_layout_seed/project/tag_pcb_antenna.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 22,
+  "counts": {
+   "bga_escape_warnings": 2
+  },
+  "s": 0.06
+ },
+ {
+  "pcb": "experiments/asset_tag_ble_2026-07-25/boards/tag_int_antenna/tag_int_antenna.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 18,
+  "counts": {
+   "bga_escape_warnings": 2
+  },
+  "s": 0.06
+ },
+ {
+  "pcb": "experiments/asset_tag_ble_2026-07-25/boards/tag_pcb_antenna/tag_pcb_antenna.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 22,
+  "counts": {
+   "bga_escape_warnings": 2
+  },
+  "s": 0.06
+ },
+ {
+  "pcb": "experiments/greenfield_sch/renders/20260617-msr-H3/msr.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 3,
+  "parts": 3,
+  "counts": {
+   "courtyard_overlaps": 3
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "experiments/greenfield_sch/renders/20260617-msr-H3b/msr.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 3,
+  "parts": 3,
+  "counts": {
+   "courtyard_overlaps": 3
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase15_placement/buck_cascade.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 8,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase15_placement/buck_global.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 8,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase15_placement/crossbar_cascade.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 13,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase15_placement/crossbar_global.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 13,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_4a/voltage_divider.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 2,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_4b_1/voltage_divider.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 3,
+  "parts": 2,
+  "counts": {
+   "courtyard_overlaps": 1,
+   "pad_conflicts": 2
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_4b_2/parallel_3.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 7,
+  "parts": 3,
+  "counts": {
+   "courtyard_overlaps": 3,
+   "pad_conflicts": 4
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_4b_2/rc_filter.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 3,
+  "parts": 2,
+  "counts": {
+   "courtyard_overlaps": 1,
+   "pad_conflicts": 2
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_4b_2/voltage_divider.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 3,
+  "parts": 2,
+  "counts": {
+   "courtyard_overlaps": 1,
+   "pad_conflicts": 2
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_4b_3/two_stage_divider/two_stage_divider.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 4,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_4b_4/voltage_divider.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 3,
+  "parts": 2,
+  "counts": {
+   "courtyard_overlaps": 1,
+   "pad_conflicts": 2
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/coupled_lines_diff.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 2,
+  "parts": 4,
+  "counts": {
+   "courtyard_overlaps": 2
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/edge_coupled_bandpass.kicad_pcb",
+  "ok": false,
+  "reason": "edge_coupled_bandpass.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to che",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/eps_th018_L10.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 2,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/eps_th018_L30.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 2,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/live_rail_fence_2l.kicad_pcb",
+  "ok": false,
+  "reason": "live_rail_fence_2l.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/live_rail_fence_4l.kicad_pcb",
+  "ok": false,
+  "reason": "live_rail_fence_4l.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/live_rail_open_4l.kicad_pcb",
+  "ok": false,
+  "reason": "live_rail_open_4l.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/microstrip_50ohm.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 2,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/plane_pair.kicad_pcb",
+  "ok": false,
+  "reason": "plane_pair.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/return_path_bridged.kicad_pcb",
+  "ok": false,
+  "reason": "return_path_bridged.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/return_path_slot.kicad_pcb",
+  "ok": false,
+  "reason": "return_path_slot.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/return_path_solid.kicad_pcb",
+  "ok": false,
+  "reason": "return_path_solid.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/stub_notch.kicad_pcb",
+  "ok": false,
+  "reason": "stub_notch.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/via_fence.kicad_pcb",
+  "ok": false,
+  "reason": "via_fence.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_7c_openems/via_transition.kicad_pcb",
+  "ok": false,
+  "reason": "via_transition.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/examples/phase_8/two_stage_lpf.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 4,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/adp5052/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 34,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/ams1117/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 3,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/bq25622/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 12,
+  "counts": {},
+  "s": 0.04
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/lm2662/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 4,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/lmr33630/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 3,
+  "parts": 10,
+  "counts": {
+   "courtyard_overlaps": 3
+  },
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/lt3045/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 5,
+  "parts": 9,
+  "counts": {
+   "courtyard_overlaps": 5
+  },
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/lt8640/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 13,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/lt8640/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 13,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/lt8640s/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 13,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/lt8640s/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 13,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/ltm4644/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 14,
+  "counts": {},
+  "s": 0.04
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/ltm4644/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 14,
+  "counts": {},
+  "s": 0.04
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/max38641/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 5,
+  "parts": 7,
+  "counts": {
+   "courtyard_overlaps": 5
+  },
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/mcu_decoupling_congestion/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 17,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tlv70033/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 3,
+  "parts": 4,
+  "counts": {
+   "courtyard_overlaps": 3
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tlv70033/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 3,
+  "parts": 4,
+  "counts": {
+   "courtyard_overlaps": 3
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps25810/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 1,
+  "parts": 6,
+  "counts": {
+   "courtyard_overlaps": 1
+  },
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps546c23/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 18,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps546c25/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 23,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps546c25/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 23,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps56a37/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 12,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps56a37/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 12,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps59124/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 24,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps59124/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 24,
+  "counts": {},
+  "s": 0.03
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps61088/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 14,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps61088/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 14,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps61235/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 7,
+  "parts": 11,
+  "counts": {
+   "courtyard_overlaps": 7
+  },
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps65263/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 31,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps65263/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 31,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps7h4012/good_placement.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 15,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/hand_authored_references/tps7h4012/good_placement_wip.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 15,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/kicad10_layer_reference/six_layer_pcbnew.kicad_pcb",
+  "ok": false,
+  "reason": "six_layer_pcbnew.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/net_dialects_1885/boxed_pad.emitted.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 4,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/net_dialects_1885/boxed_pad.kicad10.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 4,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/net_dialects_1905/boxed_pad_routed.emitted.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 4,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/net_dialects_1905/boxed_pad_routed.kicad10.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 4,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/phase17_tps61235/baseline.routed.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 8,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/datasets/phase17_tps61235/recipe.routed.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 8,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/autoroute_2105/decap_ladder.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 4,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/backside_flip_3506/front.kicad_pcb",
+  "ok": false,
+  "reason": "front.kicad_pcb: 131 pads but none resolves to a named net \u2014 the board's nets co",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/backside_flip_3506/kicad_flipped.kicad_pcb",
+  "ok": false,
+  "reason": "kicad_flipped.kicad_pcb: 131 pads but none resolves to a named net \u2014 the board's",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.03
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/board_frame_3511/kicad_placed.kicad_pcb",
+  "ok": false,
+  "reason": "kicad_placed.kicad_pcb: 36 pads but none resolves to a named net \u2014 the board's n",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/meander_915_split/ifa_915.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/openems_2442/ble_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 1,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/openems_2624/lora_matched.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 1,
+  "parts": 3,
+  "counts": {
+   "courtyard_overlaps": 1
+  },
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/openems_2624/wifi5_matched.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 1,
+  "parts": 3,
+  "counts": {
+   "courtyard_overlaps": 1
+  },
+  "s": 0.01
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/openems_2759/wifi5_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 1,
+  "parts": 3,
+  "counts": {
+   "courtyard_overlaps": 1
+  },
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/openems_2762/lte_mid_ifa.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 3,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/payload_165/sensor_node.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 17,
+  "counts": {},
+  "s": 0.03
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/text_angle_3556/kicad_placed.kicad_pcb",
+  "ok": false,
+  "reason": "kicad_placed.kicad_pcb: 48 pads but none resolves to a named net \u2014 the board's n",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "kicad_mcp/tests/fixtures/text_box_flip_3527/kicad_placed.kicad_pcb",
+  "ok": false,
+  "reason": "kicad_placed.kicad_pcb: 46 pads but none resolves to a named net \u2014 the board's n",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.02
+ },
+ {
+  "pcb": "renders/router_comparison-2026-06-20/k1_boards/bq25622.FR_only.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 12,
+  "counts": {},
+  "s": 0.03
+ },
+ {
+  "pcb": "renders/router_comparison-2026-06-20/k1_boards/bq25622.fanout_FR.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 12,
+  "counts": {},
+  "s": 0.06
+ },
+ {
+  "pcb": "renders/router_comparison-2026-06-20/n3_fixture/bq25622.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 12,
+  "counts": {},
+  "s": 0.01
+ },
+ {
+  "pcb": "renders/router_comparison-2026-06-20/n3_fixture/kit_n3.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 160,
+  "counts": {
+   "outside_outline": 6
+  },
+  "s": 0.99
+ },
+ {
+  "pcb": "solar_charger/molex_breakout/molex_breakout.kicad_pcb",
+  "ok": false,
+  "reason": "molex_breakout.kicad_pcb has 0 footprint(s) and 0 pad(s) \u2014 nothing to check",
+  "errors": null,
+  "parts": null,
+  "counts": {},
+  "s": 0.0
+ },
+ {
+  "pcb": "solar_charger/solar_charger.kicad_pcb",
+  "ok": true,
+  "reason": "",
+  "errors": 0,
+  "parts": 115,
+  "counts": {
+   "outside_outline": 3
+  },
+  "s": 0.73
+ }
+]

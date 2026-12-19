@@ -392,23 +392,29 @@ _PLAN_KEYWORDS = ("outline_margin_mm", "emit_outline", "place_board", "refine", 
 
 
 @symbol_snapshot()
-def board_outline_verdict(spec, out_path, *, clearance=None, **build_pcb_kwargs) -> dict | None:
-    """SR-3447 — the ``outline_fit`` :func:`build_pcb` would return for these
-    arguments, without writing anything: the same parse, pin binding, placement
-    and fit check (:func:`_pcb_plan`), stopped before the first emitted line.
-    ``build_pcb_kwargs`` are :func:`build_pcb`'s own keywords — the ones that act
-    after the verdict are accepted and ignored, so a caller can pass the very dict
-    it will emit the board with. ``clearance`` stands in for the ``.kicad_pro``
-    the board will be judged against when that file is not written yet. ``None``
-    when no outline was requested (nothing to judge)."""
+def plan_board(spec, out_path, *, clearance=None, **build_pcb_kwargs) -> _BoardPlan:
+    """The :class:`_BoardPlan` :func:`build_pcb` would emit for these arguments,
+    without writing anything (SR-3447, #370): the same parse, pin binding,
+    placement and fit check (:func:`_pcb_plan`), stopped before the first
+    emitted line. ``build_pcb_kwargs`` are :func:`build_pcb`'s own keywords —
+    the ones that act after the plan are accepted and ignored, so a caller can
+    pass the very dict it will emit the board with. ``clearance`` stands in for
+    the ``.kicad_pro`` the board will be judged against when that file is not
+    written yet."""
     plan_kw = {k: v for k, v in build_pcb_kwargs.items() if k in _PLAN_KEYWORDS}
     defaults = {"outline_margin_mm": _DEFAULT_OUTLINE_MARGIN_MM, "emit_outline": True,
                 "place_board": None, "refine": False, "placer": None,
                 "infer_decouples": None, "infer_connectors": None, "center_on_page": True,
                 "extra_constraints": None, "silk_label_pins": None,
                 "strict_footprints": True, "emit_project": True, "no_connect_nets": None}
-    return _pcb_plan(spec, out_path, clearance=clearance,
-                     **{**defaults, **plan_kw}).outline_fit
+    return _pcb_plan(spec, out_path, clearance=clearance, **{**defaults, **plan_kw})
+
+
+def board_outline_verdict(spec, out_path, *, clearance=None, **build_pcb_kwargs) -> dict | None:
+    """SR-3447 — the ``outline_fit`` :func:`build_pcb` would return for these
+    arguments, without writing anything (:func:`plan_board`). ``None`` when no
+    outline was requested (nothing to judge)."""
+    return plan_board(spec, out_path, clearance=clearance, **build_pcb_kwargs).outline_fit
 
 
 def _wide_via_declined_warning(declined: list) -> str:
