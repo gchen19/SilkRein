@@ -2966,7 +2966,7 @@ clauses shape the code:
 ### Other notes
 
 - **Auth is a static `apiKey` query param** (no OAuth/token cache, unlike
-  DigiKey). Read from `MOUSER_API_KEY` (`.bashrc` `mouser-key` loader). urllib
+  DigiKey). Read from `MOUSER_API_KEY` or a key file (`docs/supplier_keys.md`). urllib
   errors embed the apiKey-bearing URL, so surfaced error strings are run through
   `MouserBackend._redact()` before reaching a caller's logs (§2 key secrecy).
 - **§1 "competitive / inconsistent use" is a legal judgment, not code.** A

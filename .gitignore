@@ -1,3 +1,9 @@
+# Local secrets (docs/supplier_keys.md)
+.env
+.env.*
+!.env.example
+.mcp.json
+
 # Python
 __pycache__/
 *.py[cod]

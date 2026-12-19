@@ -585,7 +585,9 @@ Optional extras:
 **Credential-gated, no extra needed** (pure stdlib + network): **Mouser**
 (`MOUSER_API_KEY` → `find_parts_mouser`, `price_bom_mouser`, `resolve_supply`)
 **JLCPCB** (no key → `resolve_supply`, `download_jlc_parts_snapshot`), and
-**PCBWay** quoting (`PCBWAY_API_KEY` → `quote_board`).
+**PCBWay** quoting (`PCBWAY_API_KEY` → `quote_board`). Store keys with
+`python -m kicad_mcp.credentials set <NAME>`, not in a client config or a shell
+startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 
 ### External tools
 

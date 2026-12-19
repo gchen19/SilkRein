@@ -66,6 +66,12 @@ os.environ.setdefault("KICAD_MCP_STALENESS", "0")
 # an earlier test (or the user) learned. Its tests point it at a tmp file.
 os.environ.setdefault("SILKROUTE_FR_PASS_CAPS", "off")
 
+# #399: a developer's stored supplier keys must not switch live backends on
+# in a test. Tests of the key files point this at their own tmp directory.
+os.environ["SILKROUTE_CREDENTIALS_DIR"] = os.path.join(os.path.dirname(__file__), "_no_credentials")
+for _name in ("DIGIKEY_CLIENT_ID", "DIGIKEY_CLIENT_SECRET", "MOUSER_API_KEY", "PCBWAY_API_KEY"):
+    os.environ.pop(f"{_name}_FILE", None)
+
 #: Set to any non-empty value to keep the suite's bare ``mkdtemp()`` calls in
 #: the system temp directory — i.e. to reproduce pre-SR-907 behaviour exactly.
 #: This exists so the two candidate causes of the macOS red can be A/B'd on one
