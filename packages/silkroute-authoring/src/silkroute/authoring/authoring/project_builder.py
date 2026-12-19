@@ -30,7 +30,6 @@ from silkroute.authoring.authoring.project_builder_options import (
     _sheet_only_warnings_of,
 )
 from silkroute.authoring.authoring.project_builder_recipes import _compile_layout_recipes
-from silkroute.authoring.authoring.sch_pins_note import pins_refusal
 from silkroute.authoring.authoring.project_builder_stages import (
     _board_only_result,
     _board_only_sheet_uuid,
@@ -50,6 +49,7 @@ from silkroute.authoring.authoring.project_builder_stages import (
     refusal_with_context,
     sheets_work_bound,
 )
+from silkroute.authoring.authoring.sch_pins_note import pins_refusal
 from silkroute.core.board_load_check import with_board_load
 from silkroute.layout.authoring.pcb_writer import CircuitSpec
 from silkroute.parts.authoring.symbol_text import symbol_snapshot
@@ -189,7 +189,9 @@ def build_project(
     # SR-1862: a netlist-style spec lists a multi-unit IC once. Rewrite it to the
     # per-unit form the gate below would otherwise only describe, before anything
     # reads the spec, so the schematic, the board and the reuse hash agree on it.
-    from silkroute.authoring.authoring.multi_unit_gate import expand_single_entry_multi_unit
+    from silkroute.authoring.authoring.multi_unit_gate import (
+        expand_single_entry_multi_unit,
+    )
     spec, multi_unit_warnings = expand_single_entry_multi_unit(spec, opts.extra_lib_symbols)
     opts, strict_defaults, lever_budget_warnings, spec_dict_for_gd = _resolve_engine(opts, spec)
     lever_budget_warnings = multi_unit_warnings + lever_budget_warnings

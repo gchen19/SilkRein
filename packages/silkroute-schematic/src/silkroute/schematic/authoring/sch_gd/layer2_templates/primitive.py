@@ -845,6 +845,18 @@ def _record_reserved(diag, prim, m) -> None:
                     rationale="its drawing enters a box an earlier motif reserved")
 
 
+def _withdrawn(diag, prim, m, local, ctx) -> bool:
+    """Is ``local`` withdrawn — it enters a reserved box (SR-3000), or it moves a
+    part an authored ``sch_*`` pose pins (#405)? Records why."""
+    if enters_reserved(local, ctx):
+        _record_reserved(diag, prim, m)
+        return True
+    pinned = pin_yield.moved_pins(local, ctx)
+    if pinned:
+        pin_yield.record(diag, prim, m, pinned)
+    return bool(pinned)
+
+
 def apply_templates(
     ctx: TemplateContext, *, diag: Optional[Diagnostics] = None
 ) -> TemplateApplication:
@@ -886,11 +898,7 @@ def apply_templates(
                     ctx.placed_so_far.update(saved[1])
             if not again.end(m, ctx, app, local, queue):
                 continue                      # SR-1858: declined again — the first record stands
-            if prim.name != "user_pose" and enters_reserved(local, ctx):
-                _record_reserved(diag, prim, m)
-                continue
-            if prim.name != "user_pose" and (pinned := pin_yield.moved_pins(local, ctx)):
-                pin_yield.record(diag, prim, m, pinned)       # #405: a pin outranks a motif
+            if prim.name != "user_pose" and _withdrawn(diag, prim, m, local, ctx):
                 continue
             if prim.name != "user_pose" and not hidden:
                 local = clear_earlier_clusters(prim, m, ctx, local, _emitted, diag=diag)

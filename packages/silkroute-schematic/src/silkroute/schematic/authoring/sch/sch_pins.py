@@ -129,7 +129,7 @@ def validate(pins: dict[str, Pin], parts: dict, catalog, *, sheet: str | None = 
         ax0, ay0, ax1, ay1 = boxes[a]
         for b in refs[i + 1:]:
             bx0, by0, bx1, by1 = boxes[b]
-            if ax0 < bx1 and bx0 < ax1 and ay0 < by1 and by0 < ay1 \
+            if (ax0 < bx1 and bx0 < ax1 and ay0 < by1 and by0 < ay1) \
                     or pins[a].at == pins[b].at:
                 raise SchematicBuildError(
                     "pose_conflict",
@@ -218,9 +218,8 @@ def check_emitted(out_path, pins: dict[str, Pin], *, sheet: str | None = None) -
             continue
         (x, y), rot = pose
         got[ref] = {"at": [round(x, 4), round(y, 4)], "rot": float(rot) % 360.0}
-        if pin.at is not None and (abs(x - pin.at[0]) > 1e-3 or abs(y - pin.at[1]) > 1e-3):
-            missed.append(ref)
-        elif pin.rot is not None and float(rot) % 360.0 != pin.rot % 360.0:
+        off = pin.at is not None and (abs(x - pin.at[0]) > 1e-3 or abs(y - pin.at[1]) > 1e-3)
+        if off or (pin.rot is not None and float(rot) % 360.0 != pin.rot % 360.0):
             missed.append(ref)
     if missed:
         raise SchematicBuildError(
@@ -257,23 +256,26 @@ class Session:
     def __init__(self, circuit, *, sheet: str | None = None):
         self.pins = pins_of(circuit)
         self.sheet = sheet
-        self.current = None                   # the PinnedFrame of the last serialize
         self._state: dict[int, tuple] = {}
+        self._frames: dict[int, tuple[float, float]] = {}   # id(geometry) -> frame
         if self.pins:
             check_grid(self.pins)
 
     def __bool__(self) -> bool:
         return bool(self.pins)
 
-    def repose_targets(self, r, lock_pins: dict, held_frame) -> dict:
-        """The re-pose map for build ``r``: the lock's pins with the sch pins
-        merged in (see :func:`enforce`). Validates the pins on ``r``'s catalog."""
+    def with_lock(self, r, held_frame, lock_yielded, lock_pins: dict, mirrors: dict):
+        """``_lock_pins_minus_draw``'s triple for build ``r`` with the sch pins merged
+        into the re-pose map (see :func:`enforce`). Validates the pins on ``r``'s
+        catalog."""
         if not self.pins:
-            return lock_pins
+            return lock_yielded, lock_pins, mirrors
         validate(self.pins, r.parts, r.catalog, sheet=self.sheet)
         now, t, moved = enforce(r, None, self.pins, lock_pins, held_frame)
         self._state[id(r)] = (t, moved, [])
-        return now
+        if any(p.at is not None for p in self.pins.values()):
+            self._frames[id(r.geometry)] = t      # rotation-only pins fix no frame
+        return lock_yielded, now, mirrors
 
     def split_moved(self, r, moved: list[str]) -> list[str]:
         """``moved`` without the sch-pinned refs (they are not lock-preserved);
@@ -283,12 +285,18 @@ class Session:
         self._state[id(r)][2][:] = [m for m in moved if m in self.pins]
         return [m for m in moved if m not in self.pins]
 
-    def frame_for(self, r):
-        """Set and return the frame ``r`` is serialized in (``None`` = no pins)."""
+    def frame_of(self, geometry, fallback):
+        """The frame a build's ``geometry`` is serialized in: its pins' frame, or
+        ``fallback`` for a build with no pin (and any other serialization)."""
         from ..sch_gd.serialize_frame import PinnedFrame
-        st = self._state.get(id(r))
-        self.current = None if st is None else PinnedFrame(*st[0])
-        return self.current
+        t = self._frames.get(id(geometry))
+        return fallback if t is None else PinnedFrame(*t)
+
+    def result(self, out_path, r) -> dict:
+        """``{"schematic_pins": block}`` for the written sheet, after checking every
+        pin on it; ``{}`` with no pin."""
+        block = self.finish(out_path, r)
+        return {} if block is None else {"schematic_pins": block}
 
     def finish(self, out_path, r) -> dict | None:
         """Check the written sheet and return its ``schematic_pins`` block."""
@@ -298,5 +306,7 @@ class Session:
         from ..sch_gd.layer2_templates.pin_yield import withdrawn
         got = check_emitted(out_path, self.pins, sheet=self.sheet)
         block = report(self.pins, got, st[1], st[2], st[0])
+        if not any(p.at is not None for p in self.pins.values()):
+            block["frame"] = None
         block["motifs_withdrawn"] = withdrawn(getattr(r, "diag", None))
         return block

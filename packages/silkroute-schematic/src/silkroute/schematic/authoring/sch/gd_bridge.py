@@ -593,8 +593,7 @@ def _build_sch_via_sch_gd(
         merged.update(extra_lib_symbols)
         spec_for_gd["_lib_symbols"] = merged
 
-    circuit = parse_spec(spec_for_gd, strict=False)
-    _pins = sch_pins.Session(circuit)          # #405: authored sch_* poses are pins
+    _pins = sch_pins.Session(circuit := parse_spec(spec_for_gd, strict=False))  # #405
     lock_p = lock_path_for(out)
     pinned = _gd_lock_pins(out, lock_p, circuit, preserve_edits=preserve_edits)
     pinned_mirrors = _gd_lock_mirrors(out, lock_p, circuit, preserve_edits=preserve_edits)
@@ -663,9 +662,8 @@ def _build_sch_via_sch_gd(
     def _build(lever_kw):
         nonlocal preserved_refs, lock_yielded, lock_nudged
         r = _reuse.run(spec_for_gd, _budget_kw, lever_kw)
-        lock_yielded, pins_now, mirrors_now = _lock_pins_minus_draw(
-            spec_for_gd, r, pinned, pinned_mirrors)
-        pins_now = _pins.repose_targets(r, pins_now, held_frame)       # #405
+        lock_yielded, pins_now, mirrors_now = _pins.with_lock(        # #405: + the pins
+            r, held_frame, *_lock_pins_minus_draw(spec_for_gd, r, pinned, pinned_mirrors))
         # Order matters: re-pose the preserved parts BEFORE backfilling cross-sheet
         # labels, so the backfill anchors on each net's FINAL pin tip. The reverse
         # order also works (the re-pose drags a label sitting on a pad tip along with
@@ -673,8 +671,8 @@ def _build_sch_via_sch_gd(
         # from the placement that will actually be emitted.
         ends, on_wire, stacked = (wire_ends(r), labels_on_copper(r),
                                   stacked_pins(r, circuit, pins_now or ()))
-        moved = _gd_apply_lock_pins(r, circuit, pins_now, mirrors_now)
-        preserved_refs = _pins.split_moved(r, moved)
+        preserved_refs = _pins.split_moved(
+            r, moved := _gd_apply_lock_pins(r, circuit, pins_now, mirrors_now))
         lock_nudged = _nudge_square_and_repair(r, circuit, moved, ends, on_wire, stacked)
         _gd_backfill_cross_sheet_labels(
             r, circuit, hierarchical_nets or {}, global_nets or {})
@@ -696,8 +694,8 @@ def _build_sch_via_sch_gd(
             # SR-2352: a lock-preserving rebuild holds the frame its file was emitted
             # in, so re-centring cannot move a preserved part off the user's spot.
             # #405: the frame authored pins fix outranks both.
-            center_on_page=(_pins.current if _pins.current is not None
-                            else held_frame if held_frame is not None else True),
+            center_on_page=_pins.frame_of(
+                geometry, held_frame if held_frame is not None else True),
             # SR-1025: the de-stack's outward-ring escape is ship-frame-only (see
             # serialize()'s ``destack_escape_rings`` note) — the public artifact,
             # the golden harness and the floor/scaffold gates ask for it explicitly.
@@ -753,7 +751,6 @@ def _build_sch_via_sch_gd(
             driven_power_nets=driven)
 
     def _ser(res):
-        _pins.frame_for(res)
         _charged(res, _ser_to, res.geometry, res.parts, res.catalog, out,  # SR-3114
                  res.net_intent, getattr(res, "driven_power_nets", frozenset()))
 
@@ -784,7 +781,6 @@ def _build_sch_via_sch_gd(
     # preserved part's own position becomes the new ``last_emitted_hash`` — the
     # next rebuild then sees "matches the lock" and keeps it, instead of reading
     # its own reassertion as a fresh human edit (SR-705).
-    _pin_block = _pins.finish(out, res)          # #405: read the pins back off the file
     placed = res.parts
     lock_written = _refresh_lock(lock_p, placed, circuit, preserve_edits=preserve_edits)
 
@@ -807,7 +803,7 @@ def _build_sch_via_sch_gd(
         # of another net — present only when it happened.
         **({"lock_nudged": lock_nudged} if lock_nudged else {}),
         "placed_refs": sorted(placed),
-        **({"schematic_pins": _pin_block} if _pin_block is not None else {}),
+        **_pins.result(out, res),           # #405: every pin read back off the file
         "engine": "sch_gd",
         **_label_reports,                 # one_global_label, one_hier_port (when run)
         # SR-3146: parallel runs drawn as a KiCad bus — present only when one was.

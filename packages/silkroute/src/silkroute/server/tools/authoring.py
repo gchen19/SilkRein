@@ -60,7 +60,8 @@ def build_pcb(
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
     ``rotation_deg``. ``sch_at_mm`` and ``sch_rotation_deg`` pose only the symbol: where
     given they win over ``at_mm`` / ``rotation_deg`` on the sheet, and the board never
-    reads them.
+    reads them. They are pins: the sheet holds them exactly (``schematic_pins``), or the
+    build refuses with a structured error.
     To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
     "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
     as it was.
@@ -576,7 +577,8 @@ def build_project(
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
     ``rotation_deg``. ``sch_at_mm`` and ``sch_rotation_deg`` pose only the symbol: where
     given they win over ``at_mm`` / ``rotation_deg`` on the sheet, and the board never
-    reads them.
+    reads them. They are pins: the sheet holds them exactly (``schematic_pins``), or the
+    build refuses with a structured error.
     To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
     "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
     as it was.

@@ -22,11 +22,11 @@ def moved_pins(local, ctx) -> list[str]:
         part = ctx.part_at.get(ref)
         if part is None:
             continue
-        if getattr(part, "sch_at_mm", None) is not None and part.at_mm is not None and (
-                abs(xy[0] - part.at_mm[0]) > _EPS or abs(xy[1] - part.at_mm[1]) > _EPS):
-            out.append(ref)
-        elif getattr(part, "sch_rotation_keyed", False) and \
-                float(rot) % 360.0 != float(part.rotation_deg) % 360.0:
+        moved = (getattr(part, "sch_at_mm", None) is not None and part.at_mm is not None
+                 and (abs(xy[0] - part.at_mm[0]) > _EPS or abs(xy[1] - part.at_mm[1]) > _EPS))
+        turned = (getattr(part, "sch_rotation_keyed", False)
+                  and float(rot) % 360.0 != float(part.rotation_deg) % 360.0)
+        if moved or turned:
             out.append(ref)
     return sorted(out)
 
