@@ -30,7 +30,7 @@ import pytest
 from kicad_mcp.authoring.sch.boundary_score import score_schematic
 from kicad_mcp.authoring.sch.glyph_into_own_pin import detect_glyphs_into_own_pin
 from kicad_mcp.authoring.sch.obstacle_pool_parser import build_pool_from_sch
-from kicad_mcp.authoring.sch_gd import glue
+from kicad_mcp.authoring.sch_gd import build_memo, glue
 from kicad_mcp.authoring.sch_gd.verification import emit_cache, golden
 
 _SPEC = Path(__file__).parent / "fixtures" / "usb_hs_si_318" / "ft232h_core.json"
@@ -51,9 +51,11 @@ def _spec() -> dict:
 def _build(tmp_path: Path) -> Path:
     spec = _spec()
     saved = dict(emit_cache._RUN_CACHE)   # a monkeypatched build must not be memoized
+    build_memo.clear()      # nor served: the orient gate's baseline reads this memo
     try:
         text = golden.shipped_text(spec, glue._run_once(spec, **_COMBO), _COMBO)
     finally:
+        build_memo.clear()
         emit_cache._RUN_CACHE.clear()
         emit_cache._RUN_CACHE.update(saved)
     n = itertools.count()

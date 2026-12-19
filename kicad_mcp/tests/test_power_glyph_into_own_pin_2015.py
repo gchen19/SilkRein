@@ -25,7 +25,7 @@ What was measured:
   had been refused for one SOFT: ``wire_over_pin_text`` on a ``Connector_
   Generic`` pin name KiCad does not draw (SR-2002's phantom, in this pass's gate).
 
-The fix put the inward rotation last (#319 then refused it outright), behind two
+The fix put the inward rotation last (#319: taken only to clear a LETHAL), behind two
 things: any other rotation the gate accepts, and the outward stubs offered again
 with base and candidate both scored without hidden pin names.
 
@@ -286,19 +286,20 @@ def test_straightening_the_neighbour_costs_no_lethal(solved_loj, tmp_path, monke
     assert on <= _lethal(off_res, tmp_path, f"loj_off_m{mirror}_r{rotation}")
 
 
-def test_without_the_neighbour_step_the_inward_rotation_is_refused(monkeypatch, tmp_path):
-    """Without the neighbour step no outward stub passes for J3 pin 5's GND. Until
-    #319 the pass then spun the glyph back along its pin as a last resort
-    (``pure_rotation_into_own_pin``, one ``power_glyph_into_own_pin`` on the
-    serialized file); now that rotation is refused and recorded, and the SR-2059
-    reporter sees no glyph on its own pin either way."""
+def test_without_the_neighbour_step_the_inward_glyph_comes_back(monkeypatch, tmp_path):
+    """The blamed step is the one that fixes it — and the SR-2059 reporter sees the
+    sheet it fixes: one ``power_glyph_into_own_pin`` on the serialized file
+    without the step, none with it. #319 refuses that spin unless the pose it
+    leaves carries a LETHAL the spin clears; here it does (the bare glyph hangs on
+    the next pin's wire, see ``test_the_ship_frame_does_not_pay_for_it``), so the
+    spin is still taken without the step."""
     from kicad_mcp.authoring.sch_gd.layer1_geometry import power_glyph_refine as pgr
     res_on, _ = _solve("y", 0, label_outward_justify=True)
     monkeypatch.setattr(pgr, "_restub_past_neighbour", lambda *a, **k: None)
     res_off, diag_off = _solve("y", 0, label_outward_justify=True)
-    assert _into_pin(res_off) == []
-    assert "pure_rotation_into_own_pin" not in _rules(diag_off)
-    assert _rules(diag_off).count("refused_rotation_into_own_pin") == 1
+    left = _into_pin(res_off)
+    assert len(left) == 1 and left[0][0] == "GND"
+    assert _rules(diag_off).count("pure_rotation_into_own_pin") == 1
     counts = {}
     for name, res in (("on", res_on), ("off", res_off)):
         sch = tmp_path / f"{name}.kicad_sch"
@@ -309,4 +310,4 @@ def test_without_the_neighbour_step_the_inward_rotation_is_refused(monkeypatch, 
         # report-only: the default call never sees the kind
         assert not any(v.kind.value == "power_glyph_into_own_pin"
                        for v in score_schematic(sch).hard)
-    assert counts == {"on": 0, "off": 0}
+    assert counts == {"on": 0, "off": 1}

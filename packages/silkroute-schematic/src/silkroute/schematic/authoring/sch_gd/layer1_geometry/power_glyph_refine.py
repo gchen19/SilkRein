@@ -496,6 +496,33 @@ def _ink_clear(occ: _Occupancy, net: str, at: _XY, rot: int, own, *,
                             kinds=frozenset({"body"})) <= _INK_TOL_MM2
 
 
+def _lethal_drop(cand, base, lethal_kinds) -> bool:
+    """#319: does the trial measured as ``cand`` hold fewer LETHAL defects than the
+    running ``base`` (both per-kind counters of ``refine_glyph_pierce``'s gate)?"""
+    return (sum(cand.get(k, 0) for k in lethal_kinds)
+            < sum(base.get(k, 0) for k in lethal_kinds))
+
+
+def _record_into_pin(diag, ps, rot, taken: bool, pierce0: int) -> None:
+    """Record what ``refine_glyph_pierce`` did with a spin back up the glyph's own
+    pin: taken (it cleared a LETHAL) or refused (the glyph keeps its pose)."""
+    if diag is None:
+        return
+    where = f"{ps.net}@{tuple(round(v, 1) for v in ps.at)}"
+    if taken:
+        diag.record(component="glyph_pierce_refine", subject=ps.net,
+                    decision="re-faced", rule="pure_rotation_into_own_pin",
+                    rationale=(f"{where} -> rot{rot:.0f}, drawn back along its own "
+                               f"pin: the pose it leaves carries a LETHAL the spin "
+                               f"clears; pierce down to {pierce0}"))
+    else:
+        diag.record(component="glyph_pierce_refine", subject=ps.net,
+                    decision="kept", rule="refused_rotation_into_own_pin",
+                    rationale=(f"{where} kept rot{ps.rotation:.0f}: rot{rot:.0f} "
+                               f"would draw it back along its own pin, and no "
+                               f"outward stub passed the gate"))
+
+
 def _lands_on_glyph(ps, syms) -> bool:
     """#319: does ``ps``, as it stands, draw its glyph over another default glyph?
 
@@ -955,7 +982,7 @@ def refine_glyph_pierce(
         pin, so a sheet without that defect never gets here. When no stub
         passes, a neighbour whose jogged stub holds this row is straightened
         first (``_restub_past_neighbour``, same gate); failing that too, the
-        glyph keeps its pose: the rotation into its pin is refused (#319).
+        rotation into its pin is refused unless it clears a LETHAL (#319).
         """
         nonlocal base, pierce0
         want = _face_pin_rot(ps.net, ps.outward)
@@ -1028,8 +1055,8 @@ def refine_glyph_pierce(
                 # the rotation along −outward draws the triangle over the pin
                 # line and pin number, into the part, and the gate cannot refuse
                 # it (no scored kind prices a glyph on its own pin). #319: it is
-                # REFUSED — only the outward re-stub below may follow it, and the
-                # glyph keeps its pose (and its pierce) when that fails too.
+                # REFUSED (only the outward re-stub below may follow it) unless the
+                # pose it would leave carries a LETHAL the spin clears.
                 if accepted is not None and faces_into_own_pin(ps, rot):
                     into_pin = (rot, *accepted)
                     ps.rotation = snap_rot
@@ -1049,14 +1076,14 @@ def refine_glyph_pierce(
             if into_pin is not None and not spun:
                 if _restub_outward(ps):
                     n_cleared += 1
-                elif diag is not None:
-                    diag.record(
-                        component="glyph_pierce_refine", subject=ps.net,
-                        decision="kept", rule="refused_rotation_into_own_pin",
-                        rationale=(f"{ps.net}@{tuple(round(v,1) for v in ps.at)} "
-                                   f"kept rot{ps.rotation:.0f}: rot{into_pin[0]:.0f} "
-                                   f"would draw it back along its own pin and no "
-                                   f"outward stub passed the gate (#319)"))
+                else:
+                    # #319: refused, unless the pose it leaves holds a LETHAL the
+                    # spin clears (SR-1688: mcu_quad_decoupling's pin-28 VDD on GND).
+                    take = _lethal_drop(into_pin[1], base, _lethal_seen)
+                    if take:
+                        ps.rotation, base, pierce0 = into_pin
+                        n_cleared += 1
+                    _record_into_pin(diag, ps, into_pin[0], take, pierce0)
             if pierce0 == 0:
                 break
 

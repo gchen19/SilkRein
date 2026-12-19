@@ -957,12 +957,7 @@ def test_s0_lever_no_glyph_pierce_regression_on_vendor_switchers():
         # pierces; the move is short-free (kicad-cli netlist exact — the gate's
         # no-new-connection guard, glyph_contacts) and adds nothing else to this
         # floor lens (HARD 2 -> 4 is exactly these two).
-        # #319: +1. refine_glyph_pierce used to clear a third pierce by spinning
-        # a stubless GND (outward -X) back up its own pin, a
-        # power_glyph_into_own_pin this floor lens cannot see. That spin is
-        # refused now, so the pierce stays; score_schematic with the eyeball lens
-        # reads L/H/S 2/5/1 -> 2/4/2 on this emit (the into-pin HARD gone).
-        "tps546c23": 3,
+        "tps546c23": 2,
     }
     for fx in ("max38641", "tps546c23", "tps65263",
                "dual_ldo_power_tree", "mcu_decoupling_congestion"):
