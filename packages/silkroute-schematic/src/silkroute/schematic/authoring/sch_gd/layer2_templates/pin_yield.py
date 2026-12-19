@@ -45,5 +45,7 @@ def withdrawn(diag) -> list[dict]:
         if r.component == "templates" and r.rule == "sch_pin" and r.decision == "declined":
             motif, _, anchor = str(r.subject).partition(":")
             parts = str(r.rationale).rsplit(") ", 1)[-1].split(", ")
-            out.append({"motif": motif, "anchor": anchor, "parts": parts})
+            row = {"motif": motif, "anchor": anchor, "parts": parts}
+            if row not in out:            # a re-run of the pipeline records it again
+                out.append(row)
     return out
