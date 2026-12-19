@@ -12,7 +12,10 @@ same relative-to-pin machinery a recipe companion uses
   pad, its own pad on the net facing it;
 * a **reset / enable cap** — the same shape on a reset / enable / shutdown net
   (:func:`decap_infer.is_control_name`, by the net's name or the IC pin's
-  name) — goes next to that IC pin.
+  name) — goes next to that IC pin;
+* a crystal's **series part** (#376) — the damping resistor (or bead) a crystal
+  leg reaches its IC pin through (:func:`crystal_seat.infer_crystal_series`) —
+  goes next to that IC pin, its own pad on the pin's net facing it.
 
 The anchors are SOFT (the legalizer may nudge the cap; a hard anchor would also
 freeze the anchor part, i.e. the MCU), carry no ``max_dist_mm`` (they are not
@@ -52,8 +55,9 @@ def _control_anchor(net, by_ref):
 
 
 def infer_companion_anchors(parts, nets, constraints) -> dict[str, tuple[str, str, str]]:
-    """``{cap_ref: (kind, anchor_ref, anchor_pad)}`` — ``kind`` is ``"crystal"``
-    or ``"control"`` (module docstring)."""
+    """``{cap_ref: (kind, anchor_ref, anchor_pad)}`` — ``kind`` is ``"crystal"``,
+    ``"control"`` or ``"series"`` (module docstring)."""
+    from .crystal_seat import infer_crystal_series
     fixed = getattr(constraints, "fixed", None) or {}
     if any(getattr(c, "relative_to", None) for c in fixed.values()):
         return {}
@@ -77,6 +81,8 @@ def infer_companion_anchors(parts, nets, constraints) -> dict[str, tuple[str, st
         hit = _control_anchor(net, by_ref)
         if hit is not None:
             out[p.ref] = ("control", *hit)
+    for ref, (_y, ic, pad) in infer_crystal_series(parts, nets, constraints).items():
+        out.setdefault(ref, ("series", ic, pad))
     return out
 
 

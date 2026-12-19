@@ -938,26 +938,25 @@ def check_placement(
       (the board's or a part's own): ``{ref, keepout, keepout_of, side}``.
     * ``decouplers`` (with ``spec``) — cap-to-pin mm; ``far`` (> 3 mm) warns.
     * ``drc`` — ``kicad-cli pcb drc`` errors of the kinds a placement owns
-      (``clearance``, ``copper_edge_clearance``, ``hole_clearance``, …):
-      ``{ran, rules, errors, by_kind, listed_above, items: [{kind, items, at,
-      need_mm, actual_mm}]}``. One already listed above is counted, not
-      repeated.
+      (``clearance``, ``hole_clearance``, …): ``{ran, rules, errors, by_kind,
+      listed_above, items: [{kind, items, at, need_mm, actual_mm}]}``. One
+      listed above is counted, not repeated. ``footprint_internal`` (+
+      ``_count``, ``_refs``, ``_note``): errors whose items all belong to one
+      footprint — no placement fixes them; one warning per ref, not an error.
     * ``ratsnest`` — ``{crossings, length_mm, excluded_nets, warn_above_crossings,
       warning}`` with poured nets excluded. ``warning`` is a gross-quality flag
-      for a placement nobody has looked at. It is NOT a ranking signal: between
-      reasonable placements it does not predict the routed outcome. Do not optimise it.
+      for a placement nobody has looked at, NOT a ranking signal: it does not
+      predict the routed outcome. Do not optimise it.
       ``advisory`` — ``{name: "ratsnest_crossings_per_edge", value, norm:
       {capable_typical, capable_highest, automatic_lowest}, warn_above,
       far_above_norm, advisory: true, calibrated_on, extrapolated, note}`` —
-      is that flag per edge, on 48 routed placements: agent 0.3–1.7,
-      automatic 3.1–10.
-      Below ``warn_above`` a lower value is not a better placement: 5 of
-      the 12 recorded boards that routed badly sit below it.
+      that flag per edge, on 48 routed placements: agent 0.3–1.7, automatic
+      3.1–10. Below ``warn_above`` lower is not better.
 
     ``legal`` is true when ``errors == 0`` and nothing is in ``unchecked``.
     Pass ``spec`` (the circuit the board was built from) so the outline check
-    uses the build's own footprint geometry. Reads boards KiCad 10 has saved
-    (pads carrying ``(net "name")`` with no net table). ``ok: False`` with a
+    uses the build's own footprint geometry. Reads KiCad 10-saved boards (no
+    net table). ``ok: False`` with a
     ``reason`` when the board cannot be read — never an empty success.
     """
     from silkroute.layout.authoring.pcb.placement_check import check_placement as _check

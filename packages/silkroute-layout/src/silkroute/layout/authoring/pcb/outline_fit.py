@@ -664,6 +664,40 @@ def _movable_overlap_verdict(score, parts, nets, clearance=None) -> dict:
                             clearance)
 
 
+def _contact_verdict(score, parts, nets, clearance=None) -> dict:
+    """#377 — KiCad's verdict on the score's ``courtyard_contacts``: same-side
+    pairs whose spacing envelopes overlap by a positive area at or under
+    ``board_score.OVERLAP_EPS_MM2``, so in neither overlap tier. KiCad's
+    ``courtyards_overlap`` fires on 0.01 mm of DEPTH (:data:`_COURTYARD_EPS_MM`),
+    and two courtyards 0.01 mm deep along a 0.8 mm edge overlap by 0.008 mm²:
+    a DRC error the score never listed. Locked or not, a pair here is judged
+    the way KiCad would; one whose envelopes merely touch has no area and is
+    not a contact (touching courtyards are legal)."""
+    return _overlap_verdict([list(p) for p in getattr(score, "courtyard_contacts", ())],
+                            parts, nets, clearance)
+
+
+def _contact_collision_warning(hits: list[dict], unjudged: list, locked_refs=()) -> str:
+    locked = set(locked_refs or ())
+    pinned = [h["refs"] for h in hits if all(r in locked for r in h["refs"])]
+    out = []
+    if hits:
+        out.append(
+            f"PLACEMENT IS NOT LEGAL — {len(hits)} pair(s) of parts collide where their "
+            "spacing envelopes overlap by under 0.01 mm² — too little for the placer's "
+            "score to list, enough for KiCad (courtyards_overlap fires from 0.01 mm "
+            "deep): " + "; ".join(_collisions_by_kind(hits))
+            + (f". Both parts are LOCKED in {_named(pinned)} — move one anchor"
+               if pinned else "") + ".")
+    if unjudged:
+        out.append(
+            f"PLACEMENT LEGALITY NOT ESTABLISHED — {len(unjudged)} pair(s) of parts have "
+            "spacing envelopes in contact and a courtyard this check cannot compare (not "
+            f"axis-aligned): {_named(unjudged)}. Run `kicad-cli pcb drc` (or "
+            "check_placement) for KiCad's verdict.")
+    return " ".join(out)
+
+
 def _overlap_verdict(pairs, parts, nets, clearance=None) -> dict:
     hits = placement_collisions(parts, nets, pairs, clearance) if pairs else []
     hit_kind = {frozenset(h["refs"]): h["kind"] for h in hits}
@@ -834,6 +868,15 @@ def placement_legality(score, *, outline_requested: bool,
     warning says how many of them KiCad DRC would report; neither changes the
     verdict.
 
+    #377: the pairs the score lists in neither tier because their envelopes
+    overlap by a positive area under its 0.01 mm² floor (``courtyard_contacts``
+    — locked or movable) are judged the same way (:func:`_contact_verdict`):
+    one KiCad would report (a 0.01 mm deep edge contact of two drawn courtyards
+    is a ``courtyards_overlap``) counts in ``courtyard_overlaps``, is listed in
+    ``contact_collisions`` and makes ``legal`` False; one this module cannot
+    compare is listed in ``contact_unjudged`` and is not legal either. Envelopes
+    that only touch are not a contact. Needs ``parts``.
+
     SR-1994: a LOCKED part that leaves the outline (the score's
     ``locked_off_board``, constraint tier again) is listed in
     ``locked_off_board_parts`` with what :func:`check_outline_fit` finds for
@@ -879,6 +922,15 @@ def placement_legality(score, *, outline_requested: bool,
                 f"parts have overlapping spacing envelopes and a courtyard this check "
                 f"cannot compare (not axis-aligned): {_named(unjudged)}. Run "
                 "`kicad-cli pcb drc` (or check_placement) for KiCad's verdict.")
+        contact = _contact_verdict(score, parts, nets, clearance)            # #377
+        c_hits, c_unj = contact["collisions"], contact["unjudged"]
+        if c_hits or c_unj:
+            info["courtyard_overlaps"] += len(c_hits)
+            info["legal"] = False
+            info["contact_collisions"] = c_hits
+            if c_unj:
+                info["contact_unjudged"] = c_unj
+            warnings.append(_contact_collision_warning(c_hits, c_unj, locked_refs))
         off_locked = _locked_off_board_verdict(score, parts, outline, locked_refs)["parts"]
         copper = [r for r in off_locked if r["finding"] in _LOCKED_COPPER_OFF]
         n_of = {f: sum(r["finding"] == f for r in off_locked)
