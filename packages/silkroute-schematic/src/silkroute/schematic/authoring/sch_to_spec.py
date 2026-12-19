@@ -38,6 +38,8 @@ from .sch_extractor import (
 #: How many examples of each mismatch a check lists.
 SAMPLE = 6
 NETS_FROM = ("kicad", "drawing")
+#: how a ``"drawing"`` read writes the symbol poses (#404).
+POSE_KEYS = ("at_mm", "sch")
 #: Joins the sheet names of a nested instance into ``PartSpec.sheet``, which is
 #: one flat name (the emitter writes one file per name and does not nest).
 SHEET_JOIN = "__"
@@ -313,10 +315,26 @@ def _refuse(reason: str, **extra) -> dict:
     return {"ok": False, "reason": reason, **extra}
 
 
+def _to_sch_pose_keys(spec: dict) -> None:
+    """#404: write each part's drawn pose as ``sch_at_mm`` / ``sch_rotation_deg``
+    (schematic only) instead of ``at_mm`` / ``rotation_deg``, which also place the
+    footprint of a part with no board pose of its own."""
+    for p in spec.get("parts") or ():
+        for old, new in (("at_mm", "sch_at_mm"), ("rotation_deg", "sch_rotation_deg")):
+            if old in p:
+                p[new] = p.pop(old)
+
+
 def sch_to_spec(sch_path: Path | str, *, nets_from: str = "kicad", hierarchy: bool = True,
-                lib_symbols: bool = True, check: bool = True) -> dict:
+                lib_symbols: bool = True, check: bool = True,
+                pose_keys: str = "at_mm") -> dict:
     """Read ``sch_path`` into a spec. Returns ``{ok, spec, nets_from, sheets,
     netlist_check, warnings}``, or ``{ok: False, reason}``.
+
+    ``pose_keys="sch"`` (#404) writes a ``"drawing"`` read's symbol poses as
+    ``sch_at_mm`` / ``sch_rotation_deg``, so a rebuild poses the symbols and the
+    board places the footprints on its own. The default ``"at_mm"`` keeps the
+    legacy keys, which also place the footprints.
 
     ``hierarchy=False`` reads the one sheet file alone and is a ``"drawing"``
     read only (KiCad's netlist always follows the hierarchy). ``check=False``
@@ -325,8 +343,10 @@ def sch_to_spec(sch_path: Path | str, *, nets_from: str = "kicad", hierarchy: bo
     kicad-cli is not available.
     """
     path = Path(sch_path)
-    if nets_from not in NETS_FROM:
-        return _refuse(f"nets_from must be one of {', '.join(NETS_FROM)}; got {nets_from!r}")
+    for name, got, allowed in (("nets_from", nets_from, NETS_FROM),
+                               ("pose_keys", pose_keys, POSE_KEYS)):
+        if got not in allowed:
+            return _refuse(f"{name} must be one of {', '.join(allowed)}; got {got!r}")
     if is_legacy_schematic(path):
         return _refuse("legacy KiCad 5 schematic (.sch): open and save it in KiCad 6+ "
                        "first; kicad-cli 10 exports a netlist with no components for it")
@@ -369,6 +389,8 @@ def sch_to_spec(sch_path: Path | str, *, nets_from: str = "kicad", hierarchy: bo
         spec.setdefault("_meta", {})["nets_from"] = "drawing"
         if not lib_symbols:
             spec.pop("_lib_symbols", None)
+        if pose_keys == "sch":
+            _to_sch_pose_keys(spec)
 
     if nl is None:
         report = {"checked": False, "reason": oracle_reason}
