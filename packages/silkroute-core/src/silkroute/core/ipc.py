@@ -27,7 +27,8 @@ from typing import Any, Optional
 from .cli import KiCadCli
 from .drc import DRC_COULD_NOT_RUN
 from .drc_delta import match_violations
-from .unrun_check import CHECK_ERROR_KEY, check_error, mark
+from .unrun_check import CHECK_ERROR_KEY, check_error, mark, unrun
+from .via_net_check import attach, check_via_nets
 
 
 @dataclass
@@ -40,6 +41,8 @@ class _BatchState:
     label: str
     drc_before: Optional[dict] = None
     operations: list[dict] = field(default_factory=list)
+    #: Vias staged by ``add_via``, ``{id: {at_mm, net}}``: what ``end_batch`` checks (#264).
+    vias: dict[str, dict] = field(default_factory=dict)
 
 
 _active_batch: Optional[_BatchState] = None
@@ -384,6 +387,19 @@ def _snapshot_failures() -> tuple[type[BaseException], ...]:
     return (*DRC_COULD_NOT_RUN, errors.ApiError, errors.ConnectionError)
 
 
+def _check_live_vias(board, cli: KiCadCli, vias: list[dict]) -> dict:
+    """:func:`.via_net_check.check_via_nets` on the live board (#264). KiCad may have
+    put a via that touches another net's fill on that net already, so ``vias``
+    carries the nets that were ASKED for."""
+    with tempfile.TemporaryDirectory(prefix="kicad_mcp_live_vias_") as td:
+        path = Path(td) / "board.kicad_pcb"
+        try:
+            path.write_text(board.get_as_string())
+        except Exception as exc:
+            return unrun(exc, expected=_snapshot_failures(), what="via net check")
+        return check_via_nets(path, expected=vias, cli=cli)
+
+
 def _delta_or_unrun(before: dict | None, after: dict | None) -> dict:
     """:func:`_drc_delta`, or ``{"checked": False, "reason": …}`` when a side is
     an ``{"error": …}`` snapshot rather than a report (SR-3354). A delta against
@@ -521,6 +537,7 @@ def end_batch(run_drc: bool = True) -> dict:
     Returns per-operation echoes plus the structured DRC delta the same shape
     as single mutations. If ``begin_batch`` was called with ``run_drc=False``,
     only the ``after`` snapshot is taken (delta is against an empty baseline).
+    Vias the batch added are checked as in :func:`add_via` (``via_net_check``).
     """
     global _active_batch
     with _BATCH_LOCK:
@@ -561,6 +578,11 @@ def end_batch(run_drc: bool = True) -> dict:
             result["drc_delta"] = _delta_or_unrun(batch.drc_before, drc_after)
         if defect:
             result["warnings"] = defect
+
+        if batch.vias:
+            attach(result, _check_live_vias(batch.board, batch.cli, list(batch.vias.values()))
+                   if run_drc else {"checked": False, "skipped": True,
+                                    "reason": "run_drc=False"})
 
         shutil.rmtree(batch.workdir, ignore_errors=True)
         _active_batch = None
@@ -1261,6 +1283,11 @@ def add_via(
     asked for and ``size_matches_request`` compares the two. ``created[0]``
     also carries the via's type, padstack layers and build flags as KiCad holds
     them; a flag that differs from the request is a warning.
+
+    With ``run_drc`` the board is read back for the via's net (#264): ``ok`` is
+    ``False`` with ``error: "via_net_changed"`` when KiCad holds it on another net
+    or it meets another net's copper, which DRC does not report. The via is still
+    on the board. A batched via is checked by ``end_batch``.
     """
     board, err = _get_board_for_mutation(batched)
     if err:
@@ -1292,9 +1319,13 @@ def add_via(
     def apply(commit):
         for c in board.create_items(v):
             created_summaries.append({**_via_summary(c), **_via_build(c)})
+        if batched and _active_batch is not None:
+            _active_batch.vias.update((s["id"], asked) for s in created_summaries)
 
+    asked = {"at_mm": [x_mm, y_mm], "net": net}
+    cli = KiCadCli()
     result = _run_with_drc(
-        board, KiCadCli(),
+        board, cli,
         f"add_via {net} @ ({x_mm:.2f},{y_mm:.2f})", apply, run_drc,
         batched=batched,
     )
@@ -1326,6 +1357,9 @@ def add_via(
         result.setdefault("warnings", []).extend(off)
     result["created_count"] = len(created_summaries)
     result["created"] = created_summaries
+    if not batched:
+        attach(result, _check_live_vias(board, cli, [asked]) if run_drc else {
+            "checked": False, "skipped": True, "reason": "run_drc=False"})
     return result
 
 
@@ -1341,6 +1375,8 @@ def delete_via(via_id: str, run_drc: bool = True, batched: bool = False) -> dict
 
     def apply(commit):
         board.remove_items(v)
+        if batched and _active_batch is not None:
+            _active_batch.vias.pop(summary["id"], None)
 
     result = _run_with_drc(board, KiCadCli(), f"delete_via {via_id[:8]}",
                            apply, run_drc, batched=batched)

@@ -158,6 +158,11 @@ def ipc_add_via(
     via; ``size_matches_request`` is false (with a warning) if KiCad changed them.
     ``tented`` / ``filled`` / ``capped`` left unset follow the board setup; nothing
     is copied from a via already on the board.
+
+    ``ok: False`` with ``error: "via_net_changed"``: the via is on the board, but
+    KiCad holds it on another net or it meets another net's copper. DRC does not
+    report that; delete the via or move it. ``via_net_check`` has the details (a
+    batched via is checked by ``ipc_end_batch``; ``run_drc=False`` skips it).
     """
     return ipc.add_via(net, layer_from, layer_to, x_mm, y_mm,
                        run_drc=run_drc, batched=batched,
