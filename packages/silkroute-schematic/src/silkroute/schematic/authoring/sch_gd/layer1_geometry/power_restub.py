@@ -5,6 +5,8 @@ test learned to leave a same-net glyph graze alone.
 """
 from __future__ import annotations
 
+from itertools import pairwise
+
 from .._util import _XY
 from ..ir import Geometry
 from .wire_cleanup import (
@@ -13,6 +15,7 @@ from .wire_cleanup import (
     _collinear_overlap_len,
     _near_pin,
     _pt_eq,
+    _seg_through_bbox,
 )
 
 # --- Pass 3: re-stub power symbols off wires / other power glyphs -----------
@@ -150,6 +153,9 @@ def restub_dirty_power(
                 # glyph must not overlap another power glyph
                 if any(_bbox_overlap(gb, g) for g in other_glyphs):
                     continue
+                # #320: nor may the stub cut through a part body
+                if bodies and _path_cuts_body(path, bodies):
+                    continue
                 if bodies and _on_foreign_body(ps, cand_sym, own, bodies,
                                                net_refs.get(net, ())):
                     on_body = on_body or (cand_sym, path)
@@ -166,6 +172,22 @@ def restub_dirty_power(
         ps.sym_at, ps.stub = chosen
         rerouted += 1
     return rerouted
+
+
+def _path_cuts_body(path, bodies: dict) -> bool:
+    """#320: does a candidate stub run through the interior of any part body?
+
+    The fan checked the glyph's spot against bodies (SR-2794), never the stub that
+    reaches it. On usb_hs_si (Opus t2 spec, #210) the FT232H's VCCIO pin 46 glyph
+    took a 10.16 mm stub whose lateral leg ran along C7's pin axis, through the
+    plates, and stood the ``+3V3`` arrow on C7's GND lead: ``wire_through_body``
+    (LETHAL) plus a glyph on the body. The cleanup gate that keeps this pass's
+    work scores with ``detect_wire_body_lethal=False``, so nothing downstream
+    refused it, and every lever combo ships the same base build. The predicate is
+    the hop rerouter's own (``wire_cleanup._seg_through_bbox``, 0.3 mm inset), so
+    a stub ending on a pin tip at a body edge is not a cut."""
+    return any(_seg_through_bbox(a, b, bb)
+               for a, b in pairwise(path) for bb in bodies.values())
 
 
 #: The scorer's default ``cosmetic_area_threshold_mm2``: a same-net glyph overlap
