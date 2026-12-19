@@ -67,7 +67,12 @@ def plan_placement(
         from pathlib import Path
 
         from silkroute.authoring.authoring.placement_plan_project import plan_project_placement
+        from silkroute.core.path_policy import guard_kwargs
         out = Path(out_path)
+        # the keywords are build_project's: confine the paths among them as its
+        # own call would (the policy sees this argument as one opaque dict)
+        build_project_options = dict(build_project_options)
+        guard_kwargs(build_project_options, "build_project")
         return plan_project_placement(
             spec, out.parent, write=write, **{
                 "project_name": out.stem, "place_board": place_board,

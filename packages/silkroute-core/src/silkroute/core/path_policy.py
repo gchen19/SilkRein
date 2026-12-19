@@ -175,6 +175,9 @@ EXEMPT: dict[str, str] = {
 TOOL_EXEMPT: dict[tuple[str, str], str] = {
     ("triage_parts", "source"): "supply backend enum ('digikey', …)",
     ("synthesize_power_tree", "source"): "dict describing the external input rail",
+    ("plan_placement", "build_project_options"): (
+        "dict of build_project keywords; the tool confines the paths among them "
+        "with guard_kwargs(…, 'build_project') (#381)"),
 }
 
 # What "looks like a path" for the enumeration gate. Broad on purpose: a false
