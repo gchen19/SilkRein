@@ -954,51 +954,35 @@ def analyze_ac_pdn_tool(
     cap_geometry: dict | None = None,
     z_target_points: list[list[float]] | None = None,
 ) -> dict:
-    """Phase 7b — AC PDN impedance profile (target-impedance method).
+    """Phase 7b — AC PDN impedance profile (target-impedance method, lumped RLC).
 
-    Verifies a power rail's decoupling in the frequency domain: discovers the
-    rail's bypass caps from the PCB (a ``C*`` part bridging ``rail`` ↔ a return
-    net), models each as a series R-L-C from per-package ESR/ESL
-    defaults — overridable per ref via ``cap_models={ref: {esr, esl, c}}`` —
-    adds the plane capacitance and a VRM branch (``vrm={r, l}``), and sweeps
-    ``|Z(f)|`` against ``Z_target = v_ripple_v / i_transient_a``. No field
-    solver — lumped RLC.
+    Finds the rail's bypass caps on the PCB (a ``C*`` part bridging ``rail`` ↔ a
+    return net), models each as a series R-L-C (per-package ESR/ESL, or
+    ``cap_models={ref: {esr, esl, c}}``), adds the plane capacitance and a
+    regulator branch (``vrm={r, l}``), and sweeps ``|Z(f)|`` against ``Z_target =
+    v_ripple_v / i_transient_a``. Returns the curve, ``peak``,
+    ``anti_resonances``, the caps, and ``within_target`` / ``margin`` at the
+    ``worst`` point.
 
-    Returns the ``Z(f)`` curve, the global ``peak``, anti-resonance peaks, the
-    discovered caps (with self-resonant frequencies), the ``worst`` point
-    against the target, and the within-target verdict + margin there. Peaks are
-    refined, so ``points_per_decade`` does not move them, and each is a point
-    of the returned curve. A rail that breaches the target tells you to add / move
-    decoupling; more caps in parallel measurably lower the peak.
-
-    ``return_net`` / ``return_nets`` name the return side; with neither, every
-    ground-named net (GND, AGND, PGND …) counts as one node — read
-    ``return_nets`` on the result. Plane capacitance is ε·A/d per pair of
-    facing rail / return pour layers (``A`` = overlap of the fills, ``d`` = that
-    pair's gap), listed in ``plane_pairs``. ``vrm_model: "default"`` means no
-    ``vrm`` was given and a generic 2 mΩ + 2 nH stood in for the regulator.
+    With no ``return_net`` / ``return_nets``, every ground-named net counts as
+    one node: read ``return_nets`` on the result. ``plane_pairs`` lists the
+    facing rail / return pours. ``vrm_model: "default"`` means a generic 2 mΩ +
+    2 nH stood in for the regulator.
 
     ``cap_geometry={ref: {pin_to_cap_mm, cap_to_via_mm, [plane_depth_mm,
-    trace_width_mm, via_radius_mm, n_return_vias]}}`` adds each cap's mounting
-    loop to its ESL (the board is not read for it). ``z_target_points=[[freq_hz,
-    ohm], ...]`` (rising frequencies; log-log between, level outside) replaces
-    the flat target, e.g. one that rises above the regulator's bandwidth.
+    trace_width_mm, via_radius_mm, n_return_vias]}}`` adds each mounting loop to
+    the ESL (the board is not read for it). ``z_target_points=[[freq_hz, ohm],
+    ...]`` (rising; log-log between, level outside) replaces the flat target.
 
-    The lumped plane model holds only below the plane pair's first cavity mode
-    (#240): ``plane_cavity_f10_hz`` / ``plane_cavity_f01_hz`` come from the rail
-    pour's extent and the stack's εr, and sweep points above f10 are flagged
-    ``out_of_model`` (per point, aligned with ``freq_hz``) and left out of
-    ``peak`` / ``within_target`` / ``margin`` / ``anti_resonances`` — field-solve
-    that band with openEMS.
+    Points above the planes' first cavity mode (``plane_cavity_f10_hz``) are
+    flagged ``out_of_model`` and left out of the verdict: field-solve that band
+    with openEMS.
 
-    ``load_ref`` (the IC the rail feeds) or ``load_at_mm`` ``[x, y]`` adds each
-    cap's plane spreading inductance to the load (#242): a cap far from the
-    load gets a larger branch inductance, reported per cap as ``load_sep_mm`` /
-    ``spreading_l_h``.
+    ``load_ref`` (the IC) or ``load_at_mm`` ``[x, y]`` adds each cap's plane
+    spreading inductance to the load (``load_sep_mm``, ``spreading_l_h``).
 
-    ``out_png`` (#241): ``True`` (→ ``renders/pcb/<date>/pdn-<board>/``) or a
-    path draws log-log |Z(f)| (Z_target, each cap faint, peaks, the band above
-    f10 shaded); its path is ``png`` on the result (``png_error`` if it failed).
+    ``out_png``: ``True`` (→ ``renders/pcb/<date>/pdn-<board>/``) or a path draws
+    log-log |Z(f)|; see ``png`` / ``png_error``.
     """
     return attach_ac_png(analyze_ac_pdn(
         pcb_path, rail,
