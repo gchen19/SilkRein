@@ -544,6 +544,22 @@ def _aggressor_ic_rect(
     return (x0 - m, y0 - m, x1 + m, y1 + m)
 
 
+def _pad_half_along(entry: dict, sizes: dict, num, idx: int, rot_deg: float) -> float:
+    """Half of pad ``num``'s extent along WORLD axis ``idx`` (0 = x, 1 = y) with its
+    part placed at ``rot_deg``.
+
+    ``sizes`` is ``{number: (w, h)}`` of the unturned land (#333): on a part
+    placed at 90 or 270 degrees the pad's width lies along y. Any other angle
+    reads the half-extent of the turned pad's bounding box, which no copper of the
+    pad is outside of. A pad's own angle in the footprint adds to the part's."""
+    from silkroute.parts.authoring.pcb.pad_offsets import pad_angle
+
+    from .footprint_geom import _rect_aabb
+    w, h = sizes.get(str(num), (0.0, 0.0))
+    box = _rect_aabb(0.0, 0.0, w, h, rot_deg + pad_angle(entry, num))
+    return round((box[idx + 2] - box[idx]) / 2, 9)
+
+
 def _inductor_escape_clips(
         ko, circuit: CircuitSpec, positions: dict, by_ref: dict,
 ) -> list[tuple[int, float, int]]:
@@ -575,12 +591,12 @@ def _inductor_escape_clips(
         pad_nets = {str(p): n.name for n in circuit.nets
                     for r, p in n.nodes if r == ref}
         try:
-            pads = _geom.pad_world_positions(
-                part, at=positions[ref], rot_deg=_effective_pose(part)[2])
-            cat = _geom.catalog_entry(part)["pads"]
+            rot = _effective_pose(part)[2]
+            pads = _geom.pad_world_positions(part, at=positions[ref], rot_deg=rot)
+            entry = _geom.catalog_entry(part)
         except Exception:
             continue
-        sizes = {n: wh for n, (_at, wh) in lead_apertures(cat).items()}   # SR-2826
+        sizes = {n: wh for n, (_at, wh) in lead_apertures(entry["pads"]).items()}   # SR-2826
         cx_, cy_ = positions[ref]
         for num, (px, py) in pads.items():
             if pad_nets.get(str(num)) in sw_nets:
@@ -590,7 +606,7 @@ def _inductor_escape_clips(
                 continue
             idx = 0 if abs(dx) >= abs(dy) else 1
             sign = -1 if (dx if idx == 0 else dy) > 0 else +1
-            half = (sizes.get(str(num), (0.0, 0.0))[idx]) / 2
+            half = _pad_half_along(entry, sizes, num, idx, rot)
             edge = ((px, py)[idx]
                     - (-sign) * (half + 0.3))  # inner pad edge + room
             clips.append((idx, edge, sign))
@@ -755,12 +771,12 @@ def _free_trapped_pads(
         pad_nets = {str(p): n.name for n in circuit.nets
                     for r, p in n.nodes if r == ref}
         try:
-            pads = _geom.pad_world_positions(
-                part, at=positions[ref], rot_deg=_effective_pose(part)[2])
-            cat = _geom.catalog_entry(part)["pads"]
+            rot = _effective_pose(part)[2]
+            pads = _geom.pad_world_positions(part, at=positions[ref], rot_deg=rot)
+            entry = _geom.catalog_entry(part)
         except Exception:
             continue
-        sizes = {n: wh for n, (_at, wh) in lead_apertures(cat).items()}   # SR-2826
+        sizes = {n: wh for n, (_at, wh) in lead_apertures(entry["pads"]).items()}   # SR-2826
         for num, (px, py) in pads.items():
             if pad_nets.get(str(num)) in inner_escape_nets:
                 continue                 # vias down to an inner plane, not walled
@@ -770,7 +786,7 @@ def _free_trapped_pads(
             if abs(dx) < 1e-6 and abs(dy) < 1e-6:
                 continue
             idx = 0 if abs(dx) >= abs(dy) else 1
-            half = (sizes.get(str(num), (0.0, 0.0))[idx]) / 2
+            half = _pad_half_along(entry, sizes, num, idx, rot)
             if (dx if idx == 0 else dy) > 0:          # pad on + side
                 edge, sign = px if idx == 0 else py, -1
                 edge -= (half + 0.3)                  # keep p[idx] <= edge
