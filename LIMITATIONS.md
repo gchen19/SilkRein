@@ -3028,7 +3028,7 @@ are absent until the data file grows.
 
 `footprints/data/chip_antennas.json` + `footprints/antenna_catalog.py` +
 `find_antennas` identify sourceable chip / ceramic / flex antennas by band,
-package length and the vendor's copper-free rectangle. **15 curated entries,
+package length and the vendor's copper-free rectangle. **19 curated entries,
 every number transcribed from a vendor document fetched on the date the entry
 records** (`source` names the document, revision and how it was read; unknown
 is `null`). What it does **not** do: assess the antenna on *your* board (lane

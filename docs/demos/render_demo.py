@@ -1104,8 +1104,162 @@ def return_path() -> Movie:
     return m
 
 
+def keepout_panel(emit: dict, catalog_mm: tuple, package_mm: tuple, view_mm: tuple = (10.0, 9.0)):
+    """The corner of a chip-antenna board, to scale, from ``openems_emit_chip_antenna_board``'s
+    result: the ground pour, the keepout drawn, the catalog's keepout dashed, the chip body."""
+    def draw(d, box, _base):
+        bl, bw = emit["board_mm"]
+        vw, vh = view_mm
+        s = min((box[2] - box[0] - 60) / vw, (box[3] - box[1] - 110) / vh)
+        ox, oy = box[0] + 30 - (bl - vw) * s, box[1] + 30 - (bw - vh) * s
+        px = lambda x, y: (ox + x * s, oy + y * s)
+        x0, y0 = bl - vw, bw - vh
+        d.text((box[0] + 4, box[1]), f"the board's corner, {vw:g} × {vh:g} mm of {bl:g} × {bw:g}, to scale",
+               font=F("r", 15), fill=MUTED)
+        d.rectangle((*px(x0, y0), *px(bl, bw)), fill="#C9D9C4")
+        kx0, ky0, kx1, ky1 = emit["clearance"]
+        d.rectangle((*px(kx0, ky0), *px(kx1, ky1)), fill=PANEL, outline=MUTED, width=2)
+        d.line((*px(bl, y0), *px(bl, bw), *px(x0, bw)), fill="#4F7A56", width=3)    # board edges
+        cl, cw = catalog_mm                       # corner mount: length along y, width along x
+        dash = lambda a, b: [d.line((*px(*a), *px(*b)), fill=BAD, width=3)]
+        for k in range(int(cw / 0.4)):
+            if k % 2 == 0:
+                dash((bl - cw + k * 0.4, bw - cl), (min(bl - cw + k * 0.4 + 0.2, bl), bw - cl))
+        for k in range(int(cl / 0.4)):
+            if k % 2 == 0:
+                dash((bl - cw, bw - cl + k * 0.4), (bl - cw, min(bw - cl + k * 0.4 + 0.2, bw)))
+        (x, y), (pl, pw) = emit["chip"]["centre"], package_mm
+        d.rectangle((*px(x - pw / 2, y - pl / 2), *px(x + pw / 2, y + pl / 2)), fill="#3A3A3A")
+        sx, sy = px(x0 + 0.5, y0 + 0.6)
+        d.line((sx, sy, sx + 2 * s, sy), fill=INK, width=3)
+        d.text((sx + s, sy + 6), "2 mm", font=F("r", 14), fill=INK, anchor="ma")
+        ly = box[3] - 62
+        legend = [(0, "#C9D9C4", None, "GND pour, both layers"),
+                  (0, PANEL, MUTED, f"keepout drawn, {kx1 - kx0:g} × {ky1 - ky0:g} mm"),
+                  (1, None, BAD, f"vendor keepout, {cw:g} × {cl:g} mm"),
+                  (1, "#3A3A3A", None, f"chip, {pl:g} × {pw:g} mm")]
+        for k, (row, fill, outline, text) in enumerate(legend):
+            lx, yy = box[0] + 20 + (k % 2) * 300, ly + row * 28
+            if fill is None:
+                d.line((lx, yy + 8, lx + 18, yy + 8), fill=outline, width=3)
+            else:
+                d.rectangle((lx, yy, lx + 18, yy + 16), fill=fill, outline=outline or fill)
+            d.text((lx + 28, yy - 1), text, font=F("r", 15), fill=INK)
+    return draw
+
+
+def chip_antenna() -> Movie:
+    m = Movie("chip_antenna", "live MCP calls  ·  rules only, no field solve")
+    c = m.by_n
+    found = c[1]["result"]
+    (n_e0, n_e1), (n_c0, n_c1) = ([n for n in sorted(c) if c[n]["tool"] == t]
+                                  for t in ("openems_emit_chip_antenna_board", "openems_chip_antenna_check"))
+    e0, e1, k0, k1 = (c[n]["result"] for n in (n_e0, n_e1, n_c0, n_c1))
+    # The story is a refusal, then a pass; a re-recording that says otherwise needs new captions.
+    assert not k0["passed"] and k1["passed"], "the trimmed keepout passed, or the catalog's failed"
+    assert e0["position"] == e1["position"] == "corner"
+    mpn = c[n_e0]["args"]["mpn"]
+    part = next(p for p in found["matches"] if p["mpn"] == mpn)
+    gc = part["ground_clearance_mm"]
+    cat = (gc["length_mm"], gc["width_mm"])
+    pkg = (part["package_mm"]["length"], part["package_mm"]["width"])
+    evb = part["evb"]["board_mm"]
+    band = part["bands"][0]
+    tee = ", ".join(f'{x["value"]} {x["role"]}' for x in e1["matching_drawn"])
+    clear = k0["rules"]["chip_clearance_vs_catalog"]
+    cover = k0["rules"]["antenna_keepout_declared"]["coverage"]
+    names = {"chip_clearance_vs_catalog": "keepout vs the catalog's",
+             "chip_mounting_location": "mounting location",
+             "chip_ground_plane_vs_evb": "ground plane vs the EVB",
+             "chip_feed_impedance": "feed impedance",
+             "chip_matching_slots": "matching slots",
+             "antenna_keepout_declared": "keepout covers the chip",
+             "antenna_keepout_clear": "no copper in the keepout"}
+
+    def evb_of(p):
+        b = (p.get("evb") or {}).get("board_mm")
+        return f'{b["length"]:g} × {b["width"]:g} mm' if b else "—"
+
+    def rules_panel(res):
+        mark = {"pass": ("✓", GOOD), "fail": ("✗", BAD)}
+        return lines_panel([(f'{mark.get(v["status"], ("·", MUTED))[0]} {names.get(k, k):<26} {v["status"]}',
+                             mark.get(v["status"], ("", MUTED))[1]) for k, v in res["rules"].items()], size=19)
+
+    def short(call):
+        a, r, t = call["args"], call["result"], call["tool"]
+        if t == "find_antennas":
+            return (f'{a["band"]}, chip, verified only', f'{r["count"]} of {r["catalog_size"]} parts', True)
+        if t == "openems_emit_chip_antenna_board":
+            ko = a.get("clearance_mm")
+            return (f'{a["board_mm"][0]} × {a["board_mm"][1]} mm, ' + (f"keepout {ko[1]:g} × {ko[0]:g} mm" if ko
+                    else "the catalog keepout"), f'ok  ·  tee {", ".join(x["value"] for x in r["matching_drawn"])}',
+                    True)
+        if t == "openems_chip_antenna_check":
+            bad = [k for k, v in r["rules"].items() if v["status"] == "fail"]
+            return ('stage="rules"', ("PASS" if r["passed"] else "REFUSED") +
+                    f'  ·  {len(r["rules"]) - len(bad)} of {len(r["rules"])} rules pass', r["passed"])
+        return ("", "", True)
+
+    m.hold(m.card([("A chip antenna, held to its vendor's rules", F("b", 42), INK),
+                   ("Picked, laid out, refused and fixed, with no solver", F("r", 25), MUTED)],
+                  sub="Every call and number below is from a real run; playback is sped up."), 3.0)
+    m.hold(m.prompt(f"Put a 2.4 GHz chip antenna on a {evb['length']:g} × {evb['width']:g} mm two-layer board, "
+                    "and keep as much of the board free for parts as you can. Check it against the vendor's "
+                    "layout rules before it goes to fab.",
+                    "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+    m.hold(m.frame(1, short, lines_panel([
+        (f'{"part":<20} {"keepout":>9}  {"vendor test board":>17}', MUTED),
+        *((f'{p["mpn"]:<20} {p["clearance_area_mm2"]:>6.1f} mm²  {evb_of(p):>17}',
+           ACCENT if p["mpn"] == mpn else None) for p in found["matches"])], size=17, wrap=60),
+        "find_antennas: 2.4 GHz chips, smallest keepout first",
+        f"Every entry carries the vendor's copper-free keepout and the board its numbers were measured on. "
+        f"The agent takes the {part['manufacturer'].split()[0]} {mpn[:9]}: keepout {cat[1]:g} × {cat[0]:g} mm, "
+        f"test board {evb['length']:g} × {evb['width']:g} mm."), 6.0)
+    m.hold(m.frame(n_e0, short, keepout_panel(e0, cat, pkg), "openems_emit_chip_antenna_board: keepout trimmed",
+                   f"To free up board space, the agent asks for a {clear['drawn_mm']['across']:g} × "
+                   f"{clear['drawn_mm']['along_body']:g} mm keepout. The tool lays the part out and draws its own "
+                   f"catalog matching values: {tee}."), 5.5)
+    m.hold(m.frame(n_c0, short, rules_panel(k0), "openems_chip_antenna_check: the rules",
+                   f"Refused in {c[n_c0]['elapsed_s']:.1f} s: the keepout is {clear['shortfall_mm']['width']:g} × "
+                   f"{clear['shortfall_mm']['length']:g} mm short of the vendor's, and {1 - cover:.0%} of the chip's "
+                   "footprint sits outside it. A ground pour under a chip antenna detunes it.",
+                   cap_color=BAD, verdict=("REFUSED", False)), 6.5)
+    m.hold(m.frame(n_e1, short, keepout_panel(e1, cat, pkg), "openems_emit_chip_antenna_board: the catalog keepout",
+                   f"The agent gives the space back: the catalog's {cat[1]:g} × {cat[0]:g} mm keepout, the same "
+                   "part, board and matching values."), 5.0)
+    m.hold(m.frame(n_c1, short, rules_panel(k1), "openems_chip_antenna_check: the rules",
+                   f"All {len(k1['rules'])} rules pass: corner, board size and keepout now match the vendor's "
+                   f"test board. The vendor measured {band['peak_gain_dbi']:g} dBi and {band['efficiency_pct']:g} % "
+                   "efficiency there; this check does not measure them here.", verdict=("PASS", True)), 7.0,
+           poster=True)
+
+    base = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(base)
+    m.header(d)
+    d.text((W // 2, 96), "What the rules stage proves, and what it doesn't", font=F("b", 34), fill=INK, anchor="ma")
+    lines = [("Checked, in under a second", ACCENT),
+             ("the keepout, mounting location, board size, feed impedance and matching slots,", INK),
+             ("each against the vendor's datasheet, cited in the result", INK),
+             ("", INK),
+             ("Not checked here", BAD),
+             ("the match: the vendor's own matching values are placeholders on any other board,", INK),
+             ("and the final ones come from a VNA sweep", INK),
+             ("the radiation: the solve stage's model of the chip does not meet the return-loss bar yet", INK)]
+    y = 176
+    for text, col in lines:
+        d.text((W // 2, y), text, font=F("s" if col != INK else "r", 22 if col != INK else 20), fill=col,
+               anchor="ma")
+        y += 34
+    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 590), "Reproduce: docs/demos/record_chip_antenna.py  ·  transcript: "
+           "docs/demos/chip_antenna/transcript.jsonl", font=F("r", 17), fill=MUTED, anchor="ma")
+    m.hold(base, 6.0)
+    return m
+
+
 DEMOS = {"blinker": blinker, "filter": filter_demo, "pdn_ac": pdn_ac, "pdn_dc": pdn_dc,
-         "antenna": antenna, "return_path": return_path}
+         "antenna": antenna, "return_path": return_path,
+         "chip_antenna": chip_antenna}
 
 if __name__ == "__main__":
     which = sys.argv[1] if len(sys.argv) > 1 else "all"
