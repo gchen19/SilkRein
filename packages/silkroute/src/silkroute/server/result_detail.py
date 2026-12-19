@@ -227,6 +227,9 @@ def summarize_autoroute(result: dict, max_rows: int) -> dict:
     for key in ("drc_before", "drc_after"):
         if isinstance(out.get(key), dict):
             out[key] = summarize_report(out[key], max_rows, truncated, key)
+    if isinstance(out.get("netclass_floor_check"), dict):    # a copy: _cut edits in place
+        out["netclass_floor_check"] = dict(out["netclass_floor_check"])
+        _cut(out, ("netclass_floor_check.below_floor",), max_rows, truncated)
     backend = out.get("backend_result")
     if isinstance(backend, dict) and isinstance(backend.get("log"), str):
         lines = backend["log"].splitlines()

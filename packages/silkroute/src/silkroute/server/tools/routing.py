@@ -901,14 +901,13 @@ def autoroute(
     ``drc_errors_added_by_type`` are the router's own and come back as a
     warning.
 
-    **Sub-fab net classes (SR-1895, SR-1903).** Before routing, the board's own
-    ``.kicad_pro`` is checked: a net class whose via / track / clearance is
-    below that project's ``design_settings.rules`` minimums is named in
-    ``warnings`` (class, field, value, floor) and listed under
-    ``netclass_floor_check.below_floor``. Both routers lay class geometry as
-    written, so such a board routes sub-fab and the DRC errors land in
-    ``drc_errors_by_type``. The project file is NOT rewritten — fix the class
-    (``apply_layout_rules_tool`` clamps it) or rebuild, then route again.
+    **Sub-fab net classes (SR-1895, SR-1903).** A net class in the board's
+    ``.kicad_pro`` below its ``design_settings.rules`` minimums is named in
+    ``warnings`` and ``netclass_floor_check.below_floor`` (class, field, value,
+    floor); both routers lay it as written, so the board routes sub-fab. The
+    file is NOT rewritten (``apply_layout_rules_tool`` clamps it). A track the
+    router laid narrower than its net's class (#246; DRC is silent) is listed
+    there too: ``field: "routed_track_width"``, with ``length_mm``.
 
     ``cooperative`` (default on) adds a **KiCadRoutingTools finish pass** after
     Freerouting: KRT routes FR's congestion-class residual with FR's copper locked
@@ -1042,6 +1041,7 @@ def autoroute(
         netclass_floor_check,
         stamp_clean_verdict,
         stamp_netclass_floor_check,
+        stamp_routed_track_widths,
     )
     try:
         staged = require_design_rules(pcb_path, rules_from=rules_from,
@@ -1138,6 +1138,7 @@ def autoroute(
     # SR-1903: every engine's result answers "is the board done" in ``drc_clean``
     # and names a net class that is below the project's own minimums.
     stamp_netclass_floor_check(result, floor_check)
+    stamp_routed_track_widths(result, pcb_path)      # #246: what the router LAID
     if staged and isinstance(result, dict):
         result["design_rules_staged"] = [str(p) for p in staged]
     return summarize_autoroute(
@@ -1165,7 +1166,7 @@ def route_with_intent(
     Returns ``autoroute``'s result for ``engine`` (DRC delta, ``drc_clean``)
     plus ``intent_applied`` (per target, read back), ``intent_ignored`` (every
     field an arm cannot express, with the reason — never dropped silently) and
-    ``intent_compiled`` (KRT soft-cost fields: compiled, not yet consumed).
+    ``intent_compiled`` (the KRT soft costs, order and via cost each krt run gets).
     The input board is untouched; it is staged with the intent's net classes
     beside the routed board. An invalid intent returns ``error:
     "invalid_intent"`` with structured ``errors`` and routes nothing."""

@@ -91,12 +91,15 @@ no tool adds current-sized vias yet
   <a href="docs/demos/pdn_dc/pdn_dc.mp4"><img src="docs/demos/pdn_dc/pdn_dc.gif" alt="An agent driving kicad_mcp: a routed 2-layer 5 V splitter misses its IR-drop budget, a 4-layer rebuild with a power plane passes, and a via check finds the input via over its current rating" width="800"></a>
 </p>
 
-**A 2.4 GHz antenna, judged on the board file.** `openems_synthesize_ifa` tunes
-an inverted-F on a 40 × 30 mm ground, with FR4 loss, copper loss and JLCPCB's
-solder mask in the model. The first arm resonates 13 % high; the tuner lengthens
-it by 3.2 mm. `openems_antenna_gate` then reads the emitted `.kicad_pcb` and
-solves it again from scratch: resonance at 2.440 GHz, and |S11| at or below
-−21.6 dB across 2.400 to 2.4835 GHz against a −10 dB limit. The tuner and the
+**A 2.4 GHz antenna, judged on the board file.** The agent first emits the
+textbook quarter-wave inverted-F with tuning turned off. `openems_antenna_gate`
+reads that `.kicad_pcb`, solves it from scratch and **refuses** it: the |S11| dip
+sits at 2.747 GHz, 13 % high, and the band reflects up to −5.9 dB, so none of it
+meets −10 dB. The same `openems_synthesize_ifa` call with tuning on, on a
+40 × 30 mm ground with FR4 loss, copper loss and JLCPCB's solder mask in the
+model, lengthens the arm from 19.0 to 22.1 mm. The gate solves that board again
+and passes it: resonance at 2.440 GHz, and |S11| at or below −21.6 dB across
+2.400 to 2.4835 GHz. The tuner and the
 gate are different models and can disagree on resonance (see "openEMS antenna
 tuner vs gate" in [`LIMITATIONS.md`](LIMITATIONS.md)); here they agree, and the
 gate's number is the verdict. Both simulate free space, with no enclosure or
@@ -104,7 +107,7 @@ hand nearby. ([MP4](docs/demos/antenna/antenna.mp4) ·
 [transcript](docs/demos/antenna/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/antenna/antenna.mp4"><img src="docs/demos/antenna/antenna.gif" alt="An agent driving kicad_mcp: an inverted-F antenna is tuned with openEMS, rendered, and passes a gate that solves the emitted board file again" width="800"></a>
+  <a href="docs/demos/antenna/antenna.mp4"><img src="docs/demos/antenna/antenna.gif" alt="An agent driving kicad_mcp: an untuned inverted-F is refused by a gate that solves the emitted board file; the antenna is then tuned with openEMS and the gate passes it" width="800"></a>
 </p>
 
 **What a slot in the ground plane costs, and the fix.** One 0.6 mm trace on

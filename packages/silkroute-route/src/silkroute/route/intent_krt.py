@@ -27,9 +27,13 @@ are read from the ``.kicad_pro`` (:mod:`.intent_kicad_pro`), not from here.
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import fnmatch
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 from .intent import RoutingIntent, ignored
 
@@ -202,3 +206,77 @@ def add_intent_source(ghosts: dict | None, compiled: KrtIntent,
             continue
         merged[("intent", i)] = rows[i]
     return merged or None
+
+
+# --- the route-time hook (#220) ------------------------------------------------
+
+_ACTIVE: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
+    "silkroute_route_intent_krt", default=None)
+
+#: KRT's direct-first ordering pass moves bare-BGA-ball nets to the front of any
+#: order; an explicit net order turns it off for the run.
+DIRECT_FIRST_ENV = "KICAD_DIRECT_FIRST"
+
+
+@contextlib.contextmanager
+def intent_krt_active(compiled: KrtIntent):
+    """While in force, every KRT ``route.py`` run in this context gets the
+    compiled fields (:func:`krt_route_args`). Yields the log: one entry per
+    run, ``{pcb, flags, applied, ignored}``."""
+    log: list[dict] = []
+    token = _ACTIVE.set({"compiled": compiled, "log": log})
+    try:
+        yield log
+    finally:
+        _ACTIVE.reset(token)
+
+
+def _in_scope(name: str, nets: list[str] | None) -> bool:
+    if not nets:
+        return True
+    inc = [p for p in nets if not p.startswith("!")]
+    exc = [p[1:] for p in nets if p.startswith("!")]
+    return (not inc or _fnmatch_any(name, tuple(inc))) and not _fnmatch_any(name, tuple(exc))
+
+
+def krt_route_args(pcb_out: Path | str, nets: list[str] | None,
+                   speaks: Callable[[str], bool]) -> dict | None:
+    """The active intent's ``route.py`` arguments: ``{flags, nets, env}``
+    (``nets`` replaces the run's ``--nets`` list when not ``None``), or
+    ``None`` when no intent is active. ``speaks(flag)`` says whether the KRT
+    checkout knows a flag; a field whose flag it lacks is logged as ignored.
+    The soft-cost file is written beside ``pcb_out``
+    (``<stem>.intent_soft_costs.json``)."""
+    state = _ACTIVE.get()
+    if state is None:
+        return None
+    c: KrtIntent = state["compiled"]
+    flags: list[str] = []
+    env: dict[str, str] = {}
+    applied: list[str] = []
+    ign: list[dict] = []
+    new_nets: list[str] | None = None
+    if c.regions:
+        if speaks("--soft-costs"):
+            path = Path(pcb_out).with_suffix(".intent_soft_costs.json")
+            path.write_text(json.dumps({"regions": c.to_dict()["regions"]}, indent=1))
+            flags += ["--soft-costs", str(path)]
+            applied += [f"regions[{i}]:{r.kind}:{r.name}" for i, r in enumerate(c.regions)]
+        else:
+            ign.append(ignored("corridors/keepouts", TARGET,
+                               "this KRT checkout has no --soft-costs flag"))
+    if c.via_cost is not None:
+        flags += ["--via-cost", str(c.via_cost)]
+        applied.append(f"via_cost={c.via_cost}")
+    order = [n for n in c.net_order if _in_scope(n, nets)]
+    if order:
+        # route.py keeps explicit names in the order given, then adds what the
+        # patterns match; --ordering original stops it re-sorting the list.
+        new_nets = order + [p for p in (nets or ["*"]) if p not in order]
+        flags += ["--ordering", "original"]
+        env[DIRECT_FIRST_ENV] = "0"
+        applied.append(f"net_order={order}")
+    entry = {"flags": flags, "nets": new_nets, "env": env,
+             "applied": applied, "ignored": ign}
+    state["log"].append(entry)
+    return entry

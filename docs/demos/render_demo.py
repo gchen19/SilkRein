@@ -834,26 +834,44 @@ def stack_panel(*rows):
 def antenna() -> Movie:
     m = Movie("antenna", "live MCP calls  ·  KiCad 10.0.0  ·  openEMS full-wave FDTD")
     c = m.by_n
-    setup, syn, gate = c[2], c[3]["result"], c[5]["result"]
+    n_of = lambda tool: [n for n in sorted(c) if c[n]["tool"] == tool]
+    (n_sg, n_st), (n_gg, n_gt) = n_of("openems_synthesize_ifa"), n_of("openems_antenna_gate")
+    setup, guess, syn = c[2], c[n_sg]["result"], c[n_st]["result"]
+    g0, gate = c[n_gg]["result"], c[n_gt]["result"]
+    # The story is a refusal, then a pass; a re-recording that says otherwise needs new captions.
+    assert not g0["passed"] and gate["passed"], "the first guess passed, or the tuned board failed"
     lo, hi = (f / 1e9 for f in gate["band_hz"])
     bar = gate["thresholds"]["s11_max_db"]
+    tol = gate["thresholds"]["resonance_tol_pct"]
+    f0 = c[n_gt]["args"]["f0_hz"] / 1e9
     f_res, worst = gate["resonance"]["f_hz"] / 1e9, gate["s11"]["in_band_max_db"]
+    worst0 = g0["s11"]["in_band_max_db"]
     eta = syn["best"]["metrics"]["radiation_efficiency"]
-    start, coarse, final = syn["history"]
+    start, *_, final = syn["history"]
     board = syn["board"]
-    z = c[5]["files"]["zin_path"]["antennas"]["AE1"]
-    gam = [abs((complex(r, x) - z["z0_ohm"]) / (complex(r, x) + z["z0_ohm"]))
-           for r, x in zip(z["re"], z["im"], strict=True)]
-    ghz, s11 = [f / 1e9 for f in z["freq_hz"]], [20 * math.log10(g) for g in gam]
+
+    def s11_of(n):
+        z = c[n]["files"]["zin_path"]["antennas"]["AE1"]
+        gam = [abs((complex(r, x) - z["z0_ohm"]) / (complex(r, x) + z["z0_ohm"]))
+               for r, x in zip(z["re"], z["im"], strict=True)]
+        return [f / 1e9 for f in z["freq_hz"]], [20 * math.log10(g) for g in gam]
+
+    ghz, s11 = s11_of(n_gt)
+    # Where each board's |S11| dips, read off the gate's own sweep. For the first guess the gate's
+    # ``resonance`` field names a reactance crossing below the band instead (#359), so it is not quoted.
+    dip = {n: min(zip(s, f, strict=True)) for n in (n_gg, n_gt) for f, s in [s11_of(n)]}
+    f0_dip, s0_dip = dip[n_gg][1], dip[n_gg][0]
+    f0_off = (f0_dip / f0 - 1) * 100
     i = j = s11.index(min(s11))
     while s11[i - 1] <= bar:
         i -= 1
     while s11[j + 1] <= bar:
         j += 1
     bw_mhz = (ghz[j] - ghz[i]) * 1e3
-    tr = c[3]["files"]["full_record"]["result"]["best"]["resonance"]["band_trace"]
-    cur_gate = ("gate, on the board file", ghz, s11, SERIES[0])
-    cur_tune = ("tuner, final solve", [f / 1e9 for f in tr["f_hz"]], tr["s11_db"], SERIES[1])
+    tr = c[n_st]["files"]["full_record"]["result"]["best"]["resonance"]["band_trace"]
+    cur_guess = ("gate, first guess", *s11_of(n_gg), SERIES[1])
+    cur_gate = ("gate, tuned board", ghz, s11, SERIES[0])
+    cur_tune = ("tuner, final solve", [f / 1e9 for f in tr["f_hz"]], tr["s11_db"], SERIES[2])
     neg = lambda v, p=1: f"{v:.{p}f}".replace("-", "−")
     plot = lambda curves: sparam_panel(curves, f_ghz=(2.0, 3.0), db=(-60, 0), step_db=10, band_ghz=(lo, hi),
                                        ticks_ghz=(2, 2.2, 2.4, 2.6, 2.8, 3), bar_db=bar,
@@ -867,17 +885,19 @@ def antenna() -> Movie:
             return (f'{a["f0_hz"] / 1e9:g} GHz, {a["boundary"]}, air {a["air_margin_mm"]} mm',
                     f'ok  ·  needs {r["required_margin_mm"]:.1f} mm of air', r["ok"])
         if t == "openems_synthesize_ifa":
-            return (f'{a["gnd_width_mm"]} × {a["gnd_len_mm"]} mm ground, {a["fab_profile"]}',
-                    f'arm {r["dims"]["arm_mm"]:.1f} mm  ·  {r["solves"]} solves', r["converged"])
+            how = "tuning off: max_iter 1, no polish" if a.get("max_iter") == 1 else \
+                f'{a["gnd_width_mm"]} × {a["gnd_len_mm"]} mm ground, {a["fab_profile"]}'
+            return (how, f'arm {r["dims"]["arm_mm"]:.1f} mm  ·  {r["solves"]} solve{"s" * (r["solves"] != 1)}',
+                    True)
         if t == "render_pcb":
-            return ("ifa.kicad_pcb", "png", True)
+            return (Path(a["pcb_path"]).name, "png", True)
         if t == "openems_antenna_gate":
             return (f"AE1, {lo:g} to {hi:g} GHz, {bar:g} dB",
                     f'{"PASS" if r["passed"] else "REFUSED"}  ·  worst {r["s11"]["in_band_max_db"]:.1f} dB', r["passed"])
         return ("", "", True)
 
     m.hold(m.card([("A 2.4 GHz antenna, drawn in copper", F("b", 42), INK),
-                   ("Synthesized, then solved again from the board file itself", F("r", 25), MUTED)],
+                   ("A first guess the gate refuses, then a tuned one it passes", F("r", 25), MUTED)],
                   sub="Every call and number below is from a real run; playback is sped up."), 3.0)
     m.hold(m.prompt("Add a 2.4 GHz PCB antenna to a small two-layer board with a 40 × 30 mm ground. It must "
                     "cover the whole ISM band, 2.400 to 2.4835 GHz, with |S11| below −10 dB. Include the "
@@ -892,53 +912,69 @@ def antenna() -> Movie:
         "openems_antenna_setup_check", "Before spending minutes on a solve, the agent checks the setup: a boundary "
         "closer than a quarter wavelength would absorb the near field. The tuner and the gate then set "
         f"their own margin, {gate['recipe']['air_margin_mm']:.1f} mm."), 4.5)
-    m.hold(m.frame(3, short, kv_panel([
-        ("1: first guess", f'arm {start["arm_mm"]:.1f} mm', None),
-        ("", f'{start["f_res_hz"] / 1e9:.3f} GHz, {start["detuning_pct"]:+.1f} %', BAD),
-        ("2: longer arm", f'arm {coarse["arm_mm"]:.1f} mm', None),
-        ("", f'{coarse["f_res_hz"] / 1e9:.3f} GHz, {coarse["detuning_pct"]:+.1f} %', None),
-        ("3: on the gate's mesh", f'arm {final["arm_mm"]:.1f} mm', None),
-        ("", f'{final["f_res_hz"] / 1e9:.3f} GHz, {final["detuning_pct"]:+.1f} %', ACCENT),
+    g_start = guess["history"][0]
+    m.hold(m.frame(n_sg, short, kv_panel([
+        ("arm", f'{guess["dims"]["arm_mm"]:.1f} mm (quarter-wave formula)', None),
+        ("solves", f'{guess["solves"]}, no correction', None),
+        ("tuner reads", f'{g_start["f_res_hz"] / 1e9:.3f} GHz, {g_start["detuning_pct"]:+.1f} %', BAD),
+        ("converged", str(guess["converged"]).lower(), BAD)]),
+        "First try: the textbook arm, not tuned",
+        f"The agent tries the closed-form quarter-wave arm first, with tuning turned off. The tool's own solve "
+        f"already reads it {g_start['detuning_pct']:.0f} % high, and the board is written anyway."), 5.5)
+    m.hold(m.frame(n_gg, short, plot([cur_guess]), "openems_antenna_gate: the first guess",
+                   f"The gate solves the board file. Its |S11| dips to {neg(s0_dip)} dB at {f0_dip:.3f} GHz, "
+                   f"{f0_off:.0f} % high, and the band reflects up to {neg(worst0)} dB: "
+                   f"{g0['coverage']['covered_frac']:.0%} of it meets −10 dB, so the gate refuses the board.", cap_color=BAD, verdict=("REFUSED", False)), 6.5)
+    m.hold(m.frame(n_st, short, kv_panel([
+        *((f"{k + 1}: {h['knob']}", f'arm {h["arm_mm"]:.1f} mm  ·  {h["f_res_hz"] / 1e9:.3f} GHz, '
+           f'{h["detuning_pct"]:+.1f} %', ACCENT if h is final else None) for k, h in enumerate(syn["history"])),
         (None, None, None), ("radiation efficiency", f"{eta:.0%}", None)]),
-        "openems_synthesize_ifa", f"An inverted-F, tuned by full-wave solves. The first arm resonates "
-        f"{start['detuning_pct']:.0f} % high, so it grows by {coarse['arm_mm'] - start['arm_mm']:.1f} mm. FR4 loss, "
-        f"copper loss and JLCPCB's solder mask are in the model. {c[3]['elapsed_s'] / 60:.0f} minutes."), 7.0)
-    m.hold(m.frame(4, short, Image.open(m.dir / "renders" / "ifa.png"), "render_pcb: the emitted board",
-                   f"The agent looks at the board: {board['board_l_mm']:g} × {board['board_w_mm']:g} mm, with the short, "
-                   "the feed and the arm along one edge, and the ground stopping short of them. The feed line runs "
-                   "on F.Cu above the ground."), 5.0)
-    m.hold(m.frame(5, short, plot([cur_gate]), "openems_antenna_gate: the board file, solved again",
-                   f"The gate reads the .kicad_pcb and solves it from scratch: resonance {f_res:.3f} GHz, never above "
-                   f"{neg(worst)} dB in the band. The −10 dB bandwidth is {bw_mhz:.0f} MHz; the band needs "
-                   f"{(hi - lo) * 1e3:.1f} MHz.", verdict=("PASS", gate["passed"])), 7.5, poster=True)
-    m.hold(m.frame(5, short, plot([cur_gate, cur_tune]), "Two rigs, one antenna",
+        "openems_synthesize_ifa: now tuned",
+        f"Same call, tuning on. From the same {start['arm_mm']:.1f} mm start the arm grows to {final['arm_mm']:.1f} mm, "
+        f"and the last solve runs on the gate's mesh. FR4 loss, copper loss and JLCPCB's solder mask are in the "
+        f"model. {c[n_st]['elapsed_s'] / 60:.0f} minutes."), 7.0)
+    m.hold(m.frame(n_st + 1, short, Image.open(m.dir / "renders" / "ifa.png"), "render_pcb: the tuned board",
+                   f"{board['board_l_mm']:g} × {board['board_w_mm']:g} mm, with the short, the feed and the arm along "
+                   "one edge, and the ground stopping short of them. The feed line runs on F.Cu above the ground."),
+           5.0)
+    m.hold(m.frame(n_gt, short, plot([cur_guess, cur_gate]), "openems_antenna_gate: the tuned board",
+                   f"Solved again from the board file: resonance {f_res:.3f} GHz, never above {neg(worst)} dB in the "
+                   f"band. The −10 dB bandwidth is {bw_mhz:.0f} MHz; the band needs {(hi - lo) * 1e3:.1f} MHz.",
+                   verdict=("PASS", True)), 7.5, poster=True)
+    m.hold(m.frame(n_gt, short, plot([cur_gate, cur_tune]), "Two rigs, one antenna",
                    f"The tuner and the gate are different models and can disagree on resonance. Here they agree: "
                    f"{final['f_res_hz'] / 1e9:.3f} and {f_res:.3f} GHz. The tuner's last solve used the gate's mesh. "
-                   "The gate's number is the verdict.", verdict=("PASS", gate["passed"])), 6.5)
+                   "The gate's number is the verdict.", verdict=("PASS", True)), 6.0)
 
     base = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(base)
     m.header(d)
-    d.text((W // 2, 96), "The gate's verdict", font=F("b", 36), fill=INK, anchor="ma")
-    rows = [("Check", "Asked", "Measured", "Verdict"),
-            ("worst |S11| in band", f"≤ {neg(bar, 0)} dB", f"{neg(worst)} dB", gate["s11"]["in_band_max_db"] <= bar),
-            ("band covered", f"{lo:.3f} to {hi:.4f} GHz", f'{gate["coverage"]["covered_frac"]:.0%}',
-             gate["coverage"]["covered"]),
-            ("resonance", f'2.44 GHz ± {gate["thresholds"]["resonance_tol_pct"]:g} %', f"{f_res:.3f} GHz",
-             abs(gate["resonance"]["detuning_pct"]) <= gate["thresholds"]["resonance_tol_pct"])]
-    y = 180
+    d.text((W // 2, 96), "The gate's verdicts", font=F("b", 36), fill=INK, anchor="ma")
+    def checks(g, n):
+        """(text, met) for each row of the table, for one gate call."""
+        return ((f'{neg(g["s11"]["in_band_max_db"])} dB', g["s11"]["in_band_max_db"] <= bar),
+                (f'{g["coverage"]["covered_frac"]:.0%}', g["coverage"]["covered"]),
+                (f"{dip[n][1]:.3f} GHz", abs(dip[n][1] / f0 - 1) * 100 <= tol))
+
+    asked = (("worst |S11| in band", f"≤ {neg(bar, 0)} dB"), ("band covered", f"{lo:.3f} to {hi:.4f} GHz"),
+             ("|S11| dip", f"{f0:g} GHz ± {tol:g} %"))
+    rows = [("Check", "Asked", "First guess", "Tuned"),
+            *((name, want, (t0, GOOD if m0 else BAD), (t1, GOOD if m1 else BAD))
+              for (name, want), (t0, m0), (t1, m1) in zip(asked, checks(g0, n_gg), checks(gate, n_gt), strict=True)),
+            ("verdict", "", ("✗ refused", BAD), ("✓ pass", GOOD))]
+    y = 170
     for k, row in enumerate(rows):
         for x, v in zip((110, 420, 740, 1010), row, strict=True):
-            col = MUTED if k == 0 else {True: GOOD, False: BAD}.get(v, INK) if isinstance(v, bool) else INK
-            txt = {True: "✓ pass", False: "✗ fail"}[v] if isinstance(v, bool) else v
-            d.text((x, y), txt, font=F("s" if k == 0 else "r", 18 if k == 0 else 22), fill=col)
-        y += 56
+            txt, col = v if isinstance(v, tuple) else (v, MUTED if k == 0 else INK)
+            d.text((x, y), txt, font=F("s" if k in (0, len(rows) - 1) else "r", 18 if k == 0 else 22), fill=col)
+        y += 52
         if k == 0:
-            d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
-    d.text((W // 2, 430), f"Radiation efficiency {eta:.0%} is the tuner's number; the gate does not report one.",
+            d.line((100, y - 12, W - 100, y - 12), fill=RULE, width=2)
+    d.text((W // 2, 440), f"Radiation efficiency {eta:.0%} is the tuner's number; the gate does not report one.",
            font=F("r", 19), fill=MUTED, anchor="ma")
-    d.text((W // 2, 462), "Simulated in free space: no enclosure, hand or battery. Not a lab measurement.",
+    d.text((W // 2, 470), "Simulated in free space: no enclosure, hand or battery. Not a lab measurement.",
            font=F("r", 19), fill=MUTED, anchor="ma")
+    d.text((W // 2, 500), "|S11| dip: read off each gate's own sweep.", font=F("r", 19), fill=MUTED, anchor="ma")
     d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_antenna.py  ·  transcript: docs/demos/antenna/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")

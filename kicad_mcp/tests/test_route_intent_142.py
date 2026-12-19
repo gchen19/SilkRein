@@ -422,7 +422,9 @@ def test_route_with_intent_freerouting(tmp_path):
     assert "net_classes[0].preferred_layers" not in _fields(ign)    # use_layer landed
 
 
-def test_route_with_intent_krt_lists_unconsumed_soft_costs(tmp_path):
+def test_route_with_intent_krt_no_longer_lists_its_soft_costs(tmp_path):
+    """#220: the krt arm consumes corridors, soft keep-outs and the net order;
+    only what a soft cost cannot say stays in intent_ignored."""
     pcb = _board(tmp_path)
     calls: list = []
     res = route_with_intent(str(pcb), FULL, route_fn=_fake_route(calls, tmp_path),
@@ -430,8 +432,9 @@ def test_route_with_intent_krt_lists_unconsumed_soft_costs(tmp_path):
     assert not calls[0]["hooked"]                    # no Freerouting arm, no DSN hook
     assert res["intent_arms"] == ["krt"] and "freerouting_dsn" not in res["intent_applied"]
     ign = {e["field"]: e for e in res["intent_ignored"] if e["target"] == "krt"}
-    assert {"corridors[0]", "keepouts[1]", "net_order"} <= set(ign)
-    assert "no seam" in ign["corridors[0]"]["reason"]
+    assert not {"corridors[0]", "keepouts[1]", "net_order"} & set(ign)
+    assert "keepouts[0]" in ign and "protected_nets" in ign    # hard / rip-protect
+    assert res["intent_applied"]["krt"] == []        # the fake route ran no route.py
     assert res["intent_compiled"]["krt"]["regions"][0]["name"] == "c1"
     assert "net_classes[0].track_width_mm" not in _fields(res["intent_ignored"])
 
