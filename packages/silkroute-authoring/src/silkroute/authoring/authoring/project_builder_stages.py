@@ -15,12 +15,12 @@ from typing import TYPE_CHECKING
 # build_pcb path (build_pcb emits unrouted boards); a standalone callable.
 # SR-604: these moved out of this module's own body into sibling modules; the
 # call sites below are unchanged.
+from silkroute.authoring.authoring import declared_clusters as _dc
 from silkroute.authoring.authoring.build_warnings import (
     _backend_availability_warnings,
     _controlled_impedance_warnings,
     _pin_pad_agreement_warnings,
 )
-from silkroute.authoring.authoring.declared_clusters import keep_declared_clusters, stamp_declared_motifs
 from silkroute.authoring.authoring.emit_scans import (
     EmitBlockRefusal,
     _scan_lethal_other,
@@ -497,7 +497,7 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     # the flat path as before.)
     if _mu_conflicts and None not in _author_sheets:
         _multi_sheet_multi_unit_gate(opts, _mu_conflicts, _auto_split_warnings)
-    circuit = keep_declared_clusters(circuit, _declared_clusters)  # #365: planners drop it
+    circuit = _dc.keep_declared_clusters(circuit, _declared_clusters)  # #365: planners drop it
     return circuit, hierarchical, _auto_split_info
 
 
@@ -1181,7 +1181,7 @@ def _multi_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         result["warnings"] += antenna.warnings
     _hoist_work_bound(result, sheets_work_bound(multi_result))       # SR-3114
     sheet_reuse.stamp(result, sub_sheets=multi_result.get("sub_sheets"))        # SR-3275
-    stamp_declared_motifs(result, sub_sheets=multi_result.get("sub_sheets"))    # #365
+    _dc.stamp_declared_motifs(result, sub_sheets=multi_result.get("sub_sheets"))    # #365
     note_spec_pose_change(result, merged_lock_yield(multi_result["sub_sheets"]), circuit.parts)
     note_lock_nudged(result, [r for sub in multi_result["sub_sheets"]          # SR-3663
                               for r in sub.get("lock_nudged", ())])
@@ -1346,7 +1346,7 @@ def _single_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         result["warnings"] += pin_gate_warnings(result["lever_selection"])
     _hoist_work_bound(result, sch_result.get("work_bound"), reused=_reuse is not None)
     sheet_reuse.stamp(result, single=sch_result.get("schematic_reuse"))         # SR-3275
-    stamp_declared_motifs(result, single=sch_result)                            # #365
+    _dc.stamp_declared_motifs(result, single=sch_result)                            # #365
     # SR-1231: only when the caller asked, so every existing result shape holds.
     if _reuse is not None:
         result["schematic_reused"] = _reuse
