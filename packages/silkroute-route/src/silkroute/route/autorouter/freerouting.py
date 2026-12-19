@@ -457,9 +457,7 @@ def fanout_via_args(options: dict) -> list[str]:
     ``options={"fanout_fallback_to_board_vias": True}`` restores the jar's
     default for a control arm.
     """
-    if options.get("fanout_fallback_to_board_vias"):
-        return []
-    return ["--router.fanout.fallback_to_board_vias=false"]
+    return []  # PROBE ONLY: jar default (fallback on), to bisect the toy via regression
 
 
 def freerouting_cli_args(version: str, dsn_path: Path, ses_path: Path,
