@@ -145,7 +145,9 @@ is brittle, and what to revisit.
   interplane capacitance can add a PDN anti-resonance (measured: a small,
   thick-core-split 0.45 nF plane *raised* peak |Z|) — hence opt-in + grade with
   `analyze_ac_pdn`. Outline insets from the board edge by `pour_clearance_mm`
-  (0.5); a board too small to inset emits no pour. Polygon outlines pour to
+  (0.5), which is not the gap to other copper: that is `pour_copper_clearance_mm`
+  (#267; unset = the board's default clearance, and KiCad keeps the larger of it
+  and the net class's, so it only widens). A board too small to inset emits no pour. Polygon outlines pour to
   their AABB (convex/rect is the V1 case, like the Edge.Cuts emitter).
 - **`analyze_ac_pdn` plane-cap validity band — quasi-static, below the first
   cavity mode only.** The plane pair is modelled as a single lumped
