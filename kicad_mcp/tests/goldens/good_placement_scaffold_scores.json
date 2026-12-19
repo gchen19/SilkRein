@@ -1,5 +1,5 @@
 {
- "references": {
+ "scaffolds": {
   "ams1117": {
    "production": [
     1,
@@ -778,6 +778,7 @@
   "total": 0,
   "on_a_junction": 0
  },
+ "note_195": "2026-12-18 #195: renamed from hand_reference_scores.json, and the key \"references\" to \"scaffolds\". These 43 good_placement.kicad_sch sheets are generated emitter output, not hand drawings; the human reference sheets are the 18 hand_wired.kicad_sch, which have no row here. No number moved. Where a note below says \"reference\" it means one of these generated sheets.",
  "note_1626": "2026-10-04 #1626: the EYEBALL column re-recorded, nothing else. detect_unnamed_glyph_short (unnamed_glyph_short.py: a wire no label names, proven foreign by the spec's pin nets, across a power glyph's ink) joined EYEBALL_SCORE_KWARGS. 4 of 43 references gain LETHAL unnamed_wire_over_power_glyph: lt8640s [0,14,24,39]->[1,14,24,39], tps546c25 [4,32,49,70]->[7,32,49,70], tps65263 [9,47,68,85]->[13,47,68,85], tps7h4012 [2,19,36,58]->[3,19,36,58]; the sampled ones are real lookalikes (a GND/PWR_FLAG glyph whose stem tip a foreign wire runs through) \u2014 design/data/sch_1626/. PRODUCTION moved on 0 of 43 and 'kinds' is byte-identical, so the production-only ratchet is unaffected.",
  "note_1605": "2026-10-04 #1605: the EYEBALL column re-recorded, nothing else. detect_wire_detours (wire_detour.py, SOFT reporter) joined EYEBALL_SCORE_KWARGS. 2 of 43 references move: tps546c25 SOFT 49->50, tps59124 SOFT 75->77 \u2014 each a two-terminal run drawn ~1.9x the shortest route around the bodies (+61..91 mm; tps59124's VFB/TRIP runs lap the TPS59124 pin column). PRODUCTION and 'kinds' are byte-identical. design/data/sch_1605/.",
  "note_1793": "2026-10-05 #1793: opamp_summing production [1,1,9,7] -> [0,1,9,7]. Its one wire_through_foreign_pin was Rin2.2 tapped onto the summing node WITH a junction dot \u2014 a connection (kicad-cli puts it on the node), not a foreign crossing. No other row moved: the remaining 9 (ltm4644 3, tps59124 4, tps65263 2) are dotless crossings or real merges.",
