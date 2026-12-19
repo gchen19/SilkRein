@@ -405,7 +405,8 @@ def antenna_verdict(
     # SR-2192: the band graded as a brief reads it — covered / uncovered spans
     # at the bar with interpolated edges — shared with the IFA tuner.
     # `bandwidth_at_bar_hz` is the contiguous span around the in-band
-    # minimum, as before, now with its edges beside it.
+    # minimum with its edges beside it, over the whole sweep: the margin past
+    # the band is in it (#287).
     coverage = band_coverage(f, s11_db, bar_db=s11_max_db, band_hz=[lo, hi])
     bw_hz = coverage["bandwidth_at_bar_hz"]
 
@@ -470,6 +471,7 @@ def _loss_caveat(loss_model: dict | None) -> str:
     src = ("the board's declared stackup"
            if lm.get("declared_loss_tangent") == lm["loss_tangent"]
            else "the recipe")
+            "bandwidth_clipped_by_sweep": coverage["bandwidth_clipped_by_sweep"],
     caveat = profile.get("caveat")
     if caveat:
         return f"substrate loss from {src}: {caveat}"

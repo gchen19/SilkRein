@@ -3289,7 +3289,10 @@ held at the same arm floor (`height_steps[i].arm_floor_clamped`).
 `tune_ifa` / `openems_synthesize_ifa` and the gate now report `coverage` —
 covered / uncovered spans of a declared `band_hz` at `s11_max_db`, edges
 interpolated between sweep points — and with a band declared `best` ranks on
-coverage ahead of resonance-at-f0. Two limits stay:
+coverage ahead of resonance-at-f0. `edges_at_bar_hz` / `bandwidth_at_bar_hz`
+run past the band to the antenna's own edges (#287; verdicts recorded earlier
+hold the width clipped to the band); `bandwidth_clipped_by_sweep` marks a
+width that reaches the end of the sweep, a lower bound. Two limits stay:
 
 - **The tuner's coverage is read on the tuner's rig.** The sweep grid is
   `resolution.sweep_grid_pct` of f0 (0.4 % at the defaults, raised for a finer
