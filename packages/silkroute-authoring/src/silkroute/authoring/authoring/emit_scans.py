@@ -256,11 +256,12 @@ def _scan_net_merge(out: Path, strict_net_merge: bool) -> dict:
                           "description": v.description, "location": v.location}
                          for v in _detect_offwire_label_merge(_build_pool(shf)))
     if items and strict_net_merge:
-        raise ValueError(
+        from silkroute.authoring.authoring.sch_refusals import geometric_merge_error
+        raise geometric_merge_error(
             f"build_project: {len(items)} NET-MERGE short(s) in the emitted "
             f"schematic — two declared nets bonded onto one wire component, so "
             f"the netlist silently drops one of them. Refusing "
-            f"(strict_net_merge=True). First: {items[0]['description']}")
+            f"(strict_net_merge=True). First: {items[0]['description']}", items)
     return {"total": len(items), "items": items}
 
 
@@ -299,13 +300,14 @@ def _scan_netlist_partition(root_sch: Path | str, circuit, strict_net_merge: boo
                f"does not error on. Refusing (strict_net_merge=True). First: spec "
                f"nets {', '.join(first['spec_nets'])} are one net "
                f"({first['emitted_net']}) [{pins}]")
-        raise ValueError(msg)
+        from silkroute.authoring.authoring.sch_refusals import net_merged_error
+        raise net_merged_error(msg, report, circuit)
     if strict_net_merge:
-        _refuse_partition_split(report)
+        _refuse_partition_split(report, circuit)
     return report
 
 
-def _refuse_partition_split(report: dict) -> None:
+def _refuse_partition_split(report: dict, circuit=None) -> None:
     """SR-3656: refuse a checked partition ``report`` that SPLITS a spec net.
 
     A split is one spec net drawn as two or more nets — an open. Lever selection
@@ -331,7 +333,8 @@ def _refuse_partition_split(report: dict) -> None:
            f"see (a stage after it, e.g. a lock re-pose, cut the net). Refusing "
            f"(strict_net_merge=True; pass False to ship it as a report). First: spec "
            f"net {first['spec_net']} is {len(first['groups'])} nets [{groups}]")
-    raise ValueError(msg)
+    from silkroute.authoring.authoring.sch_refusals import net_split_error
+    raise net_split_error(msg, report, circuit)   # #403: a ValueError, structured
 
 
 def _scan_lethal_wire_on_body(

@@ -814,6 +814,11 @@ def build_project(
     ``strict_wire_on_pin=False`` for the report-only behaviour. On ``legacy`` it
     is FLAGGED, and ``strict_wire_on_pin=True`` opts into refusing. A refusal is a
     result (SR-2570): ``ok: False, refused: True``, every rake and the ``files`` left.
+    A schematic that cannot be built (an open or short in its netlist, an unplannable
+    sheet) is refused the same way, ``error`` then being ``{code, message, sheet, parts,
+    nets, detail, hint}`` (#403). ``schematic_overrides`` lists each authored ``at_mm`` /
+    ``rotation_deg`` the shipped sheet did not keep: ``{part, key, asked, got, reason,
+    sheet}``.
 
     The result also includes ``lethal_visual_short`` — ``{overlay, crossing,
     total, items}`` for the "visual short" family (a power glyph / stub / wire over
@@ -1048,6 +1053,8 @@ def build_project(
         spec, place_board = planned_spec(spec, placement_plan), False
     _t0 = _time.perf_counter()
     from silkroute.authoring.authoring.emit_scans import EmitBlockRefusal
+    from silkroute.authoring.authoring.sch_refusals import refusal_result
+    from silkroute.core.sch_build_error import SchematicBuildError
     with _run_stats.collecting() as _stats:
         try:
             result = _build_project(
@@ -1097,8 +1104,8 @@ def build_project(
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
                 **_obj_kw,
             )
-        except EmitBlockRefusal as exc:     # SR-2570: the refusal is data, not a traceback
-            result = exc.as_result()
+        except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data
+            result = refusal_result(exc)
     return finish_build(result, _time.perf_counter() - _t0, _stats, _build_cost, max_rows)
 
 

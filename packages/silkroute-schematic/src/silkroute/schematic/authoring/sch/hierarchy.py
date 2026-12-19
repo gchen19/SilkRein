@@ -19,6 +19,7 @@ from silkroute.core.authoring.pcb.spec_model import (
     NetSpec,
     PartSpec,
 )
+from silkroute.core.sch_build_error import SchematicBuildError
 
 from ..trace_solver.label_placement import (
     LabelDecision,
@@ -854,11 +855,13 @@ def build_multi_sheet_project(
     # it), only the root's page numbers follow it.
     spec_order_of = {s: i for i, s in enumerate(k for k in partitioned if k is not None)}
     if None in partitioned and partitioned[None]:
-        raise ValueError(
+        _root = [p.ref for p in partitioned[None]]
+        raise SchematicBuildError(       # #403
+            "sheet_plan",
             "build_multi_sheet_project: every part must set 'sheet' when any "
             f"part does; root-level parts: "
-            f"{[p.ref for p in partitioned[None]]}"
-        )
+            f"{_root}", parts=_root,
+            hint="set 'sheet' on every part, or on none")
 
     # SR-2433: every helper below keys by bare ref (``part_sheet``, the PWR_FLAG
     # election, the dict-spec subsetting), which is right for a multi-unit ref
@@ -869,7 +872,9 @@ def build_multi_sheet_project(
     if _conflicts:
         _msg = ("build_multi_sheet_project: a multi-unit part's units must all sit on ONE "
                 f"sheet: {format_sheet_conflicts(_conflicts)}")
-        raise ValueError(_msg)
+        raise SchematicBuildError(       # #403
+            "sheet_plan", _msg, parts=sorted(_conflicts),
+            hint="give every unit of each named ref the same 'sheet'")
     part_sheet = {p.ref: p.sheet for p in circuit.parts}
     cross_nets = _cross_sheet_nets(circuit, part_sheet)
 
