@@ -712,11 +712,14 @@ def diff_gerbers_vs_pcb(
     match the board's enabled copper layers, does the gerber **board outline**
     match the board's Edge.Cuts extent (within tolerance), do the **drill hits**
     equal the board's holes per plating kind and size (a board with holes and
-    no drill file fails) — plus, if ``manifest`` (a ``manifest.json`` path) is given, a
-    SHA-256 cross-check that every recorded gerber/drill file still hashes to its
-    manifest entry. Returns ``{ok, checks:[{name, ok, detail}], ...}``.
+    no drill file fails), does every hole have its own drill hit at its position
+    (``drill_positions``: unmatched holes and hits are listed, and a wrong drill
+    origin or a mirrored file is named) — plus, if ``manifest`` (a
+    ``manifest.json`` path) is given, a SHA-256 cross-check that every recorded
+    gerber/drill file still hashes to its manifest entry. Returns
+    ``{ok, checks:[{name, ok, detail}], ...}``.
 
-    Works without the ``gerber`` extra: all four checks run from a degraded
+    Works without the ``gerber`` extra: all these checks run from a degraded
     header-only parse (``degraded: true`` in the result, with a warning that
     the aperture/copper-area deep-parse was skipped).
     """

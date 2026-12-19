@@ -561,6 +561,12 @@ def _gerber_bbox_scan(txt: str):
     return (min(xs), min(ys)), (max(xs), max(ys))
 
 
+def _is_excellon(path: Path) -> bool:
+    """A drill file by suffix or, like gerbonara, by its ``M48`` header."""
+    with open(path, errors="replace") as f:
+        return path.suffix.lower() in _EXCELLON_SUFFIXES or "M48" in f.read(4096)
+
+
 def _parse_excellon_text(path: Path) -> dict:
     """Drill histogram for one Excellon file via plain text parsing: tool
     diameters from ``T<n>C<dia>`` defs, one hit per coordinate line under the
@@ -779,6 +785,8 @@ def inspect_gerbers(directory: str | Path) -> GerberInspection:
             errors=[f"not a directory: {d}"],
         )
 
+    from gerbonara.utils import MM
+
     try:
         stack = _open_stack(d)
     except Exception as exc:
@@ -840,7 +848,8 @@ def inspect_gerbers(directory: str | Path) -> GerberInspection:
         per_size: dict[str, int] = {}
         plated_hits = nonplated_hits = 0
         for tool, n in hit_count.items():
-            dia = round(float(tool.diameter), 4)
+            # An inch file's tools are in inches (#282).
+            dia = round(float(MM.convert_from(getattr(tool, "unit", None), tool.diameter)), 4)
             key = f"{dia:g}mm"
             per_size[key] = per_size.get(key, 0) + n
             merged_hist[key] = merged_hist.get(key, 0) + n
@@ -1299,13 +1308,15 @@ def diff_gerbers_vs_pcb(
     Runs a set of named checks — does the gerber **copper-layer set** match the
     board's enabled copper layers, does the gerber **board outline** match the
     board's Edge.Cuts extent (within ``size_tol_mm``; an outline missing on
-    either side fails), do the **drill hits** equal the board's holes per
-    plating kind and per size (vias + PTH pads vs plated hits, NPTH pads vs
-    non-plated hits, a slot once; a board with holes and no drill file fails,
-    #253) — plus, if ``manifest`` is given, a ``manifest.json`` SHA-256
-    cross-check (every recorded gerber/drill file still hashes to its manifest
-    entry; a manifest listing none fails). Each check is ``{name, ok, detail}``;
-    ``ok`` is the AND of all.
+    either side fails, and a bundle with no Edge.Cuts gerber says so), do the
+    **drill hits** equal the board's holes per plating kind and per size (vias +
+    PTH pads vs plated hits, NPTH pads vs non-plated hits, a slot once; a board
+    with holes and no drill file fails, #253), does each board hole have its own
+    hit at its position, size and layer pair (``drill_positions``; a wrong origin
+    or a mirror is named, #282) — plus, if ``manifest`` is given, a
+    ``manifest.json`` SHA-256 cross-check (every recorded gerber/drill file still
+    hashes to its manifest entry; a manifest listing none fails). Each check is
+    ``{name, ok, detail}``; ``ok`` is the AND of all.
 
     Runs even without gerbonara: every named check above works from the
     degraded (header-only) inspection, so a default install can still gate a
@@ -1347,7 +1358,17 @@ def diff_gerbers_vs_pcb(
 
     # 2. Board outline extent
     pcb_bbox = _pcb_board_bbox(pcb)
-    if pcb_bbox and insp.board_outline:
+    has_outline = any(li["use"] == "outline" for li in insp.layers)
+    if not has_outline:
+        # #282: gerbonara's bounds fall back to the copper extent, so without
+        # this the check compared the copper's size with the board's.
+        checks.append({
+            "name": "board_outline_size", "ok": False,
+            "detail": {"checked": False, "pcb_size_mm": (pcb_bbox or {}).get("size_mm"),
+                       "gerber_size_mm": None,
+                       "error": "outline missing: the bundle has no Edge.Cuts gerber"},
+        })
+    elif pcb_bbox and insp.board_outline:
         gw, gh = insp.board_outline["size_mm"]
         pw, ph = pcb_bbox["size_mm"]
         within = abs(gw - pw) <= size_tol_mm and abs(gh - ph) <= size_tol_mm
@@ -1367,12 +1388,22 @@ def diff_gerbers_vs_pcb(
         })
 
     # 3. Drill count: per plating kind and per size, EQUAL to the board's holes
-    # (vias + PTH pads, NPTH pads, slots once) — #253.
+    # (vias + PTH pads, NPTH pads, slots once) — #253 — and 4. each hole's own
+    # hit where the board has it — #282.
     from silkroute.fab.drill_census import drill_check, pcb_hole_census
+    from silkroute.fab.drill_positions import (
+        drill_position_check,
+        read_drill_file,
+        size_tolerance_mm,
+    )
 
-    checks.append(drill_check(pcb_hole_census(pcb), insp.drills, insp.drill_summary))
+    drill_files = [read_drill_file(p) for p in _gather_fab_files(d) if _is_excellon(p)]
+    checks.append(drill_check(pcb_hole_census(pcb), insp.drills, insp.drill_summary,
+                              size_tolerance_mm(drill_files)))
+    checks.append(drill_position_check(
+        pcb, drill_files, pcb_bbox, insp.board_outline if has_outline else None))
 
-    # 4. Manifest SHA-256 cross-check
+    # 5. Manifest SHA-256 cross-check
     if manifest is not None:
         checks.append(_manifest_check(Path(manifest), warnings))
 

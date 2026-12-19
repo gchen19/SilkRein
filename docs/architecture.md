@@ -1866,8 +1866,9 @@ It runs stages in this order:
 - `inspect_gerbers` gives the layer set, outline bbox, per-layer apertures and object counts,
   approximate copper area, and a drill histogram. It uses gerbonara, or a header-only stdlib
   fallback marked `degraded: true`.
-- `diff_gerbers_vs_pcb` checks the copper-layer set, outline against Edge.Cuts, drill plausibility
-  and the manifest SHA cross-check.
+- `diff_gerbers_vs_pcb` checks the copper-layer set, outline against Edge.Cuts, the drill
+  count per plating and size, each hole's position (`F/drill_positions.py`) and the manifest SHA
+  cross-check.
 - `render_gerbers` writes PNGs under `renders/gerber/<date>/<label>/` and has no fallback.
 
 **C. Copper.**
