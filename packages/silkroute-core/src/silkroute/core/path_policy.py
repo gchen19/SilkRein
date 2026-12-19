@@ -96,6 +96,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "rules_from",                 # board / .kicad_pro / dir to copy rules from
         "trace_path",                                             # SR-2591
         "reqif_path",                 # trace_requirements: ReqIF read (SR-2644)
+        "plan_path", "placement_plan",   # a .placement.json plan read back (#370)
     )},
     # outputs — every one is a write surface
     **{n: _r(PATH) for n in (
@@ -174,6 +175,10 @@ EXEMPT: dict[str, str] = {
 TOOL_EXEMPT: dict[tuple[str, str], str] = {
     ("triage_parts", "source"): "supply backend enum ('digikey', …)",
     ("synthesize_power_tree", "source"): "dict describing the external input rail",
+    # #381
+    ("plan_placement", "build_project_options"): (
+        "dict of build_project keywords; the tool confines the paths among them "
+        "with guard_kwargs(…, 'build_project')"),
 }
 
 # What "looks like a path" for the enumeration gate. Broad on purpose: a false

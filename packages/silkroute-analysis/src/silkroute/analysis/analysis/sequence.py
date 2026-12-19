@@ -27,6 +27,14 @@ from silkroute.analysis.analysis.graph import CausalityGraph, NetGraph
 _PSEUDO_NODES = {"EXT_SOURCE", "HW_PULL", "RAIL"}
 
 
+def _graph_cycles(g: nx.DiGraph) -> list[dict]:
+    """Every dependency cycle, one row per strongly connected component (a node
+    that depends on itself is a cycle of one)."""
+    return [{"members": sorted(c), "size": len(c)}
+            for c in nx.strongly_connected_components(g)
+            if len(c) > 1 or any(g.has_edge(n, n) for n in c)]
+
+
 def derive_boot_sequence(
     graph: NetGraph,
     causality: CausalityGraph,
@@ -45,18 +53,14 @@ def derive_boot_sequence(
     """
     g = causality.graph
 
-    # Detect cycles. If there are SCCs >1, we need to break them to topo-sort.
-    sccs = [set(c) for c in nx.strongly_connected_components(g) if len(c) > 1]
-    cycles_info: list[dict] = []
+    # Detect cycles. If there are any, we need to break them to topo-sort.
+    cycles_info = _graph_cycles(g)
 
-    if sccs:
+    if cycles_info:
         # Try to break each SCC by removing back-edges. For now, we just note
         # the cycle and bail — a boot sequence through a cycle needs human
         # intervention (a pull-up, a wake-up signal, etc.) to identify the
         # real entry point.
-        cycles_info = [
-            {"members": sorted(c), "size": len(c)} for c in sccs
-        ]
         return {
             "ok": False,
             "reason": (
@@ -127,6 +131,62 @@ def _describe_events_for_step(
     return events
 
 
+def _violation(node: Any, reason: str, **extra: Any) -> dict:
+    return {"node": node, "reason": reason, "missing_prereqs": [], **extra}
+
+
+def _index_proposal(proposed: Any) -> tuple[dict[str, int], list[dict]]:
+    """``({node: step}, violations)`` of a proposed sequence (#276).
+
+    An entry that cannot be read (no integer ``step``, no list of names) is a
+    violation naming its index, never an exception, and places nothing. A node
+    listed more than once is a violation naming every step; its FIRST listing
+    is the one the order check uses, so a wrong early placement still shows.
+    """
+    if not isinstance(proposed, (list, tuple)):
+        return {}, [_violation(None, "malformed proposal: expected a list of "
+                                     '{"step": int, "nodes": [...]} entries, got '
+                                     f"{type(proposed).__name__}")]
+    listed: dict[str, list[int]] = {}
+    problems: list[dict] = []
+    for i, entry in enumerate(proposed):
+        if not isinstance(entry, dict):
+            problems.append(_violation(
+                None, f"malformed entry {i}: expected an object, got {type(entry).__name__}",
+                entry=i))
+            continue
+        step, nodes = entry.get("step"), entry.get("nodes")
+        why = []
+        if "step" not in entry:
+            why.append("no 'step' key")
+        elif isinstance(step, bool) or not isinstance(step, int):
+            why.append(f"'step' must be an integer, got {step!r}")
+        if not isinstance(nodes, (list, tuple)) or not all(isinstance(n, str) for n in nodes):
+            why.append("'nodes' must be a list of names")
+        if why:
+            problems.append(_violation(
+                None, f"malformed entry {i}: {'; '.join(why)} (its nodes were not placed)",
+                entry=i, step=step))
+            continue
+        for n in nodes:
+            listed.setdefault(n, []).append(step)
+    problems.extend(
+        _violation(n, f"listed {len(steps)} times (steps {steps}): a node comes up once",
+                   step=steps[0], steps=steps)
+        for n, steps in listed.items() if len(steps) > 1)
+    return {n: steps[0] for n, steps in listed.items()}, problems
+
+
+def _schematic_kind(graph: NetGraph, name: str) -> str | None:
+    """``"component"`` / ``"net"`` when the schematic has ``name``, else None.
+    A net also matches without its hierarchical sheet prefix."""
+    if name in graph.components:
+        return "component"
+    if name in graph.nets or any(net.rsplit("/", 1)[-1] == name for net in graph.nets):
+        return "net"
+    return None
+
+
 def verify_boot_sequence(
     graph: NetGraph,
     causality: CausalityGraph,
@@ -137,20 +197,30 @@ def verify_boot_sequence(
 
     Each item in ``proposed`` must be ``{"step": int, "nodes": [name, ...]}``.
     A node can come up in step N only if *every* upstream dependency (power,
-    derive, enable, external) is either in a step < N or external.
+    derive, enable, external) is either in a step < N or external. An entry
+    that does not have that shape, and a node listed twice, is a violation
+    (#276); nothing about the proposal's shape raises.
 
     The proposal must also COVER the DAG (#258): every non-pseudo causality
     node has to be placed, and every placed name has to be a causality node.
-    An omitted node is listed under ``coverage.missing`` and an unknown name
-    (typo, invented rail) under ``coverage.unknown``; either makes ``ok``
-    false, and so does an empty proposal.
+    An omitted node is listed under ``coverage.missing``. A placed name the
+    graph does not have is under ``coverage.unknown`` when the schematic does
+    not have it either (a typo, an invented rail), and under
+    ``coverage.unknown_to_graph`` when the schematic has a part or net of that
+    name (#276): then the gap is in the derived tree, or the part takes no
+    part in power-up. All of these make ``ok`` false, and so does an empty
+    proposal. Pseudo-nodes (``EXT_SOURCE`` …) are accepted, listed under
+    ``coverage.pseudo`` and not counted in ``placed``; their step is not
+    checked.
+
+    On a cyclic graph no order is valid: ``ok`` is false, ``cycles`` names the
+    members as ``derive_boot_sequence`` does, and each cycle is a violation.
 
     ``allow_partial=True`` is the explicit opt-in for checking only a prefix
     of the boot: omitted nodes no longer fail ``ok``, but the result says
     ``partial: true`` and ``complete: false`` and still lists every omitted
-    node. Unknown names, an empty proposal and out-of-order or absent
-    prerequisites of a placed node fail ``ok`` in both modes, so a partial
-    proposal must be closed upstream.
+    node. Everything else fails ``ok`` in both modes, so a partial proposal
+    must be closed upstream.
 
     Returns::
 
@@ -159,57 +229,65 @@ def verify_boot_sequence(
         "complete":   True if every required node is placed,
         "partial":    allow_partial,
         "coverage":   {"required", "placed", "missing": [...],
-                       "unknown": [...]},
+                       "unknown": [...], "unknown_to_graph": [...],
+                       "pseudo": [...]},
+        "cycles":     [{"members": [...], "size"}, ...],
         "violations": [{"step", "node", "reason", "missing_prereqs": [...]}, ...],
         "warnings":   [...],
       }
     """
     g = causality.graph
-    node_step: dict[str, int] = {}
-    violations: list[dict] = []
+    node_step, violations = _index_proposal(proposed)
     warnings: list[dict] = []
-
-    # Index the proposed sequence.
-    for entry in proposed:
-        step = entry["step"]
-        for n in entry.get("nodes", []):
-            if n in node_step:
-                warnings.append({
-                    "node": n,
-                    "reason": f"appears in multiple steps ({node_step[n]} and {step})",
-                })
-            node_step[n] = step
+    cycles = _graph_cycles(g)
+    violations.extend(
+        _violation(None, "the causality graph is cyclic, so no boot order satisfies it: "
+                   + ", ".join(c["members"])
+                   + " depend on each other (see check_power_cycles)", cycle=c["members"])
+        for c in cycles)
 
     unknown: list[dict] = []
+    unknown_to_graph: list[dict] = []
     # Check each proposed node against its graph prerequisites.
     for n, step in node_step.items():
-        if n not in g.nodes:
-            unknown.append({"step": step, "node": n})
-            violations.append({
-                "step": step, "node": n,
-                "reason": ("unknown node: not present in the causality graph "
-                           "(misspelled, or not a rail/part the tree derives)"),
-                "missing_prereqs": [],
-            })
+        if n in g.nodes:
+            missing_prereqs = _missing_prereqs(g, n, step, node_step)
+            if missing_prereqs:
+                violations.append({
+                    "step": step, "node": n,
+                    "reason": "prerequisites not satisfied",
+                    "missing_prereqs": missing_prereqs,
+                })
             continue
-        missing_prereqs = _missing_prereqs(g, n, step, node_step)
-        if missing_prereqs:
-            violations.append({
-                "step": step, "node": n,
-                "reason": "prerequisites not satisfied",
-                "missing_prereqs": missing_prereqs,
-            })
+        kind = _schematic_kind(graph, n)
+        if kind is None:
+            unknown.append({"step": step, "node": n})
+            reason = ("unknown node: not present in the causality graph, and the "
+                      "schematic has no part or net of that name (misspelled?)")
+        else:
+            hint = (f"the schematic has a {kind} {n!r}, but the derived power/enable tree "
+                    "has no node for it: either it takes no part in power-up (remove it), "
+                    "or the derivation missed it (analyze_power_tree shows what was "
+                    "recognised)")
+            unknown_to_graph.append({"step": step, "node": n, "kind": kind, "hint": hint})
+            reason = f"unknown to the causality graph: {hint}"
+        violations.append(_violation(n, reason, step=step))
 
     # Nodes required by the DAG that the proposed sequence omits entirely.
     required = {n for n in g.nodes if n not in _PSEUDO_NODES}
+    pseudo = sorted(n for n in node_step if n in _PSEUDO_NODES and n in g.nodes)
     missing_nodes = sorted(required - set(node_step))
     placed = len(required & set(node_step))
-    complete = not missing_nodes
+    if pseudo:
+        warnings.append({
+            "reason": (f"{', '.join(pseudo)}: external pseudo-node(s), not counted in "
+                       "coverage and their step was NOT checked"),
+            "pseudo": pseudo,
+        })
     if missing_nodes and not allow_partial:
         violations.extend(
-            {"node": n, "reason": ("omitted: present in the causality graph "
-                                   "but not in the proposed sequence"),
-             "missing_prereqs": []}
+            _violation(n, "omitted: present in the causality graph "
+                          "but not in the proposed sequence")
             for n in missing_nodes)
     elif missing_nodes:
         warnings.append({
@@ -219,21 +297,24 @@ def verify_boot_sequence(
             "missing": missing_nodes,
         })
     if not node_step:
-        violations.append({
-            "node": None, "reason": "empty proposed sequence: nothing was checked",
-            "missing_prereqs": [],
-        })
+        violations.append(_violation(None, "empty proposed sequence: nothing was checked"))
+    elif not placed and not (unknown or unknown_to_graph):
+        violations.append(_violation(
+            None, "only pseudo-nodes proposed: nothing was checked"))
 
     return {
         "ok": not violations,
-        "complete": complete,
+        "complete": not missing_nodes,
         "partial": bool(allow_partial),
         "coverage": {
             "required": len(required),
             "placed": placed,
             "missing": missing_nodes,
             "unknown": unknown,
+            "unknown_to_graph": unknown_to_graph,
+            "pseudo": pseudo,
         },
+        "cycles": cycles,
         "violations": violations,
         "warnings": warnings,
     }

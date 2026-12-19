@@ -114,6 +114,13 @@ def test_over_cap_tests_are_deselected_from_the_heavy_lanes(cs):
         assert set(cs.OVER_CAP) <= set(cs.LANES[name].deselect), name
 
 
+def test_the_lane_that_installs_krt_runs_the_krt_tests(cs):
+    """#356: the routing lane installed KRT and never collected the tests that
+    read the KRT ledger, because they carry neither of its two markers."""
+    ids = cs.collect(cs.LANES["routing"].markers, [str(ROOT / "kicad_mcp/tests/test_pcb_toys.py")])
+    assert any("test_krt_ledger_block_still_holds[" in i for i in ids), ids
+
+
 def test_the_default_lane_matrix_needs_no_collection(cs, monkeypatch):
     # ci.yml's plan job runs ``matrix default`` with no project install.
     monkeypatch.setattr(cs, "collect", lambda *a, **k: pytest.fail("collected"))

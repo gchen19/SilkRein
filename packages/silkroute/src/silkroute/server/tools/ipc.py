@@ -39,7 +39,8 @@ def ipc_move_footprint(
 
     When ``batched=True``, stages into the active ``ipc_begin_batch``
     transaction and skips DRC. Otherwise pushes its own commit and returns
-    a DRC delta showing added/removed violations.
+    a DRC delta, graded after a zone refill: ``added`` / ``removed`` violations,
+    and ``moved`` ones (same items, new position or measured value).
 
     ``constraints_path`` — optional ``.constraints.json`` sidecar. Refs
     listed in its ``fixed`` block refuse to move unless ``force=True``.
@@ -107,7 +108,8 @@ def ipc_add_track(
     """Add a chain of tracks connecting ``points_mm`` on ``net`` / ``layer``.
 
     Each consecutive pair becomes one straight segment. ``width_mm`` defaults
-    to the net's netclass width.
+    to the net's netclass width, else 0.2 mm with a warning: ``width_source`` says
+    which. ``width_nm`` is the width KiCad created.
     """
     return ipc.add_track(net, layer, points_mm, width_mm=width_mm,
                          run_drc=run_drc, batched=batched)
@@ -127,7 +129,8 @@ def ipc_reroute_net(net: str, strategy: str = "straight_line", run_drc: bool = T
 
     ``strategy="delete_only"`` removes all existing tracks. ``strategy="straight_line"``
     additionally chains pad centers with straight F.Cu segments — a dumb
-    placeholder to exercise DRC, not a real autorouter.
+    placeholder to exercise DRC, not a real autorouter. ``width_source`` says where
+    its track width came from.
     """
     return ipc.reroute_net(net, strategy=strategy, run_drc=run_drc, batched=batched)
 
@@ -143,6 +146,9 @@ def ipc_add_via(
     batched: bool = False,
     diameter_mm: float | None = None,
     drill_mm: float | None = None,
+    tented: bool | None = None,
+    filled: bool | None = None,
+    capped: bool | None = None,
 ) -> dict:
     """Create a via at (x_mm, y_mm) on ``net`` spanning ``layer_from`` → ``layer_to``.
 
@@ -150,10 +156,18 @@ def ipc_add_via(
     net's netclass via size, else 0.45/0.30 mm — ``size_source`` says which.
     The returned ``diameter_nm`` / ``drill_nm`` are read back from the created
     via; ``size_matches_request`` is false (with a warning) if KiCad changed them.
+    ``tented`` / ``filled`` / ``capped`` left unset follow the board setup; nothing
+    is copied from a via already on the board.
+
+    ``ok: False`` with ``error: "via_net_changed"``: the via is on the board, but
+    KiCad holds it on another net or it meets another net's copper. DRC does not
+    report that; delete the via or move it. ``via_net_check`` has the details (a
+    batched via is checked by ``ipc_end_batch``; ``run_drc=False`` skips it).
     """
     return ipc.add_via(net, layer_from, layer_to, x_mm, y_mm,
                        run_drc=run_drc, batched=batched,
-                       diameter_mm=diameter_mm, drill_mm=drill_mm)
+                       diameter_mm=diameter_mm, drill_mm=drill_mm,
+                       tented=tented, filled=filled, capped=capped)
 
 
 @mcp.tool()
@@ -179,7 +193,8 @@ def ipc_begin_batch(label: str = "batch", run_drc: bool = True) -> dict:
 
 @mcp.tool()
 def ipc_end_batch(run_drc: bool = True) -> dict:
-    """Push the active batch's commit and return per-op echoes + aggregate DRC delta."""
+    """Push the active batch's commit and return per-op echoes + aggregate DRC delta
+    (graded after a zone refill; ``moved`` = same violation, new position or value)."""
     return ipc.end_batch(run_drc=run_drc)
 
 

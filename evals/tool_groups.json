@@ -207,6 +207,7 @@
         "openems_status",
         "openems_synthesize_ifa",
         "openems_antenna_gate",
+        "openems_emit_chip_antenna_board",
         "openems_chip_antenna_check"
       ]
     },
@@ -253,6 +254,7 @@
       "tools": [
         "add_part",
         "check_placement",
+        "check_placement_plan",
         "connect_pins",
         "describe_placement_context",
         "describe_schematic",
@@ -264,6 +266,7 @@
         "mirror_symbol",
         "move_symbol",
         "place_by_rules",
+        "plan_placement",
         "place_to_match_datasheet",
         "refine_region",
         "remove_part",

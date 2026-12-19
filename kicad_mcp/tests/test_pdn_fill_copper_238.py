@@ -37,8 +37,13 @@ def _fractured(outer, hole):
             *outer[1:]]
 
 
-# The sink pad (175, 90) sits in a 2 × 2 mm thermal-relief hole of the fill.
+# The sink pad (175, 90) sits in a 2 × 2 mm thermal-relief hole of the fill,
+# with no spoke left in it, and with two 0.5 mm spokes as the filler draws them:
+# fingers of the pour reaching into the 0.9 × 1 mm pad.
 RELIEF_HOLE = [(174, 89), (174, 91), (176, 91), (176, 89)]
+SPOKED_HOLE = [(174, 89), (174, 89.75), (174.8, 89.75), (174.8, 90.25), (174, 90.25),
+               (174, 91), (176, 91), (176, 90.25), (175.2, 90.25), (175.2, 89.75),
+               (176, 89.75), (176, 89)]
 
 
 def _pts(poly) -> str:
@@ -156,19 +161,22 @@ def test_floating_island_is_dropped(tmp_path):
 
 
 def test_pad_in_thermal_relief_hole_still_connects(tmp_path):
-    """The sink pad sits in a hole of the fill (a thermal relief whose spokes
-    the grid cannot see); it must snap to the copper around the hole, and its
-    drop must be no lower than with the hole filled in."""
+    """The sink pad sits in a relief whose spokes the grid cannot see; it
+    connects through them, and its drop is higher than with the hole filled
+    in. With no spoke left there is no copper between the pad and the pour,
+    and it reads as the open it is (#271)."""
     solid = _run(tmp_path, "solid", [OUTLINE])
-    relief = _run(tmp_path, "relief", [_fractured(OUTLINE, RELIEF_HOLE)])
+    relief = _run(tmp_path, "relief", [_fractured(OUTLINE, SPOKED_HOLE)])
     assert relief["paths"][0]["reachable"], relief
-    assert relief["paths"][0]["resistance_mohm"] >= \
-        solid["paths"][0]["resistance_mohm"] * (1 - 1e-6)
+    assert relief["paths"][0]["thermal_relief"]["spokes"] == 2
+    assert relief["paths"][0]["resistance_mohm"] > solid["paths"][0]["resistance_mohm"]
+    starved = _run(tmp_path, "starved", [_fractured(OUTLINE, RELIEF_HOLE)])
+    assert not starved["paths"][0]["reachable"]
 
 
 def test_fractured_hole_reads_as_void():
     from silkroute.analysis.analysis.ac_pdn import _polygon_area_mm2
-    from silkroute.analysis.analysis.pdn_graph import _points_in_poly
+    from silkroute.analysis.analysis.pdn_mesh import _points_in_poly
 
     ring = _fractured(OUTLINE, RELIEF_HOLE)
     assert _polygon_area_mm2(ring) == pytest.approx(80 * 28 - 4)
@@ -180,15 +188,15 @@ def test_fractured_hole_reads_as_void():
 def test_grid_edge_does_not_bridge_a_narrow_slot():
     """Two grid nodes either side of a slot narrower than the step are both
     copper, but the edge between them is not."""
-    from silkroute.analysis.analysis.pdn_graph import _mesh_island
+    from silkroute.analysis.analysis.pdn_mesh import _mesh_island
 
     # 10 × 10 mm square with a 0.4 mm slot at x 4.8..5.2 from y=0 to y=10
     # except a 1 mm neck at the bottom.
     poly = np.array([(0, 0), (4.8, 0), (4.8, 9), (5.2, 9), (5.2, 0), (10, 0),
                      (10, 10), (0, 10)], float)
     g = nx.Graph()
-    nodes = _mesh_island(g, poly, "F.Cu", 1.0, 1.0)
-    assert nodes
+    mesh = _mesh_island(g, poly, "F.Cu", 1.0, 1.0)
+    assert mesh.keys
     # With a 1 mm grid the slot falls between columns x=4.5 and x=5.5 only if
     # the grid straddles it; either way no plane edge may cross x=5 above y=9.
     for u, v in g.edges:
@@ -231,6 +239,11 @@ def _write_ac_board(path: Path, fill: list | None) -> None:
         '\t\t(uuid "00000000-0000-0000-0000-0000000000a1")',
         '\t\t(polygon (pts (xy 10 10) (xy 50 10) (xy 50 40) (xy 10 40)))',
         fill_sx + "\t)",
+        # The return plane it faces: solid GND on F.Cu, always filled.
+        '\t(zone (net 2) (net_name "GND") (layer "F.Cu")',
+        '\t\t(uuid "00000000-0000-0000-0000-0000000000a2")',
+        f'\t\t(polygon (pts {_pts(AC_OUTLINE)}))',
+        f'\t\t(filled_polygon (layer "F.Cu") (pts {_pts(AC_OUTLINE)})))',
         ")",
     ]) + "\n"
     path.write_text(pcb)
@@ -250,7 +263,7 @@ def test_ac_plane_cap_shrinks_by_the_void_area(tmp_path):
     _write_ac_board(filled, _fractured(AC_OUTLINE, AC_VOID))
     r_out = analyze_ac_pdn(unfilled, "+3V3", v_ripple_v=0.05, i_transient_a=1.0)
     r_fill = analyze_ac_pdn(filled, "+3V3", v_ripple_v=0.05, i_transient_a=1.0)
-    assert r_out["plane_copper_basis"] == "outline"
+    assert r_out["plane_copper_basis"] == "mixed"     # only the GND pour is filled
     assert r_fill["plane_copper_basis"] == "filled"
     assert r_out["plane_area_mm2"] == pytest.approx(1200.0)
     assert r_fill["plane_area_mm2"] == pytest.approx(1100.0)

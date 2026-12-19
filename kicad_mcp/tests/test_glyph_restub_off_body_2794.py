@@ -95,12 +95,18 @@ def test_a_glyph_stays_put_when_every_clean_spot_is_on_a_body():
 
 
 def test_a_glyph_already_on_a_body_is_restubbed_as_before():
-    """No spot is off a body, the present one included: the old first pick."""
+    """No spot is off a body, the present one included: the old rule, first pick.
+
+    #320: the pick is the first spot whose STUB cuts no body. The old first pick,
+    ``(-2.54, 5.08)``, reaches its spot down through the ``below`` wall, and a stub
+    through a body is never taken, here or anywhere in the fan."""
     first = _legacy_pick()
     ps, nb = _dirty_pair()
     bodies = dict(_WALL, here=_glyph_box(ps))
+    assert pr._path_cuts_body([ps.at, (-2.54, 0.0), first], bodies)
     assert _restub(ps, nb, bodies=bodies)
-    assert ps.sym_at == first
+    assert ps.sym_at == (-7.62, 0.0)
+    assert not pr._path_cuts_body(ps.stub, bodies)
 
 
 def test_without_bodies_nothing_changes():

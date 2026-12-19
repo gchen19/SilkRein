@@ -940,18 +940,19 @@ class _GlyphPass:
             # SR-2015: a candidate that leaves the glyph on its pin tip, turned
             # back along the pin, goes LAST (stable — the order is otherwise
             # unchanged). ``own`` is exempt from the body test below and the
-            # score gate has no kind for a glyph on its own pin, so the first
-            # such candidate used to win over a clean one further down.
+            # score gate has no kind for a glyph on its own pin (reporter-only,
+            # SR-2059), so #319 also takes one only when it lowers the LETHAL count:
+            # last alone still traded one HARD for another when nothing else cleared.
             # SR-2820: then a stub whose first leg runs back up the pin (live pin pose).
             live_ow = _live_tip_outward(self.parts, self.catalog, own, self.pin_tips, ps.at)
-            cands.sort(key=lambda c: (faces_into_own_pin(ps, c[2], sym=c[0], path=c[1]),
-                                      _stub_retraces(c[1], live_ow)))
+            cands = [(*c, faces_into_own_pin(ps, c[2], sym=c[0], path=c[1])) for c in cands]
+            cands.sort(key=lambda c: (c[3], _stub_retraces(c[1], live_ow)))
             # SR-2815: a PWR_FLAG handed to THIS glyph's anchor (the reassignment above,
             # run for another symbol) has no wire of its own — it goes where this goes.
             riders = flag_riders(syms, ps)
             own_flag = ps.flag_at, list(ps.flag_stub)      # SR-3076: its own follows it too
             best = None
-            for sym, path, r in cands:
+            for sym, path, r, into_pin in cands:
                 if _scored >= _SCORE_CAP:
                     break
                 gb = power_symbol_bbox(ps.net, sym, rotation=r)
@@ -1009,7 +1010,8 @@ class _GlyphPass:
                 ps.flag_at, ps.flag_stub = own_flag[0], list(own_flag[1])
                 carry(riders, None)
                 _scored += 1
-                if pierce1 < cur_pierce and _safety_holds(lex1, cur_lex):
+                if (pierce1 < cur_pierce and _safety_holds(lex1, cur_lex)
+                        and (not into_pin or lex1[0] < cur_lex[0])):
                     best = (sym, list(path), float(r), lex1, pierce1)
                     break
             if best is not None:

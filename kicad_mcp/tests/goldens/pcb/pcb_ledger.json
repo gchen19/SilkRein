@@ -22,15 +22,18 @@
       },
       "isolates": "companions on adjacent fine-pitch pins must not stack",
       "krt": {
+        "already_connected": [
+          "GND"
+        ],
         "available": true,
         "failed": [],
         "placement_bound": [],
         "summary": {
           "congestion_nets": 0,
           "nets_failed": 0,
-          "nets_routed": 7,
-          "pads_connected": 24,
-          "pads_total": 24,
+          "nets_routed": 6,
+          "pads_connected": 15,
+          "pads_total": 15,
           "placement_bound_nets": 0
         }
       },
@@ -107,6 +110,7 @@
       },
       "isolates": "placement_bound vs congestion classification",
       "krt": {
+        "already_connected": [],
         "available": true,
         "failed": [
           "BOXED"
@@ -206,6 +210,7 @@
       },
       "isolates": "FB\u2194SW isolation AND FB routability",
       "krt": {
+        "already_connected": [],
         "available": true,
         "failed": [],
         "placement_bound": [],
@@ -320,15 +325,18 @@
       },
       "isolates": "loop_min mounting inductance vs analytic L_max",
       "krt": {
+        "already_connected": [
+          "PGND"
+        ],
         "available": true,
         "failed": [],
         "placement_bound": [],
         "summary": {
           "congestion_nets": 0,
           "nets_failed": 0,
-          "nets_routed": 5,
-          "pads_connected": 6,
-          "pads_total": 6,
+          "nets_routed": 4,
+          "pads_connected": 3,
+          "pads_total": 3,
           "placement_bound_nets": 0
         }
       },
@@ -429,6 +437,7 @@
       },
       "isolates": "packing order vs wirelength on a chain",
       "krt": {
+        "already_connected": [],
         "available": true,
         "failed": [],
         "placement_bound": [],
@@ -513,6 +522,7 @@
       },
       "isolates": "minimal via count on 2 unavoidable crossings",
       "krt": {
+        "already_connected": [],
         "available": true,
         "failed": [],
         "placement_bound": [],
@@ -608,15 +618,18 @@
       },
       "isolates": "decouple proximity vs budget; floor_limited",
       "krt": {
+        "already_connected": [
+          "GND"
+        ],
         "available": true,
         "failed": [],
         "placement_bound": [],
         "summary": {
           "congestion_nets": 0,
           "nets_failed": 0,
-          "nets_routed": 4,
-          "pads_connected": 5,
-          "pads_total": 5,
+          "nets_routed": 3,
+          "pads_connected": 0,
+          "pads_total": 0,
           "placement_bound_nets": 0
         }
       },
@@ -703,15 +716,18 @@
       },
       "isolates": "multi-rail residual x1",
       "krt": {
+        "already_connected": [
+          "PGND"
+        ],
         "available": true,
         "failed": [],
         "placement_bound": [],
         "summary": {
           "congestion_nets": 0,
           "nets_failed": 0,
-          "nets_routed": 5,
-          "pads_connected": 6,
-          "pads_total": 6,
+          "nets_routed": 4,
+          "pads_connected": 3,
+          "pads_total": 3,
           "placement_bound_nets": 0
         }
       },
@@ -800,15 +816,18 @@
       },
       "isolates": "multi-rail residual x2",
       "krt": {
+        "already_connected": [
+          "PGND"
+        ],
         "available": true,
         "failed": [],
         "placement_bound": [],
         "summary": {
           "congestion_nets": 0,
           "nets_failed": 0,
-          "nets_routed": 10,
-          "pads_connected": 12,
-          "pads_total": 12,
+          "nets_routed": 9,
+          "pads_connected": 9,
+          "pads_total": 9,
           "placement_bound_nets": 0
         }
       },
@@ -897,15 +916,18 @@
       },
       "isolates": "multi-rail residual x4",
       "krt": {
+        "already_connected": [
+          "PGND"
+        ],
         "available": true,
         "failed": [],
         "placement_bound": [],
         "summary": {
           "congestion_nets": 0,
           "nets_failed": 0,
-          "nets_routed": 20,
-          "pads_connected": 24,
-          "pads_total": 24,
+          "nets_routed": 19,
+          "pads_connected": 21,
+          "pads_total": 21,
           "placement_bound_nets": 0
         }
       },
@@ -1006,6 +1028,7 @@
       },
       "isolates": "IC edge assignment from circuit flow",
       "krt": {
+        "already_connected": [],
         "available": true,
         "failed": [],
         "placement_bound": [],
@@ -1041,5 +1064,6 @@
     }
   },
   "note": "Never-regress ledger for PCB placement/routing (#1045). One row per board x arm: route-free metrics (hard tiers, HPWL, datasheet-rule compliance, the toy's known answer) and, when measured, FR xN (floor = unconnected + DRC errors; the WORST sample is the floor) and the KRT placement_bound probe. Written only by scripts/pcb_bench.py --write; the commit carrying a changed row is the bless. tests/test_pcb_toys.py ratchets against it.",
+  "note_356": "2026-12-18 #356: six 'krt' blocks re-recorded (adjacent_pin_companions, buck_hot_loop, decap_ladder, rail_ladder_1, rail_ladder_2, rail_ladder_4), each one net and that net's pads fewer, no failures on either side. The net is the poured ground (GND on adjacent_pin_companions and decap_ladder, PGND on the rest): build_project now pours it on F.Cu as well as B.Cu, the pads' own layer, so KRT finds the net already connected and routes nothing for it. Measured: the same boards with their zones removed give back the old blocks exactly; removing only the stitching vias changes nothing. buck_fb_isolation and which_edge are poured on B.Cu only, so KRT still routes their ground and their rows did not move. Every block now names such nets in 'already_connected'.",
   "schema": 1
 }

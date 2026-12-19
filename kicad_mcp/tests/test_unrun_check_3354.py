@@ -143,7 +143,7 @@ def test_ipc_end_batch_site(monkeypatch, tmp_path):
                                                               "unconnected_items": []})
     res = ipc.end_batch()
     assert res["drc_delta"]["totals"] == {"before": 1, "after": 0, "added": 0,
-                                          "removed": 1, "net": -1}
+                                          "removed": 1, "moved": 0, "net": -1}
     assert "warnings" not in res
 
     # one that could not run: no report, and NOT "every violation removed"

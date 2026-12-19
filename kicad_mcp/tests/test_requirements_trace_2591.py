@@ -685,7 +685,7 @@ def test_mcp_seam_end_to_end(tmp_path):
     path = str(tmp_path / "seam.trace.json")
     out = _call("trace_requirements", {"trace_path": path, "requirements": REQS,
                                        "design_requirements": INTAKE, "id_prefix": "FLT"})
-    assert out["ok"] and out["created"] and out["schema_version"] == "1.1"
+    assert out["ok"] and out["created"] and out["schema_version"] == "1.2"
     assert Path(out["schema_path"]) == tr.SCHEMA_PATH
     assert out["delta"]["added"][:2] == ["FLT-FILTER-MASK", "FLT-GAIN"]
     assert out["skipped"][0]["key"] == "constraints.cost_sensitivity"
