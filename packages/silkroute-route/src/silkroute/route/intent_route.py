@@ -17,10 +17,12 @@ On top of ``autoroute``'s result:
 * ``intent_ignored`` — every field an arm of the engine could not express or
   does not read, ``{field, target, reason, arm}``. A field one target of an
   arm applies is not listed for that arm.
-* ``intent_compiled`` — the KRT soft-cost fields. **They are compiled but not
-  consumed yet**: the krt engine path has no seam to hand ``route.py``
-  external soft costs, a net order or a via cost, so each such field is listed
-  in ``intent_ignored`` with that reason.
+* ``intent_compiled`` — the KRT soft-cost fields. Every KRT ``route.py`` run
+  of a krt arm gets them (#220, :func:`.intent_krt.intent_krt_active`):
+  corridors and soft keep-outs as ``--soft-costs``, the net order as
+  ``--ordering original`` with the nets listed first, the objective as
+  ``--via-cost``. ``intent_applied["krt"]`` has one entry per run, with the
+  flags it was given.
 
 An invalid intent returns ``ok: false``, ``error: "invalid_intent"`` and the
 structured ``errors``; nothing is routed or written.
@@ -40,7 +42,7 @@ from .intent_dsn import dsn_ignored_static, intent_dsn_active
 from .intent_kicad_pro import TARGET as PRO_TARGET
 from .intent_kicad_pro import compile_intent_kicad_pro
 from .intent_krt import TARGET as KRT_TARGET
-from .intent_krt import compile_intent_krt
+from .intent_krt import compile_intent_krt, intent_krt_active
 
 #: Which compiled targets an engine arm reads.
 ARM_TARGETS: dict[str, tuple[str, ...]] = {
@@ -50,9 +52,6 @@ ARM_TARGETS: dict[str, tuple[str, ...]] = {
     "trouting": (PRO_TARGET,),
 }
 _FR_ALIASES = {"fr": "freerouting"}
-KRT_NO_SEAM = ("compiled (see intent_compiled.krt), but the krt engine path has no "
-               "seam to hand KRT's route.py external soft costs, a net order or a via "
-               "cost; needs a KRT flag (follow-up)")
 _SIDECARS = (".kicad_pro", ".kicad_dru", ".kicad_prl")
 
 
@@ -153,11 +152,12 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
         pro_ign = {arm: [ignored("*", PRO_TARGET, "no .kicad_pro beside the board to "
                                  "write net classes into")] for arm in arms}
     krt, krt_ign = compile_intent_krt(parsed, board_nets=names)
-    per_target[KRT_TARGET] = krt_ign + [ignored(f, KRT_TARGET, KRT_NO_SEAM)
-                                        for f in krt.applied]
+    per_target[KRT_TARGET] = krt_ign
     uses_dsn = any(DSN_TARGET in ARM_TARGETS.get(a, ()) for a in arms)
+    uses_krt = any(KRT_TARGET in ARM_TARGETS.get(a, ()) for a in arms)
     ctx = intent_dsn_active(parsed) if uses_dsn else contextlib.nullcontext([])
-    with ctx as dsn_log:
+    kctx = intent_krt_active(krt) if uses_krt else contextlib.nullcontext([])
+    with ctx as dsn_log, kctx as krt_log:
         result = route_fn(str(staged), out_pcb=str(target), engine=engine,
                           best_arms=best_arms, **route_kw)
     if not isinstance(result, dict):
@@ -169,6 +169,11 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
                                   if e not in per_target[DSN_TARGET]] + per_target[DSN_TARGET]
     elif uses_dsn:
         applied[DSN_TARGET] = []
+    if uses_krt:
+        applied[KRT_TARGET] = [{"flags": e["flags"], "nets": e["nets"], "env": e["env"],
+                                "applied": e["applied"]} for e in krt_log]
+        per_target[KRT_TARGET] = [e for log in krt_log for e in log["ignored"]
+                                  if e not in per_target[KRT_TARGET]] + per_target[KRT_TARGET]
     out_ign: list[dict] = []
     for arm in arms:
         for e in _arm_ignored(arm, {**per_target, PRO_TARGET: pro_ign.get(arm, [])}):

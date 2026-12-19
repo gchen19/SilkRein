@@ -12,6 +12,7 @@ from typing import Optional
 
 from silkroute.core import drc_canon_shim as _drc_canon_shim
 
+from .. import intent_krt as _intent_krt
 from . import krt_deps as _krt_deps
 from . import krt_pth_layers
 from . import krt_run as _krt_run
@@ -546,8 +547,12 @@ class KiCadRoutingToolsBackend:
             if guard["applied"]:
                 cmd += ["--net-clearances", guard["clearance_file"],
                         "--clearance", str(guard["needed"])]
-        if nets:
-            cmd += ["--nets", *nets]
+        # #220: a route_with_intent call's KRT fields (soft costs, order, via cost).
+        ik = _intent_krt.krt_route_args(pcb_out, nets, lambda f: self._script_speaks("route.py", f))
+        cmd += ik["flags"] if ik else []
+        run_nets = ik["nets"] if ik and ik["nets"] is not None else nets
+        if run_nets:
+            cmd += ["--nets", *run_nets]
 
         # SR-1108: the rules the caller wrote are the rules the result is
         # graded against. Snapshot before, restore after — unless the caller
@@ -557,7 +562,8 @@ class KiCadRoutingToolsBackend:
         pro_before = _snapshot_project_rules(pcb_out) if guard_rules else None
         # SR-2186: KRT's own env knobs for this run (``options["krt_env"]``) —
         # how ``engines.route_krt``'s timeout fallback turns the rescue off.
-        krt_env = {str(k): str(v) for k, v in (options.get("krt_env") or {}).items()}
+        krt_env = {**(ik["env"] if ik else {}),
+                   **{str(k): str(v) for k, v in (options.get("krt_env") or {}).items()}}
         # SR-2566: ``options["checkpoint_stop"]`` — touch KRT's stop file a grace
         # before the deadline, so a run past its main pass writes the board it
         # has instead of being killed with it in memory; ``"main_pass"`` also
