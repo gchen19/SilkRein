@@ -155,8 +155,12 @@ def _posed(keys: str) -> dict:
 def test_sch_keys_draw_the_sheet_the_legacy_keys_draw(tmp_path):
     _build(_posed("legacy"), tmp_path / "legacy")
     _build(_posed("sch"), tmp_path / "sch")
-    for suffix in (".kicad_sch", ".kicad_pcb"):
-        assert _bytes(tmp_path / "legacy", suffix) == _bytes(tmp_path / "sch", suffix), suffix
+    # #405: the sch_* keys are pins, so the sheets may differ (the legacy keys only
+    # seed); the board is the same, and the pinned sheet has every symbol on its pin.
+    assert _bytes(tmp_path / "legacy", ".kicad_pcb") == _bytes(tmp_path / "sch", ".kicad_pcb")
+    have = lockfile.extract_part_positions(tmp_path / "sch" / "t.kicad_sch")
+    for p, sch, rot in zip(_spec()["parts"], _SCH, _ROT, strict=True):
+        assert have[p["ref"]] == (tuple(sch), float(rot))
 
 
 @_KICAD
