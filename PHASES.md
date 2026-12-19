@@ -766,7 +766,7 @@ default suite (pinned fixtures + deselected markers, mirroring `freerouting` /
 - **Requirements traceability (SR-2591) · SHIPPED.** Decision recorded on the
   issue: ONE canonical JSON trace (requirement → check → evidence, stable ids)
   is the source of truth; everything else is an export. `kicad_mcp/traceability/`
-  holds the format (`schema/requirements_trace-1.1.schema.json`, validated on
+  holds the format (`schema/requirements_trace-1.2.schema.json`, validated on
   every read and write), three tools sit on it — `trace_requirements`,
   `record_trace_check`, `report_requirements_trace` — and CSV / self-contained
   HTML / ReqIF 1.2 are rendered from it. A verdict is the named field of the

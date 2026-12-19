@@ -2742,7 +2742,7 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - **Regulator identification is name-pattern based.** Missing an IC whose value doesn't match the regex (e.g. a regulator with an uncommon naming scheme) will leave it out of the tree. Workaround: add explicit annotation or extend `REGULATOR_VALUE_PATTERNS`.
 - **USB-C port controllers have bidirectional pins** tagged `pintype=power_in` even for pins that can act as outputs (DFP mode). Our regulator-output override catches TPS25810's case by name pattern, but this could mis-handle unusual roles.
 - **A rail whose loads are not `power_in` pins reads 0 consumers.** `+3V0_Display` on solar_charger shows `consumer_count: 0`. The cause is not name matching (as this entry used to say): all nine nodes on the rail are found. `build_power_tree` counts only pins whose function is `power_in` (`power_tree.py`), and that rail's loads are connector pins (J5, J6 — the display sits off-board) plus passives and a test point; the only IC on it is the source, U7 (pin 6 `power_out`). Cosmetic; doesn't affect causality.
-- **`verify_boot_sequence` checks coverage, not just order (#258).** A proposal must place every non-pseudo node of the causality graph and name nothing outside it: omitted nodes (`coverage.missing`), unknown names (`coverage.unknown`) and an empty proposal all make `ok` false. Before #258 omitted and unknown nodes were warnings, so `[]` or an all-typo proposal verified `ok: true`. `allow_partial=True` is the deliberate prefix check: omitted nodes stop failing `ok`, the result says `partial: true` / `complete: false` and still lists them, and a placed node's prerequisites must still be placed earlier. What it still does not judge: a node listed in two steps is a warning and its LAST step is the one checked; the "required" set is the causality graph as derived, so a rail or part the power/enable tree missed (see the regulator-pattern item above) is neither required nor accepted — naming it reads as `unknown`.
+- **`verify_boot_sequence` checks coverage, not just order (#258).** A proposal must place every non-pseudo node of the causality graph and name nothing outside it: omitted nodes (`coverage.missing`), unknown names (`coverage.unknown`) and an empty proposal all make `ok` false. Before #258 omitted and unknown nodes were warnings, so `[]` or an all-typo proposal verified `ok: true`. `allow_partial=True` is the deliberate prefix check: omitted nodes stop failing `ok`, the result says `partial: true` / `complete: false` and still lists them, and a placed node's prerequisites must still be placed earlier. Since #276 the input is judged too: a node listed twice, an entry with no integer `step` or no list of `nodes`, and a cyclic graph (`cycles` names the members, as `derive_boot_sequence` does) are violations, and nothing about the proposal's shape raises. What it still does not judge: the "required" set is the causality graph as derived, so a rail or part the power/enable tree missed (see the regulator-pattern item above) is not required, and naming it still fails — under `coverage.unknown_to_graph`, apart from a typo, but the check cannot tell a missed regulator from a passive that takes no part in power-up. Pseudo-nodes (`EXT_SOURCE`, `HW_PULL`, `RAIL`) are listed under `coverage.pseudo`; their step is not checked.
 
 ---
 
@@ -2761,8 +2761,20 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   generic diodes (`Device:D` to both rails) or a plain zener is not recognised;
   give the part `role: "protection"` in the spec, or waive the pin. An IC's
   internal ESD cells never count.
-- **No rating check.** A recognised clamp counts whatever its working voltage,
-  capacitance or IEC 61000-4-2 level — a 24 V TVS on a 3.3 V line passes.
+- **The rating check is working voltage only (#252).** Each credited clamp gets
+  `rating.verdict`: `below_line` (error), `far_above_line` (warning), `ok`, or
+  `unchecked` when either voltage is unknown — counted in `ratings_unchecked`,
+  never a pass. Capacitance and IEC 61000-4-2 level are still not read. The
+  clamp's voltage comes from `ratings.voltage_v`, a `VRWM` property, or part
+  numbers that state it: SMAJ / SMBJ / SMCJ / SMDJ / SMF, P4KE / P6KE / 1.5KE
+  (A grade; the name is the *breakdown* voltage, x 0.855), Nexperia
+  PESD`n`V / PTVS`n`V, onsemi ESD9B5.0-style. USBLC6, TPD4E05, PRTR5V0, SP05xx
+  and RClamp are `unchecked` until declared: their digits are not the working
+  voltage, or not reliably. The line voltage is nominal, from the net name
+  (`VBUS` reads 5 V, so a USB-PD port negotiating more must be judged by hand;
+  `VBAT` states none), a pull-up, or the one supply of the ICs directly on the
+  line. The last is the IC's bound, not a level: a 3.3 V clamp on USB data into
+  a 5 V MCU warns, and line transceivers (RS-232/485, CAN, LIN) are skipped.
 - **No placement check.** A clamp three series parts or 40 mm of trace away
   from the pin is worth less; the report gives `hops` and `via`, not distance.
   The walk crosses a resistor only when its value parses and is <= 1 kΩ.
@@ -2782,8 +2794,9 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 ## Requirements trace — what the JSON file does and does not prove (SR-2591)
 
 `trace_requirements` / `record_trace_check` / `report_requirements_trace` keep
-one JSON file (`kicad_mcp/traceability/schema/requirements_trace-1.1.schema.json`;
-1.1 adds `evidence.design_inputs`, and a 1.0 file is a valid 1.1 file)
+one JSON file (`kicad_mcp/traceability/schema/requirements_trace-1.2.schema.json`;
+1.1 added `evidence.design_inputs`, 1.2 its `covers`; a 1.0 or 1.1 file is a
+valid 1.2 file)
 linking requirement → check → evidence. What it cannot do:
 
 - **It does not run or re-run anything.** `record_trace_check` stores the field
@@ -2822,10 +2835,18 @@ linking requirement → check → evidence. What it cannot do:
   project-directory paths in the check's `parameters` (top level and one
   level in), else the trace's `project.path`. A project directory is every
   `.kicad_sch` and `.kicad_pcb` directly in it, re-listed by the report, so
-  an added sheet counts; a single named file is that file only (a DRC on the
-  `.kicad_pcb` is not staled by a schematic edit). Not hashed:
-  `.kicad_pro` / `.kicad_prl` (KiCad rewrites them on open), library
-  symbols and footprints, design files in sub-directories. A check whose
+  an added sheet counts; a single named file does not bring in the other kind
+  (a DRC on the `.kicad_pcb` is not staled by a schematic edit). Since #256
+  each file also brings what grades it: a schematic, every sheet it reaches
+  through `Sheetfile` in any directory; a board, its same-stem `.kicad_dru`;
+  both, the same-stem `.kicad_pro`'s grading settings (board rules, severities,
+  exclusions, net classes, ERC settings — hashed as canonical JSON, so view
+  state, colours and presets do not count). That extract is one hash: a net
+  class edit also stales an ERC recorded on the schematic, and a KiCad save
+  that writes out defaults the file did not hold is a change. A check recorded
+  before #256 is still compared on its own files only, so it does not go stale
+  by itself; the report names it in `design_rules_not_recorded` until it is
+  recorded again. Not hashed: `.kicad_prl`, library symbols and footprints. A check whose
   parameters name no design and whose trace has no project is listed under
   `design_not_recorded` and cannot go stale this way.
 - **Parent requirements roll up, nothing else is inferred.** A requirement
@@ -2968,17 +2989,19 @@ clauses shape the code:
     circuit spec. Treat `search_parts()` results as display-time; re-query live.
     (Guard reads `search_fn.__self__`; a `partial`/`lambda` wrapper would hide
     `display_only` and slip past — don't wrap the method.)
-- **§6 — call limits ("number of calls assigned to you").** `_RateLimiter`
-  enforces 30/min + 1000/day by default (constructor-overridable to the key's
-  actual quota): per-minute blocks until a slot frees, daily raises
-  `MouserRateLimitError`. A naive per-part BOM loop inside one backend will
-  hit these. **But the window is per `MouserBackend` instance, and every MCP
-  tool builds a fresh one per call** (`find_parts_mouser`,
-  `lookup_parts_mouser`, `price_bom_mouser`, `generate_part_from_mouser`, and
-  the registry / triage / sourcing paths), so across calls neither limit is
-  enforced: an agent calling `find_parts_mouser` 50 times in a minute is never
-  throttled, and the daily ceiling never trips. Watch the key's quota yourself
-  until #255 lands a per-key limiter.
+- **§6 — call limits ("number of calls assigned to you").** Enforced per API
+  key (`footprints/mouser_rate.py`, #255): 30/min + 1000/day by default
+  (constructor-overridable to the key's actual quota), counted over every
+  `MouserBackend`, thread and MCP call. The per-minute ceiling blocks until a
+  slot frees (the tools report `rate_limit_waited_s`); the daily one fails with
+  `rate_limited: true`. Call times (nothing else; the key only as a SHA-256)
+  persist in `~/.cache/kicad_mcp/mouser_rate/`, so a server restart or a
+  second server on this machine does not reset the count;
+  `SILKROUTE_MOUSER_RATE_STATE` moves the directory or turns the file `off`.
+  **Not covered:** the same key used on another machine or by another program;
+  an unwritable cache directory (the count is then per process); Windows has no
+  lock on the file, so two servers racing can under-count. The day is a rolling
+  24 h, which may not be how Mouser resets it.
 - **§1 / §5 — attribution + keep sources distinct.** Every listing's `to_dict`
   carries `source="mouser"` + an explicit `ATTRIBUTION` string and passes the
   product/datasheet links through untouched (§5 forbids obscuring them);

@@ -894,7 +894,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
 
 **g. Traceability** (`traceability/`, 12 modules)
-- One JSON trace file (schema `requirements_trace-1.1`) links requirement → check (tool + params) → evidence (verdict read from a named field, plus file SHA-256s).
+- One JSON trace file (schema `requirements_trace-1.2`) links requirement → check (tool + params) → evidence (verdict read from a named field, plus file SHA-256s).
 - It imports from ReqIF and Doorstop and exports CSV, HTML, JUnit, ReqIF and XLSX.
 - `synthesis_trace.record_synthesis` is called from `tools/synthesis.py:250`.
 
