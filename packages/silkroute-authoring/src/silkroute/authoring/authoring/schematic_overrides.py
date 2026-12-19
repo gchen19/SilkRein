@@ -25,6 +25,7 @@ import json
 import math
 from pathlib import Path
 
+from silkroute.core.authoring.sch.pose import schematic_view
 from silkroute.core.sch_build_error import override_row
 
 __all__ = ["KEEP_MM", "schematic_overrides", "with_schematic_overrides"]
@@ -35,7 +36,10 @@ KEEP_MM = 1.27
 
 
 def _authored(spec) -> dict[str, dict]:
-    """``{ref: {"at_mm": (x, y)?, "rotation_deg": r?}}`` for keys the author wrote."""
+    """``{ref: {"at_mm": (x, y)?, "rotation_deg": r?}}`` for keys the author wrote,
+    read through the schematic view (#404): a ``sch_*`` key stands in for the legacy
+    one, and ``key_at`` / ``key_rot`` name the key the author wrote."""
+    spec = schematic_view(spec)
     parts = (spec.get("parts") or []) if isinstance(spec, dict) else []
     seen: dict[str, int] = {}
     for p in parts:
@@ -49,8 +53,11 @@ def _authored(spec) -> dict[str, dict]:
         at = p.get("at_mm")
         if isinstance(at, (list, tuple)) and len(at) == 2:
             keys["at_mm"] = (float(at[0]), float(at[1]))
+            keys["key_at"] = "sch_at_mm" if p.get("sch_at_mm") is not None else "at_mm"
         if p.get("rotation_deg") is not None:
             keys["rotation_deg"] = float(p["rotation_deg"])
+            keys["key_rot"] = ("sch_rotation_deg" if p.get("sch_rotation_deg") is not None
+                               else "rotation_deg")
         if keys:
             out[ref] = keys
     return out
@@ -101,7 +108,7 @@ def _sheet_rows(authored: dict, shipped: dict, sheet: str | None) -> list[dict]:
             why = (f"{off:.2f} mm from the authored position after the sheet's shift "
                    f"({shift[0]:+.2f}, {shift[1]:+.2f}) mm")
         rows.append(override_row(
-            ref, "at_mm", list(asked), [round(got[0], 4), round(got[1], 4)],
+            ref, authored[ref]["key_at"], list(asked), [round(got[0], 4), round(got[1], 4)],
             f"not kept: {why}. sch_gd seeds from at_mm only on a one-block sheet, and "
             "the solve may move a seed", sheet=sheet))
     for ref in sorted(authored):
@@ -110,7 +117,7 @@ def _sheet_rows(authored: dict, shipped: dict, sheet: str | None) -> list[dict]:
         asked, got = authored[ref]["rotation_deg"], shipped[ref][1]
         if round((got - asked) % 360.0, 6) not in (0.0, 360.0):
             rows.append(override_row(
-                ref, "rotation_deg", asked, got,
+                ref, authored[ref]["key_rot"], asked, got,
                 "the shipped symbol is turned: a motif or the orient lever rotated it",
                 sheet=sheet))
     return rows
