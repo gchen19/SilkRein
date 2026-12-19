@@ -75,6 +75,7 @@ from __future__ import annotations
 from typing import Optional
 
 from .backend import OpenEMSBackend
+from .chip_board_tool import openems_emit_chip_antenna_board
 from .solve_lock import one_solve_at_a_time
 from .solve_lock import snapshot as _solve_snapshot
 
@@ -1571,6 +1572,7 @@ _TOOLS = (
     openems_antenna_setup_check, openems_antenna_selftest,
     openems_synthesize_ifa,
     openems_antenna_gate,
+    openems_emit_chip_antenna_board,
     openems_chip_antenna_check,
 )
 
