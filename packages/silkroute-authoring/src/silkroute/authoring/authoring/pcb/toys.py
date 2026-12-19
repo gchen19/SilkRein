@@ -536,7 +536,7 @@ def build_toy(name: str, out_dir: Path, *, arm: str | None = None,
     # SR-1728: the toy is a BOARD; build only that (this used to pin
     # engine="legacy" as the fastest way to a board on the spec's rules).
     if t.placed:
-        kw = {"place_board": True, "schematic": False}
+        kw = {"place_board": True, "schematic": False, "generate_pours": False}  # PROBE
         if t.recipe is not None:
             kw["layout_recipes"] = [dict(t.recipe)]
         kw.update(build_kw or {})
@@ -547,7 +547,7 @@ def build_toy(name: str, out_dir: Path, *, arm: str | None = None,
         # fixed toys still go through build_project so the spec's design
         # rules land in the .kicad_pro/.kicad_dru (build_pcb alone emits a
         # board on KiCad defaults — 0.2 mm clearance — not the toy's rules)
-        kw = {"place_board": False, "schematic": False}
+        kw = {"place_board": False, "schematic": False, "generate_pours": False}  # PROBE
         kw.update(build_kw or {})
         res = build_project(spec, out_dir / name, project_name=name, **kw)
         base_pcb = Path(res["files"]["pcb"])
