@@ -49,7 +49,7 @@ WARNING = "⚠"
 # reason in the PR.
 OVER_BUDGET: dict[str, int] = {
     "build_project": 27388,   # #132: +108 = its 54 refs rewritten #N -> SR-N (2 chars each) by the public export; #370: +74, placement_plan
-    "autoroute": 15466,   # #370: +165, placement_preflight
+    "autoroute": 15558,   # #370: +165, placement_preflight; #380: +92, its "auto" mode
     "openems_synthesize_ifa": 6619,   # SR-2626: +1 line, antenna_depth_max_mm; #82: +217, parts_model
     "place_board": 5613,
     "openems_simulate": 4833,

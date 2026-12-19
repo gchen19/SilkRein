@@ -630,7 +630,7 @@ def _rule_reasons(rules: dict) -> list[str]:
     out = []
     for name, r in (rules.get("rules") or {}).items():
         if r.get("status") == "fail":
-            out.append(f"static rule {name} FAILED — {r.get('cite', name)}")
+            out.append(f"static rule {name} FAILED — {r.get('note') or r.get('cite', name)}")
     return out
 
 

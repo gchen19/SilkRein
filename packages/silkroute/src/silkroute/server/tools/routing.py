@@ -794,7 +794,8 @@ def autoroute(
     **``placement_preflight``** (#370): ``"warn"`` (default) checks the placement
     first (~0.2 s) and reports overlaps / shorts / parts off the board in
     ``result["placement_preflight"]``; ``"refuse"`` does not route such a
-    board (``error: "illegal_placement"``); ``"off"`` skips it.
+    board (``error: "illegal_placement"``), ``"auto"`` (#380) refuses only a
+    short / clearance / hole-in-courtyard / pad off the board; ``"off"`` skips it.
 
     **``max_rows``** (#165, default 0 = complete): ``> 0`` cuts ``drc_before`` /
     ``drc_after`` to ``counts`` + that many rows and writes the complete result
