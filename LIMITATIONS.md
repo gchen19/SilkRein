@@ -2946,17 +2946,19 @@ clauses shape the code:
     circuit spec. Treat `search_parts()` results as display-time; re-query live.
     (Guard reads `search_fn.__self__`; a `partial`/`lambda` wrapper would hide
     `display_only` and slip past — don't wrap the method.)
-- **§6 — call limits ("number of calls assigned to you").** `_RateLimiter`
-  enforces 30/min + 1000/day by default (constructor-overridable to the key's
-  actual quota): per-minute blocks until a slot frees, daily raises
-  `MouserRateLimitError`. A naive per-part BOM loop inside one backend will
-  hit these. **But the window is per `MouserBackend` instance, and every MCP
-  tool builds a fresh one per call** (`find_parts_mouser`,
-  `lookup_parts_mouser`, `price_bom_mouser`, `generate_part_from_mouser`, and
-  the registry / triage / sourcing paths), so across calls neither limit is
-  enforced: an agent calling `find_parts_mouser` 50 times in a minute is never
-  throttled, and the daily ceiling never trips. Watch the key's quota yourself
-  until #255 lands a per-key limiter.
+- **§6 — call limits ("number of calls assigned to you").** Enforced per API
+  key (`footprints/mouser_rate.py`, #255): 30/min + 1000/day by default
+  (constructor-overridable to the key's actual quota), counted over every
+  `MouserBackend`, thread and MCP call. The per-minute ceiling blocks until a
+  slot frees (the tools report `rate_limit_waited_s`); the daily one fails with
+  `rate_limited: true`. Call times (nothing else; the key only as a SHA-256)
+  persist in `~/.cache/kicad_mcp/mouser_rate/`, so a server restart or a
+  second server on this machine does not reset the count;
+  `SILKROUTE_MOUSER_RATE_STATE` moves the directory or turns the file `off`.
+  **Not covered:** the same key used on another machine or by another program;
+  an unwritable cache directory (the count is then per process); Windows has no
+  lock on the file, so two servers racing can under-count. The day is a rolling
+  24 h, which may not be how Mouser resets it.
 - **§1 / §5 — attribution + keep sources distinct.** Every listing's `to_dict`
   carries `source="mouser"` + an explicit `ATTRIBUTION` string and passes the
   product/datasheet links through untouched (§5 forbids obscuring them);
