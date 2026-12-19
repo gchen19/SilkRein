@@ -174,6 +174,9 @@ def test_an_open_on_a_pinned_build_is_pose_unroutable():
     structured = SchematicBuildError("net_split", "split", nets=["OUT"])
     got = pins_refusal(structured, _circuit(_pinned_spec()))
     assert (got.code, got.nets, got.parts) == ("pose_unroutable", ("OUT",), ("C1", "J2", "R1"))
+    # a broken net no pinned part sits on keeps its own code
+    unrelated = SchematicBuildError("net_split", "split", nets=["NOPE"])
+    assert pins_refusal(unrelated, _circuit(_pinned_spec())) is unrelated
     # no pin, or another refusal: unchanged
     assert pins_refusal(plain, _circuit(_spec())) is plain
     other = ValueError("something else")

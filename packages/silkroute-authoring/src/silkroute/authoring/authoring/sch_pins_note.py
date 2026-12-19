@@ -4,8 +4,11 @@
   hierarchy: every sheet's block merged, each row naming its sheet. (A single
   sheet's block is copied as the bridge wrote it.)
 * :func:`pins_refusal` — a build with pins whose emitted netlist splits or
-  merges a spec net is ``pose_unroutable``: the pinned layout left a net that
-  could not be wired or labelled without an open or a short. The original
+  merges a spec net that a pinned part sits on is ``pose_unroutable``: the
+  pinned layout left a net that could not be wired or labelled without an open
+  or a short. A broken net with no pinned part on it keeps its own code
+  (``net_split`` / ``net_merged``): measured on afe4ch, pinning U2/U3/J1/J2 left
+  #397's ``AIN2_F`` open, which no pin touches. The original
   refusal is the ``__cause__`` and its text is kept, so a caller matching on
   it still matches.
 """
@@ -52,6 +55,8 @@ def pins_refusal(exc: Exception, circuit) -> Exception:
     on_nets = {str(r) for n in getattr(circuit, "nets", ()) if n.name in nets
                for r, _p in n.nodes}
     parts = sorted(pinned & on_nets) if nets else sorted(pinned)
+    if nets and not parts:
+        return exc            # no pinned part on the broken nets: the engine's own open
     err = SchematicBuildError(
         "pose_unroutable",
         f"{exc} — the spec pins {len(pinned)} part(s) with sch_at_mm / sch_rotation_deg",

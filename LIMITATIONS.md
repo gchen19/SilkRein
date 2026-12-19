@@ -2082,6 +2082,12 @@ We adopted the direct-emit path. Much cleaner surface.
   production lex (0, 0, 18, 7) as written, (0, 2, 17, 8) fully pinned).
 - **Lever selection scores candidates before the re-pose.** A candidate is chosen on
   the sheet the pipeline drew; parts it moved off a pin are put back afterwards.
+- **#397's open is not fixed, only reported honestly.** Pinning afe4ch's U2, U3, J1 and J2
+  at their own as-written poses perturbs the layout enough to reopen `AIN2_F`
+  (`[C3.1, R5.2, U1.5 | D3.3]`, the #397 shape) on a net no pin touches; the build
+  refuses with `net_split`, not `pose_unroutable`. The same 23 rotations as #397,
+  written as `sch_rotation_deg`, build with the net intact (the motifs that would turn
+  a pinned passive are withdrawn).
 - **A multi-unit part cannot be pinned yet.** `sch_*` on a part whose units are drawn as
   separate symbols is `pose_invalid`: one copied position stacked every gate of afe4ch's
   MCP6004 on one point and shorted four nets.
