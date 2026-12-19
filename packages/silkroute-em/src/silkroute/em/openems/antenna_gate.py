@@ -50,15 +50,22 @@ import numpy as np
 from silkroute.analysis.analysis.antenna_rules import antenna_keepout_report
 from silkroute.core.authoring.mask_default import board_bare_warnings
 
-from .farfield import _im_z_crossings, _resonance_candidates
+from .farfield import (
+    REAL_DIP_DB,
+    _im_z_crossings,
+    _resonance_candidates,
+)
 from .ifa_coverage import band_coverage
 from .ifa_real_part import check_parts_model
 
 #: The usual pass bar for a small PCB antenna: |S11| ≤ −6 dB (VSWR 3:1, 75 %
 #: of power accepted) across the band. A spec may ask for −10 dB.
 DEFAULT_S11_MAX_DB = -6.0
-#: How far the nearest resonance feature may sit from f0.
+#: How far the resonance feature nearest f0 (of any kind) may sit from f0.
 DEFAULT_RESONANCE_TOL_PCT = 5.0
+#: A dip is reported as THE resonance only when the reflected power at least
+#: doubles (3 dB) on both sides of it inside the sweep (#359).
+DIP_PROMINENCE_DB = 3.0
 VERDICT_SUFFIX = ".antenna_verdict.json"
 VERDICT_SCHEMA = 1
 #: SR-2951: the driven port's Z(f) the verdict was graded on, kept beside the
@@ -322,6 +329,44 @@ def default_band_hz(f0_hz: float, *, half_width_pct: float = 2.0) -> list:
             f0_hz * (1.0 + half_width_pct / 100.0)]
 
 
+def _feature_text(c: dict) -> str:
+    return (f"({c['kind']}, R = {c.get('r_ohm', float('nan')):.1f} Ω) sits at "
+            f"{c['f_hz']/1e9:.4f} GHz — {c['detuning_pct']:+.1f} %")
+
+
+def _pick_resonance(candidates: list, f0_hz: float) -> tuple:
+    """``(resonance, nearest_feature)`` of a cold sweep (#359).
+
+    ``nearest_feature`` is the candidate of any kind closest to f0: what the
+    tolerance grades. ``resonance`` is where the antenna radiates, by the
+    tuner's cold rule (:func:`~.farfield._port_resonance`): a genuine |S11|
+    dip (``REAL_DIP_DB`` or deeper) outranks any Im(Z) crossing, however close
+    to f0 the crossing is. MEASURED: a 12.5 Ω crossing at −4.6 % was reported
+    over the sweep's only dip at +12.6 %, the wrong sign for a retune.
+
+    Two refinements on that rule, for a sweep read without the tuner's
+    tracking. The dip must stand ``DIP_PROMINENCE_DB`` clear on both sides
+    inside the sweep: on the LoRa fixtures |S11| slides to −14 dB at +37 %
+    against the end of the window, while the mode the tuner followed over five
+    arms is the 3 Ω crossing at −6.5 %. And of several genuine dips the one
+    nearest f0 is taken: the deepest can be the counterpoise's. With no
+    genuine dip the nearest feature stands, as the gate is not told the
+    feed's mode.
+    """
+    if not candidates:
+        return None, None
+    rows = [{**c, "detuning_pct": round(100.0 * (c["f_hz"] - f0_hz) / f0_hz, 2)}
+            for c in candidates]
+    dips = [c for c in rows if c["kind"] == "s11_minimum"
+            and c["s11_db"] <= REAL_DIP_DB
+            and c["prominence_db"] >= DIP_PROMINENCE_DB]
+
+    def off(c: dict) -> float:
+        return abs(c["f_hz"] - f0_hz)
+
+    return min(dips or rows, key=off), min(rows, key=off)
+
+
 def antenna_verdict(
     freq_hz, re_z_ohm, im_z_ohm, *,
     f0_hz: float,
@@ -332,9 +377,13 @@ def antenna_verdict(
 ) -> dict:
     """Grade a one-port sweep — pure arithmetic, no solver.
 
-    Returns ``{passed, reasons, s11, coverage, resonance, candidates, band_hz,
-    f0_hz, thresholds}``. ``reasons`` is empty exactly when it passed;
-    ``coverage`` (SR-2192) is the band's covered / uncovered spans at the bar.
+    Returns ``{passed, reasons, s11, coverage, resonance, nearest_feature,
+    candidates, band_hz, f0_hz, thresholds}``. ``reasons`` is empty exactly
+    when it passed; ``coverage`` (SR-2192) is the band's covered / uncovered
+    spans at the bar. ``resonance`` is the |S11| dip when there is a genuine
+    one, and its ``detuning_pct`` is what a retune corrects; the tolerance
+    grades ``nearest_feature``, the feature of any kind closest to f0 (#359),
+    so a wide match whose dip is further off than the tolerance still passes.
     """
     f = np.asarray(freq_hz, dtype=float)
     z = np.asarray(re_z_ohm, dtype=float) + 1j * np.asarray(im_z_ohm,
@@ -385,17 +434,14 @@ def antenna_verdict(
     candidates += [{**c, "kind": "im_z_anti_crossing"}
                    for c in crossings if c["kind"] == "anti"]
     candidates.sort(key=lambda c: c["f_hz"])
-    resonance = None
-    if candidates:
-        pick = min(candidates, key=lambda c: abs(c["f_hz"] - f0_hz))
-        det = 100.0 * (pick["f_hz"] - f0_hz) / f0_hz
-        resonance = {**pick, "detuning_pct": round(det, 2)}
-        if abs(det) > resonance_tol_pct:
+    resonance, nearest = _pick_resonance(candidates, f0_hz)
+    if nearest:
+        if 100.0 * abs(nearest["f_hz"] - f0_hz) / f0_hz > resonance_tol_pct:
+            other = ("" if nearest["f_hz"] == resonance["f_hz"] else
+                     f"; the nearest feature of any kind {_feature_text(nearest)}")
             reasons.append(
-                f"nearest resonance feature ({pick['kind']}, "
-                f"R = {pick.get('r_ohm', float('nan')):.1f} Ω) sits at "
-                f"{pick['f_hz']/1e9:.4f} GHz — {det:+.1f} % from "
-                f"{f0_hz/1e9:.4f} GHz, outside ±{resonance_tol_pct:g} %")
+                f"resonance {_feature_text(resonance)} from "
+                f"{f0_hz/1e9:.4f} GHz{other}, outside ±{resonance_tol_pct:g} %")
     else:
         reasons.append(
             f"no resonance feature anywhere in {f[0]/1e9:.4g}-"
@@ -405,7 +451,8 @@ def antenna_verdict(
     # SR-2192: the band graded as a brief reads it — covered / uncovered spans
     # at the bar with interpolated edges — shared with the IFA tuner.
     # `bandwidth_at_bar_hz` is the contiguous span around the in-band
-    # minimum, as before, now with its edges beside it.
+    # minimum with its edges beside it, over the whole sweep: the margin past
+    # the band is in it (#287).
     coverage = band_coverage(f, s11_db, bar_db=s11_max_db, band_hz=[lo, hi])
     bw_hz = coverage["bandwidth_at_bar_hz"]
 
@@ -424,6 +471,7 @@ def antenna_verdict(
             "min_db": round(float(np.min(s11_db)), 2),
             "f_min_hz": float(f[int(np.argmin(s11_db))]),
             "bandwidth_at_bar_hz": bw_hz,
+            "bandwidth_clipped_by_sweep": coverage["bandwidth_clipped_by_sweep"],
             "passive_ok": passive_ok,
             "max_db": round(s11_max_all, 3),
             # WHERE the sweep peaks: a passive-check excursion at a window
@@ -433,6 +481,7 @@ def antenna_verdict(
         },
         "coverage": coverage,
         "resonance": resonance,
+        "nearest_feature": nearest,
         "candidates": candidates,
     }
 
@@ -826,6 +875,7 @@ def antenna_gate(
         "s11": verdict["s11"],
         "coverage": verdict["coverage"],
         "resonance": verdict["resonance"],
+        "nearest_feature": verdict["nearest_feature"],
         "candidates": verdict["candidates"],
         # SR-2415: which figure this verdict IS. `bare` is the raw port's
         # grade on a matched board, so a reader can tell the two apart.

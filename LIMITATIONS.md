@@ -768,8 +768,12 @@ is brittle, and what to revisit.
   feature the fundamental shows as depends on the feed tap (SR-1056 measured a
   dip with no crossing from one tap and a crossing with no dip from another),
   and in a lossless model Prad = Pacc so radiated power cannot pick a mode.
-  The resonance reported is the nearest candidate of ANY kind — that is the
-  diagnostic a retune needs, not the bar. ⚠ An unhealthy engine verdict or a
+  The tolerance grades the nearest candidate of ANY kind (`nearest_feature`);
+  the `resonance` reported beside it is the sweep's genuine |S11| dip (−6 dB
+  or deeper, 3 dB clear on both sides, #359) when there is one, so a wide
+  match can pass with `resonance.detuning_pct` past the tolerance. With no
+  genuine dip the two are the same feature, and it may be an anti-crossing;
+  a dip cut off by the end of the sweep is not called genuine. ⚠ An unhealthy engine verdict or a
   rig failure (|S11| > 0 dB) is a refusal, never a pass. ⚠ Efficiency is not
   gated. **The recipe now takes tan δ from the board's own stackup (SR-1182)** —
   `parse_stackup` used to read `epsilon_r` and silently drop the
@@ -3289,7 +3293,10 @@ held at the same arm floor (`height_steps[i].arm_floor_clamped`).
 `tune_ifa` / `openems_synthesize_ifa` and the gate now report `coverage` —
 covered / uncovered spans of a declared `band_hz` at `s11_max_db`, edges
 interpolated between sweep points — and with a band declared `best` ranks on
-coverage ahead of resonance-at-f0. Two limits stay:
+coverage ahead of resonance-at-f0. `edges_at_bar_hz` / `bandwidth_at_bar_hz`
+run past the band to the antenna's own edges (#287; verdicts recorded earlier
+hold the width clipped to the band); `bandwidth_clipped_by_sweep` marks a
+width that reaches the end of the sweep, a lower bound. Two limits stay:
 
 - **The tuner's coverage is read on the tuner's rig.** The sweep grid is
   `resolution.sweep_grid_pct` of f0 (0.4 % at the defaults, raised for a finer
