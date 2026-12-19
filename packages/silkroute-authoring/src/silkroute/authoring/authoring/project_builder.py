@@ -30,6 +30,7 @@ from silkroute.authoring.authoring.project_builder_options import (
     _sheet_only_warnings_of,
 )
 from silkroute.authoring.authoring.project_builder_recipes import _compile_layout_recipes
+from silkroute.authoring.authoring.sch_pins_note import pins_refusal
 from silkroute.authoring.authoring.project_builder_stages import (
     _board_only_result,
     _board_only_sheet_uuid,
@@ -236,7 +237,7 @@ def build_project(
                 net_names=board.net_names)
         except ValueError as exc:               # SR-2570: name what the build left
             raise refusal_with_context(
-                exc, sheets_work_bound(multi_result),
+                pins_refusal(exc, circuit), sheets_work_bound(multi_result),
                 _files_left(board, sch=multi_result["root_path"], sub_sheets=[
                     s["path"] for s in multi_result["sub_sheets"]])) from exc.__cause__
         antenna = _grade_antennas(spec, board.pcb_result["path"])
@@ -264,7 +265,7 @@ def build_project(
             schematic_reused=reused, net_names=board.net_names)
     except ValueError as exc:                   # SR-2570: name what the build left
         raise refusal_with_context(
-            exc, sch_result.get("work_bound"),
+            pins_refusal(exc, circuit), sch_result.get("work_bound"),
             _files_left(board, sch=sch_result["path"],
                         lock=sch_result["lock_path"])) from exc.__cause__
     antenna = _grade_antennas(spec, board.pcb_result["path"])   # SR-1715: on both paths now

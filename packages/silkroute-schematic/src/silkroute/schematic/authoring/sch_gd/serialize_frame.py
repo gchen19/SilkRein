@@ -178,6 +178,28 @@ def _center_translation(geometry, parts, catalog, paper, driven_power_nets):
     return dx, dy
 
 
+class PinnedFrame(tuple):
+    """#405: a ``(dx, dy)`` the sheet MUST be emitted in — the frame authored
+    ``sch_at_mm`` pins fix. Unlike a lock's held frame it is never given up for a
+    re-centre: a pin off the A4 page escalates the paper instead."""
+
+    def __new__(cls, dx: float, dy: float):
+        return super().__new__(cls, (float(dx), float(dy)))
+
+
+def _paper_for_pinned(bb, frame) -> str:
+    """Smallest ladder page whose usable area reaches the content's far corner
+    once ``frame`` is applied (the near corner is wherever the pins put it)."""
+    if bb is None:
+        return _AUTO_PAPER_LADDER[0]
+    x1, y1 = bb[2] + frame[0], bb[3] + frame[1]
+    for name in _AUTO_PAPER_LADDER:
+        pw, ph = _PAGE_DIMS[name]
+        if x1 <= pw - _PAGE_MARGIN_MM and y1 <= ph - _PAGE_MARGIN_MM:
+            return name
+    return _AUTO_PAPER_LADDER[-1]
+
+
 def _page_translation(geometry, parts, catalog, paper, driven_power_nets, center_on_page):
     """The emit translation for ``center_on_page``: ``True`` centres the content
     (:func:`_center_translation`); a ``(dx, dy)`` tuple HOLDS that frame.
@@ -192,6 +214,8 @@ def _page_translation(geometry, parts, catalog, paper, driven_power_nets, center
     if center_on_page is True or not isinstance(center_on_page, tuple):
         return _center_translation(geometry, parts, catalog, paper, driven_power_nets)
     dx, dy = (float(v) for v in center_on_page)
+    if isinstance(center_on_page, PinnedFrame):
+        return dx, dy                         # #405: the pins fix the frame
     bb = _content_bbox(geometry, parts, catalog, driven_power_nets)
     if bb is None:
         return dx, dy

@@ -20,6 +20,7 @@ from typing import Callable, Optional, Protocol, runtime_checkable
 
 from ..diagnostics import Diagnostics
 from ..ir import LocalLayout, PinRef, WireSeg
+from . import pin_yield
 from .cluster_clear import clear_earlier_clusters
 from .reserved import enters_reserved
 
@@ -887,6 +888,9 @@ def apply_templates(
                 continue                      # SR-1858: declined again — the first record stands
             if prim.name != "user_pose" and enters_reserved(local, ctx):
                 _record_reserved(diag, prim, m)
+                continue
+            if prim.name != "user_pose" and (pinned := pin_yield.moved_pins(local, ctx)):
+                pin_yield.record(diag, prim, m, pinned)       # #405: a pin outranks a motif
                 continue
             if prim.name != "user_pose" and not hidden:
                 local = clear_earlier_clusters(prim, m, ctx, local, _emitted, diag=diag)
