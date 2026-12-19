@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
-from . import ipc, region_geometry, sexpr
+from . import ipc, region_geometry
 from .cli import KiCadCli
 
 
@@ -484,131 +484,27 @@ def board_summary(run_drc: bool = True) -> dict:
 # --- diff_boards (file-based) ---
 
 
-def _pcb_struct(path: Path) -> dict:
-    """Extract diff-friendly structural info from a .kicad_pcb file."""
-    from .analysis.pdn_parse import _declared_nets, _net_name_of
-    root = sexpr.load(path)
-    # Copper is compared by net NAME (SR-1931). The raw ``(net …)`` value is an
-    # id on a board with a net table and a name on a KiCad-10-saved one, so a
-    # board diffed against its own re-save reported every track and via as
-    # removed-and-added; and an id means nothing across two boards anyway.
-    # The declared table is all an id needs; a name-only ref carries its name.
-    id_to_name = _declared_nets(root)
-
-    def _net(node: list) -> str:
-        name = _net_name_of(node, id_to_name)
-        if not name:
-            raw = sexpr.value_of(node, "net")
-            if isinstance(raw, int) and raw:
-                return f"<id {raw}>"    # an id the board declares nowhere
-        return name
-
-    footprints: dict[str, dict] = {}
-    for fp_node in sexpr.find_all(root, "footprint"):
-        # Reference is in a property "Reference"
-        ref = None
-        for prop in fp_node:
-            if isinstance(prop, list) and sexpr.tag_of(prop) == "property":
-                if len(prop) >= 3 and prop[1] == "Reference":
-                    ref = prop[2]
-                    break
-        if ref is None:
-            continue
-        at = sexpr.first(fp_node, "at")
-        layer = sexpr.value_of(fp_node, "layer")
-        footprints[ref] = {
-            "layer": layer,
-            "at": tuple(at[1:]) if at is not None else None,
-        }
-
-    segments: list[tuple] = []
-    for seg in sexpr.find_all(root, "segment"):
-        s = sexpr.first(seg, "start")
-        e = sexpr.first(seg, "end")
-        layer = sexpr.value_of(seg, "layer")
-        width = sexpr.value_of(seg, "width")
-        net = _net(seg)
-        if s and e:
-            segments.append((layer, tuple(s[1:3]), tuple(e[1:3]), width, net))
-
-    vias: list[tuple] = []
-    for v in sexpr.find_all(root, "via"):
-        at = sexpr.first(v, "at")
-        size = sexpr.value_of(v, "size")
-        drill = sexpr.value_of(v, "drill")
-        net = _net(v)
-        if at:
-            vias.append((tuple(at[1:3]), size, drill, net))
-
-    return {
-        "footprints": footprints,
-        "segment_set": set(segments),
-        "via_set": set(vias),
-    }
-
-
 def diff_boards(pcb_a: str, pcb_b: str) -> dict:
     """Structural diff between two ``.kicad_pcb`` files.
 
-    Returns counts + sample lists of added/removed/changed footprints, tracks,
-    and vias. Parses the S-expression directly (no KiCad required).
+    Parses the S-expression directly (no KiCad required); the body is
+    :mod:`silkroute.core.board_diff`. Sections, each with ``checked`` and counts:
 
-    Footprints are keyed by reference; positions are compared to flag moves.
-    Tracks and vias are compared as tuples of (layer, endpoints, width, net),
-    where ``net`` is the net NAME in either net dialect — ``""`` for copper on
-    no net (SR-1931; it was the raw id on a tabled board).
+      * ``footprints`` — ``added`` / ``removed`` / ``moved`` / ``renamed`` /
+        ``changed`` (library id, value, DNP and other attributes, properties, pad
+        shapes). Paired by uuid, then by reference (#250).
+      * ``pads`` — pads whose net changed, by reference and pad number.
+      * ``tracks`` / ``arcs`` / ``vias`` — copper by layer, geometry, width and
+        net NAME (``""`` for no net, SR-1931). A duplicate counts.
+      * ``zones`` — settings and outline, plus ``fill``, where KiCad's filler
+        noise is ``jitter`` and not a change.
+      * ``outline`` / ``graphics`` — the Edge.Cuts drawings / every other ``gr_*``.
+
+    ``changed_sections`` names the sections with a difference, ``other_changed``
+    the top-level items outside them that differ (``setup``, ``layers``, …) and
+    ``not_compared`` what this diff does not look at. Lists stop at 50 rows
+    (footprint added/removed/moved/renamed do not); counts are complete.
     """
-    a = _pcb_struct(Path(pcb_a))
-    b = _pcb_struct(Path(pcb_b))
+    from .board_diff import diff_board_files
 
-    refs_a, refs_b = set(a["footprints"]), set(b["footprints"])
-    added_fps = sorted(refs_b - refs_a)
-    removed_fps = sorted(refs_a - refs_b)
-    moved_fps = []
-    for r in refs_a & refs_b:
-        if a["footprints"][r] != b["footprints"][r]:
-            moved_fps.append({
-                "ref": r,
-                "before": a["footprints"][r],
-                "after": b["footprints"][r],
-            })
-
-    added_segs = list(b["segment_set"] - a["segment_set"])
-    removed_segs = list(a["segment_set"] - b["segment_set"])
-    added_vias = list(b["via_set"] - a["via_set"])
-    removed_vias = list(a["via_set"] - b["via_set"])
-
-    def _seg_summary(s):
-        layer, start, end, width, net = s
-        return {"layer": layer, "start": start, "end": end,
-                "width": width, "net": net}
-
-    def _via_summary_file(v):
-        pos, size, drill, net = v
-        return {"position": pos, "size": size, "drill": drill, "net": net}
-
-    return {
-        "ok": True,
-        "a": str(pcb_a),
-        "b": str(pcb_b),
-        "footprints": {
-            "added_count": len(added_fps),
-            "removed_count": len(removed_fps),
-            "moved_count": len(moved_fps),
-            "added": added_fps,
-            "removed": removed_fps,
-            "moved": moved_fps,
-        },
-        "tracks": {
-            "added_count": len(added_segs),
-            "removed_count": len(removed_segs),
-            "added": [_seg_summary(s) for s in added_segs[:50]],
-            "removed": [_seg_summary(s) for s in removed_segs[:50]],
-        },
-        "vias": {
-            "added_count": len(added_vias),
-            "removed_count": len(removed_vias),
-            "added": [_via_summary_file(v) for v in added_vias[:50]],
-            "removed": [_via_summary_file(v) for v in removed_vias[:50]],
-        },
-    }
+    return diff_board_files(pcb_a, pcb_b)

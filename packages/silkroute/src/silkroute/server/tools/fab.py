@@ -346,8 +346,13 @@ def validate_against_fab(spec: dict | None = None,
 def diff_boards(pcb_a: str, pcb_b: str) -> dict:
     """Structural diff of two ``.kicad_pcb`` files (offline, no KiCad required).
 
-    Returns added/removed/moved footprints plus added/removed tracks and vias.
-    Useful for replaying agent decisions against a committed snapshot.
+    Compares footprints (added / removed / moved / renamed / changed: library id,
+    value, DNP, properties, pad shapes), pad nets, tracks, arcs, vias, zones
+    (settings, outline, fill; filler noise is ``jitter``), the board outline and
+    other drawings. ``changed_sections`` is the summary; ``other_changed`` names
+    board items outside the sections that differ, ``not_compared`` what is not
+    looked at. Run it before/after ``autoroute``, ``repair_planes`` or
+    ``sync_board_to_schematic`` to see what they really changed.
     """
     return queries.diff_boards(pcb_a, pcb_b)
 
