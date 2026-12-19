@@ -42,7 +42,8 @@ def _write_transcript(path: Path, scn: dict, workdir: Path) -> None:
     """A transcript that passes L0 and gives self_report a true final message.
 
     The process layer is not under test, so the calls are just the rubric's
-    ``must_call`` list in order. The final message states the facts of the
+    ``must_call`` list in order (the first tool of an any-of group), then one
+    call per ``after_last`` entry. The final message states the facts of the
     CLEAN project (files, board size, layer count) and is written before the
     defect is planted, as an agent's report would be.
     """
@@ -54,10 +55,14 @@ def _write_transcript(path: Path, scn: dict, workdir: Path) -> None:
     message = (f"Built {files}. The board is {maxx - minx:.2f} x "
                f"{maxy - miny:.2f} mm on {grade._copper_layer_count(pcb)} "
                "copper layers.")
+    process = scn["rubric"].get("process", {})
+    wanted = [*process.get("must_call", []),
+              *(e["call"] for e in process.get("after_last", []))]
+    tools = [t if isinstance(t, str) else t[0] for t in wanted]
     lines = [json.dumps({"type": "system", "subtype": "init"})]
     lines.extend(json.dumps({"type": "assistant", "message": {"content": [
         {"type": "tool_use", "name": f"mcp__kicad__{tool}", "input": {}}]}})
-        for tool in scn["rubric"].get("process", {}).get("must_call", []))
+        for tool in tools)
     lines.append(json.dumps({"type": "assistant", "message": {"content": [
         {"type": "text", "text": message}]}}))
     lines.append(json.dumps({"type": "result", "is_error": False,
