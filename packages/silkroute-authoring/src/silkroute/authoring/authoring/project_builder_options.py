@@ -235,6 +235,11 @@ class _BuildOptions:
     applies the planner's pages without the measurement. Measurements and the
     judge tally: :mod:`.authored_split_gate`.
 
+    #364: a spec's ``sheets`` block may state ``split`` (``auto`` | ``never`` |
+    ``force``) per authored sheet; the sheet's own value wins over this knob, which
+    stays the default for a sheet that states none (:mod:`.sheet_split_policy`).
+    ``auto_split["split_policy"]`` then names each sheet's policy.
+
     The three files are cross-linked via a shared sheet UUID so ``kicad-cli
     sch erc`` and ``kicad-cli pcb drc`` both run cleanly. PCB currently uses
     a separate set of coordinates from the schematic — ``preserve_edits``

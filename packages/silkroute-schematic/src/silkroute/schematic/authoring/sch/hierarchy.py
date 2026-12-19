@@ -36,6 +36,7 @@ from .root_layout import (
     plan_root_layout,
 )
 from .root_wires import plan_root_wires, root_label_anchor
+from .sheets_block import block_page_order, narrow_sheets_block, sheet_title
 from .uuids import (
     deterministic_uuid,
     sheet_file_uuid,
@@ -220,8 +221,9 @@ def _subset_spec_dict_for_sheet(
         local_nodes = [n for n in net.get("nodes", []) if str(n[0]) in local_refs]
         if local_nodes:
             nets.append(_narrow_net_endpoints(net, local_nodes))
-    return {**{k: v for k, v in spec.items() if k not in ("parts", "nets")},
-            "parts": parts, "nets": nets}
+    sub = {**{k: v for k, v in spec.items() if k not in ("parts", "nets")},
+           "parts": parts, "nets": nets}
+    return narrow_sheets_block(sub, spec, sheet_name, part_sheet)       # #364
 
 
 def _partition_draw_by_sheet(
@@ -871,6 +873,7 @@ def build_multi_sheet_project(
                 f"sheet: {format_sheet_conflicts(_conflicts)}")
         raise ValueError(_msg)
     part_sheet = {p.ref: p.sheet for p in circuit.parts}
+    spec_order_of = block_page_order(spec_dict, part_sheet) or spec_order_of   # #364
     cross_nets = _cross_sheet_nets(circuit, part_sheet)
 
     # Phase 4c-3a R0/R9: classify each cross-sheet net into "global",
@@ -1073,6 +1076,7 @@ def build_multi_sheet_project(
             # every global label it carries (SR-545's promoted locals
             # included), ``power_nets`` the rails it draws.
             "spec_order": spec_order_of.get(sheet_name),
+            **({"title": sheet_title(sub_spec)} if sheet_title(sub_spec) else {}),   # #364
             "parts": [{"ref": p.ref, "value": p.value, "role": p.role}
                       for p in sub_circuit.parts],
             "global_nets": sorted(glob_here),

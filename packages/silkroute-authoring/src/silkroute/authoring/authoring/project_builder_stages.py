@@ -101,6 +101,7 @@ from silkroute.authoring.authoring.project_builder_options import (
     _multi_sheet_multi_unit_gate,
 )
 from silkroute.authoring.authoring.project_builder_recipes import _RecipePlan
+from silkroute.authoring.authoring.sheet_split_policy import apply_sheet_policies
 from silkroute.authoring.authoring.spec_pose_note import (
     merged_lock_yield,
     note_lock_nudged,
@@ -458,6 +459,7 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     _planned_circuit, _split_report = plan_sheet_assignments(
         circuit, _plan_half_extents, catalog=_plan_catalog,
     )
+    _authored_circuit = circuit
     if _auto_split_skip_reason is None:
         circuit = _planned_circuit
     # else: dry-run only — keep the author's sheet layout; the report is
@@ -475,6 +477,8 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
         "pages": _auto_split_pages(_planned_circuit, _split_report),
         "warnings": _auto_split_warnings,
     }
+    circuit, _auto_split_info = apply_sheet_policies(           # #364: per-sheet ``split``
+        _authored_circuit, _planned_circuit, circuit, _auto_split_info, auto_split)
 
     # Phase 4b-3: if any part declares ``sheet=...``, route through the
     # hierarchical emitter. A spec where every part has ``sheet=None`` (or
