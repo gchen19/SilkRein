@@ -1,0 +1,4159 @@
+[
+ {
+  "run": "runs/afe4ch/C",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.75,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 9.58,
+   "max": 23.413
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs/rp2040_min/C",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.15,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 13,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 14,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    8.968
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 13,
+   "median": 7.89,
+   "max": 14.406
+  },
+  "companions": [
+   [
+    "C1",
+    2.403
+   ],
+   [
+    "C2",
+    4.437
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.455
+   ],
+   [
+    "J3",
+    0.955
+   ],
+   [
+    "J4",
+    0.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r3/afe4ch/E",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.09,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 7.79,
+   "max": 10.65
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    1.955
+   ],
+   [
+    "J2",
+    1.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r3/afe4ch/E_haiku",
+  "board": "afe4ch",
+  "place_board": true,
+  "error": "ConstraintsSchemaError: runs_r3__afe4ch__E_haiku/afe4ch.constraints.json: missing 'version' field"
+ },
+ {
+  "run": "runs_r3/afe4ch/E_opus",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.08,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 5.03,
+   "max": 6.392
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    2.455
+   ],
+   [
+    "J2",
+    2.455
+   ]
+  ]
+ },
+ {
+  "run": "runs_r3/afe4ch/E_sonnet",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.1,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 5,
+   "spacing": 2,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 5,
+  "plan_warnings": 2,
+  "board_counts": {
+   "courtyard_overlaps": 5,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 5,
+  "pairs": {
+   "plan_collisions": 5,
+   "plan_spacing": 2,
+   "board_bad": 5,
+   "both": 5,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 8.97,
+   "max": 30.889
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    0.955
+   ],
+   [
+    "J2",
+    1.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r3/daq_node/E",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.63,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 1,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 2,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    10.708
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 6.33,
+   "max": 25.426
+  },
+  "companions": [
+   [
+    "C1",
+    2.901
+   ],
+   [
+    "C2",
+    3.324
+   ],
+   [
+    "C20",
+    4.303
+   ],
+   [
+    "C21",
+    6.326
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    7.955
+   ],
+   [
+    "J3",
+    1.455
+   ],
+   [
+    "J4",
+    1.455
+   ],
+   [
+    "J5",
+    0.42
+   ],
+   [
+    "J6",
+    1.455
+   ]
+  ]
+ },
+ {
+  "run": "runs_r3/rp2040_min/E",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.29,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 5,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 5,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 5,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    9.502
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 3.96,
+   "max": 8.233
+  },
+  "companions": [
+   [
+    "C1",
+    2.951
+   ],
+   [
+    "C2",
+    2.725
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.0
+   ],
+   [
+    "J3",
+    0.0
+   ],
+   [
+    "J4",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r3/rp2040_min/E_haiku_rebuilt",
+  "board": "rp2040_min",
+  "place_board": false,
+  "sources": {
+   "spec": 40
+  },
+  "plan_s": 0.24,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 0,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 1,
+   "collisions": 780,
+   "spacing": 0,
+   "off_outline": 40,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 821,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 2,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 2,
+  "pairs": {
+   "plan_collisions": 780,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [
+    [
+     "C1",
+     "C10"
+    ],
+    [
+     "C1",
+     "C11"
+    ],
+    [
+     "C1",
+     "C12"
+    ],
+    [
+     "C1",
+     "C13"
+    ],
+    [
+     "C1",
+     "C14"
+    ],
+    [
+     "C1",
+     "C15"
+    ]
+   ],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    4.48
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 2.38,
+   "max": 3.485
+  },
+  "companions": [
+   [
+    "C1",
+    0.91
+   ],
+   [
+    "C2",
+    2.059
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.0
+   ],
+   [
+    "J3",
+    0.0
+   ],
+   [
+    "J4",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r3/rp2040_min/E_opus",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.3,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 3,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 1,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 5,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 3,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    6.678
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 3.85,
+   "max": 8.921
+  },
+  "companions": [
+   [
+    "C1",
+    3.339
+   ],
+   [
+    "C2",
+    5.034
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.455
+   ],
+   [
+    "J3",
+    0.155
+   ],
+   [
+    "J4",
+    0.155
+   ]
+  ]
+ },
+ {
+  "run": "runs_r3/rp2040_min/E_sonnet",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.3,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    9.531
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 3.85,
+   "max": 7.752
+  },
+  "companions": [
+   [
+    "C1",
+    2.401
+   ],
+   [
+    "C2",
+    4.263
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    3.225
+   ],
+   [
+    "J3",
+    0.0
+   ],
+   [
+    "J4",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4/afe4ch/E_fable",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.1,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 7.25,
+   "max": 30.64
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    0.955
+   ],
+   [
+    "J2",
+    0.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4/afe4ch/E_haiku",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.11,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 9,
+   "spacing": 0,
+   "off_outline": 1,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 10,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 9,
+   "pad_conflicts": 4,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 14,
+  "pairs": {
+   "plan_collisions": 9,
+   "plan_spacing": 0,
+   "board_bad": 9,
+   "both": 9,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 15.01,
+   "max": 26.667
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    1.42
+   ],
+   [
+    "J2",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4/afe4ch/E_opus",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.11,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 6.67,
+   "max": 9.165
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    2.255
+   ],
+   [
+    "J2",
+    0.355
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4/afe4ch/E_sonnet",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.1,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 13.85,
+   "max": 23.805
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4/daq_node/E_fable",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.6,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 93,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    5.996
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 4.21,
+   "max": 28.966
+  },
+  "companions": [
+   [
+    "C1",
+    2.759
+   ],
+   [
+    "C2",
+    3.211
+   ],
+   [
+    "C20",
+    4.928
+   ],
+   [
+    "C21",
+    3.303
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.545
+   ],
+   [
+    "J2",
+    0.955
+   ],
+   [
+    "J3",
+    0.955
+   ],
+   [
+    "J4",
+    0.955
+   ],
+   [
+    "J5",
+    1.455
+   ],
+   [
+    "J6",
+    0.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4/daq_node/E_opus",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.53,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 3,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 1,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 4,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 3,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    8.175
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 6.29,
+   "max": 25.531
+  },
+  "companions": [
+   [
+    "C1",
+    2.717
+   ],
+   [
+    "C2",
+    2.025
+   ],
+   [
+    "C20",
+    5.562
+   ],
+   [
+    "C21",
+    2.456
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.145
+   ],
+   [
+    "J2",
+    18.375
+   ],
+   [
+    "J3",
+    0.955
+   ],
+   [
+    "J4",
+    0.955
+   ],
+   [
+    "J5",
+    0.955
+   ],
+   [
+    "J6",
+    0.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4/daq_node/E_sonnet",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.48,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 3,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 4,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 1,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    10.934
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 8.45,
+   "max": 44.452
+  },
+  "companions": [
+   [
+    "C1",
+    5.322
+   ],
+   [
+    "C2",
+    7.024
+   ],
+   [
+    "C20",
+    7.386
+   ],
+   [
+    "C21",
+    4.091
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    7.27
+   ],
+   [
+    "J3",
+    0.0
+   ],
+   [
+    "J4",
+    0.0
+   ],
+   [
+    "J5",
+    0.0
+   ],
+   [
+    "J6",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4/rp2040_min/E_fable",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.24,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 1,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    5.413
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 8.72,
+   "max": 14.612
+  },
+  "companions": [
+   [
+    "C1",
+    2.931
+   ],
+   [
+    "C2",
+    4.263
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.455
+   ],
+   [
+    "J3",
+    0.495
+   ],
+   [
+    "J4",
+    0.495
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4/rp2040_min/E_haiku",
+  "board": "rp2040_min",
+  "place_board": true,
+  "error": "ConstraintsSchemaError: runs_r4__rp2040_min__E_haiku/rp2040_min.constraints.json: missing 'version' field"
+ },
+ {
+  "run": "runs_r4/rp2040_min/E_opus",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.25,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 5,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 5,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 5,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    8.363
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 3.38,
+   "max": 8.182
+  },
+  "companions": [
+   [
+    "C1",
+    1.775
+   ],
+   [
+    "C2",
+    1.775
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.045
+   ],
+   [
+    "J2",
+    0.555
+   ],
+   [
+    "J3",
+    0.355
+   ],
+   [
+    "J4",
+    0.355
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4/rp2040_min/E_sonnet",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.24,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 4,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 1,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 4,
+  "plan_warnings": 2,
+  "board_counts": {
+   "courtyard_overlaps": 4,
+   "pad_conflicts": 3,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 7,
+  "pairs": {
+   "plan_collisions": 4,
+   "plan_spacing": 0,
+   "board_bad": 4,
+   "both": 4,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    17.601
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 6.45,
+   "max": 11.667
+  },
+  "companions": [
+   [
+    "C1",
+    4.752
+   ],
+   [
+    "C2",
+    3.239
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    2.955
+   ],
+   [
+    "J3",
+    0.955
+   ],
+   [
+    "J4",
+    0.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r4_api/rp2040_min/E_opus_api",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.25,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 1,
+   "off_outline": 0,
+   "courtyard_over_edge": 3,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 1,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 5,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 3,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 1,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    6.21
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 3.96,
+   "max": 9.28
+  },
+  "companions": [
+   [
+    "C1",
+    6.328
+   ],
+   [
+    "C2",
+    4.07
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.355
+   ],
+   [
+    "J3",
+    0.0
+   ],
+   [
+    "J4",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r5/afe4ch/E_fable",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.09,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 9.91,
+   "max": 19.996
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    0.455
+   ],
+   [
+    "J2",
+    0.42
+   ]
+  ]
+ },
+ {
+  "run": "runs_r5/afe4ch/E_opus",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.09,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 21.39,
+   "max": 31.929
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    1.955
+   ],
+   [
+    "J2",
+    1.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r5/afe4ch/E_sonnet",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.09,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 22.1,
+   "max": 48.699
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    2.955
+   ],
+   [
+    "J2",
+    2.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r5/daq_node/E_fable",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.51,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 1,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 2,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    8.298
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 4.98,
+   "max": 39.698
+  },
+  "companions": [
+   [
+    "C1",
+    4.69
+   ],
+   [
+    "C2",
+    4.401
+   ],
+   [
+    "C20",
+    6.356
+   ],
+   [
+    "C21",
+    3.303
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.495
+   ],
+   [
+    "J3",
+    0.495
+   ],
+   [
+    "J4",
+    0.495
+   ],
+   [
+    "J5",
+    0.495
+   ],
+   [
+    "J6",
+    0.495
+   ]
+  ]
+ },
+ {
+  "run": "runs_r5/daq_node/E_opus",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.51,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 4,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 4,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 4,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    9.715
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 5.75,
+   "max": 29.502
+  },
+  "companions": [
+   [
+    "C1",
+    2.67
+   ],
+   [
+    "C2",
+    3.324
+   ],
+   [
+    "C20",
+    3.169
+   ],
+   [
+    "C21",
+    4.781
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.545
+   ],
+   [
+    "J2",
+    0.955
+   ],
+   [
+    "J3",
+    0.955
+   ],
+   [
+    "J4",
+    0.955
+   ],
+   [
+    "J5",
+    0.755
+   ],
+   [
+    "J6",
+    0.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r5/daq_node/E_sonnet",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.49,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 2,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 2,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    11.423
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 9.08,
+   "max": 56.805
+  },
+  "companions": [
+   [
+    "C1",
+    4.401
+   ],
+   [
+    "C2",
+    4.69
+   ],
+   [
+    "C20",
+    11.632
+   ],
+   [
+    "C21",
+    8.855
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.9
+   ],
+   [
+    "J2",
+    41.875
+   ],
+   [
+    "J3",
+    2.955
+   ],
+   [
+    "J4",
+    2.955
+   ],
+   [
+    "J5",
+    1.955
+   ],
+   [
+    "J6",
+    3.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r5/rp2040_min/E_fable",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.31,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 1,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    6.59
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 3.56,
+   "max": 9.645
+  },
+  "companions": [
+   [
+    "C1",
+    2.025
+   ],
+   [
+    "C2",
+    2.686
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.955
+   ],
+   [
+    "J3",
+    0.495
+   ],
+   [
+    "J4",
+    0.495
+   ]
+  ]
+ },
+ {
+  "run": "runs_r5/rp2040_min/E_opus",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.34,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 4,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 5,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 4,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    9.324
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 4.06,
+   "max": 20.122
+  },
+  "companions": [
+   [
+    "C1",
+    2.126
+   ],
+   [
+    "C2",
+    1.726
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    1.455
+   ],
+   [
+    "J3",
+    0.455
+   ],
+   [
+    "J4",
+    0.455
+   ]
+  ]
+ },
+ {
+  "run": "runs_r5/rp2040_min/E_sonnet",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.33,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 1,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 1,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    10.52
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 6.57,
+   "max": 12.933
+  },
+  "companions": [
+   [
+    "C1",
+    2.901
+   ],
+   [
+    "C2",
+    3.324
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    4.43
+   ],
+   [
+    "J3",
+    0.0
+   ],
+   [
+    "J4",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r5_example/rs485_node/E_opus",
+  "board": "rs485_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 45
+  },
+  "plan_s": 0.27,
+  "rot_match": 45,
+  "parts": 45,
+  "pose_match": 45,
+  "board_parts": 45,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    8.327
+   ]
+  ],
+  "decaps": {
+   "n": 11,
+   "far": 0,
+   "median": 3.1,
+   "max": 17.831
+  },
+  "companions": [
+   [
+    "C1",
+    3.405
+   ],
+   [
+    "C12",
+    2.998
+   ],
+   [
+    "C2",
+    3.405
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.06
+   ],
+   [
+    "J2",
+    0.675
+   ],
+   [
+    "J3",
+    0.655
+   ],
+   [
+    "J4",
+    0.655
+   ]
+  ]
+ },
+ {
+  "run": "runs_r6/afe4ch/E_fable",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.15,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 3.65,
+   "max": 24.387
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    0.955
+   ],
+   [
+    "J2",
+    0.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r6/afe4ch/E_opus",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.12,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 2.95,
+   "max": 8.525
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    3.955
+   ],
+   [
+    "J2",
+    1.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r6/afe4ch/E_sonnet",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.1,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 18.51,
+   "max": 42.284
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r6/daq_node/E_fable",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.85,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 10,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 1,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 11,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 10,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    7.663
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 4.2,
+   "max": 35.15
+  },
+  "companions": [
+   [
+    "C1",
+    3.362
+   ],
+   [
+    "C2",
+    4.852
+   ],
+   [
+    "C20",
+    2.637
+   ],
+   [
+    "C21",
+    5.854
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.145
+   ],
+   [
+    "J2",
+    13.42
+   ],
+   [
+    "J3",
+    0.495
+   ],
+   [
+    "J4",
+    0.495
+   ],
+   [
+    "J5",
+    0.12
+   ],
+   [
+    "J6",
+    0.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r6/daq_node/E_opus",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.89,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 3,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 4,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 3,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    7.828
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 9.81,
+   "max": 23.5
+  },
+  "companions": [
+   [
+    "C1",
+    3.301
+   ],
+   [
+    "C2",
+    3.678
+   ],
+   [
+    "C20",
+    3.466
+   ],
+   [
+    "C21",
+    4.226
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    6.355
+   ],
+   [
+    "J3",
+    0.955
+   ],
+   [
+    "J4",
+    0.455
+   ],
+   [
+    "J5",
+    0.42
+   ],
+   [
+    "J6",
+    0.455
+   ]
+  ]
+ },
+ {
+  "run": "runs_r6/daq_node/E_sonnet",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.85,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 7,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 2,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 10,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 7,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    9.925
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 7.07,
+   "max": 30.861
+  },
+  "companions": [
+   [
+    "C1",
+    4.199
+   ],
+   [
+    "C2",
+    3.393
+   ],
+   [
+    "C20",
+    6.033
+   ],
+   [
+    "C21",
+    6.182
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    27.875
+   ],
+   [
+    "J3",
+    2.42
+   ],
+   [
+    "J4",
+    2.955
+   ],
+   [
+    "J5",
+    4.455
+   ],
+   [
+    "J6",
+    14.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r6/rp2040_min/E_fable",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.45,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 1,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    9.256
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 3.67,
+   "max": 7.558
+  },
+  "companions": [
+   [
+    "C1",
+    3.046
+   ],
+   [
+    "C2",
+    4.097
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.955
+   ],
+   [
+    "J3",
+    0.055
+   ],
+   [
+    "J4",
+    0.055
+   ]
+  ]
+ },
+ {
+  "run": "runs_r6/rp2040_min/E_opus",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.4,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 1,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    7.445
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 4.89,
+   "max": 8.889
+  },
+  "companions": [
+   [
+    "C1",
+    2.701
+   ],
+   [
+    "C2",
+    3.151
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.755
+   ],
+   [
+    "J3",
+    0.755
+   ],
+   [
+    "J4",
+    0.755
+   ]
+  ]
+ },
+ {
+  "run": "runs_r6/rp2040_min/E_sonnet",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.41,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 1,
+   "spacing": 1,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 1,
+  "plan_warnings": 1,
+  "board_counts": {
+   "courtyard_overlaps": 1,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 1,
+  "pairs": {
+   "plan_collisions": 1,
+   "plan_spacing": 1,
+   "board_bad": 1,
+   "both": 1,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    7.618
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 6.04,
+   "max": 11.901
+  },
+  "companions": [
+   [
+    "C1",
+    4.448
+   ],
+   [
+    "C2",
+    4.842
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.145
+   ],
+   [
+    "J2",
+    2.955
+   ],
+   [
+    "J3",
+    1.955
+   ],
+   [
+    "J4",
+    1.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r6/rp2040_min/E_sonnet",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.42,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 1,
+   "spacing": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 1,
+  "plan_warnings": 1,
+  "board_counts": {
+   "courtyard_overlaps": 1,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 1,
+  "pairs": {
+   "plan_collisions": 1,
+   "plan_spacing": 1,
+   "board_bad": 1,
+   "both": 1,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    7.618
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 6.04,
+   "max": 11.901
+  },
+  "companions": [
+   [
+    "C1",
+    4.448
+   ],
+   [
+    "C2",
+    4.842
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.0
+   ],
+   [
+    "J3",
+    0.0
+   ],
+   [
+    "J4",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r7/afe4ch/E_fable",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.13,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 5.38,
+   "max": 6.475
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    0.555
+   ],
+   [
+    "J2",
+    0.555
+   ]
+  ]
+ },
+ {
+  "run": "runs_r7/afe4ch/E_opus",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.13,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 9.29,
+   "max": 11.79
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    0.955
+   ],
+   [
+    "J2",
+    3.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r7/afe4ch/E_sonnet",
+  "board": "afe4ch",
+  "place_board": true,
+  "sources": {
+   "constraints": 42
+  },
+  "plan_s": 0.14,
+  "rot_match": 42,
+  "parts": 42,
+  "pose_match": 42,
+  "board_parts": 42,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 1,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 1,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [],
+  "decaps": {
+   "n": 12,
+   "far": 0,
+   "median": 6.45,
+   "max": 28.562
+  },
+  "companions": [],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.0
+   ]
+  ]
+ },
+ {
+  "run": "runs_r7/daq_node/E_fable",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.86,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 3,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 3,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    9.212
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 6.35,
+   "max": 17.614
+  },
+  "companions": [
+   [
+    "C1",
+    4.511
+   ],
+   [
+    "C2",
+    6.026
+   ],
+   [
+    "C20",
+    8.857
+   ],
+   [
+    "C21",
+    9.571
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    1.145
+   ],
+   [
+    "J2",
+    8.42
+   ],
+   [
+    "J3",
+    0.755
+   ],
+   [
+    "J4",
+    0.755
+   ],
+   [
+    "J5",
+    2.455
+   ],
+   [
+    "J6",
+    1.455
+   ]
+  ]
+ },
+ {
+  "run": "runs_r7/daq_node/E_opus",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.87,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 1,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 1,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    8.448
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 5.98,
+   "max": 40.132
+  },
+  "companions": [
+   [
+    "C1",
+    2.901
+   ],
+   [
+    "C2",
+    5.2
+   ],
+   [
+    "C20",
+    4.812
+   ],
+   [
+    "C21",
+    3.776
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.145
+   ],
+   [
+    "J2",
+    0.355
+   ],
+   [
+    "J3",
+    0.955
+   ],
+   [
+    "J4",
+    0.355
+   ],
+   [
+    "J5",
+    0.955
+   ],
+   [
+    "J6",
+    0.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r7/daq_node/E_sonnet",
+  "board": "daq_node",
+  "place_board": true,
+  "sources": {
+   "constraints": 89
+  },
+  "plan_s": 0.85,
+  "rot_match": 89,
+  "parts": 89,
+  "pose_match": 89,
+  "board_parts": 89,
+  "plan": {
+   "stacked": 0,
+   "collisions": 7,
+   "spacing": 4,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 3,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 7,
+  "plan_warnings": 8,
+  "board_counts": {
+   "courtyard_overlaps": 7,
+   "pad_conflicts": 1,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 8,
+  "pairs": {
+   "plan_collisions": 7,
+   "plan_spacing": 4,
+   "board_bad": 7,
+   "both": 7,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    10.836
+   ]
+  ],
+  "decaps": {
+   "n": 30,
+   "far": 0,
+   "median": 7.67,
+   "max": 51.831
+  },
+  "companions": [
+   [
+    "C1",
+    3.093
+   ],
+   [
+    "C2",
+    6.257
+   ],
+   [
+    "C20",
+    5.61
+   ],
+   [
+    "C21",
+    7.383
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    35.875
+   ],
+   [
+    "J3",
+    1.955
+   ],
+   [
+    "J4",
+    1.955
+   ],
+   [
+    "J5",
+    1.42
+   ],
+   [
+    "J6",
+    11.955
+   ]
+  ]
+ },
+ {
+  "run": "runs_r7/rp2040_min/E_fable",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.47,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 0,
+   "off_outline": 0,
+   "courtyard_over_edge": 0,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 0,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 0,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 0,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    7.092
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 4.22,
+   "max": 22.06
+  },
+  "companions": [
+   [
+    "C1",
+    2.383
+   ],
+   [
+    "C2",
+    2.762
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.045
+   ],
+   [
+    "J2",
+    0.955
+   ],
+   [
+    "J3",
+    0.955
+   ],
+   [
+    "J4",
+    0.22
+   ]
+  ]
+ },
+ {
+  "run": "runs_r7/rp2040_min/E_opus",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.54,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 3,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 4,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 3,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    8.089
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 2.77,
+   "max": 6.639
+  },
+  "companions": [
+   [
+    "C1",
+    2.273
+   ],
+   [
+    "C2",
+    2.929
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    0.455
+   ],
+   [
+    "J3",
+    0.495
+   ],
+   [
+    "J4",
+    0.495
+   ]
+  ]
+ },
+ {
+  "run": "runs_r7/rp2040_min/E_sonnet",
+  "board": "rp2040_min",
+  "place_board": true,
+  "sources": {
+   "constraints": 40
+  },
+  "plan_s": 0.47,
+  "rot_match": 40,
+  "parts": 40,
+  "pose_match": 40,
+  "board_parts": 40,
+  "plan": {
+   "stacked": 0,
+   "collisions": 0,
+   "spacing": 2,
+   "off_outline": 0,
+   "courtyard_over_edge": 1,
+   "constraints": 0,
+   "decoupler_far": 0,
+   "crystal_far": 0,
+   "companion_far": 0,
+   "edge_connector": 0,
+   "keep_together": 0
+  },
+  "plan_errors": 0,
+  "plan_warnings": 3,
+  "board_counts": {
+   "courtyard_overlaps": 0,
+   "pad_conflicts": 0,
+   "outside_outline": 1,
+   "pth_in_courtyard": 0,
+   "footprints_in_keepout": 0,
+   "drc_errors": 0
+  },
+  "board_errors": 0,
+  "pairs": {
+   "plan_collisions": 0,
+   "plan_spacing": 2,
+   "board_bad": 0,
+   "both": 0,
+   "plan_only": [],
+   "board_only": [],
+   "board_only_in_spacing": 0
+  },
+  "crystals": [
+   [
+    "Y1",
+    5.227
+   ]
+  ],
+  "decaps": {
+   "n": 15,
+   "far": 0,
+   "median": 3.15,
+   "max": 9.966
+  },
+  "companions": [
+   [
+    "C1",
+    4.808
+   ],
+   [
+    "C2",
+    2.503
+   ]
+  ],
+  "connectors": [
+   [
+    "J1",
+    0.0
+   ],
+   [
+    "J2",
+    2.955
+   ],
+   [
+    "J3",
+    1.455
+   ],
+   [
+    "J4",
+    1.455
+   ]
+  ]
+ }
+]
