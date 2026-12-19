@@ -40,15 +40,18 @@ from silkroute.core.analysis.pdn_parse import (
 
 from .pdn_analyze import (
     segment_currents,
+    sink_currents,
+)
+from .pdn_build import (
+    build_refined_rail,
+    mesh_report,
 )
 from .pdn_graph import (
-    _add_pad_barrels,
-    _add_zones_to_graph,
-    _build_graph,
-    _qkey,
-    _snap_pad_to_graph,
     _via_barrel_area_m2,
     _via_barrel_resistance_ohm,
+)
+from .pdn_mesh import (
+    _qkey,
 )
 from .pdn_solver import (
     _node_voltages,
@@ -359,6 +362,7 @@ def check_ampacity(
             "current_model": "per_segment",
             "total_current_a": sc["total_current_a"],
             "segment_count": len(seg_rows),
+            "mesh": sc["mesh"],
             "hot_segments": [r for r in seg_rows if not r["within_budget"]],
             "worst": {
                 "layer": worst["layer"], "width_mm": worst["width_mm"],
@@ -614,49 +618,31 @@ def _via_currents_topology(
     pcb: dict, net_id: int, load: PDNLoad, copper_layers: list[str],
     *, copper_thickness_m: float, via_resistance_ohm: float,
     include_zones: bool, zone_resolution_mm: float,
-) -> tuple[dict[tuple[float, float], float | None], list[str]]:
+) -> tuple[dict[tuple[float, float], float | None], list[str], dict | None]:
     """Per-via current (A) from a coupled nodal solve, keyed by via ``at`` (mm).
 
     Mirrors :func:`segment_currents` but reads current through each via's
     layer-pair edges (``I = Δv / R_edge``) and takes the **max** over a via's
     edges as its barrel current (the hottest cross-section). Returns
-    ``({at: current_a}, warnings)``; an empty dict means no source/sinks
+    ``({at: current_a}, warnings, mesh block)``; an empty dict means no source/sinks
     resolved (caller then falls back to the conservative model). A via none of
     whose edges the solve reached (copper not connected to the source) maps to
     ``None`` — its current is undetermined, not zero (SR-3225).
     """
-    graph = _build_graph(pcb["tracks"], pcb["vias"], net_id, copper_layers,
-                         copper_thickness_m, via_resistance_ohm,
-                         board_thickness_mm=pcb.get("board_thickness_mm",
-                                                    _DEFAULT_BOARD_THICKNESS_MM))
-    zones = pcb.get("zones", [])
-    if include_zones and zones:
-        _add_zones_to_graph(graph, zones, net_id, resolution_mm=zone_resolution_mm,
-                            copper_thickness_m=copper_thickness_m)
     pads = pcb["pads"]
-    _add_pad_barrels(graph, pads.values(), net_id, copper_layers,
-                     zones=zones if include_zones else None)
-    warnings: list[str] = []
     source_pad = pads.get((load.source_ref, load.source_pad))
-    source_node = (
-        _snap_pad_to_graph(source_pad, graph, copper_layers, zones=zones, net_id=net_id)
-        if source_pad else None
-    )
+    sink_pads = [pads.get((s.ref, s.pad)) for s in load.sinks]
+    rail = build_refined_rail(
+        pcb, net_id, source=source_pad, sinks=[p for p in sink_pads if p is not None],
+        zone_resolution_mm=zone_resolution_mm, include_zones=include_zones,
+        copper_thickness_m=copper_thickness_m, via_resistance_ohm=via_resistance_ohm)
+    graph, mesh = rail.graph, mesh_report(rail)
+    source_node = rail.node(source_pad)
     if source_node is None:
         return {}, [f"source pad {load.source_ref}.{load.source_pad} not found "
-                    f"or unrouted — fell back to conservative current"]
-    current_by_node: dict[tuple[int, int, str], float] = {}
-    for sink in load.sinks:
-        sink_pad = pads.get((sink.ref, sink.pad))
-        node = (
-            _snap_pad_to_graph(sink_pad, graph, copper_layers, zones=zones, net_id=net_id)
-            if sink_pad else None
-        )
-        if node is None:
-            warnings.append(f"sink {sink.ref}.{sink.pad} unrouted — excluded")
-            continue
-        current_by_node[node] = current_by_node.get(node, 0.0) + sink.current_a
-
+                    f"or unrouted — fell back to conservative current"], mesh
+    current_by_node, warnings = sink_currents(rail, source_node, load, sink_pads)
+    warnings += rail.warnings
     voltages = _node_voltages(graph, source_node, current_by_node)
 
     via_current: dict[tuple[float, float], float | None] = {}
@@ -676,7 +662,7 @@ def _via_currents_topology(
             if r > 0:
                 edge_max = max(edge_max or 0.0, abs(voltages[a] - voltages[b]) / r)
         via_current[(via.at[0], via.at[1])] = edge_max
-    return via_current, warnings
+    return via_current, warnings, mesh
 
 
 @reads_board_copper
@@ -857,7 +843,7 @@ def check_via_ampacity(
             continue
         load = PDNLoad.from_dict({"net": net_name, **load_spec})
         net_vias = [v for v in all_vias if v.net_id == net_id]
-        via_current, w = _via_currents_topology(
+        via_current, w, mesh = _via_currents_topology(
             pcb, net_id, load, copper_layers,
             copper_thickness_m=copper_thickness_m,
             via_resistance_ohm=via_resistance_ohm,
@@ -871,6 +857,8 @@ def check_via_ampacity(
             _emit_net(net_name, net_vias, via_current, "conservative_fallback")
         else:
             _emit_net(net_name, net_vias, via_current, "per_via")
+        if net_vias:
+            nets_report[-1]["mesh"] = mesh
 
     for net_name, current_a in net_currents.items():
         if net_name in loads:

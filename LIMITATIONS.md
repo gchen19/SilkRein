@@ -91,40 +91,41 @@ is brittle, and what to revisit.
   with a warning.
   **Since #238 the mesh is the filled copper**, not the zone outline: each
   `filled_polygon` island is meshed on its own (`zone_copper_polygons`), so
-  anti-pads, thermal reliefs, clearance moats and splits are voids, and a grid
-  edge whose midpoint is not copper is not drawn (no bridging a slot narrower
-  than the step). `mesh.copper_basis` (`"filled"` / `"outline"` / `"mixed"`)
+  anti-pads, clearance moats and splits are voids, and each grid edge is as
+  wide as the copper it crosses (no bridging a slot narrower than the step).
+  `mesh.copper_basis` (`"filled"` / `"outline"` / `"mixed"`)
   and `mesh.zones` (one row per pour-layer) say what was meshed; a board that
   was never refilled falls back to the outline **with a warning** (an upper
-  bound: the drop is optimistic). A pad or via in a fill hole (thermal relief)
-  ties to the copper within `_FILL_STITCH_TOL_MM` (1 mm, plus half a pad's
-  diagonal) and to every node in that ring, not one; a pad never snaps across
-  a split to a neighbouring island. Islands no terminal reaches are dropped
-  (`mesh.islands_dropped`). Measured: solar_charger +BATT J3.1→U3.8 reads
-  2.6 mΩ on the fill vs 1.7 mΩ on the outline at 1 mm (1.9 mΩ
-  before #238). ⚠ **A fill needs a
-  finer grid than an outline.** Necks between anti-pads are often < 1 mm; a
-  neck narrower than the step breaks the island apart on the grid
-  (`mesh.islands_fragmented`, warned). On solar_charger's 4-layer GND the
-  coarsened (~2 mm) mesh and even an uncapped 1 mm mesh leave U1.35
-  *unreachable* from J1.B12; at 0.5 mm it connects at 7.2 mΩ and 0.25 mm reads
-  7.0 mΩ (converged), against 0.6–0.7 mΩ on the outline. So `analyze_pdn`
-  **refines a fill mesh itself** (#239): when the grid broke an island apart
-  and the source or a sink reads as cut off, it re-meshes at half the step,
-  down to 0.25 mm (`_MIN_ZONE_RESOLUTION_MM`), within 10 s of meshing
-  (`_ZONE_REFINE_BUDGET_S`) and under the node cap — warned, and named in
-  `mesh.refined_from_mm`. solar_charger's GND goes 1 mm → 0.5 mm and every
-  sink is reached in ~2 s end to end. A sink still cut off at the floor is an
-  open as far as this model can see. `segment_currents` and the ampacity
-  check do not refine: pass a finer `zone_resolution_mm` there.
-  **A through-hole pad joins its layers (#245):** each copper layer of a PTH
-  pad is snapped on its own and the anchors are chained with ~0 Ω
-  `pad_barrel` edges (the pad drill is not parsed, so no barrel resistance —
-  ~0.3 mΩ for a 1 mm plated hole, less once a lead is soldered in). Before,
-  the pad was one node on whichever layer the snap tried first: solar_charger
-  +BATT's source J3.1 feeds U3.8 on F.Cu and U4.1 on In2.Cu with no via
-  between them, and only one sink was ever reachable — which one moved with
-  the mesh step. Now both are (2.57 / 0.70 mΩ).
+  bound: the drop is optimistic). Islands no terminal reaches are dropped
+  (`mesh.islands_dropped`).
+  **Contacts are real copper (#270, #271).** The grid is closed (nodes on the
+  fill's edges), so a plain sheet is `ρ/t · L/W` at any step, and a pad, via or
+  track end spreads current at its own size, not at the grid cell's. A pad in a
+  thermal relief joins through the spokes the filler drew, each
+  `ρ/t · gap/width` (`thermal_relief` on the terminal); a relief with **no
+  spoke left is an open**. A via joins only the copper its ring touches, so one
+  standing in a split no longer bridges it (the old 1 mm reach did).
+  **A track over its own pour is the pour (#347)**: it adds no resistor in
+  parallel, and its current in `segment_currents` is its width's share of the
+  sheet current there. Off the pour it is a resistor as before.
+  ⚠ **A fill needs a finer grid than an outline.** Necks between anti-pads are
+  often < 1 mm; one narrower than the step breaks the island apart on the grid
+  (`mesh.islands_fragmented`, warned). The solve re-meshes at half the step
+  while a terminal reads as cut off (#239: down to 0.25 mm,
+  `_MIN_ZONE_RESOLUTION_MM`, within 10 s of meshing, `_ZONE_REFINE_BUDGET_S`),
+  then while any sink's resistance still moves by more than 5 % and the finer
+  mesh has at most 25,000 nodes (#270). `mesh.refined_from_mm` names the asked
+  step; `mesh.convergence` says how far the answer moved over the last halving
+  and warns above 5 %. `segment_currents` and the ampacity checks use the same
+  mesh (#272). solar_charger's GND settles at 0.5 mm still moving by ~8 %:
+  J1.B12→U1.35 reads 3.2 mΩ, where an independent 0.1 mm raster of the same
+  copper reads 4.0 (the other sinks are within ~10 %); +BATT J3.1→U3.8 / U4.1
+  reads 2.7 / 2.6 mΩ against 2.7 / 2.6. Where a tight pad escape
+  decides the answer, expect 10–20 %, not 1 %, on a large pour.
+  **A through-hole pad joins its layers (#245)** through its plated barrel,
+  25 µm of copper round the drilled hole over the span between layers
+  (~0.34 mΩ for a 1 mm hole through 1.6 mm); a lead soldered into the hole
+  would lower it and is not modelled.
   `analyze_ac_pdn`'s plane capacitance takes its area from the same fills
   (each rail pour on its fullest layer; `plane_area_mm2` and
   `plane_copper_basis` on the result, a warning on an outline fallback), so it
