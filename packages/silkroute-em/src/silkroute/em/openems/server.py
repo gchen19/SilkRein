@@ -1407,11 +1407,11 @@ def openems_antenna_gate(
     floor, slow ring-down), and grades the **in-band |S11|** against the
     declared bar plus the nearest resonance feature (``nearest_feature``)
     against a tolerance. ``resonance`` is the |S11| dip when one is real:
-    retune on its ``detuning_pct``. The verdict is recorded beside the board (``<board>.antenna_verdict.json``,
-    keyed by the board's SHA-256) so ``export_fab_package(antennas=…)`` can
-    warn on a missing/stale verdict and **refuse** a REFUSED one — the SR-651
-    board (resonating 14 % high, reported clean by every tool) is what this
-    refuses.
+    retune on its ``detuning_pct``. The verdict is recorded beside the board
+    (``<board>.antenna_verdict.json``, keyed by the board's SHA-256) so
+    ``export_fab_package(antennas=…)`` can warn on a missing/stale verdict and
+    **refuse** a REFUSED one — the SR-651 board (resonating 14 % high, reported clean by
+    every tool) is what this refuses.
 
     ⚠ **A client abort** (idle-timeout cancel) returns an error at once
    ; the solve runs on in the background and still writes the
