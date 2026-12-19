@@ -1,0 +1,83 @@
+"""The MCP ``instructions`` this server sends at ``initialize`` (#402).
+
+A client that meets ~220 tools needs the order of work and which tool answers
+which question; the tool list alone gives neither. The text is sent once per
+session and paid for by every agent, so it stays short (``MAX_WORDS``).
+
+A sentence that names a tool is sent only when every tool it names is registered, so
+a narrower tool profile (SR-2584) never points at a tool its client cannot call.
+``render`` reads the names from the backquotes in the line itself: there is no
+second list to keep in step, so do not backquote anything that is not a tool.
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+
+MAX_WORDS = 250
+
+_TOOL = re.compile(r"`([a-z0-9_]+)`")
+
+#: (heading, lines). A heading with no line left is dropped.
+SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("""SilkRoute designs, checks and manufactures KiCad boards. Read the counts and \
+reasons in a result, not only its ok flag.""", ()),
+    ("Order of work. After any change, repeat from the check:", (
+        "Build: `build_project` writes the schematic and the board from a JSON spec.",
+        """Check: `verify` runs ERC and DRC and summarises start-up checks and schematic \
+legibility. "not_assessed" means nothing was checked; it is not a pass.""",
+        """Look: `render_schematic`, then open the image and look at it. A clean ERC does \
+not mean a readable sheet. `render_pcb` does the same for the board.""",
+        "Route: `autoroute`, then `verify` the routed board.",
+        "Release: `export_fab_package`.",
+        """Finish: fix every error, start-up finding and LETHAL or HARD legibility defect \
+`verify` reports, or say plainly which remain and why.""",
+    )),
+    ("Which tool answers what:", (
+        """Where a legibility defect is: `score_schematic` with lens "eyeball"; repair it \
+with `refine_region` or `move_symbol`.""",
+        "Will it start up: the tool `verify` names beside each bring_up check.",
+        """What is in the schematic: `describe_schematic`. What is on the board: \
+`board_summary`, `describe_net`.""",
+        """Is the placement sound: `check_placement`. What is unrouted, and why: \
+`list_unrouted_nets`, `diagnose_routability`.""",
+        "Impedance: `analyze_impedance_tool`. Supply drop: `analyze_all_power_rails_tool`.",
+        "Which part to use: `find_parts`. Can the fab make it: `validate_against_fab`.",
+        "A tool you expected is missing: `server_info` names the active tool profile.",
+    )),
+)
+
+
+def tools_named(text: str) -> set[str]:
+    """Every tool ``text`` names (a backquoted name)."""
+    return set(_TOOL.findall(text))
+
+
+def _served(line: str, registered: frozenset[str]) -> str:
+    """The sentences of ``line`` whose tools are all registered, or ``""`` when none
+    of those names a tool."""
+    kept = [s for s in re.split(r"(?<=\.) (?=[A-Z`])", line) if tools_named(s) <= registered]
+    if not any(map(tools_named, kept)):
+        return ""
+    return " ".join(kept)
+
+
+def render(registered: Iterable[str]) -> str:
+    """The instructions for a server that registered these tools."""
+    names = frozenset(registered)
+    out = []
+    for heading, lines in SECTIONS:
+        kept = [got for got in (_served(line, names) for line in lines) if got]
+        if lines and not kept:
+            continue
+        out.append("\n".join([heading, *(f"- {k}" for k in kept)]))
+    return "\n\n".join(out)
+
+
+def install(mcp_obj) -> str:
+    """Set the instructions of ``mcp_obj`` from the tools it holds now. Call it after
+    the last registration; FastMCP has no setter, so this writes the low-level
+    server's attribute, which ``initialize`` reads when a client connects."""
+    text = render(t.name for t in mcp_obj._tool_manager.list_tools())
+    mcp_obj._mcp_server.instructions = text
+    return text
