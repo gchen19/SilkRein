@@ -106,7 +106,8 @@ def test_the_advisory_never_makes_a_board_illegal(tmp_path):
     assert res["ratsnest"]["advisory"]["far_above_norm"] is True
     assert res["errors"] == 0 and res["counts"] == {
         "courtyard_overlaps": 0, "pad_conflicts": 0, "outside_outline": 0,
-        "pth_in_courtyard": 0, "footprints_in_keepout": 0, "drc_errors": 0}
+        "pth_in_courtyard": 0, "footprints_in_keepout": 0, "drc_errors": 0,
+        "drc_footprint_internal": 0}
 
 
 # --- real boards, three circuits ------------------------------------------

@@ -168,12 +168,21 @@ def test_stacked_parts_are_an_error(tmp_path):
 
 
 def test_a_crystal_behind_a_series_resistor_is_measured(tmp_path):
-    """rp2040_min's XOUT reaches the MCU through a damping resistor, so the
-    placer's crystal seat does not fire and the crystal lands ~17 mm away."""
-    plan = plan_placement(_spec("rp2040_min"), tmp_path / "rp.kicad_pcb", place_board=True)
+    """rp2040_min's XOUT reaches the MCU through a damping resistor: the rule
+    follows it to the MCU pin. Since #376 the placer seats such a crystal, so
+    its own placement is inside the bound; one posed 20 mm away is flagged."""
+    from silkroute.layout.authoring.pcb.placement_plan import apply_placement_plan
+    spec = _spec("rp2040_min")
+    plan = plan_placement(spec, tmp_path / "rp.kicad_pcb", place_board=True)
     (row,) = plan["measured"]["crystals"]
     assert row["ref"] == "Y1" and row["to"].startswith("U1.") and row["legs"] == 2
-    assert row["distance_mm"] > 12.0 and plan["rules"]["crystal_far"]["count"] == 1
+    assert row["distance_mm"] < 12.0 and plan["rules"]["crystal_far"]["count"] == 0
+    posed, _ = apply_placement_plan(spec, plan)
+    y1 = next(p for p in posed["parts"] if p["ref"] == "Y1")
+    y1["pcb_at_mm"] = [y1["pcb_at_mm"][0] + 20.0, y1["pcb_at_mm"][1]]
+    far = plan_placement(posed, tmp_path / "far.kicad_pcb", place_board=False)
+    (far_row,) = far["rules"]["crystal_far"]["rows"]
+    assert far_row["ref"] == "Y1" and far_row["distance_mm"] > 12.0
     # undeclared bypass caps are measured as the placer infers them
     assert len(plan["measured"]["decouplers"]) >= 10
     assert all(r["inferred"] for r in plan["measured"]["decouplers"])
