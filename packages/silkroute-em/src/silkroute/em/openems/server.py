@@ -1406,8 +1406,8 @@ def openems_antenna_gate(
     then a one-port openEMS sweep with the SR-651 recipe (PML, λ0/4 air, CFL
     floor, slow ring-down), and grades the **in-band |S11|** against the
     declared bar plus the nearest resonance feature (``nearest_feature``)
-    against a tolerance. ``resonance`` is the |S11| dip when there is a genuine
-    one: retune on its ``detuning_pct``. The verdict is recorded beside the board (``<board>.antenna_verdict.json``,
+    against a tolerance. ``resonance`` is the |S11| dip when one is real:
+    retune on its ``detuning_pct``. The verdict is recorded beside the board (``<board>.antenna_verdict.json``,
     keyed by the board's SHA-256) so ``export_fab_package(antennas=…)`` can
     warn on a missing/stale verdict and **refuse** a REFUSED one — the SR-651
     board (resonating 14 % high, reported clean by every tool) is what this
