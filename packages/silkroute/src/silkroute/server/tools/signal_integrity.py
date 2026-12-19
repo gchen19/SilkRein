@@ -291,6 +291,7 @@ def analyze_pdn_tool(
     zone_resolution_mm: float = 1.0,
     coupled: bool = False,
     out_png: str | bool | None = None,
+    check_convergence: bool | None = None,
 ) -> dict:
     """Phase 7b — DC voltage-drop analysis for one power net.
 
@@ -320,11 +321,11 @@ def analyze_pdn_tool(
     one of ``load`` / ``discover``.
 
     Returns per-sink resistance/V_drop/power, a worst-case summary, and an
-    ``all_within_budget`` flag. Tracks + vias are always modeled; with
-    ``include_zones`` (default) copper pours are meshed at
-    ``zone_resolution_mm`` and the rail's resistance uses true 2-D effective
-    resistance, so plane-distributed power resolves instead of reporting "no
-    connected path" (``plane_aware`` + a ``mesh`` summary). Copper per layer is
+    ``all_within_budget`` flag. With ``include_zones`` (default) the filled
+    pours are meshed at ``zone_resolution_mm``, halved until the answer settles
+    within 5 %: ``mesh.convergence`` says how far it still
+    moved (``check_convergence``: ``True`` refines past 25k nodes, ``False``
+    never). ``thermal_relief`` gives a terminal's spokes. Copper per layer is
     the board stackup's unless ``copper_thickness_m`` (``stackup_source``).
 
     With ``coupled`` (opt-in), all sinks draw their real current in one
@@ -337,7 +338,8 @@ def analyze_pdn_tool(
     """
     solve = {"copper_thickness_m": copper_thickness_m, "via_resistance_ohm": via_resistance_ohm,
              "include_zones": include_zones, "zone_resolution_mm": zone_resolution_mm}
-    result = analyze_pdn(pcb_path, load, discover=discover, coupled=coupled, **solve)
+    result = analyze_pdn(pcb_path, load, discover=discover, coupled=coupled,
+                         check_convergence=check_convergence, **solve)
     return attach_dc_png(result, pcb_path, out_png, **solve)
 
 
@@ -354,6 +356,7 @@ def analyze_all_power_rails_tool(
     zone_resolution_mm: float = 1.0,
     coupled: bool = False,
     max_rows: int = 0,
+    check_convergence: bool | None = None,
 ) -> dict:
     """Phase 7b — batch analyze_pdn across every rail in ``currents``.
 
@@ -362,7 +365,8 @@ def analyze_all_power_rails_tool(
     regulator tree. Rail voltage is inferred from the net name (e.g.
     ``+3V3`` → 3.3 V, ``VBUS`` → 5.0 V) unless overridden via
     ``rail_voltages``. ``coupled`` runs each rail's sinks through a single
-    simultaneous nodal solve (see ``analyze_pdn_tool``).
+    simultaneous nodal solve; ``check_convergence`` and each rail's ``mesh``
+    block are ``analyze_pdn_tool``'s.
 
     ``discover`` (SR-653) adds auto-discovered rails for callers who know a net
     pattern and a current but not the board's refdes/pad names — either one
@@ -394,6 +398,7 @@ def analyze_all_power_rails_tool(
         include_zones=include_zones,
         zone_resolution_mm=zone_resolution_mm,
         coupled=coupled,
+        check_convergence=check_convergence,
     )), max_rows, pcb_path)
 
 
@@ -514,7 +519,9 @@ def segment_currents_tool(
     back-computes each segment's current from the node-voltage drop across it,
     so a shared trunk carries the sum of the leaf currents. Returns
     ``{ok, net, total_current_a, segments: [{at_mm, layer, width_mm, length_mm,
-    current_a}], warnings}``. Copper per layer comes from the board stackup
+    current_a}], mesh, warnings}``. The mesh is ``analyze_pdn``'s, refined alike;
+    a track on the rail's own pour carries its width's share of the sheet
+    current. Copper per layer comes from the board stackup
     unless ``copper_thickness_m`` is given (``stackup_source`` on the result).
     """
     return segment_currents(
