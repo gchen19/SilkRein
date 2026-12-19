@@ -48,6 +48,7 @@ def build_pcb(
     silk_label_pins: str = "",
     fiducials: bool = False,
     strict_footprints: bool = True,
+    placement_plan: str = "",
 ) -> dict:
     """Emit a ``.kicad_pcb`` from ``spec``.
 
@@ -125,8 +126,13 @@ def build_pcb(
     (0.25, the JLCPCB floor). ``pour_fill="hatched"`` emits ``pour_hatch_thickness_mm``
     lines at ``pour_hatch_gap_mm`` spacing, rotated ``pour_hatch_orientation_deg``;
     ``"solid"`` (default) is the standard plane.
+
+    ``placement_plan`` (#370): a ``plan_placement`` file; its poses are emitted, placer off.
     """
     placer = _placer_config(placement)
+    if placement_plan:      # #370: emit the planned poses, placer off
+        from silkroute.server.tools.placement_plan import planned_spec
+        spec, place_board = planned_spec(spec, placement_plan), False
     from silkroute.layout.authoring.pcb_writer import PourStyle
     style = PourStyle(
         thermal_gap_mm=pour_thermal_gap_mm,
@@ -561,7 +567,7 @@ def build_project(
     strict_footprints: bool = True,
     schematic: bool = True,
     # SR-1637: four-side IC symbols for strip-placeholder ICs. OPT-IN (None = spec key, else off).
-    synth_ic_symbols: bool | None = None, max_rows: int = 0,
+    synth_ic_symbols: bool | None = None, max_rows: int = 0, placement_plan: str = "",
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
@@ -581,6 +587,7 @@ def build_project(
     in the warnings. ``place_board=False`` emits the spec's positions as given.
     With ``place_board`` unset, a part that has its own position is emitted where the spec
     put it, ``pcb_`` fields included. Parts stacked on one point go to the placer.
+    ``placement_plan`` (#370): a ``plan_placement`` file; its poses are emitted, placer off.
     A 2-layer board gets GND poured on B.Cu, pads solid (#163);
     ``board.ground_pour: false`` or ``generate_pours=False`` opts out.
 
@@ -1037,6 +1044,9 @@ def build_project(
     import time as _time
 
     from silkroute.schematic.authoring.sch_gd import run_stats as _run_stats
+    if placement_plan:      # #370: emit the planned poses, placer off
+        from silkroute.server.tools.placement_plan import planned_spec
+        spec, place_board = planned_spec(spec, placement_plan), False
     _t0 = _time.perf_counter()
     from silkroute.authoring.authoring.emit_scans import EmitBlockRefusal
     with _run_stats.collecting() as _stats:

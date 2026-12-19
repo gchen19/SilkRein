@@ -1,0 +1,138 @@
+[
+ {
+  "board": "afe4ch",
+  "parts": 42,
+  "ok_direct": true,
+  "ok_planned": true,
+  "pose_diffs": 0,
+  "outline_same": true,
+  "outline": [
+   [
+    127.7375,
+    78.9875,
+    169.2625,
+    131.0125
+   ],
+   [
+    127.7375,
+    78.9875,
+    169.2625,
+    131.0125
+   ]
+  ],
+  "byte_identical": true,
+  "check_direct": 0,
+  "check_planned": 0,
+  "plan_errors": 0,
+  "plan_warnings": 9,
+  "applied": 42,
+  "not_in_plan": [],
+  "t_direct_s": 1.5,
+  "t_plan_s": 0.12,
+  "t_planned_build_s": 0.3,
+  "warn_direct": 5,
+  "warn_planned": 3
+ },
+ {
+  "board": "rp2040_min",
+  "parts": 40,
+  "ok_direct": true,
+  "ok_planned": true,
+  "pose_diffs": 0,
+  "outline_same": true,
+  "outline": [
+   [
+    117.77,
+    72.06,
+    179.23,
+    137.94
+   ],
+   [
+    117.77,
+    72.06,
+    179.23,
+    137.94
+   ]
+  ],
+  "byte_identical": true,
+  "check_direct": 0,
+  "check_planned": 0,
+  "plan_errors": 0,
+  "plan_warnings": 13,
+  "applied": 40,
+  "not_in_plan": [],
+  "t_direct_s": 1.4,
+  "t_plan_s": 0.82,
+  "t_planned_build_s": 0.8,
+  "warn_direct": 10,
+  "warn_planned": 8
+ },
+ {
+  "board": "rs485_node",
+  "parts": 45,
+  "ok_direct": true,
+  "ok_planned": true,
+  "pose_diffs": 0,
+  "outline_same": true,
+  "outline": [
+   [
+    121.5875,
+    68.8825,
+    175.4125,
+    141.1175
+   ],
+   [
+    121.5875,
+    68.8825,
+    175.4125,
+    141.1175
+   ]
+  ],
+  "byte_identical": true,
+  "check_direct": 0,
+  "check_planned": 0,
+  "plan_errors": 0,
+  "plan_warnings": 8,
+  "applied": 45,
+  "not_in_plan": [],
+  "t_direct_s": 2.7,
+  "t_plan_s": 1.14,
+  "t_planned_build_s": 0.7,
+  "warn_direct": 5,
+  "warn_planned": 3
+ },
+ {
+  "board": "daq_node",
+  "parts": 89,
+  "ok_direct": true,
+  "ok_planned": true,
+  "pose_diffs": 0,
+  "outline_same": true,
+  "outline": [
+   [
+    111.9,
+    67.5875,
+    185.1,
+    142.4125
+   ],
+   [
+    111.9,
+    67.5875,
+    185.1,
+    142.4125
+   ]
+  ],
+  "byte_identical": true,
+  "check_direct": 0,
+  "check_planned": 0,
+  "plan_errors": 0,
+  "plan_warnings": 25,
+  "applied": 89,
+  "not_in_plan": [],
+  "t_direct_s": 3.3,
+  "t_plan_s": 2.87,
+  "t_planned_build_s": 1.4,
+  "warn_direct": 13,
+  "warn_planned": 11
+ }
+]

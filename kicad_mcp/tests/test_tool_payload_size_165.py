@@ -44,7 +44,8 @@ TOOLS = ("autoroute", "verify", "analyze_all_power_rails_tool", "recommend_stack
 #: decision: cut the new block in ``result_detail``, or raise the number here
 #: with the reason. The complete form has no ceiling: it is the full report.
 CEILING = {
-    "autoroute": 8300,                          # measured 7200 (complete: 22595)
+    # measured 7200 (complete: 22595); #370: 8258 by then, + placement_preflight
+    "autoroute": 8400,
     "verify": 6500,                             # 5605 (21639)
     "analyze_all_power_rails_tool": 12700,      # 11087 (20166)
     "recommend_stackup": 12300,                 # 10677 (18459)

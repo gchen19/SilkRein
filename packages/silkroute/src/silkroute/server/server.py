@@ -214,6 +214,7 @@ from silkroute.server.tools.placement import (
     place_by_rules,
     place_to_match_datasheet,
 )
+from silkroute.server.tools.placement_plan import check_placement_plan, plan_placement
 from silkroute.server.tools.query import (
     board_summary,
     describe_circuit,
