@@ -7,7 +7,7 @@ focused on "give me the state" rather than "change the state."
 Functions:
   * :func:`find_footprints` — filter footprints by value/prefix/layer/rect/net.
   * :func:`describe_net` — full breakdown of a named net.
-  * :func:`describe_region` — everything inside an (x, y, w, h) bounding box.
+  * :func:`describe_region` — everything reaching into an (x, y, w, h) rect.
   * :func:`board_summary` — dims, stackup, counts, DRC summary.
   * :func:`diff_boards` — structural diff of two ``.kicad_pcb`` files (offline).
 """
@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
-from . import ipc, sexpr
+from . import ipc, region_geometry, sexpr
 from .cli import KiCadCli
 
 
@@ -248,25 +248,78 @@ def describe_net(net_name: str) -> dict:
 # --- describe_region ---
 
 
-def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
-    """Return every footprint/track/via inside an (x, y, w, h) rect in mm.
+def _mm(v) -> tuple[float, float]:
+    return (v.x / 1e6, v.y / 1e6)
 
-    Semantics:
+
+def _region_track(t, rect: region_geometry.Rect) -> dict | None:
+    """The summary of a track or arc whose copper reaches ``rect``, else None."""
+    is_arc = type(t).__name__ == "ArcTrack"
+    start, end = _mm(t.start), _mm(t.end)
+    path = region_geometry.arc_points(start, _mm(t.mid), end) if is_arc else [start, end]
+    if not region_geometry.stroke_touches_rect(path, int(t.width) / 1e6, rect):
+        return None
+    inside = all(region_geometry.point_in_rect(p, rect) for p in path)
+    out = {**ipc._track_summary(t), "kind": "arc" if is_arc else "segment",
+           "relation": "inside" if inside else "crosses"}
+    if is_arc:
+        out["mid_mm"] = list(_mm(t.mid))
+    return out
+
+
+def _polygon_rings_mm(poly) -> list[list[tuple[float, float]]]:
+    """A kipy ``PolygonWithHoles`` as point rings, its arc nodes flattened."""
+    rings = []
+    for line in (poly.outline, *poly.holes):
+        ring: list[tuple[float, float]] = []
+        for node in line.nodes:
+            if node.has_arc:
+                ring += region_geometry.arc_points(
+                    _mm(node.arc.start), _mm(node.arc.mid), _mm(node.arc.end))
+            elif node.has_point:
+                ring.append(_mm(node.point))
+        rings.append(ring)
+    return rings
+
+
+def _region_zone(z, rect: region_geometry.Rect) -> dict | None:
+    """The summary of a zone whose outline or fill reaches ``rect``, else None."""
+    filled = [ipc._layer_name(int(layer)) for layer, polys in z.filled_polygons.items()
+              if any(region_geometry.polygon_hits_rect(_polygon_rings_mm(p), rect)
+                     for p in polys)]
+    if not filled and not region_geometry.polygon_hits_rect(
+            _polygon_rings_mm(z.outline), rect):
+        return None
+    net = z.net
+    return {
+        "id": z.id.value,
+        "name": z.name,
+        "net": net.name if net is not None else None,
+        "layers": [ipc._layer_name(int(layer)) for layer in z.layers],
+        "rule_area": bool(z.is_rule_area()),
+        "filled_layers_in_region": filled,
+    }
+
+
+def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
+    """Return every footprint/track/via/zone reaching into an (x, y, w, h) rect in mm.
+
+    Semantics (#249):
       * Footprints — bbox-overlap test.
-      * Tracks — either endpoint inside the rect.
-      * Vias — position inside the rect.
-    Zones are omitted (bbox computation for polygonal zones is coarse and
-    the agent rarely wants them in a spatial query).
+      * Tracks, arcs included — any of the copper, its width counted, reaches
+        the rect. ``relation`` is ``inside`` when the whole centre line is in
+        the rect, else ``crosses``; ``kind`` is ``segment`` or ``arc``.
+      * Vias — the via's pad reaches the rect; ``relation`` is ``inside`` when
+        its centre is in the rect, else ``crosses``.
+      * Zones — the outline or a filled polygon overlaps the rect.
+        ``filled_layers_in_region`` names the layers with copper there: an
+        empty list is a rule area, an unfilled zone, or a gap in the pour.
     """
     board, err = ipc._connect_board()
     if err:
         return err
 
     target = (float(x_mm), float(y_mm), float(w_mm), float(h_mm))
-
-    def _point_in(px_mm: float, py_mm: float) -> bool:
-        return (target[0] <= px_mm <= target[0] + target[2]
-                and target[1] <= py_mm <= target[1] + target[3])
 
     # footprints by bbox overlap
     fps_out: list[dict] = []
@@ -279,22 +332,20 @@ def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
         if _rects_overlap(fp_rect, target):
             fps_out.append(summary)
 
-    # tracks where either endpoint is inside
-    tracks_out: list[dict] = []
-    for t in board.get_tracks():
-        if type(t).__name__ != "Track":
-            continue  # skip ArcTrack for simplicity
-        sx, sy = t.start.x / 1e6, t.start.y / 1e6
-        ex, ey = t.end.x / 1e6, t.end.y / 1e6
-        if _point_in(sx, sy) or _point_in(ex, ey):
-            tracks_out.append(ipc._track_summary(t))
+    tracks = (_region_track(t, target) for t in board.get_tracks()
+              if type(t).__name__ in ("Track", "ArcTrack"))
+    tracks_out = [t for t in tracks if t is not None]
 
-    # vias by position
     vias_out: list[dict] = []
     for v in board.get_vias():
-        vx, vy = v.position.x / 1e6, v.position.y / 1e6
-        if _point_in(vx, vy):
-            vias_out.append(ipc._via_summary(v))
+        at = _mm(v.position)
+        if region_geometry.point_rect_distance(at, target) <= int(v.diameter) / 2e6:
+            inside = region_geometry.point_in_rect(at, target)
+            vias_out.append({**ipc._via_summary(v),
+                             "relation": "inside" if inside else "crosses"})
+
+    zones = (_region_zone(z, target) for z in board.get_zones())
+    zones_out = [z for z in zones if z is not None]
 
     return {
         "ok": True,
@@ -303,10 +354,12 @@ def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
             "footprints": len(fps_out),
             "tracks": len(tracks_out),
             "vias": len(vias_out),
+            "zones": len(zones_out),
         },
         "footprints": fps_out,
         "tracks": tracks_out,
         "vias": vias_out,
+        "zones": zones_out,
     }
 
 
