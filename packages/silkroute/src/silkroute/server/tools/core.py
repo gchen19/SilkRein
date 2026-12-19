@@ -95,7 +95,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     with ``counts``, never ``len()`` of a cut list.
 
     ``erc_completeness`` (SR-543): KiCad calls ``multiple_net_names`` a *warning*,
-    but it means a declared net was discarded, a short. ``errors`` KiCad's
+    but it means a declared net was discarded, a short. ``errors`` = KiCad's
     own errors PLUS every net-merging violation; ``clean`` is false when any exist.
     Gate on that, not on "zero ERC errors".
 
