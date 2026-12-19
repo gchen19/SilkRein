@@ -396,7 +396,9 @@ ordered by shippability. Full design: `design/phase16_electrical_placement_kicko
     peak is a frequency-shifting anti-resonance, a RUDY trap). Since the analytic
     oracle is itself cheap (~100 µs/eval), **B2 should evaluate the analytic
     |Z| directly**, not a scalar. openEMS calibration of the L_mount constant is
-    the remaining (sign-invariant) cross-check. Tests:
+    the remaining (sign-invariant) cross-check. **Corrected by #285:** that ρ was
+    sweep-grid noise on a sharp peak; with refined peaks the parallel effective
+    L reads ρ = 0.93, so the refutation no longer stands. Tests:
     `test_loop_inductance_pdn.py`; note: `design/phase16_b1_lmount_pdn_validation_2026-06-04.md`.
   - **B2 — decap-placement objective · NO-GO (deterministic tiering refuted).**
     Trialed HF-closest radial-stack tiering + power-pad orientation against the

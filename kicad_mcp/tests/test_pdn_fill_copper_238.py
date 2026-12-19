@@ -231,6 +231,11 @@ def _write_ac_board(path: Path, fill: list | None) -> None:
         '\t\t(uuid "00000000-0000-0000-0000-0000000000a1")',
         '\t\t(polygon (pts (xy 10 10) (xy 50 10) (xy 50 40) (xy 10 40)))',
         fill_sx + "\t)",
+        # The return plane it faces: solid GND on F.Cu, always filled.
+        '\t(zone (net 2) (net_name "GND") (layer "F.Cu")',
+        '\t\t(uuid "00000000-0000-0000-0000-0000000000a2")',
+        f'\t\t(polygon (pts {_pts(AC_OUTLINE)}))',
+        f'\t\t(filled_polygon (layer "F.Cu") (pts {_pts(AC_OUTLINE)})))',
         ")",
     ]) + "\n"
     path.write_text(pcb)
@@ -250,7 +255,7 @@ def test_ac_plane_cap_shrinks_by_the_void_area(tmp_path):
     _write_ac_board(filled, _fractured(AC_OUTLINE, AC_VOID))
     r_out = analyze_ac_pdn(unfilled, "+3V3", v_ripple_v=0.05, i_transient_a=1.0)
     r_fill = analyze_ac_pdn(filled, "+3V3", v_ripple_v=0.05, i_transient_a=1.0)
-    assert r_out["plane_copper_basis"] == "outline"
+    assert r_out["plane_copper_basis"] == "mixed"     # only the GND pour is filled
     assert r_fill["plane_copper_basis"] == "filled"
     assert r_out["plane_area_mm2"] == pytest.approx(1200.0)
     assert r_fill["plane_area_mm2"] == pytest.approx(1100.0)

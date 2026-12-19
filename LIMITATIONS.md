@@ -125,10 +125,26 @@ is brittle, and what to revisit.
   +BATT's source J3.1 feeds U3.8 on F.Cu and U4.1 on In2.Cu with no via
   between them, and only one sink was ever reachable — which one moved with
   the mesh step. Now both are (2.57 / 0.70 mΩ).
-  `analyze_ac_pdn`'s plane capacitance takes its area from the same fills
-  (each rail pour on its fullest layer; `plane_area_mm2` and
-  `plane_copper_basis` on the result, a warning on an outline fallback), so it
-  shrinks by the anti-pad/relief area.
+  `analyze_ac_pdn`'s plane capacitance reads the same fills, and since #273
+  only where the rail's copper faces return copper: each rail-pour layer is
+  paired with the return pours above and below it, `A` is the overlap of the
+  two fills, and `d` / εr are that layer pair's own. The pairs add in parallel
+  and are listed in `plane_pairs` (largest first). Before, it was the rail's
+  whole area over the thinnest dielectric anywhere in the stack (up to 12x too
+  high over a 1.2 mm core). Blind spots: tracks and pads do not count as
+  copper, fringing is ignored, and another net's plane between the two blocks
+  the pair completely. A rail pour facing no return **pour** gets no plane
+  capacitance and no cavity, and a warning. An unfilled rail or return pour is
+  read by its outline (`plane_copper_basis`, with a warning): an upper bound.
+- **`analyze_ac_pdn` sweep, return nets and VRM (#285).** Peaks are refined, so
+  their height no longer moves with `points_per_decade` (it was good to about
+  ±15 % on a sharp peak), and every reported peak is a point of the returned
+  curve. With no `return_net` / `return_nets` every ground-named net (the power
+  tree's `classify_net`: GND, AGND, PGND …, not VSS) counts, **as one node**:
+  the impedance between split grounds is not modelled. `vrm_model: "default"`
+  marks the generic 2 mΩ + 2 nH regulator; no part data carries an output
+  impedance, so pass `vrm=`. Mounting loops come only from `cap_geometry`; the
+  board is not read for them.
 - **~~`build_pcb` emits no copper pours.~~ DONE (Phase 16 B′.2).**
   `build_pcb(generate_pours=True)` now generates pours: a ground return plane
   always (B.Cu on 2-layer, In1.Cu on ≥4-layer) and — opt-in `pour_power_planes`
@@ -176,10 +192,10 @@ is brittle, and what to revisit.
   30 × 20 mm pair (2.36 GHz) is unchanged. Blind spots: the extent is the
   **bounding box of the rail's pour outlines** (`approximate: true` for an
   L-shape, several pours, or a pour with cut-outs) — never smaller than the
-  copper, so f10 errs low and the band errs toward grading less; εr is the
-  thinnest inter-copper dielectric's, the same gap the plane-C branch uses; the
-  return plane's own extent is not read (a GND plane smaller than the rail pour
-  bounds the cavity more tightly than reported). A sweep that starts above f10
+  copper, so f10 errs low and the band errs toward grading less; εr is that of
+  the rail's main plane pair, the one with the most capacitance (#273); the
+  return plane's own extent is not read (where it covers only part of the rail
+  pour the real cavity is smaller and f10 higher than reported). A sweep that starts above f10
   has no verdict (`within_target: null`), not a pass. The slotted return-path field
   validation is now DONE (`make_return_path.py`,
   `design/openems_return_path_2026-07-13.md`); the via-fence cavity validation
@@ -188,7 +204,8 @@ is brittle, and what to revisit.
 - **`analyze_ac_pdn` plane spreading inductance to the load (#242) — closed
   form, infinite plane, below f10.** With `load_ref` (or `load_at_mm`) every
   cap's branch gains `L = (μ0·d/2π)·ln(s²/(r_cap·r_load))`: the via-to-via
-  inductance through the plane pair, with `d` the plane-pair gap and `s` the
+  inductance through the plane pair, with `d` the gap of the rail's main pair
+  (`plane_pairs[0]`; further pairs in parallel would lower it) and `s` the
   distance from the cap's rail pad to the **nearest** load rail pad. Each cap
   reports `load_sep_mm` and `spreading_l_h` (already inside `esl_h`). Moving a
   cap from 2 mm to 40 mm over a 0.1 mm gap adds `(μ0·d/π)·ln 20` = 120 pH.

@@ -3,9 +3,10 @@
 Two pictures, each drawn from a result the analyzer already returned:
 
 * :func:`plot_ac_pdn` — ``|Z(f)|`` on log-log axes for :func:`analyze_ac_pdn`:
-  the flat ``Z_target`` line, each capacitor's own ``|Z|`` faint behind the
-  total, the anti-resonance peaks marked, and the band above the plane pair's
-  first cavity mode ``f10`` (#240) shaded as out of model.
+  the ``Z_target`` line (flat, or through the caller's breakpoints), each
+  capacitor's own ``|Z|`` faint behind the total, the anti-resonance peaks
+  marked, and the band above the plane pair's first cavity mode ``f10`` (#240)
+  shaded as out of model.
 * :func:`plot_dc_pdn` — a voltage-drop heatmap over the board outline for
   :func:`analyze_pdn`: the nodal solution on the pour mesh and the track
   nodes, one panel per copper layer carrying the rail, with the source and the
@@ -25,6 +26,7 @@ import re
 from pathlib import Path
 
 import numpy as np
+from silkroute.analysis.analysis.ac_pdn_sweep import target_curve
 from silkroute.core.render_dir import category_render_dir
 
 _MATPLOTLIB_HINT = (
@@ -88,12 +90,14 @@ def dc_png_stem(net: str) -> str:
 
 def _ac_curves(result: dict) -> tuple[np.ndarray, np.ndarray, list[tuple[str, np.ndarray]]]:
     """Full-resolution sweep of the result's branch set: ``(f, |Z| total,
-    [(label, |Z| of one cap)])``. Same branches and same frequency grid as
-    :func:`analyze_pdn_impedance` used, so the curve is the one it graded."""
+    [(label, |Z| of one cap)])``. Same branches as :func:`analyze_pdn_impedance`
+    used, on its grid plus the curve's own points, so the refined peaks (#285)
+    are on the line."""
     from silkroute.analysis.analysis import ac_pdn
 
-    f = np.logspace(math.log10(result["f_start_hz"]), math.log10(result["f_stop_hz"]),
-                    int(result["points"]))
+    f = np.union1d(
+        np.logspace(math.log10(result["f_start_hz"]), math.log10(result["f_stop_hz"]),
+                    int(result["points"])), result["freq_hz"])
     branches = result.get("branches") or {}
     blist: list[dict] = []
     vrm = branches.get("vrm")
@@ -129,6 +133,8 @@ def plot_ac_pdn(result: dict, out_png: str | Path, *, title: str | None = None) 
     plt = _require_pyplot()
     f, ztot, per_cap = _ac_curves(result)
     z_target = float(result["z_target_ohm"])
+    corners = result.get("z_target_points") or []
+    zt = target_curve(z_target, corners, f)
     f10 = result.get("plane_cavity_f10_hz") or result.get("model_ceiling_hz")
 
     fig, ax = plt.subplots(figsize=(10, 6), dpi=130)
@@ -136,8 +142,8 @@ def plot_ac_pdn(result: dict, out_png: str | Path, *, title: str | None = None) 
         ax.loglog(f, z, color=_FAINT, lw=0.9, alpha=0.8, zorder=1,
                   label="each capacitor alone" if i == 0 else None)
     ax.loglog(f, ztot, color=_TOTAL, lw=2.0, zorder=3, label="|Z| total (rail)")
-    ax.axhline(z_target, color=_TARGET, lw=1.4, ls="--", zorder=2,
-               label=f"Z_target = {_fmt_ohm(z_target)}")
+    ax.loglog(f, zt, color=_TARGET, lw=1.4, ls="--", zorder=2,
+              label=f"Z_target {'from' if corners else '='} {_fmt_ohm(z_target)}")
 
     if f10 and f10 < f[-1]:
         ax.axvspan(max(f10, f[0]), f[-1], color="#d0d7de", alpha=0.45, lw=0, zorder=0,
@@ -160,7 +166,7 @@ def plot_ac_pdn(result: dict, out_png: str | Path, *, title: str | None = None) 
                     zorder=5)
 
     lo = min(float(ztot.min()), z_target) / 3.0
-    hi = max(float(ztot.max()), z_target) * 4.0
+    hi = max(float(ztot.max()), float(zt.max())) * 4.0
     ax.set_ylim(lo, hi)
     ax.set_xlim(f[0], f[-1])
     ax.set_xlabel("frequency (Hz)")
