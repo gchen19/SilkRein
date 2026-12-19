@@ -137,8 +137,11 @@ def verify_boot_sequence_tool(project_path: str, proposed_sequence: list,
 
     ``proposed_sequence`` is a list of ``{"step": int, "nodes": [...]}`` entries.
     ``ok`` needs every prerequisite strictly earlier, every name known, and
-    (#258) every node of the derived boot tree placed: ``coverage`` lists
-    ``missing`` and ``unknown`` nodes, and an empty sequence is never ok.
+    (#258) every node of the derived boot tree placed once: ``coverage`` lists
+    ``missing`` nodes, ``unknown`` names (not in the schematic: a typo) and
+    ``unknown_to_graph`` ones (in the schematic, missed by the derived tree).
+    A malformed entry, a node listed twice, an empty sequence and a cyclic
+    tree (``cycles`` names the members) are violations, never ok.
     ``allow_partial=True`` lets omitted nodes through for a deliberate
     prefix check; the result then says ``partial: true`` / ``complete: false``.
     """
