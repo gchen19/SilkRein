@@ -51,6 +51,7 @@ import numpy as np
 from silkroute.core import sexpr
 from silkroute.core.copper_geometry import read_board_copper
 from silkroute.core.copper_raster import Raster
+from silkroute.core.drc_delta import match_violations
 from silkroute.fab.copper_balance import _board_mask, copper_balance_report
 from silkroute.fab.copper_thieving_board import BoardFeatures, read_features
 from silkroute.fab.copper_thieving_region import draw_grown, grow_polygon, region_polygons
@@ -272,34 +273,22 @@ def _plan(pcb: Path, report: dict, feats: BoardFeatures, kw: dict, rf_mm: float)
     return plan
 
 
-def _violation_key(v: dict) -> tuple:
-    items = tuple(sorted((str(i.get("description", "")),
-                          round(float((i.get("pos") or {}).get("x", 0)), 3),
-                          round(float((i.get("pos") or {}).get("y", 0)), 3))
-                         for i in v.get("items") or []))
-    return (str(v.get("type")), items)
-
-
 def drc_delta(before: dict, after: dict, ours: set[str], *, floating: bool = True) -> dict:
     """New/removed DRC items, with the isolated-copper warning on OUR zones separated
     out as expected when they are ``floating`` (no net: isolated is what they are).
 
-    Violations are matched by type and items, so a moved or new one counts. For
+    Violations are matched by their items' uuids (:mod:`silkroute.core.drc_delta`): one
+    that only changed place or measured value is under ``moved``, not new (#248). For
     unconnected items only the COUNT is the verdict: a GND-tied zone that joins two
     GND pads re-draws the remaining ratsnest, which is not a new missing connection.
     """
     out: dict[str, Any] = {}
     for kind in ("violations", "unconnected_items"):
-        b = Counter(_violation_key(v) for v in before.get(kind) or [])
         a_list = after.get(kind) or []
-        a = Counter(_violation_key(v) for v in a_list)
-        new_keys = a - b
+        m = match_violations(before.get(kind) or [], a_list,
+                             opens=kind == "unconnected_items")
         new, expected = [], []
-        for v in a_list:
-            k = _violation_key(v)
-            if new_keys.get(k, 0) <= 0:
-                continue
-            new_keys[k] -= 1
+        for v in m.added:
             uu = {str(i.get("uuid")) for i in v.get("items") or []}
             if (floating and kind == "violations" and v.get("type") == "isolated_copper"
                     and uu and uu <= ours):
@@ -312,7 +301,8 @@ def drc_delta(before: dict, after: dict, ours: set[str], *, floating: bool = Tru
                      "by_type": {t: {"before": bt.get(t, 0), "after": at.get(t, 0)}
                                  for t in sorted(set(bt) | set(at))},
                      "new": new[:25], "new_count": len(new),
-                     "expected_new": expected, "removed_count": sum((b - a).values())}
+                     "expected_new": expected, "removed_count": len(m.removed),
+                     "moved": m.moved[:25], "moved_count": len(m.moved)}
     un = out["unconnected_items"]
     un["new_count"] = max(0, un["after"] - un["before"])
     out["clean"] = out["violations"]["new_count"] == 0 and un["new_count"] == 0

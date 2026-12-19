@@ -423,6 +423,8 @@ def board_summary(run_drc: bool = True) -> dict:
         result["drc_summary"] = {
             "violation_count": len(violations),
             "unconnected_net_count": len(unconn),
+            # graded against a fresh fill, not the one stored in the board (#248)
+            "refilled": bool(report.get("zones_refilled")),
         }
 
     return result

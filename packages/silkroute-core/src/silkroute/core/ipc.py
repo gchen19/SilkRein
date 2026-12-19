@@ -11,11 +11,12 @@ All entry points return plain dicts so they're JSON-serializable for MCP.
 Mutation pattern: every mutating call writes the in-memory board to a temp
 ``.kicad_pcb`` (via ``board.get_as_string()``) before and after the commit,
 runs ``kicad-cli pcb drc`` on each, and returns a structured delta. This
-avoids modifying the user's on-disk project files.
+avoids modifying the user's on-disk project files. The DRC refills the board's
+pours in memory first, so both sides are graded against the fill KiCad would
+draw now, not the one stored before the mutation (#248).
 """
 from __future__ import annotations
 
-import json
 import shutil
 import tempfile
 import threading
@@ -25,6 +26,7 @@ from typing import Any, Optional
 
 from .cli import KiCadCli
 from .drc import DRC_COULD_NOT_RUN
+from .drc_delta import match_violations
 from .unrun_check import CHECK_ERROR_KEY, check_error, mark
 
 
@@ -299,10 +301,16 @@ def _project_path(board) -> Optional[Path]:
 def _snapshot_and_drc(board, cli: KiCadCli, workdir: Path, label: str) -> dict:
     """Serialize the in-memory board to a temp .kicad_pcb and run DRC on it.
 
-    Returns the parsed DRC report (or ``{"error": ...}``).
+    Returns the parsed DRC report (or ``{"error": ...}``). A board with a filled
+    zone is refilled in memory for the check (#248): the stored fill predates the
+    mutation, so a track laid through a pour would be a clearance error that the
+    next refill carves away. ``zones_refilled`` on the report says whether it was;
+    a board with no filled zone skips the cost.
     """
     pcb_path = workdir / f"{label}.kicad_pcb"
-    pcb_path.write_text(board.get_as_string())
+    text = board.get_as_string()
+    pcb_path.write_text(text)
+    refill = "(filled_polygon" in text
 
     # SR-1202: the open project's rules travel with the temp snapshot, through
     # the shared helper. A board with no project on disk is refused (SR-2410):
@@ -310,19 +318,22 @@ def _snapshot_and_drc(board, cli: KiCadCli, workdir: Path, label: str) -> dict:
     proj_src = _project_path(board)
     report_path = workdir / f"{label}.drc.json"
     res = cli.drc(pcb_path, report_path=report_path, schematic_parity=False,
-                  rules_from=proj_src if proj_src is not None else pcb_path)
+                  rules_from=proj_src if proj_src is not None else pcb_path,
+                  refill_zones=refill)
     if res.report is None:
         return {"error": res.stderr or res.stdout, "returncode": res.returncode}
+    res.report["zones_refilled"] = refill
     return res.report
 
 
-def _violation_key(v: dict) -> str:
-    """Stable identity for a DRC violation, for set-diffing before/after."""
-    return json.dumps(v, sort_keys=True)
-
-
 def _drc_delta(before: dict, after: dict) -> dict:
-    """Compute added/removed/unchanged violation sets + headline counts."""
+    """Compute added/removed/moved/unchanged violation lists + headline counts.
+
+    Violations are matched by their items' uuids (:mod:`.drc_delta`), so one that
+    only changed place or measured value is under ``moved`` with both readings, and
+    ``added`` holds only violations that did not exist before. ``refilled`` is true
+    when every report was graded after a zone refill.
+    """
     def bucket(report: dict, kind: str) -> list[dict]:
         return report.get(kind, []) if isinstance(report, dict) else []
 
@@ -330,34 +341,36 @@ def _drc_delta(before: dict, after: dict) -> dict:
     for kind in ("violations", "unconnected_items"):
         before_items = bucket(before, kind)
         after_items = bucket(after, kind)
-        before_keys = {_violation_key(v): v for v in before_items}
-        after_keys = {_violation_key(v): v for v in after_items}
-
-        added = [after_keys[k] for k in after_keys.keys() - before_keys.keys()]
-        removed = [before_keys[k] for k in before_keys.keys() - after_keys.keys()]
-        unchanged = len(before_keys.keys() & after_keys.keys())
+        m = match_violations(before_items, after_items,
+                             opens=kind == "unconnected_items")
 
         delta["by_kind"][kind] = {
             "before_count": len(before_items),
             "after_count": len(after_items),
-            "added_count": len(added),
-            "removed_count": len(removed),
-            "unchanged_count": unchanged,
-            "added": added,
-            "removed": removed,
+            "added_count": len(m.added),
+            "removed_count": len(m.removed),
+            "moved_count": len(m.moved),
+            "unchanged_count": m.unchanged,
+            "added": m.added,
+            "removed": m.removed,
+            "moved": m.moved,
         }
 
     totals_before = sum(d["before_count"] for d in delta["by_kind"].values())
     totals_after = sum(d["after_count"] for d in delta["by_kind"].values())
     totals_added = sum(d["added_count"] for d in delta["by_kind"].values())
     totals_removed = sum(d["removed_count"] for d in delta["by_kind"].values())
+    totals_moved = sum(d["moved_count"] for d in delta["by_kind"].values())
     delta["totals"] = {
         "before": totals_before,
         "after": totals_after,
         "added": totals_added,
         "removed": totals_removed,
+        "moved": totals_moved,
         "net": totals_after - totals_before,
     }
+    graded = [rep for rep in (before, after) if rep]
+    delta["refilled"] = bool(graded) and all(rep.get("zones_refilled") for rep in graded)
     return delta
 
 

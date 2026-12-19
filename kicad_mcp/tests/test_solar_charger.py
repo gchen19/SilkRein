@@ -130,7 +130,8 @@ def test_ipc_move_footprint_roundtrip():
             assert kind in delta["by_kind"]
             d = delta["by_kind"][kind]
             for key in ("before_count", "after_count", "added_count",
-                        "removed_count", "unchanged_count", "added", "removed"):
+                        "removed_count", "moved_count", "unchanged_count",
+                        "added", "removed", "moved"):
                 assert key in d
         print(
             f"R29 moved: drc totals before={delta['totals']['before']} "
@@ -228,6 +229,39 @@ def test_ipc_add_and_delete_track():
         d = ipc.delete_track(track_id, run_drc=False)
         assert d["ok"], d.get("reason")
         assert d["deleted"]["id"] == track_id
+
+
+def test_ipc_add_track_through_the_gnd_pour_is_graded_after_a_refill():
+    """#248: against the stored fill this track is a clearance error; on the board
+    KiCad would make, the GND pour is carved round it. It is 1.5 mm from every pad,
+    via and F.Cu track. It ends in the pour, so it does dangle and is an open: those
+    are real and the only things it may add."""
+    _require_ipc()
+    res = ipc.add_track(net="VBUS", layer="F.Cu", points_mm=[[149.5, 89.0], [150.5, 89.0]])
+    try:
+        assert res["ok"], res.get("reason")
+        delta = res["drc_delta"]
+        assert delta["refilled"] is True
+        added = [v for k in delta["by_kind"].values() for v in k["added"]]
+        assert {v["type"] for v in added} <= {"track_dangling", "unconnected_items"}, added
+    finally:
+        for t in res.get("created", []):
+            ipc.delete_track(t["id"], run_drc=False)
+
+
+def test_ipc_nudging_a_part_moves_its_violations():
+    """#248: R29 carries a ``lib_footprint_mismatch``; 0.1 mm must not re-add it."""
+    _require_ipc()
+    r29 = next(f for f in ipc.list_footprints()["footprints"] if f["reference"] == "R29")
+    res = ipc.move_footprint("R29", r29["x_mm"] + 0.1, r29["y_mm"])
+    try:
+        assert res["ok"], res.get("reason")
+        kind = res["drc_delta"]["by_kind"]["violations"]
+        assert kind["added_count"] == 0, kind["added"]
+        assert kind["moved_count"] >= 1
+    finally:
+        restore = ipc.move_footprint("R29", r29["x_mm"], r29["y_mm"], run_drc=False)
+        assert restore["ok"], restore.get("reason")
 
 
 def test_ipc_add_track_bad_net():

@@ -39,7 +39,8 @@ def ipc_move_footprint(
 
     When ``batched=True``, stages into the active ``ipc_begin_batch``
     transaction and skips DRC. Otherwise pushes its own commit and returns
-    a DRC delta showing added/removed violations.
+    a DRC delta, graded after a zone refill: ``added`` / ``removed`` violations,
+    and ``moved`` ones (same items, new position or measured value).
 
     ``constraints_path`` — optional ``.constraints.json`` sidecar. Refs
     listed in its ``fixed`` block refuse to move unless ``force=True``.
@@ -179,7 +180,8 @@ def ipc_begin_batch(label: str = "batch", run_drc: bool = True) -> dict:
 
 @mcp.tool()
 def ipc_end_batch(run_drc: bool = True) -> dict:
-    """Push the active batch's commit and return per-op echoes + aggregate DRC delta."""
+    """Push the active batch's commit and return per-op echoes + aggregate DRC delta
+    (graded after a zone refill; ``moved`` = same violation, new position or value)."""
     return ipc.end_batch(run_drc=run_drc)
 
 
