@@ -74,6 +74,26 @@ def pins_of(circuit) -> dict[str, Pin]:
     return out
 
 
+def check_units(circuit) -> None:
+    """``pose_invalid`` for a ``sch_*`` pose on a multi-unit part. Its units are
+    drawn as separate symbols (or coincident, for a supply unit), and a pin per
+    unit is not supported yet: one copied ``sch_at_mm`` stacked every gate on one
+    point and shorted their nets (afe4ch's MCP6004, measured)."""
+    count: dict[str, int] = {}
+    for p in circuit.parts:
+        count[p.ref] = count.get(p.ref, 0) + 1
+    bad = sorted({p.ref for p in circuit.parts if count[p.ref] > 1 and (
+        getattr(p, "sch_at_mm", None) is not None or getattr(p, "sch_rotation_keyed", False))})
+    if bad:
+        raise SchematicBuildError(
+            "pose_invalid",
+            f"sch_at_mm / sch_rotation_deg on multi-unit part(s) {', '.join(bad)}: "
+            f"pinning a multi-unit part is not supported yet",
+            parts=bad, detail={"key": "sch_at_mm"},
+            hint="drop the sch_* keys from the multi-unit part and let the engine place "
+                 "its units")
+
+
 def _on_grid(v: float) -> bool:
     return abs(v / _GRID - round(v / _GRID)) < 1e-3
 
@@ -259,6 +279,7 @@ class Session:
         self._state: dict[int, tuple] = {}
         self._frames: dict[int, tuple[float, float]] = {}   # id(geometry) -> frame
         if self.pins:
+            check_units(circuit)
             check_grid(self.pins)
 
     def __bool__(self) -> bool:

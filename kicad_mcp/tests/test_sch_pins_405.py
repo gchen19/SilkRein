@@ -228,3 +228,16 @@ def test_build_project_refuses_two_pins_on_one_point(tmp_path):
 @_KICAD
 def test_no_pin_no_block(tmp_path):
     assert "schematic_pins" not in _build(_spec(), tmp_path / "b")
+
+
+def test_a_pin_on_a_multi_unit_part_is_pose_invalid():
+    spec = {"parts": [
+        {"ref": "U1", "value": "LM358", "footprint": "SOIC-8", "unit": 1,
+         "sch_at_mm": [50.8, 50.8]},
+        {"ref": "U1", "value": "LM358", "footprint": "SOIC-8", "unit": 2,
+         "sch_at_mm": [50.8, 50.8]},
+        {"ref": "R1", "value": "1k", "footprint": "0805", "sch_at_mm": [76.2, 50.8]}],
+        "nets": []}
+    with pytest.raises(SchematicBuildError) as e:
+        sch_pins.Session(_circuit(spec))
+    assert (e.value.code, e.value.parts) == ("pose_invalid", ("U1",))

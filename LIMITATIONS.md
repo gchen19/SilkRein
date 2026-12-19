@@ -2082,6 +2082,9 @@ We adopted the direct-emit path. Much cleaner surface.
   production lex (0, 0, 18, 7) as written, (0, 2, 17, 8) fully pinned).
 - **Lever selection scores candidates before the re-pose.** A candidate is chosen on
   the sheet the pipeline drew; parts it moved off a pin are put back afterwards.
+- **A multi-unit part cannot be pinned yet.** `sch_*` on a part whose units are drawn as
+  separate symbols is `pose_invalid`: one copied position stacked every gate of afe4ch's
+  MCP6004 on one point and shorted four nets.
 - **The frame is the pins'.** The sheet is emitted in the translation that puts the
   position pins on their coordinates and is never re-centred; content past the A4
   page escalates the paper. A sheet with only rotation pins is centred as before.
