@@ -156,3 +156,25 @@ lists. The placer's own `legal` verdict still has that floor (follow-up below).
    courtyard overlaps are sometimes deliberate.
 6. **Calibrate the undeclared-decoupler and companion bounds against an outcome** (PDN
    impedance or routed result), not against a distance somebody picked.
+
+## Addendum (#381) — the plan of a `build_project` build
+
+`e6`, on the `max38641` recipe build (`tests/max38641_build.py`, `use_library_recipes=True`,
+7 parts, the recipe anchors 5):
+
+| plan | parts not where the board puts them | time |
+|---|---|---|
+| `plan_placement` (`build_pcb` level, what #370 shipped) | 7 of 7 | — |
+| `plan_project_placement` (`build_project` level) | 0 of 7 | 0.27 s (the build: 1.5 s) |
+
+The project-level plan runs `build_project`'s own front half and then `plan_board` with
+the board tail's keywords and clearance rules, as `outline_error_first` (SR-3447) does.
+The five recipe-anchored parts read `source: "anchor"`. It draws no schematic and writes
+only the plan file. The MCP tool takes it as `plan_placement(build_project_options={…})`.
+
+**One difference left in the round trip.** Built from that plan with the placer off, the
+board has every part at the planned pose and the same copper, but it is not byte-identical:
+three `Reference` silk texts sit at their default offset. The reference-silk de-overlap
+pass (`_resolve_ref_silk_offsets`) runs only when the placer runs. The four guard specs
+have no such overlap, which is why #370's round trip was byte-identical. This applies to
+`placement_plan=` on `build_pcb` too; it is cosmetic (silk), and it is not fixed here.
