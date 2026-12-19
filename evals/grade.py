@@ -126,6 +126,7 @@ EVALS_DIR = Path(__file__).resolve().parent
 from transcript_layers import (  # noqa: E402 — needs evals/ on sys.path, like every sibling
     grade_dialogue,
     grade_process,
+    process_evidence,
 )
 
 
@@ -3114,7 +3115,9 @@ def grade_run(run_dir: Path, scenario: dict) -> dict:
             calls, denials, granted_tools(scenario),
             offered_tools(transcript) if transcript.is_file() else None),
         "layers": {
-            "L0_process": grade_process(calls, rubric.get("process", {})),
+            "L0_process": grade_process(
+                calls, rubric.get("process", {}),
+                process_evidence(transcript) if transcript.is_file() else None),
             "artifacts": find_project(workdir),
         },
     }
