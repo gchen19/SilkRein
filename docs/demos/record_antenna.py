@@ -4,7 +4,9 @@
 
 Needs KiCad 10 and openEMS (``.github/provision_openems.sh``), and an otherwise
 idle machine: a solve takes minutes, and a loaded box only makes it longer.
-Writes ``docs/demos/antenna/``. The agent checks the solver and its setup, has
+Writes ``docs/demos/antenna/``. The agent checks the solver and its setup, then
+tries the closed-form quarter-wave arm with tuning off (``max_iter=1``,
+``polish=False``: one solve, no correction) and gates it. Then it has
 ``openems_synthesize_ifa`` tune an inverted-F on a 40 x 30 mm ground (FR4 loss,
 copper loss and JLCPCB's solder mask all declared), looks at the board, and
 gates it: ``openems_antenna_gate`` re-solves the emitted ``.kicad_pcb`` from
@@ -53,6 +55,9 @@ async def main() -> None:
         await r.call("openems_antenna_setup_check", {
             "f0_hz": F0, "air_margin_mm": 35, "z_air_above_mm": 35, "z_air_below_mm": 35,
             "boundary": "PML_8", "resolution_mm": 1.5, "end_criteria": 1e-5})
+        # The first guess is meant to show the gate refusing a board. If it passes, the recording
+        # says so (render_demo.py checks) rather than forcing a failure.
+        await attempt(r, work, "ifa_guess", {"max_iter": 1, "polish": False})
         verdict = await attempt(r, work, "ifa", {})
         if not verdict.get("passed"):
             await attempt(r, work, "ifa_tap", {"tune_tap": True})
