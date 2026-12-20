@@ -236,7 +236,13 @@ def test_routed_fixture_a_has_no_drc_error_and_every_cap_connected(caps_board, t
     if res.get("stage") == "fr_unfit_for_locked_copper":
         pytest.skip(res["reason"])
     assert res.get("ok"), res.get("reason")
-    assert not res.get("drc_errors_by_type"), res.get("drc_errors_by_type")
+    # #398: under the fab profile's 0.25 mm hole clearance J1's own GND pads sit
+    # 0.194 mm from J1's own mounting holes — four errors on the board before
+    # any copper is laid, which no route changes (``drc.footprint_internal`` in
+    # check_placement, #378). The route may add none and leave no other kind.
+    assert res["drc_errors_added_by_type"] == {}, res["drc_errors_added_by_type"]
+    assert set(res.get("drc_errors_by_type") or {}) <= {"hole_clearance"}, (
+        res.get("drc_errors_by_type"))
     assert res["fanout"]["drc_errors_added_by_type"] == {}
     cli = KiCadCli()
     graded = tmp_path / "graded.kicad_pcb"
