@@ -20,6 +20,10 @@ from silkroute.authoring.authoring.build_warnings import (
     _controlled_impedance_warnings,
     _pin_pad_agreement_warnings,
 )
+from silkroute.authoring.authoring.declared_clusters import (
+    keep_declared_clusters,
+    stamp_declared_motifs,
+)
 from silkroute.authoring.authoring.emit_scans import (
     EmitBlockRefusal,
     _scan_lethal_other,
@@ -61,6 +65,7 @@ from silkroute.core.authoring.netlist_partition import (
     partition_warnings,
     with_net_names,
 )
+from silkroute.core.authoring.pcb.cluster_spec import board_subsystems_restored
 from silkroute.core.authoring.via_hole_rule import via_hole_clearance_mm
 from silkroute.layout.authoring import pcb_writer
 from silkroute.layout.authoring.net_settings import (
@@ -406,6 +411,7 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     # ``sheet`` inherits its siblings', every unit takes the ref's subsystem —
     # so the partitioner and the planner below move the ref whole; a ref whose
     # units DECLARE different sheets is the one shape refused (see the gate).
+    _declared_clusters = circuit.clusters                      # #365
     circuit, _mu_conflicts = _unify_multi_unit_atoms(circuit)
 
     # Phase 4c-3a: if every part is missing ``sheet`` but ``subsystem`` is
@@ -490,6 +496,7 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     # the flat path as before.)
     if _mu_conflicts and None not in _author_sheets:
         _multi_sheet_multi_unit_gate(opts, _mu_conflicts, _auto_split_warnings)
+    circuit = keep_declared_clusters(circuit, _declared_clusters)  # #365: planners drop it
     return circuit, hierarchical, _auto_split_info
 
 
@@ -858,7 +865,8 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     their DRC filters respect the keep-outs), route feedback, every strategic recipe stamp
     in its measured order, the gate escape, the silk ladder LAST, and the HDI report.
     ``sub_sheets`` is the multi-sheet path's ``[(instance_uuid, name)]``, ``None`` otherwise
-    (``build_pro`` treats ``None`` as omitted)."""
+    (``build_pro`` treats ``None`` as omitted). #365: board groups by a member's own subsystem."""
+    circuit = board_subsystems_restored(circuit)
     project_name = opts.project_name
     switcher_keepouts = opts.switcher_keepouts
     crosstalk_rules = opts.crosstalk_rules
@@ -1172,6 +1180,7 @@ def _multi_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         result["warnings"] += antenna.warnings
     _hoist_work_bound(result, sheets_work_bound(multi_result))       # SR-3114
     sheet_reuse.stamp(result, sub_sheets=multi_result.get("sub_sheets"))        # SR-3275
+    stamp_declared_motifs(result, sub_sheets=multi_result.get("sub_sheets"))    # #365
     note_spec_pose_change(result, merged_lock_yield(multi_result["sub_sheets"]), circuit.parts)
     note_lock_nudged(result, [r for sub in multi_result["sub_sheets"]          # SR-3663
                               for r in sub.get("lock_nudged", ())])
@@ -1336,6 +1345,7 @@ def _single_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         result["warnings"] += pin_gate_warnings(result["lever_selection"])
     _hoist_work_bound(result, sch_result.get("work_bound"), reused=_reuse is not None)
     sheet_reuse.stamp(result, single=sch_result.get("schematic_reuse"))         # SR-3275
+    stamp_declared_motifs(result, single=sch_result)                            # #365
     # SR-1231: only when the caller asked, so every existing result shape holds.
     if _reuse is not None:
         result["schematic_reused"] = _reuse

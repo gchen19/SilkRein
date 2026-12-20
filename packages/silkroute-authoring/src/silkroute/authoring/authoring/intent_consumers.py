@@ -89,6 +89,9 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'BoardSpec.target_thickness_mm': ['quote', 'stackup'],
     'CircuitSpec.annotations': ['other', 'sch'],
     'CircuitSpec.board': ['analysis', 'em', 'other', 'pcb', 'proj'],
+    # #365: folded into each member's subsystem/sheet at parse (sch grouping, sheet
+    # planner); ``board_subsystems`` read by the board tail; ``motif`` by the Stage-1 check.
+    'CircuitSpec.clusters': ['other', 'pcb', 'sch'],
     'CircuitSpec.isolation': ['mcp', 'other', 'pcb', 'proj', 'quote', 'route'],
     'CircuitSpec.junctions': ['other', 'sch'],
     'CircuitSpec.metadata': ['other', 'sch'],
