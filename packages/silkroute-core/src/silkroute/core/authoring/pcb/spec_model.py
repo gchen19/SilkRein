@@ -198,6 +198,13 @@ class PartSpec:
     # collinear and horizontal), it silently did nothing, and the failure then
     # read as "rotation doesn't help" rather than "rotation was never applied".
     sch_rotation_deg: Optional[float] = None
+    # #404: the schematic-only pose keys. ``sch_at_mm`` is the spec's key as written
+    # (``None`` when absent); ``sch_rotation_keyed`` says ``sch_rotation_deg`` above
+    # came from the spec's ``sch_rotation_deg`` key, which wins over ``rotation_deg``.
+    # Only the schematic stage reads them (``core.authoring.sch.pose``); the board
+    # reads ``pcb_at_mm`` / ``pcb_rotation_deg``, then ``at_mm`` / ``rotation_deg``.
+    sch_at_mm: tuple[float, float] | None = None
+    sch_rotation_keyed: bool = False
     # SR-336 v1: opt-in silkscreen pin labels. ``label_pins=True`` makes the PCB
     # emitter write one small ``(gr_text …)`` on the part's silk layer per
     # NETTED pad, carrying the pad's net name, placed just outside the pad on

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkroute.core.authoring.netlist_partition import check_netlist_partition
+from silkroute.core.authoring.sch.pose import schematic_view
 from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 
 from ..lockfile import (
@@ -586,7 +587,8 @@ def _build_sch_via_sch_gd(
 
     # Merge an explicit extra_lib_symbols into the spec's _lib_symbols (run_on_spec
     # only reads spec['_lib_symbols']).
-    spec_for_gd = dict(spec)
+    # #404: the schematic reads ``sch_at_mm`` / ``sch_rotation_deg`` over the legacy keys.
+    spec_for_gd = dict(schematic_view(spec))
     if extra_lib_symbols:
         merged = dict(spec.get("_lib_symbols") or {})
         merged.update(extra_lib_symbols)

@@ -21,7 +21,9 @@ each because nothing in this package reads it — ``tests/test_sheet_reuse_3275.
 scans the package for a read and holds the bytes against a forced search: the
 top-level ``board`` block and a part's ``pcb_at_mm`` / ``pcb_rotation_deg`` (the board
 pose). A part's ``at_mm`` and ``rotation_deg`` are IN: the placer seeds from both, and
-moving one part 5 mm changes the sheet and can change the selected combo. A field
+moving one part 5 mm changes the sheet and can change the selected combo. So are
+``sch_at_mm`` / ``sch_rotation_deg`` (#404): the bridge hands the pipeline the
+schematic view, where they stand in for the first two. A field
 nobody has classified is in the key, because a missed search is a wrong drawing and an
 extra search is only slow. The file key adds
 the rest of the bridge call — sheet uuid, hierarchy and label promotion arguments, the

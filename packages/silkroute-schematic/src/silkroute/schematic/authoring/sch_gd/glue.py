@@ -29,6 +29,7 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from silkroute.core.authoring.pcb.spec_model import PartSpec
+from silkroute.core.authoring.sch.pose import schematic_view
 from silkroute.parts.authoring.pcb.footprint_registry import default_symbol_for
 from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 from silkroute.parts.authoring.sch.symbol_catalog import SymbolCatalog
@@ -1142,8 +1143,8 @@ def run_on_spec(spec, **kwargs) -> RunResult:
     or a mechanism flag like ``use_plan=`` / ``legibility_refine=``) bypasses
     selection, so mechanism A/B tests stay single-candidate and byte-identical."""
     # SR-3064: not a decorator — a wrapper's globals would not be glue's.
-    with symbol_snapshot():
-        return _run_on_spec(spec, **kwargs)
+    with symbol_snapshot():          # #404: the schematic view of a dict spec
+        return _run_on_spec(schematic_view(spec), **kwargs)
 
 
 def _run_on_spec(spec, **kwargs) -> RunResult:

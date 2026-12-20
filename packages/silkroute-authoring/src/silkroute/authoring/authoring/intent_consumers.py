@@ -158,6 +158,9 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'PartSpec.role': ['analysis', 'extract', 'mcp', 'other', 'pcb', 'place', 'recipe', 'sch'],
     'PartSpec.rotation_deg': ['other', 'pcb', 'place', 'recipe', 'sch'],
     'PartSpec.sch_rotation_deg': ['sch'],
+    # #404: the schematic-only pose keys; the board never reads them (core.authoring.sch.pose).
+    'PartSpec.sch_at_mm': ['sch'],
+    'PartSpec.sch_rotation_keyed': ['sch'],
     'PartSpec.sheet': ['other', 'pcb', 'proj', 'sch'],
     'PartSpec.spice': ['other', 'pcb', 'sch'],
     'PartSpec.subsystem': ['other', 'pcb', 'place', 'proj', 'sch'],

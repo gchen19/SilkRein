@@ -439,7 +439,8 @@ A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 ```
 
 - **`PartSpec`**: `ref`, `value`, `footprint` (catalog key, e.g. `SOIC-8`), with
-  optional `at_mm` / `rotation_deg` and `pcb_at_mm` / `pcb_rotation_deg` positions.
+  optional `at_mm` / `rotation_deg`, `pcb_at_mm` / `pcb_rotation_deg` and
+  `sch_at_mm` / `sch_rotation_deg` positions.
 - **`NetSpec`**: `name` + `nodes`, a list of `[ref, pad]` pairs.
 - **`CircuitSpec`**: `parts` + `nets`.
 
@@ -447,7 +448,7 @@ A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 sheet. Changing either can redraw the schematic, which is the slow part of a
 build. `pcb_at_mm` and `pcb_rotation_deg` place the footprint on the board. They
 never change the schematic. Where a `pcb_` field is absent, the board uses
-`at_mm` / `rotation_deg`.
+`at_mm` / `rotation_deg`. `sch_at_mm` / `sch_rotation_deg` pose only the symbol and win on the sheet.
 
 To move or turn a footprint, set the `pcb_` fields. Example: `{"ref": "U1", ...,
 "pcb_rotation_deg": 90}` turns U1's footprint 90° on the board and leaves the sheet
@@ -462,6 +463,10 @@ in the warnings. `place_board=False` emits the spec's positions as given.
 With `place_board` unset, a part that has its own position is emitted where the
 spec put it, `pcb_` fields included. Parts stacked on one point go to the
 placer.
+
+`sch_at_mm` is two numbers and `sch_rotation_deg` a multiple of 90; a value that
+cannot be used refuses the build with a `SchematicBuildError` (code
+`pose_invalid`).
 
 > Symbol/footprint names must be library-qualified where KiCad expects it
 > (`Device:R`, not `R`) or pin resolution silently breaks. Power nets need
