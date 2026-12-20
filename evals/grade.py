@@ -3097,7 +3097,8 @@ def _grade_layers(layers: dict, scenario: dict, rubric: dict, run_dir: Path,
             (EVALS_DIR / cdir).resolve() if cdir else None)
 
 
-def grade_run(run_dir: Path, scenario: dict) -> dict:
+def grade_run(run_dir: Path, scenario: dict, box_load: dict | None = None) -> dict:
+    import box_health
     rubric = scenario.get("rubric", {})
     transcript = run_dir / "transcript.jsonl"
     workdir = run_dir / "workdir"
@@ -3111,9 +3112,11 @@ def grade_run(run_dir: Path, scenario: dict) -> dict:
         # Outside "layers" on purpose: `pass` below folds every layer together
         # as the model's verdict, and run validity is a separate question from
         # how the model did (SR-571).
-        "harness": grade_harness(
+        # #117: plus how fast the solver ran and whether the box is suspect.
+        "harness": box_health.attach(grade_harness(
             calls, denials, granted_tools(scenario),
             offered_tools(transcript) if transcript.is_file() else None),
+            run_dir, box_load),
         "layers": {
             "L0_process": grade_process(
                 calls, rubric.get("process", {}),

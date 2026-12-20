@@ -263,6 +263,9 @@ def load_run(run: Path) -> dict:
         # SR-3257: the board-quality columns. Recorded only: not a layer, so the
         # verdicts above and the floors ratchet never read it.
         "layout": card.get("layout"),
+        # #117: the box, not the model, may be what this run measured.
+        "infra_suspect": ((card.get("harness") or {}).get("infra_suspect")
+                          or {}).get("reasons") or [],
     }
 
 
@@ -378,6 +381,19 @@ def print_coverage(cov: dict, *, sources: dict) -> None:
 
 
 # --- trend -------------------------------------------------------------------
+def _print_infra_suspects(runs: list[dict]) -> None:
+    """#117: name the runs a loaded box may have decided. The pass rate below
+    still counts them; a suspect FAIL is a run to repeat, not a tool failure."""
+    suspect = [r for r in runs if r.get("infra_suspect")]
+    if not suspect:
+        return
+    failed = sum(1 for r in suspect if not r["pass"])
+    print(f"{len(suspect)} infra-suspect run(s) (marked !infra), {failed} of them "
+          f"FAIL — repeat those before reading them as tool failures:")
+    for r in suspect:
+        print(f"  {r['scenario']} {r['label']}: {'; '.join(r['infra_suspect'])}")
+
+
 def print_trend(runs: list[dict]) -> None:
     print("=" * 86)
     print("TREND — every recorded run, oldest first")
@@ -394,6 +410,7 @@ def print_trend(runs: list[dict]) -> None:
         det = " ".join(f"{k}={'P' if r['layers'][k] == 'pass' else 'F'}"
                        for k in layers if k in r["layers"])
         src = "" if r["tracked"] else " *"
+        src += " !infra" if r.get("infra_suspect") else ""
         print(f"{r['scenario']:22s} {r['model']:8s} {r['rev']:10s} "
               f"{r['started']:17s} {'PASS' if r['pass'] else 'FAIL':7s} "
               f"{str(r['turns'] or '-'):>5s} {cost:>7s}  {det}{src}")
@@ -401,6 +418,7 @@ def print_trend(runs: list[dict]) -> None:
     tracked = sum(1 for r in runs if r["tracked"])
     print(f"{len(runs)} run(s): {tracked} tracked under examples/, "
           f"{len(runs) - tracked} local (marked *, gitignored)")
+    _print_infra_suspects(runs)
     per: dict[tuple, list[dict]] = {}
     for r in runs:
         per.setdefault((r["scenario"], r["model"]), []).append(r)
