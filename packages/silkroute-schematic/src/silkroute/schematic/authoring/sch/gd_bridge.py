@@ -37,6 +37,7 @@ from .lock_wire_square import (
     unseat_from_foreign_wires,
     wire_ends,
 )
+from .sheets_block import sheet_metadata, sheet_paper
 
 
 def _gd_lock_pins(
@@ -687,7 +688,8 @@ def _build_sch_via_sch_gd(
             # paper="auto" (SR-279): smallest A-series page holding the content.
             # Resolves to "A4" (byte-identical) for anything that fits A4; only
             # overflowing boards escalate instead of spilling past the frame.
-            paper="auto", sheet_uuid=sheet_uuid, instance_project=instance_project,
+            paper=sheet_paper(circuit), sheet_uuid=sheet_uuid,           # #364
+            instance_project=instance_project,
             horizontal_fields=True,
             # SR-2352: a lock-preserving rebuild holds the frame its file was emitted
             # in, so re-centring cannot move a preserved part off the user's spot.
@@ -742,7 +744,7 @@ def _build_sch_via_sch_gd(
             # callouts. Final-emit-only, like horizontal_fields: the scoring / corpus
             # serializations don't pass them, so goldens and the lethal floor are
             # byte-identical.
-            metadata=getattr(circuit, "metadata", None),
+            metadata=sheet_metadata(circuit),                    # #364: + sheet title
             annotations=getattr(circuit, "annotations", ()) or (),
             driven_power_nets=driven)
 

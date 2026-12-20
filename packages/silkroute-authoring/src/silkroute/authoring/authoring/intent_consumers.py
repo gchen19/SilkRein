@@ -104,6 +104,9 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     ],
     'CircuitSpec.placement_prefs': ['pcb'],
     'CircuitSpec.review_strictness': ['other'],
+    # #364: read by the sheet planner (order, title, paper, split policy) and the
+    # hierarchy emitter; the board never reads it.
+    'CircuitSpec.sheets': ['other', 'sch'],
     'NetSpec.consumers': ['other', 'pcb', 'sch'],
     'NetSpec.current_a': ['analysis', 'other', 'pcb', 'recipe'],
     'NetSpec.direction': ['analysis', 'other', 'pcb', 'sch'],

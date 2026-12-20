@@ -28,6 +28,7 @@ from silkroute.core import sexpr
 from silkroute.core.authoring.netlist_partition import export_netlist
 from silkroute.core.legacy_schematic import is_legacy_schematic
 
+from .sch.sheets_block import sheets_block_from_netlist
 from .sch_extractor import (
     _discover_sub_sheets,
     _extract_lib_symbol_blocks,
@@ -306,6 +307,10 @@ def spec_from_netlist(root_sch: Path | str, nl: ET.Element, *,
     if lib_symbols:
         used = {p["symbol"] for p in parts}
         spec["_lib_symbols"] = {k: v for k, v in blocks.items() if k in used}
+    block = sheets_block_from_netlist(nl, sheet_files(root_sch), root_sch.parent, parts,
+                                      SHEET_JOIN)
+    if block:                         # #364: page order, titles and papers survive a rebuild
+        spec["sheets"] = block
     return spec
 
 
