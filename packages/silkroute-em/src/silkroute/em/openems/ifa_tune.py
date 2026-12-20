@@ -344,9 +344,11 @@ def _refuse_to_fit_on(run: dict, *, arm_used: float) -> str | None:
     # #284: the gate's run-health rule, not a stricter one of its own. It
     # refused every ``rising`` tail, so a run the gate would grade (a +3 dB
     # wobble on a resonant board) could not be fitted on. A run with no
-    # engine record at all is left to the gate, as before.
-    engine = run.get("engine_health")
-    misses = engine_misses(engine, refuse_no_evidence=True) if engine else []
+    # engine record — no ``parsed`` key, which every parsed or unparsed log
+    # reading carries — is left to the gate, as before.
+    engine = run.get("engine_health") or {}
+    misses = (engine_misses(engine, refuse_no_evidence=True)
+              if "parsed" in engine else [])
     if misses:
         return (f"engine verdict {engine.get('verdict')!r} at arm_mm="
                 f"{arm_used} — the spectrum is not integrated/stable enough "

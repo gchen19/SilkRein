@@ -1213,7 +1213,7 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
             # graded on less of the engine's trace; re-grade it as recorded.
             row["status"] = "stale"
             row["detail"] = ("the recorded PASS does not meet today's run-health "
-                             "rule (#257): " + "; ".join(_recorded_health_misses(v))
+                             "rule: " + "; ".join(_recorded_health_misses(v))
                              + " — re-run the gate")
         elif v.get("passed"):
             row["status"] = "passed"

@@ -50,7 +50,7 @@ def test_a_recorded_pass_is_regraded_on_todays_run_health_rule(
     got, detail = _status(tmp_path, health)
     assert got == status, detail
     if status == "stale":
-        assert "#257" in detail and "re-run the gate" in detail
+        assert "run-health rule" in detail and "re-run the gate" in detail
 
 
 def test_a_rising_record_without_its_slope_names_the_missing_slope(tmp_path):
@@ -83,6 +83,11 @@ def test_the_tuner_refuses_what_the_gate_refuses(health):
 
 def test_a_run_with_no_engine_record_is_left_to_the_gate():
     assert _refuse_to_fit_on(_run(None), arm_used=30.0) is None
+    # a cost-only record (no log reading) is not an engine verdict either
+    assert _refuse_to_fit_on(_run({"engine_s": 57.8}), arm_used=30.0) is None
+    # an unparsed log reading is: no evidence, refused like the gate does
+    assert _refuse_to_fit_on(_run({"parsed": False, "verdict": "no_samples"}),
+                             arm_used=30.0)
 
 
 def test_the_two_passivity_ceilings_are_named_and_ordered():
