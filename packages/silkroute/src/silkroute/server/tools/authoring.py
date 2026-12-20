@@ -809,11 +809,11 @@ def build_project(
     moves, never seconds) with the best state so far.
 
     The result includes ``lethal_wire_on_pin`` — a list of any wires raking a
-    multi-pin IC's pin stub in the emitted sheets.
-    On ``sch_gd`` this REFUSES by default; pass
-    ``strict_wire_on_pin=False`` for the report-only behaviour. On ``legacy`` it
-    is FLAGGED, and ``strict_wire_on_pin=True`` opts into refusing. A refusal is a
-    result (SR-2570): ``ok: False, refused: True``, every rake and the ``files`` left.
+    multi-pin IC's pin stub in the emitted sheets. It REFUSES by default;
+    ``strict_wire_on_pin=False`` reports only. A refusal is a result (SR-2570):
+    ``ok: False, refused: True``, every rake and the ``files`` left; a schematic
+    refusal's ``error`` is ``SchematicBuildError.as_dict()``.
+    ``schematic_overrides``: authored poses not kept.
 
     The result also includes ``lethal_visual_short`` — ``{overlay, crossing,
     total, items}`` for the "visual short" family (a power glyph / stub / wire over
@@ -1049,6 +1049,8 @@ def build_project(
         spec, place_board = planned_spec(spec, placement_plan), False
     _t0 = _time.perf_counter()
     from silkroute.authoring.authoring.emit_scans import EmitBlockRefusal
+    from silkroute.authoring.authoring.sch_refusals import refusal_result
+    from silkroute.core.sch_build_error import SchematicBuildError
     with _run_stats.collecting() as _stats:
         try:
             result = _build_project(
@@ -1099,8 +1101,8 @@ def build_project(
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
                 **_obj_kw,
             )
-        except EmitBlockRefusal as exc:     # SR-2570: the refusal is data, not a traceback
-            result = exc.as_result()
+        except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data
+            result = refusal_result(exc)
     return finish_build(result, _time.perf_counter() - _t0, _stats, _build_cost, max_rows)
 
 
