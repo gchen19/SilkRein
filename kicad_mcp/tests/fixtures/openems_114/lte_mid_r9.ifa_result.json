@@ -9,7 +9,7 @@
   "iterations": 6,
   "solves": 6,
   "tap_iterations": 1,
-  "stop_reason": "LUMPED MATCH (#2415): an L match at the feed \u2014 1.6nH series + 1pF shunt (source \u2192 antenna, lowpass, shunt across the antenna) \u2014 transforms Z(f0) = [52.86, 17.17] \u03a9 to [50.81, -0.19] \u03a9 and buys 100.0 % of the band at -6 dB (bare 79.6 %), worst -6.57 dB; loaded Q 0.24. Arithmetic on the sweep: verify_match=True solves it once on the verdict mesh \u2014 then: max_iter budget spent",
+  "stop_reason": "LUMPED MATCH (SR-2415): an L match at the feed \u2014 1.6nH series + 1pF shunt (source \u2192 antenna, lowpass, shunt across the antenna) \u2014 transforms Z(f0) = [52.86, 17.17] \u03a9 to [50.81, -0.19] \u03a9 and buys 100.0 % of the band at -6 dB (bare 79.6 %), worst -6.57 dB; loaded Q 0.24. Arithmetic on the sweep: verify_match=True solves it once on the verdict mesh \u2014 then: max_iter budget spent",
   "mesh_limited": false,
   "history": [
    {
@@ -428,7 +428,7 @@
    "slope_ohm_per_mm": 8.895,
    "slope_spread_pct": 0.0,
    "prior_slope_ohm_per_mm": null,
-   "detail": "X at the dip vs height: +8.89 \u03a9/mm over 2 heights (secants spread 0.0 %, NOT monotonic; the #2192 sweep measured -11 \u03a9/mm at 2.44 GHz on 1.6 mm FR4; every secant negative and the mean >= 2 \u03a9/mm is the bar \u2014 the law is concave, so the spread is reported, not graded)"
+   "detail": "X at the dip vs height: +8.89 \u03a9/mm over 2 heights (secants spread 0.0 %, NOT monotonic; the SR-2192 sweep measured -11 \u03a9/mm at 2.44 GHz on 1.6 mm FR4; every secant negative and the mean >= 2 \u03a9/mm is the bar \u2014 the law is concave, so the spread is reported, not graded)"
   },
   "height_mm": 11.2411,
   "match": {
@@ -469,12 +469,12 @@
      {
       "name": "feed_and_short_touch_the_radiator",
       "pass": true,
-      "detail": "feed tap touches the arm: True, short touches the arm: True \u2014 a disconnected radiator still returns a plausible Zin through the tap's stray capacitance, so this check leads for the same reason no_dropped_primitives does (#991)"
+      "detail": "feed tap touches the arm: True, short touches the arm: True \u2014 a disconnected radiator still returns a plausible Zin through the tap's stray capacitance, so this check leads for the same reason no_dropped_primitives does (SR-991)"
      },
      {
       "name": "matched_at_f0",
       "pass": true,
-      "detail": "|S11| at f0 = -15.55 dB (#583 slice B bar: <= -10 dB, i.e. <= 10 % of offered power reflected) | one frequency only; the declared band is band_covered_at_bar"
+      "detail": "|S11| at f0 = -15.55 dB (SR-583 slice B bar: <= -10 dB, i.e. <= 10 % of offered power reflected) | one frequency only; the declared band is band_covered_at_bar"
      },
      {
       "name": "arm_within_synthesis_bracket",
@@ -489,12 +489,12 @@
      {
       "name": "radiation_efficiency_with_declared_loss",
       "pass": true,
-      "detail": "eta_rad = 0.89403 on substrate tan \u03b4 0.02 (constant_kappa), copper sigma 5.8e+07 S/m \u2014 the declared loss is INCLUDED, so the floor is the lossy one (>= 0.4, not the lossless 0.7; #2365, measured basis #2412) | eta_rad is P_rad / P_ACCEPTED and EXCLUDES mismatch: a detuned antenna keeps its matched twin's eta_rad (#2412). total_efficiency = eta_rad * (1 - |S11|^2) = 0.86911; matched_at_f0 is the mismatch check"
+      "detail": "eta_rad = 0.89403 on substrate tan \u03b4 0.02 (constant_kappa), copper sigma 5.8e+07 S/m \u2014 the declared loss is INCLUDED, so the floor is the lossy one (>= 0.4, not the lossless 0.7; SR-2365, measured basis SR-2412) | eta_rad is P_rad / P_ACCEPTED and EXCLUDES mismatch: a detuned antenna keeps its matched twin's eta_rad (SR-2412). total_efficiency = eta_rad * (1 - |S11|^2) = 0.86911; matched_at_f0 is the mismatch check"
      },
      {
       "name": "band_covered_at_bar",
       "pass": false,
-      "detail": "79.6 % of 1.71-2.17 GHz at or below -6 dB (worst -4.39 dB at 2165.0 MHz; uncovered 1710.0-1745.9 MHz, 2112.2-2170.0 MHz); bar -6 dB (declared s11_max_db). Every in-band point is graded, not f0 alone: an out-of-band resonance whose skirt reaches f0 passes matched_at_f0 and fails this (#2649)"
+      "detail": "79.6 % of 1.71-2.17 GHz at or below -6 dB (worst -4.39 dB at 2165.0 MHz; uncovered 1710.0-1745.9 MHz, 2112.2-2170.0 MHz); bar -6 dB (declared s11_max_db). Every in-band point is graded, not f0 alone: an out-of-band resonance whose skirt reaches f0 passes matched_at_f0 and fails this (SR-2649)"
      },
      {
       "name": "counterpoise_as_declared",
@@ -504,7 +504,7 @@
      {
       "name": "series_reactance_zeroed_at_the_dip",
       "pass": false,
-      "detail": "X at the dip = +16.8 \u03a9 (tol 10 \u03a9); height 10 -> 11.2411 mm in 1 step(s); slope measured +8.89 \u03a9/mm \u2014 the series element that cancels the residual is 4.89 pF in series (#2192)"
+      "detail": "X at the dip = +16.8 \u03a9 (tol 10 \u03a9); height 10 -> 11.2411 mm in 1 step(s); slope measured +8.89 \u03a9/mm \u2014 the series element that cancels the residual is 4.89 pF in series (SR-2192)"
      }
     ]
    },
@@ -2015,8 +2015,8 @@
      "full": false
     },
     "copper_requested": "ConductingSheet",
-    "copper": "partial ConductingSheet (engine fell back to PEC on 1 of 6 primitives, #1613)",
-    "conductor_caveat": "conductor = openEMS 2-D ConductingSheet on every copper layer (strip and ground both lossy; vias PEC by policy, #1613). On the 40 mm 50-ohm coupon this export path (lumped ports, export mesh) read 0.70 / 0.88 / 0.73 / 0.61x the Wheeler/Hammerstad-Jensen strip+ground loss at 1 / 2 / 5 / 10 GHz, while the simulate_microstrip rig with a lossy ground read ~1.0x (#1762) - so conductor loss here may be UNDER-stated ~1.1-1.6x (cause not isolated). The sheet is also not mesh-converged (singular edge current; ~4 % more loss per joint y/z halving on the coupon), and its behaviour at gate-scale meshes is unmeasured."
+    "copper": "partial ConductingSheet (engine fell back to PEC on 1 of 6 primitives, SR-1613)",
+    "conductor_caveat": "conductor = openEMS 2-D ConductingSheet on every copper layer (strip and ground both lossy; vias PEC by policy, SR-1613). On the 40 mm 50-ohm coupon this export path (lumped ports, export mesh) read 0.70 / 0.88 / 0.73 / 0.61x the Wheeler/Hammerstad-Jensen strip+ground loss at 1 / 2 / 5 / 10 GHz, while the simulate_microstrip rig with a lossy ground read ~1.0x (SR-1762) - so conductor loss here may be UNDER-stated ~1.1-1.6x (cause not isolated). The sheet is also not mesh-converged (singular edge current; ~4 % more loss per joint y/z halving on the coupon), and its behaviour at gate-scale meshes is unmeasured."
    },
    "sim_path": "<home>/.cache/kicad-mcp-evals/antenna_ifa_lte_mid_20261127_091409Z_dr3fpw54/sim/polish_i0",
    "sim_dir_kept": true,
@@ -2266,7 +2266,7 @@
      }
     }
    ],
-   "caveat": "ideal lumped elements (no ESR, no SRF, no pad parasitics) at the one-port reference plane \u2014 the feed port \u2014 cascaded on the retained swept impedance; a network has its own resonance, so the matched f_res is the feature nearest the antenna's own (#2251)",
+   "caveat": "ideal lumped elements (no ESR, no SRF, no pad parasitics) at the one-port reference plane \u2014 the feed port \u2014 cascaded on the retained swept impedance; a network has its own resonance, so the matched f_res is the feature nearest the antenna's own (SR-2251)",
    "verified": null,
    "ok": true,
    "topology": "l",
