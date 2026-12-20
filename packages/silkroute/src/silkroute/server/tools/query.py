@@ -45,7 +45,9 @@ def find_footprints(
 def describe_net(net_name: str) -> dict:
     """Return every pad / track / via / zone on the named net.
 
-    Pads are resolved back to their parent footprint references.
+    Pads are resolved back to their parent footprint references. ``tracks``
+    lists segments and arcs (``kind``; an arc has ``mid_mm``); any other item
+    type is counted by name in ``other``.
     """
     return queries.describe_net(net_name)
 

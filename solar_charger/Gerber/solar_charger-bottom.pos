@@ -1,5 +1,5 @@
-### Footprint positions - created on 2025-06-07T08:56:11-0700 ###
-### Printed by KiCad version 9.0.2
+### Footprint positions - created on 2026-12-20T14:06:33 ###
+### Printed by KiCad version 10.0.9
 ## Unit = mm, Angle = deg.
 ## Side : bottom
 # Ref     Val                     Package                               PosX       PosY       Rot  Side
@@ -62,8 +62,8 @@ R33       100K                    R_0402_1005Metric                 118.3500  -1
 R34       22                      R_0402_1005Metric                 134.5800  -108.2000  -90.0000  bottom
 R35       22                      R_0402_1005Metric                 136.6000  -108.2000  -90.0000  bottom
 R36       22                      R_0402_1005Metric                 138.2500  -108.3500  -90.0000  bottom
-R37       22                      R_0402_1005Metric                 140.6000  -107.7500  -90.0000  bottom
-U1        STM32L451CETx           LQFP-48_7x7mm_P0.5mm              146.6700  -100.5600  180.0000  bottom
+R37       22                      R_0402_1005Metric                 140.6000  -108.9500  -90.0000  bottom
+U1        STM32L451CET6TR         LQFP-48_7x7mm_P0.5mm              146.6700  -100.5600  180.0000  bottom
 U4        MAX38641AELT+           21-0164B_L622-1_MXM               117.9650  -100.7100  -90.0000  bottom
 U7        TPS22917DBV             SOT-23-6                          157.7900   -99.6425    0.0000  bottom
 ## End

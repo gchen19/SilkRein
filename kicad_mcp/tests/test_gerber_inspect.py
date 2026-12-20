@@ -27,6 +27,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SOLAR = Path(__file__).resolve().parents[2] / "solar_charger"
 SOLAR_GERBER = SOLAR / "Gerber"
 SOLAR_PCB = SOLAR / "solar_charger.kicad_pcb"
+# solar_charger's PTH drill file as exported before one via moved (#393).
+STALE_PTH = (Path(__file__).resolve().parent / "fixtures" / "solar_charger_stale_drill_393"
+             / "solar_charger-PTH.drl")
 RC_PROJECT = REPO_ROOT / "examples" / "phase_4b_2" / "rc_filter.kicad_pro"
 RC_PCB = REPO_ROOT / "examples" / "phase_4b_2" / "rc_filter.kicad_pcb"
 
@@ -84,10 +87,28 @@ def test_diff_solar_gerbers_vs_pcb():
     d = diff.to_dict()
     names = {c["name"] for c in d["checks"]}
     assert {"copper_layer_set", "board_outline_size", "drill_count_consistent"} <= names
-    # The committed bundle is older than the committed board: one via moved, so
-    # every count agrees and its drill file is still stale (#282).
-    failed = [c for c in d["checks"] if not c["ok"]]
-    assert [c["name"] for c in failed] == ["drill_positions"], failed + d["warnings"]
+    # The committed bundle is exported from the committed board (#393): every
+    # check passes and every hole has its hit.
+    assert d["ok"], [c for c in d["checks"] if not c["ok"]] + d["warnings"]
+    detail = next(c for c in d["checks"] if c["name"] == "drill_positions")["detail"]
+    assert (detail["matched"], detail["board_holes"]) == (301, 301)
+
+
+def test_diff_a_stale_drill_file_names_the_via_that_moved(tmp_path):
+    """The drill file of an older export, one via move behind the board (#393).
+
+    ``solar_charger/Gerber`` was such a bundle until it was exported again; its
+    PTH drill file is kept as a fixture so the position check still meets the
+    mismatch it found (#282): every count agrees, one hole moved.
+    """
+    _require(SOLAR_GERBER)
+    _require(SOLAR_PCB)
+    d = tmp_path / "Gerber"
+    shutil.copytree(SOLAR_GERBER, d)
+    shutil.copy(STALE_PTH, d / STALE_PTH.name)
+    diff = gi.diff_gerbers_vs_pcb(d, SOLAR_PCB).to_dict()
+    failed = [c for c in diff["checks"] if not c["ok"]]
+    assert [c["name"] for c in failed] == ["drill_positions"], failed + diff["warnings"]
     detail = failed[0]["detail"]
     assert (detail["matched"], detail["board_holes"]) == (300, 301)
     assert [h["at_mm"] for h in detail["holes_without_hit"]] == [[143.95, 110.0]]
